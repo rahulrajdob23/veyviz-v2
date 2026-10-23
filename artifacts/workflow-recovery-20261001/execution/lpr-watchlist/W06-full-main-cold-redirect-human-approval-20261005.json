@@ -1,0 +1,16 @@
+{
+  "humanApproved": true,
+  "source": "Direct user reply in this chat",
+  "answer": "Approve four additional sign-ins",
+  "packetSHA256": "dddcaea59d675f3e16453a4286f81c4d192c23aaf5b14de5e3c59826bc1743c8",
+  "approvedMaximum": 19,
+  "consumedBeforeLaunch": 13,
+  "main": 3,
+  "cold": 3,
+  "furtherPasswordResets": 0,
+  "newIdentities": 0,
+  "newGrants": 0,
+  "fixtureRecreation": 0,
+  "stagingChanges": 0,
+  "realMessages": 0
+}

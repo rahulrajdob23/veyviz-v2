@@ -1,0 +1,10 @@
+{
+  "suppliedPersonId": "C04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "nativeAlertsNormalizedPersonId": "c04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+  "actualExactRows": 1,
+  "actualNormalizedRows": 0,
+  "nativeAlertsNormalizeSourceSHA256": "1b0e04a0cb5eb660580eccf9cda2eb59534ca87243f886cfdb633def181070fa",
+  "nativeAlertsNormalizeDistSHA256": "b63f89bc3b4c2e51ba8d850975b78e054d077f248890f1f977f7a1a373928e99",
+  "businessWrites": 0,
+  "createCalls": 0
+}

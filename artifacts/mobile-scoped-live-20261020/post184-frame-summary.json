@@ -1,0 +1,52 @@
+[
+  {
+    "camera": "Dubbing Studio",
+    "rendererThread": "16387",
+    "firstIntervalEnd": "10-20 16:48:22.800",
+    "lastIntervalEnd": "10-20 16:48:58.814",
+    "continuousIntervalSpanSeconds": 36.014,
+    "positiveFrameIntervals": 10,
+    "renderedFrames": 398.0,
+    "evidence": "12-dubbing.frames.txt"
+  },
+  {
+    "camera": "Floor Entrance",
+    "rendererThread": "18948",
+    "firstIntervalEnd": "10-20 16:50:17.414",
+    "lastIntervalEnd": "10-20 16:50:57.432",
+    "continuousIntervalSpanSeconds": 40.018,
+    "positiveFrameIntervals": 11,
+    "renderedFrames": 421.0,
+    "evidence": "15-floor.frames.txt"
+  },
+  {
+    "camera": "Gate Camera",
+    "rendererThread": "22147",
+    "firstIntervalEnd": "10-20 16:51:25.682",
+    "lastIntervalEnd": "10-20 16:52:05.699",
+    "continuousIntervalSpanSeconds": 40.017,
+    "positiveFrameIntervals": 11,
+    "renderedFrames": 391.0,
+    "evidence": "17-gate.frames.txt"
+  },
+  {
+    "camera": "Reception",
+    "rendererThread": "25053",
+    "firstIntervalEnd": "10-20 16:52:43.838",
+    "lastIntervalEnd": "10-20 16:53:35.855",
+    "continuousIntervalSpanSeconds": 52.017,
+    "positiveFrameIntervals": 14,
+    "renderedFrames": 608.0,
+    "evidence": "19-reception.frames.txt"
+  },
+  {
+    "camera": "Refresh Area",
+    "rendererThread": "27086",
+    "firstIntervalEnd": "10-20 16:54:05.373",
+    "lastIntervalEnd": "10-20 16:54:33.386",
+    "continuousIntervalSpanSeconds": 28.013,
+    "positiveFrameIntervals": 8,
+    "renderedFrames": 363.0,
+    "evidence": "21-refresh.frames.txt"
+  }
+]

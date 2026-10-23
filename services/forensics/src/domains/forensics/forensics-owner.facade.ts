@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { deriveForensicsRecordingUrl, protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
 import type { ForensicsSearchRecord, ForensicsSearchStart } from '../../services/forensics.types';
 import {
@@ -112,6 +113,8 @@ export class ForensicsOwnerFacade {
         recordingId: id,
         cameraId: text(metadata.data.cameraId),
         zoneId: text(metadata.data.zoneId),
+        tStart: metadata.data.tStart,
+        tEnd: metadata.data.tEnd,
         meta: isObject(metadata.data.meta) ? metadata.data.meta : undefined,
         signedUrl: signed.signedUrl ?? signed.data?.signedUrl,
         cameraRegistry: registry.items ?? registry.data ?? [],
@@ -162,7 +165,17 @@ export class ForensicsOwnerFacade {
     record: ForensicsSearchRecord,
     context: OwnerRequestContext,
   ): Promise<ForensicsPublicProjection> {
+    return this.project(record, await this.authorizeRead(tenantId, record, context));
+  }
+
+  async readEvidence(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext, mediaPath: unknown) {
+    const allowed = await this.authorizeRead(tenantId, record, context);
+    return readForensicsEvidence(this.projectScoped(record, allowed), mediaPath, tenantId);
+  }
+
+  private async authorizeRead(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext) {
     const principal = this.requirePrincipal(context.principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics read requires a human principal');
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       principal,
@@ -177,18 +190,32 @@ export class ForensicsOwnerFacade {
     if (!sourceCameraId || !allowed.has(sourceCameraId)) {
       throw new NotFoundException(`Forensics search ${record.id} not found`);
     }
-    return this.project(record, allowed);
+    return allowed;
+  }
+
+  async authorizeMutation(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext) {
+    const principal = this.requirePrincipal(context.principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics mutation requires a human principal');
+    const allowed = await this.resolveAllowedCameraIds(tenantId, principal, 'forensics.searches.execute', context.sourceIp, context.requestId);
+    const cameraId = comparable(record.source.cameraId);
+    if (!cameraId || !allowed.some((id) => comparable(id) === cameraId)) {
+      throw new NotFoundException(`Forensics search ${record.id} not found`);
+    }
   }
 
   project(
     record: ForensicsSearchRecord,
     allowedCameraIds?: Set<string>,
   ): ForensicsPublicProjection {
+    return protectForensicsEvidence(this.projectScoped(record, allowedCameraIds), record.id, record) as ForensicsPublicProjection;
+  }
+
+  private projectScoped(record: ForensicsSearchRecord, allowedCameraIds?: Set<string>): ForensicsPublicProjection {
     const isVisible = (cameraId: unknown) =>
       !cameraId || !allowedCameraIds || allowedCameraIds.has(comparable(cameraId) ?? '');
     const items = record.results
       .filter((item) => isVisible(item.cameraId))
-      .map((item, index) => ({ ...item, id: item.id ?? `${record.id}:${index + 1}` }));
+      .map((item, index) => ({ ...item, recordingUrl: deriveForensicsRecordingUrl(record, item), id: item.id ?? `${record.id}:${index + 1}` }));
     const visibleResultIds = new Set(items.map((item) => item.id));
     const evidenceRefs = record.evidenceRefs?.filter(
       (ref) => Boolean(ref.url) && (!ref.resultId || visibleResultIds.has(ref.resultId)),
@@ -203,6 +230,10 @@ export class ForensicsOwnerFacade {
     );
     const source =
       record.source.type === 'recording' ? { ...record.source, url: undefined } : record.source;
+    const cancelled = record.tasks.filter((task) => task.internalStatus === 'cancelled');
+    const cancellation = cancelled.length && cancelled[0].cancelledAt && cancelled[0].cancelledBy ? { code: 'user_cancelled',
+      cancelledAt: cancelled[0].cancelledAt, cancelledBy: cancelled[0].cancelledBy,
+      reason: cancelled[0].cancellationReason, cancelledTaskCount: cancelled.length } : undefined;
     return {
       id: record.id,
       status: record.status,
@@ -212,11 +243,13 @@ export class ForensicsOwnerFacade {
       completedAt:
         record.status === 'done' || record.status === 'error' ? record.updatedAt : undefined,
       requestId: record.requestId,
+      predecessorSearchId: record.predecessorSearchId,
       source,
       requestedBy: record.requestedBy,
       people: record.people,
       taskCounts: counts,
       partialFailure: counts.error > 0 && counts.error < counts.total,
+      cancellation,
       evidenceRefs,
       callbackHistory: record.callbackHistory,
       processor: {
@@ -228,15 +261,17 @@ export class ForensicsOwnerFacade {
         provenance: 'external_ai_processor',
       },
       tasks: record.tasks.map((task) => {
+        const { evidenceUploads: _uploads, assignedCallbackClientId: _client, callbackAssignmentVersion: _version, ...publicTask } = task;
         const taskResults = task.results
           ?.filter((item) => isVisible(item.cameraId))
           .map((item, index) => ({
             ...item,
+            recordingUrl: deriveForensicsRecordingUrl(record, item),
             id: item.id ?? `${task.taskId}:${index + 1}`,
           }));
         const taskResultIds = new Set(taskResults?.map((item) => item.id) ?? []);
         return {
-          ...task,
+          ...publicTask,
           results: taskResults,
           evidenceRefs: task.evidenceRefs?.filter(
             (ref) => Boolean(ref.url) && (!ref.resultId || taskResultIds.has(ref.resultId)),
@@ -264,6 +299,16 @@ export class ForensicsOwnerFacade {
     if (resolved.principalType !== 'client') {
       throw new ForbiddenException('forensics callbacks require a client principal');
     }
+    const expected = this.configuredCallbackClient(tenantId);
+    if (!expected) {
+      throw new ForbiddenException('forensics callback client identity is not configured for tenant');
+    }
+    const ids = new Set([resolved.sub, ...(resolved.principalIds ?? [])].map(text).filter(Boolean));
+    if (!ids.has(expected)) throw new ForbiddenException('unexpected callback client identity');
+    return resolved;
+  }
+
+  configuredCallbackClient(tenantId: string): string | undefined {
     const mapped = process.env.FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON?.trim();
     let expected = process.env.FORENSICS_CALLBACK_CLIENT_ID?.trim();
     if (mapped) {
@@ -274,16 +319,7 @@ export class ForensicsOwnerFacade {
         throw new ForbiddenException('FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON is invalid');
       }
     }
-    if (!expected) {
-      throw new ForbiddenException(
-        'forensics callback client identity is not configured for tenant',
-      );
-    }
-    const ids = new Set([resolved.sub, ...(resolved.principalIds ?? [])].map(text).filter(Boolean));
-    if (!ids.has(expected)) {
-      throw new ForbiddenException('unexpected callback client identity');
-    }
-    return resolved;
+    return expected;
   }
 
   async recordPolicyAudit(input: {
@@ -314,15 +350,16 @@ export class ForensicsOwnerFacade {
     );
   }
 
-  async publishSearch(record: ForensicsSearchRecord, payload: ForensicsPublicProjection) {
-    if (!record.requestedBy?.sub && !record.requestedBy?.sid && !record.requestedBy?.jti) return;
+  async publishSearch(record: ForensicsSearchRecord) {
+    if (![record.requestedBy?.sub, record.requestedBy?.sid, record.requestedBy?.jti].some(text)) return;
     await this.send('forensics.realtime.publish', {
       kind: 'forensics.search',
       tenantId: record.tenantId,
       sid: record.requestedBy?.sid ?? null,
       jti: record.requestedBy?.jti ?? null,
       sub: record.requestedBy?.sub ?? null,
-      payload,
+      // A browser must re-read through the owner guard using its current camera grants.
+      payload: { id: record.id },
     });
   }
 

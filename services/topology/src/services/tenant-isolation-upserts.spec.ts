@@ -11,6 +11,7 @@ function createFindOneAndUpdateModel(result: Record<string, unknown> = {}) {
   const findOneAndUpdate = jest.fn().mockReturnValue({ lean });
   const findOneExec = jest.fn().mockResolvedValue(null);
   const findOne = jest.fn().mockReturnValue({
+    session: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnValue({
       exec: findOneExec,
     }),
@@ -51,7 +52,7 @@ describe('Tenant-safe upsert filters', () => {
     await service.upsert({ id: 'site-1', name: 'HQ' }, 'tenant-a');
 
     expect(siteStore.findOneAndUpdate).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'site-1' },
+      { tenantId: 'tenant-a', id: 'site-1', status: { $ne: 'archived' } },
       expect.any(Object),
       expect.objectContaining({ upsert: true }),
     );
@@ -59,7 +60,7 @@ describe('Tenant-safe upsert filters', () => {
 
   it('agents create uses { tenantId, id } filter', async () => {
     const agentStore = createFindOneAndUpdateModel({ id: 'agent-1' });
-    const service = new AgentsService(agentStore.model as any, {} as any, {} as any);
+    const service = new AgentsService(agentStore.model as any, {} as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
 
     await service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a');
 
@@ -76,7 +77,7 @@ describe('Tenant-safe upsert filters', () => {
       id: 'agent-1',
       tenantId: 'tenant-b',
     });
-    const service = new AgentsService(agentStore.model as any, {} as any, {} as any);
+    const service = new AgentsService(agentStore.model as any, {} as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
 
     await expect(
       service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a'),
@@ -105,7 +106,7 @@ describe('Tenant-safe upsert filters', () => {
         record: jest.fn().mockResolvedValue(undefined),
       } as any,
       topologySyncOutbox as any,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.upsert(
       {
@@ -131,7 +132,7 @@ describe('Tenant-safe upsert filters', () => {
         exec: jest.fn().mockResolvedValue([]),
       }),
     });
-    const service = new ZonesService(zoneStore.model as any, {} as any, topologySyncOutbox as any);
+    const service = new ZonesService(zoneStore.model as any, {} as any, topologySyncOutbox as any, { assertActiveAgent: jest.fn().mockResolvedValue(undefined), assertActiveZone: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.upsert(
       {

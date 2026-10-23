@@ -1,0 +1,1 @@
+{"model":"typesafe/jev-1.13-20260917","answers":{"nextRoot":{"type":"choice","choice":"nativePreflight","probabilities":{"nativePreflight":0.96,"none":0.03,"moreTriage":0.01,"reportsAuditFix":0},"confidence":0.94}},"usage":{"input_tokens":931,"output_tokens":61,"cost":0.000039102},"id":"gen-dec-1791093806-J3Sl7QDpBBZRLslzluao","provider":"TypeSafe"}

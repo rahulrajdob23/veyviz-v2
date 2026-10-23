@@ -1,0 +1,124 @@
+{
+  "status": "failed",
+  "tenantId": "r05-ced1f5aba6794ae1bde3c900a3742dec",
+  "siteId": "site-a",
+  "cameraIds": [
+    "resource-a"
+  ],
+  "mongoDbName": "workflow_R05_ced1f5aba6794ae1bde3c900a3742dec",
+  "pgDbName": "workflow_forensics_7637a59b6b9940669cb9a9cb7e6f869e",
+  "checks": [
+    {
+      "name": "native Watchlist create/update/match/replay honors exact tenant/camera/[from,to) independently of current inventory",
+      "passed": true,
+      "actual": {
+        "inventory": 3,
+        "period": {
+          "matched": 2,
+          "belowThreshold": 1,
+          "indeterminate": 1,
+          "unknownDecision": 0
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic camera/recording/face and external worker input; actual native owner writes, aggregates, HTTPS/JWT/TCP admission and retained stores are authoritative.",
+    "Current tenant-wide profile inventory is capture-time; profile changes have a genuine Redis feed but no current Reports aggregate contract.",
+    "No external AI accuracy, physical recognition, vendor storage, notification, PDF renderer/browser or complete-history claim."
+  ],
+  "scope": {
+    "tenantId": "r05-ced1f5aba6794ae1bde3c900a3742dec",
+    "siteId": "site-a",
+    "cameraIds": [
+      "resource-a"
+    ],
+    "allowedCameraIds": [
+      "resource-a"
+    ],
+    "from": 1790980425306,
+    "to": 1790980441535
+  },
+  "allowedScopeBasis": "Actual native IAM-authorized committed Forensics source camera, independently tenant/site validated by Topology owner",
+  "stage": "watchlist.report_summary",
+  "ownerWatchlist": {
+    "scope": {
+      "tenantId": "r05-ced1f5aba6794ae1bde3c900a3742dec",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790980425306,
+      "to": 1790980441535
+    },
+    "coverage": "retained_owner_records",
+    "counts": {
+      "matched": 2,
+      "belowThreshold": 1,
+      "indeterminate": 1,
+      "unknownDecision": 0
+    },
+    "profiles": {
+      "capturedAt": "2026-10-02T22:34:00.817Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_profile_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 3
+    },
+    "matches": {
+      "capturedAt": "2026-10-02T22:34:00.817Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "retained_owner_records",
+      "reason": "Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+      "counts": {
+        "matched": 2,
+        "belowThreshold": 1,
+        "indeterminate": 1,
+        "unknownDecision": 0
+      }
+    }
+  },
+  "profileChangeFeed": {
+    "recordCount": null,
+    "hasAggregateContract": false
+  },
+  "beforeHashes": {
+    "people": {
+      "count": 4,
+      "sha256": "724fa67b2c29673a104e294cd59f751adda5e701f00c5325f1a07ca7eb910138"
+    },
+    "matches": {
+      "count": 7,
+      "sha256": "f0394d18193853631d720f36f792a46bed769a707afe5db9f29355522ff44e11"
+    },
+    "searches": {
+      "count": 1,
+      "sha256": "0ad6cd7119809f3cf0f8d9161e7d0cb1d747d424f544af0108086149fcd526c5"
+    },
+    "tasks": {
+      "count": 3,
+      "sha256": "da93e31be92192a0ac5e56a60d6fcb6c2e9406128615359e9d45803daf747b4d"
+    },
+    "results": {
+      "count": 2,
+      "sha256": "8a1de02706909ea189f90685d625fc8f55eef4ddff8f138c63a9143be7a0ad30"
+    },
+    "legacyResults": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "callbacks": {
+      "count": 10,
+      "sha256": "fc3bcf4b9ab51d2cc4ace5c40601fe1d759b09b97f1a35d85bd979e60f1f0a02"
+    }
+  },
+  "failure": {
+    "message": "Forensics topology scope validation is unavailable",
+    "stack": [
+      "undefined"
+    ]
+  }
+}

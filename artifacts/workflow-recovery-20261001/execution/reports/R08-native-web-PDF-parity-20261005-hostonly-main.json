@@ -1,0 +1,280 @@
+{
+  "at": "2026-10-05T10:16:21.120Z",
+  "mode": "main",
+  "packetSHA256": "49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221",
+  "completed": false,
+  "fullR08Accepted": false,
+  "contractDecision": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-existing-contracts-human-decision-20261005.json",
+    "sha256": "323259234caaf760502847aa11bda2f0f3c4170a886396d3283778ebee295ec2",
+    "questionItemId": "call_Ol6o8DH7lfw8EqaB6OKVZBcf",
+    "questionIndex": 0,
+    "directHumanReply": "Yes—test both existing contracts"
+  },
+  "authentication": "existing Reports local E2E audit seam; not human OIDC",
+  "humanCodeFlows": 0,
+  "newIamGrants": 0,
+  "newSecurityIdentities": 0,
+  "outputs": [],
+  "resources": [
+    {
+      "kind": "nativeTCP",
+      "port": 59428
+    },
+    {
+      "kind": "nativeTCP",
+      "port": 59429
+    }
+  ],
+  "stage": "native_LPR_scope_history",
+  "supervision": {
+    "request": {
+      "mode": "business",
+      "pid": 1008,
+      "parentPid": 16260,
+      "nonce": "4f52be25-fef8-4119-b742-6dc8efc901a9",
+      "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+      "freezeSHA": "49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221",
+      "wrapperSHA": "e266ec5122e8b73d1581f4169427fc1844a2645fa0f75036ce6d0b736e95fd7c",
+      "stdinTTY": true,
+      "streams": {
+        "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.runner.stdout.log",
+        "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.runner.stderr.log"
+      }
+    },
+    "ack": {
+      "wrapperSHA": "e266ec5122e8b73d1581f4169427fc1844a2645fa0f75036ce6d0b736e95fd7c",
+      "actualPty": true,
+      "bounds": {
+        "coldHeapMiB": 128,
+        "vmMinimumMiB": null,
+        "sampleSeconds": 2,
+        "hostConsecutiveSamples": 2,
+        "maximumSeconds": 600,
+        "eachNodeRssMaximumMiB": 850,
+        "aggregateNodeRssMaximumMiB": 1536,
+        "heapMiB": 512,
+        "hostAbortMiB": 512,
+        "hostMinimumMiB": 1536
+      },
+      "actualVmFreeMiB": null,
+      "pid": 1008,
+      "fourStreamsEstablished": true,
+      "freezeSHA": "49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221",
+      "parentPid": 16260,
+      "nonce": "4f52be25-fef8-4119-b742-6dc8efc901a9",
+      "creationDate": "2026-10-05T10:16:20.2219720Z",
+      "admitted": true,
+      "hostFreeMiB": 1836,
+      "mode": "business",
+      "dependencyProfile": "R08_host_only",
+      "argvVerified": true
+    }
+  },
+  "originalGraphBefore": {
+    "agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alert_types": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "count": 3,
+      "sha256": "843832c524c3cdf4318d3437338c5ab38927ec8a6a3fcf47b687831c230e031f"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_principal_bindings": {
+      "count": 1,
+      "sha256": "80361d2949f93906def5064b21b014d983251ce65024e379997d52a3566aa0b6"
+    },
+    "iam_role_permissions": {
+      "count": 4,
+      "sha256": "fd59fa7ce6ef75b4f77790b3bc31ea43a60f8af60c3fde7e8dd5db773e5b6d00"
+    },
+    "iam_roles": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeters": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "recordings": {
+      "count": 3,
+      "sha256": "052eb63e7138febdfc21a3672406a4d72351148840facd58970901bf214efa12"
+    },
+    "report_agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "count": 1,
+      "sha256": "d6fe852e8f1424b1fa36f68000f13e04621696f27155d16255b95fc70710e39f"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 3,
+      "sha256": "03fe0ce4b1533bf356ab63d30f825594f2578d659c23e5a77cdcb034d83cc2aa"
+    },
+    "watchlist_matches": {
+      "count": 7,
+      "sha256": "ddc3d271f18f25442b1ff517b7458e340c137e9b236814694b46dd981a13ec62"
+    },
+    "watchlist_people": {
+      "count": 4,
+      "sha256": "4a0a8041a920c43f175baabd720012e213ef93898cb7aa9214cb239becd073ab"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "nativeLprResponse": {
+    "scope": {
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790981320274,
+      "to": 1790981337324
+    },
+    "policies": {
+      "capturedAt": "2026-10-05T10:16:48.755Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_policy_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 0,
+      "byMode": {
+        "log_only": 0,
+        "monitor": 0,
+        "restrict": 0,
+        "auto_allow": 0,
+        "unknown": 0
+      }
+    },
+    "visits": {
+      "capturedAt": "2026-10-05T10:16:48.755Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "entry_time_retained_visits",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "total": 0
+    },
+    "decisions": {
+      "capturedAt": "2026-10-05T10:16:48.755Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_operator_actions",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctVisits": 0,
+      "byDecision": {
+        "denied_entry": 0,
+        "authorized_once": 0,
+        "authorized_by_manager": 0,
+        "false_read": 0,
+        "escalated": 0,
+        "resolved": 0,
+        "unknown": 0
+      }
+    },
+    "actors": {
+      "capturedAt": "2026-10-05T10:16:48.755Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_principals",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctActors": 0,
+      "unknownActorEvents": 0
+    },
+    "policyHits": {
+      "capturedAt": "2026-10-05T10:16:48.755Z",
+      "dataThrough": null,
+      "completeness": "unavailable",
+      "basis": "historical_policy_evaluations_not_retained",
+      "reason": "No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits."
+    }
+  },
+  "error": {
+    "name": "TypeError",
+    "message": "buildSiteReportFacts is not a function",
+    "stack": [
+      "TypeError: buildSiteReportFacts is not a function",
+      "    at run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs:62:134)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ]
+  },
+  "closedResources": [
+    "RPC:59429",
+    "TCP:59429",
+    "RPC:59428",
+    "TCP:59428",
+    "Mongo"
+  ],
+  "resourcesClosed": true,
+  "nativeExit": 1
+}

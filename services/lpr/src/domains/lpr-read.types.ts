@@ -4,6 +4,7 @@ export type LprScopedReadMessage = InternalMessage & {
   tenantId: string;
   cameraId?: string;
   agentId?: string;
+  siteId?: string;
   from?: string;
   to?: string;
   page?: string;

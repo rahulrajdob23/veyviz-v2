@@ -1,0 +1,72 @@
+{
+  "capturedAt": "2026-10-02T16:42:58.731Z",
+  "status": "awaiting_bounded_backend_start_scope",
+  "owner": "reports_repair",
+  "scope": {
+    "postgres": {
+      "container": "workflow-forensics-pg-20261002",
+      "host": "127.0.0.1",
+      "port": 51470
+    },
+    "redis": {
+      "container": "workflow-watchlist-redis-20261002",
+      "host": "127.0.0.1",
+      "port": 51471
+    },
+    "mongo": {
+      "host": "127.0.0.1",
+      "port": 51469
+    }
+  },
+  "actualObservations": [
+    {
+      "command": "Get-Service/Get-Process outside sandbox",
+      "dockerService": "Stopped",
+      "dockerProcesses": 0,
+      "postgresRedisProcesses": 0
+    },
+    {
+      "command": "wsl --list --verbose outside sandbox",
+      "distros": [
+        {
+          "name": "docker-desktop",
+          "state": "Stopped",
+          "version": 2
+        }
+      ]
+    },
+    {
+      "command": "docker --context desktop-linux info",
+      "error": "DockerDesktopLinuxEngine named pipe absent"
+    },
+    {
+      "probe": "TCP loopback",
+      "mongo51469": "connected",
+      "postgres51470": "ECONNREFUSED",
+      "redis51471": "ECONNREFUSED"
+    },
+    {
+      "probe": "Windows services and native installed binaries",
+      "result": "No PostgreSQL/Redis services; no postgres.exe/pg_ctl.exe/redis-server.exe/memurai.exe under Program Files, Program Files(x86), bundled runtime cache"
+    },
+    {
+      "probe": "retained Docker data disk",
+      "path": "C:/Users/rahul/AppData/Local/Docker/wsl/disk/docker_data.vhdx",
+      "bytes": 36365664256
+    }
+  ],
+  "priorEvidence": {
+    "file": "execution/baseline/docker-engine-recovery.json",
+    "restart120Exit": 1,
+    "error": "Docker Desktop is still starting: context deadline exceeded",
+    "backendLog": "Repeated engine IPC ping deadline failures through2026-10-02T11:14Z; exact process-stop cause not established"
+  },
+  "diagnosis": "Both named fixtures depend on the currently stopped Docker Linux backend. Native fixture datasets remain on its retained data disk; stopped containers cannot be inspected until the backend starts.",
+  "minimumRecovery": "One supported docker desktop start --timeout45 (no restart/reset), then inspect exact existing named containers and start only those whose loopback port/volume identity matches. Native SQL/Redis smoke required after start.",
+  "limits": [
+    "Coordinator scope decision requested before backend start; no start attempted yet",
+    "No container recreation, restore, backfill, install, dataset deletion, global reset, unrelated process termination or credential read/copy",
+    "Idle credential PTY31124 untouched",
+    "No product files modified"
+  ]
+}

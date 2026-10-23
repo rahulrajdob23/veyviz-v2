@@ -692,3 +692,6 @@ Superseded on 2026-07-25 by AUTH-001 above. Retained for history; do not impleme
 - **Unchanged consequence worth carrying:** any commit to trunk between the Builds and Runtime
   phases still forces a full rebuild under a new RunId. The orchestrator says so in its own refusal
   text. Freeze trunk for the duration of a deploy, or expect to pay ~50 minutes.
+
+## 2026-10-16 — Gate counting and alert policy
+Human selected: keep Gate counting; leave the person-present alert off. Temporary clearly labelled alert-delivery test may be used with exact inverse. Preserve all authorized AI feeds and parallel uses.

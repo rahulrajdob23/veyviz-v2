@@ -1,0 +1,36 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "600s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "steps": [
+    {
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "id": "capture-current-staging-baseline",
+      "entrypoint": "bash",
+      "args": [
+        "-c",
+        "set -euo pipefail\numask 077\nmkdir -p /workspace/label-baseline /workspace/bin\ngcloud container clusters get-credentials veyviz-staging-gke-asia-south1 --location=asia-south1-b --project=veyviz-staging --quiet\ncurl --fail --silent --show-error --location https://get.helm.sh/helm-v4.1.4-linux-amd64.tar.gz -o /workspace/helm.tar.gz\ncurl --fail --silent --show-error --location https://get.helm.sh/helm-v4.1.4-linux-amd64.tar.gz.sha256sum -o /workspace/helm.sha256\n(cd /workspace; awk '{print $$1\"  helm.tar.gz\"}' helm.sha256 | sha256sum --check --strict; tar -xzf helm.tar.gz linux-amd64/helm; cp linux-amd64/helm bin/helm)\nH=/workspace/bin/helm\n$$H get values veyviz-staging --namespace=veyviz-staging --all --output=json > /workspace/label-baseline/values.before.json\n$$H get manifest veyviz-staging --namespace=veyviz-staging > /workspace/label-baseline/manifest.before.yaml\n$$H get hooks veyviz-staging --namespace=veyviz-staging > /workspace/label-baseline/hooks.before.yaml\n$$H get metadata veyviz-staging --namespace=veyviz-staging --output=json > /workspace/label-baseline/release-metadata.before.json\n$$H history veyviz-staging --namespace=veyviz-staging --output=json > /workspace/label-baseline/history.before.json\nrevision=$$(python3 -c \"import json; print(json.load(open('/workspace/label-baseline/release-metadata.before.json'))['revision'])\")\nkubectl --namespace=veyviz-staging --request-timeout=30s get secret \"sh.helm.release.v1.veyviz-staging.v$$revision\" --output=json > /workspace/label-baseline/helm-secret.before.private.json\nkubectl --namespace=veyviz-staging --request-timeout=30s get daemonset,deployment,statefulset,replicaset,pod,hpa,configmap,secretproviderclasses.secrets-store.csi.x-k8s.io --show-managed-fields=true --output=json > /workspace/label-baseline/runtime.before.private.json\n"
+      ]
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "decode-stored-chart",
+      "entrypoint": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),z=require('zlib'),p=require('path'),cp=require('child_process'); const root='/workspace/label-baseline';const secret=JSON.parse(fs.readFileSync(root+'/helm-secret.before.private.json'));const release=JSON.parse(z.gunzipSync(Buffer.from(Buffer.from(secret.data.release,'base64').toString(),'base64')));if(release.namespace!=='veyviz-staging'||release.info.status!=='deployed')throw Error('BASELINE_SCOPE');fs.writeFileSync(root+'/stored-release.before.private.json',JSON.stringify(release)); const chart=root+'/chart/veyviz-hub';fs.mkdirSync(chart,{recursive:true});fs.writeFileSync(chart+'/Chart.yaml',JSON.stringify(release.chart.metadata));fs.writeFileSync(chart+'/values.yaml',JSON.stringify(release.chart.values));for(const item of [...release.chart.templates,...release.chart.files]){if(p.posix.normalize(item.name)!==item.name||item.name.startsWith('/')||item.name.split('/').includes('..')||item.name.includes('\\\\'))throw Error('CHART_PATH');const dest=p.join(chart,item.name);fs.mkdirSync(p.dirname(dest),{recursive:true});fs.writeFileSync(dest,Buffer.from(item.data,'base64'));}if(release.chart.schema)fs.writeFileSync(chart+'/values.schema.json',Buffer.from(release.chart.schema,'base64'));cp.execFileSync('tar',['-czf',root+'/chart.before.tar','-C',root+'/chart','veyviz-hub']);console.log(JSON.stringify({revision:release.version,status:release.info.status,chart:release.chart.metadata.name}));"
+      ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "id": "retain-baseline",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "python3 - <<'PY'\nimport hashlib,json,pathlib\nroot=pathlib.Path('/workspace/label-baseline')\nfiles={}\nfor name in ['values.before.json','manifest.before.yaml','hooks.before.yaml','release-metadata.before.json','chart.before.tar']:\n files[name]={'sha256':hashlib.sha256((root/name).read_bytes()).hexdigest()}\nrelease=json.loads((root/'stored-release.before.private.json').read_text())\nresult={'kind':'actual-private-helm-baseline-read-v1','revision':release['version'],'files':files,'chartSha256':hashlib.sha256(json.dumps(release['chart'],sort_keys=True).encode()).hexdigest()}\n(root/'baseline-read.actual.json').write_text(json.dumps(result,indent=2))\n\nPY\ngcloud storage cp --recursive /workspace/label-baseline gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/baseline/$BUILD_ID/ --project=veyviz-staging --quiet"
+      ]
+    }
+  ]
+}

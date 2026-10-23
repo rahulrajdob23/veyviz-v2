@@ -1,0 +1,147 @@
+{
+    "stage":  "owned_exit_before_summary",
+    "exitCode":  0,
+    "outerExitCode":  null,
+    "outcomeKnown":  true,
+    "ownedRootPid":  8780,
+    "ownedRootCreationDate":  "2026-10-04T11:15:39.2632820Z",
+    "samples":  [
+                    {
+                        "hostFreeMiB":  2325,
+                        "liveOwnedPids":  [
+                                              8780,
+                                              32992,
+                                              8188
+                                          ],
+                        "compilers":  [
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:39.6705190Z",
+                                              "workingSetMiB":  66.8,
+                                              "pid":  8188,
+                                              "privateMiB":  50.18
+                                          }
+                                      ],
+                        "elapsedSeconds":  1.04,
+                        "at":  "2026-10-04T11:15:40.2959704Z"
+                    },
+                    {
+                        "hostFreeMiB":  2214,
+                        "liveOwnedPids":  [
+                                              8780,
+                                              32992,
+                                              8188,
+                                              11744,
+                                              16268
+                                          ],
+                        "compilers":  [
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:39.6705190Z",
+                                              "workingSetMiB":  101,
+                                              "pid":  8188,
+                                              "privateMiB":  110.54
+                                          },
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:40.2943900Z",
+                                              "workingSetMiB":  121.45,
+                                              "pid":  16268,
+                                              "privateMiB":  130.36
+                                          }
+                                      ],
+                        "elapsedSeconds":  2.65,
+                        "at":  "2026-10-04T11:15:41.8985624Z"
+                    },
+                    {
+                        "hostFreeMiB":  1976,
+                        "liveOwnedPids":  [
+                                              8780,
+                                              32992,
+                                              8188,
+                                              11744,
+                                              16268
+                                          ],
+                        "compilers":  [
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:39.6705190Z",
+                                              "workingSetMiB":  101,
+                                              "pid":  8188,
+                                              "privateMiB":  110.54
+                                          },
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:40.2943900Z",
+                                              "workingSetMiB":  347.73,
+                                              "pid":  16268,
+                                              "privateMiB":  364.02
+                                          }
+                                      ],
+                        "elapsedSeconds":  4.16,
+                        "at":  "2026-10-04T11:15:43.4076879Z"
+                    },
+                    {
+                        "hostFreeMiB":  2428,
+                        "liveOwnedPids":  [
+                                              8780,
+                                              32992,
+                                              8188,
+                                              11744,
+                                              16268
+                                          ],
+                        "compilers":  [
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:39.6705190Z",
+                                              "workingSetMiB":  101,
+                                              "pid":  8188,
+                                              "privateMiB":  110.54
+                                          },
+                                          {
+                                              "creationDate":  "2026-10-04T11:15:40.2943900Z",
+                                              "workingSetMiB":  523.61,
+                                              "pid":  16268,
+                                              "privateMiB":  542.05
+                                          }
+                                      ],
+                        "elapsedSeconds":  5.7,
+                        "at":  "2026-10-04T11:15:44.9521992Z"
+                    }
+                ],
+    "abortReason":  null,
+    "killedOwned":  [
+
+                    ],
+    "peakCompilerRssMiB":  524,
+    "peakCompilerPrivateMiB":  542,
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-04T11:15:39.2898000Z",
+                      "pid":  32992,
+                      "name":  "conhost.exe",
+                      "parentPid":  8780
+                  },
+                  {
+                      "creationDate":  "2026-10-04T11:15:40.2943900Z",
+                      "pid":  16268,
+                      "name":  "node.exe",
+                      "parentPid":  11744
+                  },
+                  {
+                      "creationDate":  "2026-10-04T11:15:40.2527130Z",
+                      "pid":  11744,
+                      "name":  "cmd.exe",
+                      "parentPid":  8188
+                  },
+                  {
+                      "creationDate":  "2026-10-04T11:15:39.2632820Z",
+                      "pid":  8780,
+                      "name":  "powershell.exe",
+                      "parentPid":  29964
+                  },
+                  {
+                      "creationDate":  "2026-10-04T11:15:39.6705190Z",
+                      "pid":  8188,
+                      "name":  "node.exe",
+                      "parentPid":  8780
+                  }
+              ],
+    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-isolated-utils-runner.stdout.log",
+    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-isolated-utils-runner.stderr.log",
+    "runnerResult":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-isolated-utils-runner-result.json"
+}

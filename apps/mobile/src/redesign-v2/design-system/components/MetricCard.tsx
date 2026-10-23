@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatCountLabel } from '../../state/resourceState';
@@ -6,23 +7,21 @@ import { useTheme } from '../theme';
 import { Icon } from './Icon';
 import type { StatusTone } from './StatusPill';
 
-export function MetricCard({
-  label,
-  value,
-  caption,
-  icon,
-  tone,
-}: {
+export type MetricCardProps = {
   label: string;
   value: number | null;
+  // Only applies to missing values. Callers own whether the request is loading,
+  // unavailable or another truthful state; verified numeric values keep their format.
+  stateLabel?: string;
   caption?: string;
-  // Both optional and only meaningful together: a tile with no icon (three
-  // callers outside Home still pass none) just skips the swatch below and
-  // keeps the plain layout it always had.
   icon?: string;
   tone?: StatusTone;
-}) {
+};
+
+export function MetricCard({ label, value, stateLabel, caption, icon, tone }: MetricCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
+  const missingLabel = stateLabel?.trim() || t('unavailable');
   // Explicit map, not a template-literal lookup, so an unlisted tone is a
   // type error instead of a silently missing colour (same shape as StatusPill).
   const accent = tone
@@ -54,7 +53,7 @@ export function MetricCard({
       // it ("of 27", "today"). Without the caption a reader hears an
       // unscoped count; without naming the gap a missing figure sounds like
       // a real zero.
-      accessibilityLabel={[label, value === null ? 'not available' : String(value), caption]
+      accessibilityLabel={[label, value === null ? missingLabel : formatCountLabel(value), caption]
         .filter(Boolean)
         .join('. ')}
       style={[
@@ -80,14 +79,15 @@ export function MetricCard({
         <Text
           style={{
             color: theme.color.text,
-            fontSize: theme.fontSize.display,
-            lineHeight: theme.lineHeight.display,
-            fontWeight: theme.fontWeight.heavy,
-            fontFamily: theme.fontFamily.heavy,
-            fontVariant: ['tabular-nums'],
+            fontSize: value === null ? theme.fontSize.body : theme.fontSize.display,
+            lineHeight: value === null ? theme.lineHeight.body : theme.lineHeight.display,
+            fontWeight: value === null ? theme.fontWeight.regular : theme.fontWeight.heavy,
+            fontFamily: value === null ? theme.fontFamily.regular : theme.fontFamily.heavy,
+            fontVariant: value === null ? undefined : ['tabular-nums'],
+            flexShrink: value === null ? 1 : undefined,
           }}
         >
-          {formatCountLabel(value)}
+          {value === null ? missingLabel : formatCountLabel(value)}
         </Text>
         {caption ? (
           <Text

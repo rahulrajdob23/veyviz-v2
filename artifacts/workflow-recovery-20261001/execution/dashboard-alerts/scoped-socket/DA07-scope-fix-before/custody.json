@@ -1,0 +1,55 @@
+{
+  "createdAt": "2026-10-03T09:27:45.613Z",
+  "rows": [
+    {
+      "file": "services/api-gateway/src/main.ts",
+      "beforeSha256": "384471d53646b867241170f67750827011b5c0e8751bfe295bbdb9be5383f449",
+      "dist": "services/api-gateway/dist/main.js",
+      "distSha256": "5ee341c5ad45e81c81d0909fe0d78b82547ae958a441752a231cb73bd06bdcd9"
+    },
+    {
+      "file": "services/api-gateway/src/ws/realtime-ws.service.ts",
+      "beforeSha256": "a919cdd6281738f1ca82c5d086084af252e226f40b5474731f799508e7d1bb18",
+      "dist": "services/api-gateway/dist/ws/realtime-ws.service.js",
+      "distSha256": "64c3e155565dc20fbef06262fe1397d3025bad9e88cb879855ba35a210e84bd6"
+    },
+    {
+      "file": "services/api-gateway/src/ws/ws-ticket-store.ts",
+      "beforeSha256": "30cb1bf4e44b1976d685fc71c90fd319019d827297617b86ba1836f04592f54f",
+      "dist": "services/api-gateway/dist/ws/ws-ticket-store.js",
+      "distSha256": "5d3de1265c7cc22486be73ab4b12a350719a1942bc3bf78f17f9cee312e0ebc2"
+    },
+    {
+      "file": "services/api-gateway/src/ws/realtime-ws.service.spec.ts",
+      "beforeSha256": "c4a686acd678ba8fc1cc8b372f7747d757ebb8d4077f4449cc9eb5964b8df1a4"
+    },
+    {
+      "file": "services/api-gateway/src/ws/ws-ticket-store.spec.ts",
+      "beforeSha256": "2389053d74eff692463f99e2996c4595fad50d47c91181b9811e8256ffd0e574"
+    },
+    {
+      "file": "services/api-gateway/src/auth/tenant-state-ws-gate.ts",
+      "beforeSha256": "2311b08e3f3268636c6c4a079269f02041e2e39d3180f2c96f28791afb01da80",
+      "dist": "services/api-gateway/dist/auth/tenant-state-ws-gate.js",
+      "distSha256": "70bb83fdba31476f7335a226fec660aa71cd546f86443dd2a963f490fb2152cb"
+    },
+    {
+      "file": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "beforeSha256": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "distSha256": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+    },
+    {
+      "file": "services/iam/src/domain/live-reader-security-event.ts",
+      "beforeSha256": "02bcac2f2733923042ca1cc9ba529c7fd8169bfae69b0f96e64369ccc2841081",
+      "dist": "services/iam/dist/domain/live-reader-security-event.js",
+      "distSha256": "69598841bd410f348b781db7fd501dd3c561fd90a6c6774112414e25b9c95f2c"
+    },
+    {
+      "file": "services/iam/src/domain/live-reader-security-outbox.service.ts",
+      "beforeSha256": "5432aa27ea599a13f18da7eccc33a1f72eacfcc57ce4e8c57fe8f9ba38fb9f61",
+      "dist": "services/iam/dist/domain/live-reader-security-outbox.service.js",
+      "distSha256": "5751a4848c75d79db4a9a54d13c5d111241fcd7e6ed4448c1370858b3eb8a004"
+    }
+  ]
+}

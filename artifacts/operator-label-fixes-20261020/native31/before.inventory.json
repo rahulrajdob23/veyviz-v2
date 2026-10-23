@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-10-20T15:34:44.020243+00:00",
+  "serial": "RZ8RB02EZ6B",
+  "model": "SM-E225F",
+  "android": "13",
+  "stayAwake": "0",
+  "brightness": "255",
+  "brightnessMode": "0",
+  "packagePath": "package:/data/app/~~a6-Wz1LD-g9PD7OlUbd0Uw==/ai.veyviz.mobile.v1-HjB2fmRhUHFGJlOu7cMq5A==/base.apk",
+  "packageLines": [
+    "versionCode=30 minSdk=24 targetSdk=36",
+    "versionName=0.1.0",
+    "pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]",
+    "android.permission.POST_NOTIFICATIONS: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]"
+  ]
+}

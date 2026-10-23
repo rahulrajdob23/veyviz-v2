@@ -71,10 +71,11 @@ function applyAndroidSecurityPlugin(processEnv, initialPermissions) {
   vm.runInContext(source, context, { filename: 'withAndroidSecurity.js' });
 
   return module.exports({
+    android: { package: 'ai.veyviz.mobile.v1' },
     modResults: {
       manifest: {
         $: {},
-        application: [{ $: {} }],
+        application: [{ $: {}, activity: [{ $: { 'android:name': '.MainActivity' } }] }],
         'uses-permission': initialPermissions.map((name) => ({ $: { 'android:name': name } })),
       },
     },
@@ -220,15 +221,14 @@ test('revokes the authenticated session without calling registration and does no
   assert.deepEqual(calls, [session]);
 });
 
-test('optional Expo push provider returns undefined when notifications module is unavailable', async () => {
+test('optional Expo push provider preserves unavailable notifications errors for registration recovery', async () => {
   const { createOptionalExpoPushTokenProvider } = loadRuntime();
   const provider = createOptionalExpoPushTokenProvider({
     enabled: true,
     projectId: 'project-123',
   });
 
-  await assert.doesNotReject(provider());
-  assert.equal(await provider(), undefined);
+  await assert.rejects(provider(), { message: 'notifications unavailable' });
 });
 
 test('optional Expo push provider stays inert unless explicitly enabled', async () => {
@@ -318,7 +318,7 @@ test('optional Expo push provider requests permission and returns an ephemeral t
     {
       channel: {
         id: 'veyviz-alerts',
-        options: { name: 'Veyviz alerts', importance: 3 },
+        options: { name: 'Veyviz notifications', importance: 3 },
       },
     },
     'get-permission',
@@ -327,7 +327,7 @@ test('optional Expo push provider requests permission and returns an ephemeral t
   ]);
 });
 
-test('optional Expo push provider returns undefined when permission is denied', async () => {
+test('optional Expo push provider preserves denied permission as a terminal reason', async () => {
   let tokenCalls = 0;
   const { createOptionalExpoPushTokenProvider } = loadRuntime({
     'expo-notifications': {
@@ -342,12 +342,12 @@ test('optional Expo push provider returns undefined when permission is denied', 
     },
   });
 
-  assert.equal(
-    await createOptionalExpoPushTokenProvider({
+  await assert.rejects(
+    createOptionalExpoPushTokenProvider({
       enabled: true,
       projectId: 'project-123',
     })(),
-    undefined,
+    { code: 'NATIVE_PUSH_PERMISSION_DENIED', retryable: false },
   );
   assert.equal(tokenCalls, 0);
 });

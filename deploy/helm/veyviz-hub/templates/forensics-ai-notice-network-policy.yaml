@@ -1,0 +1,59 @@
+{{- if and .Values.runtimeBundle.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: live-video-mqtt-bridge-ingress-from-forensics
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: mqtt-bridge
+    app.kubernetes.io/part-of: veyviz-hub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mqtt-bridge
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: live-video
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: forensics-dependency
+      ports:
+        - port: 4000
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-mqtt-bridge-egress
+  annotations:
+    veyviz.io/gitops-entrypoint: env-cost-cell
+  labels:
+    app.kubernetes.io/component: network-policy
+    app.kubernetes.io/name: forensics-dependency-facade
+    app.kubernetes.io/part-of: veyviz-hub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forensics-dependency-facade
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: forensics-dependency
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mqtt-bridge
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: live-video
+      ports:
+        - port: 4000
+          protocol: TCP
+{{- end }}

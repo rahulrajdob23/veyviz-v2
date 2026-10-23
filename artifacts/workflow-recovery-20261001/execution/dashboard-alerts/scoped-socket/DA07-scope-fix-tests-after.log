@@ -1,0 +1,10 @@
+[Nest] 22036  - 03/10/2026, 3:02:25 pm    WARN [RealtimeWsService] Failed publishing forensics realtime event: unavailable
+PASS src/ws/realtime-ws.service.spec.ts (7.075 s)
+PASS src/ws/ws-ticket-store.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       37 passed, 37 total
+Snapshots:   0 total
+Time:        7.717 s, estimated 9 s
+Ran all test suites matching /src\\ws\\realtime-ws.service.spec.ts|src\\ws\\ws-ticket-store.spec.ts/i.
+Test results written to: ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\scoped-socket\DA07-scope-fix-tests-after.json

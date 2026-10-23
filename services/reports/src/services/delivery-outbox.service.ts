@@ -110,11 +110,17 @@ export type ClaimedReportDeliveryFact = {
 };
 
 type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+  send: (payload: Record<string, unknown>, context?: ReportDeliveryDispatchContext) =>
+    ReturnType<DeliveryProviderAdapter['send']>;
   supportsProviderIdempotency?: boolean;
   sendWithIdempotencyKey?: (
     payload: Record<string, unknown>,
     providerRequestKey: string,
   ) => Promise<{ providerMessageId?: string }>;
+};
+
+export type ReportDeliveryDispatchContext = {
+  tenantId: string; sourceDomain: DeliverySourceDomain; sourceId: string; recipientHash: string;
 };
 
 type RegisteredAdapter = {
@@ -707,7 +713,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       const result =
         registration.supportsProviderIdempotency && registration.adapter.sendWithIdempotencyKey
           ? await registration.adapter.sendWithIdempotencyKey(job.payload ?? {}, providerRequestKey)
-          : await registration.adapter.send(job.payload ?? {});
+          : await registration.adapter.send(job.payload ?? {}, {
+              tenantId: job.tenantId, sourceDomain: job.sourceDomain,
+              sourceId: job.sourceId, recipientHash: job.recipientHash,
+            });
       const ownerResult = result as typeof result & {
         submission?: 'provider_accepted' | 'simulated';
       };

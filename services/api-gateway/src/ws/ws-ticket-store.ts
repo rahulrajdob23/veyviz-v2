@@ -11,6 +11,8 @@ import type { RequestUser } from '../auth/types';
 export const WS_TICKET_SCOPES = [
   'alerts',
   'dashboard',
+  'analytics',
+  'dashboard-stats',
   'forensics',
   'lnpr',
 ] as const;
@@ -21,6 +23,8 @@ export type WsTicketRecord = {
   sub: string;
   tenantId: string;
   roles: string[];
+  principalIds?: string[];
+  sourceIp?: string;
   sid?: string;
   jti?: string;
   scope: WsTicketScope;
@@ -147,6 +151,7 @@ export async function issueWsTicket(
   user: RequestUser,
   scope: WsTicketScope,
   ttlMs = DEFAULT_TTL_MS,
+  sourceIp?: string,
 ): Promise<WsTicketIssue> {
   const now = Date.now();
   const effectiveTtl = clampTtlMs(ttlMs);
@@ -155,6 +160,12 @@ export async function issueWsTicket(
   const ticket = await new SignJWT({
     tenantId: user.tenantId,
     roles: user.roles,
+    ...(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats', 'forensics'].includes(scope)
+      ? {
+          principalIds: user.principalIds,
+          sourceIp: sourceIp?.trim() || undefined,
+        }
+      : {}),
     sid: user.sid,
     sessionJti: user.jti,
     scope,
@@ -200,6 +211,20 @@ export async function consumeWsTicketForScopes(
     const roles = Array.isArray(payload.roles)
       ? payload.roles.filter((role): role is string => typeof role === 'string')
       : [];
+    const principalIds = Array.isArray(payload.principalIds)
+      ? Array.from(
+          new Set(
+            payload.principalIds
+              .filter((id): id is string => typeof id === 'string')
+              .map((id) => id.trim())
+              .filter((id) => id.length > 0 && id.length <= 128),
+          ),
+        )
+      : [];
+    const sourceIp =
+      typeof payload.sourceIp === 'string' && payload.sourceIp.length <= 128
+        ? payload.sourceIp.trim() || undefined
+        : undefined;
     const sid =
       typeof payload.sid === 'string' ? payload.sid.trim() : undefined;
     const sessionJti =
@@ -224,6 +249,8 @@ export async function consumeWsTicketForScopes(
       sub,
       tenantId,
       roles,
+      principalIds,
+      sourceIp,
       sid,
       jti: sessionJti,
       scope: payloadScope,

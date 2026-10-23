@@ -1,0 +1,291 @@
+{
+  "completed": true,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "ownerStarts": 0,
+  "fullW06Accepted": false,
+  "cases": [
+    {
+      "name": "owned_assigned_site",
+      "siteId": "owned-site",
+      "allowed": true,
+      "nativeResolution": [
+        {
+          "method": "resolvePermissions",
+          "tenantId": "f06-8c48a3cf",
+          "principalId": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+          "context": {
+            "siteId": "owned-site"
+          },
+          "returnedKeys": [
+            "alerts.alerts.read",
+            "analytics.infrastructure.read",
+            "camera.registry.read",
+            "recording.files.read",
+            "topology.sites.read",
+            "report.summary.read",
+            "watchlist.matches.read",
+            "watchlist.people.read",
+            "watchlist.people.write"
+          ]
+        }
+      ],
+      "guardDecision": {
+        "required": [
+          "analytics.infrastructure.read"
+        ],
+        "matchedPermission": "analytics.infrastructure.read",
+        "allowedByAnyScopedBinding": false,
+        "allowedByIamBootstrap": false,
+        "principalIds": [
+          "2bf7da32-babe-461f-970d-a3a1bd31148c"
+        ],
+        "principalType": "user",
+        "context": {
+          "siteId": "owned-site"
+        },
+        "method": "GET",
+        "path": "/api/analytics/infrastructure",
+        "tokenPermissionCount": 0,
+        "bindingPermissionCount": 9,
+        "hasAnyIamPermission": false
+      }
+    },
+    {
+      "name": "foreign_own_site",
+      "siteId": "W06-foreign-site-26ad8a14",
+      "allowed": true,
+      "nativeResolution": [
+        {
+          "method": "resolvePermissions",
+          "tenantId": "w06-foreign-26ad8a14",
+          "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "context": {
+            "siteId": "W06-foreign-site-26ad8a14"
+          },
+          "returnedKeys": [
+            "alerts.alerts.read",
+            "analytics.infrastructure.read",
+            "camera.registry.read",
+            "recording.files.read",
+            "topology.sites.read",
+            "report.summary.read",
+            "watchlist.matches.read",
+            "watchlist.people.read"
+          ]
+        }
+      ],
+      "guardDecision": {
+        "required": [
+          "analytics.infrastructure.read"
+        ],
+        "matchedPermission": "analytics.infrastructure.read",
+        "allowedByAnyScopedBinding": false,
+        "allowedByIamBootstrap": false,
+        "principalIds": [
+          "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+        ],
+        "principalType": "user",
+        "context": {
+          "siteId": "W06-foreign-site-26ad8a14"
+        },
+        "method": "GET",
+        "path": "/api/analytics/infrastructure",
+        "tokenPermissionCount": 0,
+        "bindingPermissionCount": 8,
+        "hasAnyIamPermission": false
+      }
+    },
+    {
+      "name": "foreign_owned_site",
+      "siteId": "owned-site",
+      "allowed": false,
+      "error": {
+        "name": "ForbiddenException",
+        "code": null,
+        "message": "insufficient permission"
+      },
+      "nativeResolution": [
+        {
+          "method": "resolvePermissions",
+          "tenantId": "w06-foreign-26ad8a14",
+          "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "context": {
+            "siteId": "owned-site"
+          },
+          "returnedKeys": [
+            "report.summary.read",
+            "watchlist.matches.read",
+            "watchlist.people.read"
+          ]
+        }
+      ],
+      "guardDecision": {
+        "required": [
+          "analytics.infrastructure.read"
+        ],
+        "allowedByAnyScopedBinding": false,
+        "allowedByIamBootstrap": false,
+        "principalIds": [
+          "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+        ],
+        "principalType": "user",
+        "context": {
+          "siteId": "owned-site"
+        },
+        "method": "GET",
+        "path": "/api/analytics/infrastructure",
+        "tokenPermissionCount": 0,
+        "bindingPermissionCount": 3,
+        "hasAnyIamPermission": false
+      }
+    },
+    {
+      "name": "foreign_unknown_site",
+      "siteId": "nonexistent-guessed-site",
+      "allowed": false,
+      "error": {
+        "name": "ForbiddenException",
+        "code": null,
+        "message": "insufficient permission"
+      },
+      "nativeResolution": [
+        {
+          "method": "resolvePermissions",
+          "tenantId": "w06-foreign-26ad8a14",
+          "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "context": {
+            "siteId": "nonexistent-guessed-site"
+          },
+          "returnedKeys": [
+            "report.summary.read",
+            "watchlist.matches.read",
+            "watchlist.people.read"
+          ]
+        }
+      ],
+      "guardDecision": {
+        "required": [
+          "analytics.infrastructure.read"
+        ],
+        "allowedByAnyScopedBinding": false,
+        "allowedByIamBootstrap": false,
+        "principalIds": [
+          "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+        ],
+        "principalType": "user",
+        "context": {
+          "siteId": "nonexistent-guessed-site"
+        },
+        "method": "GET",
+        "path": "/api/analytics/infrastructure",
+        "tokenPermissionCount": 0,
+        "bindingPermissionCount": 3,
+        "hasAnyIamPermission": false
+      }
+    },
+    {
+      "name": "foreign_unscoped",
+      "allowed": true,
+      "nativeResolution": [
+        {
+          "method": "resolvePermissions",
+          "tenantId": "w06-foreign-26ad8a14",
+          "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "returnedKeys": [
+            "report.summary.read",
+            "watchlist.matches.read",
+            "watchlist.people.read"
+          ]
+        },
+        {
+          "method": "hasAnyScopedPermission",
+          "tenantId": "w06-foreign-26ad8a14",
+          "principalId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+          "required": [
+            "analytics.infrastructure.read"
+          ],
+          "allowed": true
+        }
+      ],
+      "guardDecision": {
+        "required": [
+          "analytics.infrastructure.read"
+        ],
+        "allowedByAnyScopedBinding": true,
+        "allowedByIamBootstrap": false,
+        "principalIds": [
+          "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+        ],
+        "principalType": "user",
+        "method": "GET",
+        "path": "/api/analytics/infrastructure",
+        "tokenPermissionCount": 0,
+        "bindingPermissionCount": 3,
+        "hasAnyIamPermission": false
+      }
+    }
+  ],
+  "sites": [
+    {
+      "id": "W06-foreign-site-26ad8a14",
+      "tenantId": "w06-foreign-26ad8a14"
+    },
+    {
+      "id": "owned-site",
+      "tenantId": "f06-8c48a3cf"
+    }
+  ],
+  "policyDecision": {
+    "tenantId": "w06-foreign-26ad8a14",
+    "actorId": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+    "action": "iam.permission.enforce",
+    "decision": "allow",
+    "reason": "scope_filtered_route_permission_match",
+    "context": {
+      "required": [
+        "analytics.infrastructure.read"
+      ],
+      "allowedByAnyScopedBinding": true,
+      "allowedByIamBootstrap": false,
+      "principalIds": [
+        "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+      ],
+      "principalType": "user",
+      "method": "GET",
+      "path": "/api/analytics/infrastructure",
+      "tokenPermissionCount": 0,
+      "bindingPermissionCount": 3,
+      "hasAnyIamPermission": false
+    },
+    "requestId": "d15074ac-7dcb-4b87-9349-9d36007b67f0"
+  },
+  "nativeReadReconstruction": {
+    "foreignCameraCount": 0,
+    "allowedCameraIds": [],
+    "body": {
+      "floors": 0,
+      "stores": 0,
+      "storesPerFloor": 0,
+      "alertCountMetric": "grouped_incidents",
+      "alertsByFloor": [],
+      "alertsByZone": [],
+      "completeness": "complete",
+      "timeBasis": "detection_event_time",
+      "metric": "grouped_incidents",
+      "from": 1790899200000,
+      "to": 1790899216470,
+      "generatedAt": "2026-10-05T07:44:22.513Z"
+    },
+    "qualification": "Read-only compiled owner/merge reconstruction; actual foreign HTTP body was not retained by the failed browser run."
+  },
+  "wholeGraphsExact": true,
+  "sourceAuthority": {
+    "guardSourceSHA256": "a00aa763c34bb42ed60aa62507a61942a11e55f3f71e8d48aec2f19b2b3cd4d3",
+    "qualification": "Current source guard transpiled in memory against retained compiled dependencies; no product build or dist write."
+  },
+  "cause": "Current source rejects unresolved explicit requested site before any-scope fallback; exact assigned site and unscoped downstream-filtered list remain admitted.",
+  "resourcesClosed": true,
+  "nativeExit": 0,
+  "helperSHA256": "71a7613d42e776c1e43ed1e7c1196841e724de96203af11c6e39dac395826134"
+}

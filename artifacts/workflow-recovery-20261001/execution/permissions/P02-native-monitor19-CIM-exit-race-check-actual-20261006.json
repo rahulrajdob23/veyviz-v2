@@ -1,0 +1,54 @@
+{
+    "kind":  "P02-native-monitor19-readonly-CIM-exit-race-control",
+    "passed":  true,
+    "actualFailureLine":  38,
+    "actualFailureCategory":  "InvokeMethodOnNull",
+    "actualNullOperand":  "taskStats.StartTime",
+    "originalMonitor":  {
+                            "sha256":  "b8b4821ba954202cbd33a5c3e5672c7fa1c58ba1f19d940e30ccee68d804c07e",
+                            "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-owned-monitor04-20261006.ps1"
+                        },
+    "successorMonitor":  {
+                             "sha256":  "afad69d234d85035b42f1734a5c5c6e20a04ef19fc53f523e097017da79394c9",
+                             "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-owned-monitor19-20261006.ps1"
+                         },
+    "control":  {
+                    "sha256":  "09226da078fe64120d196f1f02bd1aac972493beefaf4e3387aa309d6b5ab23e",
+                    "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-monitor19-CIM-exit-race-check-20261006.ps1"
+                },
+    "failedArtifactsPreserved":  [
+                                     {
+                                         "sha256":  "8434ab6caf17a3fda7ae1194e52380a2e350d2f4b2b7cdc9da1eb6b313ab03a4",
+                                         "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-launch-ready11-20261006.json"
+                                     },
+                                     {
+                                         "sha256":  "f4f4579d2babe09b3946a59d5e013329e0db880fba17baaa291d687fc7a7689d",
+                                         "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-11-main.monitor.json"
+                                     },
+                                     {
+                                         "sha256":  "5c23b185f9ff3eca962b07c328172a9271d9692e1d4d8735fd0e9cb2a9d6b07c",
+                                         "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-11-main.monitor.stdout.log"
+                                     },
+                                     {
+                                         "sha256":  "6b2fb2ee174b86f57305d47942ae474f56aa6a533dbac901804a30ff1bc89b00",
+                                         "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-11-main.monitor.stderr.log"
+                                     },
+                                     {
+                                         "sha256":  "ec3007a2bc669ae4c6e53ec6d929260de8c005668d0798fb18f1400eab19a01d",
+                                         "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-11-main.state.json"
+                                     }
+                                 ],
+    "nativeSelfMetricObserved":  true,
+    "existingNativeNodeMetricObserved":  true,
+    "legacyNullStartTimeReproduced":  true,
+    "successorNullStartTimeReturnsNoMetric":  true,
+    "mismatchedStartTimeRefused":  true,
+    "unchangedUnmeasuredLiveNodeRefusalObserved":  true,
+    "nativePowerShellParserErrors":  0,
+    "processesStarted":  0,
+    "processesStopped":  0,
+    "authFlows":  0,
+    "databaseWrites":  0,
+    "runtimeLaunched":  false,
+    "familyAccepted":  false
+}

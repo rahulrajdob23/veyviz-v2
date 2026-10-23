@@ -1,0 +1,106 @@
+{
+  "status": "pass",
+  "productOpened": false,
+  "phases": [
+    {
+      "name": "initial_renderer",
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 1,
+        "scale": 1,
+        "cssZoom": "1",
+        "transform": "none"
+      }
+    },
+    {
+      "name": "native_settings_options",
+      "observed": [
+        {
+          "value": "0.25",
+          "text": "25%"
+        },
+        {
+          "value": "0.3333333333333333",
+          "text": "33%"
+        },
+        {
+          "value": "0.5",
+          "text": "50%"
+        },
+        {
+          "value": "0.6666666666666666",
+          "text": "67%"
+        },
+        {
+          "value": "0.75",
+          "text": "75%"
+        },
+        {
+          "value": "0.8",
+          "text": "80%"
+        },
+        {
+          "value": "0.9",
+          "text": "90%"
+        },
+        {
+          "value": "1",
+          "text": "100%"
+        },
+        {
+          "value": "1.1",
+          "text": "110%"
+        },
+        {
+          "value": "1.25",
+          "text": "125%"
+        },
+        {
+          "value": "1.5",
+          "text": "150%"
+        },
+        {
+          "value": "1.75",
+          "text": "175%"
+        },
+        {
+          "value": "2",
+          "text": "200%"
+        },
+        {
+          "value": "2.5",
+          "text": "250%"
+        },
+        {
+          "value": "3",
+          "text": "300%"
+        },
+        {
+          "value": "4",
+          "text": "400%"
+        },
+        {
+          "value": "5",
+          "text": "500%"
+        }
+      ]
+    },
+    {
+      "name": "native_settings_selected",
+      "observed": "2"
+    },
+    {
+      "name": "zoomed_renderer",
+      "observed": {
+        "width": 195,
+        "height": 422,
+        "dpr": 2,
+        "scale": 1,
+        "cssZoom": "1",
+        "transform": "none"
+      }
+    }
+  ],
+  "closed": true
+}

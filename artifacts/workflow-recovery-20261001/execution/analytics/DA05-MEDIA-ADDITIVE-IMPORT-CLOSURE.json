@@ -1,0 +1,50 @@
+{
+  "capturedAt": "2026-10-03T03:06:52.030Z",
+  "beforeCount": 300,
+  "afterCount": 306,
+  "additions": [
+    {
+      "source": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "dist": "services/api-gateway/dist/api/forensics/forensics.service.js",
+      "sourceSha256": "269b6f222c12ff4724b9a44b2742cb607ea787af6cc643e9f328130ea5b1d375",
+      "distSha256": "ec32c0d9edd62966c0186f01e3f5afd594fb0bd7c8f6b712032b92df87b945de",
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/api/media/media.controller.ts",
+      "dist": "services/api-gateway/dist/api/media/media.controller.js",
+      "sourceSha256": "61267e72244cd3fb17760d15c6ef03421b818eefb4c562ad8f0af76fe1b10a6c",
+      "distSha256": "258db7d6eeaa69722cb72b80348e76d1dcf4618b0724d263d2032085186d815e",
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/api/media/media.service.ts",
+      "dist": "services/api-gateway/dist/api/media/media.service.js",
+      "sourceSha256": "53a749cde3031abc4ab4b1ecdb9cd0925545f8b6a1f7d5b50d3845cb6ef316b1",
+      "distSha256": "66e9ad9ee1651ebb7a6037760f9c67186c5c78b728ea4b283ecaef402212bc3b",
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/common/internal-service-jwt.ts",
+      "dist": "services/api-gateway/dist/common/internal-service-jwt.js",
+      "sourceSha256": "ae0d7b3f7b951630ecb4760594624453a00d011cee8965eb3c01f16ff87c396f",
+      "distSha256": "e1471b197928815d7c436b8b75c4fd4eb78d625c54774d97dccf986d130a71a4",
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/config/tenant-menu-config.ts",
+      "dist": "services/api-gateway/dist/config/tenant-menu-config.js",
+      "sourceSha256": "cab7d60e9ad92d0e7c955f63b89d4937a5e370f6b979278a69499c466d6c6cf7",
+      "distSha256": "4f91b5024dcba9b7246bb95e8f5dbe58e8b976f4493d2ca6b376267c43c97128",
+      "fresh": true
+    },
+    {
+      "source": "services/api-gateway/src/dto/media.dto.ts",
+      "dist": "services/api-gateway/dist/dto/media.dto.js",
+      "sourceSha256": "4cd015d0b83bdcd6862759db07b946f02c8aec6cf21ecf7be301f51d28e8fa6f",
+      "distSha256": "b53d03d1f2cd7d58845b470e929d024ed06adf53a209f3773b3cf754a10cfbdd",
+      "fresh": true
+    }
+  ],
+  "qualification": "Read-only module enumeration only; no controller/owner/SDK constructed, no server/network/startup. Current narrow detail runtime remains300pairs; these are future actual media fixture additions requiring explicit approval."
+}

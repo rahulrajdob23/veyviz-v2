@@ -1,0 +1,24 @@
+{
+  "purpose": "W06 missing-tail authorization/independent-check routing; advisory only",
+  "model": "typesafe/jev-1.13-20260917",
+  "answers": {
+    "next": {
+      "type": "choice",
+      "choice": "repair_inventory_then_review",
+      "probabilities": {
+        "run_six_now": 0.03,
+        "forge_session": 0,
+        "repair_inventory_then_review": 0.97,
+        "single_cold_accept": 0
+      },
+      "confidence": 0.95
+    }
+  },
+  "usage": {
+    "input_tokens": 701,
+    "output_tokens": 58,
+    "cost": 0.000029442
+  },
+  "id": "gen-dec-1791172186-TLcIZAZvOdbk3BUQmLqh",
+  "provider": "TypeSafe"
+}

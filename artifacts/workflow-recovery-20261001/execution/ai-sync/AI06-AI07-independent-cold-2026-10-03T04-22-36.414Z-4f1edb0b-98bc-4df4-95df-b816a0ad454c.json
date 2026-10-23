@@ -1,0 +1,74 @@
+{
+  "capturedAt": "2026-10-03T04:22:36.414Z",
+  "priorReceipt": "AI06-AI07-assignment-native-final-2026-10-03T04-10-22.415Z-4f1edb0b-98bc-4df4-95df-b816a0ad454c.json",
+  "priorSha256": "fddce9cc4936b064b0486d78d88a9a9c77db61dfc9a56c702f6b13f8cb07958e",
+  "runId": "4f1edb0b-98bc-4df4-95df-b816a0ad454c",
+  "tenantId": "wake-4f1edb0b",
+  "database": "wake_4f1edb0b98bc4df495dfb816a0ad454c",
+  "checks": [
+    {
+      "name": "Every prior native source/dist fingerprint unchanged",
+      "passed": true,
+      "pairs": 214
+    },
+    {
+      "name": "Whole native Mongo events unchanged",
+      "passed": true,
+      "count": 4,
+      "sha256": "927002d168e9aae99d3b9f0f1847b8da02568f1078a21e24f2238a0f864d2263"
+    },
+    {
+      "name": "Whole native Mongo calibrations unchanged",
+      "passed": true,
+      "count": 5,
+      "sha256": "93180469c7b64fb497ddea4d11e9662a0c281c5f3118dae8877a6edb3e2492ec"
+    },
+    {
+      "name": "Whole native Mongo criteria unchanged",
+      "passed": true,
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "Whole native Mongo counters unchanged",
+      "passed": true,
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "Whole native PG clients unchanged",
+      "passed": true,
+      "count": 2,
+      "sha256": "0b742f2a584cb34d9d07ffe92a51d18852a2cc2bee1e59ab171b136fde98ab30"
+    },
+    {
+      "name": "Whole native PG deviceCertificates unchanged",
+      "passed": true,
+      "count": 1,
+      "sha256": "5e3fea73c3ef981eda909eb1dd90c7f16b13169ab6588bae4546be8d3ca31518"
+    },
+    {
+      "name": "Whole native PG workerCertificates unchanged",
+      "passed": true,
+      "count": 2,
+      "sha256": "a447e2410e9f143285e3771605eca605b50f02b26e52647d6d6b3af5a3b18968"
+    },
+    {
+      "name": "Whole native PG configuration unchanged",
+      "passed": true,
+      "count": 1,
+      "sha256": "1d0c54d18c495e82b5861dd977855a8ad63e6eba6c7316b365694fde744c0dd0"
+    },
+    {
+      "name": "Whole native PG assignmentAudit unchanged",
+      "passed": true,
+      "count": 2,
+      "sha256": "32c3fc8aff0e3d8643126a19ed5da1f893cba6f48715454a89800c5b66730073"
+    }
+  ],
+  "limits": [
+    "Read-only fresh process, raw native whole-row digests only; no Applied inference/application claim."
+  ],
+  "status": "passed",
+  "closedAt": "2026-10-03T04:22:36.947Z"
+}

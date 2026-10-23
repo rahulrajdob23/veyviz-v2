@@ -1,0 +1,109 @@
+{{- $mock := .Values.n100ForensicsControlledMock | default dict -}}
+{{- if $mock.enabled -}}
+{{- if ne .Release.Namespace "veyviz-staging" }}{{ fail "Controlled Forensics mock is staging-only" }}{{ end -}}
+{{- $digest := required "Controlled mock imageDigest is required" $mock.imageDigest -}}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" $digest) }}{{ fail "Controlled mock requires a pinned image digest" }}{{ end -}}
+{{- $integration := .Values.forensicsIntegration | default dict -}}
+{{- if ne ($integration.processorBearerSecretName | default "") "n100-hub-mock-forensics-auth" }}{{ fail "Mock and Forensics must share the scoped mock bearer Secret" }}{{ end -}}
+{{- $bearer := required "Cloud-private mock bearer value is required" $integration.processorBearerValue -}}
+{{- if lt (len $bearer) 32 }}{{ fail "Cloud-private mock bearer must have at least 32 characters" }}{{ end -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: n100-hub-mock-forensics-auth
+type: Opaque
+data:
+  FORENSICS_PROCESSOR_BEARER_TOKEN: {{ $bearer | b64enc | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n100-hub-mock-forensics
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ required "Controlled mock storageClassName is required" $mock.storageClassName | quote }}
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n100-hub-mock-forensics
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: n100-hub-mock-forensics}
+  template:
+    metadata:
+      labels: {app: n100-hub-mock-forensics}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+        - name: receiver
+          image: {{ printf "%s@%s" (required "Controlled mock imageRepository is required" $mock.imageRepository) $digest | quote }}
+          ports: [{name: http, containerPort: 8765}]
+          env:
+            - name: MOCK_TENANT_ID
+              value: {{ required "Controlled mock tenantId is required" $mock.tenantId | quote }}
+            - name: MOCK_STORE_PATH
+              value: /data/jobs.sqlite3
+            - name: FORENSICS_PROCESSOR_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: n100-hub-mock-forensics-auth
+                  key: FORENSICS_PROCESSOR_BEARER_TOKEN
+          volumeMounts: [{name: data, mountPath: /data}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: n100-hub-mock-forensics}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n100-hub-mock-forensics
+spec:
+  type: ClusterIP
+  selector: {app: n100-hub-mock-forensics}
+  ports: [{name: http, port: 8765, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: n100-hub-mock-forensics-private
+spec:
+  podSelector:
+    matchLabels: {app: n100-hub-mock-forensics}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: forensics-service}
+      ports: [{protocol: TCP, port: 8765}]
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forensics-controlled-mock-egress
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: forensics-service}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: n100-hub-mock-forensics}
+      ports: [{protocol: TCP, port: 8765}]
+{{- end }}

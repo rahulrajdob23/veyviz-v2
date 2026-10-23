@@ -1,0 +1,9 @@
+PASS src/api/alerts/alerts.service.spec.ts (6.247 s)
+PASS src/common/delivery-proof-sanitization.spec.ts
+PASS src/services/reports.service.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        6.943 s
+Ran all test suites matching /src\\common\\delivery-proof-sanitization.spec.ts|src\\api\\alerts\\alerts.service.spec.ts|src\\services\\reports.service.spec.ts/i.

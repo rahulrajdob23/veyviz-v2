@@ -1,0 +1,234 @@
+{
+  "status": "passed",
+  "runId": "bf77915a-80a0-4dbf-84b0-5fba0fc15ad1",
+  "dbName": "workflow_r04_core_bf77915a80a04dbf84b05fba0fc15ad1",
+  "tenantId": "core-bf77915a-80a0-4dbf-84b0-5fba0fc15ad1",
+  "fixturesRetained": true,
+  "checks": [
+    {
+      "name": "Actual native LNPR schema creates the versioned partial unique tenant/source identity index",
+      "actual": {
+        "name": "lpr_lnpr_first_policy_evaluation_v1",
+        "key": {
+          "tenantId": 1,
+          "sourceEventId": 1
+        },
+        "partial": {
+          "policyEvaluation.schemaVersion": 1
+        }
+      }
+    },
+    {
+      "name": "Four actual supported policy modes and successful no-match commit owner snapshots; supplied evidence is ignored, source time unchanged and native canonical scope retained",
+      "actual": {
+        "outcomes": [
+          {
+            "mode": "log_only",
+            "sourceEventId": "mode-log_only",
+            "evaluationSha256": "06e0b9c1acbb566b132c9f463a573898d85fbde573152889feb8d3a10c356ff4"
+          },
+          {
+            "mode": "monitor",
+            "sourceEventId": "mode-monitor",
+            "evaluationSha256": "23c981cf8167310b1d5c5ae13ae613d6779abc364baf4c32b6932d11c2fd4a96"
+          },
+          {
+            "mode": "restrict",
+            "sourceEventId": "mode-restrict",
+            "evaluationSha256": "8afd126cf97621a3ebf2da2f84ece7786b7d67caa6428279f4c9128e8de46563"
+          },
+          {
+            "mode": "auto_allow",
+            "sourceEventId": "mode-auto_allow",
+            "evaluationSha256": "db8cf184dd58dc4f4ce22c29b201eebb20d2aaef4d3f55e3719bcf962e8f7da5"
+          }
+        ],
+        "noMatch": "no_match"
+      }
+    },
+    {
+      "name": "Actual Mongo visit validator failure occurs after event commit; policy mutation and supported retry repair from original durable snapshot",
+      "actual": {
+        "eventSha256": "8e59666c44b0d325118ac660a09ac1bda7c3b10b2fe4a495e0007612387e43ec",
+        "visitMode": "monitor"
+      }
+    },
+    {
+      "name": "Two real policy candidates race against actual Mongo partial uniqueness; first successful event commit wins and both visits use the persisted winner",
+      "actual": {
+        "winnerMode": "restrict",
+        "events": 1,
+        "winnerUpserts": 1,
+        "loserUpserts": 0
+      }
+    },
+    {
+      "name": "Twelve actual concurrent core calls yield one event identity and one winner-based visit projection",
+      "actual": {
+        "calls": 12,
+        "eventCommits": 1,
+        "visits": 1
+      }
+    },
+    {
+      "name": "Source-ID conflict, wrong site, ambiguous alias and foreign camera refuse attributed evaluation without changing durable recognition evidence",
+      "actual": {
+        "refused": 4
+      }
+    },
+    {
+      "name": "Actual missing version index, missing policy owner and unserved native Topology transport never become successful no-match evidence",
+      "actual": {
+        "refused": 3
+      }
+    },
+    {
+      "name": "Owned scoped rebuild after policy mutation/deletion preserves original v1 evaluations and readonly legacy rows never gain snapshots",
+      "actual": {
+        "snapshotSha256": "1ee71f3c9b9042dea5ba5342c9dfa8a2388880d0c45dbb60ae5c4aef2526ed36",
+        "legacySha256": "188ed99e2ed24ea8153069cc87cde68c3353b150ab9fb9354ccc5a2e0045c43e"
+      }
+    },
+    {
+      "name": "Independent cold Mongo owner replay preserves the whole retained event set and first evaluation",
+      "actual": {
+        "snapshotSha256": "1ee71f3c9b9042dea5ba5342c9dfa8a2388880d0c45dbb60ae5c4aef2526ed36"
+      }
+    },
+    {
+      "name": "Over 800 unrelated cameras do not affect four exact native local/canonical and agent-present/absent recognition forms",
+      "actual": {
+        "unrelatedCameras": 801,
+        "committed": 4
+      }
+    },
+    {
+      "name": "Exact lookup rejects missing, foreign, wrong agent/site, true local and canonical/local collision, and malformed authority without committing evidence",
+      "actual": {
+        "refused": 7,
+        "retainedSha256": "94faa8c745b85db3560de15ebdacb0195f288c9f94e8cf2108bea4bebffc26f6"
+      }
+    }
+  ],
+  "faults": [
+    "Owned Mongo visit collection validator refuses one new visit after actual LNPR event commit; removed after retained evidence read.",
+    "Two bounded pre-query scheduling barriers on actual owned Mongo event models hold competing real policy reads before event commit; values/results remain native.",
+    "A separate owned collection intentionally has no versioned identity index; no shared index/data changed."
+  ],
+  "limitations": [
+    "Synthetic initial camera/site/recognition inputs; no device/mTLS/human IAM/physical policy effects.",
+    "Core authority only; Reports/contracts/actor aggregate unchanged and full R04 remains open."
+  ],
+  "sources": [
+    {
+      "source": "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-recognition-materializer.service.js",
+      "sourceSha256": "a092d3723a651d9e11d2c91875c7595717b0f6e9f7141d43c94dc0562c3d3b7f",
+      "distSha256": "19102d5f52f5bfee759eb22a3bc1089a0427bf82390063f7d9a84d087602ea19"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-read.schemas.ts",
+      "dist": "services/lpr/dist/domains/lpr-read.schemas.js",
+      "sourceSha256": "87b6e62b2b7048847273bc177b8ee0fa934214dd0c67fe575a427c792f495fc7",
+      "distSha256": "490abab4d5a7db734f745fb75cd7ea8450dc6eee5ba6ff3508587be9e358391a"
+    },
+    {
+      "source": "services/lpr/src/lpr.module.ts",
+      "dist": "services/lpr/dist/lpr.module.js",
+      "sourceSha256": "94ef6b5f8b2ebd95d9aeefe2a7ca0bd0a64087322cba03744269e53274dc05ed",
+      "distSha256": "19b06ed69da5aad066c0346ecc5f08e209b4e6be7bad2bd63ea12b9489e15f6c"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-write.controller.ts",
+      "dist": "services/lpr/dist/domains/lpr-write.controller.js",
+      "sourceSha256": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "distSha256": "7c9a75ec5666cfadf078c8d069e61b4e42386cbd8f03737304f347801f188730"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-authority.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-authority.service.js",
+      "sourceSha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "distSha256": "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-outbox.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-outbox.service.js",
+      "sourceSha256": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069",
+      "distSha256": "a9281812a1b8320c4b343ceeaf594bac2af8a54270829984a6430a466f464655"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-outbox.schemas.ts",
+      "dist": "services/lpr/dist/domains/lpr-outbox.schemas.js",
+      "sourceSha256": "5e6e8b4487d31f64ec3978681cd2df20b1cdc4fc713e949eed39cc1e47b44a50",
+      "distSha256": "33f57565a0bf7d4497ccd944c209e106c12cc0c42717dc474fff6e1cb52260c8"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-tenant-purge.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-tenant-purge.service.js",
+      "sourceSha256": "c00c365e15db920b66a41e3ed95ffce668244e2934f9678e0c6cf4d14131923e",
+      "distSha256": "0f84781d845997fecdc8ea424ba107bde960a3b6da7aff1a563545a949f8cae6"
+    },
+    {
+      "source": "services/lpr/src/common/internal-tcp-client.ts",
+      "dist": "services/lpr/dist/common/internal-tcp-client.js",
+      "sourceSha256": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e",
+      "distSha256": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075"
+    },
+    {
+      "source": "services/lpr/src/auth/internal-auth.ts",
+      "dist": "services/lpr/dist/auth/internal-auth.js",
+      "sourceSha256": "e507d80096b04b10241720e5e0c17bed5ceaef987541060a28c95d1ca125092b",
+      "distSha256": "d267db94e1300f152ae5c2d9a50961cf57e0a0f10ffb9c7c70e63b8fb7b014ef"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSha256": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSha256": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSha256": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSha256": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSha256": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "distSha256": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSha256": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSha256": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services/topology/src/models/camera.model.ts",
+      "dist": "services/topology/dist/models/camera.model.js",
+      "sourceSha256": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSha256": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+    },
+    {
+      "source": "services/topology/src/models/site.model.ts",
+      "dist": "services/topology/dist/models/site.model.js",
+      "sourceSha256": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+      "distSha256": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+    },
+    {
+      "source": "services/alerts/src/http-rpc-exception.filter.ts",
+      "dist": "services/alerts/dist/http-rpc-exception.filter.js",
+      "sourceSha256": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "distSha256": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+    }
+  ],
+  "harnessSha256": "49b2fa424878644d790b9b483af388f3126cab5544f69fb03aaded5b34bcdcb5",
+  "helperSha256": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+  "cleanup": {
+    "ownedAppsClosed": 1,
+    "ownerInstancesClosed": 7,
+    "mongoConnectionsClosed": 2
+  },
+  "finishedAt": "2026-10-03T00:24:03.844Z"
+}

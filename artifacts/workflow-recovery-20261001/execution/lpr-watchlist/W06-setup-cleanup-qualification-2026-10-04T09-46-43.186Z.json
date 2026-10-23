@@ -1,0 +1,33 @@
+{
+  "failedReceipt": "W06-setup-2026-10-04T09-43-42.220Z.json",
+  "writes": false,
+  "portChecks": [
+    {
+      "port": 54353,
+      "closed": true
+    },
+    {
+      "port": 54385,
+      "closed": true
+    },
+    {
+      "port": 3443,
+      "closed": true
+    },
+    {
+      "port": 54275,
+      "closed": true
+    }
+  ],
+  "ownedAuditConnections": 0,
+  "pureDoubleEnd": {
+    "name": "Error",
+    "message": "Called end on pool more than once",
+    "networkConnectionOpened": false
+  },
+  "auditCleanupSourcePins": {
+    "services/policy-audit/src/policy-audit-runtime.service.ts": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae",
+    "services/policy-audit/dist/policy-audit-runtime.service.js": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93"
+  },
+  "qualification": "Actual /iam/me and real code login passed for three issued subjects. One redundant audit pool end callback failed after Nest lifecycle close; current owned ports and audit DB sessions are independently read. Pipe stdin EOF then ended Node, so no surviving credential memory checkpoint is claimed."
+}

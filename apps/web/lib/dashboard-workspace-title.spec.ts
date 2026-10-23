@@ -1,7 +1,22 @@
 import {
+  resolveAuthenticatedDashboardWorkspaceTitle,
   resolveDashboardWorkspaceTitle,
   resolveInitialDashboardWorkspaceTitle,
 } from './dashboard-workspace-title';
+
+describe('authenticated workspace title', () => {
+  it('uses the selected tenant business name, including a name equal to its realm', () => {
+    expect(resolveAuthenticatedDashboardWorkspaceTitle({ realm: 'tenant-a', displayName: 'Client A' }, 'tenant-a')).toBe('Client A');
+    expect(resolveAuthenticatedDashboardWorkspaceTitle({ realm: 'realmtesting', displayName: 'realmtesting' }, 'realmtesting')).toBe('realmtesting');
+  });
+
+  it('never shows another tenant name or substitutes a page title for an unavailable name', () => {
+    expect(resolveAuthenticatedDashboardWorkspaceTitle({ realm: 'tenant-b', displayName: 'Client B' }, 'tenant-a')).toBe('tenant-a');
+    expect(resolveAuthenticatedDashboardWorkspaceTitle(undefined, 'tenant-a')).toBe('tenant-a');
+    expect(resolveAuthenticatedDashboardWorkspaceTitle({ realm: 'tenant-a', displayName: ' ' }, 'tenant-a')).toBe('tenant-a');
+    expect(resolveAuthenticatedDashboardWorkspaceTitle({ realm: 'tenant-a', displayName: 'Client A' }, undefined)).toBe('');
+  });
+});
 
 describe('resolveDashboardWorkspaceTitle', () => {
   it('prefers tenant workspaceName over the legacy mallName', () => {

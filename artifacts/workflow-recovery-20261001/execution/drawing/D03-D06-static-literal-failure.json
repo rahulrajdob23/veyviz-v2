@@ -1,0 +1,9 @@
+{
+  "stage": "static-source-assertion",
+  "exit": 1,
+  "name": "AssertionError",
+  "code": "ERR_ASSERTION",
+  "predicate": "factory.includes(copy.name literal escaped unicode dollar)",
+  "cause": "Harness source-string escape, actual source uses source.name interpolation; no runtime/native/browser launched",
+  "source": "apps/web/lib/calibration/drawing-rule-set-editor.ts:123"
+}

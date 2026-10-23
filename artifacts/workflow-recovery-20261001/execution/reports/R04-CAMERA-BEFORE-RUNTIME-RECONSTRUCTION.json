@@ -1,0 +1,11 @@
+{
+  "createdAt": "2026-10-03T00:25:27.411Z",
+  "kind": "post-run deterministic reverse patch; not a copy retained before the runtime",
+  "sourceDist": "services/topology/dist/services/cameras.service.js",
+  "sourceDistSha256": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+  "removedExactBlock": "        if (typeof query.cameraRef === 'string' && query.cameraRef.trim()) {\n            const cameraRef = query.cameraRef.trim();\n            filter.$or = [{ id: cameraRef }, { cameraId: cameraRef }];\n        }\n",
+  "recordedHistoricalDistSha256": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+  "reconstructedArtifact": "artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-camera-before-runtime-reconstructed-cameras.service.js",
+  "reconstructedSha256": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+  "comparison": "Exact bytes authenticate to the historical runtime SHA256 recorded before the camera source lease. Original D09 manifest and product dist were not modified."
+}

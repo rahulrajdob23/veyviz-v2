@@ -11,6 +11,11 @@ module.exports = {
   env: {
     es2021: true,
   },
+  settings: {
+    next: {
+      rootDir: [require('node:path').join(__dirname, 'apps/web')],
+    },
+  },
   overrides: [
     {
       files: ['apps/web/**/*.{ts,tsx}'],
@@ -20,57 +25,17 @@ module.exports = {
         project: 'apps/web/tsconfig.json',
         tsconfigRootDir: __dirname,
       },
-      settings: {
-        next: {
-          rootDir: ['apps/web/'],
-        },
-      },
       rules: {},
     },
     {
-      files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}'],
+      files: ['services/**/*.{ts,tsx}', 'libs/**/*.{ts,tsx}', 'apps/mobile/**/*.{ts,tsx}'],
       excludedFiles: ['**/*.d.ts'],
       extends: ['plugin:@typescript-eslint/recommended', 'prettier'],
       parser: '@typescript-eslint/parser',
       parserOptions: {
         tsconfigRootDir: __dirname,
-        project: [
-          'services/api-gateway/tsconfig.json',
-          'services/alerts/tsconfig.json',
-          'services/topology/tsconfig.json',
-          'services/recordings/tsconfig.json',
-          'services/reports/tsconfig.json',
-          'services/analytics/tsconfig.json',
-          'services/lpr/tsconfig.json',
-          'services/legal/tsconfig.json',
-          'services/policy-audit/tsconfig.json',
-          'services/operations-ledger/tsconfig.json',
-          'services/device-identity/tsconfig.json',
-          'services/forensics/tsconfig.json',
-          'services/iam/tsconfig.json',
-          // Every workspace under services/ and libs/ that has a tsconfig must be listed
-          // here, because the `files` glob above already claims all of them. A project on
-          // disk but absent from this list makes the TypeScript parser throw
-          // "file not found in any of the provided projects" for every file in it - which
-          // fails the lint gate, and therefore lint-staged, and therefore any commit that
-          // touches the workspace at all. mobile-experience and internal-rpc were both in
-          // that state: unlintable and uncommittable, with no error until someone tried.
-          'services/mobile-experience/tsconfig.json',
-          'services/redis-publisher-bridge/tsconfig.json',
-          'services/redis-publisher-lifecycle/tsconfig.json',
-          'services/watchlist/tsconfig.json',
-          'services/mqtt-bridge/tsconfig.json',
-          'services/signaling/tsconfig.json',
-          'services/runtime-config-controller/tsconfig.json',
-          'services/tenancy/tsconfig.json',
-          'services/integration-hub/tsconfig.json',
-          'libs/contracts/tsconfig.json',
-          'libs/data-authority/tsconfig.json',
-          'libs/internal-rpc/tsconfig.json',
-          'libs/shared/tsconfig.json',
-          'libs/runtime-config/tsconfig.json',
-          'libs/mobile-runtime/tsconfig.json',
-        ],
+        // Keep typed parsing in each workspace's own tsconfig without loading unrelated programs.
+        project: true,
       },
       env: {
         node: true,

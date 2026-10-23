@@ -1,0 +1,25 @@
+{
+  "createdAt": "2026-10-02T23:46:03.398Z",
+  "sources": [
+    {
+      "path": "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "sha256": "6e71a5a68a8e50bb655a1ef03507538357bed8ca51b36b42407026a99c7385f4",
+      "snapshot": "R04-core-before-lpr-recognition-materializer.service.ts"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-recognition-materializer.service.spec.ts",
+      "sha256": "c47cc3d226418aa44d53ff4a0ec015e7cf5ed7d871cf0482eedc1d43c3d1fccf",
+      "snapshot": "R04-core-before-lpr-recognition-materializer.service.spec.ts"
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.schemas.ts",
+      "sha256": "317fcc3a0bafe76d952f8d5d634e6d3d8fa59ff9f53b438d5d871555348ed639",
+      "snapshot": "R04-core-before-lpr-read.schemas.ts"
+    },
+    {
+      "path": "services/lpr/src/lpr.module.ts",
+      "sha256": "c7f1c6f91b1b0fe3c18d458c9073053345a435b2677dee6405c1d034c47259b0",
+      "snapshot": "R04-core-before-lpr.module.ts"
+    }
+  ]
+}

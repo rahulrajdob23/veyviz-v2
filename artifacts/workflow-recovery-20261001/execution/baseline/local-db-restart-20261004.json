@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-10-04T19:12:24.341+05:30",
+  "task": "finite local database recovery preflight",
+  "dockerContext": "desktop-linux",
+  "daemonId": "fd85d8c1-ea3f-4633-aaba-42b08e0623b0",
+  "daemonVersion": "29.3.1",
+  "expectedContainers": [
+    {
+      "name": "workflow-forensics-pg-20261002",
+      "configMatch": true,
+      "port": "127.0.0.1:51470",
+      "observedState": "exited",
+      "image": "postgres:15-alpine",
+      "mount": "volume 865a87a8f6abc4c2e8e03ecb05602075bb01e5b42535a3cd316147d731402812 -> /var/lib/postgresql/data",
+      "exitCode": 255,
+      "id": "605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8"
+    },
+    {
+      "name": "workflow-watchlist-redis-20261002",
+      "configMatch": false,
+      "port": "127.0.0.1:51471",
+      "observedState": "no such object",
+      "image": "redis:7-alpine",
+      "mount": "volume af9655defdc1b79b57b9c0ab7768d5d9ae3e1ed6c6e92872ca69b178492dfc26 -> /data",
+      "exitCode": null,
+      "id": "cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc8"
+    }
+  ],
+  "mongo51469TcpOpen": true,
+  "startAttempted": false,
+  "startedIds": [],
+  "readiness": "not attempted",
+  "pgNativeIdentityCaClientGuard": "D07 pre-read guard remains required before D07",
+  "redisRetainedState": "D07 pre-read guard remains required before D07",
+  "stopReason": "Redis exact approved container ID is absent; pair configuration verification failed. Do not recreate or start only PostgreSQL.",
+  "acceptance": false
+}

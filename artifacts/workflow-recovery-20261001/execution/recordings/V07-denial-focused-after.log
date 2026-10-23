@@ -1,0 +1,58 @@
+[Nest] 30832  - 03/10/2026, 7:29:58 pm    WARN [RecordingsService] Recording rec-1 thumbnail unavailable because the media is not in the current recordings bucket
+[Nest] 30832  - 03/10/2026, 7:29:58 pm   ERROR [RecordingsService] {"event":"recordings.list.failed","tenantId":"tenant-a","order":"startedAt_desc","errorClass":"Error"}
+Error: mongo connection closed
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\recordings\src\services\recordings.service.spec.ts:576:41)
+    at Promise.then.completed (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\utils.js:298:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\utils.js:231:10)
+    at _callCircusTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:316:40)
+    at _runTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:252:3)
+    at _runTestsForDescribeBlock (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:126:9)
+    at _runTestsForDescribeBlock (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:121:9)
+    at run (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\run.js:71:3)
+    at runAndTransformResultsToJestFormat (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapterInit.js:122:21)
+    at jestAdapter (E:\vw\veyviz-mobile-app-v2\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapter.js:79:19)
+    at runTestInternal (E:\vw\veyviz-mobile-app-v2\node_modules\jest-runner\build\runTest.js:367:16)
+    at runTest (E:\vw\veyviz-mobile-app-v2\node_modules\jest-runner\build\runTest.js:444:34)
+[Nest] 30832  - 03/10/2026, 7:29:58 pm    WARN [RecordingsService] recordings purge: failed to delete media for tenant tenant-a: recording media object key is outside tenant scope
+PASS src/services/recordings.service.spec.ts (9.227 s)
+  RecordingsService tenant safety
+    √ preserves mixed-case identities and stamps only owner insert provenance (13 ms)
+    √ conflicts atomically on an unmarked existing identity and supports a marked retry (43 ms)
+    √ reads and lists marked mixed-case identities without collapsing the scope (4 ms)
+    √ denies lowercase camera grants before any storage or signing access (4 ms)
+    √ hides unmarked identities across every shared read without modifying rows or media (4 ms)
+    √ intersects an explicit foreign camera with scope [] (2 ms)
+    √ intersects an explicit foreign camera with scope ["resource-A"] (2 ms)
+    √ scopes exact metadata reads to the tenant and refuses an unauthorized camera (2 ms)
+    √ stores recording media only when the object key is tenant-scoped (3 ms)
+    √ rejects short camera ids instead of constructing a canonical identity (4 ms)
+    √ rejects recording ingest when the object key belongs outside the tenant scope (2 ms)
+    √ rejects recording ingest when publicUrl points at another object (2 ms)
+    √ does not return a persisted publicUrl when the stored media key is outside tenant scope (1 ms)
+    √ rejects signing when storage resolution returns an object outside tenant scope (1 ms)
+    √ returns tenant-scoped recording media metadata for proxy streaming (1 ms)
+    √ returns cached tenant-scoped thumbnail metadata when the thumbnail object already exists (4 ms)
+    √ generates and stores a tenant-scoped thumbnail when one is missing (2 ms)
+    √ rejects thumbnail generation for recordings outside the current recordings bucket (7 ms)
+    √ ignores cached thumbnails stored outside the recording media bucket (2 ms)
+    √ rejects recording media metadata when the object key belongs to another tenant (1 ms)
+    √ rejects deletion when storage resolution returns an object outside tenant scope (1 ms)
+    √ redacts historical list/get media metadata when the stored key is outside tenant scope
+    √ deletes by tenantId + id (1 ms)
+    √ deletes by tenantId + _id when id is unavailable (4 ms)
+    √ uses canonical camera, site, overlap, page, and order filters without ID construction (1 ms)
+    √ returns a stable unavailable error when the recordings database query fails (2 ms)
+  RecordingsService.purgeTenant
+    √ scopes both the media lookup and the delete to the exact tenant id (2 ms)
+    √ is idempotent: a re-drive that finds nothing left reports a legitimate zero
+    √ does not let one bad media object key abort the purge of the rest (1 ms)
+    √ keeps paging while a full page comes back, deleting each page as it goes (1 ms)
+    √ stops on its soft deadline and says so, having deleted the page it finished (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       31 passed, 31 total
+Snapshots:   0 total
+Time:        9.616 s, estimated 10 s
+Ran all test suites matching /src\\services\\recordings.service.spec.ts/i.
+Test results written to: ..\..\artifacts\workflow-recovery-20261001\execution\recordings\V07-denial-focused-after.json

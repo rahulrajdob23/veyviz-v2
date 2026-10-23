@@ -97,6 +97,7 @@ export interface RuntimeConfigRefreshBackend {
    * `publishTopologySnapshot`, so a test backend that only cares about refreshes stays small.
    */
   purgeTenant?(tenantId: string): Promise<TenantPurgeResult>;
+  confirmCameraWithdrawal?(tenantId: string, cameraIds: string[]): Promise<boolean>;
 }
 
 export type RuntimeConfigRefreshServiceOptions = {

@@ -1,0 +1,13 @@
+[
+  {
+    "method": "reportSummary",
+    "name": "ZodError",
+    "message": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"array\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"allowedCameraIds\"\n    ],\n    \"message\": \"Required\"\n  }\n]",
+    "locations": [
+      "  {",
+      "    \"code\": \"invalid_type\",",
+      "    \"expected\": \"array\",",
+      "    \"received\": \"undefined\","
+    ]
+  }
+]

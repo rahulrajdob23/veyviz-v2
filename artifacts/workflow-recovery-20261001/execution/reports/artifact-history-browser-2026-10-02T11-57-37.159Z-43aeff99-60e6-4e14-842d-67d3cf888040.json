@@ -1,0 +1,56 @@
+{
+  "runId": "43aeff99-60e6-4e14-842d-67d3cf888040",
+  "capturedAt": "2026-10-02T11:57:37.160Z",
+  "completed": true,
+  "stage": "complete",
+  "checks": [
+    "Browser native BFF bytes match original version across reload/localized UI, current permission denials and missing-object read faults; owner/object unchanged"
+  ],
+  "limits": [
+    "Actual compiled Web/BFF, Gateway guards/permission-resolver call, Reports TCP, cold Mongo freeze and native StorageService generation/digest inspection.",
+    "Human identity/IAM leaves use native local E2E sessions and explicitly controlled Gateway principal/camera grants; no Keycloak/IAM service or mTLS acceptance.",
+    "Retained genuine native Analytics/Topology freeze and PDF bytes must come from a completed artifact-public-real-owner receipt; no available owner response or accessScope is manufactured.",
+    "Storage SDK object transport is tenant/run/generation-bound retained Mongo data. No GCS signing/vendor proof, upload, renderer invocation or business writes.",
+    "Arabic phone test proves localized access UI for the unchanged original English artifact, not translation or re-rendering of saved PDF bytes.",
+    "Product forecast owner coverage remains unavailable. No external sends, deployment, object deletion or other-tenant mutations."
+  ],
+  "sourceReceipt": "artifact-public-real-owner-2026-10-02T11-29-11.072Z-a68c6566-2136-4228-8411-1ef38f000d51.json",
+  "dbName": "veyviz_prod_analytics",
+  "tenantId": "workflow-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3",
+  "reportId": "RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-en-accepted",
+  "hashes": {
+    "runner": "44a9937e492924d4a09b2ee9d4002674c1cc534341083f8be090065bfb6398a0",
+    "spec": "f963f4a03420dcf884709bb00c574275d9cccea36187981609683ee2108d9f15",
+    "reports/services/reports.service": {
+      "source": "a12f6bb6699ecd37b60148d1d90a12ffd9da9c23775c6cc1486910dd96f3703a",
+      "compiled": "9c31e05b90e63a26dadf2d8b48e4186ffcc0dae6ddbf2571138d0821ce3225af"
+    },
+    "reports/services/report-artifact-access": {
+      "source": "98c3249949bc09d3d6ff195e561e361c85b0829a5fea3fbe3f79349ea5405c24",
+      "compiled": "b83eb837167d82f7be4aadde985c3fae134456d282f7fbeb6ef717d547e57b8a"
+    },
+    "reports/domains/reports/reports.controller": {
+      "source": "587408174699d31ce97c9f1a41eb924174c8c5c244aa3d4ad74e0c31e4218e43",
+      "compiled": "9e8f903385494cb7f67169feacf1166b1a37b95419a1aa39cfa0e3ee0d8c4906"
+    },
+    "api-gateway/services/reports.service": {
+      "source": "69902fb0ac5cb23026388b07d6c4bee11ac780aae8bc909f3ad441420ed36066",
+      "compiled": "c00244b155afb5055378cc7757da3b74d49870a8a6c3ff50fd9e5056a94e02d7"
+    },
+    "api-gateway/api/reports/reports.controller": {
+      "source": "91cd287b0107778ae6fa866dc2e3e0d18818f2cd20e224ed5ed3c19291252de2",
+      "compiled": "07dbc7d6a57abeebdaecdceba2291368e270eddbebfee0818bf6b0c34c048368"
+    }
+  },
+  "buildId": "jr8lZTwxzTNxHyz2u4F5z",
+  "original": {
+    "version": "098ea82d6ad9b1032de8863092a1f28e24fb513b1fb8c3440d3ed650fab819c9",
+    "sizeBytes": 4458
+  },
+  "effects": {
+    "reads": 20,
+    "writes": 0,
+    "signs": 0,
+    "renders": 0
+  }
+}

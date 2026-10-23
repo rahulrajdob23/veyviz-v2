@@ -1,0 +1,53 @@
+{
+  "native-build-receipt.json": {
+    "bucket": "veyviz-staging-release-evidence",
+    "content_type": "application/json",
+    "crc32c_hash": "hAweiA==",
+    "creation_time": "2026-10-20T16:04:56+0000",
+    "etag": "CNC2ydX8yJcDEAE=",
+    "generation": "1792512296639312",
+    "md5_hash": "m8xv53HMHgqk43BBrEjy7A==",
+    "metageneration": 1,
+    "name": "operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/native-build-receipt.json",
+    "retention_expiration": "2027-10-20T16:04:56+0000",
+    "size": 8008894,
+    "storage_class": "STANDARD",
+    "storage_class_update_time": "2026-10-20T16:04:56+0000",
+    "storage_url": "gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/native-build-receipt.json#1792512296639312",
+    "update_time": "2026-10-20T16:04:56+0000"
+  },
+  "MainActivity.packaged-dex.txt": {
+    "bucket": "veyviz-staging-release-evidence",
+    "content_type": "text/plain",
+    "crc32c_hash": "lA3ClQ==",
+    "creation_time": "2026-10-20T16:04:56+0000",
+    "etag": "CNfpvtX8yJcDEAE=",
+    "generation": "1792512296465623",
+    "md5_hash": "5IQnTMQ+ldjI52t55YUrKQ==",
+    "metageneration": 1,
+    "name": "operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/MainActivity.packaged-dex.txt",
+    "retention_expiration": "2027-10-20T16:04:56+0000",
+    "size": 4011,
+    "storage_class": "STANDARD",
+    "storage_class_update_time": "2026-10-20T16:04:56+0000",
+    "storage_url": "gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/MainActivity.packaged-dex.txt#1792512296465623",
+    "update_time": "2026-10-20T16:04:56+0000"
+  },
+  "Veyviz-Mobile-operator-label-v31.apk": {
+    "bucket": "veyviz-staging-release-evidence",
+    "content_type": "application/octet-stream",
+    "crc32c_hash": "cOa5kw==",
+    "creation_time": "2026-10-20T16:04:57+0000",
+    "etag": "CO3rltb8yJcDEAE=",
+    "generation": "1792512297907693",
+    "md5_hash": "w1gWBi82EcJ3aL4/AYg3Vg==",
+    "metageneration": 1,
+    "name": "operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/Veyviz-Mobile-operator-label-v31.apk",
+    "retention_expiration": "2027-10-20T16:04:57+0000",
+    "size": 111473460,
+    "storage_class": "STANDARD",
+    "storage_class_update_time": "2026-10-20T16:04:57+0000",
+    "storage_url": "gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/ae364713-339f-4388-89d3-958799c2f63b/Veyviz-Mobile-operator-label-v31.apk#1792512297907693",
+    "update_time": "2026-10-20T16:04:57+0000"
+  }
+}

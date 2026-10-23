@@ -1,5 +1,8 @@
 import { LprReadService } from './lpr-read.service';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('LprReadService', () => {
   function createFindModel(items: unknown[] = []) {
@@ -107,6 +110,7 @@ describe('LprReadService', () => {
     visits?: ReturnType<typeof createFindModel> & { findOne?: jest.Mock };
     alertsClient?: { send: jest.Mock };
     recordingsClient?: { send: jest.Mock };
+    topologyClient?: { send: jest.Mock };
   }) {
     return new LprReadService(
       (input?.events ?? createFindModel()) as never,
@@ -116,8 +120,65 @@ describe('LprReadService', () => {
       { upsertProjection: jest.fn().mockResolvedValue({ acknowledged: true }) } as never,
       input?.alertsClient as never,
       input?.recordingsClient as never,
+      input?.topologyClient as never,
     );
   }
+
+  describe('mounted outgoing media owner authority', () => {
+    let directory: string;
+    let previous: Record<string, string | undefined>;
+    const keys = ['INTERNAL_SERVICE_TOKEN_FILE', 'INTERNAL_SERVICE_TOKEN'];
+    beforeEach(() => {
+      previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+      directory = mkdtempSync(join(tmpdir(), 'lpr-media-token-'));
+      for (const key of keys) delete process.env[key];
+    });
+    afterEach(() => {
+      rmSync(directory, { recursive: true, force: true });
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+      }
+    });
+    function mediaService() {
+      const visits = createFindModel() as ReturnType<typeof createFindModel> & { findOne: jest.Mock };
+      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', id: 'visit-mounted',
+        cameraId: 'cam-1', entryAt: 1_800_000_000_000, alertId: 'alert-1', recordingId: 'recording-1',
+        snapshots: [{ tag: 'entry', ts: 1_800_000_000_000, alertId: 'alert-1' }] }) }));
+      const alertsClient = { send: jest.fn().mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'alert-1' })) };
+      const recordingsClient = { send: jest.fn().mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1', availability: 'available' })) };
+      return { service: createService({ visits, alertsClient, recordingsClient }), alertsClient, recordingsClient };
+    }
+    const request = { tenantId: 'tenant-a', id: 'visit-mounted', allowedCameraIds: ['cam-1'], allowedAlertCameraIds: ['cam-1'], allowedRecordingCameraIds: ['cam-1'] };
+    it('resolves both owner protocols when only the mounted token file is configured', async () => {
+      const path = join(directory, 'token'); writeFileSync(path, ' mounted-token\n', { mode: 0o600 });
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      const { service, alertsClient, recordingsClient } = mediaService();
+      const result = await service.getLprVisitSession(request);
+      expect(result.entrySnapshot).toMatchObject({ media: { state: 'available', owner: 'alerts', ref: 'alert-1' } });
+      expect(result.recording).toMatchObject({ state: 'available', owner: 'recordings', ref: 'recording-1' });
+      expect(alertsClient.send).toHaveBeenCalledWith({ cmd: 'alerts.detail' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(recordingsClient.send).toHaveBeenCalledWith({ cmd: 'recordings.get' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(recordingsClient.send).toHaveBeenCalledWith({ cmd: 'recordings.media_metadata' }, expect.objectContaining({ internalToken: 'mounted-token' }));
+      expect(process.env.INTERNAL_SERVICE_TOKEN).toBeUndefined();
+    });
+    it('retains direct-token fallback for an empty file', async () => {
+      const path = join(directory, 'token'); writeFileSync(path, ' \n', { mode: 0o600 });
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = path;
+      process.env.INTERNAL_SERVICE_TOKEN = ' direct-token ';
+      const { service, alertsClient } = mediaService();
+      await service.getLprVisitSession(request);
+      expect(alertsClient.send).toHaveBeenCalledWith({ cmd: 'alerts.detail' }, expect.objectContaining({ internalToken: 'direct-token' }));
+    });
+    it('keeps owner calls absent without authority and refuses an unreadable configured file', async () => {
+      const { service, alertsClient, recordingsClient } = mediaService();
+      await service.getLprVisitSession(request);
+      expect(alertsClient.send).not.toHaveBeenCalled(); expect(recordingsClient.send).not.toHaveBeenCalled();
+      process.env.INTERNAL_SERVICE_TOKEN_FILE = join(directory, 'missing');
+      process.env.INTERNAL_SERVICE_TOKEN = 'must-not-bypass-file';
+      await expect(service.getLprVisitSession(request)).rejects.toThrow();
+      expect(alertsClient.send).not.toHaveBeenCalled(); expect(recordingsClient.send).not.toHaveBeenCalled();
+    });
+  });
 
   it('persists a tenant-scoped visit summary projection after deriving the read model', async () => {
     const lnprEventModel = createFindModel();
@@ -169,6 +230,11 @@ describe('LprReadService', () => {
       sourceCursor:
         'tenant-a|agent=floor-a|camera=CAM-1|allowed=cam-1|from=2026-06-10T00:00:00.000Z|to=2026-06-10T23:59:59.999Z',
       payload: summary,
+    });
+    const pipeline = visitSessionModel.aggregate.mock.calls[0][0];
+    expect(pipeline[0].$match.entryAt).toEqual({
+      $gte: Date.parse('2026-06-10T00:00:00.000Z'),
+      $lte: Date.parse('2026-06-10T23:59:59.999Z'),
     });
   });
 
@@ -269,7 +335,17 @@ describe('LprReadService', () => {
           createdAt: 1_800_000_001_000,
         },
       ],
-      operatorActions: [{ id: 'action-1', action: 'visit_decision', createdAt: 1_800_000_002_000 }],
+      operatorActions: [
+        {
+          id: 'action-1',
+          action: 'visit_decision',
+          decision: 'escalated',
+          approvalNote: 'Review needed',
+          idempotencyKey: 'retry-1',
+          notificationIntent: { status: 'pending' },
+          createdAt: 1_800_000_002_000,
+        },
+      ],
     };
     const visits = createFindModel() as ReturnType<typeof createFindModel> & {
       findOne: jest.Mock;
@@ -302,7 +378,16 @@ describe('LprReadService', () => {
         },
       ],
       recording: { state: 'processing', owner: 'recordings', reason: 'owner_resolution_required' },
-      operatorActions: [{ tenantId: 'tenant-a', id: 'action-1' }],
+      operatorActions: [
+        {
+          tenantId: 'tenant-a',
+          id: 'action-1',
+          decision: 'escalated',
+          approvalNote: 'Review needed',
+          idempotencyKey: 'retry-1',
+          notificationStatus: 'pending',
+        },
+      ],
     });
     expect(JSON.stringify(result)).not.toMatch(/public\.example\.test/i);
 
@@ -470,7 +555,7 @@ describe('LprReadService', () => {
       const recordingsClient = {
         send: jest
           .fn()
-          .mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1' })),
+          .mockReturnValue(of({ tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1', availability: 'available' })),
       };
       const service = createService({ visits, alertsClient, recordingsClient });
 
@@ -491,6 +576,59 @@ describe('LprReadService', () => {
         ref: 'recording-1',
       });
     } finally {
+      if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+    }
+  });
+
+  it('resolves the same visit and recording reference through owner availability without leaking storage', async () => {
+    const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+    jest.useFakeTimers();
+    try {
+      const visits = createFindModel() as ReturnType<typeof createFindModel> & { findOne: jest.Mock };
+      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue({ tenantId: 'tenant-a',
+        id: 'visit-owner-proof', cameraId: 'cam-1', entryAt: 1_800_000_000_000, recordingId: 'recording-1' }) }));
+      const payload = { tenantId: 'tenant-a', id: 'visit-owner-proof', allowedCameraIds: ['cam-1'], allowedRecordingCameraIds: ['cam-1'] };
+      const ownerRow = { tenantId: 'tenant-a', cameraId: 'cam-1', id: 'recording-1' };
+      const recordingsClient = { send: jest.fn() };
+      const service = createService({ visits, recordingsClient });
+      for (const [availability, state] of [['available', 'available'], ['missing', 'missing'], ['unknown', 'processing']]) {
+        recordingsClient.send.mockReset().mockImplementation(({ cmd }) => of(cmd === 'recordings.get'
+          ? { data: ownerRow } : { ...ownerRow, availability, bucket: 'private-bucket', objectKey: 'tenants/tenant-a/private.mp4' }));
+        const result = await service.getLprVisitSession(payload);
+        expect(result).toMatchObject({ id: payload.id, relationRefs: { recordingRef: 'recording-1' },
+          recording: { state, owner: 'recordings' } });
+        if (state !== 'missing') expect(result.recording).toHaveProperty('ref', 'recording-1');
+        expect(recordingsClient.send.mock.calls).toEqual([
+          [{ cmd: 'recordings.get' }, { tenantId: 'tenant-a', id: 'recording-1', allowedCameraIds: ['cam-1'], internalToken: 'internal-test-token' }],
+          [{ cmd: 'recordings.media_metadata' }, { tenantId: 'tenant-a', id: 'recording-1', allowedCameraIds: ['cam-1'], internalToken: 'internal-test-token', includeAvailability: true }],
+        ]);
+        expect(JSON.stringify(result)).not.toMatch(/private-bucket|private\.mp4|objectKey|bucket/);
+      }
+      recordingsClient.send.mockReset().mockImplementation(({ cmd }) => cmd === 'recordings.get' ? of({ data: ownerRow }) : NEVER);
+      const pending = service.getLprVisitSession(payload);
+      await jest.advanceTimersByTimeAsync(1_500);
+      await expect(pending).resolves.toMatchObject({ id: payload.id,
+        recording: { state: 'processing', ref: 'recording-1', reason: 'owner_temporarily_unavailable' } });
+      recordingsClient.send.mockReset();
+      await expect(service.getLprVisitSession({ ...payload, allowedRecordingCameraIds: [] })).resolves.toMatchObject({
+        recording: { state: 'restricted', owner: 'recordings' } });
+      expect(recordingsClient.send).not.toHaveBeenCalled();
+      for (const statusCode of [403, 404]) {
+        recordingsClient.send.mockReset().mockReturnValue(throwError(() => ({ statusCode })));
+        await expect(service.getLprVisitSession(payload)).resolves.toMatchObject({
+          recording: { state: statusCode === 403 ? 'restricted' : 'missing' } });
+        expect(recordingsClient.send).toHaveBeenCalledTimes(1);
+        expect(recordingsClient.send.mock.calls[0][0]).toEqual({ cmd: 'recordings.get' });
+      }
+      for (const mismatch of [{ tenantId: 'tenant-b' }, { cameraId: 'cam-2' }, { id: 'recording-2' }]) {
+        recordingsClient.send.mockReset().mockImplementation(({ cmd }) => of(cmd === 'recordings.get'
+          ? { data: ownerRow } : { ...ownerRow, ...mismatch, availability: 'available' }));
+        await expect(service.getLprVisitSession(payload)).resolves.toMatchObject({ recording: { state: 'restricted' } });
+      }
+    } finally {
+      jest.useRealTimers();
       if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
       else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
     }
@@ -757,7 +895,10 @@ describe('LprReadService', () => {
       },
     ]);
     visits.aggregate = jest.fn().mockResolvedValue([{ _id: 'escalated', count: 1 }]);
-    const service = createService({ visits: visits as never });
+    const topologyClient = { send: jest.fn(({ cmd }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-1' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'cam-1', cameraId: 'cam-1', siteId: 'site-1' }], meta: { page: 1, limit: 200 } })) };
+    const service = createService({ visits: visits as never, topologyClient });
 
     const result = await service.getLprVisitSessions({
       tenantId: 'tenant-a',
@@ -779,12 +920,12 @@ describe('LprReadService', () => {
     const filter = visits.countDocuments.mock.calls[0][0];
     expect(filter).toMatchObject({
       tenantId: 'tenant-a',
-      siteId: 'site-1',
       zoneId: 'zone-1',
       cameraId: { $in: ['cam-1'] },
       normalizedPlateText: 'KA01AB1234',
       entryAt: { $gte: 1_799_999_999_000, $lte: 1_800_000_001_000 },
     });
+    expect(filter.$or).toEqual([{ siteId: 'site-1' }, { siteId: { $exists: false } }, { siteId: null }]);
     expect(filter.$and).toEqual(
       expect.arrayContaining([
         { $or: [{ floorId: 'floor-1' }, { agentId: 'floor-1' }] },
@@ -801,5 +942,55 @@ describe('LprReadService', () => {
     );
     const query = visits.find.mock.results[0].value;
     expect(query.sort).toHaveBeenCalledWith({ entryAt: 1, id: 1, _id: 1 });
+  });
+});
+
+describe('LPR report actor evidence', () => {
+  it.each([
+    { events: 3, principals: ['verified-a', 'verified-b', ''], unknown: 1, distinct: 2 },
+    { events: 1, principals: [''], unknown: 1, distinct: 0 },
+  ])('returns only counts for retained decision principals ($events events)', async ({ events, principals, unknown, distinct }) => {
+    const aggregate = jest.fn()
+      .mockReturnValueOnce({ option: async () => [{ total: 1 }] })
+      .mockReturnValueOnce({ option: async () => [{ totals: [{ events, visits: ['private-visit'], principals, unknownActorEvents: unknown }], categories: [{ _id: 'resolved', count: events }] }] });
+    const topology = { send: jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-a' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'registry-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 200 } })) };
+    const service = new LprReadService({ aggregate: () => ({ option: async () => [] }) } as never, { aggregate } as never,
+      { aggregate: () => ({ option: async () => [] }) } as never, {} as never, {} as never,
+      {} as never, {} as never, topology as never);
+    const result = await service.getReportSummary({ tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['local-a'], allowedCameraIds: ['registry-a'], from: 100, to: 200 });
+    expect(result.actors).toMatchObject({ events, distinctActors: distinct, unknownActorEvents: unknown, completeness: 'partial', dataThrough: null, basis: 'decision_time_retained_principals' });
+    expect(result.policyHits).toMatchObject({ completeness: 'unavailable', basis: 'historical_policy_evaluations_not_retained' });
+    expect(result.policyHits?.reason).toContain('No valid immutable');
+    const pipeline = aggregate.mock.calls[1][0];
+    expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['registry-a', 'local-a'] } });
+    expect(pipeline[2].$match['operatorActions.createdAt']).toEqual({ $gte: 100, $lt: 200 });
+    expect(JSON.stringify(pipeline)).not.toMatch(/createdBySubject|actorId|createdBy"/);
+    for (const privateValue of ['verified-a', 'verified-b', 'private-visit']) expect(JSON.stringify(result)).not.toContain(privateValue);
+  });
+});
+
+describe('LPR retained policy observation evidence', () => {
+  it('keeps source occurrence selection separate from first-processing bounds and exposes only reconciled counts', async () => {
+    const observedFrom = '2026-10-03T00:00:00.000Z', observedThrough = '2026-10-03T00:01:00.000Z';
+    const recognitions = { aggregate: jest.fn((_pipeline: Array<Record<string, unknown>>) => ({ option: async () => [{
+      totals: [{ _id: null, total: 6, evaluated: 5, matched: 4, noMatch: 1, unknown: 1 }],
+      modes: ['log_only','monitor','restrict','auto_allow'].map(_id => ({ _id, count: 1 })),
+      bounds: [{ _id: null, from: observedFrom, through: observedThrough }],
+    }] })) };
+    const visits = { aggregate: jest.fn(() => ({ option: async () => [] })) };
+    const topology = { send: jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'sites.list'
+      ? { data: [{ tenantId: 'tenant-a', id: 'site-a' }] }
+      : { data: [{ tenantId: 'tenant-a', id: 'registry-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 200 } })) };
+    const service = new LprReadService(recognitions as never, visits as never,
+      { aggregate: () => ({ option: async () => [] }) } as never, {} as never, {} as never,
+      {} as never, {} as never, topology as never);
+    const result = await service.getReportSummary({ tenantId:'tenant-a',siteId:'site-a',cameraIds:['local-a'],allowedCameraIds:['registry-a'],from:100,to:200 });
+    expect(result.policyHits).toMatchObject({ completeness:'partial',dataThrough:null,total:6,evaluated:5,matched:4,noMatch:1,unknown:1,
+      evaluatedFrom:observedFrom,evaluatedThrough:observedThrough,byMode:{log_only:1,monitor:1,restrict:1,auto_allow:1} });
+    expect(recognitions.aggregate.mock.calls[0][0][0].$match).toEqual({ tenantId:'tenant-a',siteId:'site-a',cameraId:{$in:['registry-a','local-a']},ts:{$gte:100,$lt:200} });
+    expect(JSON.stringify(result.policyHits)).not.toMatch(/inputDigest|policyId|policyNotes|plateText|sourceEventId/);
+    expect(result.policyHits?.reason).toContain('not necessarily in force at recognition occurrence');
   });
 });

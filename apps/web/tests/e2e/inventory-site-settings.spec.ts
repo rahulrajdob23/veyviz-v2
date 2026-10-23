@@ -12,6 +12,39 @@ type SiteFixture = {
   reportingTimePolicy?: { ianaTimezone: string; businessDayStartsAt: string; version: number };
 };
 
+test('archive keeps the site catalog and distinguishes pending from acknowledged withdrawal', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  const site = { id: 'site-a', name: 'Site A', status: 'active', archiveRuntime: undefined as undefined | { state: string } };
+  let archives = 0;
+  await page.route('**/web-api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    let body: unknown = { data: [], items: [] };
+    if (path.endsWith('/iam/me')) body = { principalType: 'user', principalIds: ['inventory-admin'], roles: ['admin'], permissions: ['topology.sites.read', 'topology.sites.delete'], scopedPermissions: [] };
+    if (path.endsWith('/legal/me')) body = { productAccessAllowed: true, acceptedDocuments: [], missingDocuments: [], currentRequiredDocuments: [] };
+    if (path.endsWith('/sites')) body = { data: [site] };
+    if (path.endsWith('/sites/site-a') && route.request().method() === 'DELETE') {
+      archives += 1;
+      site.status = 'archived';
+      site.archiveRuntime = { state: archives === 1 ? 'pending' : 'applied' };
+      body = site;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  await page.goto('/en/inventory#sites');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
+  expect(archives).toBe(0);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
+  await expect(page.getByText('Activity withdrawal is pending. Historical records are retained.')).toBeVisible();
+  await expect(page.getByText('Site A', { exact: true }).first()).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Archive site', exact: true }).click();
+  await expect(page.getByText('Activity withdrawal acknowledged. Historical records are retained.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archive site', exact: true })).toHaveCount(0);
+  expect(archives).toBe(2);
+});
+
 test('site create and edit share reporting fields without manual counting setup or rename policy changes', async ({
   page,
 }) => {

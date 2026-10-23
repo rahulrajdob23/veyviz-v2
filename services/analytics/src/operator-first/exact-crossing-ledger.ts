@@ -319,6 +319,7 @@ export class ExactCrossingLedger {
   /** The message's entire write set commits together. A competing transaction is retried from Redis. */
   async acceptBatch(
     items: readonly { access: CrossingWriterAccess; event: CrossingInput }[],
+    afterCrossings?: (session: mongo.ClientSession) => Promise<void>,
   ): Promise<void> {
     if (!items.length || items.length > this.limits.maxAssignments) fail('query_limit');
     const documents = items.map(({ access, event }) => this.prepareDocument(access, event, true));
@@ -347,6 +348,7 @@ export class ExactCrossingLedger {
             throw new ExactCrossingError('persistence_unavailable', true);
         }
       }
+      await afterCrossings?.(session);
     });
   }
 

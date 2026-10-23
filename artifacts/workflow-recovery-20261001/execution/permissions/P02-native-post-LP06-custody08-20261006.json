@@ -1,0 +1,199 @@
+{
+  "kind": "P02-post-LP06-actual-closed-reader-parent05-custody08",
+  "authority": "Root explicitly authorized this NEW read-only P02 custody derivative from actual closed LP06, LP04 independent qualification and LP05 exact Redis recovery.",
+  "rootReviewed": false,
+  "derivedFromActualReceipts": true,
+  "resourcesClosed": true,
+  "originalRuntimeFailuresPreserved": true,
+  "lpFamiliesAccepted": false,
+  "previousCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "277dcdb2b4bc2f2e2f7054544e460969b41b8ba9852b5f833ad3259a6a4be197",
+    "bytes": 26294
+  },
+  "refs": {
+    "base": {
+      "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready06-20261006.json",
+      "sha256": "fdd417995db5bd20d633596094839ec25870913809965612e4b25d08cc574170"
+    },
+    "lp04": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP04-root-post-reader-custody-20261006.json",
+      "sha256": "0ab8d723a443c1a21ee15caa440701946e58ecc3e5e79100bee7606d5f5b260f"
+    },
+    "redis": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP05-Redis-exact-LP04-session-recovery2-1791264583443.json",
+      "sha256": "4122aa6bcc354e8890e64ae3aebbde75fb51c921d3736086379f70afe2a7e552"
+    },
+    "state": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.state.json",
+      "sha256": "0389d448052c7515e46f82d256146a989cd91d6683d5581c5fada120dd6255b1"
+    },
+    "monitor": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006.monitor.json",
+      "sha256": "98bbb0da7fb35bf93151e75535fa2557be8ee3c1465fa8299a2a807e2f6f5d77"
+    },
+    "readerCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-06-20261006-custody.json",
+      "sha256": "e666738e5e72f1c836de6976d83eedb277dbccd059a3672da3ce07f06d35ab1b"
+    }
+  },
+  "lp04IndependentQualification": {
+    "kind": "P02-parent05-LP04-qualified-source-preparation",
+    "lp04Qualified": true,
+    "originalFailedReaderAndAbortPreserved": true,
+    "rootResourceClosureQualified": true,
+    "original172PinsPreserved": true,
+    "freezeWritten": false,
+    "pending": [
+      "actual LP05 closure/current-cipher root custody",
+      "actual short-lived entry child memory measurement"
+    ],
+    "ownersStarted": 0,
+    "imports": 0,
+    "authFlows": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0
+  },
+  "lp05ExactRedisRecovery": {
+    "redisWrites": 1,
+    "deletedSessions": 1,
+    "originalHumanDeletes": 0,
+    "originalValueBytesPreserved": true,
+    "replayed": false
+  },
+  "actualLP06": {
+    "completed": false,
+    "error": {
+      "name": "TypeError",
+      "message": "Cannot read properties of undefined (reading 'some')"
+    },
+    "monitorPassed": false,
+    "monitorNativeExit": 1,
+    "monitorAbortReason": null,
+    "resourcesClosed": true,
+    "graphResourcesClosed": true,
+    "fixtureResourcesClosed": true,
+    "cleanupErrors": [],
+    "allOriginalAndProtectedStoresQualified": true,
+    "remainingOwnedPids": []
+  },
+  "nativeReadTransitions": [
+    {
+      "collection": "lpr_read_model_projections",
+      "id": "6ac3acedd0314ed39fa37da8",
+      "onlyFields": [
+        "payload",
+        "sourceCursor",
+        "rebuiltAt",
+        "updatedAt"
+      ],
+      "beforeSHA256": "fac9808dd61d4a9415a6cda44c7e027b90e4b4eb76aa1dda43e510ade1f3dead",
+      "afterSHA256": "9042e69069dea9aa684e647f1560c11a4d9b672f388ac67c4835dbdd8ebf4d90",
+      "nativeReadWitness": true,
+      "independentRawParity": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de42",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "c87438d2f83ea9c27ba087c696a437e37d2662eae4178c7e1b37d3ee353430c4",
+      "afterSHA256": "cf3443be310599dc6f32d19bc1878a10c4e267798b8c0b49ad0cb08480470f7c",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de43",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "3b4564e1e6c8866e48d7e9cd6cf5412b35e06a579fb847f8a468740fa19b3d6c",
+      "afterSHA256": "f0c6f78d2c0fce4114e960e425de49d227e7bf10ebcadcd4a29858076a9ba1f4",
+      "nativeReadWitness": true
+    },
+    {
+      "collection": "legal_documents",
+      "id": "6ac2fbd2dc7de3b2ec05de44",
+      "onlyFields": [
+        "updatedAt"
+      ],
+      "beforeSHA256": "a836525eefb8e3a2e57410227f21afbf81993f290f509d6fdc79e47c61709acb",
+      "afterSHA256": "bc7b63503e66b12b105408f243beb900e8f456278cca2b2e238cac914005dd66",
+      "nativeReadWitness": true
+    }
+  ],
+  "ownedDurableAuditAppends": [
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4885af3955a159d35c2dd",
+      "sha256": "56eca6659cb4a2611ec24aa793d88e486c959d093d7b0803194124b09c9b70ac",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac4885af3955a159d35c2f1",
+      "sha256": "1de96e9af9fa125f002403e32ce101cb7a00470542709fac42bee623430cb6ab",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac48860f3955a159d35c63e",
+      "sha256": "376ff9795ec4f2d8d74583c10f63909879372f52e0a362c63951c3abe8c5e62c",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "id": "6ac48860f3955a159d35c648",
+      "sha256": "ce2b4b734c695e2f44c0c5a8a2626b3bdd260d22b8361be8dac07183f9bbfb17",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4885bd0314ed39fa37ef4",
+      "sha256": "4877f309842e24a51f987b5d16325dbde73e18c463cd4ffa85e2b91e42223844",
+      "type": "terms_and_conditions",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4885bd0314ed39fa37ef5",
+      "sha256": "be8cb53acf94e40ed0b9cc80c1c024268187ac362d1d8bd642ffb7a58d2d1fba",
+      "type": "ai_acceptable_use_policy",
+      "onlyOwnedIsolatedHuman": true
+    },
+    {
+      "collection": "legal_acceptances",
+      "id": "6ac4885bd0314ed39fa37ef6",
+      "sha256": "c14de760d90a1ca3cfe92f9eb59e9c84d71c11c5e526e2e8af042ec0770cf736",
+      "type": "privacy_policy",
+      "onlyOwnedIsolatedHuman": true
+    }
+  ],
+  "checkpointDerivation": {
+    "actualNativeCallbacks": 3,
+    "genuineReaderSessionsRenewed": true,
+    "keysGenerated": 0,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "cipherWrittenByThisBinder": 0
+  },
+  "sameP02EffectsAndPositiveDenialContracts": true,
+  "original172PinsPreserved": true,
+  "broadRepin": false,
+  "ownersStarted": 0,
+  "authFlows": 0,
+  "requests": 0,
+  "grants": 0,
+  "dataWrites": 0
+}

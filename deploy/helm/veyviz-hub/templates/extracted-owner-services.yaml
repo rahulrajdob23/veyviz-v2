@@ -383,6 +383,11 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: tenancy-service
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "facadeIam")) "true" }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forensics-dependency-facade
+{{- end }}
       ports:
         - port: 7013
           protocol: TCP

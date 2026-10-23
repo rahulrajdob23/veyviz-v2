@@ -44,6 +44,18 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.runtimeFeatureEnabled" -}}
+{{- $name := .name -}}
+{{- $allowed := list "dashboardStatsStream" "topologyAlerts" "deviceForensicsValidation" "forensicsAiInbox" "facadeIam" "tenancyNativeCredential" -}}
+{{- if not (has $name $allowed) -}}{{ fail "Unknown runtime compatibility feature" }}{{- end -}}
+{{- $features := .root.Values.runtimeFeatures | default dict -}}
+{{- if not (kindIs "map" $features) -}}{{ fail "runtimeFeatures must be a map" }}{{- end -}}
+{{- range $key, $value := $features -}}
+{{- if or (not (has $key $allowed)) (not (kindIs "bool" $value)) -}}{{ fail "runtimeFeatures accepts only the six named boolean feature bindings" }}{{- end -}}
+{{- end -}}
+{{- if hasKey $features $name -}}{{ index $features $name }}{{- else -}}true{{- end -}}
+{{- end -}}
+
 {{- define "veyviz-hub.runtimeValue" -}}
 {{- $root := .root -}}
 {{- $name := .name -}}
@@ -55,6 +67,29 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- else -}}
 {{- printf "<%s>" $name -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.forensicsOwnerTransportChecksum" -}}
+{{- $watchlist := include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") -}}
+{{- $recordings := include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") -}}
+{{- printf "WATCHLIST_SERVICE_TLS_ENABLED=%s\nRECORDINGS_SERVICE_TLS_ENABLED=%s\n" $watchlist $recordings | sha256sum -}}
+{{- end -}}
+
+{{- define "veyviz-hub.aiServiceDeploymentMode" -}}
+{{- $aiService := .Values.aiService -}}
+{{- if and (not (empty $aiService)) (not (kindIs "map" $aiService)) -}}{{ fail "aiService must be a map" }}{{- end -}}
+{{- $aiService = $aiService | default dict -}}
+{{- $mode := "on_premise" -}}
+{{- if hasKey $aiService "deploymentMode" -}}
+{{- $configured := index $aiService "deploymentMode" -}}
+{{- if not (kindIs "string" $configured) -}}{{ fail "aiService.deploymentMode must be on_premise or cloud" }}{{- end -}}
+{{- $configured = trim $configured -}}
+{{- if ne $configured "" -}}{{- $mode = $configured -}}{{- end -}}
+{{- end -}}
+{{- if not (has $mode (list "on_premise" "cloud")) -}}
+{{- fail "aiService.deploymentMode must be on_premise or cloud" -}}
+{{- end -}}
+{{- $mode -}}
 {{- end -}}
 
 {{- define "veyviz-hub.keycloakAdminUrl" -}}
@@ -175,6 +210,12 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- $_ := set $menu $realm $entry -}}
 {{- end -}}
 {{- end -}}
+{{- range $realm, $entry := (.Values.tenantCatalog.additionalMenuConfigs | default dict) -}}
+{{- if or (eq $realm "default") (hasKey $menu $realm) -}}
+{{- fail (printf "tenantCatalog.additionalMenuConfigs must not replace default or catalog tenant %s" $realm) -}}
+{{- end -}}
+{{- $_ := set $menu $realm $entry -}}
+{{- end -}}
 {{- toJson $menu -}}
 {{- end -}}
 
@@ -259,6 +300,9 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- $_ := set $config $realm $entry -}}
 {{- end -}}
+{{- end -}}
+{{- range $realm, $entry := (.Values.operationsLedger.tenantConfigOverrides | default dict) -}}
+{{- $_ := set $config $realm (deepCopy $entry) -}}
 {{- end -}}
 {{- toJson $config -}}
 {{- end -}}
@@ -386,5 +430,16 @@ true
 true
 {{- else -}}
 false
+{{- end -}}
+{{- end -}}
+
+{{/* Forensics-only overrides do not change the shared runtime placeholder checksum. */}}
+{{- define "veyviz-hub.forensicsIntegrationValue" -}}
+{{- $overrides := default dict .root.Values.forensicsIntegration -}}
+{{- if hasKey $overrides .key -}}
+{{- $value := index $overrides .key -}}
+{{- if or (kindIs "map" $value) (kindIs "slice" $value) -}}{{ toJson $value }}{{- else -}}{{ toString $value }}{{- end -}}
+{{- else -}}
+{{- include "veyviz-hub.runtimeValue" (dict "root" .root "name" .name) -}}
 {{- end -}}
 {{- end -}}

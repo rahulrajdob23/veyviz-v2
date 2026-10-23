@@ -1,0 +1,173 @@
+{
+  "status": "passed",
+  "startedAt": "2026-10-02T21:49:38.615Z",
+  "variants": [
+    {
+      "kind": "pending",
+      "id": "v04-pending-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+      "status": "pass",
+      "honestFailureVisible": true,
+      "nativeMetadataStatus": 404,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-pending-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+        "currentTime": 1.023513,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-pending-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+          "status": 404,
+          "query": "",
+          "range": null
+        },
+        {
+          "path": "/web-api/recordings/v04-pending-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+          "status": 200,
+          "query": "",
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-pending-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 206,
+          "query": "",
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "missing",
+      "id": "v04-missing-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+      "status": "pass",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-missing-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip?retry=1",
+        "currentTime": 1.052263,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-missing-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+          "status": 200,
+          "query": "",
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 404,
+          "query": "",
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 206,
+          "query": "?retry=1",
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "corrupt",
+      "id": "v04-corrupt-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+      "status": "pass",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-corrupt-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip?retry=1",
+        "currentTime": 1.056713,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-corrupt-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+          "status": 200,
+          "query": "",
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-corrupt-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 206,
+          "query": "",
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-corrupt-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 206,
+          "query": "?retry=1",
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "network",
+      "id": "v04-network-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+      "status": "pass",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-network-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip?retry=1",
+        "currentTime": 1.080333,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-network-f3c724fa-fb28-4201-8ebb-0e55214d2778",
+          "status": 200,
+          "query": "",
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 500,
+          "query": "",
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-f3c724fa-fb28-4201-8ebb-0e55214d2778/clip",
+          "status": 206,
+          "query": "?retry=1",
+          "range": "bytes=0-"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "finishedAt": "2026-10-02T21:49:48.637Z"
+}

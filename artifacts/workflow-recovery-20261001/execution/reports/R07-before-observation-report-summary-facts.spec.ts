@@ -1,0 +1,49 @@
+import { buildSummaryCatalogue, buildSummaryCaveat } from './report-summary-facts';
+import { buildReportEvidence } from './report-evidence';
+import { createReportsServiceFixture, FIXED_FROM, FIXED_NOW } from './__fixtures__/reports-service.fixture';
+import { reportOwnerSummaryFixture } from './__fixtures__/report-owner-summary.fixture';
+
+it.each(['en', 'ar'] as const)('freezes localized checked zero/partial facts and mandatory unavailable caveats (%s)', async locale => {
+  const fixture = createReportsServiceFixture({alertDocs: []});
+  const data = await fixture.service.buildTemplateData(FIXED_NOW-FIXED_FROM, 'site-a', 'tenant-1', {locale},
+    {tenantId:'tenant-1', site:'site-a', timezone:'Asia/Kolkata', locale,
+      from:new Date(FIXED_FROM).toISOString(), to:new Date(FIXED_NOW).toISOString(), generatedAt:new Date(FIXED_NOW).toISOString()});
+  const catalogue = buildSummaryCatalogue(data);
+  expect(catalogue['C-002']).toContain('0');
+  expect(catalogue['C-001']).not.toContain('at report end');
+  expect(catalogue['C-004']).toContain(locale === 'ar' ? 'تقدير' : 'estimate');
+  data.siteFacts!.sources.systemHealth.status = 'partial';
+  data.operatorFacts!.boundaries[0].dayEntries.status = 'unavailable';
+  data.evidence = buildReportEvidence(data, {tenantId:'tenant-1', site:'site-a', generatedAt:data.meta.generatedAt});
+  const incomplete = buildSummaryCatalogue(data);
+  expect(incomplete['C-001']).toContain(locale === 'ar' ? 'جزئية' : 'partial');
+  expect(incomplete).not.toHaveProperty('C-003');
+  expect(buildSummaryCaveat(data)).toContain(locale === 'ar' ? 'غير متاح' : 'unavailable');
+  expect(data.evidence.claims.find(c => c.id === 'C-005')?.status).toBe('unavailable');
+});
+
+it.each(['en','ar'] as const)('keeps owner inventory, retained events and recording unions qualified in frozen sentences (%s)',async locale=>{
+  const fixture=createReportsServiceFixture();
+  Object.assign(fixture.service,{readSiteOwner:async(_owner:string,command:string,payload:Record<string,unknown>)=>{
+    if (!['lpr.report_summary','watchlist.report_summary','recordings.report_summary'].includes(command)) throw new Error('Other owner unavailable in this focused catalogue fixture');
+    return reportOwnerSummaryFixture(command,payload);
+  }});
+  const data=await fixture.service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',{locale},
+    {tenantId:'tenant-1',site:'site-a',timezone:'Asia/Kolkata',locale,
+      from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString()});
+  const catalogue=buildSummaryCatalogue(data);
+  expect(catalogue['S-lprPolicies']).toContain(data.siteFacts!.sources.lprPolicies.capturedAt!);
+  expect(catalogue['S-lprPolicies']).toContain(locale==='ar'?'المستأجر':'tenant-wide');
+  expect(catalogue['S-lpr']).toContain(locale==='ar'?'جزئية':'partial');
+  expect(catalogue['S-lpr']).toContain(new Date(data.siteFacts!.scope.from).toISOString());
+  expect(catalogue['S-lprDecisions']).toContain(locale==='ar'?'وقت القرار':'decision time');
+  expect(catalogue['S-watchlistProfiles']).toContain(locale==='ar'?'المستأجر':'tenant-wide');
+  expect(catalogue['S-recordings']).toContain(locale==='ar'?'ملي ثانية كاميرا':'camera-milliseconds');
+  expect(catalogue['S-recordingMedia']).toContain(locale==='ar'?'التشغيل غير مثبت':'Playback is not established');
+  expect(catalogue).not.toHaveProperty('S-recordingPlayback');
+  data.siteFacts!.sources.lpr.status='unavailable';
+  data.siteFacts!.sources.recordings.capturedAt=undefined;
+  const rejected=buildSummaryCatalogue(data);
+  expect(rejected).not.toHaveProperty('S-lpr');
+  expect(rejected).not.toHaveProperty('S-recordings');
+});

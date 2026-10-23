@@ -1,0 +1,9 @@
+const h=`sha256:${'a'.repeat(64)}`,at='2026-10-02T00:00:00.000Z';
+export function projectionFixture(){
+  const scope={tenantId:'tenant-a',siteId:'site-a',registryId:'resource-a',cameraId:'local-a',calibrationVersion:1};
+  const {siteId:_siteId,...ruleScope}=scope;
+  const geometry={...scope,geometryId:'geometry-a',geometryRevisionId:'geometry-rev1',geometryHash:h,geometryType:'polygon',points:[{x:0,y:0},{x:1,y:0},{x:1,y:1}],createdBy:'fixture',createdAt:at};
+  const bindings=['queue','crowd'].map((id,index)=>({...scope,geometryId:'geometry-a',measurementBindingId:id,measurementKind:index?'occupancy':'queue_depth',intent:'queue_zone',objectClass:'person',requiredCapabilities:[],currentAnalyticsEnabled:!index,historyAnalyticsEnabled:!!index,siteOccupancyContribution:false,freshnessThresholdSeconds:60,enabled:true,bindingRevisionId:`${id}-revision`,bindingHash:h,createdBy:'fixture',createdAt:at,updatedBy:'fixture',updatedAt:at}));
+  const rules=bindings.map((b,index)=>({...ruleScope,ruleId:`${b.measurementBindingId}-rule`,ruleRevisionId:`${b.measurementBindingId}-rule-revision`,ruleHash:h,name:b.measurementBindingId,geometryId:'geometry-a',measurementBindingIds:[b.measurementBindingId],condition:{operator:'all',predicates:[{predicate:index?'occupancy_count':'queue_depth',comparison:'gte',value:index?15:10}]},schedule:{mode:'always_active',timezone:'UTC',windows:[]},alertTypeKey:'fixture-type',episodePolicy:{clearDurationSeconds:0,cooldownSeconds:0,evidenceLossGraceSeconds:0},enabled:true,active:true,reviewStatus:'approved',updatedBy:'fixture',updatedAt:at}));
+  return {...scope,projectionSeq:1,projectedAt:at,geometries:[geometry],bindings,rules,geometryRevisionIdByMeasurementBindingId:{queue:'geometry-rev1',crowd:'geometry-rev1'},geometryRevisionIdByRuleId:{'queue-rule':'geometry-rev1','crowd-rule':'geometry-rev1'}};
+}

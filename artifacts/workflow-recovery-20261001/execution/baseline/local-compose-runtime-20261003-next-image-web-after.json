@@ -1,0 +1,732 @@
+{
+  "capturedUtc": "2026-10-02T22:32:37.3099870Z",
+  "service": "web",
+  "buildExit": 0,
+  "previousSourceSnapshotFiles": 59,
+  "sourceChecks": [
+    {
+      "path": "apps/web/Dockerfile",
+      "before": "04f91be885ba5d5e556ce55b9b74f6fb2a1f23a9d8747b26ea1e6355bc08e587",
+      "after": "04f91be885ba5d5e556ce55b9b74f6fb2a1f23a9d8747b26ea1e6355bc08e587",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "before": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+      "after": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "before": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+      "after": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/lnpr/page.tsx",
+      "before": "728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74",
+      "after": "728d397002d7d89c99f8b47d1c66a7a4397a2ad2b7bbe8895a944a150905bc74",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/recordings/page.tsx",
+      "before": "c7f88a561bd4805f57b4807549b80326c15d09a7f0a58d956bf4ca752f4eb34c",
+      "after": "c7f88a561bd4805f57b4807549b80326c15d09a7f0a58d956bf4ca752f4eb34c",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/reports/page.tsx",
+      "before": "34a7189526cf73b4924fab5ffb33fd41a67881530cee3b48a43431d6c18b9903",
+      "after": "34a7189526cf73b4924fab5ffb33fd41a67881530cee3b48a43431d6c18b9903",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/reports/template/page.tsx",
+      "before": "0afc43a18837c1c97317014e6ecdddaba7c923fe68eea0efc6f688576230b394",
+      "after": "0afc43a18837c1c97317014e6ecdddaba7c923fe68eea0efc6f688576230b394",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/[locale]/settings/page.tsx",
+      "before": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+      "after": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+      "match": true
+    },
+    {
+      "path": "apps/web/app/web-api/reports/recipients/route.ts",
+      "before": "2df6a512389e5d36c4637a46370cf2cb6e67451256c598bd9042066d55bf4745",
+      "after": "2df6a512389e5d36c4637a46370cf2cb6e67451256c598bd9042066d55bf4745",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.spec.ts",
+      "before": "9db412853ea4ee2cd2a5fc443caacc644c1a8b6226e294c07868613c68c3ce7b",
+      "after": "9db412853ea4ee2cd2a5fc443caacc644c1a8b6226e294c07868613c68c3ce7b",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "before": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f",
+      "after": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+      "before": "a8b20b6696a880db18483a9171556de7b136441a4cde5b15c9be565c90978884",
+      "after": "a8b20b6696a880db18483a9171556de7b136441a4cde5b15c9be565c90978884",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/forensics/forensics-workspace.tsx",
+      "before": "8b42c9249bcb406ac8c122321d83c84064100a919efdc08d0696ee6a0ae3a3a2",
+      "after": "8b42c9249bcb406ac8c122321d83c84064100a919efdc08d0696ee6a0ae3a3a2",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/layout/app-shell.tsx",
+      "before": "54ffd03fdf6950a27770b81283a39ab6567e0da0effc1e6a92197415c9c9f179",
+      "after": "54ffd03fdf6950a27770b81283a39ab6567e0da0effc1e6a92197415c9c9f179",
+      "match": true
+    },
+    {
+      "path": "apps/web/hooks/use-report-recipients-offline.ts",
+      "before": "d88b997bf9b7c6212697efa12efcf1f69602b72dd12dc8c6bfb0b56948791f4f",
+      "after": "d88b997bf9b7c6212697efa12efcf1f69602b72dd12dc8c6bfb0b56948791f4f",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.spec.ts",
+      "before": "788a3ef0ac74ac9191991d63ad89767a772a58d305d7379e629622a35ec77fff",
+      "after": "788a3ef0ac74ac9191991d63ad89767a772a58d305d7379e629622a35ec77fff",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/analytics.ts",
+      "before": "f57acd3104f9ed6b05379adcaa86b9f3ec5de499abbe5fb4d3bb8d16af1cde9d",
+      "after": "f57acd3104f9ed6b05379adcaa86b9f3ec5de499abbe5fb4d3bb8d16af1cde9d",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/ar.json",
+      "before": "5aee2da600c6de8506eff5a3625ab4bffe5e52145451364263b26a4902c51318",
+      "after": "5aee2da600c6de8506eff5a3625ab4bffe5e52145451364263b26a4902c51318",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/dashboard.ts",
+      "before": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b",
+      "after": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/drawing.ts",
+      "before": "3aa875489b78ceba55cd4207bcda7cf88bbb50a9fb6027229eff195bed8b5b9a",
+      "after": "3aa875489b78ceba55cd4207bcda7cf88bbb50a9fb6027229eff195bed8b5b9a",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/en.json",
+      "before": "f2cf8cafd8650ed82c0453c3b5d21f519fee3c3b345943b465696f6503beee64",
+      "after": "f2cf8cafd8650ed82c0453c3b5d21f519fee3c3b345943b465696f6503beee64",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/reports.ts",
+      "before": "232e7e80697372d4342c4d7369e8ad8997ca537a4aef9ef097f67c03959521f0",
+      "after": "232e7e80697372d4342c4d7369e8ad8997ca537a4aef9ef097f67c03959521f0",
+      "match": true
+    },
+    {
+      "path": "apps/web/i18n/messages/settings.ts",
+      "before": "fdbfd0c0347b77612491e00f44f63cd05a0aacf710c84788ac475f138ccc9150",
+      "after": "fdbfd0c0347b77612491e00f44f63cd05a0aacf710c84788ac475f138ccc9150",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/access-control.spec.ts",
+      "before": "0e289c1a48dd89bcb3929b8260c2bd750679674da156256b0995900c6d11d826",
+      "after": "0e289c1a48dd89bcb3929b8260c2bd750679674da156256b0995900c6d11d826",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/access-control.ts",
+      "before": "084c80668520d9d57240056f8df67c544fc3387c578d435e31b8b1ed837d183c",
+      "after": "084c80668520d9d57240056f8df67c544fc3387c578d435e31b8b1ed837d183c",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/calibration/camera-calibration-client.ts",
+      "before": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+      "after": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/calibration/camera-calibration-mapper.spec.ts",
+      "before": "56b8836c649d77a0850fadab26e9c823bad181816052907c3a503250ce317005",
+      "after": "56b8836c649d77a0850fadab26e9c823bad181816052907c3a503250ce317005",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/calibration/camera-calibration-mapper.ts",
+      "before": "8bee67fe68630171c213fe0ce5fe40710b6e9226fcc8885c22cd5bc1cc58157a",
+      "after": "8bee67fe68630171c213fe0ce5fe40710b6e9226fcc8885c22cd5bc1cc58157a",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/delivery-truth.spec.ts",
+      "before": "80e39ecad9f2de6a6aa269103a3dc8b4fa58284b5045dbab7c97f4896d187e66",
+      "after": "80e39ecad9f2de6a6aa269103a3dc8b4fa58284b5045dbab7c97f4896d187e66",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/delivery-truth.ts",
+      "before": "978dc66462f42d8f1a4c04c64fba93365470f6fabde48e50f6018151508d2073",
+      "after": "978dc66462f42d8f1a4c04c64fba93365470f6fabde48e50f6018151508d2073",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/pwa/report-recipients.ts",
+      "before": "d60ee254a595e79de09eb5576140239020dda10b6602ebd1b60da453e7ed8e1d",
+      "after": "d60ee254a595e79de09eb5576140239020dda10b6602ebd1b60da453e7ed8e1d",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/report-delivery-status.spec.ts",
+      "before": "73190b2a9f910a3b5030164520d468b8679a01e5a3d7edf499fc94f8daa72c39",
+      "after": "73190b2a9f910a3b5030164520d468b8679a01e5a3d7edf499fc94f8daa72c39",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/report-delivery-status.ts",
+      "before": "c8da949d5095c2c6b998c099c90b39a26a540d3b60a79cca1173d7dd167c20dc",
+      "after": "c8da949d5095c2c6b998c099c90b39a26a540d3b60a79cca1173d7dd167c20dc",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/report-run.spec.ts",
+      "before": "d4ed1096e8070963aa68daee0a32f506398a4b45ebbbcfa0e6bd75e159e5335b",
+      "after": "d4ed1096e8070963aa68daee0a32f506398a4b45ebbbcfa0e6bd75e159e5335b",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/report-run.ts",
+      "before": "04a93a86ff5c8c1410c81c185debc03a3ad0283a216a9d874f48dd4b9d2fc52f",
+      "after": "04a93a86ff5c8c1410c81c185debc03a3ad0283a216a9d874f48dd4b9d2fc52f",
+      "match": true
+    },
+    {
+      "path": "apps/web/middleware.spec.ts",
+      "before": "7be99ba6e35e0b22f62827c5447001b320463861590249e1f3f17ebc5f77e78c",
+      "after": "7be99ba6e35e0b22f62827c5447001b320463861590249e1f3f17ebc5f77e78c",
+      "match": true
+    },
+    {
+      "path": "apps/web/middleware.ts",
+      "before": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+      "after": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+      "match": true
+    },
+    {
+      "path": "apps/web/next.config.mjs",
+      "before": "a0a09bf79c82106383048a52fc39262b8e2dc19dcee9976974b05b58db83d92c",
+      "after": "a0a09bf79c82106383048a52fc39262b8e2dc19dcee9976974b05b58db83d92c",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/alerts-url-state.spec.ts",
+      "before": "5ca28a2105a5d7a5ae7dace56cc050b297928c0f5b0b69e37b9e7c8e767e936d",
+      "after": "5ca28a2105a5d7a5ae7dace56cc050b297928c0f5b0b69e37b9e7c8e767e936d",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
+      "before": "f035c480522a1592dd7998b3fe67133e80936aab790c865f353fd969e4ab5b11",
+      "after": "f035c480522a1592dd7998b3fe67133e80936aab790c865f353fd969e4ab5b11",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/dashboard-alerts-journey.spec.ts",
+      "before": "67c4b74b1a790a8cf9fe612a12570e36f57b2b7efd29212c25a50ff0de1bc9fb",
+      "after": "67c4b74b1a790a8cf9fe612a12570e36f57b2b7efd29212c25a50ff0de1bc9fb",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/drawing-ai-rules.spec.ts",
+      "before": "c8f8e44e601b621a94492ca31b869b0ac11e6b3281b960fd1d946fb8d89b9532",
+      "after": "c8f8e44e601b621a94492ca31b869b0ac11e6b3281b960fd1d946fb8d89b9532",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/forensics.spec.ts",
+      "before": "4672d1967eeb6103428734080fda5f5b537f66533b6538a9057aa789b8241df5",
+      "after": "4672d1967eeb6103428734080fda5f5b537f66533b6538a9057aa789b8241df5",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/lnpr.spec.ts",
+      "before": "014ce3c735e02d751dee4dd4694a573f14ec99a21f0be136e87de8ec1c142f83",
+      "after": "014ce3c735e02d751dee4dd4694a573f14ec99a21f0be136e87de8ec1c142f83",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/prod-matrix.spec.ts",
+      "before": "c2228a9049de5be3e39ff229e9cd86b64937a91aea55430e99ff8ea1d1afa811",
+      "after": "c2228a9049de5be3e39ff229e9cd86b64937a91aea55430e99ff8ea1d1afa811",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/report-template.spec.ts",
+      "before": "0d741429996e648eb035ad3fbfc0dd3a0ff279fcea7ac6938482bc4248324afe",
+      "after": "0d741429996e648eb035ad3fbfc0dd3a0ff279fcea7ac6938482bc4248324afe",
+      "match": true
+    },
+    {
+      "path": "apps/web/components/drawing/DrawingRuleSetEditor.tsx",
+      "before": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+      "after": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/calibration/drawing-rule-set-editor.spec.ts",
+      "before": "2a63967edff8c1500e5e1a7e6409c8395f030715bc3f7f0eaf99865e2abba934",
+      "after": "2a63967edff8c1500e5e1a7e6409c8395f030715bc3f7f0eaf99865e2abba934",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/calibration/drawing-rule-set-editor.ts",
+      "before": "bbd3b95ed88ca809076f8b8885d5cde88e2d0f23b06a708bb7f611377001dfa9",
+      "after": "bbd3b95ed88ca809076f8b8885d5cde88e2d0f23b06a708bb7f611377001dfa9",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/incident-period.spec.ts",
+      "before": "ee8b3e9ccd6b4e49b09bc29bf980655aa14bf1125f5606e92e71e8e7750977bb",
+      "after": "ee8b3e9ccd6b4e49b09bc29bf980655aa14bf1125f5606e92e71e8e7750977bb",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/incident-period.ts",
+      "before": "a30b0a803ddd96940febe042e1f3d016d12942b4cb9bba8f9b0230f45e79cf63",
+      "after": "a30b0a803ddd96940febe042e1f3d016d12942b4cb9bba8f9b0230f45e79cf63",
+      "match": true
+    },
+    {
+      "path": "apps/web/lib/pwa/report-recipients.spec.ts",
+      "before": "81e8686ac3894a13669b74ae0f908a0bdfef0a6a2698a5ea5965768510427929",
+      "after": "81e8686ac3894a13669b74ae0f908a0bdfef0a6a2698a5ea5965768510427929",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/drawing-coordinate-persistence-connected-owner.spec.ts",
+      "before": "a8aaf97e2ddc1d8705a0fc3887c67190f38cfba262c19332e75cea246fe72888",
+      "after": "a8aaf97e2ddc1d8705a0fc3887c67190f38cfba262c19332e75cea246fe72888",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/drawing-two-editor-conflict-connected-owner.spec.ts",
+      "before": "8ce1cb46ee66e74b67b3e2d10cd522686b6611253997e5b3b7864a12a259fbcb",
+      "after": "8ce1cb46ee66e74b67b3e2d10cd522686b6611253997e5b3b7864a12a259fbcb",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/recordings-playback-retry.spec.ts",
+      "before": "d990d089f2cf3195cf50ddf75076ae81f39c5234ef66aa548002206eb0ed97e0",
+      "after": "d990d089f2cf3195cf50ddf75076ae81f39c5234ef66aa548002206eb0ed97e0",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/report-artifact-connected-owner.spec.ts",
+      "before": "f963f4a03420dcf884709bb00c574275d9cccea36187981609683ee2108d9f15",
+      "after": "f963f4a03420dcf884709bb00c574275d9cccea36187981609683ee2108d9f15",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/report-connected-owner.spec.ts",
+      "before": "70c60e651dba804166aa588ad28beebfcbd51b7af2759033c11b7209e42b6e90",
+      "after": "70c60e651dba804166aa588ad28beebfcbd51b7af2759033c11b7209e42b6e90",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/report-generation-delivery-connected-owner.spec.ts",
+      "before": "1430d220822c6abbe4fa5ab04d53d2e337572a77208e291f67a9aebb13352493",
+      "after": "1430d220822c6abbe4fa5ab04d53d2e337572a77208e291f67a9aebb13352493",
+      "match": true
+    },
+    {
+      "path": "apps/web/tests/e2e/report-recipient-sites-connected-owner.spec.ts",
+      "before": "391abba1b334739b329c0950095e9d3720b6c1e4501d480b50de61a4cbd07627",
+      "after": "391abba1b334739b329c0950095e9d3720b6c1e4501d480b50de61a4cbd07627",
+      "match": true
+    }
+  ],
+  "sourceFilesUnchangedFromPrebuild": true,
+  "approvedA01Delta": {
+    "path": "apps/web/app/[locale]/alerts/page.tsx",
+    "previousHash": "ab7a64aec20b7c9733bcd1df99ce8652efc31bc5c66a53e94518854b0b130ff3",
+    "currentHash": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+    "diffSha256": "8452bcba04f445c4513b0d2f1b4b1be3cf35e486b3ebaddd5106739597349718",
+    "diffRemovals": 2,
+    "diffAdditions": 2,
+    "currentHasTrim": true,
+    "currentHasNormalizedCompare": true
+  },
+  "priorSnapshotDeltaAccepted": true,
+  "tag": "workflow-recovery-local-web:latest",
+  "tagInspect": "sha256:185b5ac02c8f62d2f2ab850d6db5121fbee3d6ae189a0575773f5b25908a69b0|[\"workflow-recovery-local-web:latest\"]",
+  "expectedManifestListDigest": "sha256:185b5ac02c8f62d2f2ab850d6db5121fbee3d6ae189a0575773f5b25908a69b0",
+  "previousContainerIds": [
+    "veyviz-desktop-ai-rtsp|ca4023366819c6fa368d2fa9b84dfbcb3923b5035f5ecd0e7d26909f35fa2e33",
+    "workflow-forensics-pg-20261002|605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8",
+    "workflow-watchlist-redis-20261002|cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc6"
+  ],
+  "currentContainerIds": [
+    "veyviz-desktop-ai-rtsp|ca4023366819c6fa368d2fa9b84dfbcb3923b5035f5ecd0e7d26909f35fa2e33",
+    "workflow-forensics-pg-20261002|605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8",
+    "workflow-watchlist-redis-20261002|cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc6"
+  ],
+  "containerIdsMatch": true,
+  "containerDiffCount": 0,
+  "senderGuardsUnchangedFromPrecheck": true,
+  "activeDefaultBuildServiceCount": 23,
+  "activeBuildServices": [
+    {
+      "service": "alerts-service",
+      "tag": "workflow-recovery-local-alerts-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/alerts/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "analytics-service",
+      "tag": "workflow-recovery-local-analytics-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/analytics/Dockerfile",
+      "target": "runner",
+      "present": false
+    },
+    {
+      "service": "api-gateway-alerts",
+      "tag": "workflow-recovery-local-api-gateway-alerts:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/api-gateway/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "api-gateway-core",
+      "tag": "workflow-recovery-local-api-gateway-core:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/api-gateway/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "cloud-processor",
+      "tag": "workflow-recovery-local-cloud-processor:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2\\services\\cloud-processor",
+      "dockerfile": "Dockerfile",
+      "target": "",
+      "present": true
+    },
+    {
+      "service": "device-identity-migrate",
+      "tag": "workflow-recovery-local-device-identity-migrate:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/device-identity/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "device-identity-service",
+      "tag": "workflow-recovery-local-device-identity-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/device-identity/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "forensics-dependency-facade",
+      "tag": "workflow-recovery-local-forensics-dependency-facade:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/forensics/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "forensics-migrate",
+      "tag": "workflow-recovery-local-forensics-migrate:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/forensics/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "forensics-service",
+      "tag": "workflow-recovery-local-forensics-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/forensics/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "iam-service",
+      "tag": "workflow-recovery-local-iam-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/iam/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "integration-dispatcher",
+      "tag": "workflow-recovery-local-integration-dispatcher:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/integration-dispatcher/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "live-transcoder",
+      "tag": "workflow-recovery-local-live-transcoder:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2\\services\\live-transcoder",
+      "dockerfile": "Dockerfile",
+      "target": "",
+      "present": true
+    },
+    {
+      "service": "lpr-service",
+      "tag": "workflow-recovery-local-lpr-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/lpr/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "mobile-experience-service",
+      "tag": "workflow-recovery-local-mobile-experience-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/mobile-experience/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "mqtt-bridge",
+      "tag": "workflow-recovery-local-mqtt-bridge:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/mqtt-bridge/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "policy-audit-service",
+      "tag": "workflow-recovery-local-policy-audit-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/policy-audit/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "recordings-service",
+      "tag": "workflow-recovery-local-recordings-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/recordings/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "reports-service",
+      "tag": "workflow-recovery-local-reports-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/reports/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "signaling",
+      "tag": "workflow-recovery-local-signaling:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/signaling/Dockerfile",
+      "target": "runner",
+      "present": false
+    },
+    {
+      "service": "topology-service",
+      "tag": "workflow-recovery-local-topology-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/topology/Dockerfile",
+      "target": "runner",
+      "present": false
+    },
+    {
+      "service": "watchlist-service",
+      "tag": "workflow-recovery-local-watchlist-service:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "services/watchlist/Dockerfile",
+      "target": "runner",
+      "present": true
+    },
+    {
+      "service": "web",
+      "tag": "workflow-recovery-local-web:latest",
+      "context": "E:\\vw\\veyviz-mobile-app-v2",
+      "dockerfile": "apps/web/Dockerfile",
+      "target": "runner",
+      "present": true
+    }
+  ],
+  "missingBuildTags": [
+    "workflow-recovery-local-analytics-service:latest",
+    "workflow-recovery-local-signaling:latest",
+    "workflow-recovery-local-topology-service:latest"
+  ],
+  "deduplicatedBuildContextCount": 19,
+  "activeInfrastructureServices": [
+    {
+      "service": "api-gateway-alerts-tls",
+      "image": "caddy:2.7",
+      "present": false
+    },
+    {
+      "service": "api-gateway-core-tls",
+      "image": "caddy:2.7",
+      "present": false
+    },
+    {
+      "service": "caddy",
+      "image": "caddy:2.10.2",
+      "present": false
+    },
+    {
+      "service": "clamav",
+      "image": "clamav/clamav:stable",
+      "present": false
+    },
+    {
+      "service": "demo-access-bootstrap",
+      "image": "node:20-alpine",
+      "present": false
+    },
+    {
+      "service": "device-identity-db",
+      "image": "postgres:15-alpine",
+      "present": true
+    },
+    {
+      "service": "forensics-db",
+      "image": "postgres:15-alpine",
+      "present": true
+    },
+    {
+      "service": "internal-http-pki-init",
+      "image": "alpine:3.20",
+      "present": false
+    },
+    {
+      "service": "keycloak",
+      "image": "quay.io/keycloak/keycloak:24.0.4",
+      "present": false
+    },
+    {
+      "service": "keycloak-admin-proxy",
+      "image": "caddy:2.10.2",
+      "present": false
+    },
+    {
+      "service": "keycloak-db",
+      "image": "postgres:15-alpine",
+      "present": true
+    },
+    {
+      "service": "keycloak-demo-user-bootstrap",
+      "image": "quay.io/keycloak/keycloak:24.0.4",
+      "present": false
+    },
+    {
+      "service": "loki",
+      "image": "grafana/loki:2.9.4",
+      "present": false
+    },
+    {
+      "service": "mediamtx",
+      "image": "bluenviron/mediamtx:1.15.5",
+      "present": true
+    },
+    {
+      "service": "mongo",
+      "image": "mongo:7",
+      "present": false
+    },
+    {
+      "service": "mqtt",
+      "image": "vernemq/vernemq:1.13.0",
+      "present": false
+    },
+    {
+      "service": "mqtt-bridge-tls",
+      "image": "caddy:2.7",
+      "present": false
+    },
+    {
+      "service": "mqtt-pki-init",
+      "image": "alpine:3.20",
+      "present": false
+    },
+    {
+      "service": "policy-audit-db",
+      "image": "postgres:15-alpine",
+      "present": true
+    },
+    {
+      "service": "redis",
+      "image": "redis:7-alpine",
+      "present": true
+    },
+    {
+      "service": "redis-auth",
+      "image": "redis:7-alpine",
+      "present": true
+    },
+    {
+      "service": "signaling-tls",
+      "image": "caddy:2.7",
+      "present": false
+    },
+    {
+      "service": "turn",
+      "image": "coturn/coturn:4.5.2",
+      "present": false
+    },
+    {
+      "service": "web-tls",
+      "image": "caddy:2.7",
+      "present": false
+    },
+    {
+      "service": "webrtc-pki-init",
+      "image": "alpine:3.20",
+      "present": false
+    }
+  ],
+  "missingInfrastructureImages": [
+    "alpine:3.20",
+    "caddy:2.10.2",
+    "caddy:2.7",
+    "clamav/clamav:stable",
+    "coturn/coturn:4.5.2",
+    "grafana/loki:2.9.4",
+    "mongo:7",
+    "node:20-alpine",
+    "quay.io/keycloak/keycloak:24.0.4",
+    "vernemq/vernemq:1.13.0"
+  ],
+  "dockerVmMeminfo": [
+    "MemTotal:        7936196 kB",
+    "MemFree:         1817648 kB",
+    "MemAvailable:    5440820 kB"
+  ],
+  "cFreeBytes": 2199359488,
+  "buildWarnings": [
+    "Next build emitted auth-redis connection unavailable notices during static page generation; build completed successfully."
+  ],
+  "startup": false
+}

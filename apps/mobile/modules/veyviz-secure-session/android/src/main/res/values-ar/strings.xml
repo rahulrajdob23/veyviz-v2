@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="veyviz_unlock_title">فتح Veyviz</string>
+    <string name="veyviz_unlock_subtitle">حماية جلسة تسجيل الدخول المحفوظة</string>
+    <string name="veyviz_use_password">استخدام كلمة المرور</string>
+</resources>

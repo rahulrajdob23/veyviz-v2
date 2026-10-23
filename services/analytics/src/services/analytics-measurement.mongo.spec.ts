@@ -56,6 +56,7 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
     service = Object.assign(Object.create(AnalyticsService.prototype), {
       perimeterModel: perimeter,
       eventModel: history,
+      analyticsConnection: connection,
       cameraModel: { findOne: () => ({ lean: async () => camera }) },
       realtimeWs: { broadcast: jest.fn() },
     });
@@ -65,6 +66,17 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
       await connection.dropDatabase();
       await connection.close();
     }
+  });
+  it('rolls back the history insert when the current projection fails', async () => {
+    const write = jest
+      .spyOn(perimeter, 'findOneAndUpdate')
+      .mockRejectedValueOnce(new Error('projection failed'));
+    await expect(
+      service.ingestAiRuleMeasurement('tenant-a', { ...event, eventId: 'failed' }, criteria),
+    ).rejects.toThrow('projection failed');
+    write.mockRestore();
+    expect(await connection.db!.collection('perimeter_events').countDocuments()).toBe(0);
+    expect(await perimeter.countDocuments()).toBe(0);
   });
   it('keeps the newest applied-class reading, preserves history, and quarantines conflicts', async () => {
     await service.ingestAiRuleMeasurement('tenant-a', event, criteria);
@@ -88,7 +100,7 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
     expect(await connection.db!.collection('perimeter_events').countDocuments()).toBe(2);
     await expect(
       service.ingestAiRuleMeasurement('tenant-a', { ...event, occupancy: 99 }, criteria),
-    ).rejects.toThrow('replay conflicts');
+    ).rejects.toMatchObject({ status: 409, message: 'AI measurement replay conflicts with the original observation' });
     await service.ingestAiRuleMeasurement(
       'tenant-a',
       { ...event, eventId: 'vehicle', objectClass: 'vehicle', occupancy: 3, subjectCount: 3 },
@@ -150,5 +162,32 @@ suite('direct measurement projection (isolated actual Mongo)', () => {
         calibrationVersion: 4,
       }),
     ).toBeNull();
+  });
+  it('keeps Demo Lobby zero and nonzero observations in history while current stays absolute', async () => {
+    const counts = [0, 3, 2, 0, 1, 4, 0, 2, 5, 1, 3, 0];
+    for (const [index, occupancy] of counts.entries()) {
+      await service.ingestAiRuleMeasurement(
+        'tenant-a',
+        {
+          ...event,
+          geometryId: 'demo-lobby-area',
+          ruleId: 'Demo Lobby',
+          eventId: `demo-lobby-${index}`,
+          occurredAt: new Date(Date.parse('2026-09-22T11:00:00.000Z') + index * 1000).toISOString(),
+          occupancy,
+          subjectCount: occupancy,
+        },
+        criteria,
+      );
+    }
+    expect(
+      await perimeter.findOne({ id: 'ai:camera-a:demo-lobby-area:4:person:count_zone' }).lean(),
+    ).toMatchObject({ latestCount: 0, label: 'count zone Demo Lobby' });
+    const rows = await connection
+      .db!.collection('perimeter_events')
+      .find({ tenantId: 'tenant-a', polygonId: 'demo-lobby-area', aiRuleIntent: 'count_zone' })
+      .sort({ ts: 1 })
+      .toArray();
+    expect(rows.map((row) => row.count)).toEqual(counts);
   });
 });

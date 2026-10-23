@@ -201,6 +201,17 @@ describe('nextauth auth session rotation', () => {
     );
   });
 
+  it('exposes the authenticated subject without using email as the recovery identity', async () => {
+    const callback = buildOptions({ query: {}, cookies: {} } as never).callbacks?.session;
+    if (!callback) throw new Error('session callback missing');
+    const invoke = async (sub: string | undefined, email: string) => (await callback({ session: { user: {} }, token: { sub, email, tenant: 'tenant-a' } } as never)) as { subject?: string };
+    expect((await invoke('subject-a', 'first@example.test')).subject).toBe('subject-a');
+    expect((await invoke('subject-a', 'renamed@example.test')).subject).toBe('subject-a');
+    expect((await invoke('subject-b', 'first@example.test')).subject).toBe('subject-b');
+    expect((await invoke(undefined, 'first@example.test')).subject).toBeUndefined();
+    expect((await invoke('', 'first@example.test')).subject).toBeUndefined();
+  });
+
   it('uses the requested tenant realm when the static issuer points at a different tenant', () => {
     process.env.KEYCLOAK_ALLOWED_TENANTS = 'tenant-a, tenant-b, tenant-uat';
     process.env.KEYCLOAK_ISSUER = 'https://hub.localtest.me/realms/tenant-a';

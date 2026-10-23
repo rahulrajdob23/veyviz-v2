@@ -1,0 +1,539 @@
+{
+  "createdAt": "2026-10-02T23:20:43.158Z",
+  "status": "passed",
+  "exitCode": 0,
+  "checks": 11,
+  "receipt": "R04-actor-count-after-profile-2026-10-02T23-19-45.614Z-08d83c0f-ce06-44f7-8a13-11e8f66b596c.json",
+  "receiptSha256": "7e2c0ea2ad4d9fe7fd2280af00f9575c91feb22766067d925d7755e66966529b",
+  "log": "R04-actor-after-profile-native-first.log",
+  "logSha256": "9b03441c5e30ce56606c522a588273e1a145738b86eec1e647599f821d7a42fc",
+  "runnerSha256": "8bb5261935aefd22d472d1d230211f89068de6a1e8e1cc5737201b63987f7f1f",
+  "postRunSourceDistPairs": 33,
+  "postRunUnchanged": true,
+  "cleanup": {
+    "stageReached": true,
+    "closedNativeApps": 4,
+    "processExited": true,
+    "fixturesRetained": true
+  },
+  "acceptance": "R04 partial only: actor aggregation proven, historical policy-hit authority remains unavailable; original full oracle is not waived",
+  "snapshotHashes": {
+    "original": {
+      "reportRunId": "RPT-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c",
+      "snapshotSha256": "34aca86228913a318a0068b6eb8da5c5e27fc15d94fe4e0d9d834eb66449c010",
+      "sourceAvailability": {
+        "scope": "available",
+        "incidents": "complete",
+        "analytics": "unavailable",
+        "cameras": "snapshot",
+        "forensics": "unavailable",
+        "recordings": "unavailable",
+        "recordingMedia": "unavailable",
+        "recordingPlayback": "unavailable",
+        "watchlist": "unavailable",
+        "watchlistProfiles": "unavailable",
+        "watchlistProfileChanges": "unavailable",
+        "notifications": "unavailable",
+        "lprPolicies": "available",
+        "lprDecisions": "partial",
+        "lprActors": "partial",
+        "lprPolicyHits": "unavailable",
+        "lpr": "partial",
+        "systemHealth": "partial",
+        "forecast": "unavailable"
+      },
+      "siteFacts": {
+        "scope": {
+          "tenantId": "fixture-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c",
+          "siteId": "site-owned",
+          "cameraIds": [
+            "registry-camera"
+          ],
+          "from": 1790979525615,
+          "to": 1790983125615
+        },
+        "capturedAt": "2026-10-02T23:18:46.615Z",
+        "sources": {
+          "forensics": {
+            "source": "forensics.report.site-summary",
+            "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordings": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingMedia": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingPlayback": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlist": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfiles": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfileChanges": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "notifications": {
+            "source": "notification-deliveries.summary",
+            "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "lprPolicies": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+            "status": "available",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "complete",
+            "basis": "current_tenant_policy_inventory",
+            "reason": "current_tenant_policy_inventory",
+            "metrics": {
+              "policyInventory": 4,
+              "log_only": 1,
+              "monitor": 1,
+              "restrict": 1,
+              "auto_allow": 1,
+              "unknown": 0
+            },
+            "attribution": "tenant_wide"
+          },
+          "lprDecisions": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_operator_actions",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 6,
+              "distinctDecidedVisits": 1,
+              "denied_entry": 1,
+              "authorized_once": 1,
+              "authorized_by_manager": 1,
+              "false_read": 1,
+              "escalated": 1,
+              "resolved": 1,
+              "unknown": 0
+            }
+          },
+          "lprActors": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Distinct verified principals on deduplicated operator decisions by decision time in [from,to); missing or invalid principals remain unknown.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_principals",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 6,
+              "distinctActors": 1,
+              "unknownActorEvents": 0
+            }
+          },
+          "lprPolicyHits": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Historical policy hits require immutable evaluated-policy evidence; current policy inventory and operator decisions are separate facts.",
+            "status": "unavailable",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "unavailable",
+            "basis": "historical_policy_evaluations_not_retained",
+            "reason": "Immutable evaluated-policy history is not retained in recognition events or outbox facts. Rebuildable visit associations, current policy inventory and operator decisions cannot establish historical policy hits."
+          },
+          "lpr": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "entry_time_retained_visits",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "totalVisits": 1
+            }
+          },
+          "systemHealth": {
+            "status": "partial",
+            "source": "topology.cameras + live_state.current_status",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "observedFrom": null,
+            "dataThrough": null,
+            "basis": "retained_live_state_observations",
+            "timeBasis": "Retained camera status snapshot captured at 2026-10-02T23:18:46.615Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+            "metrics": {
+              "configuredCameras": 1,
+              "onlineCameras": 0,
+              "degradedCameras": 0,
+              "confirmedOfflineCameras": 0,
+              "unreportedCameras": 1
+            },
+            "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+          }
+        }
+      }
+    },
+    "new": {
+      "reportRunId": "RPT-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c-after-owner-mutation",
+      "siteFacts": {
+        "scope": {
+          "tenantId": "fixture-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c",
+          "siteId": "site-owned",
+          "cameraIds": [
+            "registry-camera"
+          ],
+          "from": 1790979525615,
+          "to": 1790983125615
+        },
+        "capturedAt": "2026-10-02T23:18:46.615Z",
+        "sources": {
+          "forensics": {
+            "source": "forensics.report.site-summary",
+            "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordings": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingMedia": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingPlayback": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlist": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfiles": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfileChanges": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "notifications": {
+            "source": "notification-deliveries.summary",
+            "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "lprPolicies": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+            "status": "available",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "complete",
+            "basis": "current_tenant_policy_inventory",
+            "reason": "current_tenant_policy_inventory",
+            "metrics": {
+              "policyInventory": 4,
+              "log_only": 1,
+              "monitor": 0,
+              "restrict": 2,
+              "auto_allow": 1,
+              "unknown": 0
+            },
+            "attribution": "tenant_wide"
+          },
+          "lprDecisions": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_operator_actions",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 7,
+              "distinctDecidedVisits": 2,
+              "denied_entry": 1,
+              "authorized_once": 2,
+              "authorized_by_manager": 1,
+              "false_read": 1,
+              "escalated": 1,
+              "resolved": 1,
+              "unknown": 0
+            }
+          },
+          "lprActors": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Distinct verified principals on deduplicated operator decisions by decision time in [from,to); missing or invalid principals remain unknown.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_principals",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 7,
+              "distinctActors": 1,
+              "unknownActorEvents": 0
+            }
+          },
+          "lprPolicyHits": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Historical policy hits require immutable evaluated-policy evidence; current policy inventory and operator decisions are separate facts.",
+            "status": "unavailable",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "unavailable",
+            "basis": "historical_policy_evaluations_not_retained",
+            "reason": "Immutable evaluated-policy history is not retained in recognition events or outbox facts. Rebuildable visit associations, current policy inventory and operator decisions cannot establish historical policy hits."
+          },
+          "lpr": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "entry_time_retained_visits",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "totalVisits": 1
+            }
+          },
+          "systemHealth": {
+            "status": "partial",
+            "source": "topology.cameras + live_state.current_status",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "observedFrom": null,
+            "dataThrough": null,
+            "basis": "retained_live_state_observations",
+            "timeBasis": "Retained camera status snapshot captured at 2026-10-02T23:18:46.615Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+            "metrics": {
+              "configuredCameras": 1,
+              "onlineCameras": 0,
+              "degradedCameras": 0,
+              "confirmedOfflineCameras": 0,
+              "unreportedCameras": 1
+            },
+            "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+          }
+        }
+      },
+      "snapshotSha256": "33eaaaca64db7ad8b4b2b62c59de2a7f5c6634d13a4219b932a4c1f338be22b7"
+    },
+    "gap": {
+      "reportRunId": "RPT-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c-R04-policy-actors",
+      "siteFacts": {
+        "scope": {
+          "tenantId": "fixture-lpr-facts-08d83c0f-ce06-44f7-8a13-11e8f66b596c",
+          "siteId": "site-owned",
+          "cameraIds": [
+            "registry-camera"
+          ],
+          "from": 1790979525615,
+          "to": 1790983125615
+        },
+        "capturedAt": "2026-10-02T23:18:46.615Z",
+        "sources": {
+          "forensics": {
+            "source": "forensics.report.site-summary",
+            "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordings": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingMedia": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "recordingPlayback": {
+            "source": "recordings.report_summary",
+            "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlist": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfiles": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "watchlistProfileChanges": {
+            "source": "watchlist.report_summary",
+            "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "notifications": {
+            "source": "notification-deliveries.summary",
+            "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+            "status": "unavailable",
+            "reason": "Owner read failed or returned invalid scope or facts."
+          },
+          "lprPolicies": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+            "status": "available",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "complete",
+            "basis": "current_tenant_policy_inventory",
+            "reason": "current_tenant_policy_inventory",
+            "metrics": {
+              "policyInventory": 4,
+              "log_only": 1,
+              "monitor": 1,
+              "restrict": 1,
+              "auto_allow": 1,
+              "unknown": 0
+            },
+            "attribution": "tenant_wide"
+          },
+          "lprDecisions": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_operator_actions",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 9,
+              "distinctDecidedVisits": 3,
+              "denied_entry": 1,
+              "authorized_once": 2,
+              "authorized_by_manager": 3,
+              "false_read": 1,
+              "escalated": 1,
+              "resolved": 1,
+              "unknown": 0
+            }
+          },
+          "lprActors": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Distinct verified principals on deduplicated operator decisions by decision time in [from,to); missing or invalid principals remain unknown.",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "decision_time_retained_principals",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "decisionEvents": 9,
+              "distinctActors": 3,
+              "unknownActorEvents": 0
+            }
+          },
+          "lprPolicyHits": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Historical policy hits require immutable evaluated-policy evidence; current policy inventory and operator decisions are separate facts.",
+            "status": "unavailable",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "unavailable",
+            "basis": "historical_policy_evaluations_not_retained",
+            "reason": "Immutable evaluated-policy history is not retained in recognition events or outbox facts. Rebuildable visit associations, current policy inventory and operator decisions cannot establish historical policy hits."
+          },
+          "lpr": {
+            "source": "lpr.report_summary",
+            "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+            "status": "partial",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "dataThrough": null,
+            "completeness": "partial",
+            "basis": "entry_time_retained_visits",
+            "reason": "Retained history has no completeness watermark or retention coverage proof.",
+            "metrics": {
+              "totalVisits": 5
+            }
+          },
+          "systemHealth": {
+            "status": "partial",
+            "source": "topology.cameras + live_state.current_status",
+            "capturedAt": "2026-10-02T23:18:46.615Z",
+            "observedFrom": null,
+            "dataThrough": null,
+            "basis": "retained_live_state_observations",
+            "timeBasis": "Retained camera status snapshot captured at 2026-10-02T23:18:46.615Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+            "metrics": {
+              "configuredCameras": 1,
+              "onlineCameras": 0,
+              "degradedCameras": 0,
+              "confirmedOfflineCameras": 0,
+              "unreportedCameras": 1
+            },
+            "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+          }
+        }
+      },
+      "snapshotSha256": "d8314a2ffe98e9c1274721ae8701f93e9325ee2ab2330edbc0e55c59d37a3e16"
+    },
+    "legacy": "8dacfe9f6e39e1731338298d9eee4f2d92373bdfe28cb307abe6f882bbf7b9e5"
+  },
+  "locales": [
+    {
+      "locale": "en",
+      "sentence": "Source coverage is partial; these are not complete totals. 3 distinct verified actors across 9 decision events by decision time during [2026-10-02T22:18:45.615Z, 2026-10-02T23:18:45.615Z); 0 events had an unknown actor.",
+      "htmlSha256": "277234dae568afebc53a86580606f39e0952c80b1d6019ba404983b732fff7c1"
+    },
+    {
+      "locale": "ar",
+      "sentence": "تغطية المصدر جزئية؛ ليست إجماليات كاملة. 3 هويات مشغلين موثقة مختلفة في 9 أحداث قرار حسب وقت القرار في [2026-10-02T22:18:45.615Z, 2026-10-02T23:18:45.615Z)؛ هوية المشغل غير معروفة في 0 أحداث.",
+      "htmlSha256": "2b184609c592306d8425d3b1d67877bba65586643b138aeedb7f5697168e5f20"
+    }
+  ]
+}

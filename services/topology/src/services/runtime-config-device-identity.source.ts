@@ -88,17 +88,35 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
     });
     let aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
     if (['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')) {
-      const response = (await firstValueFrom(
-        this.client
-          .send(
-            { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
-            { tenantId, internalToken },
-          )
-          .pipe(timeout(10000)),
-      )) as { data?: unknown };
-      aiWakeAssociations = readAiWakeRuntimeAssociations(tenantId, response?.data);
+      aiWakeAssociations = await this.loadAiWakeAssociations(tenantId);
+    }
+    if (['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')) {
+      aiWakeAssociations.push(...await this.loadAiWakeAssociations(tenantId, 'topology'));
     }
     return { ...buildRuntimeConfigDeviceSnapshot(tenantId, rows), aiWakeAssociations };
+  }
+
+  async loadAiWakeAssociations(tenantId: string, family?: 'topology'): Promise<AiWakeRuntimeAssociation[]> {
+    const tokenFile = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken = tokenFile
+      ? existsSync(tokenFile)
+        ? readFileSync(tokenFile, 'utf8').trim()
+        : ''
+      : process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN?.trim();
+    if (!tenantId.trim() || !internalToken)
+      throw new Error('AI association identity credential is unavailable');
+    const response = (await firstValueFrom(
+      this.client
+        .send(
+          { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
+          { tenantId, internalToken, ...(family ? { family } : {}) },
+        )
+        .pipe(timeout(10000)),
+    )) as { data?: unknown };
+    const associations = readAiWakeRuntimeAssociations(tenantId, response?.data);
+    if (associations.some((row) => row.family !== family))
+      throw new Error('runtime_config_ai_snapshot_family_mismatch');
+    return associations;
   }
 
   async onModuleDestroy() {

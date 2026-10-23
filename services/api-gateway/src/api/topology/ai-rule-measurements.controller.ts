@@ -1,4 +1,5 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -7,8 +8,13 @@ import {
   AiRuleMeasurementEventSchema,
   type AiRuleMeasurementEvent,
 } from '@veyviz/shared/dist/domain/ai-rule-measurements';
+import {
+  CanonicalCameraMeasurementFrameV2Schema,
+  type CanonicalCameraMeasurementFrameV2,
+} from '@veyviz/shared/dist/domain/measurement-v2';
 import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { Tenant } from '../../auth/tenant.decorator';
+import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AiRuleMeasurementsService } from './ai-rule-measurements.service';
 
@@ -28,5 +34,17 @@ export class AiRuleMeasurementsController {
     body: AiRuleMeasurementEvent,
   ) {
     return this.measurements.ingest(tenantId, body);
+  }
+
+  @Post('measurement-frames/v2')
+  @ApiOperation({ summary: 'Durably ingest one canonical camera measurement frame' })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestFrame(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(CanonicalCameraMeasurementFrameV2Schema))
+    body: CanonicalCameraMeasurementFrameV2,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.measurements.ingestFrame(tenantId, body, request.user);
   }
 }

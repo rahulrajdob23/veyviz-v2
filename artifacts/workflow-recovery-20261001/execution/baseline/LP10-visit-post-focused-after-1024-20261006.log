@@ -1,0 +1,79 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\adaptive-poller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox-hash.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\notification-recipient.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type-scope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\permission-catalog.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/auth/permissions.guard.spec.ts (11.88 s)
+  ● Console
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.205Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.057,"bindingFilterMs":0.15,"rolePermissionQueryMs":0.04,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.99}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.238Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.011,"bindingFilterMs":0.004,"rolePermissionQueryMs":0.007,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.297}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.239Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.006,"bindingFilterMs":0.005,"rolePermissionQueryMs":0.006,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":true,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.147}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.240Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.083}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.240Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.099}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.241Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":true,"hasCameraScope":false,"hasSourceIp":false,"durationMs":0.083}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.242Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0.007,"bindingFilterMs":0.127,"rolePermissionQueryMs":0.006,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.274}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.242Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.08}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+    console.log
+      {"ts":"2026-10-06T01:15:27.243Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","tenantId":"demo","principalType":"user","bindingsQueryMs":0,"bindingFilterMs":0,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":true,"hasZoneScope":true,"hasCameraScope":true,"hasSourceIp":false,"durationMs":0.074}
+
+      at log (../../iam/src/domain/iam.service.ts:367:13)
+          at async Promise.all (index 0)
+
+PASS src/api/lpr/lpr-authority-routing.service.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       165 passed, 165 total
+Snapshots:   0 total
+Time:        12.505 s
+Ran all test suites matching /src\\auth\\permissions.guard.spec.ts|src\\api\\lpr\\lpr-authority-routing.service.spec.ts/i.

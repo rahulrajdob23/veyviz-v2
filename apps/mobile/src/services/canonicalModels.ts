@@ -44,6 +44,10 @@ export type CanonicalAlert = CanonicalRecord & {
 
 export type CanonicalAlertAggregate = {
   total: number;
+  metric?: string;
+  timeBasis?: string;
+  openTotal?: number;
+  detectionTotal?: number;
   byStatus: Array<{ status: string; count: number }>;
   bySeverity: Array<{ severity: string; count: number }>;
   byCategory: Array<{ category: string; count: number }>;
@@ -56,6 +60,29 @@ export type CanonicalAlertAggregate = {
   to: number;
   generatedAt: string;
   completeness: 'complete' | 'unavailable';
+};
+
+// An incident identifies the grouped owner record, not its latest detection.
+export type CanonicalIncident = CanonicalAlert & {
+  incidentId: string;
+  latestEventId?: string;
+  firstSeenAt?: number;
+  lastSeenAt?: number;
+  ts?: number;
+  type?: string;
+  ruleName?: string;
+  detectionCount?: number;
+  summary?: string;
+  latestEventAt?: number;
+  latestImageEventId?: string;
+  latestImageAt?: number;
+  latestImage?: { sourceEventId?: string; capturedAt?: number; url: string } | null;
+  snapshotUrl?: string;
+  alertRecordingUrl?: string;
+};
+
+export type CanonicalIncidentDetail = CanonicalIncident & {
+  sourceEvents: Array<CanonicalRecord & { id: string }>;
 };
 
 export type CanonicalAlertDetail = {

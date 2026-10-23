@@ -1,0 +1,29 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 1080ms
+[auth] keycloak tenant=master base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=master base=http://localhost:8080 public=http://localhost:8080
+[auth-redis] connection unavailable: 
+(node:30560) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=d12-taxonomy-3a37f9f2-8629-47ab-a9b9-47bcea6180ec base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=d12-taxonomy-3a37f9f2-8629-47ab-a9b9-47bcea6180ec base=http://localhost:8080 public=http://localhost:8080
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-03T04:51:50.651Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c37659e0-2102-4141-9245-b61a59ee1283","method":"GET","routePath":"/web-api/live/cameras","upstreamPath":"/api/live/cameras","upstreamGroup":"core","statusCode":200,"durationMs":98.383}
+{"ts":"2026-10-03T04:51:50.855Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"234562d9-1fd1-440b-a8fe-3f6dab1d2c5e","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":200,"durationMs":55.411}
+{"ts":"2026-10-03T04:51:50.880Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"11d6cf80-0c34-4020-8703-d9f7dd9218e9","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":200,"durationMs":47.942}
+{"ts":"2026-10-03T04:51:50.895Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"75c7e526-4aaf-4aaf-9aec-96a01126f1d7","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":48.315}
+{"ts":"2026-10-03T04:51:50.916Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"7e79e288-0efb-48ce-b7c3-75a47153b459","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":77.126}
+{"ts":"2026-10-03T04:51:50.941Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"ff3b32b8-6569-41b4-b8f0-161b204db9b6","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":47.711}
+{"ts":"2026-10-03T04:51:51.030Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b90f1381-b4ab-4ff4-90b7-b2c1a27cf244","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":56.623}
+{"ts":"2026-10-03T04:51:51.038Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"fe14be12-9c2c-4993-bb14-229f48a4a653","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":58.089}
+{"ts":"2026-10-03T04:51:51.125Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"26161b08-87dc-420a-84b9-8cf9bdd2ad34","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":109.45}
+{"ts":"2026-10-03T04:51:51.780Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0f477682-682b-446b-b10a-7c34975f1461","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":6.609}

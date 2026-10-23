@@ -1,0 +1,27 @@
+FAIL services/topology/src/domains/topology/topology.service.spec.ts (13.723 s)
+  ● TopologyDomainService retained responsibilities › serves drawing, calibration, and feature operations
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-a", "camera-a"
+    Received: "tenant-a", "camera-a", undefined
+
+    Number of calls: 1
+
+      208 |
+      209 |     expect(polygons.list).toHaveBeenCalledWith('tenant-a', 'camera-a');
+    > 210 |     expect(cameraCalibrations.getForCamera).toHaveBeenCalledWith('tenant-a', 'camera-a');
+          |                                             ^
+      211 |     expect(features.list).toHaveBeenCalledWith('tenant-a');
+      212 |   });
+      213 |
+
+      at Object.<anonymous> (domains/topology/topology.service.spec.ts:210:45)
+
+PASS services/topology/src/services/site-operator-fact-configuration.service.spec.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 59 passed, 60 total
+Snapshots:   0 total
+Time:        14.94 s
+Ran all test suites within paths "services/topology/src/domains/topology/topology.service.spec.ts", "services/topology/src/services/site-operator-fact-configuration.service.spec.ts".

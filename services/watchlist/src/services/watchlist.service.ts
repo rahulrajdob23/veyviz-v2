@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
 import type {
   WatchlistAlertPolicy,
   WatchlistAttachment,
@@ -14,6 +15,7 @@ import type {
   WatchlistUpdateInput,
 } from '../dto/watchlist.dto';
 import { StorageService } from './storage.service';
+import { validateUploadDataUrl } from './upload-security';
 import {
   WatchlistStore,
   type StoredSyncConfig,
@@ -47,17 +49,18 @@ export class WatchlistService {
     private readonly storage: StorageService,
   ) {}
 
-  async list(tenantId: string): Promise<WatchlistListResponse> {
-    const [rawPeople, matches, whatsapp] = await Promise.all([
+  async list(tenantId: string, cameraKeys?: string[]): Promise<WatchlistListResponse> {
+    const [rawPeople, tenantMatches, whatsapp, scopedMatches] = await Promise.all([
       this.store.listPeople(tenantId),
       this.store.listMatches(tenantId, 100),
       this.store.listSubscribers(tenantId),
+      Array.isArray(cameraKeys) ? this.store.listMatches(tenantId, 100, cameraKeys) : Promise.resolve(undefined),
     ]);
     const people = await this.withSignedAttachments(rawPeople, tenantId);
-    const summary = this.store.computeSummary(people, matches);
+    const summary = this.store.computeSummary(people, tenantMatches);
     return {
       data: people,
-      matches,
+      matches: scopedMatches ?? tenantMatches,
       whatsapp,
       summary,
     };
@@ -115,6 +118,14 @@ export class WatchlistService {
     const alertIds = await this.store.listProjectedAlertIds(tenantId, limit);
     return { alertIds };
   }
+
+  async summarizeReportScope(
+    tenantId: string,
+    scope: { siteId: string; cameraIds: string[]; from: number; to: number; cameraKeys?: string[] },
+  ) {
+    return this.store.summarizeReportScope(tenantId, scope);
+  }
+
   async ingestAlertMatch(tenantId: string, params: WatchlistAlertMatchIngest) {
     const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
     if (
@@ -150,6 +161,7 @@ export class WatchlistService {
     const snapshot = await this.store.getSnapshot(tenantId);
     return {
       data: {
+        ...snapshot,
         people: await this.withSignedAttachments(snapshot.people, tenantId),
         nextCursor: snapshot.nextCursor,
       },
@@ -226,7 +238,7 @@ export class WatchlistService {
       : undefined;
 
     const resolvedWebhookUrl = webhookUrl ?? existing?.webhookUrl;
-    if (enabled && !resolvedWebhookUrl) {
+    if (enabled && !resolvedWebhookUrl && resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE) === 'cloud') {
       throw new BadRequestException('webhookUrl is required when enabling watchlist sync');
     }
     if (resolvedWebhookUrl) {
@@ -274,6 +286,18 @@ export class WatchlistService {
     tenantId: string,
     personId?: string,
   ) {
+    for (const face of faces) {
+      if (!/^data:/i.test(face.dataUrl)) continue;
+      try {
+        validateUploadDataUrl(face.dataUrl, undefined, {
+          allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        });
+      } catch (error) {
+        throw new BadRequestException(
+          error instanceof Error ? error.message : 'Invalid watchlist photo',
+        );
+      }
+    }
     const bucket = process.env.GCS_WATCHLIST_BUCKET?.trim();
     if (!bucket || !this.storage.isEnabled()) {
       return faces.map((face) => this.stripClientStorageReference(face));

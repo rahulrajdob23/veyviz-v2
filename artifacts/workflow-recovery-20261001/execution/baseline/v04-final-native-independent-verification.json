@@ -1,0 +1,11 @@
+{
+  "receipt": "artifacts/workflow-recovery-20261001/execution/recordings/v04-native-2026-10-02T21-49-11.572Z-f3c724fa-fb28-4201-8ebb-0e55214d2778.json",
+  "receiptSha256": "af1741d2896b43231f510edabbd9be3f3719e8f441f277c8424522274dc73ac2",
+  "nativeDirect": 25,
+  "nativeLoaded": 169,
+  "webPins": 9,
+  "actualVariants": 4,
+  "focusedReader": 2,
+  "independentHashesAgree": true,
+  "verifiedAt": "2026-10-02T21:52:28.075Z"
+}

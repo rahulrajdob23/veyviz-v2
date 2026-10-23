@@ -1,3 +1,5 @@
+import { resolveAlertDisplayLabel, isTestReplay, withTestReplay } from '../../services/operatorPresentation';
+import { getAppLanguage } from '../i18n/translate';
 // Projects a raw MobileNotification (veyvizPorts.ts:249-269) into what the
 // Notifications and Reports screens show. A report-delivery notification gets
 // its neutral fallback from mobileReportDeliveryPresentation.ts rather than its
@@ -26,6 +28,7 @@ export type NotificationListItem = {
   occurredAt: string | null;
   read: boolean;
   isReportDelivery: boolean;
+  testReplay?: boolean;
   destination: NotificationDestination | null;
 };
 
@@ -66,10 +69,13 @@ export function projectNotification(
 ): NotificationListItem {
   const presentation = reportDeliveryPresentation(notification);
   const isReportDelivery = isReportDeliveryResource(notification);
+  const replay = isTestReplay(notification);
+  const contextWarning = notification.replayContextUnavailable ? (getAppLanguage() === 'ar' ? 'سياق الاختبار أو إعادة التشغيل غير متاح.' : 'Test/replay context unavailable.') : '';
+  const label = resolveAlertDisplayLabel({ key: notification.alertType, configuredLabel: notification.typeLabel, locale: getAppLanguage() });
   return {
     id: notification.id,
-    title: presentation?.title ?? notification.title,
-    message: presentation?.message ?? notification.message,
+    title: withTestReplay(presentation?.title ?? (notification.resource.resourceType === 'alert' ? label : notification.title), replay),
+    message: withTestReplay(presentation?.message ?? (notification.resource.resourceType !== 'alert' ? notification.message : getAppLanguage() === 'ar' ? 'افتح التنبيه لمراجعة التفاصيل المصرح بها الحالية.' : 'Open the alert to review current authorized details.') + (contextWarning ? ` ${contextWarning}` : ''), replay),
     where: resolveWhere(names, notification.scope),
     // A report delivery's severity is the mail handoff's outcome in disguise -
     // the owner service maps accepted to info, retrying to warning and failed
@@ -80,6 +86,7 @@ export function projectNotification(
     occurredAt: notification.occurredAt ?? null,
     read: notification.read,
     isReportDelivery,
+    testReplay: replay,
     // report-delivery has no NOTIFICATION_ROUTES entry, so this resolves to
     // null for it - there is nowhere for a report-delivery tap to go, only
     // the lifecycle copy above.

@@ -1,9 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -27,6 +30,7 @@ import {
   RecordingMediaUploadUrlSchema,
 } from '../../dto/media.dto';
 import { MediaService } from './media.service';
+import { ForensicsMediaPathSchema } from '@veyviz/contracts';
 
 type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
 
@@ -34,6 +38,20 @@ type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
 @Controller('api/media')
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
+
+  @Get('forensics/:searchId/evidence')
+  @Roles('admin', 'viewer')
+  @RequirePermission('forensics.searches.read')
+  async streamForensicsEvidence(@Param('searchId') searchId: string, @Query('path') path: string,
+    @Tenant() tenantId: string, @Req() req: Request & {user?:RequestUser}, @Res() res:Response) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(path); } catch { throw new BadRequestException('Invalid Forensics evidence path'); }
+    const mediaPath = ForensicsMediaPathSchema.safeParse(parsed);
+    if (!mediaPath.success) throw new BadRequestException('Invalid Forensics evidence path');
+    const result = await this.mediaService.streamForensicsEvidence({searchId, mediaPath:mediaPath.data,
+      tenantId, user:req.user, sourceIp:req.ip ?? req.socket?.remoteAddress, rangeHeader:req.headers.range});
+    this.pipeMediaResult(res, result);
+  }
 
   @Get('alerts/:alertId/preview')
   @Roles('admin', 'viewer')
@@ -139,6 +157,34 @@ export class MediaController {
   ) {
     const result = await this.mediaService.streamRecordingThumbnail({
       recordingId,
+      tenantId,
+      user: req.user,
+      sourceIp: req.ip ?? req.socket?.remoteAddress,
+    });
+    this.pipeMediaResult(res, result);
+  }
+
+  @Get('lpr/visits/:visitId/snapshot')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Stream an LPR visit snapshot through the app media proxy',
+  })
+  async streamLprVisitSnapshot(
+    @Param('visitId') visitId: string,
+    @Query('kind') kind: string,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Res() res: Response,
+  ) {
+    if (kind !== 'entry' && kind !== 'exit') {
+      throw new BadRequestException('kind must be entry or exit');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await this.mediaService.streamLprVisitSnapshot({
+      visitId,
+      kind,
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,

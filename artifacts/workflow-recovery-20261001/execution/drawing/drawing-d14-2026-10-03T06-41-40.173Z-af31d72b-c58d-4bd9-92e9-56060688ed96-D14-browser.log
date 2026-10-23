@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:20980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:20980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return
+[1A[2K  1) [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m200[39m
+    Received: [31m400[39m
+
+      43 | async function arm(request: APIRequestContext, operation: 'save' | 'publish'): Promise<void> {
+      44 |   const response = await request.post(`${fixture.gatewayUrl}/qa/d14/arm`, { headers: gateHeaders, data: { operation } });
+    > 45 |   expect(response.status()).toBe(200);
+         |                             ^
+      46 |   await expect.poll(async () => (await gateStatus(request)).armed).toBe(operation);
+      47 | }
+      48 |
+        at arm (E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:45:29)
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:105:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-41-40.173Z-af31d72b-c58d-4bd9-92e9-56060688ed96-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-41-40.173Z-af31d72b-c58d-4bd9-92e9-56060688ed96-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-41-40.173Z-af31d72b-c58d-4bd9-92e9-56060688ed96-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 

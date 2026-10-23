@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AiRouteIdSchema, TopologySyncBindingChangeSchema } from '@veyviz/contracts';
 import { isPemCsr } from './pem-csr';
 
 export const ServiceClientBootstrapTokenIssueSchema = z.object({
@@ -123,6 +124,7 @@ export type ServiceClientRegistryCreateInput = z.infer<
 >;
 
 export const ServiceClientRegistryUpdateSchema = z.object({
+  topologySyncBinding: TopologySyncBindingChangeSchema.optional(),
   displayName: z.string().trim().min(1).optional(),
   description: z.string().trim().max(2000).optional(),
   vendor: z.string().trim().max(255).optional(),
@@ -210,6 +212,20 @@ export const ServiceClientForensicsProcessorConfigSchema = z.object({
 
 export type ServiceClientForensicsProcessorConfigInput = z.infer<
   typeof ServiceClientForensicsProcessorConfigSchema
+>;
+
+export const ServiceClientForensicsAiExecutionConfigSchema = z
+  .object({
+    state: z.enum(['active', 'disabled']),
+    mode: z.enum(['live', 'mock']),
+    recipeRef: AiRouteIdSchema,
+    providerRef: AiRouteIdSchema,
+    modelRef: AiRouteIdSchema,
+  })
+  .strict();
+
+export type ServiceClientForensicsAiExecutionConfigInput = z.infer<
+  typeof ServiceClientForensicsAiExecutionConfigSchema
 >;
 
 export const ServiceClientIntegrationSyncConfigSchema = z.object({

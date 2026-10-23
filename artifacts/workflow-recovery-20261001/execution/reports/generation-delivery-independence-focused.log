@@ -1,0 +1,114 @@
+FAIL services/reports/src/services/reports.service.spec.ts (23.311 s)
+  √ reads Forensics report facts only through the fixed HTTPS Gateway route (12 ms)
+  √ rejects insecure Gateway origins and unsupported Forensics commands before fetching (97 ms)
+  √ rejects a report retry key reused with a different absolute time range (83 ms)
+  √ freezes scoped owner facts before the summary and reuses them after owner data changes (54 ms)
+  √ keeps whole-site facts unavailable when topology authority fails instead of treating empty copies as zero (11 ms)
+  √ counts authoritative current cameras even when Reports legacy copies have not replicated (9 ms)
+  √ uses the owner grouped total rather than mirror detection rows and rejects wrong scope (16 ms)
+  √ reads the tenant journal and freezes half-open grouped event facts with its cursor (12 ms)
+  √ reads and freezes the v2 owner snapshot and change page in the report run (11 ms)
+  √ replays after a cursor reset, pins pagination to one watermark, and freezes the final cursor (12 ms)
+  √ refuses to freeze report incident facts while an Alerts journal gap persists after replay (3 ms)
+  ReportsService regression coverage
+    √ uses the Analytics transport setting instead of the global internal TLS default (2 ms)
+    √ reads the trusted site facts itself and ignores caller-supplied report values (11 ms)
+    √ keeps the current verified count snapshot in a rolling report and labels its time meaning (53 ms)
+    √ omits current daily facts from a historical report in export, HTML, PDF source, and email (21 ms)
+    √ marks trusted counts unavailable when Analytics returns a malformed answer (5 ms)
+    √ keeps reporting-day totals unavailable when the Analytics owner has no boundary (16 ms)
+    √ keeps the report honest when the Analytics owner cannot be reached (6 ms)
+    √ builds canonical report data from the selected site and previous window metrics (12 ms)
+    √ freezes configured cameras and keeps missing live state unknown in the site health snapshot (8 ms)
+    √ uses tenant-specific report identity from the premium shared catalog (9 ms)
+    √ falls back to legacy report identity envs when tenant catalog does not include the tenant (8 ms)
+    √ ignores malformed tenant report catalog values without failing report generation (8 ms)
+    √ does not coerce alerts with missing categories into operational report totals (8 ms)
+    √ aggregates queue breach alert provenance into report data without crossing tenants (12 ms)
+    √ uses the llm summary text when the client returns localized content (9 ms)
+    √ returns exact site-scoped aggregate totals for reporting windows (20 ms)
+    × returns the original committed report after a wrong-site recipient refusal, with no delivery job or generation failure (21 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (9 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (9 ms)
+    √ keeps a saved report after delivery failure without inventing a queue or provider acceptance (9 ms)
+    √ reads actual queued jobs after a lost enqueue response instead of substituting an empty queue (9 ms)
+    √ reads actual retry_scheduled jobs after a lost enqueue response instead of substituting an empty queue (8 ms)
+    √ reads actual retry_dead jobs after a lost enqueue response instead of substituting an empty queue (8 ms)
+    √ reads actual retry_dead jobs after a lost enqueue response instead of substituting an empty queue (7 ms)
+    √ still rejects artifact generation failure without attempting delivery (7 ms)
+    √ reuses one execution context for a run without recomputing the time window (10 ms)
+    √ drops the synthetic avgDwellTime placeholder from customer-facing KPI data (6 ms)
+    √ attaches source-backed evidence for important report claims (9 ms)
+    √ renders enterprise HTML from the canonical report payload (15 ms)
+    √ does not fall back to global email recipients when an empty recipient list is explicit (1 ms)
+    √ loads report SMTP credentials from mounted secret files (17 ms)
+    √ enqueues report PDF artifact delivery through the durable delivery outbox per recipient (4 ms)
+    √ links a stored generated report PDF artifact to its durable delivery job (9 ms)
+    √ refuses an uncommitted generated PDF before durable SMTP enqueue (12 ms)
+    √ emits tenant-safe report delivery failure metrics when SMTP send fails (4 ms)
+    √ fails closed in production instead of bypassing a missing durable outbox (4 ms)
+    √ honors stored scheduling, locale, and delivery settings for scheduled runs (6 ms)
+    √ discovers scheduled report tenants from the catalog without querying the agent collection (4 ms)
+    send-time report recipient authority
+      √ refuses different site before SMTP (2 ms)
+      √ refuses missing assignments before SMTP (2 ms)
+      √ refuses empty assignments before SMTP (1 ms)
+      √ requires stored run authority and refuses forged recipients, scope, or original PDF bytes (2 ms)
+      √ uses actual tenant site inventory for assignment writes and refuses foreign or unavailable inventory (3 ms)
+      √ filters configured recipients by the frozen scope but refuses explicit unassigned members before queueing (18 ms)
+      √ retains original run authority after cold reconstruction and distinguishes missing objects from infrastructure outages (4 ms)
+      √ refuses withdrawn recipients before SMTP without redirecting (1 ms)
+      √ refuses replaced recipients before SMTP without redirecting (1 ms)
+      √ refuses disabled recipients before SMTP without redirecting (2 ms)
+      √ refuses missing settings recipients before SMTP without redirecting (1 ms)
+      √ fails closed on recipient lookup outage without exposing its error (1 ms)
+      √ refuses messages without trusted dispatch tenant authority (2 ms)
+      √ authorizes an old queued payload using the stored dispatch tenant (4 ms)
+      √ refuses payload tenant disagreement before any settings lookup or SMTP (2 ms)
+      √ rechecks still-authorized provider retries and retains the original destination (5 ms)
+      √ refuses withdrawal between provider attempts before a second SMTP submission (3 ms)
+      √ guards direct local attachment delivery with the same current authority (3 ms)
+    scheduled tick lease
+      √ recovers an expired hourly firing outside its due minute using its persisted interval (6 ms)
+      √ only recovers the original saved firing when its initial delivery failure is retryable=true (6 ms)
+      √ only recovers the original saved firing when its initial delivery failure is retryable=false (4 ms)
+      √ leaves an existing active hourly lease exclusive outside the firing minute (3 ms)
+      √ replays generation before a missing completion receipt with the same natural delivery identity (4 ms)
+      √ recovers a legacy insert-only expiry only when its UTC minute reproduces the exact tick key (4 ms)
+      √ refuses ambiguous legacy provenance before reclaiming or generating and retains a reason (4 ms)
+      √ refuses recovery after schedule withdrawal without generating old facts into a new scope (3 ms)
+      √ refuses recovery after site scope change without generating old facts into a new scope (3 ms)
+      √ bounds recovery to ten existing tenant ticks per pass and never catches up absent firings (25 ms)
+      √ lets exactly one replica run a firing when two tick at the same minute (4 ms)
+      √ creates no second delivery job when a lapsed lease lets a second replica rerun the firing (5 ms)
+      √ does not run the report when the lock cannot be read (3 ms)
+  runtime tenant catalog source
+    √ enumerates the tenants the runtime catalog carries, including ones the ConfigMap has never seen (4 ms)
+    √ falls back to the deployed catalog while the runtime catalog has never answered (2 ms)
+    √ takes report identity from the catalog entry and keeps every per-field fallback (7 ms)
+    √ normalises catalog identity fields exactly as the deployed catalog is normalised (8 ms)
+
+  ● ReportsService regression coverage › returns the original committed report after a wrong-site recipient refusal, with no delivery job or generation failure
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"emailRequested": true, "runContext": ObjectContaining {"from": "2026-03-25T01:30:00.000Z", "generatedAt": "2026-03-26T01:30:00.000Z", "locale": "en", "reportRunId": "report-run-1", "site": "site-a", "tenantId": "tenant-1", "timezone": "Asia/Kolkata", "to": "2026-03-26T01:30:00.000Z"}}
+    Received: {"emailRequested": true, "linkStored": true, "natsTenantContext": undefined, "runContext": {"from": "2026-03-25T01:30:00.000Z", "generatedAt": "2026-03-26T01:30:00.000Z", "locale": "en", "reportRunId": "report-run-1", "site": "site-a", "tenantId": "tenant-1", "timezone": "Asia/Calcutta", "to": "2026-03-26T01:30:00.000Z"}, "site": "site-a", "windowMs": 86400000}
+
+    Number of calls: 1
+
+      1443 |     expect(render).not.toHaveBeenCalled();
+      1444 |     expect(row).toEqual(before);
+    > 1445 |     expect(generated).toHaveBeenCalledWith(expect.objectContaining({runContext:expect.objectContaining(context),emailRequested:true}));
+           |                       ^
+      1446 |     expect(failed).not.toHaveBeenCalled();
+      1447 |   });
+      1448 |
+
+      at Object.<anonymous> (services/reports.service.spec.ts:1445:23)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 83 passed, 84 total
+Snapshots:   0 total
+Time:        26.484 s
+Ran all test suites within paths "services/reports/src/services/reports.service.spec.ts".

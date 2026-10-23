@@ -1,0 +1,102 @@
+{{- if .Values.reportsSeccomp.enabled }}
+{{- $profile := required "Generate and qualify files/reports-seccomp.json before enabling Reports seccomp" (.Files.Get "files/reports-seccomp.json") }}
+{{- $sha := sha256sum $profile }}
+{{- $configSha := sha256sum (printf "%s\n%s" $profile (.Files.Get "files/reports-seccomp-installer.cjs")) }}
+{{- $ns := printf "%s-reports-node-security" .Release.Namespace }}
+{{- if ne .Release.Namespace "veyviz-staging" }}{{ fail "Reports seccomp is qualified for veyviz-staging only" }}{{ end }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reports-profile-installer
+  namespace: {{ $ns }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reports-seccomp-{{ trunc 32 $configSha }}
+  namespace: {{ $ns }}
+immutable: true
+data:
+  profile.json: {{ $profile | quote }}
+  installer.cjs: {{ .Files.Get "files/reports-seccomp-installer.cjs" | quote }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reports-profile-installer-deny-all
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: reports-profile-installer
+  namespace: {{ $ns }}
+spec:
+  selector:
+    matchLabels: {app: reports-profile-installer}
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 1, maxSurge: 0}
+  template:
+    metadata:
+      labels: {app: reports-profile-installer}
+      annotations:
+        checksum/profile: {{ $sha | quote }}
+        checksum/installer-config: {{ $configSha | quote }}
+    spec:
+      serviceAccountName: reports-profile-installer
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+      nodeSelector:
+        pool: app
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: install
+          image: node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+          command: [node, /input/installer.cjs]
+          env:
+            - {name: PROFILE_SHA256, value: {{ $sha | quote }}}
+          securityContext:
+            privileged: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 128Mi}
+          readinessProbe:
+            exec: {command: [node, /input/installer.cjs, --check]}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: input, mountPath: /input, readOnly: true}
+            - {name: profiles, mountPath: /profiles}
+      volumes:
+        - name: input
+          configMap: {name: reports-seccomp-{{ trunc 32 $configSha }}, defaultMode: 292}
+        - name: profiles
+          hostPath:
+            path: /var/lib/kubelet/seccomp/veyviz-reports
+            type: DirectoryOrCreate
+{{- end }}

@@ -4,16 +4,25 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'crypto';
-import type { Model } from 'mongoose';
+import { readFileSync } from 'node:fs';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { firstValueFrom, timeout } from 'rxjs';
+import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveReplySchema } from '@veyviz/contracts';
+import type { ClientSession, Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { SiteEntity } from '../models/site.model';
 import { ZoneEntity } from '../models/zone.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { AiCameraRegistryService } from './ai-camera-registry.service';
+import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
+import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
 import {
   SiteBusinessTimePolicySchema,
   SiteReportingTimeInputSchema,
@@ -27,7 +36,8 @@ export type SitePolicyActor = {
 };
 
 @Injectable()
-export class SitesService {
+export class SitesService implements OnModuleDestroy {
+  private recordingsClient?: ClientProxy;
   constructor(
     @InjectModel(SiteEntity.name)
     private readonly siteModel: Model<SiteEntity>,
@@ -38,7 +48,11 @@ export class SitesService {
     @InjectModel(ZoneEntity.name)
     private readonly zoneModel: Model<ZoneEntity>,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
+    @Optional() private readonly aiRegistry?: AiCameraRegistryService,
+    @Optional() private readonly runtimeConfig?: RuntimeConfigRefreshService,
   ) {}
+
+  async onModuleDestroy() { await this.recordingsClient?.close(); }
 
   async list(tenantId: string) {
     const docs = (await this.siteModel
@@ -47,13 +61,19 @@ export class SitesService {
       .lean()
       .exec()) as Array<SiteEntity>;
     return {
-      data: docs.map((doc) => ({
-        id: doc.id,
-        tenantId: doc.tenantId,
-        name: doc.name,
-        groupId: doc.groupId,
-        ...this.reportingTimeFields(doc),
-      })),
+      data: docs.map((doc) => {
+        // Legacy applied rows prove runtime withdrawal, but have no recording barrier receipt yet.
+        const archiveRuntime = doc.archiveRuntime?.state === 'applied' && !this.recordingsStopped(doc.archiveRuntime.recordings)
+          ? { ...doc.archiveRuntime, state: 'pending' as const } : doc.archiveRuntime;
+        return {
+          id: doc.id,
+          tenantId: doc.tenantId,
+          name: doc.name,
+          groupId: doc.groupId,
+          ...(doc.status ? { status: doc.status, archivedAt: doc.archivedAt, archivedBy: doc.archivedBy, archiveRuntime } : {}),
+          ...this.reportingTimeFields(doc),
+        };
+      }),
     };
   }
 
@@ -111,7 +131,7 @@ export class SitesService {
     };
     try {
       const doc = await this.topologySyncOutbox.withTransaction('site upsert', async (session) => {
-        const filter: Record<string, unknown> = { tenantId, id };
+        const filter: Record<string, unknown> = { tenantId, id, status: { $ne: 'archived' } };
         let policy: SiteEntity['reportingTimePolicy'];
         let upsert = pathId === undefined;
         if (reportingTime?.success) {
@@ -123,6 +143,7 @@ export class SitesService {
             .lean<SiteEntity | null>()
             .exec();
           if (pathId !== undefined && !existing) throw new NotFoundException('Site not found');
+          if (existing?.status === 'archived') throw new ConflictException('Archived sites cannot be changed');
           const current = existing?.reportingTimePolicy;
           if (
             current !== undefined &&
@@ -181,7 +202,6 @@ export class SitesService {
       return { ...doc, ...this.reportingTimeFields(doc) };
     } catch (error) {
       if (
-        reportingTime &&
         error &&
         typeof error === 'object' &&
         'code' in error &&
@@ -203,13 +223,46 @@ export class SitesService {
       : {};
   }
 
-  async delete(id: string, tenantId: string) {
-    const trimmed = id.trim();
-    if (!trimmed) {
-      return { id: trimmed };
-    }
+  /** Writes fence on the site row so archive and a concurrent topology write cannot both commit. */
+  async assertActive(siteId: string, tenantId: string, session?: ClientSession | null) {
+    if (!siteId?.trim()) throw new BadRequestException('siteId is required');
+    const site = session
+      ? await this.siteModel.findOneAndUpdate(
+          { tenantId, id: siteId, status: { $ne: 'archived' } },
+          { $inc: { activityVersion: 1 } }, { new: true, session },
+        ).lean<SiteEntity | null>().exec()
+      : await this.siteModel.findOne({ tenantId, id: siteId }).lean<SiteEntity | null>().exec();
+    if (!site) throw new ConflictException('Site is unavailable for new activity');
+    if (site.status === 'archived') throw new ConflictException('Site is archived; new activity is disabled');
+  }
 
-    await this.topologySyncOutbox.withTransaction('site delete', async (session) => {
+  async assertActiveCamera(cameraId: string, tenantId: string) {
+    const rows = await this.cameraModel.find({ tenantId, $or: [{ id: cameraId }, { cameraId }] }).limit(2).lean<CameraEntity[]>().exec();
+    if (rows.length !== 1) throw new ConflictException('Camera is unavailable or ambiguous');
+    await this.assertActive(rows[0].siteId, tenantId);
+  }
+
+  async assertActiveAgent(agentId: string, tenantId: string, session?: ClientSession | null) {
+    const agent = await this.agentModel.findOne({ tenantId, id: agentId }).session(session ?? null).lean<AgentEntity | null>().exec();
+    if (!agent) throw new ConflictException('Agent is unavailable');
+    await this.assertActive(agent.siteId, tenantId, session);
+  }
+
+  async assertActiveZone(zoneId: string, tenantId: string, allowMissing = false, session?: ClientSession | null) {
+    const zone = await this.zoneModel.findOne({ tenantId, id: zoneId }).session(session ?? null).lean<ZoneEntity | null>().exec();
+    if (!zone && allowMissing) return;
+    if (!zone) throw new ConflictException('Zone is unavailable');
+    await this.assertActiveAgent(zone.floorId, tenantId, session);
+  }
+
+  // The legacy removal command now archives. It never deletes historical topology.
+  async delete(id: string, tenantId: string, actor?: SitePolicyActor) {
+    const trimmed = id.trim();
+    if (!trimmed) throw new BadRequestException('id is required');
+    if (!actor || actor.principalType !== 'user' || actor.tenantId !== tenantId || !actor.id?.trim())
+      throw new ForbiddenException('Site archive requires an authenticated user');
+    const result = await this.topologySyncOutbox.withTransaction('site archive', async (session) => {
+      if (!session) throw new ServiceUnavailableException('Site archive requires owner transactions');
       const [site, agents] = await Promise.all([
         this.siteModel
           .findOne({ id: trimmed, tenantId })
@@ -222,11 +275,8 @@ export class SitesService {
           .lean<Array<Pick<AgentEntity, 'id'>>>()
           .exec(),
       ]);
+      if (!site) throw new NotFoundException('Site not found');
       const agentIds = agents.map((agent) => agent.id).filter(Boolean);
-      const zoneFilter =
-        agentIds.length > 0
-          ? { tenantId, floorId: { $in: agentIds } }
-          : { tenantId, floorId: { $in: [] } };
       const cameraFilter =
         agentIds.length > 0
           ? {
@@ -234,32 +284,86 @@ export class SitesService {
               $or: [{ siteId: trimmed }, { agentId: { $in: agentIds } }],
             }
           : { tenantId, siteId: trimmed };
-      const [zones, cameras] = await Promise.all([
-        this.zoneModel.find(zoneFilter).session(session).lean<ZoneEntity[]>().exec(),
-        this.cameraModel.find(cameraFilter).session(session).lean<CameraEntity[]>().exec(),
-      ]);
-
-      if (zones.length > 0) {
-        await this.zoneModel.deleteMany(zoneFilter).session(session).exec();
-      }
-      if (cameras.length > 0) {
-        await this.cameraModel.deleteMany(cameraFilter).session(session).exec();
-      }
-      if (agentIds.length > 0) {
-        await this.agentModel.deleteMany({ tenantId, siteId: trimmed }).session(session).exec();
-      }
-      await this.siteModel.deleteOne({ id: trimmed, tenantId }).session(session).exec();
-
+      const cameras = await this.cameraModel.find(cameraFilter).session(session).lean<CameraEntity[]>().exec();
+      if (site.status === 'archived') return { site, cameras };
+      const archivedAt = new Date().toISOString();
+      const archived = await this.siteModel.findOneAndUpdate(
+        { tenantId, id: trimmed },
+        { $set: { status: 'archived', archivedAt, archivedBy: actor.id.trim(), archiveRuntime: { state: 'pending' } }, $inc: { activityVersion: 1 } },
+        { new: true, session, runValidators: true },
+      ).lean<SiteEntity>().exec();
+      if (!archived) throw new ConflictException('Site changed while archiving');
+      const disabled: CameraEntity[] = [];
       for (const camera of cameras) {
-        await this.topologySyncOutbox.appendCameraDelete(session, tenantId, camera.id);
+        const updated = await this.cameraModel.findOneAndUpdate(
+          { tenantId, id: camera.id },
+          { $set: { permitted: false, siteArchived: true, lnprEnabled: false, gateControlEnabled: false, enabledAiRuleIntents: [], streamPolicy: {
+            ...camera.streamPolicy, sdEnabled: false, aiHdEnabled: false,
+            version: (camera.streamPolicy?.version ?? 0) + 1, updatedAt: Date.now(), updatedBy: actor.id.trim(),
+          } } }, { new: true, session, runValidators: true },
+        ).lean<CameraEntity>().exec();
+        if (!updated) throw new ConflictException('Camera changed while archiving');
+        disabled.push(updated);
+        await this.topologySyncOutbox.appendCameraUpsert(session, tenantId, updated);
       }
-      for (const zone of zones) {
-        await this.topologySyncOutbox.appendZoneDelete(session, tenantId, zone.id);
-      }
-      if (site) {
-        await this.topologySyncOutbox.appendSiteDelete(session, tenantId, site.id);
-      }
+      await this.topologySyncOutbox.appendSiteUpsert(session, tenantId, archived);
+      return { site: archived, cameras: disabled };
     });
-    return { id: trimmed };
+    const previous = result.site.archiveRuntime;
+    let recordings = previous?.recordings;
+    if (previous?.state === 'applied' && this.recordingsStopped(recordings)) return result.site;
+    // The committed archive remains pending if a downstream owner is unavailable. Retry re-drives it.
+    let generation = previous?.generation;
+    let runtimeApplied = previous?.runtimeApplied ?? (previous?.state === 'applied');
+    if (!this.recordingsStopped(recordings)) {
+      try { recordings = await this.archiveRecordings(tenantId, trimmed); }
+      catch { /* Runtime withdrawal still proceeds when the media owner is unavailable. */ }
+    }
+    if (!runtimeApplied) {
+      try {
+        if (!this.aiRegistry || !this.runtimeConfig) throw new Error('Archive runtime authorities unavailable');
+        for (const camera of result.cameras) await this.aiRegistry.upsert(camera);
+        const targets = ['acl', 'processor', 'transcoder'] as const;
+        const requested = await this.runtimeConfig.requestRefresh([...targets], 'sites.archive', tenantId);
+        generation = requested.generation;
+        const receipt = await this.runtimeConfig.waitForAppliedGeneration([...targets], generation, 3000);
+        runtimeApplied = receipt.appliedGeneration >= generation && targets.every((target) => receipt.targetStates?.[target]?.state === 'Applied') &&
+          await this.runtimeConfig.confirmCameraWithdrawal(tenantId, result.cameras.map((camera) => camera.id));
+      } catch { /* Durable pending status is the failure receipt; never claim stopped. */ }
+    }
+    const archiveRuntime = { state: runtimeApplied && this.recordingsStopped(recordings) ? 'applied' as const : 'pending' as const,
+      runtimeApplied, ...(generation === undefined ? {} : { generation }), ...(recordings ? { recordings } : {}) };
+    await this.siteModel.updateOne({ tenantId, id: trimmed, status: 'archived', $or: [
+      { 'archiveRuntime.state': { $ne: 'applied' } },
+      { 'archiveRuntime.recordings.state': { $ne: 'applied' } },
+      { 'archiveRuntime.recordings.uploadsExpireAt': { $exists: false } },
+      { 'archiveRuntime.recordings.uploadsExpireAt': { $gt: Date.now() } },
+    ] }, { $set: { archiveRuntime } }).exec();
+    const saved = await this.siteModel.findOne({ tenantId, id: trimmed, status: 'archived' }).lean<SiteEntity | null>().exec();
+    if (!saved) throw new NotFoundException('Archived site not found');
+    return saved;
+  }
+
+  private recordingsStopped(receipt?: NonNullable<SiteEntity['archiveRuntime']>['recordings']) {
+    return receipt?.state === 'applied' && Number.isSafeInteger(receipt.uploadsExpireAt) &&
+      receipt.uploadsExpireAt >= 0 && receipt.uploadsExpireAt <= Date.now();
+  }
+
+  private async archiveRecordings(tenantId: string, siteId: string) {
+    const file = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken = file ? readFileSync(file, 'utf8').trim() : process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken) throw new ServiceUnavailableException('Recording archive owner authentication unavailable');
+    const host = process.env.RECORDINGS_SERVICE_HOST?.trim() || 'recordings-service';
+    const tls = process.env.RECORDINGS_SERVICE_TLS_ENABLED ?? process.env.INTERNAL_SERVICE_TLS_ENABLED;
+    this.recordingsClient ??= ClientProxyFactory.create({ transport: Transport.TCP, options: {
+      host, port: Number(process.env.RECORDINGS_SERVICE_PORT || 7001),
+      tlsOptions: resolvePolicyAuditTlsOptions({ ...process.env, INTERNAL_SERVICE_TLS_ENABLED: tls }, host),
+    } });
+    const reply = RecordingsSiteArchiveReplySchema.parse(await firstValueFrom(this.recordingsClient.send(
+      { cmd: RECORDING_SITE_ARCHIVE_COMMAND }, { tenantId, siteId, internalToken },
+    ).pipe(timeout(5000))));
+    if (reply.tenantId !== tenantId || reply.siteId !== siteId)
+      throw new ServiceUnavailableException('Recording archive owner scope mismatch');
+    return { state: reply.state, uploadsExpireAt: reply.uploadsExpireAt };
   }
 }

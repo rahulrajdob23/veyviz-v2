@@ -81,10 +81,16 @@ test('Settings service-client surface exposes compact webhook provider policy st
   assert.match(source, /t\('policy\.allowedBases'\)/);
   assert.match(source, /t\('states\.needsConfiguration'\)/);
   assert.match(source, /t\('policy\.forensicsProcessor'\)/);
-  assert.match(source, /Callback endpoint/);
+  assert.match(source, /t\('policy\.callbackAddress'\)/);
   assert.equal(copy.policy.title, 'Webhook policy');
   assert.equal(copy.policy.allowedBases, 'Allowed bases');
   assert.equal(copy.policy.forensicsProcessor, 'Forensics processor');
+  assert.equal(copy.policy.callbackAddress, 'Address Veyviz listens on');
+  assert.equal(
+    JSON.parse(fs.readFileSync('apps/web/i18n/messages/ar.json', 'utf8')).settings.serviceClients
+      .policy.callbackAddress,
+    'العنوان الذي يستقبل عليه Veyviz',
+  );
   assert.match(source, /<WebhookPolicyCard policy=\{webhookPolicy\} compact \/>/);
   assert.match(route, /integrations\/webhook-policy/);
 });
@@ -163,6 +169,14 @@ test('service-client sync BFF routes proxy GET and PUT to tenant backend APIs', 
     'apps/web/app/web-api/service-clients/[clientId]/forensics-processor/route.ts',
     'utf8',
   );
+  const forensicsAiRoute = fs.readFileSync(
+    'apps/web/app/web-api/service-clients/[clientId]/forensics-ai-config/route.ts',
+    'utf8',
+  );
+  const forensicsAiRevokeRoute = fs.readFileSync(
+    'apps/web/app/web-api/service-clients/[clientId]/forensics-ai-config/revoke/route.ts',
+    'utf8',
+  );
 
   assert.match(watchlistRoute, /export function GET/);
   assert.match(watchlistRoute, /export function PUT/);
@@ -185,22 +199,83 @@ test('service-client sync BFF routes proxy GET and PUT to tenant backend APIs', 
     forensicsRoute,
     /service-clients\/\$\{req\.nextUrl\.pathname\.split\('\/'\)\.at\(-2\) \?\? ''\}\/forensics-processor/,
   );
+  assert.match(forensicsAiRoute, /export function GET/);
+  assert.match(forensicsAiRoute, /export function PUT/);
+  assert.match(forensicsAiRoute, /proxyServiceClientsRequest/);
+  assert.match(forensicsAiRevokeRoute, /export function POST/);
+  assert.match(forensicsAiRevokeRoute, /forensics-ai-config\/revoke/);
 });
 
-test('API Gateway Helm config renders webhook sync allowlist env vars', () => {
+test('Forensics AI settings have matching English and Arabic copy with localized accessible labels', () => {
+  const source = fs.readFileSync(
+    'apps/web/components/service-clients/service-client-ops.tsx',
+    'utf8',
+  );
+  const en = JSON.parse(fs.readFileSync('apps/web/i18n/messages/en.json', 'utf8')).settings
+    .serviceClients.forensicsAi;
+  const ar = JSON.parse(fs.readFileSync('apps/web/i18n/messages/ar.json', 'utf8')).settings
+    .serviceClients.forensicsAi;
+
+  assert.deepEqual(Object.keys(ar).sort(), Object.keys(en).sort());
+  assert.deepEqual(Object.keys(ar.states).sort(), Object.keys(en.states).sort());
+  assert.deepEqual(Object.keys(ar.modes).sort(), Object.keys(en.modes).sort());
+  assert.deepEqual(Object.keys(ar.errors).sort(), Object.keys(en.errors).sort());
+  for (const key of [
+    'title',
+    'description',
+    'configurationState',
+    'executionMode',
+    'recipeRef',
+    'providerRef',
+    'modelRef',
+    'validationRequired',
+    'liveReady',
+    'mockOnly',
+    'revokeConfirmTitle',
+    'revokeConfirmDescription',
+  ]) {
+    assert.match(ar[key], /[\u0600-\u06ff]/, `${key} needs Arabic copy`);
+    assert.notEqual(ar[key], en[key], `${key} must not fall back to English`);
+  }
+  assert.match(source, /aria-label=\{label\}/);
+  assert.match(source, /<DialogTitle>\{t\('forensicsAi\.revokeConfirmTitle'\)\}<\/DialogTitle>/);
+  assert.match(source, /role="alert"[\s\S]*?\{forensicsAiFormError\}/);
+  assert.match(source, /locale === 'ar' \? 'rtl' : 'ltr'/);
+  assert.match(source, /dir=\{selectDirection\}/);
+  assert.match(source, /forensicsAiFailureKey/);
+  for (const key of Object.keys(en.errors)) {
+    assert.match(ar.errors[key], /[\u0600-\u06ff]/, `errors.${key} needs Arabic copy`);
+    assert.notEqual(ar.errors[key], en.errors[key], `errors.${key} must not fall back to English`);
+  }
+});
+
+test('service owner Helm configs render webhook sync allowlist env vars', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
     'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
   ]) {
     const source = fs.readFileSync(templatePath, 'utf8');
-    const apiGatewayConfig = source.slice(
-      source.indexOf('apiVersion: v1\ndata:', source.indexOf('ALERTS_EVENT_CHANNEL')),
-      source.indexOf('name: api-gateway-core-config'),
-    );
+    const ownerConfig = (name) => {
+      const end = source.indexOf(`name: ${name}`);
+      assert.notEqual(end, -1, `${name} must be present`);
+      const start = source.lastIndexOf('apiVersion: v1', end);
+      assert.notEqual(start, -1, `${name} must have a data block`);
+      return source.slice(start, end);
+    };
+    const deviceIdentityConfig = ownerConfig('device-identity-config');
+    const integrationDispatcherConfig = ownerConfig('integration-dispatcher-config');
 
-    assert.match(apiGatewayConfig, /INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS/);
-    assert.match(apiGatewayConfig, /TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS/);
-    assert.match(apiGatewayConfig, /WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS/);
+    for (const envName of [
+      'INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+      'TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+      'WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS',
+    ]) {
+      assert.ok(deviceIdentityConfig.includes(envName), `device-identity must render ${envName}`);
+      assert.ok(
+        integrationDispatcherConfig.includes(envName),
+        `integration-dispatcher must render ${envName}`,
+      );
+    }
   }
 });
 

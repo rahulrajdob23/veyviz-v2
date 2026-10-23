@@ -4,6 +4,7 @@ import { RecordingsService } from './recordings.service';
 
 describe('RecordingsService tenant safety', () => {
   const makeService = (record: Record<string, unknown> | null = null) => {
+    record = record ? { identityVersion: 1, ...record } : null;
     const exec = jest.fn().mockResolvedValue(record);
     const rows = record ? [record] : [];
     const recordingModel = {
@@ -31,6 +32,7 @@ describe('RecordingsService tenant safety', () => {
       deleteObject: jest.fn(),
       signObject: jest.fn(),
       hasObject: jest.fn().mockResolvedValue(false),
+      inspectObjectAvailability: jest.fn().mockResolvedValue('available'),
       createReadStream: jest.fn().mockResolvedValue(Readable.from(Buffer.from('video'))),
       saveBuffer: jest.fn().mockResolvedValue(undefined),
     };
@@ -41,6 +43,8 @@ describe('RecordingsService tenant safety', () => {
       assertIngestAllowed: jest.fn(),
       assertReadAllowed: jest.fn(),
     };
+    const session = {};
+    const siteWrites = { withActiveWrite: jest.fn(async (_tenant, _site, write) => write(session)) };
 
     return {
       service: new RecordingsService(
@@ -48,20 +52,116 @@ describe('RecordingsService tenant safety', () => {
         vaultService as never,
         storage as never,
         mediaOwner as never,
+        siteWrites as never,
       ),
       recordingModel,
       storage,
       vaultService,
+      mediaOwner,
+      siteWrites,
+      session,
     };
   };
 
+  it('preserves mixed-case identities and stamps only owner insert provenance', async () => {
+    const { service, recordingModel } = makeService();
+    await service.ingest({ recordingId: ' rec-A ', camera: { id: ' resource-A ' },
+      site: { id: ' site-A ' }, floor: { id: ' floor-A ' }, zone: { id: ' zone-A ' },
+      time: { start: 1, end: 2 }, media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' },
+      metadata: { identityVersion: 99 } }, ' tenant-A ');
+    const [filter, update] = recordingModel.findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
+    expect(update).toEqual(expect.objectContaining({ $setOnInsert: { identityVersion: 1 },
+      $set: expect.objectContaining({ cameraId: 'resource-A', siteId: 'site-A', floorId: 'floor-A', zoneId: 'zone-A',
+        id: 'rec-A', meta: { identityVersion: 99 } }) }));
+    expect(update.$set).not.toHaveProperty('identityVersion');
+  });
+
+  it('conflicts atomically on an unmarked existing identity and supports a marked retry', async () => {
+    const { service, recordingModel } = makeService();
+    const legacy = { tenantId: 'tenant-A', id: 'rec-A', cameraId: 'resource-a', meta: { identityVersion: 1 } };
+    const before = JSON.stringify(legacy);
+    const input = { recordingId: 'rec-A', camera: { id: 'resource-A' }, site: { id: 'site-A' }, floor: { id: 'floor-A' },
+      zone: { id: 'zone-A' }, time: { start: 1, end: 2 },
+      media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' } };
+    recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockRejectedValue({ code: 11000 }) }) });
+    await expect(service.ingest(input, 'tenant-A')).rejects.toThrow('unverified historical recording');
+    expect(recordingModel.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
+    expect(JSON.stringify(legacy)).toBe(before);
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
+    recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue({ ...legacy, cameraId: 'resource-A', siteId: 'site-A', identityVersion: 1 }) }) });
+    await expect(service.ingest(input, 'tenant-A')).resolves.toEqual({ id: 'rec-A' });
+  });
+
+  it('reads and lists marked mixed-case identities without collapsing the scope', async () => {
+    const { service, recordingModel, storage } = makeService({ tenantId: 'tenant-A', id: 'rec-A', cameraId: 'resource-A',
+      vaultKey: 'tenants/tenant-A/recordings/rec-A.mp4', storageBucket: 'bucket' });
+    await expect(service.getMediaMetadata('rec-A', ' tenant-A ', [' resource-A '])).resolves.toEqual(expect.objectContaining({
+      id: 'rec-A', tenantId: 'tenant-A', cameraId: 'resource-A' }));
+    expect(storage.resolveObjectKey).toHaveBeenCalledTimes(1);
+    await service.list({ cameraId: ' resource-A ', siteId: ' site-A ', cameraIds: [' resource-A ', 'resource-a'] }, ' tenant-A ');
+    expect(recordingModel.find.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', siteId: 'site-A', identityVersion: 1,
+      cameraId: { $in: ['resource-A'] } });
+  });
+
+  it('denies lowercase camera grants before any storage or signing access', async () => {
+    const { service, storage, vaultService } = makeService({ id: 'rec-A', cameraId: 'resource-A' });
+    for (const read of [() => service.get('rec-A', 'tenant-A', ['resource-a']),
+      () => service.getMediaMetadata('rec-A', 'tenant-A', ['resource-a']),
+      () => service.getSignedUrl('rec-A', 60, 'tenant-A', ['resource-a']),
+      () => service.getThumbnailMetadata('rec-A', 'tenant-A', ['resource-a']),
+      () => service.delete('rec-A', 'tenant-A', ['resource-a'])]) {
+      await expect(read()).rejects.toThrow(/^Recording not found$/);
+    }
+    expect(storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(storage.deleteObject).not.toHaveBeenCalled();
+    expect(vaultService.getSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('hides unmarked identities across every shared read without modifying rows or media', async () => {
+    const legacy = { id: 'rec-A', cameraId: 'resource-a', identityVersion: undefined };
+    const { service, storage, recordingModel } = makeService(legacy);
+    for (const read of [() => service.get('rec-A', 'tenant-A'), () => service.getById('rec-A', 'tenant-A'),
+      () => service.getMediaMetadata('rec-A', 'tenant-A'), () => service.getSignedUrl('rec-A', 60, 'tenant-A'),
+      () => service.getThumbnailMetadata('rec-A', 'tenant-A'), () => service.delete('rec-A', 'tenant-A')]) {
+      await expect(read()).rejects.toThrow('not found');
+    }
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
+    expect(recordingModel.deleteOne).not.toHaveBeenCalled();
+    expect(storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(legacy).toEqual({ id: 'rec-A', cameraId: 'resource-a', identityVersion: undefined });
+  });
+
+  it.each([[[]], [['resource-A']]])('intersects an explicit foreign camera with scope %j', async (cameraIds) => {
+    const { service, recordingModel } = makeService();
+    await service.list({ cameraId: 'resource-B', cameraIds }, 'tenant-A');
+    expect(recordingModel.find.mock.calls[0][0]).toEqual(expect.objectContaining({ identityVersion: 1, cameraId: { $in: [] } }));
+    expect(recordingModel.countDocuments).toHaveBeenCalledWith(expect.objectContaining({ identityVersion: 1, cameraId: { $in: [] } }));
+  });
+
+  it('scopes exact metadata reads to the tenant and refuses an unauthorized camera', async () => {
+    const { service, recordingModel } = makeService({ id: 'rec-1', cameraId: 'site-camera-1' });
+    await expect(service.get('rec-1', 'tenant-a', ['site-camera-2'])).rejects.toThrow('not found');
+    expect(recordingModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'rec-1', identityVersion: 1 });
+    const missing = makeService();
+    await expect(missing.service.get('rec-1', 'tenant-b', ['site-camera-1'])).rejects.toThrow(
+      'not found',
+    );
+    expect(missing.recordingModel.findOne).toHaveBeenCalledWith({
+      tenantId: 'tenant-b',
+      id: 'rec-1',
+      identityVersion: 1,
+    });
+  });
+
   it('stores recording media only when the object key is tenant-scoped', async () => {
-    const { service, recordingModel } = makeService({ id: 'rec-1' });
+    const { service, recordingModel, session, siteWrites } = makeService({ id: 'rec-1' });
 
     await service.ingest(
       {
         recordingId: 'rec-1',
         camera: { id: 'floor-1-cam-1' },
+        site: { id: 'site-a' },
         floor: { id: 'floor-1' },
         zone: { id: 'zone-1' },
         time: { start: 1, end: 2 },
@@ -76,15 +176,19 @@ describe('RecordingsService tenant safety', () => {
     );
 
     expect(recordingModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { id: 'rec-1', tenantId: 'tenant-a' },
+      { id: 'rec-1', tenantId: 'tenant-a', identityVersion: 1, cameraId: 'floor-1-cam-1', siteId: 'site-a' },
       expect.objectContaining({
+        $setOnInsert: { identityVersion: 1 },
+        $set: expect.objectContaining({
         tenantId: 'tenant-a',
         vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
         publicUrl:
           'https://storage.googleapis.com/recordings-bucket/tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
+        }),
       }),
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, new: true, setDefaultsOnInsert: true, session },
     );
+    expect(siteWrites.withActiveWrite).toHaveBeenCalledWith('tenant-a', 'site-a', expect.any(Function));
   });
 
   it('rejects short camera ids instead of constructing a canonical identity', async () => {
@@ -119,6 +223,7 @@ describe('RecordingsService tenant safety', () => {
         {
           recordingId: 'rec-1',
           camera: { id: 'floor-1-cam-1' },
+          site: { id: 'site-a' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
@@ -141,6 +246,7 @@ describe('RecordingsService tenant safety', () => {
         {
           recordingId: 'rec-1',
           camera: { id: 'floor-1-cam-1' },
+          site: { id: 'site-a' },
           floor: { id: 'floor-1' },
           zone: { id: 'zone-1' },
           time: { start: 1, end: 2 },
@@ -216,6 +322,57 @@ describe('RecordingsService tenant safety', () => {
       'recordings-bucket',
       'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
     );
+    expect(storage.inspectObjectAvailability).not.toHaveBeenCalled();
+  });
+
+  it.each(['available', 'missing', 'unknown'] as const)('optionally reports owner object availability: %s', async (availability) => {
+    const { service, storage } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+      storageBucket: 'recordings-bucket', vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' });
+    storage.inspectObjectAvailability.mockResolvedValue(availability);
+    await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).resolves.toMatchObject({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1', availability,
+    });
+    expect(storage.inspectObjectAvailability).toHaveBeenCalledWith('recordings-bucket', 'tenants/tenant-a/recordings/rec-1.mp4');
+  });
+
+  it('returns unknown when an authorized availability probe fails or exceeds 500ms', async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, storage } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+        storageBucket: 'recordings-bucket', vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' });
+      storage.inspectObjectAvailability.mockRejectedValueOnce(new Error('storage unavailable'));
+      await expect(service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).resolves.toHaveProperty('availability', 'unknown');
+      expect(jest.getTimerCount()).toBe(0);
+      storage.inspectObjectAvailability.mockImplementationOnce(() => new Promise(() => {}));
+      const pending = service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true);
+      await jest.advanceTimersByTimeAsync(499);
+      expect(jest.getTimerCount()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toHaveProperty('availability', 'unknown');
+      expect(jest.getTimerCount()).toBe(0);
+    } finally { jest.useRealTimers(); }
+  });
+
+  it('never probes storage before tenant, camera and media ownership authorization', async () => {
+    const row = { id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1', storageBucket: 'recordings-bucket',
+      vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' };
+    const denied = makeService(row);
+    await expect(denied.service.getMediaMetadata('rec-1', 'tenant-a', [], true)).rejects.toThrow('not found');
+    expect(denied.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(denied.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const absent = makeService(null);
+    await expect(absent.service.getMediaMetadata('rec-1', 'tenant-b', ['cam-1'], true)).rejects.toThrow('not found');
+    expect(absent.recordingModel.findOne).toHaveBeenCalledWith({ id: 'rec-1', tenantId: 'tenant-b', identityVersion: 1 });
+    expect(absent.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const blocked = makeService(row);
+    blocked.mediaOwner.assertReadAllowed.mockImplementation(() => { throw new Error('owner denied'); });
+    await expect(blocked.service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).rejects.toThrow('owner denied');
+    expect(blocked.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(blocked.storage.inspectObjectAvailability).not.toHaveBeenCalled();
+    const foreign = makeService({ ...row, vaultKey: 'tenants/tenant-b/clip.mp4' });
+    await expect(foreign.service.getMediaMetadata('rec-1', 'tenant-a', ['cam-1'], true)).rejects.toThrow('outside tenant scope');
+    expect(foreign.storage.resolveObjectKey).not.toHaveBeenCalled();
+    expect(foreign.storage.inspectObjectAvailability).not.toHaveBeenCalled();
   });
 
   it('returns cached tenant-scoped thumbnail metadata when the thumbnail object already exists', async () => {
@@ -461,6 +618,7 @@ describe('RecordingsService tenant safety', () => {
 
     const filter = {
       tenantId: 'tenant-a',
+      identityVersion: 1,
       siteId: 'site-a',
       cameraId: 'site-a-floor-1-cam-1',
       tEnd: { $gte: 100 },

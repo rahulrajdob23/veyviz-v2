@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-10-03T00:24:47.515Z",
+  "status": "passed",
+  "families": [
+    "D09",
+    "N05"
+  ],
+  "localComplete": true,
+  "D09": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d09-2026-10-03T00-16-47.323Z-04b1e7fa-a986-4f3e-85b8-f5f49713fc2f.json",
+    "receiptSha256": "d15f9022ae904b001bffb95eb6e4af69e32df4691b49a7cd6a6765c8df2ae182",
+    "oracleSha256": "774a3c52609d506f7a7fa52722cd99caabe19db0e4255964368a00148a04fbc9",
+    "nativePairs": 62,
+    "currentPairs": 61,
+    "qualified": [
+      {
+        "source": "services\\topology\\src\\services\\cameras.service.ts",
+        "sourceSnapshot": "artifacts/workflow-recovery-20261001/execution/reports/R04-camera-before-topology-src-services-cameras.service.ts",
+        "originalDistSha": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+        "reason": "D09 ran before the separately reviewed R04 camera lookup revision; original native guard ran before and after its browser tests. Later dist rebuilt, so this pair is historical."
+      }
+    ],
+    "webFiles": 5,
+    "buildId": "6951wJyIPSaFH0tg7xIwm",
+    "puts": 0,
+    "publishes": 0,
+    "tests": 2
+  },
+  "N05": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N05-meta-callback-transaction-after-2026-10-03T00-14-11.985Z-f7596c70-a6c5-4ff3-960a-8e7c41d34d7c.json",
+    "receiptSha256": "a731ec9c3b663b7bf59489d62cc78ac8f0ac55a0c69ff07a43938f2e7a4b4c70",
+    "nativeGroups": 11,
+    "guardedFiles": 115,
+    "coldReceipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N05-transaction-independent-cold-2026-10-03T00-15-36.797Z.json",
+    "coldReceiptSha256": "ad9d11830ebf63b52e7c626c847e407471dfd37fec1adbb2f90914f6f523b95e",
+    "wholeColdSha": "6e7ab0c7b42a0ded62b604595f9618aa058ba2f5d1a0ca3c1a096fa81f7a642d"
+  },
+  "limits": [
+    "D09 local browser/real owner/Mongo; synthetic initial camera/draft/frame and local session permission leaves; no physical device/live inference claim.",
+    "N05 actual raw HTTP/native Mongo transactions and supported independent retry race, capped loopback provider protocol inputs; no real messages/handset/replica failover claim."
+  ]
+}

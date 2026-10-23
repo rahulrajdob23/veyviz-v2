@@ -1,11 +1,21 @@
 export const DASHBOARD_MESSAGES = {
   en: {
     dashboard: {
+      incidentPeriod: {
+        pending: 'Loading incident period...',
+        invalid: 'Invalid incident period. Supply one integer from and to value, with from no later than to.',
+        fixed: 'Incident period (UTC): {from} to {to} · Site: {site}',
+        allSites: 'All authorized sites',
+        detected: 'Grouped incidents with detections in this period',
+        none: 'No incidents detected in this period',
+      },
       header: {
+        dashboardTitle: 'Dashboard',
+        siteStatsSubtitle: 'Site stats',
         visitors: 'visitors',
         capacityShort: 'cap',
-        peopleEstimate: '{count} people estimated in the mall',
-        peopleEstimateUnavailable: 'Mall people estimate unavailable',
+        peopleEstimate: '{count} people estimated in this place',
+        peopleEstimateUnavailable: 'Live people estimate unavailable',
         status: 'Status',
         offline: 'Offline',
         sendingReport: 'Sending...',
@@ -14,15 +24,19 @@ export const DASHBOARD_MESSAGES = {
         refreshData: 'Refresh data',
         manageInventory: 'Manage inventory',
         systemHealthy: 'System healthy',
-        highOccupancy: 'Mall people estimate is above 90% of configured capacity',
-        elevatedOccupancy: 'Mall people estimate is above 70% of configured capacity',
-        criticalAlerts: '{count} critical {count, plural, one {alert} other {alerts}}',
-        attentionAlerts: '{count} attention {count, plural, one {alert} other {alerts}}',
+        highOccupancy: 'People estimate is above 90% of configured capacity',
+        elevatedOccupancy: 'People estimate is above 70% of configured capacity',
+        criticalAlerts: '{count} high/critical detections',
+        attentionAlerts: '{count} attention incidents',
         reportAccessDeniedTitle: 'Access denied',
         reportAccessDeniedDescription: 'You do not have permission to send reports.',
-        reportFailedTitle: 'Failed to send report',
-        reportFailedDescription: 'Unable to trigger report generation right now.',
+        reportFailedTitle: 'Report status unavailable',
+        reportFailedDescription: 'Report generation could not be confirmed. Check saved report history before trying again.',
         reportSentTitle: 'Report queued',
+        reportGeneratedTitle: 'Report saved',
+        reportGeneratedDescription: 'The report is available in saved report history.',
+        reportGeneratedDeliveryFailedDescription: 'The report was saved. Email delivery was refused or failed; no delivery is confirmed.',
+        reportDeliveryUnknownDescription: 'The report was saved. Email delivery status is unavailable; no delivery is confirmed.',
         reportSentDescription: 'A delivery job was created for the configured recipients.',
         reportMissingIdDescription: 'The report service did not return a tracking identifier.',
         reportTestModeTitle: 'Test mode',
@@ -42,32 +56,53 @@ export const DASHBOARD_MESSAGES = {
         reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
-        title: 'Mall people estimate',
+        past24Hours: 'Past 24 hours',
+        lastRecorded: 'Last recorded {time} · No recent updates',
+        title: 'Estimated people in this place',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
         awaitingDataDescription:
           'The estimate will appear when the opening count and door coverage are complete.',
+        selectSiteTitle: 'Select a site',
+        selectSiteDescription: 'Choose one site to view its people estimate and history.',
         average: 'Average estimate:',
         minimum: 'Lowest estimate:',
         maximum: 'Highest estimate:',
         samples: 'Samples: {count}',
-        seriesName: 'Mall people estimate',
+        seriesName: 'Estimated people',
       },
       cameraStatus: {
         title: 'Cameras Online',
+        viewAll: 'View all cameras',
+        unavailable: 'UNAVAILABLE',
+        unavailableDescription: 'Camera status is unavailable right now.',
+        unknownStatus: 'Some camera statuses are unavailable.',
+        empty: 'No cameras are available for this site.',
+        selectSite: 'Choose a site to see its cameras.',
         healthy: 'HEALTHY',
         degraded: 'DEGRADED',
         allSystemsOperational: 'All systems operational',
         camerasOffline: '{count} cameras offline',
       },
+      stream: {
+        live: 'Connected',
+        syncing: 'Updating area readings',
+        reconnecting: 'Reconnecting — showing last readings',
+        unavailable: 'No area readings are available yet.',
+        stale: 'Last reading is old',
+        history: 'Recent area readings',
+        noHistory: 'No recent observations are available.',
+        incompleteHistory: 'Showing available recorded observations.',
+        conflict: 'Conflicting observation',
+      },
       systemAlerts: {
-        title: 'System Alerts',
-        actionRequired: 'ACTION REQUIRED',
-        allClear: 'ALL CLEAR',
-        thresholdBreached: 'Critical crowd threshold breached',
-        noActiveAlerts: 'No active alerts',
+        title: 'System Incidents',
+        actionRequired: 'INCIDENTS DETECTED',
+        allClear: 'NO INCIDENTS',
+        thresholdBreached: 'Grouped incidents with detections today',
+        noActiveAlerts: 'No incidents detected today',
         unavailable: 'NOT AVAILABLE',
-        countUnavailable: 'The alert count could not be loaded',
+        countUnavailable: 'The incident count could not be loaded',
       },
       floorOverview: {
         title: 'Floor Overview',
@@ -79,7 +114,7 @@ export const DASHBOARD_MESSAGES = {
         zonesConfigured: 'Zones configured',
         configuredZoneCount: '{count}',
         camerasLive: 'Cameras Live',
-        alerts: '{count} Alerts',
+        alerts: '{count} high/critical detections',
         alertsUnavailable: 'Alerts unavailable',
       },
       floorDetails: {
@@ -151,20 +186,33 @@ export const DASHBOARD_MESSAGES = {
       },
       alertSheet: {
         floor: 'Floor',
-        detectionCount: '{count} detections · {from}–{to}',
-        technicalDetails: 'Technical details',
+        detectionCount: '{count, plural, one {# detection} other {# detections}} · {from}–{to}',
+        technicalDetails: 'Troubleshooting details',
+        ruleName: 'Rule',
+        detectionArea: 'Detection area',
         detectionHistory: 'Detection history · {count}',
         historyLoading: 'Loading source detections…',
         historyUnavailable: 'Detection history could not be loaded.',
+        historyRetry: 'Retry',
+        measurement: '{label}: {value} · Limit: {limit}',
+        measurementWithoutLimit: '{label}: {value} · Limit not reported',
+        measurementLabels: {
+          queueDepth: 'Queue depth',
+          occupancy: 'Occupancy',
+          dwellSeconds: 'Dwell time (seconds)',
+        },
         historyEmpty: 'No source detections are available.',
         sourceEventImageAlt: 'Detection image',
         sourceEventDetails: 'Source event data',
         openLiveFeed: 'Open Live Feed',
+        openRecording: 'Find recording near this alert',
+        openRule: 'Open drawing rule',
         openSnapshotPreview: 'Open alert snapshot preview',
         snapshotTitle: 'Alert snapshot',
         snapshotAlt: 'Alert snapshot full-size preview',
         recordingClipTitle: 'Alert recording clip',
         mediaUnavailable: 'Media unavailable',
+        mediaLoading: 'Loading media…',
         viewRecordingClip: 'View alert recording clip',
         deliveryTitle: 'Delivery',
         deliveryLoading: 'Loading delivery proof...',
@@ -248,13 +296,23 @@ export const DASHBOARD_MESSAGES = {
   },
   ar: {
     dashboard: {
+      incidentPeriod: {
+        pending: 'جارٍ تحميل فترة الحوادث...',
+        invalid: 'فترة الحوادث غير صالحة. أدخل قيمة صحيحة واحدة لكل من from وto، على ألا تتجاوز البداية النهاية.',
+        fixed: 'فترة الحوادث (UTC): {from} إلى {to} · الموقع: {site}',
+        allSites: 'جميع المواقع المصرح بها',
+        detected: 'حوادث مجمعة لها رصد خلال هذه الفترة',
+        none: 'لم تُرصد حوادث خلال هذه الفترة',
+      },
       header: {
+        dashboardTitle: 'لوحة المعلومات',
+        siteStatsSubtitle: 'إحصاءات الموقع',
         visitors: '\u0632\u0627\u0626\u0631',
         capacityShort: '\u0627\u0644\u0633\u0639\u0629',
         peopleEstimate:
-          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632: {count}',
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646: {count}',
         peopleEstimateUnavailable:
-          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+          '\u0627\u0644\u0639\u062f\u062f \u0627\u0644\u062a\u0642\u062f\u064a\u0631\u064a \u0644\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
         status: '\u0627\u0644\u062d\u0627\u0644\u0629',
         offline: '\u063a\u064a\u0631 \u0645\u062a\u0635\u0644',
         sendingReport: '\u062c\u0627\u0631\u064d \u0627\u0644\u0625\u0631\u0633\u0627\u0644...',
@@ -266,21 +324,23 @@ export const DASHBOARD_MESSAGES = {
         systemHealthy:
           '\u0627\u0644\u0646\u0638\u0627\u0645 \u0628\u062d\u0627\u0644\u0629 \u062c\u064a\u062f\u0629',
         highOccupancy:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 90% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u064a\u062a\u062c\u0627\u0648\u0632 90% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         elevatedOccupancy:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646 \u064a\u062a\u062c\u0627\u0648\u0632 70% \u0645\u0646 \u0627\u0644\u0633\u0639\u0629 \u0627\u0644\u0645\u0636\u0628\u0648\u0637\u0629',
         criticalAlerts:
-          '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u062d\u0631\u062c\u0627\u0646} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0631\u062c\u0629} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u062d\u0631\u062c\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u062d\u0631\u062c}}',
+          '{count} \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0639\u0627\u0644\u064a\u0629/\u062d\u0631\u062c\u0629',
         attentionAlerts:
-          '{count} {count, plural, one {\u062a\u0646\u0628\u064a\u0647 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} two {\u062a\u0646\u0628\u064a\u0647\u0627\u0646 \u064a\u062d\u062a\u0627\u062c\u0627\u0646 \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} few {\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} many {\u062a\u0646\u0628\u064a\u0647\u064b\u0627 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627} other {\u062a\u0646\u0628\u064a\u0647 \u064a\u062d\u062a\u0627\u062c \u0627\u0646\u062a\u0628\u0627\u0647\u064b\u0627}}',
+          '{count} \u062d\u0648\u0627\u062f\u062b \u062a\u062a\u0637\u0644\u0628 \u0627\u0644\u0627\u0646\u062a\u0628\u0627\u0647',
         reportAccessDeniedTitle:
           '\u062a\u0645 \u0631\u0641\u0636 \u0627\u0644\u0648\u0635\u0648\u0644',
         reportAccessDeniedDescription:
           '\u0644\u064a\u0633\u062a \u0644\u062f\u064a\u0643 \u0635\u0644\u0627\u062d\u064a\u0629 \u0644\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631.',
-        reportFailedTitle:
-          '\u0641\u0634\u0644 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
-        reportFailedDescription:
-          '\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0622\u0646.',
+        reportFailedTitle: 'حالة التقرير غير متاحة',
+        reportFailedDescription: 'تعذر تأكيد إنشاء التقرير. تحقق من سجل التقارير المحفوظة قبل المحاولة مرة أخرى.',
+        reportGeneratedTitle: 'تم حفظ التقرير',
+        reportGeneratedDescription: 'التقرير متاح في سجل التقارير المحفوظة.',
+        reportGeneratedDeliveryFailedDescription: 'تم حفظ التقرير. تم رفض إرسال البريد الإلكتروني أو فشل؛ لم يتم تأكيد التسليم.',
+        reportDeliveryUnknownDescription: 'تم حفظ التقرير. حالة إرسال البريد الإلكتروني غير متاحة؛ لم يتم تأكيد التسليم.',
         reportSentTitle:
           '\u062a\u0645\u062a \u062c\u062f\u0648\u0644\u0629 \u0627\u0644\u062a\u0642\u0631\u064a\u0631',
         reportSentDescription:
@@ -308,21 +368,32 @@ export const DASHBOARD_MESSAGES = {
           '\u0644\u0645 \u064a\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u062a\u0642\u0631\u064a\u0631.',
       },
       occupancy: {
+        past24Hours: 'آخر 24 ساعة',
+        lastRecorded: 'آخر قراءة {time} · لا توجد تحديثات حديثة',
         title:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
         ofCapacity: '{percentage}% \u0645\u0646 {capacity}',
         awaitingDataTitle:
           '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
         awaitingDataDescription:
           '\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u0642\u062f\u064a\u0631 \u0639\u0646\u062f \u0627\u0643\u062a\u0645\u0627\u0644 \u0639\u062f\u062f \u0627\u0644\u0627\u0641\u062a\u062a\u0627\u062d \u0648\u062a\u063a\u0637\u064a\u0629 \u0627\u0644\u0623\u0628\u0648\u0627\u0628.',
+        selectSiteTitle: '\u0627\u062e\u062a\u0631 \u0645\u0648\u0642\u0639\u064b\u0627',
+        selectSiteDescription:
+          '\u0627\u062e\u062a\u0631 \u0645\u0648\u0642\u0639\u064b\u0627 \u0648\u0627\u062d\u062f\u064b\u0627 \u0644\u0639\u0631\u0636 \u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0648\u0633\u062c\u0644\u0647.',
         average: '\u0645\u062a\u0648\u0633\u0637 \u0627\u0644\u062a\u0642\u062f\u064a\u0631:',
         minimum: '\u0623\u0642\u0644 \u062a\u0642\u062f\u064a\u0631:',
         maximum: '\u0623\u0639\u0644\u0649 \u062a\u0642\u062f\u064a\u0631:',
         samples: '\u0627\u0644\u0639\u064a\u0646\u0627\u062a: {count}',
         seriesName:
-          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0627\u0644\u0645\u0631\u0643\u0632',
+          '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
       },
       cameraStatus: {
+        viewAll: 'عرض جميع الكاميرات',
+        unavailable: 'غير متاح',
+        unavailableDescription: 'حالة الكاميرات غير متاحة حاليًا.',
+        unknownStatus: 'حالة بعض الكاميرات غير متاحة.',
+        empty: 'لا تتوفر كاميرات لهذا الموقع.',
+        selectSite: 'اختر موقعًا لعرض كاميراته.',
         title:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0644\u0629',
         healthy: '\u0633\u0644\u064a\u0645',
@@ -332,18 +403,25 @@ export const DASHBOARD_MESSAGES = {
         camerasOffline:
           '{count} \u0643\u0627\u0645\u064a\u0631\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0635\u0644\u0629',
       },
+      stream: {
+        live: 'متصل',
+        syncing: 'جارٍ تحديث قراءات المناطق',
+        reconnecting: 'جارٍ إعادة الاتصال — تُعرض آخر القراءات',
+        unavailable: 'لا تتوفر قراءات للمناطق بعد.',
+        stale: 'القراءة الأخيرة قديمة',
+        history: 'قراءات المنطقة الأخيرة',
+        noHistory: 'لا تتوفر ملاحظات حديثة.',
+        incompleteHistory: 'تظهر القراءات المسجلة المتاحة.',
+        conflict: 'ملاحظة متعارضة',
+      },
       systemAlerts: {
-        title: '\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0646\u0638\u0627\u0645',
-        actionRequired: '\u0625\u062c\u0631\u0627\u0621 \u0645\u0637\u0644\u0648\u0628',
-        allClear:
-          '\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0646\u0628\u064a\u0647\u0627\u062a',
-        thresholdBreached:
-          '\u062a\u0645 \u062a\u062c\u0627\u0648\u0632 \u062d\u062f \u0643\u062b\u0627\u0641\u0629 \u0627\u0644\u062d\u0634\u0648\u062f \u0627\u0644\u062d\u0631\u062c',
-        noActiveAlerts:
-          '\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0646\u0634\u0637\u0629',
-        unavailable: '\u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
-        countUnavailable:
-          '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0639\u062f\u062f \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a',
+        title: 'حوادث النظام',
+        actionRequired: 'تم رصد حوادث',
+        allClear: 'لا توجد حوادث',
+        thresholdBreached: 'حوادث مجمعة لها اكتشافات اليوم',
+        noActiveAlerts: 'لم يتم رصد حوادث اليوم',
+        unavailable: 'غير متاح',
+        countUnavailable: 'تعذر تحميل عدد الحوادث',
       },
       floorOverview: {
         title:
@@ -360,7 +438,8 @@ export const DASHBOARD_MESSAGES = {
         configuredZoneCount: '{count}',
         camerasLive:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
-        alerts: '{count} \u062a\u0646\u0628\u064a\u0647\u0627\u062a',
+        alerts:
+          '{count} \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0639\u0627\u0644\u064a\u0629/\u062d\u0631\u062c\u0629',
         alertsUnavailable:
           '\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629',
       },
@@ -460,14 +539,24 @@ export const DASHBOARD_MESSAGES = {
       alertSheet: {
         floor: '\u0627\u0644\u0637\u0627\u0628\u0642',
         detectionCount:
-          '\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a: {count} \u00b7 {from}\u2013{to}',
-        technicalDetails: '\u062a\u0641\u0627\u0635\u064a\u0644 \u062a\u0642\u0646\u064a\u0629',
+          '{count, plural, zero {لا توجد عمليات رصد} one {عملية رصد واحدة} two {عمليتا رصد} few {# عمليات رصد} many {# عملية رصد} other {# عملية رصد}} · {from}–{to}',
+        technicalDetails: 'تفاصيل استكشاف الأخطاء وإصلاحها',
+        ruleName: 'القاعدة',
+        detectionArea: 'منطقة الرصد',
         detectionHistory:
           '\u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u00b7 {count}',
         historyLoading:
           '\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0627\u0644\u0623\u0635\u0644\u064a\u0629...',
         historyUnavailable:
           '\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a.',
+        historyRetry: 'إعادة المحاولة',
+        measurement: '{label}: {value} · الحد: {limit}',
+        measurementWithoutLimit: '{label}: {value} · لم يُذكر الحد',
+        measurementLabels: {
+          queueDepth: 'طول الطابور',
+          occupancy: 'الإشغال',
+          dwellSeconds: 'مدة البقاء (بالثواني)',
+        },
         historyEmpty:
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a \u0623\u0635\u0644\u064a\u0629 \u0645\u062a\u0627\u062d\u0629.',
         sourceEventImageAlt:
@@ -476,6 +565,10 @@ export const DASHBOARD_MESSAGES = {
           '\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u062f\u062b \u0627\u0644\u0645\u0635\u062f\u0631',
         openLiveFeed:
           '\u0641\u062a\u062d \u0627\u0644\u0628\u062b \u0627\u0644\u0645\u0628\u0627\u0634\u0631',
+        openRecording:
+          '\u0627\u0628\u062d\u062b \u0639\u0646 \u062a\u0633\u062c\u064a\u0644 \u0642\u0631\u064a\u0628 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+        openRule:
+          '\u0641\u062a\u062d \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0631\u0633\u0645',
         openSnapshotPreview:
           '\u0641\u062a\u062d \u0645\u0639\u0627\u064a\u0646\u0629 \u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         snapshotTitle: '\u0644\u0642\u0637\u0629 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
@@ -485,6 +578,7 @@ export const DASHBOARD_MESSAGES = {
           '\u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         mediaUnavailable:
           '\u0627\u0644\u0648\u0633\u064a\u0637 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+        mediaLoading: 'جارٍ تحميل الوسيط…',
         viewRecordingClip:
           '\u0639\u0631\u0636 \u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
         deliveryTitle: '\u0627\u0644\u062a\u0633\u0644\u064a\u0645',

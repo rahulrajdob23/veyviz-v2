@@ -1,0 +1,80 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1500s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98"
+  },
+  "steps": [
+    {
+      "id": "admit-embedded-genuine-r16-inputs",
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "mkdir -p /workspace/results\nset +e\nnode - <<'JS' > /workspace/results/r16-input-admission.log 2>&1\nconst fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');\nconst pins={\"en\": {\"captureSHA256\": \"1dedc65dee4dcf245412aadb2dd9b011e8c0297477c5b07cddeef4bb883de7d8\", \"rowSHA256\": \"0cc96cd648f4e7257e8dd0a20a6ff8231c3af34d2ebec49f1c2466fef372f8ac\"}, \"ar\": {\"captureSHA256\": \"e3f4e261f1370feed1e1bf22815048a48ec309c441300dfcdc9a77af99a48a6d\", \"rowSHA256\": \"758e10f925fc29a621f99cd79f97fd417d4a96a3cdaeef35f092e47c78725191\"}};\nfor(const locale of ['en','ar']){for(const [suffix,key] of [['.json','captureSHA256'],['.row.json','rowSHA256']]){const bytes=fs.readFileSync('/workspace/r16-inputs/'+locale+suffix);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),pins[locale][key]);}}\nassert.deepEqual(JSON.parse(fs.readFileSync('/workspace/r16-inputs/inputs.manifest.json')),pins);\nfs.writeFileSync('/workspace/results/r16-input-admission.actual.json',JSON.stringify({pins,sourceRevision:'dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98',actualReadBuild:'e3e54cc9-2143-4a7e-9608-e17084cc529e',accepted:true}));\nJS\nprintf '%s' \"$$?\" > /workspace/results/r16-input-admission.status\nexit 0"
+      ]
+    },
+    {
+      "id": "r16-shared-libraries",
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "mkdir -p /workspace/results\nset +e\n(\nset -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --ignore-scripts --filter @veyviz/reports...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/data-authority build\npnpm --filter @veyviz/shared build\n) > /workspace/results/shared-libraries.log 2>&1\nprintf '%s' \"$$?\" > /workspace/results/shared-libraries.status\nexit 0"
+      ],
+      "env": [
+        "HUSKY=0",
+        "NODE_OPTIONS=--max-old-space-size=1536",
+        "BUILD_ID=${BUILD_ID}"
+      ]
+    },
+    {
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "id": "r16-genuine-frozen-pipeline",
+      "entrypoint": "sh",
+      "env": [
+        "HUSKY=0",
+        "NODE_OPTIONS=--max-old-space-size=1536",
+        "BUILD_ID=${BUILD_ID}",
+        "R16_SOURCE_REVISION=${_SOURCE_REVISION}"
+      ],
+      "args": [
+        "-ceu",
+        "mkdir -p /workspace/results/r16\nprintf 1 > /workspace/results/r16-pipeline.status\nset +e\n(\nset -e\ntest '${_SOURCE_REVISION}' != REQUIRED_SOURCE_REVISION\nfor input in en.json ar.json en.row.json ar.row.json inputs.manifest.json; do test -f /workspace/r16-inputs/$$input; done\ntest \"$$(cat /workspace/results/r16-input-admission.status)\" = 0\ntest \"$$(cat /workspace/results/shared-libraries.status)\" = 0\ncorepack enable pnpm\ncp artifacts/reports-acceptance-20261020/presentation/resume/r16-pipeline.spec.ts services/reports/src/services/r16-pipeline.spec.ts\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/r16-pipeline.spec.ts --json --outputFile=/workspace/results/r16-pipeline.jest.json\n) > /workspace/results/r16-pipeline.log 2>&1\nprintf '%s' \"$$?\" > /workspace/results/r16-pipeline.status\nexit 0"
+      ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "id": "r16-existing-current-image-native-printer",
+      "entrypoint": "bash",
+      "env": [
+        "BUILD_ID=${BUILD_ID}"
+      ],
+      "args": [
+        "-c",
+        "printf 1 > /workspace/results/r16-printer.status\nif test \"$$(cat /workspace/results/r16-pipeline.status)\" = 0; then\ntimeout --kill-after=5s 240s bash artifacts/reports-acceptance-20261020/presentation/resume/r16-pipeline-printer.sh > /workspace/results/r16-printer.log 2>&1\nprintf '%s' \"$$?\" > /workspace/results/r16-printer.status\nfi\nexit 0"
+      ]
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "id": "retain-r16-pipeline-originals",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "gcloud storage cp --if-generation-match=0 --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/r16-pipeline/$BUILD_ID/ --project=veyviz-staging"
+      ]
+    },
+    {
+      "id": "enforce-r16-only-results",
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "test \"$$(cat /workspace/results/shared-libraries.status)\" = 0\ntest \"$$(cat /workspace/results/r16-pipeline.status)\" = 0\ntest \"$$(cat /workspace/results/r16-printer.status)\" = 0\ntest ! -s /workspace/results/r16/remaining-containers.actual.txt\nnode - <<'JS'\nconst assert=require('node:assert/strict'),fs=require('node:fs');\nconst r=JSON.parse(fs.readFileSync('/workspace/results/r16-pipeline.jest.json'));\nassert.equal(r.numTotalTestSuites,1);assert.equal(r.numPassedTests,6);assert.equal(r.numFailedTests,0);assert.equal(r.numPendingTests,0);\nfor(const locale of ['en','ar']){\n const rows=['off','accepted','refused'].map(v=>JSON.parse(fs.readFileSync('/workspace/results/r16/'+locale+'-'+v+'.actual.json')));\n for(const row of rows){assert.equal(row.authoritativeSHA256,rows[0].authoritativeSHA256);assert.equal(row.renderedFactsHTMLSHA256,rows[0].renderedFactsHTMLSHA256);assert.equal(row.nativeRowSHA256,rows[0].nativeRowSHA256);assert.equal(row.actualSummaryInputSHA256,rows[0].actualSummaryInputSHA256);}\n for(const v of ['off','accepted','refused']){const p=JSON.parse(fs.readFileSync('/workspace/results/r16/'+locale+'-'+v+'.pdf.actual.json'));assert.equal(p.sourceAndImageHTMLExact,true);assert.equal(p.inputGraphUnchanged,true);}\n}\nJS\n"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,28 @@ import {
 } from './storage.service';
 
 describe('StorageService private object copy', () => {
+  it('signs only the reserved absolute upload expiry and never renews an expired reservation', async () => {
+    const getSignedUrl = jest.fn().mockResolvedValue(['https://upload.example/clip']);
+    const service = makeStorageService({ getSignedUrl }, {});
+    const expiresAt = Date.now() + 60_000;
+    await expect(service.createSignedUploadUrl('bucket', 'tenants/tenant-a/clip.mp4', { contentType: 'video/mp4', expiresAt }))
+      .resolves.toEqual({ url: 'https://upload.example/clip', exp: expiresAt });
+    expect(getSignedUrl).toHaveBeenCalledWith({ action: 'write', expires: expiresAt, contentType: 'video/mp4', version: 'v4' });
+    await expect(service.createSignedUploadUrl('bucket', 'tenants/tenant-a/clip.mp4', { contentType: 'video/mp4', expiresAt: Date.now() - 1 }))
+      .rejects.toThrow('reservation has expired');
+    expect(getSignedUrl).toHaveBeenCalledTimes(1);
+  });
+  it('requires owner object metadata for availability and separates absent from unknown', async () => {
+    const getMetadata = jest.fn().mockResolvedValue([{ size: '20' }]);
+    const service = makeStorageService({ getMetadata }, {});
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('available');
+    getMetadata.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 404 }));
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('missing');
+    getMetadata.mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: 403 }));
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('unknown');
+    getMetadata.mockResolvedValueOnce([{ size: '0' }]);
+    await expect(service.inspectObjectAvailability('bucket', 'tenants/tenant-a/clip.mp4')).resolves.toBe('missing');
+  });
   beforeEach(() => {
     process.env.GCS_PROJECT_ID = 'test-project';
   });

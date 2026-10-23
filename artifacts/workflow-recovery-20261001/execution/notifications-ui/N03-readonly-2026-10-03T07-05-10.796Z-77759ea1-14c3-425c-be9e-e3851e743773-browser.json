@@ -1,0 +1,76 @@
+{
+  "checks": [],
+  "reads": [
+    {
+      "method": "GET",
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/alerts/failure-400/deliveries",
+      "status": 403
+    }
+  ],
+  "blockedWrites": [
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "aborted": true
+    }
+  ],
+  "observations": [],
+  "limitations": [
+    "Arabic shell/delivery heading is verified; existing shared delivery truth text is English in both locales, not an Arabic translation claim.",
+    "All browser business writes are aborted; no resend/worker/sender is started."
+  ],
+  "webPinsBefore": {
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/lib/delivery-truth.ts": "978dc66462f42d8f1a4c04c64fba93365470f6fabde48e50f6018151508d2073",
+    "apps/web/i18n/messages/dashboard.ts": "7025b2ffaaa534c5b508ce254431f63abcbd51550832e48471046a098e56d965",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "6f2a334e9d943751b65f1466549539c2f99544407aa68ee636a6d85432126f1a"
+  },
+  "buildId": "FK7_CfQ1UmOataQrIIxVS",
+  "status": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n403 !== 200\n\n    at open (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N03-readonly-connected-browser.cjs:13:590)\n    at async exports.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N03-readonly-connected-browser.cjs:15:118)\n    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\notifications-ui\\N03-readonly-connected-owner.cjs:38:16",
+  "closedAt": "2026-10-03T07:05:16.458Z",
+  "driverSha256": "47f44b419728f53d7d4b2a276a43c66fb02913bcd94c19c4b8154139c8dda5b1"
+}

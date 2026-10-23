@@ -3,6 +3,33 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const c = require('../dist/ai-wakeup-v1.js');
+const { resolveAiServiceDeploymentMode } = require('../dist/ai-service-deployment-mode.js');
+
+test('sync binding has no model admission and runtime projection is unique per family', () => {
+  const selection = { action: 'enable', expectedAssociationVersion: 17,
+    connectorDeviceId: 'device', connectorAgentId: 'agent', cameraRefs: ['camera'] };
+  assert.equal(c.TopologySyncBindingChangeSchema.safeParse(selection).success, true);
+  for (const invalid of [{ ...selection, cameraRefs: [] }, { ...selection, cameraRefs: ['camera', 'camera'] },
+    { ...selection, expectedAssociationVersion: 0 }, { ...selection, grant: { enabled: true } },
+    { ...selection, connectorAgentId: '+' }])
+    assert.equal(c.TopologySyncBindingChangeSchema.safeParse(invalid).success, false);
+  const jobs = { tenantId: 'tenant', serviceClientId: 'client', connectorDeviceId: 'device',
+    connectorAgentId: 'agent', associationVersion: 2, enabled: true };
+  const topology = { ...jobs, family: 'topology', associationVersion: 17 };
+  const watchlist = { ...topology, family: 'watchlist' };
+  assert.equal(c.AiWakeRuntimeSnapshotSchema.safeParse({ aiWakeAssociations: [jobs, topology, watchlist] }).success, true);
+  for (const rows of [[jobs, jobs], [topology, topology], [watchlist, watchlist],
+    [{ ...topology, family: 'unknown' }], [{ ...topology, family: 'observation_configuration' }]])
+    assert.equal(c.AiWakeRuntimeSnapshotSchema.safeParse({ aiWakeAssociations: rows }).success, false);
+});
+
+test('AI deployment defaults to on-premise and requires an explicit cloud opt-in', () => {
+  for (const raw of [undefined, '', '  ', 'on_premise'])
+    assert.equal(resolveAiServiceDeploymentMode(raw), 'on_premise');
+  assert.equal(resolveAiServiceDeploymentMode('cloud'), 'cloud');
+  for (const raw of ['onprem', 'CLOUD', 'false'])
+    assert.throws(() => resolveAiServiceDeploymentMode(raw), /AI_SERVICE_DEPLOYMENT_MODE/);
+});
 
 test('generic inbox grant is bounded, strict and excludes free-form capabilities', () => {
   const grant = {
@@ -287,6 +314,11 @@ const result = {
 
 test('MQ-19 contract only: result identity fences all source/configuration/model/scope dimensions', () => {
   assert.deepEqual(c.assertAiResultBinding(binding, binding), binding);
+  assert.equal(c.AiResultBindingSchema.safeParse(binding).success, true);
+  assert.equal(
+    c.AiResultBindingSchema.safeParse({ ...binding, scopeKind: 'camera' }).success,
+    false,
+  );
   for (const key of Object.keys(binding)) {
     assert.throws(() =>
       c.assertAiResultBinding(
@@ -320,6 +352,39 @@ test('result boundary requires exact intervals and truthful unknown coverage', (
     }).success,
     true,
   );
+});
+
+test('Forensics claim input carries only registered-recording media over credential-free HTTPS', () => {
+  const input = {
+    schemaVersion: 'veyviz.forensics.face-search-input.v1',
+    source: {
+      type: 'registered_recording',
+      recordingId: 'v41_contracts_recording',
+      cameraRef: 'v41_contracts_camera',
+      scopeRef: 'v41_contracts_scope',
+      scopeKind: 'site',
+      url: 'https://media.example.test/recording.mp4?token=short-lived',
+      interval: { from: notice.createdAt, to: notice.expiresAt },
+    },
+    subject: {
+      personRef: 'v41_contracts_person',
+      faceUrl: 'https://media.example.test/face.jpg',
+      minimumConfidence: 0.8,
+    },
+  };
+  assert.equal(c.AiForensicsFaceSearchInputSchema.safeParse(input).success, true);
+  for (const changed of [
+    { source: { ...input.source, type: 'approved_url' } },
+    { source: { ...input.source, url: 'http://media.example.test/recording.mp4' } },
+    { subject: { ...input.subject, faceUrl: 'https://user:password@media.example.test/face.jpg' } },
+    { subject: { ...input.subject, minimumConfidence: 1.1 } },
+    { callbackUrl: 'https://evil.example.test/callback' },
+  ]) {
+    assert.equal(
+      c.AiForensicsFaceSearchInputSchema.safeParse({ ...input, ...changed }).success,
+      false,
+    );
+  }
 });
 
 test('MQ-15/17 contract only: configuration uses opaque cursor and exact applied/rejected revision', () => {

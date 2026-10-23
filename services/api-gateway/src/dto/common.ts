@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AlertSearchTypeAliasesHttpSchema } from '@veyviz/contracts/dist/alert-search';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -70,6 +71,7 @@ export const RecordingListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
     camera: IdSchema.optional(),
     cameraId: IdSchema.optional(),
+    siteId: IdSchema.optional(),
   }).merge(TimeRangeObjectSchema),
 );
 
@@ -77,17 +79,28 @@ export type RecordingListQuery = z.infer<typeof RecordingListQuerySchema>;
 
 export const AlertsListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
+    alertId: z.string().trim().min(1).max(200).optional(),
     cameraId: IdSchema.optional(),
+    siteId: IdSchema.optional(),
     type: z.string().optional(),
     severity: z.string().optional(),
+    status: z.string().trim().min(1).max(500).optional(),
     category: z.string().optional(),
     floorId: IdSchema.optional(),
     zoneId: IdSchema.optional(),
     tag: z.string().trim().min(1).max(48).optional(),
     query: z.string().optional(),
+    searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional(),
     view: z.enum(['events', 'incidents']).optional(),
+    projection: z.literal('summary').optional(),
+    timeBasis: z.enum(['last_seen', 'detection_event_time']).optional(),
   }).merge(TimeRangeObjectSchema),
-);
+).refine(query => !query.searchTypeAliases || Boolean(query.query?.trim()), {
+  message: 'searchTypeAliases requires query', path: ['searchTypeAliases'],
+}).refine((query) => query.projection === undefined || query.view === 'incidents', {
+  message: '`projection=summary` requires `view=incidents`',
+  path: ['projection'],
+});
 
 export type AlertsListQuery = z.infer<typeof AlertsListQuerySchema>;
 
@@ -112,6 +125,8 @@ export type SiteUpsertInput = z.infer<typeof SiteUpsertSchema>;
 export const CameraRegisterSchema = CameraSchema.extend({
   id: IdSchema.optional(),
   labels: z.array(z.string()).optional(),
+  permitted: z.boolean().optional(),
+  zoneId: IdSchema.nullable().optional(),
   health: CameraHealthSchema,
 }).pick({
   id: true,

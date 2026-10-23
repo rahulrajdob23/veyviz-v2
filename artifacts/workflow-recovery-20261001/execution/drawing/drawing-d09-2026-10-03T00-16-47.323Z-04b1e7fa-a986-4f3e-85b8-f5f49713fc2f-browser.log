@@ -1,0 +1,14 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:7672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:7672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\drawing-d09-delete-confirmation-connected-owner.spec.ts:61:5 › D09 native Escape, focused Delete, explicit cancel/accept and Undo preserve owner state
+[1A[2K[2/2] [chromium] › tests\e2e\drawing-d09-delete-confirmation-connected-owner.spec.ts:83:8 › D20 connected touch coordinates persist exactly through cold context and viewport changes
+[1A[2K  2 passed (18.8s)

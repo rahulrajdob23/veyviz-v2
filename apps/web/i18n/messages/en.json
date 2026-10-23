@@ -1,4 +1,8 @@
 {
+  "alertsExport": {
+    "csv": "Export CSV",
+    "json": "Export JSON"
+  },
   "alerts": {
     "page": {
       "subtitle": "What your cameras have flagged, updated as new events come in.",
@@ -12,7 +16,10 @@
     "live": {
       "badge": "Live",
       "newSinceRefresh": "{count} new since this page loaded",
-      "countShort": "{count} live"
+      "countShort": "{count} live",
+      "stale": "Waiting to synchronize alerts",
+      "synchronized": "Alerts synchronized",
+      "lastUpdated": "Last updated {time}"
     },
     "stats": {
       "matchingLabel": "Alerts found",
@@ -26,6 +33,9 @@
     },
     "filters": {
       "panelTitle": "Filters",
+      "site": "Site",
+      "allSites": "All sites",
+      "siteUnavailable": "Site unavailable",
       "severity": "Severity",
       "clear": "Clear",
       "type": "Event type",
@@ -167,7 +177,10 @@
     "menuRouteGate": {
       "title": "No pages enabled for this tenant",
       "message": "The tenant \"{tenant}\" does not currently expose any top-level pages for your account.",
-      "returnToLogin": "Return to login"
+      "returnToLogin": "Return to login",
+      "accessUnavailableTitle": "Unable to check access",
+      "accessUnavailableMessage": "We could not verify your access. Please try again.",
+      "retryAccess": "Retry"
     },
     "timeRange": {
       "title": "Time range",
@@ -209,17 +222,17 @@
       }
     },
     "operatorFacts": {
-      "eyebrow": "Verified site facts",
-      "title": "People counts",
-      "description": "Current people, door movement and reporting-day totals are shown separately so one number cannot be mistaken for another.",
+      "eyebrow": "Site stats",
+      "title": "People by area",
+      "description": "Current area readings and entrance activity are shown separately.",
       "reportingDay": "Reporting day {date}: {timezone}, starts {start}",
       "reportingTimeUnavailable": "Reporting timezone and day start are unavailable",
       "selectSite": "Choose one site to see its verified people counts.",
       "unavailable": "Unavailable",
-      "safeFallback": "No number is shown because the verified source did not return a usable answer.",
+      "safeFallback": "No current reading is available.",
       "peopleHereNow": "People here now",
       "directAreaCount": "Direct area count",
-      "zeroAndUnavailable": "A real zero is shown as 0. Missing information is shown as Unavailable.",
+      "zeroAndUnavailable": "A recorded zero is shown as 0.",
       "observedAt": "Observed {value}",
       "mallEstimate": "Estimated people in this place",
       "estimateMethod": "Verified balance + entries − exits",
@@ -227,7 +240,7 @@
       "reportingDayTotals": "Reporting-day totals",
       "entered": "entered",
       "exited": "exited",
-      "empty": "No configured people-count areas or door boundaries were returned for this site.",
+      "empty": "No people readings are available for this site yet.",
       "quality": {
         "stale": "The last reading is old.",
         "incomplete": "Some expected information has not arrived.",
@@ -248,7 +261,7 @@
       }
     },
     "queueBreaches": {
-      "title": "Queue breaches in selected range"
+      "title": "Queue incidents in selected range"
     },
     "cameraPanel": {
       "loading": "Loading what this camera has seen",
@@ -322,7 +335,7 @@
       "sections": {
         "globalKpis": "Headline numbers",
         "infrastructure": "Site summary",
-        "trends": "Visitor trends",
+        "trends": "Sampled entry and exit crossings",
         "leaderboards": "Top performers",
         "hotColdZones": "Busiest and quietest areas",
         "directory": "Cameras, shops, walkways and areas"
@@ -334,23 +347,33 @@
       "infrastructure": {
         "floors": "Floors:",
         "stores": "Shops monitored:",
-        "alerts": "Alerts:",
-        "byFloor": "By floor",
-        "byZone": "By zone",
+        "alerts": "Alert incidents:",
+        "openAlerts": "Open Alerts",
+        "openAlertsHint": "Browse incidents detected in the selected period, site, floor and category. This is separate from the aggregate count.",
+        "byFloor": "Incidents by floor",
+        "byZone": "Incidents by zone",
         "none": "None",
-        "floorsReporting": "{count, plural, one {# floor with alerts} other {# floors with alerts}}",
-        "zonesReporting": "{count, plural, one {# zone with alerts} other {# zones with alerts}}"
+        "floorsReporting": "{count, plural, one {# floor with incidents} other {# floors with incidents}}",
+        "zonesReporting": "{count, plural, one {# zone with incidents} other {# zones with incidents}}"
       },
       "queue": {
-        "eyebrow": "Queue alerts",
-        "description": "Queue alerts counted by rule, camera and area, with the settings that produced them.",
-        "total": "Queue alerts",
+        "eyebrow": "Queue incidents",
+        "description": "Queue incidents grouped by rule, camera and area, with repeated detections shown separately.",
+        "total": "Queue incidents",
+        "detections": "Detections",
+        "newAndOngoing": "{newCount} new · {ongoingCount} ongoing",
         "open": "Still open",
         "cameras": "Cameras involved",
         "rules": "Rules involved",
         "siteLabel": "Site",
         "sitePlaceholder": "Site reference",
-        "zoneLabel": "Zone",
+        "zoneLabel": "Inventory zone",
+        "allZones": "All inventory zones",
+        "allRules": "All rules",
+        "allAreas": "All drawn areas",
+        "allRuleTypes": "All rule types",
+        "selectCameraFirst": "Select a camera first",
+        "loadingNames": "Loading names…",
         "zonePlaceholder": "Zone reference",
         "cameraLabel": "Camera",
         "allCameras": "All cameras",
@@ -363,11 +386,11 @@
         "calibrationPlaceholder": "Version number",
         "apply": "Apply filters",
         "clear": "Clear filters",
-        "topFloor": "Floor with most alerts",
-        "topZone": "Zone with most alerts",
-        "topRule": "Rule with most alerts",
+        "topFloor": "Floor with most incidents",
+        "topZone": "Zone with most incidents",
+        "topRule": "Rule with most incidents",
         "noneYet": "None yet",
-        "alertCount": "{count, plural, =0 {No alerts yet} one {# alert} other {# alerts}}",
+        "alertCount": "{count, plural, =0 {No incidents yet} one {# incident} other {# incidents}}",
         "columnRule": "Rule and location",
         "columnQueue": "Queue",
         "columnEvidence": "Settings used",
@@ -385,7 +408,7 @@
         "timeUnknown": "Time not recorded",
         "statusOpen": "Open",
         "statusResolved": "Resolved",
-        "empty": "No queue alerts match these filters. Clear them, or choose a longer period."
+        "empty": "No queue incidents match these filters. Clear them, or choose a longer period."
       },
       "kpis": {
         "entries": "People who came in",
@@ -424,13 +447,13 @@
       "leaderboards": {
         "title": "Top performers",
         "tabs": {
-          "conversion": "Best capture rate",
+          "conversion": "Most store entry crossings",
           "flow": "Busiest walkways",
           "density": "Most crowded",
           "dwell": "Longest stays"
         },
         "captions": {
-          "conversion": "Capture rate",
+          "conversion": "Store entry crossings · rolling 24h",
           "flow": "Total people",
           "density": "People now",
           "dwell": "Average stay"
@@ -503,6 +526,134 @@
     "tabs": {
       "drawing": "Drawing",
       "features": "Features"
+    },
+    "canvas": {
+      "comparisonAtLeast": "Greater than or equal to",
+      "comparisonGreaterThan": "Greater than",
+      "comparisonAtMost": "Less than or equal to",
+      "comparisonLessThan": "Less than",
+      "comparisonEqual": "Equal to",
+      "crossingIn": "Inward",
+      "crossingOut": "Outward",
+      "crossingEither": "Either direction",
+      "policyAllowed": "Allowed",
+      "policyDenied": "Denied",
+      "policyUnknown": "Unknown",
+      "plateRecognition": "Number-plate recognition",
+      "objectPerson": "Person",
+      "objectVehicle": "Vehicle",
+      "objectBag": "Bag",
+      "objectAny": "Any object",
+      "numericSetting": "Numeric setting",
+      "settingUnavailable": "Setting unavailable",
+      "calibrationLoadRecovery": "Could not load the saved drawing. Check your connection, then reselect the camera to try again.",
+      "calibrationCaptureRecovery": "Could not capture a calibration frame. Your drawing is kept here. Wait for live video, then capture the frame again.",
+      "calibrationSaveRecovery": "Could not confirm that the draft was saved. Your drawing is kept here. Check your connection and try Save Draft again.",
+      "calibrationCriteriaRecovery": "Could not confirm that the criteria were saved. Your entries are kept here. Review the published rule and check your connection before trying again.",
+      "calibrationPublishRecovery": "Could not publish this drawing. Your draft is kept here. Review the drawing and saved draft before trying Publish Calibration again.",
+      "calibrationPublishPendingRecovery": "The publication outcome is not confirmed. Your draft is kept here. Use Publish Calibration to retry the same request before publishing further changes.",
+      "configuredNameUnavailable": "Name unavailable",
+      "alertTypesLoading": "Loading Alert Types…",
+      "alertTypesRetry": "Retry Alert Types",
+      "alertTypesEmpty": "No enabled Alert Types. Create one in Settings.",
+      "alertTypesSettings": "Open Alert Type Settings",
+      "alertTypesSettingsNewTab": "Open Alert Type Settings in a new tab",
+      "alertTypeInvalid": "This saved Alert Type is missing or disabled.",
+      "alertTypesLoadFailed": "Could not load Alert Types. Try again.",
+      "unsavedChangesConfirm": "You have unsaved drawing changes. Leave this camera?",
+      "ruleSetTitle": "Rules and shared shapes",
+      "ruleList": "Select drawing rule",
+      "ruleName": "Rule name",
+      "ruleId": "Rule ID",
+      "geometryId": "Shape ID",
+      "shapeName": "Shape name",
+      "addRule": "Add rule to shape",
+      "duplicateRule": "Duplicate rule",
+      "deleteRule": "Delete rule",
+      "duplicateShape": "Duplicate shape",
+      "deleteShape": "Delete shape and rules",
+      "sharedShapeNotice": "Moving this shape updates every rule that references it.",
+      "activationUnsupported": "This complete draft can be saved. Activation is unavailable until evaluator and worker compatibility is established.",
+      "selectShapeForRule": "Select a shape to add a rule.",
+      "enabled": "Rule enabled",
+      "review": "Review status",
+      "reviewRequired": "Review required",
+      "approved": "Approved",
+      "alertType": "Alert Type",
+      "noAlert": "No alert",
+      "severity": "Severity override",
+      "defaultSeverity": "Alert Type default",
+      "conditions": "Conditions",
+      "conditionOperator": "Condition operator",
+      "allConditions": "All conditions",
+      "anyConditions": "Any condition",
+      "addCondition": "Add condition",
+      "removeCondition": "Remove condition",
+      "predicate": "Condition kind",
+      "occupancy_count": "Occupancy count",
+      "queue_depth": "Queue depth",
+      "line_crossing_count": "Line crossing count",
+      "presence_count": "Presence count",
+      "individual_dwell": "Individual dwell",
+      "detection_confidence": "Detection confidence",
+      "lpr_policy_outcome": "LPR policy outcome",
+      "comparison": "Comparison",
+      "value": "Threshold",
+      "minimumSubjects": "Minimum subjects",
+      "minimumDwellSeconds": "Minimum dwell seconds",
+      "minimumTrackConfidence": "Minimum track confidence",
+      "minimumConfidence": "Minimum confidence",
+      "rollingIntervalSeconds": "Rolling interval seconds",
+      "outcome": "Policy outcome",
+      "schedule": "Incident schedule",
+      "alwaysActive": "Always active",
+      "windows": "Scheduled windows",
+      "timezone": "Timezone",
+      "addWindow": "Add schedule window",
+      "removeWindow": "Remove schedule window",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "episodePolicy": "Episode policy",
+      "clearDurationSeconds": "Clear duration seconds",
+      "cooldownSeconds": "Cooldown seconds",
+      "evidenceLossGraceSeconds": "Evidence loss grace seconds",
+      "measurement": "Measurement binding",
+      "measurementKind": "Measurement kind",
+      "objectClass": "Object class",
+      "bindingEnabled": "Binding enabled",
+      "currentAnalyticsEnabled": "Current analytics",
+      "historyAnalyticsEnabled": "History analytics",
+      "siteOccupancyContribution": "Site occupancy contribution",
+      "freshnessThresholdSeconds": "Freshness threshold seconds",
+      "requiredCapabilities": "Required capabilities (comma separated)",
+      "validationError": "Draft validation",
+      "redo": "Redo",
+      "finishShape": "Finish shape",
+      "measuredFloor": "Measured floor",
+      "measuredZone": "Measured zone",
+      "noTarget": "No explicit target",
+      "addBinding": "Add measurement binding",
+      "removeBinding": "Remove measurement binding",
+      "mappingSummary": "Mapping summary",
+      "channels": "Channels",
+      "noChannels": "No notification channels",
+      "predicateDirection": "Crossing direction",
+      "geometryEnabled": "Measurement enabled",
+      "geometrySiteEntry": "Site exterior entry",
+      "geometryFloorEntry": "Floor entry",
+      "geometryStoreEntry": "Store entry",
+      "geometryPassage": "Passage",
+      "geometryDirection": "Direction",
+      "geometryCountingBehavior": "Counting mode",
+      "geometryCountingSchedule": "Counting / alert schedule",
+      "geometryScheduleMode": "Counting schedule mode",
+      "geometryScheduleStart": "Counting schedule start time",
+      "geometryScheduleEnd": "Counting schedule end time",
+      "geometryScheduleDays": "Counting schedule days",
+      "alwaysCount": "Always (count all crossings)",
+      "timedWindow": "Timed window",
+      "activationReady": "Reviewed queue and occupancy rules can be published.",
+      "activationReviewRequired": "Approve enabled rules and use supported conditions before publishing."
     }
   },
   "operationsLedger": {
@@ -774,14 +925,18 @@
         "complete": "Complete",
         "needsAttention": "Needs attention",
         "searchRestricted": "Search restricted",
-        "processorDisabled": "Processor disabled"
+        "processorDisabled": "Processor disabled",
+        "cancelled": "Search cancelled; completed results remain available."
       },
       "actions": {
         "refreshWatchlist": "Refresh",
         "openWatchlist": "Watchlist",
         "openWatchlistManagement": "View in Watchlist",
         "watchlist": "Watchlist",
-        "backToWatchlist": "Back to Watchlist"
+        "backToWatchlist": "Back to Watchlist",
+        "cancelSearch": "Cancel search",
+        "retrySearch": "Retry unsuccessful tasks",
+        "previousSearch": "View previous attempt"
       },
       "defaults": {
         "unknown": "Unknown",
@@ -790,7 +945,10 @@
         "notProvided": "Not provided",
         "optional": "Optional",
         "optionalLabel": "Optional",
-        "required": "Required"
+        "required": "Required",
+        "never": "Never",
+        "unscored": "Unscored",
+        "shortIdUnavailable": "n/a"
       },
       "errors": {
         "refreshFailed": "Unable to refresh watchlist data.",
@@ -801,7 +959,11 @@
         "validApprovedUrl": "Enter an approved HTTPS URL.",
         "noSearchId": "Search ID is missing.",
         "emptyStatus": "No search status is available.",
-        "noExternalProcessorJob": "No external processor job was submitted."
+        "searchUnavailable": "This search is unavailable or you no longer have permission to view it.",
+        "searchRefreshFailed": "Search status could not be refreshed. Keep this search open and try Refresh again.",
+        "noExternalProcessorJob": "No external processor job was submitted.",
+        "actionUnconfirmed": "The outcome could not be confirmed. Try the same action again to recover its saved result.",
+        "requestFailed": "Request failed with status {status}"
       },
       "people": {
         "title": "Selected watchlist people",
@@ -812,7 +974,8 @@
         "loading": "Loading watchlist people",
         "noMatches": "No watchlist people match this search.",
         "removePerson": "Remove person",
-        "selectBeforeSearch": "Select people before running a search."
+        "selectBeforeSearch": "Select people before running a search.",
+        "faceCount": "{count, plural, one {# face} other {# faces}}"
       },
       "setup": {
         "title": "Source setup",
@@ -842,7 +1005,21 @@
           "policyDescription": "Only approved HTTP/HTTPS evidence locations are accepted.",
           "allowedHosts": "Allowed hosts",
           "noHosts": "No host allowlist configured"
-        }
+        },
+        "context": {
+          "camera": "Camera",
+          "inventoryZone": "Inventory zone (optional)",
+          "loading": "Loading names…",
+          "selectCamera": "Select a camera",
+          "selectZone": "Select an inventory zone",
+          "emptyCameras": "No cameras available",
+          "emptyZones": "No inventory zones available",
+          "allSites": "All authorized sites"
+        },
+        "approvedUrlFallback": "approved URL",
+        "noSourceContext": "No source context provided",
+        "metadataOnly": "Metadata only",
+        "mediaAvailable": "Media available"
       },
       "fields": {
         "cameraId": "Camera ID",
@@ -851,8 +1028,8 @@
         "from": "From:",
         "to": "To:",
         "source": "Source",
-        "start": "Start",
-        "end": "End",
+        "start": "Start: {value}",
+        "end": "End: {value}",
         "status": "Status {value}",
         "submitted": "Submitted {value}",
         "updated": "Updated {value}",
@@ -864,7 +1041,15 @@
         "person": "Person {value}",
         "site": "Site",
         "zone": "Zone",
-        "audit": "Audit"
+        "audit": "Audit",
+        "thresholdUnavailable": "Threshold n/a",
+        "threshold": "Threshold {value}%",
+        "recording": "Recording {value}",
+        "label": "Label {value}",
+        "camera": "Camera {value}",
+        "zoneContext": "Zone {value}",
+        "siteContext": "Site {value}",
+        "floorContext": "Floor {value}"
       },
       "results": {
         "title": "Search results",
@@ -895,6 +1080,7 @@
         "runSearch": "Run a search to review evidence.",
         "selectResult": "Select a result",
         "noFrame": "No frame image available.",
+        "frameUnavailable": "Evidence image is unavailable. Refresh the page to try again.",
         "openFrame": "Open frame",
         "openRecording": "Open recording",
         "openSnippet": "Open recording snippet",
@@ -909,6 +1095,10 @@
     "page": {
       "title": "Recordings",
       "description": "Browse recorded clips and request short-lived playback links.",
+      "accessDenied": {
+        "title": "Recordings are unavailable",
+        "message": "Your account cannot open the requested recordings. Choose a different scope or ask your administrator for help."
+      },
       "filters": {
         "site": "Site",
         "allSites": "All Sites",
@@ -926,9 +1116,31 @@
         "loading": "Loading recordings...",
         "empty": "No recordings found for the selected filters.",
         "loadError": "Unable to load recordings. Try adjusting your filters.",
-        "loadWarning": "Recordings could not be loaded, so the segment counts below are not a complete answer."
+        "loadWarning": "Recordings could not be loaded, so the segment counts below are not a complete answer.",
+        "loadingLinkedRecording": "Loading linked recording…",
+        "retry": "Retry"
+      },
+      "groups": {
+        "site": "Site",
+        "floor": "Floor",
+        "zone": "Zone"
+      },
+      "row": {
+        "cameraNotInList": "This camera is not in the camera list.",
+        "clipCount": "{count, plural, one {# clip} other {# clips}}",
+        "clipPreviewAria": "Recording thumbnail: {label}",
+        "defaultClipName": "Recording segment",
+        "openClipAria": "Open recording: {label} ({duration})"
       },
       "drawer": {
+        "defaultClipName": "Recording segment",
+        "cameraNotInList": "This camera is not in the camera list.",
+        "tags": "Tags",
+        "playbackNotAllowed": "You do not have permission to play this recording.",
+        "playbackOffline": "Playback is unavailable while you are offline.",
+        "playbackUnavailable": "Playback is unavailable for this recording.",
+        "linkUnavailable": "A private playback link is not available.",
+        "refreshLink": "Refresh link",
         "deleteTitle": "Delete recording permanently",
         "deleteConfirmInstruction": "Type {token} to confirm. This removes the clip and associated metadata.",
         "confirmLabel": "Confirm recording delete",
@@ -939,7 +1151,11 @@
         "privateClipLink": "Private clip link",
         "copyPrivateClipLink": "Copy private clip link",
         "deleteRecording": "Delete recording",
-        "close": "Close"
+        "close": "Close",
+        "deleteSuccessTitle": "Recording deleted",
+        "deleteSuccessMessage": "The recording and its details have been removed.",
+        "deleteErrorTitle": "Could not delete recording",
+        "deleteErrorMessage": "Try again. If the problem continues, ask your administrator for help."
       }
     }
   },
@@ -1165,7 +1381,8 @@
         "defaultWatchlist": "Main list",
         "notProvided": "Not recorded",
         "siteNotAvailable": "Site not recorded",
-        "notScored": "Not scored"
+        "notScored": "Not scored",
+        "never": "Never"
       },
       "risk": {
         "low": "Low",
@@ -1637,14 +1854,14 @@
         "renewSubmitting": "Renewing..."
       },
       "check": {
-        "title": "Check what a floor or camera is allowed to use",
-        "description": "Enter a floor or a camera to see which connector boxes are allowed to send for it.",
-        "floorPlaceholder": "Floor name",
-        "cameraPlaceholder": "Camera name",
+        "title": "Check connector mappings",
+        "description": "Enter the floor ID, the source camera ID, or both to find matching connector mappings and their saved status. A mapping alone does not confirm an active certificate or a connected box.",
+        "floorPlaceholder": "Floor ID",
+        "cameraPlaceholder": "Source camera ID",
         "run": "Check",
         "running": "Checking...",
-        "allowed": "These boxes are allowed to send for it:",
-        "none": "No box is allowed to send for that floor or camera yet."
+        "allowed": "Matching connector mappings:",
+        "none": "No connector mappings match that floor or camera."
       },
       "confirm": {
         "revoke": "Revoke the certificate for {name}? It stops being trusted straight away, and the box cannot send anything until you set it up again.",
@@ -1742,13 +1959,13 @@
         "chooseHint": "Choose a box above, or pick one from the list.",
         "loading": "Loading...",
         "floorsTitle": "Floors it may send from",
-        "floorPlaceholder": "Floor name (example: veyviz_mall_floor1)",
+        "floorPlaceholder": "Floor ID (example: veyviz_mall_floor1)",
         "add": "Add",
         "adding": "Adding...",
         "noFloors": "No floors added yet. Add the floor this box covers so it is allowed to send from it.",
         "camerasTitle": "Cameras it may send from",
-        "cameraPlaceholder": "Camera name (example: cam-f2-escalator)",
-        "cameraFloorPlaceholder": "Floor this camera is on (required)",
+        "cameraPlaceholder": "Source camera ID (example: cam-f2-escalator)",
+        "cameraFloorPlaceholder": "Floor ID for this camera (required)",
         "cameraSitePlaceholder": "Site (optional)",
         "addCamera": "Add camera",
         "addingCamera": "Adding...",
@@ -1761,7 +1978,7 @@
       },
       "setup": {
         "title": "How to set up a new box",
-        "description": "The usual way: add the box below, create one setup package for it, load that package onto the box, and it asks for its own security certificate the first time it starts. The commands underneath are only for an engineer recovering a box that cannot use a setup package."
+        "description": "Add the box, then select it under What each box is allowed to send. Add its floor ID and each source camera ID paired with that camera's floor ID from Topology. The optional site and camera fields in Add a connector box save details only; they do not create mappings. After saving the mappings, create and download a setup package and load it onto the real box so it can request its certificate when it starts. Creating or downloading a package does not connect the box. The commands below are for an engineer recovering a box that cannot use a setup package."
       }
     },
     "serviceClients": {
@@ -1825,6 +2042,10 @@
       "common": {
         "none": "None",
         "notProvided": "Not provided",
+        "permissionModelUnavailable": "Permission model unavailable",
+        "onboardingStateUnavailable": "Enrollment status unavailable",
+        "adminStatusUnavailable": "Client status unavailable",
+        "purposeUnavailable": "Capability description unavailable",
         "unavailable": "Not recorded"
       },
       "delivery": {
@@ -1832,6 +2053,47 @@
         "lastDelivery": "Last delivery: {value}",
         "lastFailure": "Last failure: {reason}",
         "noDeliveryRecorded": "No delivery recorded"
+      },
+      "forensicsAi": {
+        "title": "Forensics AI execution",
+        "description": "Assign the explicit recipe, provider, and model references used for face-search work on this service-client. No defaults are selected.",
+        "states": {
+          "active": "Active",
+          "disabled": "Disabled",
+          "revoked": "Revoked"
+        },
+        "revision": "Revision {revision}",
+        "liveReady": "Live configuration is active. This records configuration only; verify service readiness separately.",
+        "mockOnly": "Mock configuration. This does not count as live AI readiness.",
+        "liveUnavailable": "Live readiness is not confirmed.",
+        "notConfigured": "No execution configuration has been saved.",
+        "configurationState": "Configuration state",
+        "executionMode": "Execution mode",
+        "modePlaceholder": "Choose a mode",
+        "modes": {
+          "live": "Live",
+          "mock": "Mock"
+        },
+        "recipeRef": "Recipe reference",
+        "providerRef": "Provider reference",
+        "modelRef": "Model reference",
+        "referenceHint": "Enter the exact references supplied by the AI service. Mock references are for mock journeys only.",
+        "validationRequired": "Choose a mode and enter all three references.",
+        "save": "Save new revision",
+        "saving": "Saving...",
+        "revoke": "Revoke configuration",
+        "revokeConfirmTitle": "Revoke this AI configuration?",
+        "revokeConfirmDescription": "This permanently invalidates earlier pinned revisions for this service-client. New face-search requests will remain unavailable until a new configuration is saved.",
+        "confirmRevoke": "Revoke configuration",
+        "revoking": "Revoking...",
+        "errors": {
+          "permissionDenied": "You do not have permission to change this AI configuration. Ask a tenant administrator with service-client configuration access.",
+          "invalidConfiguration": "The AI configuration was not accepted. Check the mode and all three references, then try again.",
+          "configurationNotFound": "This service-client AI configuration could not be found. Refresh the page and try again.",
+          "configurationConflict": "This AI configuration changed or was revoked before the request completed. Refresh the page before trying again.",
+          "serviceUnavailable": "The Forensics AI configuration service is unavailable. Try again shortly.",
+          "generic": "We could not save this AI configuration change. Check your connection and try again."
+        }
       },
       "detail": {
         "backToList": "Back to service clients",
@@ -1952,6 +2214,72 @@
         "permissionsLabel": "Permissions it will hold",
         "title": "What this will be allowed to do"
       },
+      "purposeOptions": {
+        "alerts_ingest": {
+          "label": "Alerts ingest",
+          "description": "Write alert ingests from the external runtime."
+        },
+        "recordings_ingest": {
+          "label": "Recordings ingest",
+          "description": "Write recording ingests from the external runtime."
+        },
+        "lpr_recognitions_ingest": {
+          "label": "LPR recognitions ingest",
+          "description": "Receive LPR recognition ingests for the external runtime."
+        },
+        "watchlist_sync": {
+          "label": "Watchlist sync",
+          "description": "Read watchlist sync updates for the external runtime."
+        },
+        "topology_sync": {
+          "label": "Topology sync",
+          "description": "Read topology sync updates for the external runtime."
+        },
+        "calibration_readiness": {
+          "label": "Calibration readiness",
+          "description": "Write AI calibration readiness reports for cameras."
+        },
+        "ai_rule_measurements_ingest": {
+          "label": "AI rule measurements ingest",
+          "description": "Write AI rule measurement events for calibrated drawing rules."
+        },
+        "forensics_callbacks": {
+          "label": "Forensics callbacks",
+          "description": "Write forensics callbacks from the external runtime."
+        },
+        "self_cert_rotation": {
+          "label": "Self cert rotation",
+          "description": "Explicitly grants certificate rotation. Never auto-granted."
+        }
+      },
+      "permissionModels": {
+        "legacy_full_runtime_bundle_v1": {
+          "label": "Legacy full runtime bundle v1",
+          "description": "Back-compat bundle kept for existing clients that still depend on the broad runtime surface."
+        },
+        "scoped_runtime_bundle_v2": {
+          "label": "Scoped runtime bundle v2",
+          "description": "Least-privilege bundle derived from the requested capabilities."
+        }
+      },
+      "lifecycle": {
+        "onboarding": {
+          "not_onboarded": "Not onboarded",
+          "bootstrap_issued": "Bootstrap issued",
+          "certificate_active": "Certificate active",
+          "certificate_revoked": "Certificate revoked",
+          "certificate_expired": "Certificate expired"
+        },
+        "admin": {
+          "active": "Active",
+          "bootstrap_blocked": "Bootstrap blocked"
+        },
+        "certificate": {
+          "active": "Active",
+          "revoked": "Revoked",
+          "expired": "Expired"
+        }
+      },
       "states": {
         "active": "Active",
         "bootstrapBlocked": "Bootstrap blocked",
@@ -1998,6 +2326,10 @@
         "bootstrapIssuedDescription": "Copy the joining code now and send it to the person setting the system up. It works once.",
         "certificateRevokeFailed": "We could not withdraw the certificate",
         "certificateRevoked": "Certificate withdrawn",
+        "forensicsAiSaveFailed": "Unable to save Forensics AI configuration",
+        "forensicsAiSaved": "Forensics AI configuration revision saved",
+        "forensicsAiRevokeFailed": "Unable to revoke Forensics AI configuration",
+        "forensicsAiRevoked": "Forensics AI configuration revoked",
         "forensicsSaveFailed": "Unable to save forensics processor",
         "forensicsSaved": "Forensics processor saved",
         "newRequest": "New request",

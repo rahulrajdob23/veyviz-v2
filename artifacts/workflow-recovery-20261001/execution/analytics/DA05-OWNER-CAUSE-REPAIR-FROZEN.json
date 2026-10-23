@@ -1,0 +1,73 @@
+{
+  "frozenAt": "2026-10-03T06:39:58.304Z",
+  "lease": [
+    "services/alerts/src/app.service.ts",
+    "services/alerts/src/app.service.create-redrive.spec.ts",
+    "services/alerts/src/app.service.alert-list.spec.ts"
+  ],
+  "sources": [
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-before/services__alerts__src__app.service.ts",
+      "beforeSha256": "55fa47fc429e8243c9994f7fd22c6d32e35c3ecdf03d970418c8533ce47f92ef",
+      "sourceSha256": "cf4b8552a18bfc649b9941529dc4f2c33d9a71faa90d90266b99a08936b6f892",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-after/app.service.ts",
+      "copySha256": "cf4b8552a18bfc649b9941529dc4f2c33d9a71faa90d90266b99a08936b6f892",
+      "patch": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.ts.before-relative.patch",
+      "reverse": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.ts.reverse.patch",
+      "patchSha256": "638d1ca328ed3dffe7899650447f1898eff49556d0aec68e5fef59aef840d05e",
+      "exactReverse": true,
+      "beforeCRLF": 0,
+      "afterCRLF": 0
+    },
+    {
+      "source": "services/alerts/src/app.service.create-redrive.spec.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-before/services__alerts__src__app.service.create-redrive.spec.ts",
+      "beforeSha256": "390fcf1999b01f594560e97abd1d76ec46655ad6ca1f67d4e6bf148892505d3d",
+      "sourceSha256": "81cad0182550047aed0e6b53d700edb591659aa1c9aeae8bd3deaff5abb744c3",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-after/app.service.create-redrive.spec.ts",
+      "copySha256": "81cad0182550047aed0e6b53d700edb591659aa1c9aeae8bd3deaff5abb744c3",
+      "patch": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.create-redrive.spec.ts.before-relative.patch",
+      "reverse": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.create-redrive.spec.ts.reverse.patch",
+      "patchSha256": "0033f8bf2a683757401789be3d86fc38e977a5ca0d9791ac8e0dc29f6baa6497",
+      "exactReverse": true,
+      "beforeCRLF": 0,
+      "afterCRLF": 0
+    },
+    {
+      "source": "services/alerts/src/app.service.alert-list.spec.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-before/services__alerts__src__app.service.alert-list.spec.ts",
+      "beforeSha256": "8de9bd2481090e36638c2233e6da2703974962b02412754bca627affad344b34",
+      "sourceSha256": "d75e60b4ff6958e5874af106310bdc6ac2541d1db9d752861c011c926c282d82",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-source-after/app.service.alert-list.spec.ts",
+      "copySha256": "d75e60b4ff6958e5874af106310bdc6ac2541d1db9d752861c011c926c282d82",
+      "patch": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.alert-list.spec.ts.before-relative.patch",
+      "reverse": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-app.service.alert-list.spec.ts.reverse.patch",
+      "patchSha256": "8a77790c6fc6aef1ca7041daa19d0c189800265afc4e399600de945e99b545b5",
+      "exactReverse": true,
+      "beforeCRLF": 0,
+      "afterCRLF": 0
+    }
+  ],
+  "focused": {
+    "log": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-normal-eight-final.log",
+    "logSha256": "219616015777d3a008b5731468dc289ee6315b5c24fddcc38d9e3ba5609c960e",
+    "suites": 8,
+    "tests": 61,
+    "exitCode": 0,
+    "diagnostics": "normal; no diagnostics suppression",
+    "rootOwnedAdjacentMockCorrection": "app.service.incident-change.spec.ts corrected separately by root; excluded from worker three-file lease"
+  },
+  "nativeBefore": {
+    "receipt": "DA05-owner-arrival-scope-before-native-authority-2026-10-03T06-14-52.710Z-84fa5bd1-5ac8-4ac0-bafc-0428eac19a8e.json",
+    "appServiceDistSha256": "40a2c2d9734dfd0cd7a36dfdcad48c4f5a6a5ca6cfde008c9a0a8dfedaec9b94",
+    "expectedDistIsStillBefore": true
+  },
+  "limits": [
+    "No source rows backfilled or wrong-case historical identity guessed",
+    "Canonical rule episode replay remains unchanged and cannot receive legacy late append",
+    "No authority for Processing enum; known-no-media means unavailable until supported arrival",
+    "Unchanged incident-grouping site folding remains a consequential unproved case-collision gap outside lease"
+  ],
+  "nativeAfterPending": true
+}

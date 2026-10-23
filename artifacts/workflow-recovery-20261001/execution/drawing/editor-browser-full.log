@@ -1,0 +1,406 @@
+
+[1A[2K[WebServer] (node:4648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[WebServer] (node:14604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 29 tests using 1 worker
+
+
+[1A[2K(node:31124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[WebServer] (node:14604) Warning: `--localstorage-file` was provided without a valid path
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+
+[1A[2K(node:31124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+[1A[2K[1/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:241:7 › D0 fresh line is selected and keeps its real identity after mocked save/publish
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[2/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:241:7 › D0 fresh polygon is selected and keeps its real identity after mocked save/publish
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[3/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:325:5 › Drawing timeout followed by reload recovers the original publication request (routed API)
+[1A[2K[4/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:375:7 › D15 save acknowledgement preserves newer local edits (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[5/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:425:9 › D14 late save success stays on its original camera (routed API)
+[1A[2K[6/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:425:9 › D14 late save failure stays on its original camera (routed API)
+[1A[2K[WebServer] [TypeError: fetch failed] {
+
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[7/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:375:7 › D15 publish acknowledgement preserves newer local edits (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[8/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:425:9 › D14 late publish success stays on its original camera (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[9/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:425:9 › D14 late publish failure stays on its original camera (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[10/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:530:5 › D08 undo restores the renamed rule and selection; redo restores the edit (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[11/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:553:5 › D20 polygon can finish from the focused canvas keyboard (routed API)
+[1A[2K[12/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:580:5 › D20 touch drag changes the same normalized line vertex (routed API)
+[1A[2K[13/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:635:5 › D01-D08 canonical shared-shape draft saves every rule and survives routed cold readback
+[1A[2K[14/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:765:5 › Drawing taxonomy loading, retry and empty states preserve the current draft (routed API)
+[1A[2K[15/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:803:5 › Drawing keeps an invalid saved key visible and shows current type policy (routed API)
+[1A[2K[16/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:843:5 › drawing tool exposes AI rule intents and ASVS-scoped camera calibration controls
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K  1) [chromium] › tests\e2e\drawing-ai-rules.spec.ts:843:5 › drawing tool exposes AI rule intents and ASVS-scoped camera calibration controls 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Direction', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText('Direction', { exact: true })[22m
+
+
+      883 |   await expect(page.getByLabel('AI intent')).toBeVisible();
+      884 |   await expect(page.getByLabel('Object class')).toBeVisible();
+    > 885 |   await expect(page.getByText('Direction', { exact: true })).toBeVisible();
+          |                                                              ^
+      886 |   await expect(page.getByText('Counting mode')).toBeVisible();
+      887 |   await expect(page.getByText('Counting / alert schedule')).toBeVisible();
+      888 |   await expect(page.getByLabel('Counting schedule mode')).toContainText(
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-ai-rules.spec.ts:885:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-drawing-t-1745f-camera-calibration-controls-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-drawing-t-1745f-camera-calibration-controls-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\drawing-ai-rules-drawing-t-1745f-camera-calibration-controls-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-drawing-t-1745f-camera-calibration-controls-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\drawing-ai-rules-drawing-t-1745f-camera-calibration-controls-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+[1A[2K(node:14744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K(node:14744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[17/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1031:5 › drawing tool shows published calibration when a stale draft also exists
+[1A[2K[18/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1126:5 › intent shortcut badges activate tools and line mode finishes after two points
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K  2) [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1126:5 › intent shortcut badges activate tools and line mode finishes after two points 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeEnabled[2m([22m[2m)[22m failed
+
+    Locator:  getByRole('button', { name: 'Publish Calibration' })
+    Expected: enabled
+    Received: disabled
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeEnabled" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('button', { name: 'Publish Calibration' })[22m
+    [2m    9 × locator resolved to <button disabled class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 rounded-md px-3">…</button>[22m
+    [2m      - unexpected value "disabled"[22m
+
+
+      1153 |   await canvas.click({ position: { x: 320, y: 120 } });
+      1154 |
+    > 1155 |   await expect(page.getByRole('button', { name: 'Publish Calibration' })).toBeEnabled();
+           |                                                                           ^
+      1156 | });
+      1157 |
+      1158 | test('geometry toolbar switches intent presets instead of leaving stale zone state', async ({
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-ai-rules.spec.ts:1155:75
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-intent-sh-bb109-e-finishes-after-two-points-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-intent-sh-bb109-e-finishes-after-two-points-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\drawing-ai-rules-intent-sh-bb109-e-finishes-after-two-points-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-intent-sh-bb109-e-finishes-after-two-points-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\drawing-ai-rules-intent-sh-bb109-e-finishes-after-two-points-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+[1A[2K(node:33992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:33992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[19/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1158:5 › geometry toolbar switches intent presets instead of leaving stale zone state
+[1A[2K[20/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1183:5 › drawing page uses readable light-mode surfaces
+[1A[2K[21/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1203:5 › drawing tool remains usable as a responsive PWA surface while scrolling
+[1A[2K[22/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1263:5 › drawing tool localizes AI rule intent controls in Arabic
+[1A[2K[23/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1295:5 › Arabic Drawing keeps Alert Type keyboard-operable and saves it with the named rule
+[1A[2K[24/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1367:5 › drawing calibration draft save requires a real captured frame before persisting
+[1A[2K[25/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1399:5 › measurement review preserves disabled scope across draft save and reload
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K  3) [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1399:5 › measurement review preserves disabled scope across draft save and reload 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByTestId('measurement-classification')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('measurement-classification')[22m
+
+
+      1492 |   const bounds = await canvas.boundingBox();
+      1493 |   await canvas.click({ position: { x: bounds!.width * 0.4, y: bounds!.height * 0.5 } });
+    > 1494 |   await expect(page.getByTestId('measurement-classification')).toBeVisible();
+           |                                                                ^
+      1495 |   await expect(page.getByLabel('Measurement enabled', { exact: true })).not.toBeChecked();
+      1496 |   await expect(page.getByLabel('Site exterior entry', { exact: true })).not.toBeChecked();
+      1497 |   await expect(page.getByLabel('Floor entry', { exact: true })).toBeChecked();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-ai-rules.spec.ts:1494:64
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-measureme-58fbb-cross-draft-save-and-reload-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-measureme-58fbb-cross-draft-save-and-reload-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\drawing-ai-rules-measureme-58fbb-cross-draft-save-and-reload-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\drawing-ai-rules-measureme-58fbb-cross-draft-save-and-reload-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\drawing-ai-rules-measureme-58fbb-cross-draft-save-and-reload-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+[1A[2K(node:26808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:26808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[26/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1519:5 › alert deep link selects the rule and saves readable Intent Name separately from taxonomy
+[1A[2K[27/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1599:5 › keeps the selected Alert Type separate from the named Drawing rule
+[1A[2K[28/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1627:5 › clearing an Alert Type publishes a legacy rule without restoring the previous mapping
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[29/29] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1717:5 › independent queue and crowd rules keep separate settings while criteria awaits publication
+[1A[2K  3 failed
+    [chromium] › tests\e2e\drawing-ai-rules.spec.ts:843:5 › drawing tool exposes AI rule intents and ASVS-scoped camera calibration controls 
+    [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1126:5 › intent shortcut badges activate tools and line mode finishes after two points 
+    [chromium] › tests\e2e\drawing-ai-rules.spec.ts:1399:5 › measurement review preserves disabled scope across draft save and reload 
+  26 passed (1.5m)

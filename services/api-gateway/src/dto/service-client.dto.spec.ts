@@ -1,9 +1,27 @@
 import {
+  ServiceClientForensicsAiExecutionConfigSchema,
   ServiceClientRegistryCreateSchema,
   ServiceClientRegistryUpdateSchema,
 } from './service-client.dto';
 
 describe('service-client registry schemas', () => {
+  it('accepts exactly one transport with a current owner epoch and rejects simultaneous selection', () => {
+    for (const transport of ['mqtt', 'webhook']) {
+      const topologySyncBinding = { action: 'select-transport', transport, expectedAssociationVersion: 12 };
+      expect(ServiceClientRegistryUpdateSchema.parse({ topologySyncBinding }).topologySyncBinding).toEqual(topologySyncBinding);
+    }
+    for (const transport of ['both', ['mqtt', 'webhook']]) {
+      expect(ServiceClientRegistryUpdateSchema.safeParse({ topologySyncBinding: {
+        action: 'select-transport', transport, expectedAssociationVersion: 12,
+      } }).success).toBe(false);
+    }
+  });
+  it('preserves topology binding changes and refuses a raw assignment grant', () => {
+    const topologySyncBinding = { action: 'enable', expectedAssociationVersion: 12,
+      connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] };
+    expect(ServiceClientRegistryUpdateSchema.parse({ topologySyncBinding }).topologySyncBinding).toEqual(topologySyncBinding);
+    expect(ServiceClientRegistryUpdateSchema.safeParse({ topologySyncBinding: { ...topologySyncBinding, grant: {} } }).success).toBe(false);
+  });
   it('carries the tailnet address through to the owner instead of stripping it', () => {
     const created = ServiceClientRegistryCreateSchema.parse({
       clientId: 'vendor-face-ai-prod',
@@ -28,6 +46,33 @@ describe('service-client registry schemas', () => {
     });
 
     expect('tailnetAddress' in updated).toBe(false);
+  });
+});
+
+describe('Forensics AI execution configuration boundary', () => {
+  it('requires explicit mode and immutable model references and rejects extra fields', () => {
+    const config = {
+      state: 'active',
+      mode: 'mock',
+      recipeRef: 'synthetic_recipe_1',
+      providerRef: 'mock_provider_1',
+      modelRef: 'mock_model_1',
+    };
+    expect(ServiceClientForensicsAiExecutionConfigSchema.parse(config)).toEqual(
+      config,
+    );
+    expect(
+      ServiceClientForensicsAiExecutionConfigSchema.safeParse({
+        ...config,
+        webhookUrl: 'https://example.test',
+      }).success,
+    ).toBe(false);
+    expect(
+      ServiceClientForensicsAiExecutionConfigSchema.safeParse({
+        ...config,
+        modelRef: 'mock:model',
+      }).success,
+    ).toBe(false);
   });
 });
 

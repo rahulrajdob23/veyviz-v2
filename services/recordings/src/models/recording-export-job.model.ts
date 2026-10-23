@@ -40,6 +40,9 @@ export type RecordingExportOutput = {
   timestamps: true,
 })
 export class RecordingExportJobEntity {
+  @Prop({ enum: [1] })
+  identityVersion?: number;
+
   @Prop({ required: true })
   id!: string;
 

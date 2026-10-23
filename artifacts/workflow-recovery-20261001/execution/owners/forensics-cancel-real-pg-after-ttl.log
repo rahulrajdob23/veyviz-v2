@@ -1,0 +1,525 @@
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"module_load","state":"started","capturedAt":"2026-10-02T06:10:10.694Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"module_load","state":"completed","capturedAt":"2026-10-02T06:10:10.975Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-02T06:10:10.976Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-02T06:10:11.002Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_sites","state":"started","capturedAt":"2026-10-02T06:10:11.010Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-02T06:10:11.109Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-02T06:10:11.109Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-02T06:10:11.114Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-02T06:10:11.114Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-02T06:10:11.118Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-02T06:10:11.119Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-02T06:10:11.125Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_watchlist","state":"started","capturedAt":"2026-10-02T06:10:11.125Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_watchlist","state":"completed","capturedAt":"2026-10-02T06:10:11.132Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-02T06:10:11.132Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-02T06:10:11.139Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_0","state":"started","capturedAt":"2026-10-02T06:10:11.148Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_0","state":"completed","capturedAt":"2026-10-02T06:10:11.153Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-02T06:10:11.153Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_0","state":"completed","capturedAt":"2026-10-02T06:10:11.159Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_1","state":"started","capturedAt":"2026-10-02T06:10:11.162Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_1","state":"completed","capturedAt":"2026-10-02T06:10:11.186Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_1","state":"started","capturedAt":"2026-10-02T06:10:11.186Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_1","state":"completed","capturedAt":"2026-10-02T06:10:11.190Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_2","state":"started","capturedAt":"2026-10-02T06:10:11.193Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_2","state":"completed","capturedAt":"2026-10-02T06:10:11.194Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_2","state":"started","capturedAt":"2026-10-02T06:10:11.195Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_2","state":"completed","capturedAt":"2026-10-02T06:10:11.197Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_3","state":"started","capturedAt":"2026-10-02T06:10:11.199Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_3","state":"completed","capturedAt":"2026-10-02T06:10:11.200Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_3","state":"started","capturedAt":"2026-10-02T06:10:11.201Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_3","state":"completed","capturedAt":"2026-10-02T06:10:11.202Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_4","state":"started","capturedAt":"2026-10-02T06:10:11.205Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_4","state":"completed","capturedAt":"2026-10-02T06:10:11.205Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_4","state":"started","capturedAt":"2026-10-02T06:10:11.206Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_4","state":"completed","capturedAt":"2026-10-02T06:10:11.207Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"postgres_journey","state":"started","capturedAt":"2026-10-02T06:10:11.209Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"postgres_fixture_create","state":"started","capturedAt":"2026-10-02T06:10:11.210Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"postgres_fixture_create","state":"completed","capturedAt":"2026-10-02T06:10:11.312Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"identity_fixture_create","state":"started","capturedAt":"2026-10-02T06:10:11.312Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"identity_fixture_create","state":"completed","capturedAt":"2026-10-02T06:10:11.407Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_5","state":"started","capturedAt":"2026-10-02T06:10:11.955Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_5","state":"completed","capturedAt":"2026-10-02T06:10:11.956Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_5","state":"started","capturedAt":"2026-10-02T06:10:11.957Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_5","state":"completed","capturedAt":"2026-10-02T06:10:11.958Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_6","state":"started","capturedAt":"2026-10-02T06:10:11.961Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_init_6","state":"completed","capturedAt":"2026-10-02T06:10:11.962Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_6","state":"started","capturedAt":"2026-10-02T06:10:11.962Z"}
+{"runId":"0852667f-adcb-4935-a1dc-22844af511f7","pid":26568,"stage":"owner_start_6","state":"completed","capturedAt":"2026-10-02T06:10:11.964Z"}
+{"ts":"2026-10-02T06:10:12.527Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.119,"rolePermissionQueryMs":2.53,"candidateFilterMs":0.026,"cameraLoopMs":0.181,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.334}
+{"ts":"2026-10-02T06:10:12.540Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.645,"rolePermissionQueryMs":1.512,"candidateFilterMs":0.004,"cameraLoopMs":0.023,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.338}
+{"ts":"2026-10-02T06:10:12.556Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.848,"rolePermissionQueryMs":1.965,"candidateFilterMs":0.004,"cameraLoopMs":0.04,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.967}
+{"ts":"2026-10-02T06:10:12.565Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.919,"rolePermissionQueryMs":1.318,"candidateFilterMs":0.003,"cameraLoopMs":0.018,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.343}
+{"ts":"2026-10-02T06:10:12.573Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.282,"rolePermissionQueryMs":1.35,"candidateFilterMs":0.004,"cameraLoopMs":0.017,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.734}
+{"ts":"2026-10-02T06:10:12.584Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.363,"rolePermissionQueryMs":1.55,"candidateFilterMs":0.006,"cameraLoopMs":0.027,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.075}
+{"ts":"2026-10-02T06:10:12.636Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.885,"rolePermissionQueryMs":1.567,"candidateFilterMs":0.003,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.556}
+{"ts":"2026-10-02T06:10:12.646Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.325,"rolePermissionQueryMs":1.13,"candidateFilterMs":0.003,"cameraLoopMs":0.005,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.539}
+{"ts":"2026-10-02T06:10:12.655Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.61,"rolePermissionQueryMs":1.383,"candidateFilterMs":0.015,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.111}
+(node:26568) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+{"ts":"2026-10-02T06:10:24.246Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":5.24,"rolePermissionQueryMs":3.873,"candidateFilterMs":0.015,"cameraLoopMs":0.019,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":9.417}
+{"ts":"2026-10-02T06:10:26.882Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.357,"rolePermissionQueryMs":1.137,"candidateFilterMs":0.002,"cameraLoopMs":0.008,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.587}
+{"ts":"2026-10-02T06:10:26.890Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.223,"rolePermissionQueryMs":1.103,"candidateFilterMs":0.002,"cameraLoopMs":0.025,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.417}
+{"ts":"2026-10-02T06:10:26.897Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.96,"rolePermissionQueryMs":0.925,"candidateFilterMs":0.002,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.941}
+{"ts":"2026-10-02T06:10:28.158Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.124,"rolePermissionQueryMs":2.087,"candidateFilterMs":0.004,"cameraLoopMs":0.012,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.316}
+{"ts":"2026-10-02T06:10:29.468Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.099,"rolePermissionQueryMs":1.958,"candidateFilterMs":0.003,"cameraLoopMs":0.011,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.157}
+{"ts":"2026-10-02T06:10:30.811Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.036,"rolePermissionQueryMs":0,"candidateFilterMs":0,"cameraLoopMs":0,"bindingCount":0,"roleCount":0,"cameraCount":4,"allowedCameraCount":0,"durationMs":1.052}
+{"ts":"2026-10-02T06:10:30.846Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.048,"rolePermissionQueryMs":0.846,"candidateFilterMs":0.002,"cameraLoopMs":0.007,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.945}
+{"ts":"2026-10-02T06:10:30.851Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.987,"rolePermissionQueryMs":0.864,"candidateFilterMs":0.002,"cameraLoopMs":0.006,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.905}
+{"ts":"2026-10-02T06:10:30.858Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.841,"rolePermissionQueryMs":0.776,"candidateFilterMs":0.002,"cameraLoopMs":0.006,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.667}
+{"ts":"2026-10-02T06:10:32.120Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.877,"rolePermissionQueryMs":2.39,"candidateFilterMs":0.004,"cameraLoopMs":0.012,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.364}
+{"ts":"2026-10-02T06:10:33.342Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.169,"rolePermissionQueryMs":0.976,"candidateFilterMs":0.002,"cameraLoopMs":0.007,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.209}
+{"ts":"2026-10-02T06:10:33.353Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.985,"rolePermissionQueryMs":2.334,"candidateFilterMs":0.004,"cameraLoopMs":0.012,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.455}
+{"ts":"2026-10-02T06:10:33.363Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.181,"rolePermissionQueryMs":0.957,"candidateFilterMs":0.002,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.195}
+{"ts":"2026-10-02T06:10:34.789Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.987,"rolePermissionQueryMs":2.06,"candidateFilterMs":0.004,"cameraLoopMs":0.013,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.146}
+{"ts":"2026-10-02T06:10:36.235Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.128,"rolePermissionQueryMs":1.665,"candidateFilterMs":0.003,"cameraLoopMs":0.011,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.871}
+{"ts":"2026-10-02T06:10:37.445Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.74,"rolePermissionQueryMs":1.558,"candidateFilterMs":0.003,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.425}
+{"ts":"2026-10-02T06:10:37.459Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":4.002,"rolePermissionQueryMs":1.988,"candidateFilterMs":0.003,"cameraLoopMs":0.011,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.084}
+{"ts":"2026-10-02T06:10:37.471Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.851,"rolePermissionQueryMs":1.734,"candidateFilterMs":0.005,"cameraLoopMs":0.014,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.87}
+{"ts":"2026-10-02T06:10:38.811Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.707,"rolePermissionQueryMs":1.476,"candidateFilterMs":0.004,"cameraLoopMs":0.013,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.278}
+{"ts":"2026-10-02T06:10:40.065Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.004,"rolePermissionQueryMs":0.788,"candidateFilterMs":0.002,"cameraLoopMs":0.007,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.845}
+{"ts":"2026-10-02T06:10:40.071Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.964,"rolePermissionQueryMs":0.828,"candidateFilterMs":0.002,"cameraLoopMs":0.007,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.857}
+{"ts":"2026-10-02T06:10:40.076Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.974,"rolePermissionQueryMs":0.929,"candidateFilterMs":0.002,"cameraLoopMs":0.006,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.949}
+{"ts":"2026-10-02T06:10:41.420Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.579,"rolePermissionQueryMs":1.55,"candidateFilterMs":0.003,"cameraLoopMs":0.01,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.204}
+{"ts":"2026-10-02T06:10:41.429Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.301,"rolePermissionQueryMs":1.179,"candidateFilterMs":0.002,"cameraLoopMs":0.008,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":2.542}
+{"ts":"2026-10-02T06:10:41.436Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":0.939,"rolePermissionQueryMs":0.854,"candidateFilterMs":0.002,"cameraLoopMs":0.006,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":1.839}
+{"ts":"2026-10-02T06:10:43.945Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.867,"rolePermissionQueryMs":1.896,"candidateFilterMs":0.003,"cameraLoopMs":0.012,"bindingCount":1,"roleCount":1,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.861}
+{
+  "status": "failed",
+  "stage": "controlled_external_worker_journey",
+  "mongoDbName": "workflow_forensics_routing_708e643bcd344cb0bf389eca5f32b7e7",
+  "pgDbName": "workflow_forensics_c59a855095d5467aaefecb504fe61491",
+  "identityDbName": "workflow_identity_c59a855095d5467aaefecb504fe61491",
+  "errorName": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'length')",
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+    "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error",
+    "Actual human cancellation is durable/idempotent; wrong principal/scope/body refused; late running/done/error changes no callback/result/audit rows; cold PG read retains cancellation",
+    "Actual processing dispatch cancellation fences stale ACK/retry/dead writers without another external call",
+    "Already dispatched controlled worker callback is refused after cancellation commit; no physical worker abort is claimed",
+    "Actual PG AI job→search fences reject late enqueue/result before payload/notice/application, and queued claim before cleanup gets no lease; assignment grant is a labelled store-test fixture"
+  ],
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "workerEvents": [
+    {
+      "event": "ready",
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-error",
+      "taskId": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "error",
+      "taskId": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "resultCount": 2,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "c80c6fc5-ec0c-412d-82b8-a9e8ece484d7",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "failure",
+      "type": "HTTPError",
+      "message": "HTTP Error 409: Conflict"
+    }
+  ],
+  "callbackFailures": [
+    {
+      "stage": "owner_rpc",
+      "statusCode": 409,
+      "errorName": "RpcError",
+      "message": "Forensics task is cancelled"
+    }
+  ],
+  "domainBoundaryFailures": [
+    {
+      "errorName": "ForbiddenException",
+      "message": "forensics callbacks require a client principal",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:204:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:412:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\forensics-cancel-real-pg.cjs:175:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "ForbiddenException",
+      "message": "unexpected callback client identity",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:222:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:412:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\forensics-cancel-real-pg.cjs:175:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:491:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:128:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:491:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:128:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:491:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:128:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:491:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:128:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    }
+  ],
+  "rpcDenials": [
+    {
+      "check": "jwt_envelope_tenant_mismatch",
+      "statusCode": 403,
+      "errorName": "Forbidden",
+      "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+    },
+    {
+      "check": "valid_foreign_tenant_scoped_read",
+      "outcome": "no_data"
+    }
+  ],
+  "callbacks": [
+    {
+      "callbackStatus": "queued",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "error",
+      "taskId": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "ownerStatus": "running",
+      "resultCount": 1
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "ownerStatus": "running",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "ownerStatus": "done",
+      "resultCount": 2
+    }
+  ],
+  "dispatches": [
+    {
+      "search_id": "e990e10b-6d34-4c7c-a7a0-8a6ef8930df1",
+      "task_id": "206c00d5-710c-4f4e-909e-9d235959e815",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 2,
+      "last_error": ""
+    },
+    {
+      "search_id": "e990e10b-6d34-4c7c-a7a0-8a6ef8930df1",
+      "task_id": "68f8fd25-fd0c-417b-a714-cf1c6ceee43d",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "e990e10b-6d34-4c7c-a7a0-8a6ef8930df1",
+      "task_id": "7d4dd447-1b16-4b58-8043-285f9abcdbbf",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "9d22b2e7-2d88-4bdb-9b08-92e597d18d62",
+      "task_id": "4e901e65-9ec7-4a22-a07e-4a4820bfafd7",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "9d22b2e7-2d88-4bdb-9b08-92e597d18d62",
+      "task_id": "9f66a402-60f2-4dee-938b-88367c1109dd",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "6158b9dc-d117-49ea-adce-7172774df5d4",
+      "task_id": "7a156cc5-94e8-4ae1-82fb-9de337c14fa1",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 1,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "fae67aa6-5a49-4396-a5a9-1fd800e6bedc",
+      "task_id": "c80c6fc5-ec0c-412d-82b8-a9e8ece484d7",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "74945f7d-2f4f-4810-81ae-48a1db669469",
+      "task_id": "b1dd2881-eae5-4c9e-b646-8e7378bde1de",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "6185fd85-d66c-4a3a-8722-39762f34c1b7",
+      "task_id": "0369f809-cc7e-4014-a505-18f463ddc4c8",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "44ff99d6-9016-4dd4-97c5-384dc06d13a3",
+      "task_id": "30c9dc4b-8d7b-4299-85ea-4520cd8cd263",
+      "person_id": "person-a",
+      "status": "pending",
+      "attempt_count": 0,
+      "last_error": ""
+    },
+    {
+      "search_id": "44ff99d6-9016-4dd4-97c5-384dc06d13a3",
+      "task_id": "a48bd8e3-6bfc-4bb9-8a24-8a34502ff40c",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    }
+  ],
+  "workerExitCode": null,
+  "workerStderr": "",
+  "capturedAt": "2026-10-02T06:10:45.193Z"
+}
+TypeError: Cannot read properties of undefined (reading 'length')
+    at checkCancellation (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\forensics-cancel-checks.cjs:101:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runPgJourney (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\forensics-cancel-real-pg.cjs:277:5)
+    at async main (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\forensics-cancel-real-pg.cjs:367:5)

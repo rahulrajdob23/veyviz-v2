@@ -14,6 +14,7 @@ import { getPrincipalIds, requireTenant } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
 
 type RecordingsListQuery = {
+  siteId?: string;
   page: number;
   limit: number;
   camera?: string;

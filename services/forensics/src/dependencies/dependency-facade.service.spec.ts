@@ -69,6 +69,37 @@ describe('ForensicsDependencyFacadeService', () => {
     ).rejects.toThrow();
     expect(send).toHaveBeenCalledTimes(1);
   });
+  it('resolves only an exact camera/site-or-zone assignment through current identity', async () => {
+    const { service, send } = aiSetup();
+    send.mockReturnValueOnce(
+      of({
+        data: {
+          tenantId: 'tenant-a',
+          serviceClientId: 'client-a',
+          connectorAgentId: 'agent-a',
+          associationVersion: 2,
+        },
+      }),
+    );
+    const command = 'device_identity.ai-request.resolve';
+    const input = {
+      tenantId: 'tenant-a',
+      cameraRef: 'camera-a',
+      scopeKind: 'zone',
+      scopeRef: 'zone-a',
+      capability: 'forensics.face_search.v1',
+      kind: 'read_investigation',
+    };
+    await service.execute(await aiRequest(command, input));
+    expect(send).toHaveBeenCalledWith(
+      { cmd: command },
+      { ...input, internalToken: 'v41_publisher_identity' },
+    );
+    await expect(
+      service.execute(await aiRequest(command, { ...input, scopeKind: 'camera' })),
+    ).rejects.toThrow(/Invalid AI dependency request/);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
   it('rechecks current association before wake publication and refuses revoked grants', async () => {
     const { service, send } = aiSetup();
     const publish = jest
@@ -175,6 +206,67 @@ describe('ForensicsDependencyFacadeService', () => {
 
     expect(policyAuditSend).toHaveBeenCalled();
     expect(topologySend).not.toHaveBeenCalled();
+  });
+
+  it('routes camera authorization to IAM with its dedicated credential', async () => {
+    const service = Object.create(
+      ForensicsDependencyFacadeService.prototype,
+    ) as ForensicsDependencyFacadeService;
+    const topologySend = jest.fn(() => of({ data: [] }));
+    const iamSend = jest.fn(() => of({ data: ['camera-a'] }));
+    (service as any).topology = { send: topologySend };
+    (service as any).iam = { send: iamSend };
+    process.env.IAM_INTERNAL_SERVICE_TOKEN = 'iam-token-for-test';
+    const command = 'iam.allowed_cameras.resolve';
+    const request = await aiRequest(command, {
+      tenantId: 'attacker-tenant',
+      internalToken: 'attacker-token',
+      body: {
+        principalType: 'user',
+        principalIds: ['user-a'],
+        permissionId: 'forensics.searches.execute',
+      },
+    });
+
+    await expect(service.execute(request)).resolves.toEqual({ data: ['camera-a'] });
+    expect(iamSend).toHaveBeenCalledWith(
+      { cmd: command },
+      expect.objectContaining({ tenantId: 'tenant-a', internalToken: 'iam-token-for-test' }),
+    );
+    expect(topologySend).not.toHaveBeenCalled();
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN;
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+    await expect(service.execute(request)).rejects.toThrow('IAM_INTERNAL_SERVICE_TOKEN is required');
+    expect(iamSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves each unrelated owner destination and its credential', async () => {
+    const service = Object.create(
+      ForensicsDependencyFacadeService.prototype,
+    ) as ForensicsDependencyFacadeService;
+    const destinations = ['iam', 'topology', 'watchlist', 'recordings', 'policyAudit', 'deviceIdentity'];
+    for (const destination of destinations) {
+      (service as any)[destination] = { send: jest.fn(() => of({ owner: destination })) };
+    }
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'device-token-for-test';
+    for (const [command, destination] of [
+      ['iam.audit.record', 'policyAudit'],
+      ['watchlist.get', 'watchlist'],
+      ['recordings.get', 'recordings'],
+      ['recordings.signed_url', 'recordings'],
+      ['cameras.registry', 'topology'],
+      ['sites.list', 'topology'],
+      ['integration.subscription.active', 'deviceIdentity'],
+    ]) {
+      await expect(service.execute(await aiRequest(command, {}))).resolves.toEqual({ owner: destination });
+      expect((service as any)[destination].send).toHaveBeenLastCalledWith(
+        { cmd: command },
+        expect.objectContaining({
+          internalToken: destination === 'deviceIdentity' ? 'device-token-for-test' : 'platform-token-for-test',
+        }),
+      );
+    }
+    expect((service as any).iam.send).not.toHaveBeenCalled();
   });
 
   it('rejects commands outside the fixed owner dependency allowlist', async () => {

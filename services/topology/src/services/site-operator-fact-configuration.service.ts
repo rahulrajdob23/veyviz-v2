@@ -1,7 +1,8 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
-  GoneException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -64,16 +65,42 @@ export class SiteOperatorFactConfigurationService {
     private readonly derived: DerivedMeasurementConfigurationService,
   ) {}
 
-  /** Exact owner response consumed by Analytics. No caller-supplied scope or arithmetic enters it. */
-  async ownerSnapshot(tenantId: string, siteId: string) {
+  /** Scope IDs come from authenticated IAM resolution, never caller-selected query/body identifiers. */
+  async ownerSnapshot(tenantId: string, siteId: string, allowedCameraIds?: string[]) {
     const target = this.target(tenantId, siteId);
-    const site = await this.siteModel.findOne({ tenantId, id: siteId }).lean<SiteEntity | null>().exec();
-    if (!site) throw new NotFoundException('Site not found');
+    if (allowedCameraIds !== undefined) {
+      if (!Array.isArray(allowedCameraIds) || new Set(allowedCameraIds).size !== allowedCameraIds.length) {
+        throw new BadRequestException('allowedCameraIds is invalid');
+      }
+      allowedCameraIds = Array.from(allowedCameraIds, (cameraId) => exactId(cameraId, 'allowedCameraIds'));
+    }
+    const { site, configuration } = await this.load(target.tenantId, target.siteId);
+    if (allowedCameraIds !== undefined && (
+      !allowedCameraIds.length ||
+      !await this.cameraModel.exists({ ...target, $or: [
+        { id: { $in: allowedCameraIds } }, { cameraId: { $in: allowedCameraIds } },
+      ] }).exec()
+    )) {
+      throw new ForbiddenException('Site access denied');
+    }
     const sources = await this.derived.read(tenantId, siteId);
+    const policy = this.policy(site, target);
+    const parsed = configuration ? this.parseStored(configuration) : null;
+    const approved = parsed && policy && this.approvalIsCurrent(parsed, policy, sources);
     return {
-      authority: { ...target, siteLabel: this.siteLabel(site), policy: this.policy(site, target), ...sources },
-      // Legacy blanket checkboxes and opening values are not commissioning/correction evidence.
-      approvals: [],
+      authority: { ...target, siteLabel: this.siteLabel(site), policy, ...sources },
+      approvals: approved ? parsed.boundarySets.map((set) => ({
+        ...target,
+        source: 'operator_confirmed' as const,
+        confirmedBy: parsed.approvedBy,
+        confirmedAt: parsed.approvedAt,
+        timePolicyVersion: parsed.expectedTimePolicyVersion,
+        boundarySetId: set.id,
+        assignments: set.assignments,
+        completeExteriorCoverage: set.completeExteriorCoverage,
+        nonOverlapping: set.nonOverlapping,
+        openingBaseline: set.openingBaseline,
+      })) : [],
     };
   }
 
@@ -96,7 +123,8 @@ export class SiteOperatorFactConfigurationService {
           : 0;
       return this.unavailable(target, siteLabel, policy, 'invalid', recoverableRevision);
     }
-    if (!(await this.siteCamerasAreCurrent(target, parsed))) {
+    const sources = await this.derived.read(target.tenantId, target.siteId);
+    if (!this.approvalIsCurrent(parsed, policy, sources)) {
       return this.unavailable(target, siteLabel, policy, 'invalid', parsed.configurationRevision);
     }
     return this.configured(target, siteLabel, parsed);
@@ -109,7 +137,101 @@ export class SiteOperatorFactConfigurationService {
     actor: SiteOperatorFactApprovalActor,
     requestId?: string,
   ): Promise<SiteOperatorFactConfigurationAdminResponse> {
-    throw new GoneException('Counting sources are derived from applied measurement configuration; manual site counting setup is retired');
+    const target = this.target(tenantId, siteId);
+    const input = SiteOperatorFactConfigurationInputSchema.safeParse(body);
+    if (!input.success || input.data.directAreas.length || input.data.boundarySets.length !== 1) {
+      throw new BadRequestException('Approve only the derived site exterior boundary set');
+    }
+    const set = input.data.boundarySets[0];
+    exactId(set.id, 'boundary set id');
+    exactId(set.label, 'boundary set label');
+    for (const assignment of set.assignments) {
+      exactId(assignment.cameraId, 'cameraId');
+      exactId(assignment.boundaryId, 'boundaryId');
+    }
+    if (!actor || actor.principalType !== 'user' || actor.tenantId !== target.tenantId || !actor.id) {
+      throw new BadRequestException('A tenant administrator is required');
+    }
+    const approvedBy = exactId(actor.id, 'actor id');
+    const auditRequestId = requestId === undefined ? undefined : exactId(requestId, 'request id');
+    const { site, configuration } = await this.load(target.tenantId, target.siteId);
+    const siteLabel = this.siteLabel(site);
+    const policy = this.policy(site, target);
+    if (!policy) throw new ConflictException('Confirm the site reporting time before approving a balance');
+    if (input.data.expectedTimePolicyVersion !== policy.version) {
+      throw new ConflictException('Reporting time changed; reload the site setup');
+    }
+    const currentRevision = configuration?.configurationRevision ?? 0;
+    if (!Number.isSafeInteger(currentRevision) || currentRevision < 0 || currentRevision >= Number.MAX_SAFE_INTEGER || input.data.expectedConfigurationRevision !== currentRevision) {
+      throw new ConflictException('People-count setup changed; reload the site');
+    }
+    const sources = await this.derived.read(target.tenantId, target.siteId);
+    const currentSet = this.siteBoundary(sources, target.siteId);
+    if (!currentSet || !this.sameBoundary(set, currentSet)) {
+      throw new ConflictException('Exterior boundary configuration changed; reload the site setup');
+    }
+    const baseline = Date.parse(set.openingBaseline.asOf);
+    if (baseline < Date.parse(policy.effectiveFrom) || baseline > Date.now()) {
+      throw new BadRequestException('Opening baseline must be within the active reporting-time policy and cannot be in the future');
+    }
+    const approvedAt = new Date();
+    const nextRevision = currentRevision + 1;
+    const payload: SiteOperatorFactConfigurationEntity = {
+      ...target,
+      configurationRevision: nextRevision,
+      supersedesRevision: currentRevision || null,
+      timePolicyVersion: policy.version,
+      sourceConfigurationVersion: currentSet.configurationVersion,
+      directAreas: [],
+      boundarySets: [{ ...set, openingBaseline: { value: set.openingBaseline.value, asOf: new Date(set.openingBaseline.asOf) } }],
+      approvedBy,
+      approvedAt,
+      ...(auditRequestId ? { approvalRequestId: auditRequestId } : {}),
+    };
+    try {
+      await this.configurationModel.create(payload);
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+        throw new ConflictException('People-count setup changed; reload the site');
+      }
+      throw error;
+    }
+    return this.configured(target, siteLabel, {
+      ...input.data,
+      configurationRevision: nextRevision,
+      supersedesRevision: currentRevision || null,
+      sourceConfigurationVersion: currentSet.configurationVersion,
+      approvedBy,
+      approvedAt: approvedAt.toISOString(),
+      approvalRequestId: auditRequestId,
+    });
+  }
+
+  private siteBoundary(sources: Awaited<ReturnType<DerivedMeasurementConfigurationService['read']>>, siteId: string) {
+    return sources.boundarySets.find((set) => set.scope.kind === 'site' && set.scope.id === siteId && set.id === `site:${siteId}` && /^[a-f0-9]{64}$/.test(set.configurationVersion));
+  }
+
+  private sameBoundary(
+    requested: SiteOperatorFactConfigurationInput['boundarySets'][number],
+    current: NonNullable<ReturnType<SiteOperatorFactConfigurationService['siteBoundary']>>,
+  ) {
+    const assignments = (items: typeof requested.assignments) => items.map((item) => JSON.stringify([item.cameraId, item.boundaryId])).sort();
+    return requested.id === current.id && requested.label === current.label &&
+      JSON.stringify(assignments(requested.assignments)) === JSON.stringify(assignments(current.assignments));
+  }
+
+  private approvalIsCurrent(
+    configuration: NonNullable<ReturnType<SiteOperatorFactConfigurationService['parseStored']>>,
+    policy: SiteBusinessTimePolicy | null,
+    sources: Awaited<ReturnType<DerivedMeasurementConfigurationService['read']>>,
+  ) {
+    const set = policy ? this.siteBoundary(sources, policy.siteId) : undefined;
+    const baseline = Date.parse(configuration.boundarySets[0].openingBaseline.asOf);
+    return !!policy && !!set &&
+      configuration.expectedTimePolicyVersion === policy.version &&
+      configuration.sourceConfigurationVersion === set.configurationVersion &&
+      this.sameBoundary(configuration.boundarySets[0], set) &&
+      baseline >= Date.parse(policy.effectiveFrom) && baseline <= Date.parse(configuration.approvedAt);
   }
 
   private async load(tenantId: string, siteId: string) {
@@ -185,7 +307,9 @@ export class SiteOperatorFactConfigurationService {
       configuration.configurationRevision <= 0 ||
       configuration.configurationRevision !== (configuration.supersedesRevision ?? 0) + 1 ||
       !approvedAt ||
-      Date.parse(approvedAt) > Date.now()
+      Date.parse(approvedAt) > Date.now() ||
+      directAreas?.length !== 0 || boundarySets?.length !== 1 ||
+      !/^[a-f0-9]{64}$/.test(configuration.sourceConfigurationVersion ?? '')
     ) {
       return null;
     }
@@ -201,6 +325,7 @@ export class SiteOperatorFactConfigurationService {
         approvedBy,
         approvedAt,
         approvalRequestId,
+        sourceConfigurationVersion: configuration.sourceConfigurationVersion,
       };
     } catch {
       return null;

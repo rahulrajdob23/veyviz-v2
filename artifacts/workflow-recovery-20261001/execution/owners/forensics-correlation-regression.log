@@ -1,0 +1,10 @@
+PASS src/services/forensics.service.spec.ts (9.709 s)
+[Nest] 28408  - 02/10/2026, 10:49:01 am   ERROR [ForensicsDispatchWorker] Accepted forensics dispatch search-ai-journey:a0a6b721-008e-44e7-89b6-a707a3a916ad but failed to persist terminal state: simulated acknowledgement loss
+PASS src/services/forensics.processor-journey.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       36 passed, 36 total
+Snapshots:   0 total
+Time:        11.266 s
+Ran all test suites within paths "src/services/forensics.service.spec.ts", "src/services/forensics.processor-journey.spec.ts".
+[Nest] 28408  - 02/10/2026, 10:49:01 am    WARN [ForensicsDispatchWorker] Retrying forensics dispatch search-journey:ed04a62e-683a-4f44-9379-0644d283962c after attempt 1: forensics processor rejected task ed04a62e-683a-4f44-9379-0644d283962c (503): temporary processor outage

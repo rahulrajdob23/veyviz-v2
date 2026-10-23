@@ -3,6 +3,7 @@ import { internalRpcEnvelopeSchema } from './rpc-envelope';
 
 export const DEVICE_IDENTITY_COMMANDS = {
   aiAssociationsRuntimeSnapshot: 'device_identity.ai-associations.runtime_snapshot',
+  aiRequestResolve: 'device_identity.ai-request.resolve',
   enroll: 'device.enroll',
   list: 'device.list',
   get: 'device.get',

@@ -1,0 +1,24 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "responses": [
+    {
+      "stage": "owned_container_create",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "owned_container_start",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 0
+    },
+    {
+      "stage": "realm_absence",
+      "realm": "f06-8c48a3cf",
+      "status": 404
+    },
+    {
+      "stage": "native_realm_ensure_returned",
+      "realm": "f06-8c48a3cf"
+    }
+  ]
+}

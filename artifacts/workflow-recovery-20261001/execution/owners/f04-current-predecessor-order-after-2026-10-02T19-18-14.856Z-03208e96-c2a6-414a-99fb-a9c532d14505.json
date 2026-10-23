@@ -1,0 +1,17 @@
+{
+  "status": "failed",
+  "driverHash": "41374d3b46c3f7066b1d6049f07347dda3ba6d81c324d970921401a7ca46cf05",
+  "sourceHash": "8f6939165df791d38a64eea1c48a828f9339e3d26c6857dfddadd3451e98177e",
+  "distHash": "679a83ac6ed8730f7d4ce98a66918a362cb1854e4cc07478162e0913d1f5f146",
+  "fixtures": [],
+  "limits": [
+    "Existing retained synthetic fixtures only; READ ONLY transactions and session-local query planner settings",
+    "Native actual getSearch output unchanged; exact whole-record equality and independent task-ID keyed semantic equality both retained",
+    "Planner variants diagnose under-specified ordering, not a production planner-frequency claim"
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '8f6939165df791d38a64eea1c48a828f9339e3d26c6857dfddadd3451e98177e'\n- '9ce5c2656a7f35e9a5eb13865d58b4093d5fb2af2948c6a59f9543a1d0fa7815'\n"
+  },
+  "capturedAt": "2026-10-02T19:18:14.875Z"
+}

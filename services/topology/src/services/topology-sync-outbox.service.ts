@@ -1,5 +1,7 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { RuntimeConfigDeviceIdentitySource } from './runtime-config-device-identity.source';
+import { publishTopologySyncNotice } from './topology-sync-notice';
 import { randomUUID } from 'crypto';
 import type { ClientSession, Model } from 'mongoose';
 import type { CameraCalibrationTombstone } from '@veyviz/shared';
@@ -7,6 +9,7 @@ import type {
   TopologySyncEntityType,
   TopologySyncEventType,
 } from '../models/topology-sync-event.model';
+import type { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { AgentEntity } from '../models/agent.model';
 import type { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import type { CameraEntity } from '../models/camera.model';
@@ -15,6 +18,7 @@ import type { SiteEntity } from '../models/site.model';
 import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import type { ZoneEntity } from '../models/zone.model';
 import {
+  toTopologySyncAiRuleCriteria,
   toTopologySyncCamera,
   toTopologySyncCameraCalibration,
   toTopologySyncSite,
@@ -23,6 +27,8 @@ import {
 
 @Injectable()
 export class TopologySyncOutboxService {
+  private readonly batchIds = new WeakMap<ClientSession, string>();
+  private readonly pendingNotices = new WeakMap<ClientSession, Set<string>>();
   private readonly logger = new Logger(TopologySyncOutboxService.name);
 
   constructor(
@@ -32,6 +38,7 @@ export class TopologySyncOutboxService {
     private readonly syncCounterModel: Model<SyncCounterEntity>,
     @InjectModel(AgentEntity.name)
     private readonly agentModel: Model<AgentEntity>,
+    @Optional() private readonly deviceIdentity?: RuntimeConfigDeviceIdentitySource,
   ) {}
 
   async withTransaction<T>(
@@ -49,8 +56,12 @@ export class TopologySyncOutboxService {
     try {
       let value!: T;
       await session.withTransaction(async () => {
+        this.pendingNotices.set(session, new Set());
+        this.batchIds.set(session, randomUUID());
         value = await operation(session);
       });
+      for (const tenantId of this.pendingNotices.get(session) ?? [])
+        await this.notifyChanged(tenantId);
       return value;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -61,6 +72,8 @@ export class TopologySyncOutboxService {
       }
       throw error;
     } finally {
+      this.pendingNotices.delete(session);
+      this.batchIds.delete(session);
       await session.endSession();
     }
   }
@@ -135,7 +148,7 @@ export class TopologySyncOutboxService {
       entityType: 'cameraCalibration',
       entityId: calibration.id,
       entityVersion: calibration.calibrationVersion,
-      payload: toTopologySyncCameraCalibration(calibration),
+      payload: toTopologySyncCameraCalibration(calibration, true),
     });
   }
 
@@ -151,6 +164,37 @@ export class TopologySyncOutboxService {
       entityId: calibrationId,
       entityVersion: tombstone.calibrationVersion,
       tombstone,
+    });
+  }
+
+  async appendAiRuleCriteriaUpsert(
+    session: ClientSession | null,
+    tenantId: string,
+    row: AiRuleCriteriaEntity,
+  ) {
+    return this.appendEvent(session, tenantId, {
+      type: 'topology.aiRuleCriteria.upsert',
+      entityType: 'aiRuleCriteria',
+      entityId: row.criteriaRevisionId,
+      payload: toTopologySyncAiRuleCriteria(row),
+    });
+  }
+
+  async appendAiRuleCriteriaDelete(
+    session: ClientSession | null,
+    tenantId: string,
+    row: AiRuleCriteriaEntity,
+  ) {
+    return this.appendEvent(session, tenantId, {
+      type: 'topology.aiRuleCriteria.delete',
+      entityType: 'aiRuleCriteria',
+      entityId: row.criteriaRevisionId,
+      tombstone: {
+        id: row.criteriaRevisionId,
+        registryId: row.registryId,
+        calibrationVersion: row.calibrationVersion,
+        ruleId: row.ruleId,
+      },
     });
   }
 
@@ -193,6 +237,7 @@ export class TopologySyncOutboxService {
           tenantId,
           seq,
           eventId: randomUUID(),
+          correlationId: session ? this.batchIds.get(session) : undefined,
           type: input.type,
           entityType: input.entityType,
           entityId: input.entityId,
@@ -206,7 +251,24 @@ export class TopologySyncOutboxService {
       ],
       session ? { session } : undefined,
     );
+    if (session) this.pendingNotices.get(session)?.add(tenantId);
+    else await this.notifyChanged(tenantId);
     return seq;
+  }
+
+  private async notifyChanged(tenantId: string) {
+    if (!['1', 'true'].includes(process.env.TOPOLOGY_SYNC_MQTT_ENABLED ?? '')) return;
+    try {
+      if (!this.deviceIdentity) throw new Error('identity source unavailable');
+      const associations = await this.deviceIdentity.loadAiWakeAssociations(tenantId, 'topology');
+      for (const association of associations.filter((row) => row.family === 'topology'))
+        await publishTopologySyncNotice(tenantId, association);
+    } catch {
+      // A notice is only a hint: committed journal entries remain available through HTTPS polling.
+      this.logger.warn(
+        'Topology sync wake notification unavailable; clients must recover via HTTPS polling',
+      );
+    }
   }
 
   private allowNonTransactionalFallback() {

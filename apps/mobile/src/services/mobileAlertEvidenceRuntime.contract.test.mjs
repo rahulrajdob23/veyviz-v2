@@ -46,6 +46,65 @@ const session = {
   sessionId: 'session-a',
 };
 
+test('visit snapshots use the fixed protected plate route for each available capture', async () => {
+  const { runtime, calls } = harness();
+  const entry = await runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'entry' });
+  const exit = await runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'exit' });
+  assert.equal(entry.ok, true);
+  assert.equal(exit.ok, true);
+  assert.equal(entry.ok && entry.data.kind, 'entry');
+  assert.equal(exit.ok && exit.data.kind, 'exit');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/plates/visit-1/snapshot?kind=entry');
+  assert.equal(calls[1].url, 'https://hub.veyviz.com/api/mobile/v1/plates/visit-1/snapshot?kind=exit');
+  assert.equal(calls[0].headers.authorization, `Bearer ${session.accessToken}`);
+  assert.equal(JSON.stringify(entry).includes(session.accessToken), false);
+  assert.equal(JSON.stringify(entry).includes(calls[0].url), false);
+});
+
+test('visit snapshot denial removes partial bytes and never returns a local image', async () => {
+  const { runtime, deleted } = harness(403);
+  const result = await runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'entry' });
+  assert.equal(result.ok, false);
+  assert.equal(!result.ok && result.error.code, 'MOBILE_PERMISSION_DENIED');
+  assert.equal(deleted.length, 1);
+});
+
+test('visit snapshot rejects arbitrary URLs and unsupported kinds before transfer', async () => {
+  const { runtime, calls } = harness();
+  const badId = await runtime.loadVisitSnapshot({ session, visitId: 'https://other.example/image', kind: 'entry' });
+  const badKind = await runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'pass' });
+  assert.equal(badId.ok, false);
+  assert.equal(badKind.ok, false);
+  assert.equal(calls.length, 0);
+});
+
+test('navigation away cancels an in-flight visit snapshot and clears its private file', async () => {
+  const deleted = [];
+  let finish;
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  const fileSystem = {
+    cacheDirectory: 'file:///private-cache',
+    makeDirectoryAsync: async () => undefined,
+    downloadAsync: () => new Promise((resolve) => { finish = resolve; notifyStarted(); }),
+    getInfoAsync: async () => ({ exists: true, size: 4096 }),
+    deleteAsync: async (uri) => { deleted.push(uri); },
+  };
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
+  const runtime = new ExpoAlertEvidenceRuntime({
+    apiBaseUrl: 'https://hub.veyviz.com',
+    fileSystemLoader: async () => fileSystem,
+  });
+  const pending = runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'entry' });
+  await started;
+  await runtime.handleNavigationAway();
+  finish({ status: 200, uri: 'file:///private-cache/visit-1.jpg' });
+  const result = await pending;
+  assert.equal(result.ok, false);
+  assert.equal(!result.ok && result.error.code, 'MOBILE_OPERATION_CANCELLED');
+  assert.ok(deleted.length > 0);
+});
+
 test('downloads and shares alert evidence through the authenticated mobile proxy without leaking private state', async () => {
   const { runtime, calls, shared } = harness();
   const downloaded = await runtime.download({ session, alertId: 'alert-1' });

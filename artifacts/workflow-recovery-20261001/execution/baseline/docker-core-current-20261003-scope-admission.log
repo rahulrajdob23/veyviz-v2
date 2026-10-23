@@ -1,0 +1,318 @@
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-forensics-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-lpr-service Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-watchlist-service Building 
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-signaling Building 
+ Image workflow-recovery-local-api-gateway-core Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-reports-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 9.80kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 1.84kB 0.1s done
+#2 DONE 1.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 4.2s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.2s done
+#4 DONE 0.6s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 0B / 11.98MB 0.2s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 1.05MB / 11.98MB 0.6s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 2.10MB / 11.98MB 1.2s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 3.15MB / 11.98MB 1.4s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 4.19MB / 11.98MB 1.6s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 5.24MB / 11.98MB 1.9s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 6.29MB / 11.98MB 2.2s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 7.34MB / 11.98MB 2.5s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 8.39MB / 11.98MB 2.8s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 9.44MB / 11.98MB 3.3s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 10.49MB / 11.98MB 3.6s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 11.53MB / 11.98MB 3.9s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 11.98MB / 11.98MB 4.1s done
+#4 extracting sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416
+#4 extracting sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 0.6s done
+#4 DONE 5.3s
+
+#5 [internal] load metadata for docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#5 DONE 2.4s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.21kB 0.0s done
+#6 DONE 0.1s
+
+#7 [internal] load build context
+#7 ...
+
+#8 [builder  1/16] FROM docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#8 resolve docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 0.1s done
+#8 DONE 0.4s
+
+#7 [internal] load build context
+#7 transferring context: 4.88MB 2.3s done
+#7 DONE 2.5s
+
+#9 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#9 ...
+
+#10 [builder  2/16] RUN corepack enable pnpm
+#10 DONE 2.2s
+
+#11 [builder  3/16] WORKDIR /app
+#11 DONE 0.2s
+
+#9 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#9 ...
+
+#12 [builder  4/16] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#12 DONE 0.1s
+
+#13 [builder  5/16] COPY services/api-gateway/package.json services/api-gateway/package.json
+#13 DONE 0.1s
+
+#9 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#9 ...
+
+#14 [builder  6/16] COPY libs/contracts/package.json libs/contracts/package.json
+#14 DONE 0.1s
+
+#15 [builder  7/16] COPY libs/internal-rpc/package.json libs/internal-rpc/package.json
+#15 DONE 0.1s
+
+#9 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#9 ...
+
+#16 [builder  8/16] COPY libs/shared/package.json libs/shared/package.json
+#16 DONE 0.1s
+
+#17 [builder  9/16] COPY tsconfig.base.json ./tsconfig.base.json
+#17 DONE 0.1s
+
+#9 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#9 3.157 (1/2) Upgrading libcrypto3 (3.5.7-r0 -> 3.5.9-r0)
+#9 3.628 (2/2) Upgrading libssl3 (3.5.7-r0 -> 3.5.9-r0)
+#9 3.728 OK: 10.9 MiB in 18 packages
+#9 DONE 3.8s
+
+#18 [runner 3/5] WORKDIR /app
+#18 DONE 0.1s
+
+#19 [builder 10/16] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile     --filter @veyviz/contracts...     --filter @veyviz/internal-rpc...     --filter @veyviz/shared...     --filter @veyviz/api-gateway...
+#19 0.642 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#19 3.805 Scope: 4 of 5 workspace projects
+#19 3.947 Lockfile is up to date, resolution step is skipped
+#19 4.094 Progress: resolved 1, reused 0, downloaded 0, added 0
+#19 4.626 .                                        | +945 ++++++++++++++++++++++++++++++++
+#19 5.099 Progress: resolved 945, reused 0, downloaded 0, added 0
+#19 5.855 
+#19 5.855    ╭──────────────────────────────────────────────────────────────────╮
+#19 5.855    │                                                                  │
+#19 5.855    │                Update available! 9.12.3 → 12.8.1.                │
+#19 5.855    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#19 5.855    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#19 5.855    │                                                                  │
+#19 5.855    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#19 5.855    │                                                                  │
+#19 5.855    ╰──────────────────────────────────────────────────────────────────╯
+#19 5.855 
+#19 6.102 Progress: resolved 945, reused 0, downloaded 45, added 40
+#19 7.102 Progress: resolved 945, reused 0, downloaded 108, added 106
+#19 8.104 Progress: resolved 945, reused 0, downloaded 140, added 140
+#19 9.104 Progress: resolved 945, reused 0, downloaded 236, added 233
+#19 10.10 Progress: resolved 945, reused 0, downloaded 302, added 301
+#19 11.11 Progress: resolved 945, reused 0, downloaded 328, added 328
+#19 12.11 Progress: resolved 945, reused 0, downloaded 375, added 373
+#19 13.11 Progress: resolved 945, reused 0, downloaded 438, added 437
+#19 14.11 Progress: resolved 945, reused 0, downloaded 476, added 477
+#19 15.11 Progress: resolved 945, reused 0, downloaded 529, added 530
+#19 16.11 Progress: resolved 945, reused 0, downloaded 562, added 562
+#19 17.11 Progress: resolved 945, reused 0, downloaded 607, added 608
+#19 18.11 Progress: resolved 945, reused 0, downloaded 648, added 647
+#19 19.11 Progress: resolved 945, reused 0, downloaded 708, added 726
+#19 20.11 Progress: resolved 945, reused 0, downloaded 755, added 774
+#19 21.11 Progress: resolved 945, reused 0, downloaded 767, added 786
+#19 22.11 Progress: resolved 945, reused 0, downloaded 800, added 818
+#19 23.11 Progress: resolved 945, reused 0, downloaded 830, added 848
+#19 24.11 Progress: resolved 945, reused 0, downloaded 872, added 886
+#19 25.11 Progress: resolved 945, reused 0, downloaded 913, added 930
+#19 26.11 Progress: resolved 945, reused 0, downloaded 922, added 940
+#19 27.11 Progress: resolved 945, reused 0, downloaded 923, added 942
+#19 28.11 Progress: resolved 945, reused 0, downloaded 924, added 944
+#19 29.83 Progress: resolved 945, reused 0, downloaded 925, added 944
+#19 30.42 Progress: resolved 945, reused 0, downloaded 925, added 945, done
+#19 35.24 .../node_modules/@swc/core postinstall$ node postinstall.js
+#19 35.24 .../node_modules/@scarf/scarf postinstall$ node ./report.js
+#19 35.24 .../node_modules/protobufjs postinstall$ node scripts/postinstall
+#19 35.46 .../node_modules/protobufjs postinstall: Done
+#19 35.48 .../node_modules/@swc/core postinstall: Done
+#19 38.54 .../node_modules/@scarf/scarf postinstall: Done
+#19 38.57 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#19 39.05 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#19 39.05 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#19 39.05 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#19 39.05 .../node_modules/@nestjs/core postinstall:                                          
+#19 39.05 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#19 39.05 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#19 39.24 .../node_modules/@nestjs/core postinstall:                              Annual budget: $122,507
+#19 39.24 .../node_modules/@nestjs/core postinstall:                              Current balance: $20,833
+#19 39.24 .../node_modules/@nestjs/core postinstall:                                          
+#19 39.24 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#19 39.24 .../node_modules/@nestjs/core postinstall:                                          
+#19 39.25 .../node_modules/@nestjs/core postinstall: Done
+#19 39.82 . prepare$ husky install
+#19 39.92 . prepare: husky - install command is DEPRECATED
+#19 39.93 . prepare: HUSKY=0 skip install
+#19 39.93 . prepare: Done
+#19 39.98 Done in 36.7s
+#19 DONE 64.0s
+
+#20 [builder 11/16] COPY libs/contracts ./libs/contracts
+#20 DONE 2.4s
+
+#21 [builder 12/16] COPY libs/internal-rpc ./libs/internal-rpc
+#21 DONE 0.5s
+
+#22 [builder 13/16] COPY libs/shared ./libs/shared
+#22 DONE 1.2s
+
+#23 [builder 14/16] COPY services/api-gateway ./services/api-gateway
+#23 DONE 0.4s
+
+#24 [builder 15/16] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/internal-rpc build   && pnpm --filter @veyviz/shared build   && pnpm --filter @veyviz/api-gateway build
+#24 1.473 
+#24 1.473 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#24 1.473 > tsc -p tsconfig.build.json
+#24 1.473 
+#24 11.68 
+#24 11.68 > @veyviz/internal-rpc@0.0.1 build /app/libs/internal-rpc
+#24 11.68 > tsc -p tsconfig.build.json
+#24 11.68 
+#24 13.77 
+#24 13.77 > @veyviz/shared@0.0.1 build /app/libs/shared
+#24 13.77 > tsc -p tsconfig.build.json
+#24 13.77 
+#24 20.39 
+#24 20.39 > @veyviz/api-gateway@0.0.1 prebuild /app/services/api-gateway
+#24 20.39 > pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/internal-rpc build && pnpm --filter @veyviz/shared build
+#24 20.39 
+#24 20.93 
+#24 20.93 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#24 20.93 > tsc -p tsconfig.build.json
+#24 20.93 
+#24 29.07 
+#24 29.07 > @veyviz/internal-rpc@0.0.1 build /app/libs/internal-rpc
+#24 29.07 > tsc -p tsconfig.build.json
+#24 29.07 
+#24 31.89 
+#24 31.89 > @veyviz/shared@0.0.1 build /app/libs/shared
+#24 31.89 > tsc -p tsconfig.build.json
+#24 31.89 
+#24 39.82 
+#24 39.82 > @veyviz/api-gateway@0.0.1 build /app/services/api-gateway
+#24 39.82 > nest build
+#24 39.82 
+#24 DONE 58.7s
+
+#25 [builder 16/16] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/api-gateway deploy --prod /out   && sh /prune-node-runtime.sh /out
+#25 2.014 Packages are copied from the content-addressable store to the virtual store.
+#25 2.014   Content-addressable store is at: /pnpm/store/v3
+#25 2.014   Virtual store is at:             ../out/node_modules/.pnpm
+#25 2.252 Progress: resolved 1, reused 0, downloaded 0, added 0
+#25 3.260 Progress: resolved 3, reused 3, downloaded 0, added 0
+#25 4.952 Progress: resolved 3, reused 3, downloaded 1, added 0
+#25 5.954 Progress: resolved 26, reused 3, downloaded 23, added 0
+#25 6.954 Progress: resolved 46, reused 3, downloaded 43, added 0
+#25 7.046 services/api-gateway                     |  WARN  deprecated eslint@8.57.1
+#25 7.956 Progress: resolved 56, reused 3, downloaded 53, added 0
+#25 8.956 Progress: resolved 57, reused 3, downloaded 54, added 0
+#25 9.963 Progress: resolved 89, reused 3, downloaded 86, added 0
+#25 10.97 Progress: resolved 124, reused 3, downloaded 121, added 0
+#25 11.97 Progress: resolved 165, reused 3, downloaded 162, added 0
+#25 12.96 Progress: resolved 199, reused 3, downloaded 196, added 0
+#25 13.96 Progress: resolved 241, reused 3, downloaded 238, added 0
+#25 14.96 Progress: resolved 317, reused 3, downloaded 314, added 0
+#25 15.96 Progress: resolved 385, reused 3, downloaded 381, added 0
+#25 16.96 Progress: resolved 481, reused 3, downloaded 475, added 0
+#25 17.96 Progress: resolved 568, reused 3, downloaded 562, added 0
+#25 18.96 Progress: resolved 707, reused 3, downloaded 702, added 0
+#25 19.96 Progress: resolved 794, reused 3, downloaded 788, added 0
+#25 20.96 Progress: resolved 839, reused 3, downloaded 834, added 0
+#25 21.96 Progress: resolved 892, reused 3, downloaded 887, added 0
+#25 22.96 Progress: resolved 901, reused 3, downloaded 893, added 0
+#25 23.97 Progress: resolved 907, reused 3, downloaded 899, added 0
+#25 24.68 services/api-gateway                     |  WARN  deprecated nats@2.29.3
+#25 24.97 Progress: resolved 908, reused 3, downloaded 903, added 0
+#25 25.97 Progress: resolved 920, reused 3, downloaded 906, added 0
+#25 26.97 Progress: resolved 935, reused 3, downloaded 918, added 0
+#25 27.17  WARN  8 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2, uuid@8.3.2, uuid@9.0.1
+#25 27.23 .                                        | +329 ++++++++++++++++++++++++++++++++
+#25 27.97 Progress: resolved 940, reused 3, downloaded 922, added 229
+#25 28.96 Progress: resolved 940, reused 3, downloaded 923, added 325
+#25 29.97 Progress: resolved 940, reused 3, downloaded 923, added 327
+#25 33.14 Progress: resolved 940, reused 3, downloaded 924, added 327
+#25 41.56 Progress: resolved 940, reused 3, downloaded 925, added 327
+#25 65.84 Progress: resolved 940, reused 3, downloaded 925, added 328
+#25 66.06 Progress: resolved 940, reused 3, downloaded 925, added 329, done
+#25 66.20 .../node_modules/@scarf/scarf postinstall$ node ./report.js
+#25 66.20 .../node_modules/protobufjs postinstall$ node scripts/postinstall
+#25 66.24 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#25 66.43 .../node_modules/protobufjs postinstall: Done
+#25 66.95 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#25 66.95 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#25 66.95 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#25 66.95 .../node_modules/@nestjs/core postinstall:                                          
+#25 66.95 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#25 66.95 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#25 67.04 .../node_modules/@nestjs/core postinstall:                              Annual budget: $122,507
+#25 67.04 .../node_modules/@nestjs/core postinstall:                              Current balance: $20,833
+#25 67.04 .../node_modules/@nestjs/core postinstall:                                          
+#25 67.04 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#25 67.04 .../node_modules/@nestjs/core postinstall:                                          
+#25 67.10 .../node_modules/@nestjs/core postinstall: Done
+#25 69.51 .../node_modules/@scarf/scarf postinstall: Done
+#25 69.86  WARN  Failed to create bin at /app/services/out/node_modules/.bin/browserslist. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/browserslist@4.28.1/node_modules/browserslist/cli.js'
+#25 69.86  WARN  Failed to create bin at /app/services/out/node_modules/.bin/webpack. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/webpack@5.104.1_@swc+core@1.15.21/node_modules/webpack/bin/webpack.js'
+#25 69.86  WARN  Failed to create bin at /app/services/out/node_modules/.bin/acorn. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/acorn@8.15.0/node_modules/acorn/bin/acorn'
+#25 70.01 . prepare$ husky install
+#25 70.10 . prepare: husky - install command is DEPRECATED
+#25 70.11 . prepare: HUSKY=0 skip install
+#25 70.11 . prepare: Done
+#25 DONE 71.6s
+
+#26 [runner 4/5] COPY --from=builder /out ./
+#26 DONE 2.8s
+
+#27 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#27 DONE 1.3s
+
+#28 exporting to image
+#28 exporting layers
+#28 exporting layers 4.1s done
+#28 exporting manifest sha256:53e04b590eaf789c93be79ece66244ae403a38d07a301b3ff3aba219bbcf5699 0.0s done
+#28 exporting config sha256:68cace4c61b37c2942c810b3b0c81b28ddc6eaab29402809f30dd0149ec2af86 0.0s done
+#28 exporting attestation manifest sha256:a2e643160671b1321de4693735c580f616b2d5ed5a271841a9b191d735cbc14e 0.0s done
+#28 exporting manifest list sha256:93f9821cbe5aeb6b09f7650c2fc2afb8f8172b7c9de71429a3419ab19fa9886b 0.0s done
+#28 naming to docker.io/library/workflow-recovery-local-api-gateway-core:latest done
+#28 unpacking to docker.io/library/workflow-recovery-local-api-gateway-core:latest
+#28 unpacking to docker.io/library/workflow-recovery-local-api-gateway-core:latest 2.7s done
+#28 DONE 7.0s
+
+#29 resolving provenance for metadata file
+#29 DONE 0.2s
+ Image workflow-recovery-local-api-gateway-core Built 

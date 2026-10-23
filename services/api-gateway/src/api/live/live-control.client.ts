@@ -351,7 +351,7 @@ export class LiveControlClient {
 
     const payload = await this.readPayload(response);
     if (!response.ok) {
-      this.throwMapped(response.status, payload.error);
+      this.throwMapped(response.status, payload.error ?? payload.code);
     }
     if (!('data' in payload)) {
       throw new BadGatewayException(

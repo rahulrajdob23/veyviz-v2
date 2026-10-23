@@ -21,6 +21,7 @@ module "foundation" {
   cloud_build_release_evidence_bucket_name = var.cloud_build_release_evidence_bucket_name
   cluster_deletion_protection              = var.cluster_deletion_protection
   cluster_location                         = var.cluster_location
+  enable_secret_manager_rotation           = var.enable_secret_manager_rotation
   cluster_name                             = var.cluster_name
   create_artifact_registry                 = var.create_artifact_registry
   create_cloud_nat                         = var.create_cloud_nat
@@ -177,6 +178,7 @@ module "tenant_cell" {
 
   bucket_mode                                     = var.bucket_mode
   bucket_names                                    = var.bucket_names
+  bucket_object_expiration_rules                  = var.bucket_object_expiration_rules
   cloud_sql_availability_type                     = var.cloud_sql_availability_type
   cloud_sql_deletion_protection                   = var.cloud_sql_deletion_protection
   cloud_sql_disk_type                             = var.cloud_sql_disk_type

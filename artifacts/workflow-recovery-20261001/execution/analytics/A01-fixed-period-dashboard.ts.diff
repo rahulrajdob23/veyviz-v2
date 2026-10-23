@@ -1,0 +1,32 @@
+--- apps/web/i18n/messages/dashboard.ts (before)
++++ apps/web/i18n/messages/dashboard.ts (after)
+@@ -1,6 +1,14 @@
+ export const DASHBOARD_MESSAGES = {
+   en: {
+     dashboard: {
++      incidentPeriod: {
++        pending: 'Loading incident period...',
++        invalid: 'Invalid incident period. Supply one integer from and to value, with from no later than to.',
++        fixed: 'Incident period (UTC): {from} to {to} · Site: {site}',
++        allSites: 'All authorized sites',
++        detected: 'Grouped incidents with detections in this period',
++        none: 'No incidents detected in this period',
++      },
+       header: {
+         dashboardTitle: 'Dashboard',
+         siteStatsSubtitle: 'Site stats',
+@@ -277,6 +285,14 @@
+   },
+   ar: {
+     dashboard: {
++      incidentPeriod: {
++        pending: 'جارٍ تحميل فترة الحوادث...',
++        invalid: 'فترة الحوادث غير صالحة. أدخل قيمة صحيحة واحدة لكل من from وto، على ألا تتجاوز البداية النهاية.',
++        fixed: 'فترة الحوادث (UTC): {from} إلى {to} · الموقع: {site}',
++        allSites: 'جميع المواقع المصرح بها',
++        detected: 'حوادث مجمعة لها رصد خلال هذه الفترة',
++        none: 'لم تُرصد حوادث خلال هذه الفترة',
++      },
+       header: {
+         dashboardTitle: 'لوحة المعلومات',
+         siteStatsSubtitle: 'إحصاءات الموقع',

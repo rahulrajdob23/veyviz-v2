@@ -1,0 +1,27 @@
+{
+  "status": "RETAIN_VALID_BUILD_EVIDENCE_SECURITY_REVIEW_REQUIRED_NO_RUNTIME_AUTHORIZATION",
+  "scope": "Read-only Astra medium bounded disposition; no source/policy edits, signing waiver, builds, scans, cloud mutation or rollout.",
+  "verified": {
+    "receipt": "native-device/customer-native-keycloak-signing-failure-20261005.json",
+    "logs": "native-device/customer-native-keycloak-signing-failure-step2-logs.json",
+    "cause": "write-vulnerability-policy step 2 exit 1: vulnerability acceptances expired, review them instead of extending blindly",
+    "expiredOn": "2026-10-03",
+    "uniqueFindings": ["CVE-2026-89161", "CVE-2026-86145", "GHSA-c4c3-7fpv-j4q5"],
+    "signing": {"submitted": 15, "success": 14, "failure": 1, "notSubmitted": 23, "activeOrUnknown": 0},
+    "firstPartyIamTenancyAndExternalMirror": "SUCCESS per retained receipt"
+  },
+  "contractConflict": {
+    "script": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1:123-126,2500,2510 permits SkipImageSigning and skips signing/SBOM verification fanout plus Runtime assertion.",
+    "handbook": "docs/operations/hosted-tenant-provisioning-handbook.md:623,641 requires same-run signing evidence and successful signing/SBOM/vulnerability/provenance/verification.",
+    "disposition": "Existing switch establishes technical capability, not authority to waive the failed security gate. Earlier preparation-only skip decision is not runtime permission. Keep release security evidence incomplete and do not silently select the weaker contract."
+  },
+  "minimumRemainingPreparation": [
+    "Preserve the clean published source, exact IAM/Tenancy digests, 25 reuse proofs, mirror result, all 14 successful signing receipts, failed receipt and 23 unsubmitted entries. No full rebuild or automatic resubmission.",
+    "Prepare a bounded security review input for the exact failed Keycloak digest: three unique finding records, affected package/version and scan evidence already available, expiry/rationale and current mitigation/fixed-version evidence. State missing current evidence explicitly; the policy-writer failure itself is not a completed new vulnerability scan.",
+    "Security disposition must explicitly choose evidence-supported remediation or a reviewed time-bounded exception with scope, owner and rationale. No automatic date extension. If remediation changes digest/config, re-evaluate evidence compatibility before any authorized narrow rebuild/signing continuation.",
+    "Record Foundation Plan as not reached: backup-mode acknowledgment preflight stopped it, and native exit was not captured after tool-store error. Retain private log; do not infer plan success or fabricate exit. Require intended backup-mode input before a separately authorized preflight/Plan retry."
+  ],
+  "approvalBoundary": "No rollout until human approval. No security-policy change or runtime SkipImageSigning waiver authorized by this disposition.",
+  "acceptance": "Build/source provenance and signing job counts confer no native-device or workflow acceptance.",
+  "jev": "Root reports retain_and_review probability1.0; guidance only, not security approval or acceptance evidence."
+}

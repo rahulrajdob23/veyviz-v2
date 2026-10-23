@@ -6,6 +6,8 @@ import {
   getReportRecipientsQueueCount,
   getReportRecipientsSnapshot,
   normalizeEmails,
+  normalizeRecipientSites,
+  type ReportRecipientSites,
   PWA_QUEUE_EVENT,
   queueReportRecipientsUpdate,
   setReportRecipientsSnapshot,
@@ -32,17 +34,19 @@ function isTransientError(error: unknown) {
 type UseReportRecipientsOfflineResult = {
   apiError: LoadError | null;
   emails: string[];
+  recipientSites: ReportRecipientSites[];
   lastUpdatedAt: number | null;
   loadRecipients: () => Promise<void>;
   loading: boolean;
   pendingSync: boolean;
   queueCount: number;
-  saveRecipients: (next: string[]) => Promise<'saved' | 'queued'>;
+  saveRecipients: (next: string[], assignments?: ReportRecipientSites[]) => Promise<'saved' | 'queued'>;
   saving: boolean;
 };
 
 export function useReportRecipientsOffline(scope: string): UseReportRecipientsOfflineResult {
   const [emails, setEmails] = React.useState<string[]>([]);
+  const [recipientSites, setRecipientSites] = React.useState<ReportRecipientSites[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [queueCount, setQueueCount] = React.useState(0);
@@ -62,6 +66,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
     const snapshot = await getReportRecipientsSnapshot(scope);
     if (snapshot) {
       setEmails(snapshot.emails);
+      setRecipientSites(snapshot.recipientSites ?? []);
       setPendingSync(snapshot.pending);
       setLastUpdatedAt(snapshot.updatedAt);
     }
@@ -96,7 +101,9 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
 
       const payload = (await response.json()) as unknown;
       const normalized = normalizeEmails(payload);
+      const assignments = normalizeRecipientSites(payload);
       setEmails(normalized);
+      setRecipientSites(assignments);
       setPendingSync(false);
       setLastUpdatedAt(Date.now());
       setApiError(null);
@@ -106,6 +113,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
         scope,
         source: 'server',
         updatedAt: Date.now(),
+        recipientSites: assignments,
       });
       await refreshQueueCount();
     } catch (error) {
@@ -139,15 +147,18 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
   }, [refreshQueueCount, scope]);
 
   const saveRecipients = React.useCallback(
-    async (next: string[]) => {
+    async (next: string[], assignments?: ReportRecipientSites[]) => {
       const previous = emails;
+      const previousAssignments = recipientSites;
       const normalized = normalizeEmails(next);
+      const nextAssignments = (assignments ?? recipientSites).filter(row => normalized.includes(row.email));
       setSaving(true);
       setEmails(normalized);
+      setRecipientSites(nextAssignments);
 
       try {
         if (typeof window !== 'undefined' && !window.navigator.onLine) {
-          await queueReportRecipientsUpdate(scope, normalized);
+          await queueReportRecipientsUpdate(scope, normalized, assignments);
           setPendingSync(true);
           setLastUpdatedAt(Date.now());
           setApiError({
@@ -164,7 +175,8 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
             'Content-Type': 'application/json',
             'x-pwa-source': 'live',
           },
-          body: JSON.stringify({ emails: normalized }),
+          body: JSON.stringify({ emails: normalized, ...(assignments !== undefined
+            ? { delivery: { email: { recipientSites: nextAssignments } } } : {}) }),
         });
 
         if (!response.ok) {
@@ -175,8 +187,10 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
 
         const payload = (await response.json()) as unknown;
         const confirmed = normalizeEmails(payload);
-        const nextEmails = confirmed.length ? confirmed : normalized;
+        const nextEmails = confirmed;
+        const confirmedAssignments = normalizeRecipientSites(payload);
         setEmails(nextEmails);
+        setRecipientSites(confirmedAssignments);
         setPendingSync(false);
         setLastUpdatedAt(Date.now());
         setApiError(null);
@@ -186,12 +200,13 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
           scope,
           source: 'server',
           updatedAt: Date.now(),
+          recipientSites: confirmedAssignments,
         });
         await refreshQueueCount();
         return 'saved';
       } catch (error) {
         if (isTransientError(error)) {
-          await queueReportRecipientsUpdate(scope, normalized);
+          await queueReportRecipientsUpdate(scope, normalized, assignments);
           setPendingSync(true);
           setLastUpdatedAt(Date.now());
           setApiError({
@@ -203,12 +218,13 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
         }
 
         setEmails(previous);
+        setRecipientSites(previousAssignments);
         throw error;
       } finally {
         setSaving(false);
       }
     },
-    [emails, refreshQueueCount, scope],
+    [emails, recipientSites, refreshQueueCount, scope],
   );
 
   React.useEffect(() => {
@@ -240,6 +256,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
   return {
     apiError,
     emails,
+    recipientSites,
     lastUpdatedAt,
     loadRecipients,
     loading,

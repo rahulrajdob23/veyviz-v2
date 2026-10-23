@@ -1,0 +1,29 @@
+{
+  "scope": "inert Reports DI tail only; nine dummy custody cases not repeated",
+  "pid": 17512,
+  "parentPID": 31920,
+  "startedAt": "2026-10-04T18:06:04.629Z",
+  "loader": "r.product('reports','services/reports/src/'+file+'.js')",
+  "sourceSHA": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs": "5219ab543dfb11eae37ad101ac54206fa2353f74e8ce38d287431dc4a5d86ef4",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recover-human-auth.cjs": "66babe623bb46affb10857a5fc8d4625136e7566c6dc80421af617bc263bd813",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs": "2501058f6bad6cac1202b444da07a4f1dc42aebff150d30a26b6a7bf1f7a3a0e"
+  },
+  "liveAuthCalls": 0,
+  "passwordResets": 0,
+  "ownersStarted": 0,
+  "purgeInvocations": 0,
+  "modelOperations": 0,
+  "moduleInitCalls": 0,
+  "listeners": 0,
+  "reflectDependencies": [
+    "ReportsDomainService",
+    "ReportsTenantPurgeService"
+  ],
+  "realControllerResolved": true,
+  "existingSettingsAndConnectionIdentical": true,
+  "moduleClosed": true,
+  "sourceUnchanged": true,
+  "nativeExit": 0,
+  "completedAt": "2026-10-04T18:06:36.128Z"
+}

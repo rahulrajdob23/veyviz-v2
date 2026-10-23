@@ -1,0 +1,133 @@
+[Nest] 26736  - 02/10/2026, 10:51:07 am     LOG [ForensicsDbService] Forensics PostgreSQL connected and migrations are current.
+(node:26736) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 26736  - 02/10/2026, 10:51:07 am     LOG [ForensicsDbService] Forensics PostgreSQL connected and migrations are current.
+{
+  "status": "passed",
+  "dbName": "workflow_forensics_correlation_85b2d481bf7347849b5161f0c8b36c2c",
+  "sourceJourneySearchId": "0bd04c15-f88d-4b06-85e9-2eda6b2ee7d2",
+  "sourceJourneyDbName": "workflow_forensics_a4e6f28514ab4eb88e70e3ff504d995b",
+  "expected": "Whole callback refusal before persistence, with unchanged job/source/history/results/audits",
+  "checks": [
+    {
+      "name": "person",
+      "searchId": "a7eb2fe4-6a10-4a5c-a8f5-a1f21e7aaf4d",
+      "taskId": "a2b8fad7-1891-4ec7-9d8b-8099f4d5c490",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    },
+    {
+      "name": "camera",
+      "searchId": "2ce824e4-1d93-43dc-9c5c-097845e39ef0",
+      "taskId": "b07315ea-4207-440c-b4f5-918cf47fcb6c",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    },
+    {
+      "name": "site",
+      "searchId": "dd1e0760-9db0-4baf-8397-a4342c7d7f0b",
+      "taskId": "ee8f4b5c-121d-4ab4-9e3a-6062caf703c5",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    },
+    {
+      "name": "recording",
+      "searchId": "4d3aca82-22de-48a9-8270-c2a540a9e382",
+      "taskId": "e7c7b265-7cc5-4642-8d03-cc9f37a01b27",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    },
+    {
+      "name": "face_subject",
+      "searchId": "c4fc5483-dd97-417b-a170-7ae1b8da0036",
+      "taskId": "d9ce7ae8-282f-4f84-b8f3-d04b7486a300",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    },
+    {
+      "name": "invalid_timestamp",
+      "searchId": "b27b938d-b937-4192-92eb-409f2e807d28",
+      "taskId": "39a9fb9e-0907-480b-8acc-ba77369057b6",
+      "refused": true,
+      "statusCode": 400,
+      "unchanged": true,
+      "sourceImmutable": true,
+      "before": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      },
+      "after": {
+        "callback_rows": 0,
+        "result_rows": 0,
+        "audit_rows": 1
+      }
+    }
+  ],
+  "limitations": [
+    "Actual owner/PG correlation boundary only; optional audit/realtime network transports suppressed",
+    "Synthetic fixture results; no recognition accuracy",
+    "Committed recording interval is absent from legacy job source; outside-interval validation is not invented here"
+  ],
+  "capturedAt": "2026-10-02T05:21:08.072Z"
+}

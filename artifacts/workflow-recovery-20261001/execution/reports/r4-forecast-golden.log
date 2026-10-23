@@ -1,0 +1,18 @@
+PASS src/services/report-forecast.spec.ts
+  frozen daily detection forecast methodology
+    √ complete constant 0 history is a valid degenerate forecast (37 ms)
+    √ complete constant 11 history is a valid degenerate forecast (2 ms)
+    √ weekly golden pattern ties lag7 and beats fixed trailing7 mean (2 ms)
+    √ a step rejects the predeclared candidate instead of choosing the winning baseline (2 ms)
+    √ noise golden oracle distinguishes weekday mean from lag7 and clamps empirical lower counts (3 ms)
+    √ heldout mutation cannot change declared method or training-only calibration (4 ms)
+    √ uses explicit finite sample rank and refuses sparse calibration (1 ms)
+    √ requires fixed revision/watermark/completeness and excludes the partial current calendar day (3 ms)
+    √ fills absent rows with zero only under complete owner coverage; missing evidence stays unavailable (3 ms)
+    √ uses calendar days across DST and returns immutable copied evidence (4 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        4.644 s, estimated 5 s
+Ran all test suites matching /src\\services\\report-forecast.spec.ts/i.

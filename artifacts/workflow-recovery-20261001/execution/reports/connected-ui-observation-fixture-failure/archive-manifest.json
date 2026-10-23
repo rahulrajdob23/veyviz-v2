@@ -1,0 +1,49 @@
+{
+  "reason": "Actual first owner preview200 and Arabic mobile testPASS; fixture observation query uses nonexistent nested identity",
+  "capturedAt": "2026-10-02T05:57:38.414Z",
+  "entries": [
+    {
+      "file": "reports-connected-ui-after-admission.log",
+      "sha256": "50e93335e1130aeb7f1ede44f2f115f598d78ddd6f4fe41f7b6d8b35a1b5646f"
+    },
+    {
+      "file": "reports-connected-ui-after-di.log",
+      "sha256": "6ff0fb6ef9a2604b6635c49b75568c70bb3011eb82af1052b2064fee1aef5505"
+    },
+    {
+      "file": "reports-connected-ui-after-identity.log",
+      "sha256": "ec63aac625418a4efb6ce50c036099f7dd08455388f99eafd316bb1eca826010"
+    },
+    {
+      "file": "reports-connected-ui-after-upstreams.log",
+      "sha256": "9f0470ab722a0ad3c0f224bd8322c2c5aa6b3c938028a52dbc775adb2fe70f7b"
+    },
+    {
+      "file": "reports-connected-ui-browser.log",
+      "sha256": "3a6f7bd94a3a3c0268d765a1fafa0402351f2025e2d1903d969a945f0f31f1f8"
+    },
+    {
+      "file": "reports-connected-ui-manifest.json",
+      "sha256": "3d3d7d9eff1f49e225ffb493b5f9e4206d6f9c523459219285bd3561fed89f00"
+    },
+    {
+      "file": "reports-connected-ui-run.log",
+      "sha256": "266d1f28abd54c224838acf7f24270fe19785cfc0691b496f26620b32014730b"
+    },
+    {
+      "file": "reports-connected-ui-web.log",
+      "sha256": "57122589acf1916d337c5765a1e90a39239c605ff43060d45a22103318528b8c"
+    },
+    {
+      "file": "reports-connected-ui.cjs",
+      "sha256": "57623c5172375621b622d770917311bc0bbe0fdec1f78bbd96dcfdfead087e66"
+    },
+    {
+      "file": "reports-connected-ui.json",
+      "sha256": "a1b4f653f60358506002c26e63a3231111cfdef0e056e972063a83a10e76a64e"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium"
+    }
+  ]
+}

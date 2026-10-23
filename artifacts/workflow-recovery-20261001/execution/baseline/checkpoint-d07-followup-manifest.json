@@ -1,0 +1,973 @@
+{
+  "scope": "Verified D07 closed native main/cold evidence and matrix state; raw runtime database and private identity files excluded",
+  "accepted": 94,
+  "fullR08": false,
+  "secretScan": "pass",
+  "rows": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/MATRIX-EXECUTION-STATUS.md",
+      "sha256": "4a70d1a20d50e7931c4917184fe2045c250fd8b88965a60d4664797f70e416fe",
+      "bytes": 2224
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/ACCEPTANCE-EXECUTION-GUIDE.md",
+      "sha256": "4dc32325541bcc1781be5d3cfe4c683735f67cb683ee66e9d8dd3b3e39c76305",
+      "bytes": 6184
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/JEV-W06-NEXT-CHOICE.json",
+      "sha256": "7443446c50690b237c7d091ad8ce6f4bcf1e59a7a9f2f1c0be7e9444f9662eb1",
+      "bytes": 762
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md",
+      "sha256": "6e5e95753764536544ffbca307c1a4e842891ac0281e1f2c7fe048f8df15037a",
+      "bytes": 38467
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-remaining40-guidance.json",
+      "sha256": "33dd12a03edcd9b3bb4f385a7dfd6ceeda58e0d1877bedcbc283677f5a556bd3",
+      "bytes": 52650
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint-r08-followup.cjs",
+      "sha256": "9770e0d42e47695edf20049ed70d41f7d623e0c89b89f97a7ccdea30b7cdbbac",
+      "bytes": 3515
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/prepare-git-checkpoint.cjs",
+      "sha256": "0059143f48f9016094f98b571caf191946594f1e1bb63003dac95a02528a00b9",
+      "bytes": 3177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/update-runtime-checkpoint.cjs",
+      "sha256": "d11c0af460dc3b3b3f77ad73d6ed3c1e1504d279e40d9bac45bf7460c2572f0b",
+      "bytes": 265963
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+      "sha256": "771fea1a41b0bc215a0aac8e080c171a694a95484eba6f4ac6b933ff45a08f54",
+      "bytes": 661187
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody-gate.json",
+      "sha256": "542f63b9876cd78a4eb73004324f057220a7b79dca913412864120b450fcbda0",
+      "bytes": 298
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody-run.ps1",
+      "sha256": "fe027e583d28fb1ee542ccb80c4bbe8ccd63a463e2aa2770ef90d9f16c8721ac",
+      "bytes": 1696
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.cjs",
+      "sha256": "df84ebfccd90d87e7a2dd76426456aa81a66f1b4987769c6beef069fc4c0edbe",
+      "bytes": 7390
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.json",
+      "sha256": "d7ca508ffb5c44be6ca3b8a1db1ccdd80c5d9ebfe4669348e8bd908d87f56122",
+      "bytes": 10531
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-abort-readonly-custody.stdout.log",
+      "sha256": "034bb817cd6d8bf3a64b4d842f3b1c8e965d324525470f72599557103a53f083",
+      "bytes": 832
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-active-config-selfcheck.json",
+      "sha256": "f9b70ae08821d625ebbbd127e2ad4057043c076cbd5366de9672d354c298657d",
+      "bytes": 1778
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-active-config-selfcheck.log",
+      "sha256": "addf0c2ab29aca395a5e6c22fdf2ce71191b32f425043271a12ef4ec5c982e55",
+      "bytes": 75
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-aggregate-monitor-summary-check.json",
+      "sha256": "454a6d5b9b97232d7b8edb88ca4f1ad6427330c06e0d474c7648087a7032d4fa",
+      "bytes": 500
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-aggregate-readonly-admission.json",
+      "sha256": "51c599619451948f4349e08a4523e0ff7f70191374160c2cb09469930ec1a53f",
+      "bytes": 103886
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-all-frame-contract-issues.json",
+      "sha256": "d2d7be4e6a328cab6f887b6f572b5e1bf4fd674a829f71dad3bcebc5fb0ed520",
+      "bytes": 7961
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly-admitted.json",
+      "sha256": "c4e8a9856169f831dfff6a0da7c148982d8c0235dad3328e0280b58653d20fe7",
+      "bytes": 3637
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly.cjs",
+      "sha256": "1c450f42211342f7385135b4242be759777b024ca86a262464bacccf7a2e1905",
+      "bytes": 3952
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-authority-readonly.json",
+      "sha256": "a8004b8b95738888cfc5cdefd22ddd6dfe26ecf23dc0861016350ed65fd02979",
+      "bytes": 250
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-build-admission.json",
+      "sha256": "a954004bce6b64c79eccd163a7a61577df3b474eb8d5b1b2240af0c2d2156511",
+      "bytes": 178
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-cold-streams-20261004T160400755.json",
+      "sha256": "0f2a12d2ddd3e3426cabf42832a244bae85adadd5c07bdbc6a6daae7c15928da",
+      "bytes": 691
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-cold-streams-20261004T160400755.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-cold-streams-20261004T160400755.stdout.log",
+      "sha256": "6dae4b0e8b1e8c2c640216b1102815721bbc477718a83d41a1e729f83fba9bdb",
+      "bytes": 177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-current-serialization-admission.json",
+      "sha256": "3e6957c65c9a981eb3a5f6e27bff303b6e1832c1a4ffc5c1c205ec76d29f9253",
+      "bytes": 52361
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-custody-gap-inventory.cjs",
+      "sha256": "873bad67e0e0c009e36a397250c7eab414e8e0c2e4f02404969c70a9ffae649e",
+      "bytes": 4079
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-custody-gap-inventory.json",
+      "sha256": "a7562c5b2f4806da6db17eb069e1328ecceb6dc109d5705c46c3442b6c842b3c",
+      "bytes": 120815
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-admission.json",
+      "sha256": "969497a2939cd7f5cefd57fd61094274ddf96043d67928f2de88a9a90f0365ee",
+      "bytes": 175
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-jest.log",
+      "sha256": "857fa52afda8581227f902da44309411c52700e9549e3be32416f16cfc589bf9",
+      "bytes": 36880
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-focused-result.json",
+      "sha256": "2f85aed99e321ae4e733f155009cbbb88370bbfc0a429b39503513a800dc7b00",
+      "bytes": 268
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-independent-cold.cjs",
+      "sha256": "886d39a64a1dd0d12881ff443f5fa78f717b3ff70d15dadcc728219b0ea267a1",
+      "bytes": 19095
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-monitor-failure.json",
+      "sha256": "d7cb3888bbeff6a1905d5fbc3196420ac4f5b729b98e85c517f27fe9ecfb3f50",
+      "bytes": 4451
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-raw-monitor.json",
+      "sha256": "f4b3938ea0005cdc537451d0b88f853fe55fff8563c9d11525056dc35f99e0c0",
+      "bytes": 9173
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-result.json",
+      "sha256": "321a184040e759b260e2f314520450415e38382a0126bd01e55718db03921a38",
+      "bytes": 25022
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-runner-error.json",
+      "sha256": "092bf69723952a7d6619cbb0f155e8b24f2d5219fa9dd2e4ea844ae8d2e70b36",
+      "bytes": 367
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-runner-result.json",
+      "sha256": "0fddfac84db8e2ea0cbc0960efe15b1b92e99fc56c4b237f2042dfb2ee6e5333",
+      "bytes": 71
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera-runner.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera.log",
+      "sha256": "6880bbe85bb0b9c3314a17b4597fa9a8eccbe4f074b68ad7a0fc57253ed06c99",
+      "bytes": 7350
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-camera.log.failed-original",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain-raw-monitor.json",
+      "sha256": "c590a8af2def46d058fad6e0ba30cf4cf8d819f98915981b6f7a55871ba5ea58",
+      "bytes": 10180
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain-result.json",
+      "sha256": "7d9c6067f3f944d7940e18aae1770a02f68b8da6a60f1d353111793ada526772",
+      "bytes": 26026
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain-runner-result.json",
+      "sha256": "0fddfac84db8e2ea0cbc0960efe15b1b92e99fc56c4b237f2042dfb2ee6e5333",
+      "bytes": 71
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain-runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain-runner.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-domain.log",
+      "sha256": "de9cc20de6c253d3c9c0f243512e501cb351597f8eb634e077eab46d294cf3eb",
+      "bytes": 9858
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-monitor.ps1",
+      "sha256": "bfb1e01796220e9973000d15ba00371e932e17a560fab0e5375a1a19fbd1012d",
+      "bytes": 9784
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-monitor.ps1.failed-original",
+      "sha256": "0d19e323c85927b09367deabeda338deaa91ddee4d956b8910252b6fb5db7e93",
+      "bytes": 7125
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-runner.ps1",
+      "sha256": "7961a4da0198432467b345b6fb148ee8161d4f52ba39c1409ae21a3db397536e",
+      "bytes": 1801
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-focused-runner.ps1.failed-original",
+      "sha256": "b09d90ce9833c732ea7466a33e079fedf28bcd471cd5d1e620c337558e35275e",
+      "bytes": 555
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-trial-handoff.md",
+      "sha256": "ea5136d8cf2bebb0cc4c314f95c7e02de6b3556b9cddd7afdee3ca0ca5ff8cb5",
+      "bytes": 557
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-raw-monitor.json",
+      "sha256": "46dbb907eae28c4e39810413401275e849b54ba3329d5c42ba4b2e2a4de46812",
+      "bytes": 7293
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-result.json",
+      "sha256": "77ce05a1499cf52b1a66cd44537464f6c4479254ec71005fd9649e9da3a5faf3",
+      "bytes": 23131
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-runner-result.json",
+      "sha256": "0fddfac84db8e2ea0cbc0960efe15b1b92e99fc56c4b237f2042dfb2ee6e5333",
+      "bytes": 71
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils-runner.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-isolated-utils.log",
+      "sha256": "a79a4cd44fd99d0422f2353b6300235103235969ff1dd03c64416af5bef1278a",
+      "bytes": 1686
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-owned-abort-handoff.json",
+      "sha256": "af8daf1d9b20a703d162349934729125f4ba4b35b760ecd7b1be668fa2c1f378",
+      "bytes": 1556
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.json",
+      "sha256": "d4d945bbf281340acad4bb869b2912710d65bd1bb5ef21afbcb1dcf0a92f509c",
+      "bytes": 676
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T140758913.stdout.log",
+      "sha256": "22b1d52f78c443829d7ab080f297ed0db9b845560a1b578baa1329425a051ed7",
+      "bytes": 356
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.json",
+      "sha256": "162fd91d84c440fa376291804672c9b7d8561ae4bbe99a9137df05d8bb37b877",
+      "bytes": 677
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T141821995.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.json",
+      "sha256": "973e2215df4e715513758311521600646a43cf3a48d5bb5977768a3413ff4847",
+      "bytes": 676
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T145848415.stdout.log",
+      "sha256": "a1ec6a950b1b1f6b7f832d386ea68635c4767a0fdcfe1ac18c27b4e113092511",
+      "bytes": 327
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T153818550.json",
+      "sha256": "a00faf7937af994bb6ad0d03afcd115f7046e61f023636add0fcfae8a8605e97",
+      "bytes": 672
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T153818550.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T153818550.stdout.log",
+      "sha256": "3157c4bdc4fae3734a08df59297f8c872dd8ed46e2c9721b37bbe4a3ff6f6d2c",
+      "bytes": 319
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T160102192.json",
+      "sha256": "ff63657b116a105338a82f798e25abe11028239f798c03e15c791eae95a4ee32",
+      "bytes": 672
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T160102192.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-main-streams-20261004T160102192.stdout.log",
+      "sha256": "4108c05108a4acaedd0083240297663769000ce401d65db17cffeafc56ac3b61",
+      "bytes": 176
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-minimum-source.diff",
+      "sha256": "8d73015503f805cc1571429f83ac66b3156661d1799f7f47bd8ee468db2c4c7b",
+      "bytes": 48578
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-monitor-static-handoff.json",
+      "sha256": "848a2dc3641fccfeaa10dc4bd789a72c31fc1ef436b8b349628abe0371bfb6eb",
+      "bytes": 2504
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-monitor-static-readiness.json",
+      "sha256": "cee8cef280bb0d3794a03a1fba8a0fcc4a63b2ff2b4aa9b1d53b89ddfda8c700",
+      "bytes": 894
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-07-59.045Z-12b0129c-0f7f-43b4-9c4e-dcf579ce4a2c.json",
+      "sha256": "f94fef8aa5616683024b9017e04d591d14acec7956bf4a4b4e81127e06fccb04",
+      "bytes": 99924
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-18-22.118Z-9b9aa11f-ac3a-467b-9757-762bb7d1ad57.json",
+      "sha256": "a9c3c795d30579099107841aa52b2ad068dc2ce824a296b4114a2ed40669159e",
+      "bytes": 108142
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker-state/active-config.json",
+      "sha256": "0540a126263eb9bbdb700e3784594dab26d83bc74992f3dbff17c9225fdfa0c6",
+      "bytes": 17244
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997-worker.stdout.log",
+      "sha256": "28c44cf78f08251fefc7e296af8d7ec25908a582b360ec28047c404bd6ed8ec2",
+      "bytes": 2467
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997.json",
+      "sha256": "88867ffcdba7d0551b1ef4e3016ebe75021d58f5f55b549d9f0ae4d3dfbf5ced",
+      "bytes": 346280
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-cold-20261004T160359536-lease.json",
+      "sha256": "f4729bf003c51c12d0d026e54f346374f34a37035503fe9a0056289ad22ee8b7",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-cold-20261004T160359536.json",
+      "sha256": "1863cd665a85c129a345d5e1a84275f8ba4220e25f94cafa00de582f39f7c203",
+      "bytes": 7000
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-cold-20261004T160359536.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-cold-20261004T160359536.runner.stdout.log",
+      "sha256": "aa190f6dc50189661dfc09d1a6a757919a2910c2f57c3c25ce88e5eea82236a0",
+      "bytes": 178
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T133422673-lease.json",
+      "sha256": "72ec1ecd72abf469f6d654ee78ecf164a9d1b6071782b93e9666fd3fa5aafff0",
+      "bytes": 406
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364-lease.json",
+      "sha256": "d0faf1ffe7accfd6f7b3b1b3b6138e83f311c885af7325ab17c73a1eaf68539f",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.json",
+      "sha256": "58191c4ae8c8b4c45490bd0c8327281453f6a31ac4e43be4d8fd3c118b0277a8",
+      "bytes": 10249
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T140757364.runner.stdout.log",
+      "sha256": "d6f4249ff1f35502efb98a3256f6da26549aacb17ca5f82ca5c3d77325006de5",
+      "bytes": 357
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141428194-lease.json",
+      "sha256": "1a1e2ea4418b038a4ab17d93e7bb240717e89f9d42b2c94ba351d2d6ccac4dc7",
+      "bytes": 404
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871-lease.json",
+      "sha256": "9ad79ff3d00e75705fc24377189e39087dea210b3786d85b86fd9aa3c40b4b81",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.json",
+      "sha256": "7c7b25d748e52c0eefe03cdbce604caf9850c22b37e0f98a7b2c6ac08dbc2831",
+      "bytes": 29709
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T141820871.runner.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984-lease.json",
+      "sha256": "4d7a2b7435329069632a965a9db28fc876d0e4a33d1b99ab06f9fec5ed743b83",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.json",
+      "sha256": "9a4d5416bcb9fb66ada62cde6c665a2654f9433e8b4b25a2cb534f61451814bf",
+      "bytes": 83007
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T145846984.runner.stdout.log",
+      "sha256": "83225d31c68174c77983d2842fcb2fcd1c9c437b0533096e766236981b44034f",
+      "bytes": 328
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T153816942-lease.json",
+      "sha256": "c84f5b1032b3f9838022a18a4aa55c25d6373eb63bd2a8a5d358767f9bfef103",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T153816942.json",
+      "sha256": "aa924db9db1e5c6c7ca5fd754828836ee7e7a909ff84ab45343ca81c1b6d40e0",
+      "bytes": 57136
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T153816942.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T153816942.runner.stdout.log",
+      "sha256": "d2b7eb2b90d38a8a9cbf99beabea28a8a73ef15ffbf87519e9b5088dd359243c",
+      "bytes": 320
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T160100586-lease.json",
+      "sha256": "b4f8748730bbf7912c226f8a550433d2653c24a413dcffe77c5601d3c234b4a9",
+      "bytes": 405
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T160100586.json",
+      "sha256": "ef3b2ad9d6baf16771bdd2eb4bcfac1f833ca26de712aa33c8861a3afa6f39e3",
+      "bytes": 12781
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T160100586.runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-monitor-main-20261004T160100586.runner.stdout.log",
+      "sha256": "6e0ab69a16e4611c656afd9e3d96c4a0d1e4110f187cf1bd6f94fcdc21915ac5",
+      "bytes": 177
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1",
+      "sha256": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052",
+      "bytes": 11276
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-resource-refusal.json",
+      "sha256": "1838e05b96ae79f55dd1dd458bd4f0af6b69fc09a48690da53e6b12238162500",
+      "bytes": 1311
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-selective-withdrawal.cjs",
+      "sha256": "38b8dddcc92411de9032537a6e4f92725a450d6756b46c3d42c96644361988bb",
+      "bytes": 35571
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-native-v2-missing-tail.cjs",
+      "sha256": "f2f69a685c4a0bd9ab5ca641f269cdd57cb0586a84a0830664231d9b1062e56f",
+      "bytes": 31339
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-one-cold-2026-10-04T16-04-00.943Z-562116dc-6171-48bc-a009-3dbfee7fae79.json",
+      "sha256": "59f5319a6eec988778a1265f601a8591f6176eefd90b8859e1c4ab6d1748f752",
+      "bytes": 199903
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-owned-build-monitor.ps1",
+      "sha256": "54a7a24b68111e7bfcda4a89b876bbb45680ab14178a3f0bbdc3d876b2976b4e",
+      "bytes": 6408
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-preparation-summary-command-failure.json",
+      "sha256": "8f59337f4c1eed977d819adee9bea31d22719a41a5a683e7f9367e8890ae1a76",
+      "bytes": 451
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-readonly-admission.json",
+      "sha256": "6309bb92ba19d719952c7d89627176ea56fe601a76c4a1d07aa518e445972f0d",
+      "bytes": 5975
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-restored-authority-readback.cjs",
+      "sha256": "dce9c732ead8c10a6917e8bf2f3627948de28463a31745fe4bb8187654d4188c",
+      "bytes": 4517
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-restored-authority-readback.json",
+      "sha256": "4f479e60f4c0aab9fb88925bdb45e3718d5a271c109f76e85236af8fd8248c13",
+      "bytes": 3417
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-resume-before-D07-native-owned-monitor.ps1",
+      "sha256": "c2832769ba09c8b44320d7d1688b27f5a96ac12f36153539fdadaba192c4d3b0",
+      "bytes": 7977
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-resume-before-D07-native-selective-withdrawal.cjs",
+      "sha256": "8a4ae414093dc969f277954f621c85c8901637313f588a5fb30dbae5a431c3d2",
+      "bytes": 22689
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-resumed-main-failure-handoff.json",
+      "sha256": "9f1ee8f5c50996578656759fe450c5b01ae204e1cb9aac48f6bb5a9c5bc36a20",
+      "bytes": 5465
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-resumed-main-schema-diagnostic.json",
+      "sha256": "90fa4fc7e960777b4955a372ad98c5afeb38f0e265c38575fbe53173717655f8",
+      "bytes": 628
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json",
+      "sha256": "1bb1708a1e9cb87ea163e06ccae284b4c491cee22a397cf943b8c3605f873476",
+      "bytes": 29159
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-final-verification.json",
+      "sha256": "960df0212fee45f07b5f64cd68387d3e7af72cdf21d5074b3f295475ea7d5be5",
+      "bytes": 1510
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-final-verify.cjs",
+      "sha256": "940279fd16e1c8bbe0eeb95aa9bd04b4e53b7c501a63600bfaeac3ba5241780e",
+      "bytes": 6749
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-shape-review-first-failure.json",
+      "sha256": "e28c3664a921b00a0f694f6f737f7c7ccfd338f9d5eb6fee0f4aa21ffa4728c9",
+      "bytes": 310
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-shape-review.cjs",
+      "sha256": "e190730ada581479e196c348d45cbc3ad95a25bef9d81f2539f570dc86512e33",
+      "bytes": 3022
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-root-shape-review.json",
+      "sha256": "a9d32542bb4d4071d15fbb61eba3c431db8b9e83687c6aca4b98faac461a41b5",
+      "bytes": 331
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-run-native.ps1",
+      "sha256": "b81a993b6a661d6f1080a308a698db3a4bd050b8079deb231ce99806df3c1fe9",
+      "bytes": 2991
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-runnable-preparation.json",
+      "sha256": "1895afbfcc42c3cbe9bccf22fdf1941ffcfc3a6b057978f805f4c35a841b48c3",
+      "bytes": 3738
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation-check.json",
+      "sha256": "8f1dff002580851a9183e0537b59079fffc2e5f7a3e7d0bfe62c37f593b8898e",
+      "bytes": 10846
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation-review.json",
+      "sha256": "e64898f6ba1a2f65ef19b6ab5ecdd749abd5377fe4819d4c261160341666e688",
+      "bytes": 3225
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-preparation.diff",
+      "sha256": "5d8bcc3f87ffb9ff491b619f839c14b3f8a15c7083a14bf3c2590a18eca00d1a",
+      "bytes": 33812
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-same-clone-resume-receipt.json",
+      "sha256": "164c21e34d55bc04eda60723b6b6889b707c1d3bb43f15507e7228a6454b8b9a",
+      "bytes": 155796
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-selfcheck-fd0bca53-1547-4c51-8b55-fa28f6a2b1f9.state.json",
+      "sha256": "d059337201171e387771c798ec98efba83f6d269fc1371e2cb6631c6df985bdd",
+      "bytes": 7383
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-selfcheck-fd0bca53-1547-4c51-8b55-fa28f6a2b1f9.state.json.compiled",
+      "sha256": "0f1ef0fa787ef76e12a9d1df37b2f902d564ae4b6af071df10b8128f0af0ae6d",
+      "bytes": 19154
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-selfcheck-fd0bca53-1547-4c51-8b55-fa28f6a2b1f9.state.json.upgrade",
+      "sha256": "8fd776d686eadf5dbcd8bbb2b150eeb30b19e4aaffa45180cdbf58e0b86984cb",
+      "bytes": 20322
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-shared-monitored-build-result.json",
+      "sha256": "489b521e09cc006dda9ccb431712e8df43279c7c4fcf061e0175e11bb66bf56a",
+      "bytes": 28891
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-shared-monitored-build.log",
+      "sha256": "9e821def91299487b4cdfd9791a572322b49ffbe2d8f584e7e5d2f4754f15431",
+      "bytes": 208
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-shared-owned-build.ps1",
+      "sha256": "c642db0444a4cf7e2215a1748786680e2369db95abd61f1d60efa87398fb9f41",
+      "bytes": 241
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/active-config.cjs",
+      "sha256": "0c1404b9bc264a60b28e784d9e282a8403daab2a73250297a4c9611b734afc9f",
+      "bytes": 7840
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/active-config.selfcheck.cjs",
+      "sha256": "6f4b885e19c05de28e1564bef625fb80e1f50a93ca1c66d5c2199bcb6666ff0c",
+      "bytes": 4293
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/applying-worker.cjs",
+      "sha256": "37df2302b8631f59eb42f4027dc2ff8a56a1dab1ddebef8466ba7992b13f7f6f",
+      "bytes": 7019
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/custody.json",
+      "sha256": "df438a114ce6d30392d22b0b3f162c464846757d3754926f5ac3fabd65520a20",
+      "bytes": 7045
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/libs/shared/src/domain/camera-calibration.ts",
+      "sha256": "c32c316486bfb1c608d318e0195c3729771694d7022045dc908610572dd9c7ba",
+      "bytes": 22860
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/api-gateway/src/api/topology/topology-sync.controller.ts",
+      "sha256": "21fcf4f08af255a861689a8ac6a478e3b3fe16015bc1e282f6bbfbd46bf0dee1",
+      "bytes": 1371
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/api-gateway/src/api/topology/topology-sync.service.ts",
+      "sha256": "b2285c5cf678987cc788542c0254bcd04940a0269b7e278f83b00628f8c09828",
+      "bytes": 1186
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/api-gateway/src/dto/topology-sync.dto.ts",
+      "sha256": "a816411b5c17d5bf3a44d90d45d75b26ee602737d5f3bbd7c1ba2fc75721d788",
+      "bytes": 943
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/domains/topology/topology.service.spec.ts",
+      "sha256": "d054242a389f8babc0da709fd2455397856fc382df8c0089ba17e64eb8d53ac9",
+      "bytes": 19528
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/domains/topology/topology.service.ts",
+      "sha256": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "bytes": 42590
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/models/camera-calibration.model.ts",
+      "sha256": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "bytes": 3419
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/camera-calibrations.service.spec.ts",
+      "sha256": "c250f52db685790fc93573d16b57ff5935e2704e92a6ab284d3d203b8823be8a",
+      "bytes": 35385
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/camera-calibrations.service.ts",
+      "sha256": "6fec3a1a028d9e27ef0e2fe6312dad97e0a59f8b0d7d7af88732ce1669eed1ec",
+      "bytes": 25855
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/drawing-revisions.service.ts",
+      "sha256": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f",
+      "bytes": 80886
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync-outbox.service.spec.ts",
+      "sha256": "0c6a3947e7fedb84aa8b47ca91839f9d45ab8c3ff4bda44f1ed3348db4855bd1",
+      "bytes": 5238
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync-outbox.service.ts",
+      "sha256": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+      "bytes": 9430
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync.service.spec.ts",
+      "sha256": "eb4c4f2fc318658c20d8443b8516c95a0cbf2ed2aab56546d28b51566bf952e0",
+      "bytes": 19475
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync.service.ts",
+      "sha256": "8f07d9610e91fe92b008c32f6d07ced3a3d2118dabc972b2680e26122ab817be",
+      "bytes": 8223
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync.utils.spec.ts",
+      "sha256": "94ba3e8e88d7cf1af5f7647a211eed24ac438d7d90d0bc1b0a90dfebc659dab2",
+      "bytes": 1273
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-before/services/topology/src/services/topology-sync.utils.ts",
+      "sha256": "67ede904bd11e408bad0653020acb0764162f3e4b69da988162a4307d8c27b1e",
+      "bytes": 5189
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-handoff.json",
+      "sha256": "08a35711585ca7da9bdc5be076413b3c7de8a8b0777b5a9dcbf7f53700234af9",
+      "bytes": 1682
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-source-prepared-custody.json",
+      "sha256": "08dcbae5b5e424f3604c26939c93d5cd335586dc6f9fca49d4889e2c595128db",
+      "bytes": 10869
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-tail-common.cjs",
+      "sha256": "6f9c4489ccf4c184c3324a5d8c7f56dadabc355d7dede8cac5325167532beb6d",
+      "bytes": 20772
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-test-callback-correction.json",
+      "sha256": "f36fbfbc53ec781dd5b4b2a24305fa928cd972b3b6e50f2d72eed0f8127f3cc9",
+      "bytes": 411
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-transport-reuse-readonly.cjs",
+      "sha256": "63807893f31ad2a03865e3243461ee1ee0e500352af3e7d7bd83b41c92cae5c2",
+      "bytes": 2574
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-transport-reuse-readonly.json",
+      "sha256": "fb9c84988baba2462c9cda7f67b7d6eb006b3bada4160efe633ec45570fda695",
+      "bytes": 596
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-before-D07-independent-cold.cjs",
+      "sha256": "ebc869b82cf324416e5e523844f8d2215a16518a564306e1f3266beb07ada082",
+      "bytes": 9839
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-before-D07-run-native.ps1",
+      "sha256": "5eeedd3b63b7b0c0870b1b7e3c32c568345df1d0927349835a21582a618784a6",
+      "bytes": 1476
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-frame-before.cjs",
+      "sha256": "e545d27e59823dfd13aa9d86757c78018a704b143bd680d778ef07b0ebddbb7b",
+      "bytes": 20752
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-before-D07-independent-cold.cjs",
+      "sha256": "4c9ff6be9f2af1f582914253ee7c45a20c4c2e79b04a7c858e2ffe313a927ffc",
+      "bytes": 18812
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-before-D07-native-v2-missing-tail.cjs",
+      "sha256": "587a32c8e26371e633edb3a5b5d9a3649bacfc18013dde48d7ada8cd8181aeb8",
+      "bytes": 28165
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-main-cold-handoff.json",
+      "sha256": "2d4ea350ae476dbfb1ee15e9aaebea4f7ba2c63b61c5344e8c67dcbddb900fd0",
+      "bytes": 8778
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-prefix-receipt.json",
+      "sha256": "5b6a832139995e09a13dacd9c22914a4218ceace347da717e963a88739b037f5",
+      "bytes": 1835
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-preparation-check.json",
+      "sha256": "0ffab019eb54c926feeb1a4eeb0b7bd75de5de132813a501e777aed7b69a5cd8",
+      "bytes": 11621
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-preparation-review.json",
+      "sha256": "3ec46c6787fbc3e224486f82f18f3952868b294a4def9d10b46cb17fc3f9dc2a",
+      "bytes": 3962
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-preparation.diff",
+      "sha256": "47f229b3d75a5875ab5bf79da16d80f72796e4752a50bdce51571fdec400c8d0",
+      "bytes": 35994
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093.json",
+      "sha256": "d8c55a0b37ca0ef6cff6810ea13e073c58af4cffafa3f0440db916392f72a88b",
+      "bytes": 210904
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-2026-10-04T16-01-02.345Z-692fdea6-f43d-42ee-8fee-1f28f678b8a5.json",
+      "sha256": "97b907fd68673d664b8ba64da44d195496913d46465b05c2daa14a717bbf8a60",
+      "bytes": 248610
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-all-prefix-shape-diagnostic.json",
+      "sha256": "560eaaadc3e2fc9b7817b64830377a3d7c12f23f4fad3ab22f55649a86f8cb04",
+      "bytes": 74706
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-exact-prefix-shape-diagnostic.json",
+      "sha256": "7b38abfb766a2d987ed0782f00834ec8fee16ef674d382709626218b50531696",
+      "bytes": 7100
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-failure-handoff.json",
+      "sha256": "e35ff065f14c8e48d398a0656448177c0326313575fa9c669af277afea56dc05",
+      "bytes": 3099
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-prefix-receipt.json",
+      "sha256": "d19a86d08d1f77696857d05f2ffa514353e342183e8301cd9bb12fa23373f2b5",
+      "bytes": 1374
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-preparation-check.json",
+      "sha256": "adbabbfa104425e203ee48546690dac04bf0e49df52975fa83f7c0366c3dea1b",
+      "bytes": 11127
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-preparation-review.json",
+      "sha256": "9b2d6f30010219c8a36914b2a3209b358a74a411529a68cabe49e9a512b48e9a",
+      "bytes": 5524
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-preparation.diff",
+      "sha256": "25144138e803c30200e912bb570fe3c810cebb9e752320732bbfb39af9a0fa1d",
+      "bytes": 48005
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D07-verified-shared-handoff.json",
+      "sha256": "04cd87c4fc5bdb0dbf6fd645368e446d04659310506c8361280dd9d2b2ab1580",
+      "bytes": 2376
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-manifest-publication.json",
+      "sha256": "c30a4122e10b9a78bf1b86b4f5081d272526d194681677f12a1d0beb6f6ad3fb",
+      "bytes": 622
+    },
+    {
+      "path": "context/CURRENT_TASK.md",
+      "sha256": "3fbee2bd770d8f45223f6d7b9d33d040becaf4d856084797c3f53bee4c65b902",
+      "bytes": 4362
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+      "bytes": 49900
+    },
+    {
+      "path": "services/reports/src/services/report-html.renderer.spec.ts",
+      "sha256": "bb4ad8d8b9217239278973e876f72d6a993f866f9b5a3f4334e8d5986002db75",
+      "bytes": 17514
+    }
+  ]
+}

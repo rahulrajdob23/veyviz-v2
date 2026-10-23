@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -31,7 +33,6 @@ import {
   CartesianGrid,
   TooltipProps,
 } from 'recharts';
-import { humanizeAlertTypeKey } from '@/lib/alert-taxonomy';
 
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -57,6 +58,12 @@ type LivePerimeter = {
   category: string;
   zoneName: string;
   directReading: number | null;
+  unit?: 'people' | 'vehicles' | null;
+  aiRuleIntent?: string;
+  occupancy?: number | null;
+  queueDepth?: number | null;
+  subjectCount?: number | null;
+  dwellSeconds?: number | null;
   status: 'available' | 'unavailable';
   isStale: boolean;
   lastUpdated?: number;
@@ -135,7 +142,6 @@ function AlertTooltip({
   locale,
   copy,
 }: TooltipProps<number, string> & { locale: string; copy: AnalyticsCopy['camera'] }) {
-  const t = useTranslations('analytics.cameraPanel');
   if (!active || !payload?.length) return null;
   const data = payload[0]?.payload as AlertDensityPoint | undefined;
   if (!data) return null;
@@ -147,7 +153,7 @@ function AlertTooltip({
       </p>
       {Object.entries(data.byType).map(([type, count]) => (
         <div key={type} className="text-muted-foreground mt-0.5 text-xs">
-          {humanizeAlertTypeKey(type) || t('alerts.otherType')}:{' '}
+          {resolveAlertDisplayLabel({ key: type, locale })}:{' '}
           <span className="text-foreground font-semibold">{count}</span>
         </div>
       ))}
@@ -228,7 +234,7 @@ export function CameraAnalyticsPanel({
         </div>
         <div>
           <h3 className="text-foreground text-sm font-semibold">
-            {copy.overview} · <span className="font-mono">{cameraName ?? cameraId}</span>
+            {copy.overview} · <span className="font-mono">{displayResourceName(cameraName, 'camera', locale)}</span>
           </h3>
           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
             {copy.overviewDescription}
@@ -408,6 +414,7 @@ export function CameraAnalyticsPanel({
             {livePerimeters.map((peri) => (
               <div
                 key={peri.id}
+                data-testid={`camera-measurement-${peri.id}`}
                 className="border-border/40 flex items-center justify-between rounded-lg border p-3"
               >
                 <div>
@@ -416,9 +423,36 @@ export function CameraAnalyticsPanel({
                     <CategoryBadge category={peri.category} copy={copy} />
                   </div>
                   <span className="text-muted-foreground text-xs">{peri.zoneName}</span>
+                  <div className="text-muted-foreground mt-2 text-xs">
+                    <span>{copy.measurements.lastMeasurement}</span>
+                    {([
+                      ['occupancy', copy.measurements.occupancy, peri.unit],
+                      ['queueDepth', copy.measurements.queueDepth, peri.unit],
+                      ['subjectCount', copy.measurements.subjects, peri.unit],
+                      ['dwellSeconds', copy.measurements.dwell, 'seconds'],
+                    ] as const).map(([field, label, unit]) => {
+                      const value = peri[field];
+                      return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? (
+                        <div key={field} data-testid={`camera-measurement-${field}`}>
+                          {label}: {formatAnalyticsValue(value, locale)}
+                          {unit ? ` ${copy.measurements[unit]}` : ''}
+                        </div>
+                      ) : null;
+                    })}
+                    {typeof peri.lastUpdated === 'number' &&
+                    Number.isFinite(new Date(peri.lastUpdated).getTime()) ? (
+                      <time dateTime={new Date(peri.lastUpdated).toISOString()} className="mt-1 block">
+                        {copy.measurements.observedAt}:{' '}
+                        {new Intl.DateTimeFormat(locale, {
+                          timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium',
+                        }).format(new Date(peri.lastUpdated))} UTC
+                      </time>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="text-end">
                   <div
+                    data-testid="camera-direct-reading"
                     className={cn(
                       'text-2xl font-bold tabular-nums',
                       peri.status === 'unavailable'
@@ -427,6 +461,7 @@ export function CameraAnalyticsPanel({
                     )}
                   >
                     {formatAnalyticsValue(peri.directReading, locale)}
+                    {peri.directReading !== null && peri.unit ? ` ${copy.measurements[peri.unit]}` : ''}
                   </div>
                   <div className="text-muted-foreground text-[10px]">
                     {peri.status === 'available'

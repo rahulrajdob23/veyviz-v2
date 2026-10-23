@@ -23,6 +23,7 @@ export type MobileApiClientOptions = {
 
 export type MobileRequestOptions = {
   cameraHealthVersion?: 1;
+  lastFrameVersion?: 1;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   retry?: boolean;
@@ -134,6 +135,8 @@ export class MobileApiClient {
             accept: 'application/json',
             ...(options.cameraHealthVersion === 1 && method === 'GET' && canonicalPath.split('?')[0] === '/api/mobile/v1/live/cameras'
               ? { 'x-veyviz-camera-health-version': '1' } : {}),
+            ...(options.lastFrameVersion === 1 && method === 'GET' && canonicalPath.split('?')[0] === '/api/mobile/v1/live/cameras'
+              ? { 'x-veyviz-last-frame-version': '1' } : {}),
             ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
             ...(this.options.accessToken
               ? { authorization: `Bearer ${this.options.accessToken}` }
@@ -144,6 +147,7 @@ export class MobileApiClient {
           signal: controller.signal,
         });
         const payload = await readJson(response);
+        if (options.signal?.aborted) return cancelledFailure();
         if (response.ok && response.status !== 204 && payload === undefined) {
           return invalidResponseFailure(response.status);
         }

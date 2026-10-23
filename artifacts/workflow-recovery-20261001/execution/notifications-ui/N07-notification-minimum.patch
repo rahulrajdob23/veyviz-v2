@@ -1,0 +1,19 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/notifications-ui/N07-source-before/notification.service.ts b/services/alerts/src/notification.service.ts
+index 81e9ebf10..b1740c370 100644
+--- a/artifacts/workflow-recovery-20261001/execution/notifications-ui/N07-source-before/notification.service.ts
++++ b/services/alerts/src/notification.service.ts
+@@ -1540,6 +1540,14 @@ export class NotificationService {
+         return undefined;
+       }
+       if (!buffer.length) return undefined;
++      if (mediaType === 'image/jpeg' &&
++        (buffer.length < 3 || buffer[0] !== 0xff ||
++          buffer[1] !== 0xd8 || buffer[2] !== 0xff)) {
++        this.logger.warn(
++          `Snapshot download is not JPEG ${summarizeSnapshotUrl(snapshotUrl)}`,
++        );
++        return undefined;
++      }
+       const ext = contentType.includes('png')
+         ? 'png'
+         : contentType.includes('webp')

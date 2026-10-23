@@ -1,0 +1,206 @@
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-reports-service Building 
+ Image workflow-recovery-local-signaling Building 
+ Image workflow-recovery-local-live-transcoder Building 
+ Image workflow-recovery-local-lpr-service Building 
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-watchlist-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-forensics-service Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-api-gateway-core Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 10.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 405B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#3 DONE 3.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 resolve cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572 0.0s done
+#6 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 44.84kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 DONE 0.3s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 sha256:6505270e83e74e19c9d1e7cfe531bf4ceb2cc9f839b5cf8997217adffa3c1d5a 0B / 235.86kB 0.2s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 0B / 16.61MB 0.2s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 0B / 23.75MB 0.2s
+#6 sha256:6505270e83e74e19c9d1e7cfe531bf4ceb2cc9f839b5cf8997217adffa3c1d5a 235.86kB / 235.86kB 1.0s done
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 1.05MB / 16.61MB 2.3s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 2.10MB / 16.61MB 3.0s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 2.10MB / 23.75MB 3.2s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 3.15MB / 16.61MB 4.0s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 4.19MB / 16.61MB 4.6s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 4.19MB / 23.75MB 4.6s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 5.24MB / 16.61MB 5.1s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 6.29MB / 16.61MB 5.5s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 7.34MB / 16.61MB 6.1s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 8.39MB / 16.61MB 6.7s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 6.29MB / 23.75MB 6.9s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 9.44MB / 16.61MB 7.3s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 10.49MB / 16.61MB 7.8s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 11.53MB / 16.61MB 8.4s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 8.39MB / 23.75MB 8.5s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 12.58MB / 16.61MB 9.0s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 13.63MB / 16.61MB 9.7s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 14.68MB / 16.61MB 10.3s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 10.49MB / 23.75MB 10.6s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 15.73MB / 16.61MB 10.9s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 16.61MB / 16.61MB 11.5s
+#6 sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 16.61MB / 16.61MB 12.0s done
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 12.58MB / 23.75MB 12.0s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 14.68MB / 23.75MB 13.2s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 16.78MB / 23.75MB 15.1s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 18.87MB / 23.75MB 16.5s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 20.97MB / 23.75MB 17.7s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 23.07MB / 23.75MB 19.0s
+#6 sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 23.75MB / 23.75MB 20.4s done
+#6 extracting sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade
+#6 extracting sha256:4a3a1fd8d3da6c99a61fedc8901684fa3d5b0e44a91ab2f205487fe663ceaade 0.4s done
+#6 DONE 21.1s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:78a1316b4c95d826c315e8c550b547ef1156cef8872613c2a07758a37a7e71c1
+#6 extracting sha256:78a1316b4c95d826c315e8c550b547ef1156cef8872613c2a07758a37a7e71c1 0.4s done
+#6 extracting sha256:71ea00ff75223547ddc543c2e4907d35645b01f35322fc49084acdabbdbe1139
+#6 extracting sha256:71ea00ff75223547ddc543c2e4907d35645b01f35322fc49084acdabbdbe1139 0.5s done
+#6 DONE 22.0s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:2600009f57debb27e2852dbda1864cef35bbbc77e4c4ff3a671faab09346af35
+#6 extracting sha256:2600009f57debb27e2852dbda1864cef35bbbc77e4c4ff3a671faab09346af35 7.6s done
+#6 DONE 29.6s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:c6ad51a80c8fed4fc6ea3c1cc02affe2e84a399d40d5bb92328886dbdec43d32
+#6 extracting sha256:c6ad51a80c8fed4fc6ea3c1cc02affe2e84a399d40d5bb92328886dbdec43d32 0.3s done
+#6 DONE 29.9s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:b5f6fa4fe527d10d5b936f3d26d9c7cc2ca67ad053ca8668023e47ee8ed428bc
+#6 extracting sha256:b5f6fa4fe527d10d5b936f3d26d9c7cc2ca67ad053ca8668023e47ee8ed428bc 0.4s done
+#6 DONE 30.3s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:6c8cf2fa666864859b936af73efe3097493bb76af1314821a35b6dc6c6f97920
+#6 extracting sha256:6c8cf2fa666864859b936af73efe3097493bb76af1314821a35b6dc6c6f97920 0.2s done
+#6 DONE 30.6s
+
+#6 [1/5] FROM cgr.dev/chainguard/python:latest-dev@sha256:075c08ad4c1d529dfb0ee3aaeab034268c912771256132765bb0751d0dba6572
+#6 extracting sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89
+#6 extracting sha256:9e5bf32d5bdd5c6bbaa62e99a0a3d081a30dec49397772969713497f48148b89 1.7s done
+#6 extracting sha256:6505270e83e74e19c9d1e7cfe531bf4ceb2cc9f839b5cf8997217adffa3c1d5a
+#6 extracting sha256:6505270e83e74e19c9d1e7cfe531bf4ceb2cc9f839b5cf8997217adffa3c1d5a 0.4s done
+#6 DONE 32.7s
+
+#7 [2/5] WORKDIR /app
+#7 DONE 3.2s
+
+#8 [3/5] RUN apk upgrade --no-cache     && apk add --no-cache ffmpeg-8.1
+#8 0.928 fetch https://apk.cgr.dev/chainguard/x86_64/APKINDEX.tar.gz
+#8 5.403 OK: 676 MiB in 75 packages
+#8 5.520 fetch https://apk.cgr.dev/chainguard/x86_64/APKINDEX.tar.gz
+#8 9.162 (1/54) Installing libsvtav1enc4 (4.2.0-r2)
+#8 11.22 (2/54) Installing aom-libs (3.15.1-r0)
+#8 13.28 (3/54) Installing ffmpeg-8.1-libavutil60 (8.1.2-r2)
+#8 14.30 (4/54) Installing libdav1d (1.5.4-r1)
+#8 15.41 (5/54) Installing lame-libs (4.0-r1)
+#8 16.37 (6/54) Installing openjpeg (2.5.4-r3)
+#8 17.39 (7/54) Installing opus (1.6.1-r5)
+#8 18.34 (8/54) Installing snappy (1.2.2-r4)
+#8 19.38 (9/54) Installing speex (1.2.1-r8)
+#8 20.35 (10/54) Installing soxr (0.1.3-r8)
+#8 21.39 (11/54) Installing ffmpeg-8.1-libswresample6 (8.1.2-r2)
+#8 22.65 (12/54) Installing libogg (1.3.6-r5)
+#8 23.76 (13/54) Installing libtheora (1.2.0-r7)
+#8 24.87 (14/54) Installing libvorbis (1.3.7-r11)
+#8 25.90 (15/54) Installing libwebp (1.6.0-r6)
+#8 27.73 (16/54) Installing x264 (2025.06.08-r4)
+#8 29.73 (17/54) Installing libx265-216 (4.2-r2)
+#8 32.93 (18/54) Installing ffmpeg-8.1-libavcodec62 (8.1.2-r2)
+#8 47.25 (19/54) Installing libbrotlienc1 (1.2.0-r5)
+#8 49.10 (20/54) Installing openssl-4.0-libcrypto (4.0.3-r1)
+#8 50.73 (21/54) Installing openssl-4.0-libssl (4.0.3-r1)
+#8 52.14 (22/54) Installing openssl-4.0-dev (4.0.3-r1)
+#8 62.01 (23/54) Installing libsrt (1.5.7-r4)
+#8 63.68 (24/54) Installing libssh (0.12.2-r3)
+#8 64.78 (25/54) Installing libxml2 (2.15.0-r0)
+#8 65.90 (26/54) Installing libmd (1.3.0-r0)
+#8 66.84 (27/54) Installing libbsd (0.12.2-r8)
+#8 67.76 (28/54) Installing libsodium (1.0.22-r1)
+#8 68.82 (29/54) Installing zeromq (4.3.5-r13)
+#8 69.91 (30/54) Installing ffmpeg-8.1-libavformat62 (8.1.2-r2)
+#8 71.31 (31/54) Installing fontconfig-config (2.18.3-r2)
+#8 72.23 (32/54) Installing libpng (1.6.59-r0)
+#8 73.17 (33/54) Installing freetype (2.14.3-r6)
+#8 74.21 (34/54) Installing libfontconfig1 (2.18.3-r2)
+#8 75.23 (35/54) Installing libxau (1.0.12-r8)
+#8 76.46 (36/54) Installing libxdmcp (1.1.5-r11)
+#8 77.41 (37/54) Installing libxcb (1.17.0-r16)
+#8 78.39 (38/54) Installing libx11 (1.8.13-r7)
+#8 80.05 (39/54) Installing libxext (1.3.7-r3)
+#8 80.99 (40/54) Installing libxrender (0.9.12-r9)
+#8 81.85 (41/54) Installing pixman (0.46.4-r6)
+#8 82.83 (42/54) Installing cairo (1.18.6-r0)
+#8 83.95 (43/54) Installing libblkid (2.42.4-r0)
+#8 84.96 (44/54) Installing libsepol (3.11-r3)
+#8 85.92 (45/54) Installing libselinux (3.11-r2)
+#8 86.90 (46/54) Installing libmount (2.42.4-r0)
+#8 87.85 (47/54) Installing glib (2.90.0-r0)
+#8 89.59 (48/54) Installing graphite2 (1.3.15-r2)
+#8 90.78 (49/54) Installing harfbuzz (14.5.1-r0)
+#8 92.28 (50/54) Installing ffmpeg-8.1-libswscale9 (8.1.2-r2)
+#8 93.29 (51/54) Installing ffmpeg-8.1-libavfilter11 (8.1.2-r2)
+#8 95.27 (52/54) Installing ffmpeg-8.1-libavdevice62 (8.1.2-r2)
+#8 96.42 (53/54) Installing libsdl2 (2.32.10-r4)
+#8 97.52 (54/54) Installing ffmpeg-8.1 (8.1.2-r2)
+#8 98.81 Executing busybox-1.38.0-r2.trigger
+#8 98.87 OK: 845 MiB in 129 packages
+#8 DONE 99.3s
+
+#9 [4/5] COPY main.py ./main.py
+#9 DONE 0.0s
+
+#10 [5/5] RUN chown -R nonroot:nonroot /app
+#10 DONE 0.4s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 8.3s done
+#11 exporting manifest sha256:6282abe1323ce5ce9c976f1c557539e38f696ee8a841efb27de88a56ece1656a 0.0s done
+#11 exporting config sha256:bd802450cd346c9058aa6000f922620ab50a61ac0f0910a1c6adece6b1a27eb7 0.0s done
+#11 exporting attestation manifest sha256:4b1897979cf2139406d6d9eaf74d4817c6eb3175f1cc83077d337fd35f1b7afb 0.0s done
+#11 exporting manifest list sha256:9f481c0855c94157eb94c831b5c4965bdc6da4eedbdf4224a59458b40f9c1212 0.0s done
+#11 naming to docker.io/library/workflow-recovery-local-live-transcoder:latest
+#11 naming to docker.io/library/workflow-recovery-local-live-transcoder:latest done
+#11 unpacking to docker.io/library/workflow-recovery-local-live-transcoder:latest
+#11 unpacking to docker.io/library/workflow-recovery-local-live-transcoder:latest 1.8s done
+#11 DONE 10.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s
+ Image workflow-recovery-local-live-transcoder Built 

@@ -4,6 +4,7 @@ import { TOPOLOGY_IAM_REFERENCE_COMMAND, type IamPrincipalType } from '@veyviz/c
 import { firstValueFrom } from 'rxjs';
 
 import { requireSharedInternalToken } from './internal-token';
+import type { PermissionResolveContext } from '../domain/iam.service';
 
 export type IamCameraReference = {
   id?: string;
@@ -15,6 +16,23 @@ export type IamCameraReference = {
 @Injectable()
 export class TopologyCameraReferencesClient implements OnModuleDestroy {
   private client?: ClientProxy;
+
+  async resolveContext(tenantId: string, principalType: IamPrincipalType, context: PermissionResolveContext) {
+    const response = await firstValueFrom(this.getClient().send(
+      { cmd: TOPOLOGY_IAM_REFERENCE_COMMAND },
+      { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
+          ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}),
+          ...(context.zoneCreation ? { zoneCreation: context.zoneCreation } : {}),
+          ...(context.siteUpsert === true ? { siteUpsert: true } : {}) },
+        internalToken: requireSharedInternalToken('topology reference calls') },
+    )) as { data: { siteId: string; zoneId?: string; cameraIds: string[]; siteUpsert?: true } | null };
+    if (!response?.data) return [];
+    const { siteId, zoneId, cameraIds, siteUpsert } = response.data;
+    return (cameraIds.length ? cameraIds : [undefined]).map((cameraId) => ({
+      siteId, zoneId, cameraId, sourceIp: context.sourceIp,
+      ...(siteUpsert === true ? { siteUpsert: true as const } : {}),
+    }));
+  }
 
   async list(tenantId: string): Promise<IamCameraReference[]> {
     const response = (await firstValueFrom(

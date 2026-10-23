@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "failureStage": "Read-SigningContinuation guard2085, during Initialize-ReleaseRun resume admission",
+  "failedAttempt": "native-three-20261006-attempt01",
+  "sourceAdmitted": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-three-replacements-ROOT-ADMITTED-native01.json",
+    "sha256": "aae049af9a0e0c8fffe115869573cdc49f67a1f0ae95cd007872d3cbeb160ec2"
+  },
+  "guardOperands": {
+    "currentSigningConfigPathMismatch": true,
+    "serviceAccountMismatch": false,
+    "kmsKeyMismatch": false,
+    "evidenceBucketMalformed": false
+  },
+  "actualConfigPath": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml",
+  "canonicalConfigPath": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\cloudbuild.sign-image.yaml",
+  "sameResolvedFile": true,
+  "sameConfigSHA256": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "kmsKey": "gcpkms://projects/veyviz-staging/locations/asia-south1/keyRings/veyviz-staging-release-signing/cryptoKeys/cosign-release-signing",
+  "evidenceBucket": "veyviz-staging-release-evidence",
+  "terraformReadValuesUsedByThisGuard": false,
+  "terraformDetail": "Guard compares canonical path and literal target identity/regex; continuation branch returns before ordinary-signing Terraform KMS read. No native Terraform read performed by this diagnosis.",
+  "minimumCorrection": "currentSigningConfig.path only: canonical native Windows backslashes",
+  "metadataOnly": true,
+  "sourceChanges": 0,
+  "remoteCalls": 0,
+  "cachedProofRechecks": 0,
+  "rootApprovalReruns": 0
+}

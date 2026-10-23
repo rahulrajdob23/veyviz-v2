@@ -1,0 +1,93 @@
+{
+  "runId": "139228d4-0e68-46fe-9ec8-b63842c2499c",
+  "stages": [
+    {
+      "stage": "preflight",
+      "at": "2026-10-03T00:46:47.826Z"
+    },
+    {
+      "stage": "mongo_writer",
+      "at": "2026-10-03T00:46:48.440Z"
+    },
+    {
+      "stage": "mongo_cold",
+      "at": "2026-10-03T00:46:48.464Z"
+    },
+    {
+      "stage": "input_indexes",
+      "at": "2026-10-03T00:46:48.517Z"
+    },
+    {
+      "stage": "topology_tcp",
+      "at": "2026-10-03T00:46:49.448Z"
+    },
+    {
+      "stage": "lpr_read_tcp",
+      "at": "2026-10-03T00:46:49.924Z"
+    },
+    {
+      "stage": "actual_empty_alerts_journal",
+      "at": "2026-10-03T00:46:50.753Z"
+    },
+    {
+      "stage": "native_reports_freeze",
+      "at": "2026-10-03T00:46:51.136Z"
+    },
+    {
+      "stage": "cold_reopen_same_run",
+      "at": "2026-10-03T00:46:51.478Z"
+    },
+    {
+      "stage": "new_native_run_reads_owner_mutation",
+      "at": "2026-10-03T00:46:51.483Z"
+    },
+    {
+      "stage": "R04_native_policy_actor_admission",
+      "at": "2026-10-03T00:46:51.871Z"
+    },
+    {
+      "stage": "R04_independent_cold",
+      "at": "2026-10-03T00:46:51.930Z"
+    },
+    {
+      "stage": "R04_legacy_initial_database",
+      "at": "2026-10-03T00:46:52.008Z"
+    },
+    {
+      "stage": "R04_legacy_native_read_tcp",
+      "at": "2026-10-03T00:46:52.242Z"
+    },
+    {
+      "stage": "R04_legacy_native_report",
+      "at": "2026-10-03T00:46:52.559Z"
+    },
+    {
+      "stage": "R04_partial_legacy_report",
+      "at": "2026-10-03T00:46:53.365Z"
+    },
+    {
+      "stage": "R04_final_independent_cold",
+      "at": "2026-10-03T00:46:53.408Z"
+    },
+    {
+      "stage": "cleanup",
+      "at": "2026-10-03T00:46:53.471Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:46:53.472Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:46:53.475Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:46:53.477Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:46:53.479Z"
+    }
+  ]
+}

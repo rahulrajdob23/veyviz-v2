@@ -3,6 +3,7 @@ import type {
   MobileV1ListQuery,
   MobileV1RecordingQuery,
   MobileV1AlertQuery,
+  MobileV1AlertAggregateQuery,
   MobileV1AnalyticsQuery,
   MobileV1LprQuery,
   MobileV1LprSearchInput,
@@ -129,7 +130,7 @@ export class MobileReadService {
 
   alertAggregate(
     tenantId: string,
-    query: MobileV1AlertQuery,
+    query: MobileV1AlertAggregateQuery,
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,

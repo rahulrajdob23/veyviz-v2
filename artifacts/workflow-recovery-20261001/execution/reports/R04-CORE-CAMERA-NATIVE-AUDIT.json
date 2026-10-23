@@ -1,0 +1,13 @@
+{
+  "auditedAt": "2026-10-03T00:29:07.750Z",
+  "receipt": "R04-core-camera-after-2026-10-03T00-24-01.235Z-bf77915a-80a0-4dbf-84b0-5fba0fc15ad1.json",
+  "receiptSha256": "f0a5fc9d50b179cec4e68860ccee1a3ef46ae5e6093aa495a89495ff71ddcbd9",
+  "checks": 11,
+  "sourceDistPairsUnchanged": 17,
+  "cleanup": {
+    "ownedAppsClosed": 1,
+    "ownerInstancesClosed": 7,
+    "mongoConnectionsClosed": 2
+  },
+  "fullR04": "open; Reporting count proof is next"
+}

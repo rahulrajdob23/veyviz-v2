@@ -29,7 +29,7 @@ function apiResult<T>(data: T) {
 
 const HQ_ALERT = {
   id: 'alert-hq',
-  title: 'HQ perimeter breach',
+  summary: 'HQ perimeter breach',
   severity: 'critical',
   status: 'new',
   cameraId: 'camera-1',
@@ -42,7 +42,7 @@ const HQ_ALERT = {
 
 const RECEPTION_ALERT = {
   id: 'alert-reception',
-  title: 'Reception tailgating',
+  summary: 'Reception tailgating',
   severity: 'medium',
   status: 'new',
   cameraId: 'camera-2',
@@ -59,8 +59,8 @@ function buildServices() {
       // The one behaviour under test: whichever site the header's own control
       // is set to must reach this call as `siteId`, not just whatever the
       // Filter sheet happens to hold.
-      getAlerts: jest.fn((_session: unknown, siteId?: string) =>
-        apiResult(siteId === 'site-reception' ? [RECEPTION_ALERT] : [HQ_ALERT]),
+      listIncidents: jest.fn((_session: unknown, query?: { siteId?: string }) =>
+        apiResult((query?.siteId === 'site-reception' ? [RECEPTION_ALERT] : [HQ_ALERT]).map(row => ({ ...row, id: `incident-${row.id}`, incidentId: `incident-${row.id}`, latestEventId: row.id }))),
       ),
       getAlertAggregate: jest.fn(() => apiResult({ bySeverity: null, byCategory: null })),
     },

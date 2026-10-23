@@ -1,0 +1,37 @@
+{
+  "frozenAt": "2026-10-03T07:10:47.917Z",
+  "sources": [
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-source-before/services__alerts__src__app.service.ts",
+      "beforeSha256": "cf4b8552a18bfc649b9941529dc4f2c33d9a71faa90d90266b99a08936b6f892",
+      "sourceSha256": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-source-after/app.service.ts",
+      "patch": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-app.service.ts.before-relative.patch",
+      "reverse": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-app.service.ts.reverse.patch",
+      "exactReverse": true
+    },
+    {
+      "source": "services/alerts/src/app.service.create-redrive.spec.ts",
+      "before": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-source-before/services__alerts__src__app.service.create-redrive.spec.ts",
+      "beforeSha256": "81cad0182550047aed0e6b53d700edb591659aa1c9aeae8bd3deaff5abb744c3",
+      "sourceSha256": "04ef06fcc1eeb6b0fc27f4daeb4b2886a2d34a0eb508a4962ee4279d69d97d3e",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-source-after/app.service.create-redrive.spec.ts",
+      "patch": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-app.service.create-redrive.spec.ts.before-relative.patch",
+      "reverse": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-app.service.create-redrive.spec.ts.reverse.patch",
+      "exactReverse": true
+    }
+  ],
+  "focused": {
+    "log": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-normal-eight-final.log",
+    "logSha256": "26a5fa439aff8a7ca2493f30ca1551ce3c364bb89e6d613fda95daffcb76e0f2",
+    "exitCode": 0,
+    "suites": 8,
+    "tests": 62,
+    "diagnostics": "normal, unsuppressed"
+  },
+  "nativeAfterDriver": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-owner-canonical-arrival-after-native-authority-owner.cjs",
+  "nativeAfterPending": true,
+  "uiPrepared": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-OWNER-ARRIVAL-UI-PREPARED.json",
+  "buildByRootOnly": true
+}

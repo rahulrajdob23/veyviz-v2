@@ -1,0 +1,1 @@
+{"status":"passed","before":"loopback hostname rejected","after":"native allowlisted api-gateway-core:3443 accepted","fixtureDNS":"127.0.0.1","noProductEdits":true}

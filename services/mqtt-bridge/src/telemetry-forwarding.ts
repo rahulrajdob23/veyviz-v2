@@ -28,6 +28,7 @@ export type LiveStateForwardPayload = {
   userPropertyDeviceId?: string;
   originProducerPrincipal?: string;
   streamRuntime?: Record<string, unknown>;
+  lastFrameAt?: string;
 };
 
 export type LiveHdControlPublish = {
@@ -217,6 +218,7 @@ export function buildLiveStateForwardPayload(input: {
   userPropertyDeviceId?: string;
   originProducerPrincipal?: string;
   streamRuntime?: Record<string, unknown>;
+  lastFrameAt?: string;
 }): LiveStateForwardPayload {
   const tenantId = input.tenantId.trim();
   if (!tenantId) {
@@ -234,5 +236,87 @@ export function buildLiveStateForwardPayload(input: {
     userPropertyDeviceId: input.userPropertyDeviceId?.trim() || undefined,
     originProducerPrincipal: input.originProducerPrincipal?.trim() || undefined,
     streamRuntime: input.streamRuntime,
+    ...(input.lastFrameAt !== undefined ? { lastFrameAt: input.lastFrameAt } : {}),
   };
+}
+
+type PendingFrameState = {
+  payload: LiveStateForwardPayload;
+  dirtySince: number;
+  retryAt: number;
+  inFlight: boolean;
+};
+
+// shortcut: pending receipts live in memory for at most five minutes, use a durable outbox if lossless auditing is required.
+export class FrameLiveStateForwarder {
+  private readonly pending = new Map<string, PendingFrameState>();
+
+  constructor(
+    private readonly options: {
+      intervalMs: number;
+      capacity: number;
+      canPost: (payload: LiveStateForwardPayload) => Promise<boolean>;
+      post: (payload: LiveStateForwardPayload) => Promise<boolean>;
+      onDrop: (payload: LiveStateForwardPayload, reason: 'capacity' | 'expired') => void;
+      onError: (payload: LiveStateForwardPayload, error: unknown) => void;
+    },
+  ) {}
+
+  record(payload: LiveStateForwardPayload, now: number) {
+    if (!payload.lastFrameAt || !Number.isFinite(Date.parse(payload.lastFrameAt))) {
+      throw new Error('frame receipt timestamp is required');
+    }
+    const key = buildLiveStateThrottleKey({ ...payload, prefix: 'pending-frame', kind: 'frame' });
+    const existing = this.pending.get(key);
+    if (existing) {
+      if (Date.parse(payload.lastFrameAt) > Date.parse(existing.payload.lastFrameAt!)) {
+        existing.payload = payload;
+      }
+      return;
+    }
+    if (this.pending.size >= this.options.capacity) {
+      this.options.onDrop(payload, 'capacity');
+      return;
+    }
+    this.pending.set(key, { payload, dirtySince: now, retryAt: now, inFlight: false });
+  }
+
+  async flushDue(now: number): Promise<void> {
+    const attempts: Promise<void>[] = [];
+    for (const [key, entry] of this.pending) {
+      if (now - entry.dirtySince >= 300_000) {
+        this.pending.delete(key);
+        this.options.onDrop(entry.payload, 'expired');
+      } else if (!entry.inFlight && now >= entry.retryAt) {
+        entry.inFlight = true;
+        entry.retryAt = now + this.options.intervalMs;
+        attempts.push(this.flush(key, entry, now));
+      }
+    }
+    await Promise.all(attempts);
+  }
+
+  private async flush(key: string, entry: PendingFrameState, now: number) {
+    try {
+      if (!(await this.options.canPost(entry.payload))) return;
+      const snapshot = entry.payload;
+      if (await this.options.post(snapshot)) {
+        if (this.pending.get(key) === entry && entry.payload === snapshot) {
+          this.pending.delete(key);
+        } else {
+          entry.dirtySince = now;
+        }
+      }
+    } catch (error: unknown) {
+      this.options.onError(entry.payload, error);
+    } finally {
+      entry.inFlight = false;
+    }
+  }
+}
+
+export function frameBroadcastReceipt(value: unknown): number | undefined {
+  return typeof value === 'number' &&
+    Number.isSafeInteger(value) && value > 0 && value <= 8_640_000_000_000_000
+    ? value : undefined;
 }

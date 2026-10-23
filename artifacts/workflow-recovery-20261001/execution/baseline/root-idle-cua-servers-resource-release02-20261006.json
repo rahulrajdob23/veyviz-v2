@@ -1,0 +1,62 @@
+{
+  "protectedCodexDockerDBMetro": true,
+  "optionalIdleToolProcesses": [
+    {
+      "created": "2026-10-06T09:28:09.7808930Z",
+      "parent": 5516,
+      "name": "node.exe",
+      "pid": 17036
+    },
+    {
+      "created": "2026-10-06T08:58:00.0019440Z",
+      "parent": 6920,
+      "name": "node.exe",
+      "pid": 23092
+    },
+    {
+      "created": "2026-10-06T09:28:09.7738870Z",
+      "parent": 20652,
+      "name": "node.exe",
+      "pid": 25772
+    },
+    {
+      "created": "2026-10-06T09:28:09.7146750Z",
+      "parent": 34444,
+      "name": "node.exe",
+      "pid": 28624
+    },
+    {
+      "created": "2026-10-06T08:27:53.0038650Z",
+      "parent": 34292,
+      "name": "node.exe",
+      "pid": 13368
+    },
+    {
+      "created": "2026-10-06T08:27:53.0393290Z",
+      "parent": 6004,
+      "name": "node.exe",
+      "pid": 15548
+    },
+    {
+      "created": "2026-10-06T07:51:18.3712340Z",
+      "parent": 3956,
+      "name": "node.exe",
+      "pid": 21244
+    },
+    {
+      "created": "2026-10-06T08:05:39.6053460Z",
+      "parent": 23528,
+      "name": "node.exe",
+      "pid": 4060
+    },
+    {
+      "created": "2026-10-06T08:57:59.9901370Z",
+      "parent": 7316,
+      "name": "node.exe",
+      "pid": 5068
+    }
+  ],
+  "freeMiB": 2016.0,
+  "at": "2026-10-06T12:05:05.6428348Z",
+  "protected19776Retained": true
+}

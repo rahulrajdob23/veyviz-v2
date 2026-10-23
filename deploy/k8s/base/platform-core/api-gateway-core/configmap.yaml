@@ -16,6 +16,7 @@ data:
   RATE_LIMIT_TRUSTED_PROXY_HOPS: <rate-limit-trusted-proxy-hops>
   CONFIG_PROFILE: platform-core
   GATEWAY_INSTANCE_ID: core
+  DASHBOARD_STATS_TRIAL_SCOPE: <dashboard-stats-trial-scope>
   ENABLE_GATEWAY_ALERTS_WS: 'true'
   ALERTS_WS_PATH: /ws/alerts
   ALERTS_EVENT_CHANNEL: alerts:realtime

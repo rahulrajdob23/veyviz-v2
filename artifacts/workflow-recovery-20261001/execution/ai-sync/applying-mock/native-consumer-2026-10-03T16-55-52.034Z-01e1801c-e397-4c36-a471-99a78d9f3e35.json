@@ -1,0 +1,30 @@
+{
+  "id": "01e1801c-e397-4c36-a471-99a78d9f3e35",
+  "tenantId": "applying-01e1801c",
+  "database": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+  "status": "fail",
+  "checks": [],
+  "stages": [
+    {
+      "name": "native_isolated_setup",
+      "at": "2026-10-03T16:55:52.036Z"
+    }
+  ],
+  "limits": [
+    "Native PG DeviceIdentity bootstrap/certificate status and Mongo Topology owner publications/snapshot/changes/reports over real TCP and TLS; local applying test consumer runs as separate child.",
+    "Controlled isolated site/agent/camera and header-only PNG fixture. No physical inference, browser, broker, external provider or staging action.",
+    "Unsupported compatibility is the local mock declared capability []; actual native fetched version1 is unchanged. Current sources after the minimal D16 owner fix; prior receipts remain bound to original source revisions."
+  ],
+  "stage": "native_isolated_setup",
+  "error": {
+    "name": "ValidationError",
+    "message": "AgentEntity validation failed: lastSeen: Path `lastSeen` is required."
+  },
+  "artifacts": {
+    "native-consumer.cjs": "b3f2eb3e53088ad2dc0c2a29869d0a4968e09db0640d78514d38455041646009",
+    "applying-worker.cjs": "37df2302b8631f59eb42f4027dc2ff8a56a1dab1ddebef8466ba7992b13f7f6f",
+    "active-config.cjs": "0c1404b9bc264a60b28e784d9e282a8403daab2a73250297a4c9611b734afc9f",
+    "issued-credentials.cjs": "30c8cea1cc74f42a7a67f34790a7e06f61951ae851d9a47dd44a1d3de729848b",
+    "legacy-publication.cjs": "8db9e822963620f917c4dc0030b79843f2a40cdc221e84f194109777eee7d196"
+  }
+}

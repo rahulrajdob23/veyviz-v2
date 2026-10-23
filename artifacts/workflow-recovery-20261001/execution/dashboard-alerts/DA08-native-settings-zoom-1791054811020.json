@@ -1,0 +1,22 @@
+{
+  "status": "fail",
+  "productOpened": false,
+  "phases": [
+    {
+      "name": "initial_renderer",
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 1,
+        "scale": 1,
+        "cssZoom": "1",
+        "transform": "none"
+      }
+    }
+  ],
+  "error": {
+    "message": "page.goto: net::ERR_INVALID_URL at chrome://settings/appearance\nCall log:\n\u001b[2m  - navigating to \"chrome://settings/appearance\", waiting until \"load\"\u001b[22m\n",
+    "stack": "page.goto: net::ERR_INVALID_URL at chrome://settings/appearance\nCall log:\n\u001b[2m  - navigating to \"chrome://settings/appearance\", waiting until \"load\"\u001b[22m\n\n    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\DA08-native-settings-zoom-seam.cjs:23:20"
+  },
+  "closed": true
+}

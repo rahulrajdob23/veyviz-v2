@@ -1,3 +1,4 @@
+import { resolveAlertDisplayLabel, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
 import {
   DEFAULT_ALERT_TYPES,
   type AlertCategory as SharedAlertCategory,
@@ -42,10 +43,6 @@ const DEFAULT_ALERT_TYPE_LABELS = new Map(
 const DEFAULT_ALERT_CATEGORY_BY_KEY = new Map(
   DEFAULT_ALERT_TYPES.map((entry) => [normalizeAlertTypeKey(entry.key), entry.category] as const),
 );
-
-function normalizeAlertTypeLabel(value?: string | null) {
-  return value?.trim().replace(/\s+/g, ' ').toLowerCase() ?? '';
-}
 
 export function normalizeAlertTypeKey(value?: string | null) {
   return value?.trim().toLowerCase() ?? '';
@@ -149,8 +146,8 @@ export function buildDefaultAlertTaxonomyEntries(filterKeys?: readonly string[])
   ).map((entry) => ({ ...entry }));
 }
 
-export function mergeAlertTaxonomyWithDefaultEntries(
-  entries: AlertTaxonomyEntry[],
+export function mergeAlertTaxonomyWithDefaultEntries<T extends AlertTaxonomyEntry>(
+  entries: T[],
   filterKeys?: readonly string[],
 ) {
   const configuredKeys = new Set(entries.map((entry) => normalizeAlertTypeKey(entry.key)));
@@ -165,27 +162,22 @@ export function resolveAlertTypeDisplayLabel(
   typeKey: string | undefined,
   taxonomyByKey: ReadonlyMap<string, AlertTaxonomyEntry>,
   translate: (key: string) => string,
+  locale: string = 'en',
 ) {
-  const normalizedKey = normalizeAlertTypeKey(typeKey);
-  if (!normalizedKey) return '';
-
-  const taxonomyEntry = taxonomyByKey.get(normalizedKey);
-  if (!taxonomyEntry) {
-    return humanizeAlertTypeKey(normalizedKey);
+  const key = normalizeAlertTypeKey(typeKey);
+  const configuredLabel = taxonomyByKey.get(key)?.label;
+  const defaultLabel = DEFAULT_ALERT_TYPE_LABELS.get(key);
+  const label = resolveAlertDisplayLabel({ key, configuredLabel, defaultLabel, locale });
+  if (defaultLabel && (!configuredLabel?.trim() || configuredLabel === defaultLabel)) {
+    const translated = translate(key)?.trim();
+    if (translated && translated !== key && translated !== `dashboard.alertTypes.${key}`) return translated;
   }
+  return label;
+}
 
-  const savedLabel = taxonomyEntry.label?.trim();
-  const defaultLabel = DEFAULT_ALERT_TYPE_LABELS.get(normalizedKey);
-  if (!defaultLabel) {
-    return savedLabel || humanizeAlertTypeKey(normalizedKey);
-  }
-
-  if (normalizeAlertTypeLabel(savedLabel) !== normalizeAlertTypeLabel(defaultLabel)) {
-    return savedLabel || humanizeAlertTypeKey(normalizedKey);
-  }
-
-  const translated = translate(normalizedKey)?.trim();
-  return translated || humanizeAlertTypeKey(normalizedKey);
+const SYSTEM_ALERT_TAGS = new Set(['restricted_zone', 'dwell_zone', 'queue_zone', 'lpr_gate', 'edge-ai', 'test-replay']);
+export function alertTagDisplayLabel(tag: string, locale: string = 'en') {
+  return SYSTEM_ALERT_TAGS.has(tag) ? operatorTerm(tag, locale) : tag;
 }
 
 export function isAlertTypeInTaxonomy(
@@ -202,10 +194,12 @@ export function buildAlertTypeOptions({
   taxonomy,
   observedTypes,
   translate,
+  locale = 'en',
 }: {
   taxonomy: AlertTaxonomyEntry[];
   observedTypes: string[];
   translate: (key: string) => string;
+  locale?: string;
 }) {
   const options = new Map<string, AlertTypeOption>();
   const observedSet = new Set(
@@ -219,7 +213,7 @@ export function buildAlertTypeOptions({
     if (!entry.enabled && !observedSet.has(normalizedKey)) return;
     options.set(normalizedKey, {
       key: normalizedKey,
-      label: resolveAlertTypeDisplayLabel(normalizedKey, taxonomyByKey, translate),
+      label: resolveAlertTypeDisplayLabel(normalizedKey, taxonomyByKey, translate, locale),
     });
   });
 
@@ -227,7 +221,7 @@ export function buildAlertTypeOptions({
     if (!options.has(typeKey)) {
       options.set(typeKey, {
         key: typeKey,
-        label: resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translate),
+        label: resolveAlertTypeDisplayLabel(typeKey, taxonomyByKey, translate, locale),
       });
     }
   });

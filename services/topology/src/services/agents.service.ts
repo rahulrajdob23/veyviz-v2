@@ -4,6 +4,8 @@ import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { ZoneEntity } from '../models/zone.model';
+import { SitesService } from './sites.service';
+import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 
 @Injectable()
 export class AgentsService {
@@ -14,6 +16,8 @@ export class AgentsService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(ZoneEntity.name)
     private readonly zoneModel: Model<ZoneEntity>,
+    private readonly sites: SitesService = undefined!,
+    private readonly outbox: TopologySyncOutboxService = undefined!,
   ) {}
 
   async list(query: Record<string, unknown>, tenantId: string) {
@@ -70,16 +74,22 @@ export class AgentsService {
 
     await this.assertAgentIdGloballyUniqueForTenant(id, tenantId);
 
-    const saved = await this.agentModel
+    return this.outbox.withTransaction('agent upsert', async (session) => {
+      await this.sites.assertActive(siteId, tenantId, session);
+      const existing = await this.agentModel.findOne({ tenantId, id }).session(session).lean<AgentEntity | null>().exec();
+      if (existing?.siteId && existing.siteId !== siteId) await this.sites.assertActive(existing.siteId, tenantId, session);
+      const saved = await this.agentModel
       .findOneAndUpdate({ tenantId, id }, payload, {
         upsert: true,
         new: true,
         setDefaultsOnInsert: true,
+        session,
       })
       .lean<AgentEntity>()
       .exec();
 
     return saved;
+    });
   }
 
   private async assertAgentIdGloballyUniqueForTenant(id: string, tenantId: string) {
@@ -126,11 +136,14 @@ export class AgentsService {
     if (!trimmed) {
       return { id: trimmed };
     }
-    await Promise.all([
-      this.cameraModel.deleteMany({ tenantId, agentId: trimmed }).exec(),
-      this.zoneModel.deleteMany({ tenantId, floorId: trimmed }).exec(),
-    ]);
-    await this.agentModel.deleteOne({ id: trimmed, tenantId }).exec();
+    await this.outbox.withTransaction('agent delete', async (session) => {
+      const agent = await this.agentModel.findOne({ id: trimmed, tenantId }).session(session).lean<AgentEntity | null>().exec();
+      if (!agent) return;
+      await this.sites.assertActive(agent.siteId, tenantId, session);
+      await this.cameraModel.deleteMany({ tenantId, agentId: trimmed }).session(session).exec();
+      await this.zoneModel.deleteMany({ tenantId, floorId: trimmed }).session(session).exec();
+      await this.agentModel.deleteOne({ id: trimmed, tenantId }).session(session).exec();
+    });
     return { id: trimmed };
   }
 }

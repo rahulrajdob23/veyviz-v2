@@ -46,6 +46,10 @@ test('builds the stable service-client runtime bundle owner-side', async () => {
     result.data.recordingMediaUploadUrlEndpoint,
     'https://hubingest.veyviz.com/ingest-api/api/media/recordings/upload-url',
   );
+  assert.equal(result.data.forensicsEvidenceUploadUrlEndpoint,
+    'https://hubingest.veyviz.com/ingest-api/api/forensics/evidence/upload-url');
+  assert.equal(result.data.forensicsEvidenceUploadCompleteEndpoint,
+    'https://hubingest.veyviz.com/ingest-api/api/forensics/evidence/upload-complete');
 });
 
 test('ingest endpoints fall back to the ingest host, never the browser host, when the env is unset', async () => {

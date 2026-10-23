@@ -7,13 +7,13 @@
 // fetch can be retried without skipping it, and a pull-to-refresh starts back
 // at page one instead of stacking a fresh page on top of what is already open.
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { BackHandler, Pressable, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
-import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ScopeProvider, useScope } from '../../../src/redesign-v2/state/ScopeContext';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
-import { RecordingsScreen } from '../../../src/redesign-v2/more/RecordingsScreen';
+import { RecordingsScreen, returnToRecordingOrigin } from '../../../src/redesign-v2/more/RecordingsScreen';
 import { useRecordings } from '../../../src/redesign-v2/more/useRecordings';
 import { getLastRequestId } from '../../../src/redesign-v2/more/supportReference';
 
@@ -364,7 +364,7 @@ describe('the Recordings screen when an older page will not come', () => {
         <ServicesProvider value={services as never}>
           <ScopeProvider>
             <RecordingsScreen
-              navigation={{ navigate: jest.fn(), setParams: jest.fn() } as never}
+              navigation={{ navigate: jest.fn(), setParams: jest.fn(), getParent: () => ({ setParams: jest.fn() }) } as never}
               route={{ params: undefined } as never}
             />
           </ScopeProvider>
@@ -385,5 +385,128 @@ describe('the Recordings screen when an older page will not come', () => {
     expect(view.getByText('p1 camera 0')).toBeTruthy();
     expect(view.queryByText('Could not load')).toBeNull();
     expect(view.queryByText(/Showing saved information/)).toBeNull();
+  });
+});
+
+function ScopedRecordings({ initialCameraId, parentNavigation }: { initialCameraId?: string; parentNavigation?: { setParams: jest.Mock } }) {
+  const parent = React.useMemo(() => parentNavigation ?? { setParams: jest.fn() }, [parentNavigation]);
+  const { setScope } = useScope();
+  const [params, setParams] = React.useState({ cameraId: initialCameraId, cameraName: 'Entrance' as string | undefined });
+  return <>
+    <Pressable accessibilityLabel="Select Aluva" onPress={() => setScope({ kind: 'site', siteId: 'aluva', siteName: 'Aluva' })}>
+      <Text>Select Aluva</Text>
+    </Pressable>
+    <RecordingsScreen navigation={{ navigate: jest.fn(), setParams, getParent: () => parent } as never} route={{ params } as never} />
+  </>;
+}
+
+describe('Recordings visible site scope', () => {
+  function scopedScreen(cameraId?: string, parentNavigation?: { setParams: jest.Mock }) {
+    const getRecordings = jest.fn(async (_session: unknown, _siteId: unknown, _page: number, _cameraId: unknown) => ({ ok: true, data: [] }));
+    const services = { api: { getRecordings }, session: {}, names: { camera: new Map() }, sites: [{ id: 'aluva', name: 'Aluva' }] };
+    const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><ScopeProvider><ScopedRecordings initialCameraId={cameraId} parentNavigation={parentNavigation} /></ScopeProvider></ServicesProvider></ThemeProvider>);
+    fireEvent.press(view.getByLabelText('Select Aluva'));
+    return { view, getRecordings };
+  }
+
+  it('labels an empty site query and clears that site through the real scope provider', async () => {
+    const { view, getRecordings } = scopedScreen();
+    await waitFor(() => expect(view.getByText('No recordings at Aluva match the selected site.')).toBeTruthy());
+    expect(view.getByText('Showing recordings at Aluva only.')).toBeTruthy();
+    expect(getRecordings.mock.calls.at(-1)?.[1]).toBe('aluva');
+    fireEvent.press(view.getByLabelText('Show all sites'));
+    await waitFor(() => expect(view.queryByText('Showing recordings at Aluva only.')).toBeNull());
+    await waitFor(() => expect(getRecordings.mock.calls.at(-1)?.[1]).toBeUndefined());
+  });
+
+  it('clears the camera without promising or querying recordings from other sites', async () => {
+    const { view, getRecordings } = scopedScreen('entrance');
+    await waitFor(() => expect(view.getByText('No recordings from this camera at Aluva match the selected filters.')).toBeTruthy());
+    expect(view.queryByLabelText('Show all recordings')).toBeNull();
+    fireEvent.press(view.getByLabelText('Show all cameras at Aluva'));
+    await waitFor(() => expect(view.getByText('No recordings at Aluva match the selected site.')).toBeTruthy());
+    expect(view.getByText('Showing recordings at Aluva only.')).toBeTruthy();
+    const lastCall = getRecordings.mock.calls.at(-1);
+    expect(lastCall?.[1]).toBe('aluva');
+    expect(lastCall?.[3]).toBeUndefined();
+  });
+
+  it('keeps the selected camera when showing all sites', async () => {
+    const { view, getRecordings } = scopedScreen('entrance');
+    await waitFor(() => expect(view.getByText('No recordings from this camera at Aluva match the selected filters.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show all sites'));
+    await waitFor(() => expect(view.getByText('This camera has no recordings yet.')).toBeTruthy());
+    expect(view.getByText('Showing recordings from Entrance only.')).toBeTruthy();
+    const lastCall = getRecordings.mock.calls.at(-1);
+    expect(lastCall?.[1]).toBeUndefined();
+    expect(lastCall?.[3]).toBe('entrance');
+  });
+
+  it('clearing cameras then sites removes the held tab intent that could restore the camera', async () => {
+    let intent: Record<string, unknown> = { screen: 'Recordings', params: { cameraId: 'entrance', cameraName: 'Entrance', returnTab: 'Home' } };
+    const parentNavigation = { setParams: jest.fn((patch) => { intent = { ...intent, ...patch }; }) };
+    const { view, getRecordings } = scopedScreen('entrance', parentNavigation);
+    await waitFor(() => expect(view.getByText('Showing recordings from Entrance only.')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show all cameras at Aluva'));
+    await waitFor(() => expect(getRecordings.mock.calls.at(-1)?.[3]).toBeUndefined());
+    fireEvent.press(view.getByLabelText('Show all sites'));
+    await waitFor(() => expect(getRecordings.mock.calls.at(-1)?.[1]).toBeUndefined());
+    expect(intent.params).toBeUndefined();
+    expect(intent.screen).toBeUndefined();
+    expect(getRecordings.mock.calls.at(-1)?.[3]).toBeUndefined();
+  });
+});
+
+describe('Recordings origin Back', () => {
+  it('returns to the held Home site screen and its parameters', () => {
+    const params = { site: { id: 'aluva', name: 'Aluva' } };
+    const parent = {
+      setParams: jest.fn(),
+      getState: () => ({ routeNames: ['Home', 'Live', 'More'], routes: [{ name: 'Home', state: { index: 1, routes: [{ name: 'PortfolioHome' }, { name: 'SiteOverview', params }] } }] }),
+      navigate: jest.fn(),
+    };
+    returnToRecordingOrigin({ getParent: () => parent } as never, 'Home');
+    expect(parent.navigate).toHaveBeenCalledWith('Home', { screen: 'SiteOverview', params, initial: false });
+  });
+
+  it('returns to the held Live camera rather than resetting the tab to its grid', () => {
+    const params = { cameraId: 'entrance' };
+    const parent = {
+      setParams: jest.fn(),
+      getState: () => ({ routeNames: ['Home', 'Live', 'More'], routes: [{ name: 'Live', state: { index: 1, routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params }] } }] }),
+      navigate: jest.fn(),
+    };
+    returnToRecordingOrigin({ getParent: () => parent } as never, 'Live');
+    expect(parent.navigate).toHaveBeenCalledWith('Live', { screen: 'CameraDetail', params, initial: false });
+  });
+
+  it('handles hardware Back only while the Home-origin list is focused, then removes the handler', () => {
+    let onBack: (() => boolean | null | undefined) | undefined;
+    const remove = jest.fn();
+    const listener = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, callback) => {
+      onBack = callback;
+      return { remove };
+    });
+    const parent = {
+      setParams: jest.fn(),
+      getState: () => ({ routeNames: ['Home', 'More'], routes: [{ name: 'Home', state: { index: 0, routes: [{ name: 'PortfolioHome' }] } }] }),
+      navigate: jest.fn(),
+    };
+    const navigation = { getParent: () => parent, isFocused: jest.fn(() => true) };
+    const services = { api: { getRecordings: jest.fn(async () => ({ ok: true, data: [] })) }, session: {}, names: { camera: new Map() }, sites: [] };
+    try {
+      const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><ScopeProvider>
+        <RecordingsScreen navigation={navigation as never} route={{ params: { returnTab: 'Home' } } as never} />
+      </ScopeProvider></ServicesProvider></ThemeProvider>);
+      expect(onBack?.()).toBe(true);
+      expect(parent.navigate).toHaveBeenCalledWith('Home', { screen: 'PortfolioHome', params: {}, initial: false });
+      navigation.isFocused.mockReturnValue(false);
+      expect(onBack?.()).toBe(false);
+      expect(parent.navigate).toHaveBeenCalledTimes(1);
+      view.unmount();
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally {
+      listener.mockRestore();
+    }
   });
 });

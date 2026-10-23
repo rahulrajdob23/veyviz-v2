@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import type { Model, PipelineStage } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
@@ -12,6 +12,8 @@ import { LprPurposeEntity } from '../models/lpr-purpose.model';
 import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
+import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
+import {MeasurementV2Service,type MeasurementAnalyticsReading,type MeasurementAnalyticsHistoryReading} from './measurement-v2.service';
 import { normalizeId } from '../utils/normalize';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -54,6 +56,33 @@ function currentObservation(value: unknown, lastUpdated: unknown): number | null
   const observedAt = finiteNonNegative(lastUpdated);
   if (observedAt === null || observedAt === 0 || isStale(observedAt)) return null;
   return finiteNonNegative(value);
+}
+
+async function measurementHistorySeries(rows:AsyncIterable<MeasurementAnalyticsHistoryReading>|undefined,range:string,from:number,patternFrom:number) {
+  const grouped=new Map<string,{label:string;row:MeasurementAnalyticsHistoryReading;sum:number;count:number;peak:number;at:number}>();
+  const hourly=new Map<string,{time:string;row:MeasurementAnalyticsHistoryReading;sum:number;count:number}>();
+  for await(const row of rows??[]){
+    if(row.value===null||typeof row.occurredAt!=='number')continue;
+    const date=new Date(row.occurredAt),hour=date.getUTCHours();
+    const provenance=`${row.id}:${row.geometryId}:${row.measurementKind}:${row.objectClass}:${row.bindingRevisionId}:${row.bindingHash}`;
+    if(row.occurredAt>=from){
+      const bucket=range==='day'?`${hour}:00`:date.toISOString().slice(0,10);
+      const label=range==='month'?`Day ${date.getUTCDate()}`:bucket;
+      const key=`${provenance}:${bucket}`;
+      const entry=grouped.get(key)??{label,row,sum:0,count:0,peak:0,at:row.occurredAt};
+      entry.sum+=row.value;entry.count++;entry.peak=Math.max(entry.peak,row.value);grouped.set(key,entry);
+    }
+    if(row.occurredAt>=patternFrom){
+      const key=`${provenance}:${hour}`;
+      const entry=hourly.get(key)??{time:`${hour}:00`,row,sum:0,count:0};
+      entry.sum+=row.value;entry.count++;hourly.set(key,entry);
+    }
+  }
+  const provenance=(row:MeasurementAnalyticsHistoryReading)=>({registryId:row.registryId,geometryId:row.geometryId,measurementBindingId:row.measurementBindingId,measurementKind:row.measurementKind,objectClass:row.objectClass,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash});
+  return {
+    trendData:[...grouped.values()].sort((a,b)=>a.at-b.at).map(({label,row,sum,count,peak})=>({label,entries:null,exits:null,directReading:Math.round(sum/count),peakDirectReading:peak,...provenance(row)})),
+    patternData:[...hourly.values()].map(({time,row,sum,count})=>({time,averageDirectReading:Math.round(sum/count),...provenance(row)})),
+  };
 }
 
 function unavailableLegacyCounter(): number | null {
@@ -128,11 +157,19 @@ type TrendDataRow = {
   _id: AggregationBucketId;
   entries: number | null;
   exits: number | null;
-  avg_occupancy: number;
-  peak_occupancy: number;
+  avg_occupancy: number | null;
+  peak_occupancy: number | null;
 };
 type TotalInBucket = { _id: AggregationBucketId; totalIn: number };
 type PerimeterAverageOccupancyBucket = { _id: string; avgOcc: number; samples?: number };
+type FootfallTotalBucket = {
+  _id: string;
+  entries: number;
+  exits: number;
+  entrySamples: number;
+  exitSamples: number;
+  samples: number;
+};
 type LnprEventListRow = Partial<Omit<LnprEventEntity, 'ts'>> & {
   _id?: unknown;
   id?: unknown;
@@ -153,7 +190,13 @@ type QueueBreachesQuery = {
   calibrationVersion?: string;
 };
 type QueueBreachesFacet = {
-  totals?: Array<{ total?: number; openTotal?: number }>;
+  totals?: Array<{
+    total?: number;
+    detectionTotal?: number;
+    newTotal?: number;
+    ongoingTotal?: number;
+    openTotal?: number;
+  }>;
   byFloor?: Array<{ id?: string; name?: string; count?: number }>;
   byZone?: Array<{ id?: string; name?: string; count?: number }>;
   byCamera?: Array<{ id?: string; name?: string; count?: number }>;
@@ -190,6 +233,8 @@ export class AnalyticsQueriesService {
     @InjectModel(LprPurposeEntity.name)
     private readonly lprPurposeModel: Model<LprPurposeEntity>,
     private readonly analyticsService: AnalyticsService,
+    @Optional() private readonly measurementConfiguration?: MeasurementConfigProjectionService,
+    @Optional() private readonly measurementV2?: MeasurementV2Service,
   ) {}
   async listPerimeters(
     tenantId: string,
@@ -271,7 +316,8 @@ export class AnalyticsQueriesService {
    * reports how many configured areas have a current observation and leaves site population
    * estimates to the operator-facts contract, where boundary topology is explicit.
    */
-  async getGlobalKpis(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getGlobalKpis(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
@@ -324,8 +370,9 @@ export class AnalyticsQueriesService {
       case 'week':
         startDate = new Date(now);
         startDate.setDate(startDate.getDate() - 7);
-        groupExpr = { $dayOfWeek: '$tsDate' };
-        labelFn = (id) => ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][id] ?? `${id}`;
+        // A rolling week can include parts of two dates with the same weekday.
+        groupExpr = { $dateToString: { format: '%Y-%m-%d', date: '$tsDate' } };
+        labelFn = (id) => String(id);
         break;
       case 'month':
         // Use ISO date string to prevent day-of-month collision across month boundaries
@@ -348,6 +395,13 @@ export class AnalyticsQueriesService {
       ts: { $gte: startDate.getTime() },
     };
     Object.assign(filter, this.buildAllowedCameraFilter(allowedCameraIds));
+
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,type==='camera'?unitId:undefined);
+    const v2Current=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
+    const yesterdayForV2=now.getTime()-24*60*60*1000;
+    const v2History=this.measurementV2?.readAnalyticsHistory(tenantId,v2Cameras.map(c=>c.id),Math.min(startDate.getTime(),yesterdayForV2),now.getTime(),type==='camera'?undefined:unitId);
+    const v2Series=await measurementHistorySeries(v2History,range.toLowerCase(),startDate.getTime(),yesterdayForV2);
+    if(type!=='camera'&&(unitId.startsWith('measurement-v2:')||v2Series.trendData.length>0||v2Series.patternData.length>0||v2Current.some(r=>r.id===unitId||r.measurementBindingId===unitId)))return v2Series;
 
     if (type === 'camera') {
       const normalizedUnitId = unitId.trim();
@@ -383,7 +437,9 @@ export class AnalyticsQueriesService {
         filter.perimeterId = { $in: cameraPerimeters.map((p) => p.id) };
       } else {
         // Last-resort fallback if perimeter rows are missing for a camera.
-        filter.cameraId = { $in: resolvedKeys };
+        filter.cameraId = {
+          $in: this.limitToAllowedCameraIds(resolvedKeys, allowedCameraIds),
+        };
       }
     } else {
       const unit = await this.perimeterModel
@@ -510,7 +566,7 @@ export class AnalyticsQueriesService {
           : null,
     }));
 
-    return { trendData, patternData };
+    return { trendData:[...trendData,...v2Series.trendData], patternData:[...patternData,...v2Series.patternData] };
   }
 
   async getCameraAnalytics(tenantId: string, cameraId: string, allowedCameraIds?: string[]) {
@@ -543,12 +599,15 @@ export class AnalyticsQueriesService {
       return this.emptyCameraAnalytics(cameraId);
     }
 
-    const perimeters = await this.perimeterModel
+    const storedPerimeters = await this.perimeterModel
       .find({
         tenantId,
         cameraId: { $in: cameraKeys },
       })
       .lean();
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,cameraId);
+    const v2Readings=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
+    const perimeters=storedPerimeters.filter(item=>!this.measurementOwnsLegacy(item,v2Readings));
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -598,21 +657,43 @@ export class AnalyticsQueriesService {
         };
       });
 
-    const livePerimeters = perimeters
+    const legacyLivePerimeters = perimeters
       .filter((item) => item.type === 'perimeter')
-      .map((item) => ({
+      .map((item) => {
+        const metrics = item as typeof item & Record<string, unknown>;
+        return {
         id: String(item.id ?? ''),
         name: String(item.label ?? item.slug ?? item.id ?? ''),
         category: this.cameraLensCategory(item),
         zoneName: String(item.zoneName ?? item.zoneId ?? ''),
         directReading: currentObservation(item.latestCount, item.lastUpdated),
+        unit: item.objectClass === 'person' ? 'people' as const : item.objectClass === 'vehicle' ? 'vehicles' as const : null,
+        aiRuleIntent: item.aiRuleIntent,
+        // Last measured fields retain their common source time; status governs current availability.
+        occupancy: finiteNonNegative(metrics.occupancy),
+        queueDepth: finiteNonNegative(metrics.queueDepth),
+        subjectCount: finiteNonNegative(metrics.subjectCount),
+        dwellSeconds: finiteNonNegative(metrics.dwellSeconds),
         status:
           currentObservation(item.latestCount, item.lastUpdated) === null
             ? ('unavailable' as const)
             : ('available' as const),
         isStale: !item.lastUpdated || isStale(item.lastUpdated),
         ...(item.lastUpdated ? { lastUpdated: item.lastUpdated } : {}),
-      }));
+        };
+      });
+    const v2LivePerimeters=v2Readings.map(row=>{
+      const camera=v2Cameras.find(c=>c.id===row.registryId);
+      return {id:row.id,name:this.measurementName(row,storedPerimeters),category:'Common Area',zoneName:camera?.zoneLabel??camera?.zoneId??'',
+        directReading:row.value,unit:row.objectClass==='person'?'people' as const:row.objectClass==='vehicle'?'vehicles' as const:null,
+        aiRuleIntent:row.intent,occupancy:finiteNonNegative(row.observation?.occupancy),queueDepth:finiteNonNegative(row.observation?.queueDepth),
+        subjectCount:finiteNonNegative(row.observation?.subjectCount),dwellSeconds:null,
+        status:row.value===null?'unavailable' as const:'available' as const,isStale:!row.occurredAt||Date.now()-row.occurredAt>(row.freshnessThresholdSeconds??0)*1000,
+        ...(row.occurredAt?{lastUpdated:row.occurredAt}:{}),registryId:row.registryId,geometryId:row.geometryId,
+        measurementBindingId:row.measurementBindingId,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,projectionSeq:row.projectionSeq};
+    });
+    const livePerimeters=[...legacyLivePerimeters,...v2LivePerimeters];
+    configItems.push(...v2LivePerimeters.map(row=>({id:row.id,label:row.name,type:'Perimeter',category:row.category,zoneName:row.zoneName})));
 
     return {
       cameraId,
@@ -652,18 +733,19 @@ export class AnalyticsQueriesService {
     perimeterId?: string,
     agentId?: string,
     allowedCameraIds?: string[],
+    siteId?: string,
   ) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const now = new Date();
     let startDate: Date;
     let groupExpr: Record<string, unknown>;
 
     switch (range) {
       case 'week':
-        // 7-day window: group by day-of-week (1=Sun…7=Sat).
-        // Within 7 days, each dayOfWeek is unique — no collision.
+        // Preserve calendar dates at both ends of the rolling seven-day window.
         startDate = new Date(now);
         startDate.setDate(startDate.getDate() - 7);
-        groupExpr = { $dayOfWeek: '$tsDate' };
+        groupExpr = { $dateToString: { format: '%Y-%m-%d', date: '$tsDate' } };
         break;
       case 'month':
         // 30-day window: group by ISO date string 'YYYY-MM-DD'.
@@ -749,8 +831,8 @@ export class AnalyticsQueriesService {
         _id: f._id,
         entries: f.entries,
         exits: f.exits,
-        avg_occupancy: occ?.avg_occupancy ?? 0,
-        peak_occupancy: occ?.peak_occupancy ?? 0,
+        avg_occupancy: occ?.avg_occupancy ?? null,
+        peak_occupancy: occ?.peak_occupancy ?? null,
       };
     });
     // Include any occupancy-only buckets not in flow data
@@ -761,8 +843,8 @@ export class AnalyticsQueriesService {
           _id: occ._id,
           entries: null,
           exits: null,
-          avg_occupancy: occ.avg_occupancy ?? 0,
-          peak_occupancy: occ.peak_occupancy ?? 0,
+          avg_occupancy: occ.avg_occupancy ?? null,
+          peak_occupancy: occ.peak_occupancy ?? null,
         });
       }
     }
@@ -775,9 +857,61 @@ export class AnalyticsQueriesService {
    * Traffic grouped by floor (agent_id).
    */
   async getFloorTraffic(tenantId: string, allowedCameraIds?: string[]) {
-    void tenantId;
-    void allowedCameraIds;
-    return { data: [], crossingTotals: unavailableLegacyCrossingTotals() };
+    const to = Date.now();
+    const from = to - 24 * 60 * 60 * 1000;
+    const lines = await this.perimeterModel
+      .find({
+        tenantId,
+        type: 'footfall',
+        is_floor_entry: true,
+        ...this.buildAllowedCameraFilter(allowedCameraIds),
+      })
+      .select('id agentId')
+      .lean();
+    const totals = await this.sampledFootfallTotals(
+      tenantId,
+      lines.map((line) => line.id),
+      from,
+      to,
+    );
+    const agents = await this.agentModel.find({ tenantId }).select('id name').lean();
+    const names = new Map(agents.map((agent) => [agent.id, agent.name ?? agent.id]));
+    const byFloor = new Map<
+      string,
+      { entries: number; exits: number; entrySamples: number; exitSamples: number }
+    >();
+    for (const line of lines) {
+      const measured = totals.get(line.id);
+      if (!measured) continue;
+      const current = byFloor.get(line.agentId) ?? {
+        entries: 0,
+        exits: 0,
+        entrySamples: 0,
+        exitSamples: 0,
+      };
+      if (measured.entrySamples > 0) {
+        current.entries += measured.entries;
+        current.entrySamples += measured.entrySamples;
+      }
+      if (measured.exitSamples > 0) {
+        current.exits += measured.exits;
+        current.exitSamples += measured.exitSamples;
+      }
+      byFloor.set(line.agentId, current);
+    }
+
+    return {
+      metric: 'sampled_floor_entry_crossings' as const,
+      sampledWindow: { from, to, basis: 'rolling_24h_event_time' as const },
+      data: [...byFloor].map(([agentId, totals]) => ({
+        agentId,
+        name: names.get(agentId) ?? agentId,
+        entries: totals.entrySamples > 0 ? totals.entries : null,
+        exits: totals.exitSamples > 0 ? totals.exits : null,
+        unit: 'crossings' as const,
+      })),
+      crossingTotals: unavailableLegacyCrossingTotals(),
+    };
   }
 
   // ════════════════════════════════════════════════════════════════
@@ -819,41 +953,45 @@ export class AnalyticsQueriesService {
     const normalizedCategoryProjection = {
       $cond: [{ $in: ['$category', VALID_ALERT_CATEGORIES] }, '$category', null],
     };
-
-    // Alerts by floor/category
-    const alertsByFloor = await this.alertModel.aggregate([
+    const hasIncidentId = {
+      $and: [{ $eq: [{ $type: '$incidentId' }, 'string'] }, { $ne: ['$incidentId', ''] }],
+    };
+    const incidentIdentity = {
+      $cond: [
+        hasIncidentId,
+        { $concat: ['incident:', '$incidentId'] },
+        { $concat: ['alert:', { $toString: { $ifNull: ['$id', '$_id'] } }] },
+      ],
+    };
+    const incidentDimension = (scope: 'floor' | 'zone'): PipelineStage[] => [
       { $match: alertMatchBase },
+      { $sort: { ts: -1, _id: -1 } },
       {
         $group: {
-          _id: {
-            name: { $ifNull: ['$floorName', '$floorId'] },
-            category: normalizedCategoryProjection,
-          },
+          _id: incidentIdentity,
+          name: { $first: { $ifNull: [`$${scope}Name`, `$${scope}Id`] } },
+          category: { $first: normalizedCategoryProjection },
+        },
+      },
+      {
+        $group: {
+          _id: { name: '$name', category: '$category' },
           count: { $sum: 1 },
         },
       },
       { $sort: { count: -1 } },
-    ]);
+    ];
 
-    // Alerts by zone/category
-    const alertsByZone = await this.alertModel.aggregate([
-      { $match: alertMatchBase },
-      {
-        $group: {
-          _id: {
-            name: { $ifNull: ['$zoneName', '$zoneId'] },
-            category: normalizedCategoryProjection,
-          },
-          count: { $sum: 1 },
-        },
-      },
-      { $sort: { count: -1 } },
+    const [alertsByFloor, alertsByZone] = await Promise.all([
+      this.alertModel.aggregate(incidentDimension('floor')),
+      this.alertModel.aggregate(incidentDimension('zone')),
     ]);
 
     return {
       floors,
       stores,
       storesPerFloor,
+      alertCountMetric: 'grouped_incidents' as const,
       alertsByFloor: alertsByFloor
         .filter(
           (a) =>
@@ -890,7 +1028,12 @@ export class AnalyticsQueriesService {
     const to = this.parseTimestamp(query.to, Date.now());
     const match: Record<string, unknown> = {
       tenantId,
-      type: 'ai_rule_queue_threshold',
+      $or: [
+        { type: 'ai_rule_queue_threshold' },
+        {
+          'payload.aiRule.thresholdType': 'ai_rule_queue_threshold',
+        },
+      ],
       ts: { $gte: from, $lte: to },
     };
 
@@ -914,16 +1057,59 @@ export class AnalyticsQueriesService {
       Object.assign(match, this.buildAllowedCameraFilter(allowedCameraIds));
     }
 
+    const hasIncidentId = {
+      $and: [{ $eq: [{ $type: '$incidentId' }, 'string'] }, { $ne: ['$incidentId', ''] }],
+    };
+    const incidentGroupId = {
+      $cond: [
+        hasIncidentId,
+        { $concat: ['incident:', '$incidentId'] },
+        { $concat: ['alert:', { $toString: { $ifNull: ['$id', '$_id'] } }] },
+      ],
+    };
+    const countDistinctIncidentsBy = (
+      id: string,
+      name: string,
+    ): PipelineStage.FacetPipelineStage[] => [
+      {
+        $group: {
+          _id: { incidentId: incidentGroupId, id, name },
+        },
+      },
+      {
+        $group: {
+          _id: { id: '$_id.id', name: '$_id.name' },
+          count: { $sum: 1 },
+        },
+      },
+      { $project: { _id: 0, id: '$_id.id', name: '$_id.name', count: 1 } },
+      { $sort: { count: -1, name: 1 } },
+    ];
+
     const [facet = {}] = await this.alertModel.aggregate<QueueBreachesFacet>([
       { $match: match },
-      { $sort: { ts: -1 } },
+      { $sort: { ts: -1, _id: -1 } },
       {
         $facet: {
           totals: [
             {
               $group: {
+                _id: incidentGroupId,
+                detectionCountInRange: { $sum: 1 },
+                status: { $first: '$status' },
+              },
+            },
+            {
+              $group: {
                 _id: null,
                 total: { $sum: 1 },
+                detectionTotal: { $sum: '$detectionCountInRange' },
+                newTotal: {
+                  $sum: { $cond: [{ $eq: ['$status', 'new'] }, 1, 0] },
+                },
+                ongoingTotal: {
+                  $sum: { $cond: [{ $in: ['$status', ['open', 'active']] }, 1, 0] },
+                },
                 openTotal: {
                   $sum: {
                     $cond: [{ $in: ['$status', ['open', 'active', 'new']] }, 1, 0],
@@ -932,45 +1118,30 @@ export class AnalyticsQueriesService {
               },
             },
           ],
-          byFloor: [
-            {
-              $group: {
-                _id: { id: '$floorId', name: '$floorName' },
-                count: { $sum: 1 },
-              },
-            },
-            { $project: { _id: 0, id: '$_id.id', name: '$_id.name', count: 1 } },
-            { $sort: { count: -1, name: 1 } },
-          ],
-          byZone: [
-            {
-              $group: {
-                _id: { id: '$zoneId', name: '$zoneName' },
-                count: { $sum: 1 },
-              },
-            },
-            { $project: { _id: 0, id: '$_id.id', name: '$_id.name', count: 1 } },
-            { $sort: { count: -1, name: 1 } },
-          ],
-          byCamera: [
-            {
-              $group: {
-                _id: { id: '$cameraId', name: '$cameraName' },
-                count: { $sum: 1 },
-              },
-            },
-            { $project: { _id: 0, id: '$_id.id', name: '$_id.name', count: 1 } },
-            { $sort: { count: -1, name: 1 } },
-          ],
+          byFloor: countDistinctIncidentsBy('$floorId', '$floorName'),
+          byZone: countDistinctIncidentsBy('$zoneId', '$zoneName'),
+          byCamera: countDistinctIncidentsBy('$cameraId', '$cameraName'),
           byRule: [
             {
               $group: {
                 _id: {
+                  incidentId: incidentGroupId,
                   ruleId: '$payload.aiRule.ruleId',
                   ruleName: '$payload.aiRule.ruleName',
                   ruleIntent: '$payload.aiRule.intent',
                   geometryId: '$payload.aiRule.geometryId',
                   calibrationVersion: '$payload.aiRule.calibrationVersion',
+                },
+              },
+            },
+            {
+              $group: {
+                _id: {
+                  ruleId: '$_id.ruleId',
+                  ruleName: '$_id.ruleName',
+                  ruleIntent: '$_id.ruleIntent',
+                  geometryId: '$_id.geometryId',
+                  calibrationVersion: '$_id.calibrationVersion',
                 },
                 count: { $sum: 1 },
               },
@@ -989,24 +1160,42 @@ export class AnalyticsQueriesService {
             { $sort: { count: -1, ruleName: 1, ruleId: 1 } },
           ],
           items: [
-            { $limit: 50 },
+            {
+              $group: {
+                _id: incidentGroupId,
+                incidentId: {
+                  $first: { $cond: [hasIncidentId, '$incidentId', null] },
+                },
+                latest: { $first: '$$ROOT' },
+                detectionCountInRange: { $sum: 1 },
+              },
+            },
             {
               $project: {
                 _id: 0,
-                id: { $ifNull: ['$id', { $toString: '$_id' }] },
-                ts: 1,
-                status: 1,
-                severity: 1,
-                siteId: 1,
-                floorId: 1,
-                floorName: 1,
-                zoneId: 1,
-                zoneName: 1,
-                cameraId: 1,
-                cameraName: 1,
-                payload: 1,
+                id: {
+                  $ifNull: [
+                    '$incidentId',
+                    { $ifNull: ['$latest.id', { $toString: '$latest._id' }] },
+                  ],
+                },
+                incidentId: 1,
+                detectionCountInRange: 1,
+                ts: '$latest.ts',
+                status: '$latest.status',
+                severity: '$latest.severity',
+                siteId: '$latest.siteId',
+                floorId: '$latest.floorId',
+                floorName: '$latest.floorName',
+                zoneId: '$latest.zoneId',
+                zoneName: '$latest.zoneName',
+                cameraId: '$latest.cameraId',
+                cameraName: '$latest.cameraName',
+                payload: '$latest.payload',
               },
             },
+            { $sort: { ts: -1, id: 1 } },
+            { $limit: 50 },
           ],
         },
       },
@@ -1015,7 +1204,12 @@ export class AnalyticsQueriesService {
     const totals = facet.totals?.[0] ?? {};
     return {
       total: Number(totals.total ?? 0),
+      detectionTotal: Number(totals.detectionTotal ?? 0),
+      newTotal: Number(totals.newTotal ?? 0),
+      ongoingTotal: Number(totals.ongoingTotal ?? 0),
       openTotal: Number(totals.openTotal ?? 0),
+      metric: 'grouped_incidents' as const,
+      timeBasis: 'detection_event_time' as const,
       from,
       to,
       byFloor: this.compactCountRows(facet.byFloor),
@@ -1034,7 +1228,8 @@ export class AnalyticsQueriesService {
   }
 
   /** Leaderboards for boundary activity, named direct readings, conversion, and dwell estimates. */
-  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
@@ -1053,12 +1248,38 @@ export class AnalyticsQueriesService {
       }))
       .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
       .slice(0, 5);
+    const directory = await this.getDirectory(tenantId, agentId, allowedCameraIds);
+    const topStores = directory.stores
+      .flatMap((row) =>
+        row.storeEntries === null
+          ? []
+          : [{ name: row.name, value: row.storeEntries, unit: 'crossings' as const }],
+      )
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+    const topPassages = directory.passages
+      .flatMap((row) =>
+        row.entries === null
+          ? []
+          : [{ name: row.name, value: row.entries, unit: 'crossings' as const }],
+      )
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+    const topDwell = [...directory.stores, ...directory.perimeters]
+      .flatMap((row) =>
+        row.dwellMinutes === null
+          ? []
+          : [{ name: row.name, value: row.dwellMinutes, unit: 'minutes' as const }],
+      )
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
 
     return {
-      topStores: [],
+      topStores,
       directAreaReadings,
-      topPassages: [],
-      topDwell: [],
+      topPassages,
+      topDwell,
+      sampledWindow: directory.sampledWindow,
       crossingTotals: unavailableLegacyCrossingTotals(),
     };
   }
@@ -1066,10 +1287,11 @@ export class AnalyticsQueriesService {
   /**
    * Hot/Cold zone detection — find zones significantly above/below floor average.
    */
-  async getHotColdZones(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getHotColdZones(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
     // Hot/cold zone detection uses passage + floor-entry footfall lines only.
     // Mall-entry and store-entry lines are not "zones" — they are functional
     // traffic counters. Promoting them as hot/cold zones is misleading.
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = {
       tenantId,
       type: 'footfall',
@@ -1080,16 +1302,29 @@ export class AnalyticsQueriesService {
 
     const allFootfall = await this.perimeterModel
       .find(baseFilter)
-      .select('id label totalIn agentId lastUpdated')
+      .select('id label agentId')
       .lean();
 
+    const to = Date.now();
+    const from = to - 24 * 60 * 60 * 1000;
+    const totals = await this.sampledFootfallTotals(
+      tenantId,
+      allFootfall.map((item) => item.id),
+      from,
+      to,
+    );
     const observedFootfall = allFootfall.flatMap((item) => {
-      const entries = unavailableLegacyCounter();
-      return entries === null ? [] : [{ item, entries }];
+      const row = totals.get(item.id);
+      return row?.entrySamples ? [{ item, entries: row.entries }] : [];
     });
 
     if (observedFootfall.length === 0) {
-      return { hot: null, cold: null, crossingTotals: unavailableLegacyCrossingTotals() };
+      return {
+        hot: null,
+        cold: null,
+        sampledWindow: { from, to, basis: 'rolling_24h_event_time' as const },
+        crossingTotals: unavailableLegacyCrossingTotals(),
+      };
     }
 
     const averageEntries =
@@ -1110,12 +1345,14 @@ export class AnalyticsQueriesService {
     // querying peak day/month by slug would merge two unrelated lines into one peak.
     const buildPeakData = async (perimeterId: string) => {
       const thirtyDaysAgo = Date.now() - 30 * 24 * 3600000;
+      const peakTo = Date.now();
       const events = await this.eventModel.aggregate([
         {
           $match: {
             tenantId,
             perimeterId,
-            ts: { $gte: thirtyDaysAgo },
+            type: 'footfall',
+            ts: { $gte: thirtyDaysAgo, $lte: peakTo },
             countIn: { $exists: true },
           },
         },
@@ -1138,7 +1375,15 @@ export class AnalyticsQueriesService {
       const peakDay = dayNames[events[0]?._id] ?? 'N/A';
 
       const monthEvents = await this.eventModel.aggregate([
-        { $match: { tenantId, perimeterId, countIn: { $exists: true } } },
+        {
+          $match: {
+            tenantId,
+            perimeterId,
+            type: 'footfall',
+            ts: { $gte: thirtyDaysAgo, $lte: peakTo },
+            countIn: { $exists: true },
+          },
+        },
         { $group: { _id: { $month: '$tsDate' }, total: { $sum: { $ifNull: ['$countIn', 0] } } } },
         { $sort: { total: -1 } },
         { $limit: 1 },
@@ -1169,6 +1414,7 @@ export class AnalyticsQueriesService {
 
     return {
       crossingTotals: unavailableLegacyCrossingTotals(),
+      sampledWindow: { from, to, basis: 'rolling_24h_event_time' as const },
       hot: {
         name: hot.item.label,
         traffic: hot.entries.toLocaleString(),
@@ -1271,10 +1517,13 @@ export class AnalyticsQueriesService {
   /**
    * Directory — stores, passages, perimeters table data.
    */
-  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
+  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+    allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
+    const v2Cameras=await this.measurementCameras(tenantId,allowedCameraIds,undefined,agentId,siteId);
+    const v2Readings=this.measurementV2?await this.measurementV2.readCurrentAnalytics(tenantId,v2Cameras.map(c=>c.id)):[];
 
     const agents = await this.agentModel.find({ tenantId }).select('id name').lean();
     const agentNameMap = new Map<string, string>();
@@ -1284,25 +1533,43 @@ export class AnalyticsQueriesService {
     const stallEntries = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall', is_stall_entry: true })
       .lean();
-    const stallPerimeters = await this.perimeterModel
+    const storedStallPerimeters = await this.perimeterModel
       .find({ ...baseFilter, type: 'perimeter', is_stall: true })
       .lean();
+    const stallPerimeters=storedStallPerimeters.filter(p=>!this.measurementOwnsLegacy(p,v2Readings));
 
-    // Hours open so far against an assumed 08:00-24:00 IST trading day, clamped to
-    // [1, 16] so a read before opening cannot divide by zero and one after midnight
-    // cannot stretch past a full day.
-    const nowIST = new Date(Date.now() + 5.5 * 3600000);
-    const activeHours = Math.min(Math.max(nowIST.getUTCHours() - 8, 1), 16);
+    // A perimeter row carries running totals only, never a time breakdown. Use the same
+    // rolling sample window as the entry totals for the peak-hour calculation.
+    const passageItems = await this.perimeterModel
+      .find({ ...baseFilter, type: 'footfall', is_passage: true })
+      .lean();
+
+    const sampleTo = Date.now();
+    const sampleFrom = sampleTo - 24 * 60 * 60 * 1000;
+    const sampledFootfall = await this.sampledFootfallTotals(
+      tenantId,
+      [...stallEntries, ...passageItems].map((line) => line.id),
+      sampleFrom,
+      sampleTo,
+    );
 
     const stores = stallEntries.map((se) => {
       // Pair store entry (footfall) with store perimeter by cameraId + zoneName.
       // Using zoneName alone can mispair stores sharing a zone name on the same floor.
+      const sameFloorZone = stallPerimeters.filter(
+        (sp) => sp.agentId === se.agentId && sp.zoneName === se.zoneName,
+      );
+      const sameCamera = sameFloorZone.filter((sp) => sp.cameraId === se.cameraId);
       const peri =
-        stallPerimeters.find((sp) => sp.cameraId === se.cameraId && sp.zoneName === se.zoneName) ??
-        stallPerimeters.find((sp) => sp.zoneName === se.zoneName);
+        sameCamera.length === 1
+          ? sameCamera[0]
+          : sameCamera.length === 0 && sameFloorZone.length === 1
+            ? sameFloorZone[0]
+            : undefined;
       const directReading = peri ? currentObservation(peri.latestCount, peri.lastUpdated) : null;
-      const storeEntries = unavailableLegacyCounter();
-      const arrivalRate = storeEntries === null ? null : storeEntries / activeHours;
+      const storeTotals = sampledFootfall.get(se.id);
+      const storeEntries = storeTotals?.entrySamples ? storeTotals.entries : null;
+      const arrivalRate = storeEntries === null ? null : storeEntries / 24;
       const dwellMinutes =
         directReading !== null && arrivalRate !== null && arrivalRate > 0
           ? Math.round((directReading / arrivalRate) * 60)
@@ -1320,14 +1587,6 @@ export class AnalyticsQueriesService {
       };
     });
 
-    // A perimeter row carries running totals only, never a per-hour breakdown, so peak
-    // hour has to be aggregated per passage from today's events.
-    const passageItems = await this.perimeterModel
-      .find({ ...baseFilter, type: 'footfall', is_passage: true })
-      .lean();
-
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
     const passagePeakMap = new Map<string, string>();
     if (passageItems.length > 0) {
       const peakResults = await this.eventModel.aggregate([
@@ -1335,7 +1594,8 @@ export class AnalyticsQueriesService {
           $match: {
             tenantId,
             perimeterId: { $in: passageItems.map((p) => p.id) },
-            ts: { $gte: startOfToday.getTime() },
+            type: 'footfall',
+            ts: { $gte: sampleFrom, $lte: sampleTo },
             countIn: { $exists: true },
           },
         },
@@ -1355,23 +1615,23 @@ export class AnalyticsQueriesService {
     }
 
     const passages = passageItems.map((p) => {
-      const entries = unavailableLegacyCounter();
-      const exits = unavailableLegacyCounter();
+      const totals = sampledFootfall.get(p.id);
+      const entries = totals?.entrySamples ? totals.entries : null;
+      const exits = totals?.exitSamples ? totals.exits : null;
       return {
         id: p.id,
         name: p.label,
         floor: agentNameMap.get(p.agentId) ?? p.agentId,
         entries,
         exits,
-        entriesPerHour: entries === null ? null : Math.round(entries / activeHours),
+        entriesPerHour: entries === null ? null : Math.round((entries / 24) * 10) / 10,
         peakHour: passagePeakMap.get(p.id) ?? null,
         cameraId: p.cameraId,
         calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
       };
     });
 
-    // Dwell is Little's Law over the last hour of events, not the lifetime totals stored
-    // on the perimeter row, so it reflects the floor as it is now.
+    // Dwell is a sample-window Little's Law estimate, never a lifetime-counter calculation.
     const perimeterItems = await this.perimeterModel
       .find({
         ...baseFilter,
@@ -1383,7 +1643,6 @@ export class AnalyticsQueriesService {
     // Directory perimeters avgDwell: perimeter events have occupancy count while
     // arrivals come from footfall line IDs (not perimeter IDs). Map lines by
     // camera/zone so entry totals align with each perimeter polygon.
-    const oneHourAgo = Date.now() - 3600000;
     const periIds = perimeterItems.map((p) => p.id);
     const allFootfallLines = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall' })
@@ -1396,17 +1655,11 @@ export class AnalyticsQueriesService {
       const exactMatches = allFootfallLines.filter(
         (f) => f.cameraId === peri.cameraId && f.zoneName === peri.zoneName,
       );
-      const cameraFallback =
-        exactMatches.length > 0
-          ? exactMatches
-          : allFootfallLines.filter((f) => f.cameraId === peri.cameraId);
-      const floorZoneFallback =
-        cameraFallback.length > 0
-          ? cameraFallback
-          : allFootfallLines.filter(
-              (f) => f.agentId === peri.agentId && f.zoneName === peri.zoneName,
-            );
-      const selected = floorZoneFallback.map((f) => f.id).filter(Boolean);
+      const floorZoneFallback = allFootfallLines.filter(
+        (f) => f.agentId === peri.agentId && f.zoneName === peri.zoneName,
+      );
+      const selectedLines = exactMatches.length > 0 ? exactMatches : floorZoneFallback;
+      const selected = selectedLines.map((f) => f.id).filter(Boolean);
       lineIdsByPerimeter.set(peri.id, selected);
       for (const lineId of selected) uniqueLineIds.add(lineId);
     }
@@ -1417,7 +1670,7 @@ export class AnalyticsQueriesService {
           $match: {
             tenantId,
             perimeterId: { $in: periIds },
-            ts: { $gte: oneHourAgo },
+            ts: { $gte: sampleFrom, $lte: sampleTo },
             type: 'perimeter',
           },
         },
@@ -1428,8 +1681,9 @@ export class AnalyticsQueriesService {
           $match: {
             tenantId,
             perimeterId: { $in: Array.from(uniqueLineIds) },
-            ts: { $gte: oneHourAgo },
+            ts: { $gte: sampleFrom, $lte: sampleTo },
             type: 'footfall',
+            countIn: { $exists: true },
           },
         },
         { $group: { _id: '$perimeterId', totalIn: { $sum: { $ifNull: ['$countIn', 0] } } } },
@@ -1451,12 +1705,12 @@ export class AnalyticsQueriesService {
       periOccResults.map((r) => [
         r._id,
         periEntryMap.get(r._id) && periEntryMap.get(r._id)! > 0
-          ? Math.round((r.avgOcc / periEntryMap.get(r._id)!) * 60)
+          ? Math.round((r.avgOcc / (periEntryMap.get(r._id)! / 24)) * 60)
           : null,
       ]),
     );
 
-    const perimeters = perimeterItems.map((p) => ({
+    const perimeters = perimeterItems.filter(p=>!this.measurementOwnsLegacy(p,v2Readings)).map((p) => ({
       id: p.id,
       name: p.label,
       floor: agentNameMap.get(p.agentId) ?? p.agentId,
@@ -1467,11 +1721,18 @@ export class AnalyticsQueriesService {
       ...(p.lastUpdated ? { directReadingObservedAt: p.lastUpdated } : {}),
       calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
     }));
+    const measurementPerimeters=v2Readings.map(row=>{
+      const camera=v2Cameras.find(c=>c.id===row.registryId);
+      return {id:row.id,name:this.measurementName(row,perimeterItems),floor:camera?agentNameMap.get(camera.agentId)??camera.agentId:'',directReading:row.value,dwellMinutes:null,
+        type:'common_area',cameraId:row.registryId,...(row.occurredAt?{directReadingObservedAt:row.occurredAt}:{}),
+        calibrationCorrelation:{registryId:row.registryId,calibrationVersion:row.calibrationVersion,polygonId:row.geometryId,measurementBindingId:row.measurementBindingId,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,projectionSeq:row.projectionSeq}};
+    });
 
     return {
       stores,
       passages,
-      perimeters,
+      perimeters:[...perimeters,...measurementPerimeters],
+      sampledWindow: { from: sampleFrom, to: sampleTo, basis: 'rolling_24h_event_time' as const },
       crossingTotals: unavailableLegacyCrossingTotals(),
     };
   }
@@ -2165,6 +2426,10 @@ export class AnalyticsQueriesService {
 
     return {
       id: String(item.id ?? item._id ?? ''),
+      ...(typeof item.incidentId === 'string' && item.incidentId
+        ? { incidentId: item.incidentId }
+        : {}),
+      detectionCountInRange: finiteNonNegative(item.detectionCountInRange),
       ts: Number(item.ts ?? 0),
       status: item.status,
       severity: item.severity,
@@ -2198,6 +2463,49 @@ export class AnalyticsQueriesService {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   }
 
+  private async siteCameraIds(tenantId: string, siteId: string | undefined, allowedCameraIds?: string[]) {
+    if (!siteId?.trim()) return allowedCameraIds;
+    if (!Array.isArray(allowedCameraIds) || allowedCameraIds.length === 0) return [];
+    const cameras = await this.cameraModel.find({ tenantId }).select('id cameraId siteId').lean();
+    const aliases = new Map<string, string>();
+    for (const camera of cameras) {
+      for (const key of [camera.id, camera.cameraId]) {
+        if (aliases.has(key) && aliases.get(key) !== camera.id) throw new BadRequestException('Ambiguous camera alias');
+        aliases.set(key, camera.id);
+      }
+    }
+    const allowed = new Set(allowedCameraIds.map((key) => aliases.get(key)).filter(Boolean));
+    return cameras.filter((camera) => camera.siteId === siteId.trim() && allowed.has(camera.id))
+      .flatMap((camera) => [...new Set([camera.id, camera.cameraId])]);
+  }
+
+  private async measurementCameras(tenantId:string,allowedCameraIds?:string[],target?:string,agentId?:string,siteId?:string) {
+    if(!this.measurementV2)return [];
+    const cameras=await this.cameraModel.find({tenantId}).select('id cameraId siteId agentId zoneId zoneLabel').lean();
+    const aliases=new Map<string,number>();const canonicalIds=new Set(cameras.map(c=>c.id));
+    for(const camera of cameras)aliases.set(camera.cameraId,(aliases.get(camera.cameraId)??0)+1);
+    const allowed=allowedCameraIds===undefined?undefined:new Set(allowedCameraIds);
+    const exactTarget=target?cameras.find(c=>c.id===target):undefined;
+    return cameras.filter(camera=>{
+      const uniqueAlias=aliases.get(camera.cameraId)===1&&(!canonicalIds.has(camera.cameraId)||camera.cameraId===camera.id);
+      return (!allowed||allowed.has(camera.id)||(uniqueAlias&&allowed.has(camera.cameraId)))&&
+        (!target||(exactTarget?camera.id===target:uniqueAlias&&camera.cameraId===target))&&(!agentId||camera.agentId===agentId)&&(!siteId||camera.siteId===siteId);
+    });
+  }
+
+  private measurementOwnsLegacy(item:Partial<PerimeterEntity>,readings:MeasurementAnalyticsReading[]) {
+    return readings.some(row=>{
+      const sameCamera=(item.registryId??item.cameraId)===row.registryId;
+      const sameGeometry=(item.polygonId??item.polygonCalibrationId)===row.geometryId;
+      const encoded=String(item.id??'').startsWith(`ai:${encodeURIComponent(row.registryId)}:${encodeURIComponent(row.geometryId)}:`);
+      return (sameCamera&&sameGeometry||encoded)&&(!row.objectClass||!item.objectClass||item.objectClass===row.objectClass);
+    });
+  }
+  private measurementName(row:MeasurementAnalyticsReading,legacy:Partial<PerimeterEntity>[]) {
+    const label=legacy.find(item=>this.measurementOwnsLegacy(item,[row]))?.label?.trim();
+    return label||(row.measurementKind==='queue_depth'?'Queue depth':row.objectClass==='vehicle'?'Vehicle count':'People count');
+  }
+
   private buildAllowedCameraFilter(allowedCameraIds?: string[]) {
     const expandedAllowedCameraIds = this.limitToAllowedCameraIds(
       allowedCameraIds,
@@ -2210,6 +2518,46 @@ export class AnalyticsQueriesService {
       cameraId:
         expandedAllowedCameraIds.length > 0 ? { $in: expandedAllowedCameraIds } : { $in: [] },
     };
+  }
+
+  private async sampledFootfallTotals(
+    tenantId: string,
+    perimeterIds: string[],
+    from: number,
+    to: number,
+  ) {
+    const ids = [...new Set(perimeterIds.filter(Boolean))];
+    if (ids.length === 0) return new Map<string, FootfallTotalBucket>();
+
+    const rows = await this.eventModel.aggregate<FootfallTotalBucket>([
+      {
+        $match: {
+          tenantId,
+          type: 'footfall',
+          perimeterId: { $in: ids },
+          ts: { $gte: from, $lte: to },
+        },
+      },
+      {
+        $group: {
+          _id: '$perimeterId',
+          entries: { $sum: { $ifNull: ['$countIn', 0] } },
+          exits: { $sum: { $ifNull: ['$countOut', 0] } },
+          entrySamples: {
+            $sum: {
+              $cond: [{ $ne: [{ $ifNull: ['$countIn', null] }, null] }, 1, 0],
+            },
+          },
+          exitSamples: {
+            $sum: {
+              $cond: [{ $ne: [{ $ifNull: ['$countOut', null] }, null] }, 1, 0],
+            },
+          },
+          samples: { $sum: 1 },
+        },
+      },
+    ]);
+    return new Map(rows.map((row) => [String(row._id), row]));
   }
 
   private limitToAllowedCameraIds(
@@ -2721,13 +3069,18 @@ export class AnalyticsQueriesService {
    * meant to stay stale, then either retire the models or declare them under their own key names.
    */
   async purgeTenant(tenantId: string) {
-    const [perimeters, perimeterEvents] = await Promise.all([
+    if (!this.measurementConfiguration) throw new Error('Measurement projection purge owner is unavailable');
+    if (!this.measurementV2) throw new Error('Measurement V2 purge owner is unavailable');
+    const [perimeters, perimeterEvents, measurementConfigProjections] = await Promise.all([
       this.perimeterModel.deleteMany({ tenantId }).exec(),
       this.eventModel.deleteMany({ tenantId }).exec(),
+      this.measurementConfiguration.purgeTenant(tenantId),
     ]);
     return {
       perimeters: perimeters?.deletedCount ?? 0,
       perimeterEvents: perimeterEvents?.deletedCount ?? 0,
+      measurementConfigProjections,
+      ...await this.measurementV2.purgeTenant(tenantId),
     };
   }
 }

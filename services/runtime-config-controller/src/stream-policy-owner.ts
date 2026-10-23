@@ -1,9 +1,20 @@
 import Redis from 'ioredis';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import {
+  AiWakeNoticeSchema,
+  AiWakeRuntimeAssociationSchema,
+  buildAiWakeTopic,
+  type AiWakeRuntimeAssociation,
+} from '@veyviz/contracts';
 import type { CameraStreamPolicyRecord } from './authority-store';
 
 export interface CameraStreamPolicyPublisher {
   publish(record: CameraStreamPolicyRecord): Promise<void>;
+  publishAiSyncChanged?(
+    association: AiWakeRuntimeAssociation,
+    sourceEventId: string,
+  ): Promise<void>;
   close?(): Promise<void>;
 }
 
@@ -75,6 +86,57 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       throw new Error(`mqtt_bridge_stream_policy_rejected_${response.status}`);
     }
     await response.text();
+  }
+
+  async publishAiSyncChanged(
+    rawAssociation: AiWakeRuntimeAssociation,
+    sourceEventId: string,
+  ): Promise<void> {
+    const association = AiWakeRuntimeAssociationSchema.parse(rawAssociation);
+    if (association.family !== 'topology') throw new Error('runtime_config_ai_sync_family_mismatch');
+    const createdAt = new Date();
+    const createdAtIso = createdAt.toISOString();
+    const noticeId = `sync-${createHash('sha256')
+      .update(
+        `${sourceEventId}\0${association.tenantId}\0${association.serviceClientId}\0${association.associationVersion}`,
+      )
+      .digest('hex')}`;
+    const notice = AiWakeNoticeSchema.parse({
+      schemaVersion: 'veyviz.ai-wake.v1',
+      noticeId,
+      kind: 'ai.sync.changed',
+      family: 'topology',
+      tenantId: association.tenantId,
+      connectorAgentId: association.connectorAgentId,
+      serviceClientId: association.serviceClientId,
+      associationVersion: association.associationVersion,
+      createdAt: createdAtIso,
+      expiresAt: new Date(createdAt.getTime() + 60_000).toISOString(),
+    });
+    const route = {
+      tenantId: association.tenantId,
+      connectorAgentId: association.connectorAgentId,
+      serviceClientId: association.serviceClientId,
+    };
+    const response = await this.fetchFn(`${this.mqttBridgeBaseUrl}/bridge/ai-notices`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-internal-token': this.mqttBridgeToken,
+      },
+      body: JSON.stringify({
+        tenantId: association.tenantId,
+        topic: buildAiWakeTopic(route),
+        notice,
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) throw new Error(`mqtt_bridge_ai_sync_rejected_${response.status}`);
+    const acknowledgement = (await response.json()) as { accepted?: unknown; noticeId?: unknown };
+    if (acknowledgement.accepted !== true || acknowledgement.noticeId !== noticeId) {
+      throw new Error('mqtt_bridge_ai_sync_acknowledgement_invalid');
+    }
   }
 
   async close(): Promise<void> {

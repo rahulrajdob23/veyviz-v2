@@ -33,7 +33,7 @@ describe('CamerasService registry', () => {
       {} as RuntimeConfigRefreshService,
       {} as PolicyAuditService,
       {} as TopologySyncOutboxService,
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await expect(service.registry('tenant-a')).resolves.toEqual({
       tenantId: 'tenant-a',

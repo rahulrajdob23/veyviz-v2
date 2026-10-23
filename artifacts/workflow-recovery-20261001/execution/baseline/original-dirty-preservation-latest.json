@@ -1,0 +1,59 @@
+{
+  "capturedAt": "2026-10-05T11:14:13.089Z",
+  "baseline": [
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "unchanged": false,
+      "originalPreserved": true,
+      "additiveChange": "Four DA05 local wrapping changes, eight reviewed incident-period hunks and four report-delivery additions; reversing only those exact changes reproduces original dirty bytes"
+    },
+    {
+      "path": "apps/web/lib/access-control.spec.ts",
+      "unchanged": false
+    },
+    {
+      "path": "apps/web/lib/access-control.ts",
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/tests/e2e/prod-matrix.spec.ts",
+      "unchanged": true
+    },
+    {
+      "path": "context/CURRENT_TASK.md",
+      "unchanged": false
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "unchanged": false,
+      "originalPreserved": true,
+      "additiveChange": "Topology reciprocal Alerts host/port; removing only these two added lines reproduces the exact original dirty bytes"
+    },
+    {
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "unchanged": false,
+      "originalPreserved": true,
+      "additiveChange": "Topology reciprocal Alerts host/port; removing only these two added lines reproduces the exact original dirty bytes"
+    },
+    {
+      "path": "services/api-gateway/src/api/iam/iam.controller.spec.ts",
+      "unchanged": true
+    },
+    {
+      "path": "services/api-gateway/src/api/iam/iam.controller.ts",
+      "unchanged": true
+    },
+    {
+      "path": "services/api-gateway/src/ws/dashboard-stats-trial-scope.spec.ts",
+      "unchanged": true
+    },
+    {
+      "path": "services/api-gateway/src/ws/dashboard-stats-trial-scope.ts",
+      "unchanged": true
+    }
+  ],
+  "intendedExceptions": [
+    "context/CURRENT_TASK.md",
+    "apps/web/lib/access-control.spec.ts"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "A02-remaining-readiness-prerequisites",
+  "at": "2026-10-05T15:41:07.025Z",
+  "existingTwoKeysPrivatelyValidated": true,
+  "parsedMapCleared": true,
+  "keysPrinted": false,
+  "ownerStarts": 0,
+  "codeFlows": 0,
+  "hostAvailableMiB": 2503,
+  "runnerSyntaxExit": 0,
+  "leaseGranted": false
+}

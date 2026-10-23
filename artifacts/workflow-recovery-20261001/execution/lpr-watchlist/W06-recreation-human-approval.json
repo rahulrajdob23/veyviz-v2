@@ -1,0 +1,8 @@
+{
+  "humanApproved": true,
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "proposalFile": "W06-authorization-recreation-2026-10-04T12-14-00.649Z.json",
+  "proposalSha256": "6d6b702ff8414eb4114044bb7f0a2c13a779f3d1667de2e0c4ef3e5c475cf53e",
+  "humanAnswer": "Approve exact isolated W06 recovery",
+  "scope": "One pinned isolated container, two realm names, three test humans, two web clients; genuine new subjects replace exactly six existing isolated binding IDs, same clone/roles/actions/scopes; native audit/invalidation effects. No staging deployment or real messages."
+}

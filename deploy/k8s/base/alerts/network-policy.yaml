@@ -56,6 +56,15 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
       ports:
         - protocol: TCP
           port: 7001

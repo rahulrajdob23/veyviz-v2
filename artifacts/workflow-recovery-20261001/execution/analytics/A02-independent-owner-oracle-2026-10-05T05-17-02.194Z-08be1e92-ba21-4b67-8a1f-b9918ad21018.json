@@ -1,0 +1,348 @@
+{
+  "family": "A02",
+  "completed": true,
+  "familyAccepted": false,
+  "tenantId": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018",
+  "dbName": "workflow_a02_08be1e92ba214b678a1fb9918ad21018",
+  "checks": [
+    {
+      "name": "native count_zone independent count and source time",
+      "passed": true,
+      "metric": "count_zone",
+      "expected": 17,
+      "observedAt": 1791177421796,
+      "unit": "people"
+    },
+    {
+      "name": "native queue_zone independent count and source time",
+      "passed": true,
+      "metric": "queue_zone",
+      "expected": 8,
+      "observedAt": 1791177421796,
+      "unit": "people"
+    },
+    {
+      "name": "native dwell_zone independent count and source time",
+      "passed": true,
+      "metric": "dwell_zone",
+      "expected": 3,
+      "observedAt": 1791177421796,
+      "unit": "people",
+      "dwellSeconds": 90,
+      "dwellUnit": "seconds"
+    },
+    {
+      "name": "native restricted_zone independent count and source time",
+      "passed": true,
+      "metric": "restricted_zone",
+      "expected": 4,
+      "observedAt": 1791177421796,
+      "unit": "people",
+      "dwellSeconds": 15,
+      "dwellUnit": "seconds"
+    },
+    {
+      "name": "shared queue/crowd observation retains measured8/23 and rejects conflicting reinterpretation",
+      "passed": true,
+      "queueDepth": 8,
+      "measuredOccupancy": 23,
+      "source": "same immutable input, not physical density"
+    },
+    {
+      "name": "independent crossings and hot/cold oracle uses event deltas, not occupancy",
+      "passed": true,
+      "crossingInputs": [
+        {
+          "line_entrance_id": 1,
+          "name": "a02_hot",
+          "in": 12,
+          "out": 3,
+          "is_passage": true
+        },
+        {
+          "line_entrance_id": 2,
+          "name": "a02_cold",
+          "in": 2,
+          "out": 1,
+          "is_passage": true
+        }
+      ],
+      "unit": "crossings"
+    },
+    {
+      "name": "trend crossing sum independently matches hot input12/3",
+      "passed": true
+    },
+    {
+      "name": "no invented complete occupancy/dwell/crossing total or physical density",
+      "passed": true
+    },
+    {
+      "name": "camera widgets preserve independently measured fresh count/time",
+      "passed": true
+    },
+    {
+      "name": "independent actual cold BSON and original expected measurement/crossing events",
+      "passed": true,
+      "count": 6,
+      "coldConnection": "separate native Mongo connection"
+    }
+  ],
+  "pins": [
+    {
+      "source": "services\\analytics\\src\\models\\perimeter.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter.model.js",
+      "sourceSha": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb",
+      "distSha": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\perimeter-event.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter-event.model.js",
+      "sourceSha": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5",
+      "distSha": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\camera.model.ts",
+      "dist": "services\\analytics\\dist\\models\\camera.model.js",
+      "sourceSha": "8316b81f5715055362af71db07ac4ad18f5a0073c3c69b4b4c9efa32eb4b0e17",
+      "distSha": "4a6947ae9ba3df5be0ba42071d9c82e6b68c0338715276c19d53159d22f22711"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\agent.model.ts",
+      "dist": "services\\analytics\\dist\\models\\agent.model.js",
+      "sourceSha": "ceb5e71641d1459b585f2589ca83bebf6bb21453cf29829f2760912d312739c2",
+      "distSha": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\zone.model.ts",
+      "dist": "services\\analytics\\dist\\models\\zone.model.js",
+      "sourceSha": "571e278d503be1280bd0468a5ece1d4b481fc28101523722d64704c45f7c0264",
+      "distSha": "af3386e6e5f92b69f81b24d0ddd7a1fb5139f436fcfc9e9d4d58591275642d2a"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\lnpr-event.model.ts",
+      "dist": "services\\analytics\\dist\\models\\lnpr-event.model.js",
+      "sourceSha": "7d49971ba1919f1029bc57f682d7feae161c4bef7d9d1d62980ab5d868208b04",
+      "distSha": "471233faf781b0a7eb31c4459469bda632a056092c0d0b6d9fa4e70d77606d91"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\lpr-visit-session.model.ts",
+      "dist": "services\\analytics\\dist\\models\\lpr-visit-session.model.js",
+      "sourceSha": "69880a328dcf41285145338633e67fc58ffdd59b606add42d25a1000fd791883",
+      "distSha": "23da7fae49365c5ab16bcc64c7fd9f06100f58c2912d068b25e2ad1ddedf613c"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\lpr-vehicle-policy.model.ts",
+      "dist": "services\\analytics\\dist\\models\\lpr-vehicle-policy.model.js",
+      "sourceSha": "71ac9e225820471d955c004fbae2cbfbe38abc2d7c1e022ab4ccbe72c85c2954",
+      "distSha": "c3a1155f6f185741a2b1da6707a18b0769dc97b6483d4bc2a03bf72647de6fb7"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\lpr-purpose.model.ts",
+      "dist": "services\\analytics\\dist\\models\\lpr-purpose.model.js",
+      "sourceSha": "5c9b621abbf62da4354923f227f3bb697a4281f447380d8e93970090eef94e76",
+      "distSha": "048eb4117015fe31338a674e458ffdd5015ff3f6814f325295b90be952dfb492"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\alert.model.ts",
+      "dist": "services\\analytics\\dist\\models\\alert.model.js",
+      "sourceSha": "33eed01d2b51eea3a7304565e1180b752d97eb2059b984cbbe4a5db8d75e6034",
+      "distSha": "707d3992b051dacddc7e2da8e360268a7543dba5a3f9661abfad0c63702cdc47"
+    },
+    {
+      "source": "services\\analytics\\src\\services\\analytics.service.ts",
+      "dist": "services\\analytics\\dist\\services\\analytics.service.js",
+      "sourceSha": "e7d4e73f6fe92b1275011406e257941d9286da25d1cac30570d41d6dd538702c",
+      "distSha": "b80e03c49f34dc9383b0aadb50a4a01eb145322ccede74cbfb3af415a094f9c7"
+    },
+    {
+      "source": "services\\analytics\\src\\services\\analytics-queries.service.ts",
+      "dist": "services\\analytics\\dist\\services\\analytics-queries.service.js",
+      "sourceSha": "0adc94e350a85c8e234d84f6e4276b66964201ee265df00e85bfb1853ee2c6b1",
+      "distSha": "0783b358d14c39b3b70fd4c0a14e7c7af977b622203a49a7e0304b67fab3c893"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics\\analytics.service.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics\\analytics.service.js",
+      "sourceSha": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+      "distSha": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics-core\\analytics-core.controller.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics-core\\analytics-core.controller.js",
+      "sourceSha": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "distSha": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88"
+    }
+  ],
+  "fixtures": [
+    {
+      "body": {
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 17,
+        "subjectCount": 17,
+        "tenantId": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018",
+        "siteId": "a02-site",
+        "agentId": "a02-floor",
+        "registryId": "a02-registry",
+        "cameraId": "a02-video",
+        "objectClass": "person",
+        "calibrationVersion": 1,
+        "topologyCursor": "A02-1",
+        "geometryId": "a02-geometry-0",
+        "ruleId": "a02-rule-0",
+        "criteriaRevisionId": "A02-criteria",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "eventId": "a02-event-0",
+        "occurredAt": "2026-10-05T05:17:01.796Z",
+        "sourceStreamName": "a02-synthetic-business",
+        "sourceMessageId": "0"
+      },
+      "expected": 17,
+      "ownerResult": {
+        "data": {
+          "persisted": true,
+          "eventId": "a02-event-0",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "body": {
+        "kind": "queue_data",
+        "intent": "queue_zone",
+        "queueDepth": 8,
+        "occupancy": 23,
+        "subjectCount": 23,
+        "tenantId": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018",
+        "siteId": "a02-site",
+        "agentId": "a02-floor",
+        "registryId": "a02-registry",
+        "cameraId": "a02-video",
+        "objectClass": "person",
+        "calibrationVersion": 1,
+        "topologyCursor": "A02-1",
+        "geometryId": "a02-geometry-1",
+        "ruleId": "a02-rule-1",
+        "criteriaRevisionId": "A02-criteria",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "eventId": "a02-event-1",
+        "occurredAt": "2026-10-05T05:17:01.796Z",
+        "sourceStreamName": "a02-synthetic-business",
+        "sourceMessageId": "1"
+      },
+      "expected": 8,
+      "ownerResult": {
+        "data": {
+          "persisted": true,
+          "eventId": "a02-event-1",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "body": {
+        "kind": "dwell_data",
+        "intent": "dwell_zone",
+        "dwellSeconds": 90,
+        "subjectCount": 3,
+        "tenantId": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018",
+        "siteId": "a02-site",
+        "agentId": "a02-floor",
+        "registryId": "a02-registry",
+        "cameraId": "a02-video",
+        "objectClass": "person",
+        "calibrationVersion": 1,
+        "topologyCursor": "A02-1",
+        "geometryId": "a02-geometry-2",
+        "ruleId": "a02-rule-2",
+        "criteriaRevisionId": "A02-criteria",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "eventId": "a02-event-2",
+        "occurredAt": "2026-10-05T05:17:01.796Z",
+        "sourceStreamName": "a02-synthetic-business",
+        "sourceMessageId": "2"
+      },
+      "expected": 3,
+      "ownerResult": {
+        "data": {
+          "persisted": true,
+          "eventId": "a02-event-2",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "body": {
+        "kind": "restricted_presence_data",
+        "intent": "restricted_zone",
+        "occupancy": 4,
+        "subjectCount": 4,
+        "dwellSeconds": 15,
+        "tenantId": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018",
+        "siteId": "a02-site",
+        "agentId": "a02-floor",
+        "registryId": "a02-registry",
+        "cameraId": "a02-video",
+        "objectClass": "person",
+        "calibrationVersion": 1,
+        "topologyCursor": "A02-1",
+        "geometryId": "a02-geometry-3",
+        "ruleId": "a02-rule-3",
+        "criteriaRevisionId": "A02-criteria",
+        "criteriaHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "eventId": "a02-event-3",
+        "occurredAt": "2026-10-05T05:17:01.796Z",
+        "sourceStreamName": "a02-synthetic-business",
+        "sourceMessageId": "3"
+      },
+      "expected": 4,
+      "ownerResult": {
+        "data": {
+          "persisted": true,
+          "eventId": "a02-event-3",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Direct actual controller/service APIs and native Mongo; no TCP/Gateway/browser/mTLS/inference acceptance.",
+    "Legacy stream accumulation uses the actual consumer/flush without Redis transport. Realtime leaf records emissions only; threshold effects disabled, no sends.",
+    "Saved-window exact site occupancy/crossings and full UI freshness still require operator-facts/UI owners."
+  ],
+  "broadcasts": [
+    {
+      "kind": "analytics_update",
+      "tenant": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018"
+    },
+    {
+      "kind": "analytics_update",
+      "tenant": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018"
+    },
+    {
+      "kind": "analytics_update",
+      "tenant": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018"
+    },
+    {
+      "kind": "analytics_update",
+      "tenant": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018"
+    },
+    {
+      "kind": "analytics_update",
+      "tenant": "workflow-a02-08be1e92-ba21-4b67-8a1f-b9918ad21018"
+    }
+  ],
+  "stage": "independent_cold_owner_read",
+  "cleanupClosed": true,
+  "maximumRssMiB": 119,
+  "capturedAt": "2026-10-05T05:17:03.017Z"
+}

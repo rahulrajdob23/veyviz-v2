@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-05T11:03:13.8906513Z",
+  "action": "Exact unused no-visible-window Edge startup-boost tree closure under user process-cleanup authorization",
+  "rootPID": 11744,
+  "initialCommandExit": 1,
+  "qualification": "A child exited during scoped termination; Stop-Process reported PID10640 absent. No name-wide stop.",
+  "remainingEdgeProcesses": 0,
+  "originalRootPresent": false,
+  "freeMiB": 1579.0,
+  "protected": "Codex, Docker, databases, Metro and Chrome"
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,6 +8,8 @@ import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { useTheme } from '../design-system/theme';
 import type { RootStackParamList } from '../navigation/routes';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+import type { NotificationDestination } from '../navigation/linking';
 import { NotificationRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useNotifications } from './useNotifications';
@@ -20,26 +23,14 @@ export function NotificationsScreen({
     NativeStackNavigationProp<RootStackParamList>
   >;
 }) {
+  const { t } = useTranslation('notifications');
   const theme = useTheme();
   const state = useNotifications();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
+  const canReadAll = state.hasMore || state.data?.some((item) => !item.read);
 
-  const openDestination = (destination: {
-    tab: string;
-    screen: string;
-    params: Record<string, string>;
-  }) => {
-    // ponytail: a notification's destination tab/screen is chosen at runtime
-    // from data, not from a literal route name this stack knows about, so a
-    // typed call is not possible here - see routes.ts's own comment on this
-    // exact cross-tab shape (R7 Step 2).
-    const parent = navigation.getParent() as
-      | { navigate: (name: string, params?: unknown) => void }
-      | undefined;
-    parent?.navigate('Tabs', {
-      screen: destination.tab,
-      params: { screen: destination.screen, params: destination.params },
-    });
+  const openDestination = (destination: NotificationDestination) => {
+    navigateToTabScreen(navigation, destination.tab, destination.screen, destination.params);
   };
 
   return (
@@ -48,10 +39,10 @@ export function NotificationsScreen({
           a full-width button. Clearing the unread marks is a tidy-up, not the
           reason the owner opened this screen, and it should not outrank the
           notifications themselves. */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
+      {canReadAll ? <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Read all"
+          accessibilityLabel={t('readAll')}
           hitSlop={theme.spacing.sm}
           onPress={() => void state.markAllRead()}
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
@@ -64,17 +55,18 @@ export function NotificationsScreen({
               fontFamily: theme.fontFamily.semibold,
             }}
           >
-            Read all
+            {t('readAll')}
           </Text>
         </Pressable>
-      </View>
+      </View> : null}
       <ResourceBoundary
-        emptyBody="You are caught up. New notifications will show up here."
-        emptyTitle="No notifications"
+        emptyBody={t('emptyBody')}
+        emptyTitle={t('emptyTitle')}
         // "Try again" re-asks for the page that failed. Pointing it at the
         // pull-to-refresh instead sent the owner back to page one and lost every
         // older page they had pressed "Show older" to reach.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={state}
         style={{ flex: 1 }}
       >
@@ -93,9 +85,9 @@ export function NotificationsScreen({
                 // Worded for what actually happened: nothing on screen went out of
                 // date, an older page is simply missing, and pressing "Show older"
                 // again re-asks for that same page.
-                failureMessage="Could not load older notifications. The ones already here are still shown."
+                failureMessage={t('olderFailed')}
                 hasMore={state.hasMore}
-                label="Show older"
+                label={t('older')}
                 loading={state.refreshing}
                 moreFailed={state.moreFailed}
                 onPress={state.loadMore}

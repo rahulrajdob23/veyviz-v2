@@ -1,0 +1,1196 @@
+{
+  "service": "recordings",
+  "command": "pnpm --filter @veyviz/recordings run build",
+  "heapMiB": 1024,
+  "phase": "complete",
+  "nativeExit": 0,
+  "sourceStable": true,
+  "completed": true,
+  "hostFreeMiB": 2183,
+  "minimumHostFreeMiB": 1536,
+  "prePostHooks": "existing_pnpm_configuration",
+  "log": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.log",
+  "collection": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-recordings-2026-10-04T11-51-16.365Z.collection.json",
+  "collectorPid": 23596,
+  "collectorExit": 0,
+  "collectorSignal": null,
+  "collectorClosed": true,
+  "plannedPairs": [
+    {
+      "source": "services/recordings/src/config/mongo.module.ts",
+      "dist": "services/recordings/dist/config/mongo.module.js"
+    },
+    {
+      "source": "services/recordings/src/models/recording.model.ts",
+      "dist": "services/recordings/dist/models/recording.model.js"
+    },
+    {
+      "source": "services/recordings/src/models/recording-export-job.model.ts",
+      "dist": "services/recordings/dist/models/recording-export-job.model.js"
+    },
+    {
+      "source": "services/recordings/src/modules/shared-domain-imports.ts",
+      "dist": "services/recordings/dist/modules/shared-domain-imports.js"
+    },
+    {
+      "source": "services/recordings/src/common/internal-tcp-client.ts",
+      "dist": "services/recordings/dist/common/internal-tcp-client.js"
+    },
+    {
+      "source": "services/recordings/src/dto/media.dto.ts",
+      "dist": "services/recordings/dist/dto/media.dto.js"
+    },
+    {
+      "source": "services/recordings/src/dto/common.ts",
+      "dist": "services/recordings/dist/dto/common.js"
+    },
+    {
+      "source": "services/recordings/src/db/paginate.ts",
+      "dist": "services/recordings/dist/db/paginate.js"
+    },
+    {
+      "source": "services/recordings/src/services/vault.service.ts",
+      "dist": "services/recordings/dist/services/vault.service.js"
+    },
+    {
+      "source": "services/recordings/src/dto/recordings.dto.ts",
+      "dist": "services/recordings/dist/dto/recordings.dto.js"
+    },
+    {
+      "source": "services/recordings/src/utils/storage.ts",
+      "dist": "services/recordings/dist/utils/storage.js"
+    },
+    {
+      "source": "services/recordings/src/services/storage.service.ts",
+      "dist": "services/recordings/dist/services/storage.service.js"
+    },
+    {
+      "source": "services/recordings/src/utils/normalize.ts",
+      "dist": "services/recordings/dist/utils/normalize.js"
+    },
+    {
+      "source": "services/recordings/src/services/media-owner.service.ts",
+      "dist": "services/recordings/dist/services/media-owner.service.js"
+    },
+    {
+      "source": "services/recordings/src/services/recordings.service.ts",
+      "dist": "services/recordings/dist/services/recordings.service.js"
+    },
+    {
+      "source": "services/recordings/src/domains/internal-auth.ts",
+      "dist": "services/recordings/dist/domains/internal-auth.js"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.service.ts",
+      "dist": "services/recordings/dist/domains/recordings/recordings.service.js"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "dist": "services/recordings/dist/domains/recordings/recordings.controller.js"
+    },
+    {
+      "source": "services/recordings/src/health/recordings-health.controller.ts",
+      "dist": "services/recordings/dist/health/recordings-health.controller.js"
+    },
+    {
+      "source": "services/recordings/src/domains/media-owner.controller.ts",
+      "dist": "services/recordings/dist/domains/media-owner.controller.js"
+    },
+    {
+      "source": "services/recordings/src/services/recording-export-jobs.service.ts",
+      "dist": "services/recordings/dist/services/recording-export-jobs.service.js"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-exports.service.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-exports.service.js"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-exports.controller.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-exports.controller.js"
+    },
+    {
+      "source": "services/recordings/src/services/recording-export.worker.ts",
+      "dist": "services/recordings/dist/services/recording-export.worker.js"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-export-internal-http.controller.js"
+    },
+    {
+      "source": "services/recordings/src/modules/recordings.module.ts",
+      "dist": "services/recordings/dist/modules/recordings.module.js"
+    },
+    {
+      "source": "services/recordings/src/app.module.ts",
+      "dist": "services/recordings/dist/app.module.js"
+    },
+    {
+      "source": "services/recordings/src/http-rpc-exception.filter.ts",
+      "dist": "services/recordings/dist/http-rpc-exception.filter.js"
+    },
+    {
+      "source": "services/recordings/src/bootstrap-microservice.ts",
+      "dist": "services/recordings/dist/bootstrap-microservice.js"
+    },
+    {
+      "source": "services/recordings/src/main.ts",
+      "dist": "services/recordings/dist/main.js"
+    }
+  ],
+  "dependencyPlans": [],
+  "inputsBefore": [
+    {
+      "path": "libs/contracts/dist/ai-assignment-resolution-v1.d.ts",
+      "sha256": "e7faf184505bc761978837a69f57209c409ab812cec462cd960ad15afe23f376"
+    },
+    {
+      "path": "libs/contracts/dist/ai-scope-v1.d.ts",
+      "sha256": "a753048fcd591c69d6f6f0b95536523abf6038e3d57e7d42fe512eea3f4f2d9e"
+    },
+    {
+      "path": "libs/contracts/dist/ai-wakeup-v1.d.ts",
+      "sha256": "4a129351f4a6dc85f1fe55c5c3a0c6791d53b48fb791078f79908dd4e13bf645"
+    },
+    {
+      "path": "libs/contracts/dist/api-gateway-commands.d.ts",
+      "sha256": "025a6ad59db937fbbf98b530839ebb0f61900f8eb37275e35ae04dd7dfe9ea41"
+    },
+    {
+      "path": "libs/contracts/dist/billing-commands.d.ts",
+      "sha256": "5638bd0eb4fdaaa7e43075f90d952905fea991ef4c5e5a0aa3e928dee12a256d"
+    },
+    {
+      "path": "libs/contracts/dist/billing-entitlements.d.ts",
+      "sha256": "58a40f9b1fc5b1974953ff5c8dd83f011c5d4a85c2d07bc68103baf1f2e60d93"
+    },
+    {
+      "path": "libs/contracts/dist/contract-error.d.ts",
+      "sha256": "d3386df897f034fa27d84b41a9768d68f5c0213761908f653c970c09a887fcca"
+    },
+    {
+      "path": "libs/contracts/dist/customer-stabilization-v1-3.d.ts",
+      "sha256": "f933e883cddf5539fc2a7577fecd76ed29da91b43d253d688713fb5fd4ae5231"
+    },
+    {
+      "path": "libs/contracts/dist/device-identity-commands.d.ts",
+      "sha256": "95d03008194362b1a341d916a64dec3a9abb318f5eab563f8395eecf27fd9150"
+    },
+    {
+      "path": "libs/contracts/dist/generated/internal-command-catalog.d.ts",
+      "sha256": "6dbf5c221215941679bd8dde5e352c7028e2a80ba28424062f5a9bfefa4a8c90"
+    },
+    {
+      "path": "libs/contracts/dist/health/health-contract.d.ts",
+      "sha256": "4bc61a8aa85885cd16ad3cea9419870f93492d91234d231ac58bd5209dff7b62"
+    },
+    {
+      "path": "libs/contracts/dist/health/index.d.ts",
+      "sha256": "ae4037b6c3c902f39a9f0dcdca7d7d8b951922db47c9151bc55e54d014bdf9e5"
+    },
+    {
+      "path": "libs/contracts/dist/iam-commands.d.ts",
+      "sha256": "3a503d6f2edc510cac945835f2fef618c35be8bdd52c2aff52d88530c028dbcd"
+    },
+    {
+      "path": "libs/contracts/dist/index.d.ts",
+      "sha256": "38affacaea9bfd1b24d87775163e7a7d0290cf05688ad6164b487c6aecd31c0c"
+    },
+    {
+      "path": "libs/contracts/dist/live-readiness.d.ts",
+      "sha256": "dd76ae640197bc1c38f2ffecaf6827484cfc05e5a702753a11e7ad03d64019b8"
+    },
+    {
+      "path": "libs/contracts/dist/measurement-v2-commands.d.ts",
+      "sha256": "aa71ed6149fc0cce9e2e83c951153377e69352797c1f3a46ecd4a34b3c1891d9"
+    },
+    {
+      "path": "libs/contracts/dist/media-endpoints-v3.d.ts",
+      "sha256": "4f777dd4db839c3704dcd470bbb273a7e2dc90ecf17c38ad2c1a8f934cdaca60"
+    },
+    {
+      "path": "libs/contracts/dist/mobile-v1-p0.d.ts",
+      "sha256": "14bc9bbb979d0ae851d84fc556c15253b5e7fd4286c728b95c95c69ff2fba0c9"
+    },
+    {
+      "path": "libs/contracts/dist/mobile-v1.d.ts",
+      "sha256": "c12cd0a4829b7314debbae0464bcfb6663df032f13d79d03cff6d4334f9376b0"
+    },
+    {
+      "path": "libs/contracts/dist/observability-boundary.d.ts",
+      "sha256": "074e970077d0dd1ad68089930146ae8a11dfc07103e0fe0ae45277c950bb2054"
+    },
+    {
+      "path": "libs/contracts/dist/operations-ledger-commands.d.ts",
+      "sha256": "c3413e48560d1b10187ddb1285ca83058d91b7b88c336f9a86d55304a2922985"
+    },
+    {
+      "path": "libs/contracts/dist/operator-facts.d.ts",
+      "sha256": "51aed4b52f24f76743b25a479fb862dca7bdf53f80a97e4bcbbf0d87254a0ff2"
+    },
+    {
+      "path": "libs/contracts/dist/private-media.d.ts",
+      "sha256": "9f1a9ec27e6b5af893465d688ac2e54b360d1f034a82bdaf535a8ac801a6aaaa"
+    },
+    {
+      "path": "libs/contracts/dist/report-artifact-access.d.ts",
+      "sha256": "b355f095fab8e2b071f36e7f942d9824f3449d684eeb623009f116da6aca33ff"
+    },
+    {
+      "path": "libs/contracts/dist/report-owner-summary.d.ts",
+      "sha256": "1e4f618e1773b8bea4378905b88aea07eacc52ca1b5e24ba1e378447931baab3"
+    },
+    {
+      "path": "libs/contracts/dist/rpc-envelope.d.ts",
+      "sha256": "1e7584bc2ce643d021a79f1e8e32c19c8d41b3157a32996644e28ba59b66e9d2"
+    },
+    {
+      "path": "libs/contracts/dist/tenancy-commands.d.ts",
+      "sha256": "7b49480ba95a49d31c83f7ec8fac9f42e12b8829daa88d43c9393d60def97e03"
+    },
+    {
+      "path": "libs/contracts/dist/tenant-context.d.ts",
+      "sha256": "2bbaf0205a891b9bc73fcdadc04ce1e0fcbaf35530b7c56421c66b70c5832be2"
+    },
+    {
+      "path": "libs/shared/dist/config/service-mongo.d.ts",
+      "sha256": "a00598e5e3350102f225773887fa80aee3a0218f8830c0bd1fc9b71cebaa641c"
+    },
+    {
+      "path": "libs/shared/dist/domain/adaptive-poller.d.ts",
+      "sha256": "7a4f66e82c35d67c027bd83af6cfb04e987a700ab0c13ab403508b8789f12582"
+    },
+    {
+      "path": "libs/shared/dist/domain/ids.d.ts",
+      "sha256": "26601310464d23ffae5a5dde6178d03c60bc7d472a5d837117417dbb9a58771e"
+    },
+    {
+      "path": "libs/shared/dist/domain/pagination.d.ts",
+      "sha256": "beb13b5621f6af4cde1c0178652f5fb152afe446c216089a8b7df4f540aed8f1"
+    },
+    {
+      "path": "libs/shared/dist/domain/recording.d.ts",
+      "sha256": "605b333ffda6af4b44a1f735b66506eca8b5e65d9e66928fc8ef19dbf668dfc6"
+    },
+    {
+      "path": "libs/shared/dist/domain/report-owner-scope.d.ts",
+      "sha256": "02c3738a4d418c4329b2e2fcacf5038036e7e614667607bcfb2d74e4c794c389"
+    },
+    {
+      "path": "services/recordings/nest-cli.json",
+      "sha256": "84dc81177a0db2270bd71242b910f07982c56eec68285694c9cbffc3911912ba"
+    },
+    {
+      "path": "services/recordings/package.json",
+      "sha256": "bbb6ab0f21df2d5b210b2b9414fd97213a48948ccd0741d82ff8a17f5de2de39"
+    },
+    {
+      "path": "services/recordings/src/app.module.ts",
+      "sha256": "9cd00d96cb7407d1ba774b851b2e9da1d0bea6da8ffddeb941d80f14b67b3557"
+    },
+    {
+      "path": "services/recordings/src/bootstrap-microservice.spec.ts",
+      "sha256": "418fa410f7cf86e0222ec9261e6a6dbb6122da9412bdcd70a4ce271540ba9128"
+    },
+    {
+      "path": "services/recordings/src/bootstrap-microservice.ts",
+      "sha256": "1437bf2af0c5d3c302d92783bf7d70fb574748c6cc5946dc6387c2e283cf2553"
+    },
+    {
+      "path": "services/recordings/src/common/internal-tcp-client.ts",
+      "sha256": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e"
+    },
+    {
+      "path": "services/recordings/src/config/mongo.module.spec.ts",
+      "sha256": "675867df635f15dfd806c9e1bbe49b58856e624aed4e40ea0168067e15d4cd3c"
+    },
+    {
+      "path": "services/recordings/src/config/mongo.module.ts",
+      "sha256": "77214e603c2bd0f410ce8613a9104bc19cd127c0db457f65a063e3762001235f"
+    },
+    {
+      "path": "services/recordings/src/db/paginate.ts",
+      "sha256": "75f96b461643a245b387b364e6c0c4d639e6818828952e5d6b1320305da8ec30"
+    },
+    {
+      "path": "services/recordings/src/domains/internal-auth.spec.ts",
+      "sha256": "d020b8995efbfa26fc72c582d10233350097028e56b63bf2be2ab8a8ba21f42f"
+    },
+    {
+      "path": "services/recordings/src/domains/internal-auth.ts",
+      "sha256": "72532b5c73136192e180aa8e87481bbfce603c1acba5a6863c29713d12b86a24"
+    },
+    {
+      "path": "services/recordings/src/domains/media-owner.controller.spec.ts",
+      "sha256": "ed04df8547f5b658d8109dde878a8e4deb9034fddeccf45bd07d404878027e04"
+    },
+    {
+      "path": "services/recordings/src/domains/media-owner.controller.ts",
+      "sha256": "12ce2d35f97bda8d565636550f82e110ab25379220e147104a7aba4d3a3a2e4e"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.spec.ts",
+      "sha256": "05f32d75f83085d285eb62ce612f6572ece1bf4319b602cc9184f9230092adf8"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.ts",
+      "sha256": "b0e450fe47efa9d9af4e0c3ddc1ce0341b17e3321540eb2645fe4f27750115e1"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.controller.spec.ts",
+      "sha256": "6f248fce60a55a368dfa74f4b538c647b13699b9f2bbad6d380684b22d0113f2"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.controller.ts",
+      "sha256": "bfae7ae925e3df1b09d66ccf36479e64dd59f84fdf7b54371f781fc4e74bb518"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.service.spec.ts",
+      "sha256": "4a25c5feb7689d53a092781147de9c69d20dac44f1160a3f8cc2111e5474f0de"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.service.ts",
+      "sha256": "4b439ce6a633f6cf0a4c3edb8f48978b21f2ac948bfa90373915fa9b10609d6c"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "sha256": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.service.spec.ts",
+      "sha256": "820687903bf70debbfcaa721608191f1da58e6328ae42bad367b3454dfd6c21a"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.service.ts",
+      "sha256": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c"
+    },
+    {
+      "path": "services/recordings/src/dto/common.ts",
+      "sha256": "d6d9c2d13b27c0380d8b94059d52bf2eded0109180aadda40fd06bb2df4797aa"
+    },
+    {
+      "path": "services/recordings/src/dto/media.dto.ts",
+      "sha256": "dd57a1bc5e50d80ad4f985ce4a56866f01da03d2420ef82af9e4c6515b1a1a82"
+    },
+    {
+      "path": "services/recordings/src/dto/recordings.dto.ts",
+      "sha256": "225b58f668a659a2b9c336b3155336977b5ccb059973cdca73221d087557fa6e"
+    },
+    {
+      "path": "services/recordings/src/health/recordings-health.controller.spec.ts",
+      "sha256": "ab5882c4da96c1b096409ceb402d35b00dbaba238a6a752a6ad3e31333c65487"
+    },
+    {
+      "path": "services/recordings/src/health/recordings-health.controller.ts",
+      "sha256": "0cbb11773ec4f05ecd8e4591dede37d8190d82e6acd324a4940617c968d7b81c"
+    },
+    {
+      "path": "services/recordings/src/http-rpc-exception.filter.ts",
+      "sha256": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763"
+    },
+    {
+      "path": "services/recordings/src/main.ts",
+      "sha256": "90a2bb3e39e2161dce267c1171ea0cd0995c32935c0890362d73b7f8af9ce16a"
+    },
+    {
+      "path": "services/recordings/src/models/recording-export-job.model.spec.ts",
+      "sha256": "3f0b38c086ca7fce7d624821ab6b2e7cc54180d7ad5c788cf76f8fdbe0892fb8"
+    },
+    {
+      "path": "services/recordings/src/models/recording-export-job.model.ts",
+      "sha256": "87af3a5b6cd281785aab15182a404ed5eb925b1de2c43eb8b4397b2953a6cca1"
+    },
+    {
+      "path": "services/recordings/src/models/recording.model.spec.ts",
+      "sha256": "69d337a7ada2f460fb42af469a3499af6bf0545f78146771a12feb8010469c29"
+    },
+    {
+      "path": "services/recordings/src/models/recording.model.ts",
+      "sha256": "55ae43057ce2b58ba39455c744173facbdebb4301964afbbdb457044e46ad37e"
+    },
+    {
+      "path": "services/recordings/src/modules/recordings.module.ts",
+      "sha256": "8af3a43e6fcc3f8cc7709934de7e535e663c2227961c774471ebcc06b0d53e7c"
+    },
+    {
+      "path": "services/recordings/src/modules/shared-domain-imports.ts",
+      "sha256": "2ef0940100cba17380ee629774757bec61586d94e73dde832a6990cf22b90ac0"
+    },
+    {
+      "path": "services/recordings/src/services/media-owner.service.spec.ts",
+      "sha256": "c7d84e834d916b9bc996234c1aaf5c24838bb16556de00f6de7d95679b32a808"
+    },
+    {
+      "path": "services/recordings/src/services/media-owner.service.ts",
+      "sha256": "06805a339a1af89c10ac8dc21673285be0fba3e157b40718cfe05d5bef5a548e"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export-jobs.service.spec.ts",
+      "sha256": "91dc6bfd64d7a7f93830b4671c6c5ed13e43ba675a5e6ba724718c037ba38995"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export-jobs.service.ts",
+      "sha256": "036b17050e94176cf8fc8d26b428baf798a00cae57cbe6987c09255e47a3e3b5"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export.worker.spec.ts",
+      "sha256": "032a21bcb72c23ab4650e1472f39a0e5bb4f801037d16bead3f603df5dba79d5"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export.worker.ts",
+      "sha256": "30be72e90645b9ef136bd5f9bfc7d8a54a2ee1ff88e9f09b5923169fabfaa175"
+    },
+    {
+      "path": "services/recordings/src/services/recording-report-summary.spec.ts",
+      "sha256": "80fb3eb2e269b4a96f2a56af92a1948ba73458a539902cfa6035640976fcc7a4"
+    },
+    {
+      "path": "services/recordings/src/services/recordings.service.spec.ts",
+      "sha256": "b334a73ae3e2d7fa279ab3c7b3938aaa3a904ac97a89161521261862fe012129"
+    },
+    {
+      "path": "services/recordings/src/services/recordings.service.ts",
+      "sha256": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e"
+    },
+    {
+      "path": "services/recordings/src/services/storage.service.spec.ts",
+      "sha256": "9f272da3486a1f71586ab49055c29aaf229e18b1710aaf924f8fa3d90e8892b2"
+    },
+    {
+      "path": "services/recordings/src/services/storage.service.ts",
+      "sha256": "59fe848a7e3cf659a14ee39d63a99a0ffefc4b2af49db289b6d9be8adac9e12b"
+    },
+    {
+      "path": "services/recordings/src/services/vault.service.ts",
+      "sha256": "b48ae769cfefbb16cec868df83d4436122f89afbfe4f6f0a9b5f4e461c25a2a5"
+    },
+    {
+      "path": "services/recordings/src/smoke.spec.ts",
+      "sha256": "ece1b6f5282f2363cffb680ecd9df4b8ea6ab3745dc84ba501ed40a45c05c9d4"
+    },
+    {
+      "path": "services/recordings/src/thumbnail-runtime.contract.test.mjs",
+      "sha256": "aa9c1c91fe5223741a69fcaffba10fe2913bfa063c92dfb5a66afee831d37396"
+    },
+    {
+      "path": "services/recordings/src/utils/normalize.ts",
+      "sha256": "a743551e22ee4307457d817ed8737d1bbc7dd21bf930f5e81ee8f4afafb2fdbe"
+    },
+    {
+      "path": "services/recordings/src/utils/storage.ts",
+      "sha256": "dc6ed227302413374e763498fd8a291f9f8472c1b785cee3c4fec8ec210b4060"
+    },
+    {
+      "path": "services/recordings/tsconfig.build.json",
+      "sha256": "1a4de0bd6dd92ddfec91b6edb1b79702988dc2981c735a945f5b116ec4244cac"
+    },
+    {
+      "path": "services/recordings/tsconfig.json",
+      "sha256": "a4d1c83b6b36ea9438b89d4031d2be944515613adc35cb455290c3968a795be6"
+    },
+    {
+      "path": "tsconfig.base.json",
+      "sha256": "3e96c73d8e244fa8de6112c52c9bd41d004d28ad2ae8ed1657a5bc819b3baabd"
+    }
+  ],
+  "tsconfig": "services/recordings/tsconfig.build.json",
+  "rootDir": "services/recordings/src",
+  "outDir": "services/recordings/dist",
+  "parentLoadedTypeScript": false,
+  "hostFreeMiBBeforeNative": 2147,
+  "startedAt": "2026-10-04T11:51:18.786Z",
+  "ownedPid": 30896,
+  "signal": null,
+  "finishedAt": "2026-10-04T11:51:24.594Z",
+  "logSHA": "5d20276763b4f9fa558ee297ab593bdc1614a613e9497a8a4edf2f8b38009860",
+  "inputsAfter": [
+    {
+      "path": "libs/contracts/dist/ai-assignment-resolution-v1.d.ts",
+      "sha256": "e7faf184505bc761978837a69f57209c409ab812cec462cd960ad15afe23f376"
+    },
+    {
+      "path": "libs/contracts/dist/ai-scope-v1.d.ts",
+      "sha256": "a753048fcd591c69d6f6f0b95536523abf6038e3d57e7d42fe512eea3f4f2d9e"
+    },
+    {
+      "path": "libs/contracts/dist/ai-wakeup-v1.d.ts",
+      "sha256": "4a129351f4a6dc85f1fe55c5c3a0c6791d53b48fb791078f79908dd4e13bf645"
+    },
+    {
+      "path": "libs/contracts/dist/api-gateway-commands.d.ts",
+      "sha256": "025a6ad59db937fbbf98b530839ebb0f61900f8eb37275e35ae04dd7dfe9ea41"
+    },
+    {
+      "path": "libs/contracts/dist/billing-commands.d.ts",
+      "sha256": "5638bd0eb4fdaaa7e43075f90d952905fea991ef4c5e5a0aa3e928dee12a256d"
+    },
+    {
+      "path": "libs/contracts/dist/billing-entitlements.d.ts",
+      "sha256": "58a40f9b1fc5b1974953ff5c8dd83f011c5d4a85c2d07bc68103baf1f2e60d93"
+    },
+    {
+      "path": "libs/contracts/dist/contract-error.d.ts",
+      "sha256": "d3386df897f034fa27d84b41a9768d68f5c0213761908f653c970c09a887fcca"
+    },
+    {
+      "path": "libs/contracts/dist/customer-stabilization-v1-3.d.ts",
+      "sha256": "f933e883cddf5539fc2a7577fecd76ed29da91b43d253d688713fb5fd4ae5231"
+    },
+    {
+      "path": "libs/contracts/dist/device-identity-commands.d.ts",
+      "sha256": "95d03008194362b1a341d916a64dec3a9abb318f5eab563f8395eecf27fd9150"
+    },
+    {
+      "path": "libs/contracts/dist/generated/internal-command-catalog.d.ts",
+      "sha256": "6dbf5c221215941679bd8dde5e352c7028e2a80ba28424062f5a9bfefa4a8c90"
+    },
+    {
+      "path": "libs/contracts/dist/health/health-contract.d.ts",
+      "sha256": "4bc61a8aa85885cd16ad3cea9419870f93492d91234d231ac58bd5209dff7b62"
+    },
+    {
+      "path": "libs/contracts/dist/health/index.d.ts",
+      "sha256": "ae4037b6c3c902f39a9f0dcdca7d7d8b951922db47c9151bc55e54d014bdf9e5"
+    },
+    {
+      "path": "libs/contracts/dist/iam-commands.d.ts",
+      "sha256": "3a503d6f2edc510cac945835f2fef618c35be8bdd52c2aff52d88530c028dbcd"
+    },
+    {
+      "path": "libs/contracts/dist/index.d.ts",
+      "sha256": "38affacaea9bfd1b24d87775163e7a7d0290cf05688ad6164b487c6aecd31c0c"
+    },
+    {
+      "path": "libs/contracts/dist/live-readiness.d.ts",
+      "sha256": "dd76ae640197bc1c38f2ffecaf6827484cfc05e5a702753a11e7ad03d64019b8"
+    },
+    {
+      "path": "libs/contracts/dist/measurement-v2-commands.d.ts",
+      "sha256": "aa71ed6149fc0cce9e2e83c951153377e69352797c1f3a46ecd4a34b3c1891d9"
+    },
+    {
+      "path": "libs/contracts/dist/media-endpoints-v3.d.ts",
+      "sha256": "4f777dd4db839c3704dcd470bbb273a7e2dc90ecf17c38ad2c1a8f934cdaca60"
+    },
+    {
+      "path": "libs/contracts/dist/mobile-v1-p0.d.ts",
+      "sha256": "14bc9bbb979d0ae851d84fc556c15253b5e7fd4286c728b95c95c69ff2fba0c9"
+    },
+    {
+      "path": "libs/contracts/dist/mobile-v1.d.ts",
+      "sha256": "c12cd0a4829b7314debbae0464bcfb6663df032f13d79d03cff6d4334f9376b0"
+    },
+    {
+      "path": "libs/contracts/dist/observability-boundary.d.ts",
+      "sha256": "074e970077d0dd1ad68089930146ae8a11dfc07103e0fe0ae45277c950bb2054"
+    },
+    {
+      "path": "libs/contracts/dist/operations-ledger-commands.d.ts",
+      "sha256": "c3413e48560d1b10187ddb1285ca83058d91b7b88c336f9a86d55304a2922985"
+    },
+    {
+      "path": "libs/contracts/dist/operator-facts.d.ts",
+      "sha256": "51aed4b52f24f76743b25a479fb862dca7bdf53f80a97e4bcbbf0d87254a0ff2"
+    },
+    {
+      "path": "libs/contracts/dist/private-media.d.ts",
+      "sha256": "9f1a9ec27e6b5af893465d688ac2e54b360d1f034a82bdaf535a8ac801a6aaaa"
+    },
+    {
+      "path": "libs/contracts/dist/report-artifact-access.d.ts",
+      "sha256": "b355f095fab8e2b071f36e7f942d9824f3449d684eeb623009f116da6aca33ff"
+    },
+    {
+      "path": "libs/contracts/dist/report-owner-summary.d.ts",
+      "sha256": "1e4f618e1773b8bea4378905b88aea07eacc52ca1b5e24ba1e378447931baab3"
+    },
+    {
+      "path": "libs/contracts/dist/rpc-envelope.d.ts",
+      "sha256": "1e7584bc2ce643d021a79f1e8e32c19c8d41b3157a32996644e28ba59b66e9d2"
+    },
+    {
+      "path": "libs/contracts/dist/tenancy-commands.d.ts",
+      "sha256": "7b49480ba95a49d31c83f7ec8fac9f42e12b8829daa88d43c9393d60def97e03"
+    },
+    {
+      "path": "libs/contracts/dist/tenant-context.d.ts",
+      "sha256": "2bbaf0205a891b9bc73fcdadc04ce1e0fcbaf35530b7c56421c66b70c5832be2"
+    },
+    {
+      "path": "libs/shared/dist/config/service-mongo.d.ts",
+      "sha256": "a00598e5e3350102f225773887fa80aee3a0218f8830c0bd1fc9b71cebaa641c"
+    },
+    {
+      "path": "libs/shared/dist/domain/adaptive-poller.d.ts",
+      "sha256": "7a4f66e82c35d67c027bd83af6cfb04e987a700ab0c13ab403508b8789f12582"
+    },
+    {
+      "path": "libs/shared/dist/domain/ids.d.ts",
+      "sha256": "26601310464d23ffae5a5dde6178d03c60bc7d472a5d837117417dbb9a58771e"
+    },
+    {
+      "path": "libs/shared/dist/domain/pagination.d.ts",
+      "sha256": "beb13b5621f6af4cde1c0178652f5fb152afe446c216089a8b7df4f540aed8f1"
+    },
+    {
+      "path": "libs/shared/dist/domain/recording.d.ts",
+      "sha256": "605b333ffda6af4b44a1f735b66506eca8b5e65d9e66928fc8ef19dbf668dfc6"
+    },
+    {
+      "path": "libs/shared/dist/domain/report-owner-scope.d.ts",
+      "sha256": "02c3738a4d418c4329b2e2fcacf5038036e7e614667607bcfb2d74e4c794c389"
+    },
+    {
+      "path": "services/recordings/nest-cli.json",
+      "sha256": "84dc81177a0db2270bd71242b910f07982c56eec68285694c9cbffc3911912ba"
+    },
+    {
+      "path": "services/recordings/package.json",
+      "sha256": "bbb6ab0f21df2d5b210b2b9414fd97213a48948ccd0741d82ff8a17f5de2de39"
+    },
+    {
+      "path": "services/recordings/src/app.module.ts",
+      "sha256": "9cd00d96cb7407d1ba774b851b2e9da1d0bea6da8ffddeb941d80f14b67b3557"
+    },
+    {
+      "path": "services/recordings/src/bootstrap-microservice.spec.ts",
+      "sha256": "418fa410f7cf86e0222ec9261e6a6dbb6122da9412bdcd70a4ce271540ba9128"
+    },
+    {
+      "path": "services/recordings/src/bootstrap-microservice.ts",
+      "sha256": "1437bf2af0c5d3c302d92783bf7d70fb574748c6cc5946dc6387c2e283cf2553"
+    },
+    {
+      "path": "services/recordings/src/common/internal-tcp-client.ts",
+      "sha256": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e"
+    },
+    {
+      "path": "services/recordings/src/config/mongo.module.spec.ts",
+      "sha256": "675867df635f15dfd806c9e1bbe49b58856e624aed4e40ea0168067e15d4cd3c"
+    },
+    {
+      "path": "services/recordings/src/config/mongo.module.ts",
+      "sha256": "77214e603c2bd0f410ce8613a9104bc19cd127c0db457f65a063e3762001235f"
+    },
+    {
+      "path": "services/recordings/src/db/paginate.ts",
+      "sha256": "75f96b461643a245b387b364e6c0c4d639e6818828952e5d6b1320305da8ec30"
+    },
+    {
+      "path": "services/recordings/src/domains/internal-auth.spec.ts",
+      "sha256": "d020b8995efbfa26fc72c582d10233350097028e56b63bf2be2ab8a8ba21f42f"
+    },
+    {
+      "path": "services/recordings/src/domains/internal-auth.ts",
+      "sha256": "72532b5c73136192e180aa8e87481bbfce603c1acba5a6863c29713d12b86a24"
+    },
+    {
+      "path": "services/recordings/src/domains/media-owner.controller.spec.ts",
+      "sha256": "ed04df8547f5b658d8109dde878a8e4deb9034fddeccf45bd07d404878027e04"
+    },
+    {
+      "path": "services/recordings/src/domains/media-owner.controller.ts",
+      "sha256": "12ce2d35f97bda8d565636550f82e110ab25379220e147104a7aba4d3a3a2e4e"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.spec.ts",
+      "sha256": "05f32d75f83085d285eb62ce612f6572ece1bf4319b602cc9184f9230092adf8"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.ts",
+      "sha256": "b0e450fe47efa9d9af4e0c3ddc1ce0341b17e3321540eb2645fe4f27750115e1"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.controller.spec.ts",
+      "sha256": "6f248fce60a55a368dfa74f4b538c647b13699b9f2bbad6d380684b22d0113f2"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.controller.ts",
+      "sha256": "bfae7ae925e3df1b09d66ccf36479e64dd59f84fdf7b54371f781fc4e74bb518"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.service.spec.ts",
+      "sha256": "4a25c5feb7689d53a092781147de9c69d20dac44f1160a3f8cc2111e5474f0de"
+    },
+    {
+      "path": "services/recordings/src/domains/recording-exports/recording-exports.service.ts",
+      "sha256": "4b439ce6a633f6cf0a4c3edb8f48978b21f2ac948bfa90373915fa9b10609d6c"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "sha256": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.service.spec.ts",
+      "sha256": "820687903bf70debbfcaa721608191f1da58e6328ae42bad367b3454dfd6c21a"
+    },
+    {
+      "path": "services/recordings/src/domains/recordings/recordings.service.ts",
+      "sha256": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c"
+    },
+    {
+      "path": "services/recordings/src/dto/common.ts",
+      "sha256": "d6d9c2d13b27c0380d8b94059d52bf2eded0109180aadda40fd06bb2df4797aa"
+    },
+    {
+      "path": "services/recordings/src/dto/media.dto.ts",
+      "sha256": "dd57a1bc5e50d80ad4f985ce4a56866f01da03d2420ef82af9e4c6515b1a1a82"
+    },
+    {
+      "path": "services/recordings/src/dto/recordings.dto.ts",
+      "sha256": "225b58f668a659a2b9c336b3155336977b5ccb059973cdca73221d087557fa6e"
+    },
+    {
+      "path": "services/recordings/src/health/recordings-health.controller.spec.ts",
+      "sha256": "ab5882c4da96c1b096409ceb402d35b00dbaba238a6a752a6ad3e31333c65487"
+    },
+    {
+      "path": "services/recordings/src/health/recordings-health.controller.ts",
+      "sha256": "0cbb11773ec4f05ecd8e4591dede37d8190d82e6acd324a4940617c968d7b81c"
+    },
+    {
+      "path": "services/recordings/src/http-rpc-exception.filter.ts",
+      "sha256": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763"
+    },
+    {
+      "path": "services/recordings/src/main.ts",
+      "sha256": "90a2bb3e39e2161dce267c1171ea0cd0995c32935c0890362d73b7f8af9ce16a"
+    },
+    {
+      "path": "services/recordings/src/models/recording-export-job.model.spec.ts",
+      "sha256": "3f0b38c086ca7fce7d624821ab6b2e7cc54180d7ad5c788cf76f8fdbe0892fb8"
+    },
+    {
+      "path": "services/recordings/src/models/recording-export-job.model.ts",
+      "sha256": "87af3a5b6cd281785aab15182a404ed5eb925b1de2c43eb8b4397b2953a6cca1"
+    },
+    {
+      "path": "services/recordings/src/models/recording.model.spec.ts",
+      "sha256": "69d337a7ada2f460fb42af469a3499af6bf0545f78146771a12feb8010469c29"
+    },
+    {
+      "path": "services/recordings/src/models/recording.model.ts",
+      "sha256": "55ae43057ce2b58ba39455c744173facbdebb4301964afbbdb457044e46ad37e"
+    },
+    {
+      "path": "services/recordings/src/modules/recordings.module.ts",
+      "sha256": "8af3a43e6fcc3f8cc7709934de7e535e663c2227961c774471ebcc06b0d53e7c"
+    },
+    {
+      "path": "services/recordings/src/modules/shared-domain-imports.ts",
+      "sha256": "2ef0940100cba17380ee629774757bec61586d94e73dde832a6990cf22b90ac0"
+    },
+    {
+      "path": "services/recordings/src/services/media-owner.service.spec.ts",
+      "sha256": "c7d84e834d916b9bc996234c1aaf5c24838bb16556de00f6de7d95679b32a808"
+    },
+    {
+      "path": "services/recordings/src/services/media-owner.service.ts",
+      "sha256": "06805a339a1af89c10ac8dc21673285be0fba3e157b40718cfe05d5bef5a548e"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export-jobs.service.spec.ts",
+      "sha256": "91dc6bfd64d7a7f93830b4671c6c5ed13e43ba675a5e6ba724718c037ba38995"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export-jobs.service.ts",
+      "sha256": "036b17050e94176cf8fc8d26b428baf798a00cae57cbe6987c09255e47a3e3b5"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export.worker.spec.ts",
+      "sha256": "032a21bcb72c23ab4650e1472f39a0e5bb4f801037d16bead3f603df5dba79d5"
+    },
+    {
+      "path": "services/recordings/src/services/recording-export.worker.ts",
+      "sha256": "30be72e90645b9ef136bd5f9bfc7d8a54a2ee1ff88e9f09b5923169fabfaa175"
+    },
+    {
+      "path": "services/recordings/src/services/recording-report-summary.spec.ts",
+      "sha256": "80fb3eb2e269b4a96f2a56af92a1948ba73458a539902cfa6035640976fcc7a4"
+    },
+    {
+      "path": "services/recordings/src/services/recordings.service.spec.ts",
+      "sha256": "b334a73ae3e2d7fa279ab3c7b3938aaa3a904ac97a89161521261862fe012129"
+    },
+    {
+      "path": "services/recordings/src/services/recordings.service.ts",
+      "sha256": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e"
+    },
+    {
+      "path": "services/recordings/src/services/storage.service.spec.ts",
+      "sha256": "9f272da3486a1f71586ab49055c29aaf229e18b1710aaf924f8fa3d90e8892b2"
+    },
+    {
+      "path": "services/recordings/src/services/storage.service.ts",
+      "sha256": "59fe848a7e3cf659a14ee39d63a99a0ffefc4b2af49db289b6d9be8adac9e12b"
+    },
+    {
+      "path": "services/recordings/src/services/vault.service.ts",
+      "sha256": "b48ae769cfefbb16cec868df83d4436122f89afbfe4f6f0a9b5f4e461c25a2a5"
+    },
+    {
+      "path": "services/recordings/src/smoke.spec.ts",
+      "sha256": "ece1b6f5282f2363cffb680ecd9df4b8ea6ab3745dc84ba501ed40a45c05c9d4"
+    },
+    {
+      "path": "services/recordings/src/thumbnail-runtime.contract.test.mjs",
+      "sha256": "aa9c1c91fe5223741a69fcaffba10fe2913bfa063c92dfb5a66afee831d37396"
+    },
+    {
+      "path": "services/recordings/src/utils/normalize.ts",
+      "sha256": "a743551e22ee4307457d817ed8737d1bbc7dd21bf930f5e81ee8f4afafb2fdbe"
+    },
+    {
+      "path": "services/recordings/src/utils/storage.ts",
+      "sha256": "dc6ed227302413374e763498fd8a291f9f8472c1b785cee3c4fec8ec210b4060"
+    },
+    {
+      "path": "services/recordings/tsconfig.build.json",
+      "sha256": "1a4de0bd6dd92ddfec91b6edb1b79702988dc2981c735a945f5b116ec4244cac"
+    },
+    {
+      "path": "services/recordings/tsconfig.json",
+      "sha256": "a4d1c83b6b36ea9438b89d4031d2be944515613adc35cb455290c3968a795be6"
+    },
+    {
+      "path": "tsconfig.base.json",
+      "sha256": "3e96c73d8e244fa8de6112c52c9bd41d004d28ad2ae8ed1657a5bc819b3baabd"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "services/recordings/dist/app.module.js",
+      "sha256": "f734cb41a3615085c4c024aed652c44b879e8d8ef3de38115770684b26467d86"
+    },
+    {
+      "path": "services/recordings/dist/bootstrap-microservice.js",
+      "sha256": "2b0ac8d85f59c0c0aa963b62f3c2194736014ce837e3a87a46a731780c4c7d62"
+    },
+    {
+      "path": "services/recordings/dist/common/internal-tcp-client.js",
+      "sha256": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075"
+    },
+    {
+      "path": "services/recordings/dist/config/mongo.module.js",
+      "sha256": "32c207710d062ec2ec59ddde508734068be80306898b232cdeaa5cdf67092366"
+    },
+    {
+      "path": "services/recordings/dist/db/paginate.js",
+      "sha256": "f4c2fb7be68775889b97f7a1527a4c5cb5d6500fadf6c5a86b5dcb02c4a4a7f6"
+    },
+    {
+      "path": "services/recordings/dist/domains/internal-auth.js",
+      "sha256": "5bcd84a6cf18000f4a17e3881b1a293b38ad3542c81f111fcccc748f98680f0d"
+    },
+    {
+      "path": "services/recordings/dist/domains/media-owner.controller.js",
+      "sha256": "16e871d2dc866cc298a605224767b1674543250fe1a2a01cf192ad9123e03ce4"
+    },
+    {
+      "path": "services/recordings/dist/domains/recording-exports/recording-export-internal-http.controller.js",
+      "sha256": "d351de109ae600e5b6d3b5efb274c866391c732b4a9c2634cf6c0310750acf34"
+    },
+    {
+      "path": "services/recordings/dist/domains/recording-exports/recording-exports.controller.js",
+      "sha256": "a41bc901e329fd7621acb5a554277f823ff00a1cd6a3bdbd9b0a7b2a5c1d58db"
+    },
+    {
+      "path": "services/recordings/dist/domains/recording-exports/recording-exports.service.js",
+      "sha256": "f619be224b485a33e22b0a61cdcf25a5770125e5f39b1a9b7e6cf43e2a34a5a0"
+    },
+    {
+      "path": "services/recordings/dist/domains/recordings/recordings.controller.js",
+      "sha256": "61c74ac473acff4d3d7a05bf7b54efe72a142f84fcd0bb957bf17f5d09ffc2a2"
+    },
+    {
+      "path": "services/recordings/dist/domains/recordings/recordings.service.js",
+      "sha256": "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba"
+    },
+    {
+      "path": "services/recordings/dist/dto/common.js",
+      "sha256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230"
+    },
+    {
+      "path": "services/recordings/dist/dto/media.dto.js",
+      "sha256": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230"
+    },
+    {
+      "path": "services/recordings/dist/dto/recordings.dto.js",
+      "sha256": "13290abebe0f432e6a76dae785f02e4860c7ac9a13cf9cd39e5a92a3093f97bd"
+    },
+    {
+      "path": "services/recordings/dist/health/recordings-health.controller.js",
+      "sha256": "35490142cddb86eaf46a5ac66de492d91f8b4ee1fa78c175f936d359b3685a76"
+    },
+    {
+      "path": "services/recordings/dist/http-rpc-exception.filter.js",
+      "sha256": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "path": "services/recordings/dist/main.js",
+      "sha256": "29d38ab32da0a2602ee6654712afaa62b9c5856eac9bb6e07bca9540ebaa9887"
+    },
+    {
+      "path": "services/recordings/dist/models/recording-export-job.model.js",
+      "sha256": "609b6911481c4314e102dc0cfff873d1e0bb9f4803f3e9e09e13c3ff91e06d24"
+    },
+    {
+      "path": "services/recordings/dist/models/recording.model.js",
+      "sha256": "5e22ebf461aac21414303dbc1fe7d630fcd3f732b001045ca5bcd4128f02d089"
+    },
+    {
+      "path": "services/recordings/dist/modules/recordings.module.js",
+      "sha256": "83668b14ae0d53fed981d5097c1bdc4c1babfcab6047a92fcd038473d9ac73cf"
+    },
+    {
+      "path": "services/recordings/dist/modules/shared-domain-imports.js",
+      "sha256": "4a268d220ae6795d64dd2156fa3ec821fe7c59896893f1b7e2e0824a806df27e"
+    },
+    {
+      "path": "services/recordings/dist/services/media-owner.service.js",
+      "sha256": "9b085dedad824f75c03aba0a04d3c7d12b19e10f1c8bf1532209e39f2711fd10"
+    },
+    {
+      "path": "services/recordings/dist/services/recording-export-jobs.service.js",
+      "sha256": "605bdd988fad23b6069e2b7c388e43607e376cd4304bf7898488f047c225aebc"
+    },
+    {
+      "path": "services/recordings/dist/services/recording-export.worker.js",
+      "sha256": "4c67b36c895357b060afd155989f8dd9b57fd5436ab1bc6b6be70165087b66a5"
+    },
+    {
+      "path": "services/recordings/dist/services/recordings.service.js",
+      "sha256": "12e5dda3313074e716299b964b5afc77dbef1406e1944ee83e4ca42e987bb8d1"
+    },
+    {
+      "path": "services/recordings/dist/services/storage.service.js",
+      "sha256": "3fa4f7240e95f9205c54266e23ce4b2a357a77583519fdcd80cd5335ac63b642"
+    },
+    {
+      "path": "services/recordings/dist/services/vault.service.js",
+      "sha256": "9eaeb26ba228c188b4b8a5e50da19b19c57f879903048bc7b44ad8887657211f"
+    },
+    {
+      "path": "services/recordings/dist/utils/normalize.js",
+      "sha256": "493160fd324bc4b69c195989db6654bd8301651635ce5b08dc782cdb60f71730"
+    },
+    {
+      "path": "services/recordings/dist/utils/storage.js",
+      "sha256": "d862c81f7583dd0d741d7e5ba25445264089f7a77100c908eaf1dd7106c63777"
+    }
+  ],
+  "pairs": [
+    {
+      "source": "services/recordings/src/config/mongo.module.ts",
+      "dist": "services/recordings/dist/config/mongo.module.js",
+      "sourceSHA": "77214e603c2bd0f410ce8613a9104bc19cd127c0db457f65a063e3762001235f",
+      "distSHA": "32c207710d062ec2ec59ddde508734068be80306898b232cdeaa5cdf67092366",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/models/recording.model.ts",
+      "dist": "services/recordings/dist/models/recording.model.js",
+      "sourceSHA": "55ae43057ce2b58ba39455c744173facbdebb4301964afbbdb457044e46ad37e",
+      "distSHA": "5e22ebf461aac21414303dbc1fe7d630fcd3f732b001045ca5bcd4128f02d089",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/models/recording-export-job.model.ts",
+      "dist": "services/recordings/dist/models/recording-export-job.model.js",
+      "sourceSHA": "87af3a5b6cd281785aab15182a404ed5eb925b1de2c43eb8b4397b2953a6cca1",
+      "distSHA": "609b6911481c4314e102dc0cfff873d1e0bb9f4803f3e9e09e13c3ff91e06d24",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/modules/shared-domain-imports.ts",
+      "dist": "services/recordings/dist/modules/shared-domain-imports.js",
+      "sourceSHA": "2ef0940100cba17380ee629774757bec61586d94e73dde832a6990cf22b90ac0",
+      "distSHA": "4a268d220ae6795d64dd2156fa3ec821fe7c59896893f1b7e2e0824a806df27e",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/common/internal-tcp-client.ts",
+      "dist": "services/recordings/dist/common/internal-tcp-client.js",
+      "sourceSHA": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e",
+      "distSHA": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/dto/media.dto.ts",
+      "dist": "services/recordings/dist/dto/media.dto.js",
+      "sourceSHA": "dd57a1bc5e50d80ad4f985ce4a56866f01da03d2420ef82af9e4c6515b1a1a82",
+      "distSHA": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/dto/common.ts",
+      "dist": "services/recordings/dist/dto/common.js",
+      "sourceSHA": "d6d9c2d13b27c0380d8b94059d52bf2eded0109180aadda40fd06bb2df4797aa",
+      "distSHA": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/db/paginate.ts",
+      "dist": "services/recordings/dist/db/paginate.js",
+      "sourceSHA": "75f96b461643a245b387b364e6c0c4d639e6818828952e5d6b1320305da8ec30",
+      "distSHA": "f4c2fb7be68775889b97f7a1527a4c5cb5d6500fadf6c5a86b5dcb02c4a4a7f6",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/vault.service.ts",
+      "dist": "services/recordings/dist/services/vault.service.js",
+      "sourceSHA": "b48ae769cfefbb16cec868df83d4436122f89afbfe4f6f0a9b5f4e461c25a2a5",
+      "distSHA": "9eaeb26ba228c188b4b8a5e50da19b19c57f879903048bc7b44ad8887657211f",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/dto/recordings.dto.ts",
+      "dist": "services/recordings/dist/dto/recordings.dto.js",
+      "sourceSHA": "225b58f668a659a2b9c336b3155336977b5ccb059973cdca73221d087557fa6e",
+      "distSHA": "13290abebe0f432e6a76dae785f02e4860c7ac9a13cf9cd39e5a92a3093f97bd",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/utils/storage.ts",
+      "dist": "services/recordings/dist/utils/storage.js",
+      "sourceSHA": "dc6ed227302413374e763498fd8a291f9f8472c1b785cee3c4fec8ec210b4060",
+      "distSHA": "d862c81f7583dd0d741d7e5ba25445264089f7a77100c908eaf1dd7106c63777",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/storage.service.ts",
+      "dist": "services/recordings/dist/services/storage.service.js",
+      "sourceSHA": "59fe848a7e3cf659a14ee39d63a99a0ffefc4b2af49db289b6d9be8adac9e12b",
+      "distSHA": "3fa4f7240e95f9205c54266e23ce4b2a357a77583519fdcd80cd5335ac63b642",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/utils/normalize.ts",
+      "dist": "services/recordings/dist/utils/normalize.js",
+      "sourceSHA": "a743551e22ee4307457d817ed8737d1bbc7dd21bf930f5e81ee8f4afafb2fdbe",
+      "distSHA": "493160fd324bc4b69c195989db6654bd8301651635ce5b08dc782cdb60f71730",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/media-owner.service.ts",
+      "dist": "services/recordings/dist/services/media-owner.service.js",
+      "sourceSHA": "06805a339a1af89c10ac8dc21673285be0fba3e157b40718cfe05d5bef5a548e",
+      "distSHA": "9b085dedad824f75c03aba0a04d3c7d12b19e10f1c8bf1532209e39f2711fd10",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/recordings.service.ts",
+      "dist": "services/recordings/dist/services/recordings.service.js",
+      "sourceSHA": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e",
+      "distSHA": "12e5dda3313074e716299b964b5afc77dbef1406e1944ee83e4ca42e987bb8d1",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/internal-auth.ts",
+      "dist": "services/recordings/dist/domains/internal-auth.js",
+      "sourceSHA": "72532b5c73136192e180aa8e87481bbfce603c1acba5a6863c29713d12b86a24",
+      "distSHA": "5bcd84a6cf18000f4a17e3881b1a293b38ad3542c81f111fcccc748f98680f0d",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.service.ts",
+      "dist": "services/recordings/dist/domains/recordings/recordings.service.js",
+      "sourceSHA": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+      "distSHA": "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "dist": "services/recordings/dist/domains/recordings/recordings.controller.js",
+      "sourceSHA": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2",
+      "distSHA": "61c74ac473acff4d3d7a05bf7b54efe72a142f84fcd0bb957bf17f5d09ffc2a2",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/health/recordings-health.controller.ts",
+      "dist": "services/recordings/dist/health/recordings-health.controller.js",
+      "sourceSHA": "0cbb11773ec4f05ecd8e4591dede37d8190d82e6acd324a4940617c968d7b81c",
+      "distSHA": "35490142cddb86eaf46a5ac66de492d91f8b4ee1fa78c175f936d359b3685a76",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/media-owner.controller.ts",
+      "dist": "services/recordings/dist/domains/media-owner.controller.js",
+      "sourceSHA": "12ce2d35f97bda8d565636550f82e110ab25379220e147104a7aba4d3a3a2e4e",
+      "distSHA": "16e871d2dc866cc298a605224767b1674543250fe1a2a01cf192ad9123e03ce4",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/recording-export-jobs.service.ts",
+      "dist": "services/recordings/dist/services/recording-export-jobs.service.js",
+      "sourceSHA": "036b17050e94176cf8fc8d26b428baf798a00cae57cbe6987c09255e47a3e3b5",
+      "distSHA": "605bdd988fad23b6069e2b7c388e43607e376cd4304bf7898488f047c225aebc",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-exports.service.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-exports.service.js",
+      "sourceSHA": "4b439ce6a633f6cf0a4c3edb8f48978b21f2ac948bfa90373915fa9b10609d6c",
+      "distSHA": "f619be224b485a33e22b0a61cdcf25a5770125e5f39b1a9b7e6cf43e2a34a5a0",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-exports.controller.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-exports.controller.js",
+      "sourceSHA": "bfae7ae925e3df1b09d66ccf36479e64dd59f84fdf7b54371f781fc4e74bb518",
+      "distSHA": "a41bc901e329fd7621acb5a554277f823ff00a1cd6a3bdbd9b0a7b2a5c1d58db",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/services/recording-export.worker.ts",
+      "dist": "services/recordings/dist/services/recording-export.worker.js",
+      "sourceSHA": "30be72e90645b9ef136bd5f9bfc7d8a54a2ee1ff88e9f09b5923169fabfaa175",
+      "distSHA": "4c67b36c895357b060afd155989f8dd9b57fd5436ab1bc6b6be70165087b66a5",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/domains/recording-exports/recording-export-internal-http.controller.ts",
+      "dist": "services/recordings/dist/domains/recording-exports/recording-export-internal-http.controller.js",
+      "sourceSHA": "b0e450fe47efa9d9af4e0c3ddc1ce0341b17e3321540eb2645fe4f27750115e1",
+      "distSHA": "d351de109ae600e5b6d3b5efb274c866391c732b4a9c2634cf6c0310750acf34",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/modules/recordings.module.ts",
+      "dist": "services/recordings/dist/modules/recordings.module.js",
+      "sourceSHA": "8af3a43e6fcc3f8cc7709934de7e535e663c2227961c774471ebcc06b0d53e7c",
+      "distSHA": "83668b14ae0d53fed981d5097c1bdc4c1babfcab6047a92fcd038473d9ac73cf",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/app.module.ts",
+      "dist": "services/recordings/dist/app.module.js",
+      "sourceSHA": "9cd00d96cb7407d1ba774b851b2e9da1d0bea6da8ffddeb941d80f14b67b3557",
+      "distSHA": "f734cb41a3615085c4c024aed652c44b879e8d8ef3de38115770684b26467d86",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/http-rpc-exception.filter.ts",
+      "dist": "services/recordings/dist/http-rpc-exception.filter.js",
+      "sourceSHA": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "distSHA": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/bootstrap-microservice.ts",
+      "dist": "services/recordings/dist/bootstrap-microservice.js",
+      "sourceSHA": "1437bf2af0c5d3c302d92783bf7d70fb574748c6cc5946dc6387c2e283cf2553",
+      "distSHA": "2b0ac8d85f59c0c0aa963b62f3c2194736014ce837e3a87a46a731780c4c7d62",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    },
+    {
+      "source": "services/recordings/src/main.ts",
+      "dist": "services/recordings/dist/main.js",
+      "sourceSHA": "90a2bb3e39e2161dce267c1171ea0cd0995c32935c0890362d73b7f8af9ce16a",
+      "distSHA": "29d38ab32da0a2602ee6654712afaa62b9c5856eac9bb6e07bca9540ebaa9887",
+      "mapping": "actual_tsconfig_TypeScript_getOutputFileNames"
+    }
+  ],
+  "missingPlannedOutputs": [],
+  "primaryOutputsQualified": true,
+  "executedDependencyBuilds": []
+}

@@ -3,9 +3,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { TaxonomyOperationService } from './taxonomy-operation.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -49,6 +51,7 @@ export class AlertTypesService {
   constructor(
     @InjectModel(AlertTypeEntity.name)
     private readonly model: Model<AlertTypeDocument>,
+    private readonly taxonomyOperations: TaxonomyOperationService = undefined!,
   ) {}
 
   async loadDefaults(
@@ -101,6 +104,9 @@ export class AlertTypesService {
   }
 
   async create(input: Partial<AlertTypeDefinition>, tenantId: string) {
+    if (input.tenantId !== undefined && input.tenantId !== tenantId) {
+      throw new BadRequestException('Alert type tenant does not match the authenticated tenant');
+    }
     if (input.key) {
       await this.assertTaxonomyMutationAllowed({ tenantId, key: input.key });
     }
@@ -117,10 +123,21 @@ export class AlertTypesService {
     patch: Partial<AlertTypeDefinition>,
     tenantId: string,
   ) {
+    const { tenantId: requestedTenantId, ...changes } = patch;
+    if (requestedTenantId !== undefined && requestedTenantId !== tenantId) {
+      throw new BadRequestException('Alert type tenant cannot be changed');
+    }
     const query = this.buildIdQuery(id, tenantId);
     await this.assertTaxonomyMutationAllowed(query);
+    if (changes.enabled === false || changes.key !== undefined || changes.scope !== undefined) {
+      const existing = await this.model.findOne(query).lean().exec();
+      if (!existing) throw new NotFoundException(`Alert type ${id} not found`);
+      if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+      const result = await this.taxonomyOperations.mutate(tenantId, existing, 'update', changes as Record<string, unknown>);
+      return this.serialize(result as unknown as AlertTypeEntity);
+    }
     const updated = await this.model
-      .findOneAndUpdate(query, { $set: patch }, { new: true })
+      .findOneAndUpdate(query, { $set: changes }, { new: true })
       .lean();
     if (!updated) {
       throw new NotFoundException(`Alert type ${id} not found`);
@@ -159,6 +176,17 @@ export class AlertTypesService {
     }
     if (existing && (existing.policyRevision ?? 0) >= input.revision) {
       return this.serialize(existing);
+    }
+
+    if (existing && (
+      input.policy.enabled === false || input.policy.scope !== undefined
+    )) {
+      if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+      const result = await this.taxonomyOperations.mutate(input.tenantId, existing, 'update', {
+        ...input.policy, tenantId: input.tenantId, policyOwner: owner,
+        policyRevision: input.revision, policyIdempotencyKey: idempotencyKey,
+      });
+      return this.serialize(result as unknown as AlertTypeEntity);
     }
 
     const updated = await this.model
@@ -203,14 +231,23 @@ export class AlertTypesService {
   async delete(id: string, tenantId: string) {
     const query = this.buildIdQuery(id, tenantId);
     await this.assertTaxonomyMutationAllowed(query);
-    const res = await this.model.findOneAndDelete(query);
-    if (!res) {
+    const existing = await this.model.findOne(query).lean().exec();
+    if (!existing) {
       throw new NotFoundException(`Alert type ${id} not found`);
     }
-    return {
-      id,
-      deleted: true,
-    };
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    await this.taxonomyOperations.mutate(tenantId, existing, 'delete');
+    return { id, deleted: true };
+  }
+
+  async purgeTaxonomyOperations(tenantId: string) {
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    return this.taxonomyOperations.purgeTenant(tenantId);
+  }
+
+  async taxonomyOperationStatus(tenantId: string, operationId: string) {
+    if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
+    return this.taxonomyOperations.status(tenantId, operationId);
   }
 
   async resolve(
@@ -269,23 +306,32 @@ export class AlertTypesService {
     const { _id, id, ...rest } = row as AlertTypeEntity & {
       _id?: { toString(): string };
     };
+    const thresholds = rest.thresholds;
+    // This retired default used dwell seconds where severity scores belong.
+    const legacyDwellThresholds =
+      rest.key === 'ai_rule_dwell_threshold' &&
+      thresholds?.low === 0 &&
+      thresholds.medium === 60 &&
+      thresholds.high === 300 &&
+      Object.keys(thresholds).length === 3;
     return {
       id: id ?? _id?.toString?.(),
+      tenantId: rest.tenantId,
       key: rest.key,
-      alertTypeKey: rest.alertTypeKey,
+      alertTypeKey: rest.alertTypeKey ?? undefined,
       label: rest.label,
       category: this.resolveCategory(rest.key, rest.category),
-      description: rest.description,
-      thresholds: rest.thresholds,
+      description: rest.description ?? undefined,
+      thresholds: legacyDwellThresholds ? undefined : thresholds ?? undefined,
       defaultSeverity:
         (rest.defaultSeverity as AlertTypeDefinition['defaultSeverity']) ??
         'medium',
       isDefault: rest.isDefault ?? false,
-      scope: rest.scope as AlertTypeScope | undefined,
-      schedule: rest.schedule,
-      alertTags: rest.alertTags,
+      scope: (rest.scope ?? undefined) as AlertTypeScope | undefined,
+      schedule: rest.schedule ?? undefined,
+      alertTags: rest.alertTags ?? undefined,
       enabled: rest.enabled ?? true,
-      notifications: rest.notifications,
+      notifications: rest.notifications ?? undefined,
     };
   }
 

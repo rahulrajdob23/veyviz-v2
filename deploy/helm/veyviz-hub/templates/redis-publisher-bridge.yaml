@@ -191,7 +191,7 @@ spec:
   policyTypes:
     - Ingress
     - Egress
-  ingress: []
+  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.
   egress:
     - to:
         - namespaceSelector:

@@ -1,0 +1,445 @@
+{
+  "completed": true,
+  "variants": [
+    {
+      "locale": "en",
+      "alertId": "owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+      "savedLink": "http://127.0.0.1:56683/en/alerts?alertId=owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "initialOwnerRow": {
+        "id": "owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "tenantId": "tenant-ae09dd7d-1eb0-481d-a669-850f4e67dd56-M",
+        "cameraId": "registry-o1",
+        "cameraName": "Owned arrival camera",
+        "siteId": "site-O1",
+        "agentId": "agent-o1",
+        "floorId": "agent-O1",
+        "floorName": "agent-O1",
+        "ts": 1791012399693,
+        "type": "ai_rule_queue_threshold",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Owned DA05 route-refresh-en",
+        "alertTags": [],
+        "payload": {
+          "title": "Owned DA05 route-refresh-en",
+          "aiRule": {
+            "ruleId": "queue-rule",
+            "geometryId": "queue-geometry",
+            "intent": "queue_zone",
+            "thresholdType": "ai_rule_queue_threshold",
+            "metrics": {
+              "queueDepth": 12
+            },
+            "thresholds": {
+              "queueDepthThreshold": 11
+            }
+          }
+        }
+      },
+      "initialSnapshotControls": 0,
+      "initialClipControls": 0,
+      "ownerProcessingClaimed": false,
+      "beforeActualSavedLink": "http://127.0.0.1:56683/en/alerts?alertId=owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "actualNativeIngest": {
+        "id": "owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "incidentId": "9ed9dc7b-afa2-4ce5-94ee-12e14a84134f"
+      },
+      "afterActualSavedLink": "http://127.0.0.1:56683/en/alerts?alertId=owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "refreshedOwnerRow": {
+        "id": "owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "tenantId": "tenant-ae09dd7d-1eb0-481d-a669-850f4e67dd56-M",
+        "cameraId": "registry-o1",
+        "cameraName": "Owned arrival camera",
+        "siteId": "site-O1",
+        "agentId": "agent-o1",
+        "floorId": "agent-O1",
+        "floorName": "agent-O1",
+        "ts": 1791012399693,
+        "type": "ai_rule_queue_threshold",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Owned DA05 route-refresh-en",
+        "alertTags": [],
+        "snapshotUrl": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+        "alertRecordingUrl": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+        "payload": {
+          "title": "Owned DA05 route-refresh-en",
+          "aiRule": {
+            "ruleId": "queue-rule",
+            "geometryId": "queue-geometry",
+            "intent": "queue_zone",
+            "thresholdType": "ai_rule_queue_threshold",
+            "metrics": {
+              "queueDepth": 12
+            },
+            "thresholds": {
+              "queueDepthThreshold": 11
+            }
+          }
+        }
+      },
+      "image": {
+        "src": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+        "naturalWidth": 1,
+        "naturalHeight": 1
+      },
+      "video": {
+        "src": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      }
+    },
+    {
+      "locale": "ar",
+      "alertId": "owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+      "savedLink": "http://127.0.0.1:56683/ar/alerts?alertId=owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "initialOwnerRow": {
+        "id": "owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "tenantId": "tenant-ae09dd7d-1eb0-481d-a669-850f4e67dd56-M",
+        "cameraId": "registry-o1",
+        "cameraName": "Owned arrival camera",
+        "siteId": "site-O1",
+        "agentId": "agent-o1",
+        "floorId": "agent-O1",
+        "floorName": "agent-O1",
+        "ts": 1791012404059,
+        "type": "ai_rule_queue_threshold",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Owned DA05 route-refresh-ar",
+        "alertTags": [],
+        "payload": {
+          "title": "Owned DA05 route-refresh-ar",
+          "aiRule": {
+            "ruleId": "queue-rule",
+            "geometryId": "queue-geometry",
+            "intent": "queue_zone",
+            "thresholdType": "ai_rule_queue_threshold",
+            "metrics": {
+              "queueDepth": 12
+            },
+            "thresholds": {
+              "queueDepthThreshold": 11
+            }
+          }
+        }
+      },
+      "initialSnapshotControls": 0,
+      "initialClipControls": 0,
+      "ownerProcessingClaimed": false,
+      "beforeActualSavedLink": "http://127.0.0.1:56683/ar/alerts?alertId=owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "actualNativeIngest": {
+        "id": "owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "incidentId": "9ed9dc7b-afa2-4ce5-94ee-12e14a84134f"
+      },
+      "afterActualSavedLink": "http://127.0.0.1:56683/ar/alerts?alertId=owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56&cameraId=registry-o1&siteId=site-O1",
+      "refreshedOwnerRow": {
+        "id": "owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56",
+        "tenantId": "tenant-ae09dd7d-1eb0-481d-a669-850f4e67dd56-M",
+        "cameraId": "registry-o1",
+        "cameraName": "Owned arrival camera",
+        "siteId": "site-O1",
+        "agentId": "agent-o1",
+        "floorId": "agent-O1",
+        "floorName": "agent-O1",
+        "ts": 1791012404059,
+        "type": "ai_rule_queue_threshold",
+        "category": "operational",
+        "severity": "medium",
+        "status": "new",
+        "payloadShort": "Owned DA05 route-refresh-ar",
+        "alertTags": [],
+        "snapshotUrl": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+        "alertRecordingUrl": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+        "payload": {
+          "title": "Owned DA05 route-refresh-ar",
+          "aiRule": {
+            "ruleId": "queue-rule",
+            "geometryId": "queue-geometry",
+            "intent": "queue_zone",
+            "thresholdType": "ai_rule_queue_threshold",
+            "metrics": {
+              "queueDepth": 12
+            },
+            "thresholds": {
+              "queueDepthThreshold": 11
+            }
+          }
+        }
+      },
+      "image": {
+        "src": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+        "naturalWidth": 1,
+        "naturalHeight": 1
+      },
+      "video": {
+        "src": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+        "readyState": 4,
+        "error": null,
+        "videoWidth": 1280,
+        "videoHeight": 720
+      }
+    }
+  ],
+  "reads": [
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.407Z"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.408Z"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.643Z"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&alertId=owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56&view=events&cameraId=registry-o1&siteId=site-O1",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.651Z"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 500,
+      "at": "2026-10-03T07:26:40.652Z"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.662Z"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.720Z"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.720Z"
+    },
+    {
+      "path": "/web-api/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/deliveries",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:40.846Z"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.771Z"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.771Z"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&alertId=owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56&view=events&cameraId=registry-o1&siteId=site-O1",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.919Z"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.923Z"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 500,
+      "at": "2026-10-03T07:26:41.924Z"
+    },
+    {
+      "path": "/web-api/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/deliveries",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.950Z"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.986Z"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.990Z"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:41.992Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:42.084Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:42.304Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-en-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+      "query": "",
+      "status": 206,
+      "at": "2026-10-03T07:26:42.938Z"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.283Z"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.285Z"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&alertId=owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56&view=events&cameraId=registry-o1&siteId=site-O1",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.430Z"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.497Z"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 500,
+      "at": "2026-10-03T07:26:44.497Z"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.497Z"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.497Z"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.497Z"
+    },
+    {
+      "path": "/web-api/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/deliveries",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.519Z"
+    },
+    {
+      "path": "/web-api/iam/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.953Z"
+    },
+    {
+      "path": "/web-api/legal/me",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:44.954Z"
+    },
+    {
+      "path": "/web-api/alerts",
+      "query": "?page=1&limit=50&alertId=owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56&view=events&cameraId=registry-o1&siteId=site-O1",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.088Z"
+    },
+    {
+      "path": "/web-api/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/deliveries",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.089Z"
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.101Z"
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "query": "",
+      "status": 500,
+      "at": "2026-10-03T07:26:45.101Z"
+    },
+    {
+      "path": "/web-api/zones",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.123Z"
+    },
+    {
+      "path": "/web-api/agents",
+      "query": "?limit=200",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.127Z"
+    },
+    {
+      "path": "/web-api/sites",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.127Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.176Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/preview",
+      "query": "",
+      "status": 200,
+      "at": "2026-10-03T07:26:45.419Z"
+    },
+    {
+      "path": "/web-api/media/alerts/owned-da05-route-refresh-ar-ae09dd7d-1eb0-481d-a669-850f4e67dd56/clip",
+      "query": "",
+      "status": 206,
+      "at": "2026-10-03T07:26:45.976Z"
+    }
+  ],
+  "productResponsesFulfilled": 0,
+  "qualification": "Actual supported known-no-media alert then native same-ID ingestion; browser route refresh on unchanged exact saved-link scope. This is a route refresh/reopen, not an in-place metadata Refresh button or authoritative Processing enum."
+}

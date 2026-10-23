@@ -1,5 +1,8 @@
 import type { Connection } from 'mongoose';
-import type { ExactCrossingAdapterConfig } from '../operator-first/exact-crossing-bridge-adapter';
+import {
+  loadExactCrossingAdapterConfig,
+  type ExactCrossingAdapterConfig,
+} from '../operator-first/exact-crossing-bridge-adapter';
 import type { CrossingRange, ExactCrossingLedger } from '../operator-first/exact-crossing-ledger';
 import {
   SealedR1aFixtureCoverageOwner,
@@ -8,6 +11,22 @@ import {
 import type { OperatorFactConfigurationOwner } from './operator-fact-site-reader';
 
 const ANALYTICS_DATABASE = 'veyviz_prod_analytics';
+
+it('accepts a v2 live source configuration without finite fixture claims', () => {
+  const { coverage, ownerDatabaseName, ...base } = sealedFixtureConfig();
+  const config = { ...base, contractVersion: 2,
+    assignments: base.assignments.map((row) => ({ ...row, allowedContractVersions: [2] })) };
+  const loaded = loadExactCrossingAdapterConfig({
+    ANALYTICS_EXACT_CROSSING_ENABLED: 'true',
+    ANALYTICS_EXACT_CROSSING_CONFIG_FILE: 'fixture.json',
+    ANALYTICS_EXACT_CROSSING_CONFIG_MAX_BYTES: '100000',
+    ANALYTICS_MONGO_DB: ANALYTICS_DATABASE,
+  }, () => Buffer.from(JSON.stringify(config)));
+  expect(loaded).toMatchObject({ contractVersion: 2, ownerDatabaseName: ANALYTICS_DATABASE });
+  expect(loaded?.coverage).toBeUndefined();
+  expect(coverage).toBeDefined();
+  expect(ownerDatabaseName).toBeDefined();
+});
 
 function connectionWith(perimeterRow: unknown = null) {
   const findOne = jest.fn().mockResolvedValue(perimeterRow);
@@ -120,7 +139,7 @@ function coverageRequest() {
 }
 
 function expectedTotals(config: ExactCrossingAdapterConfig, range: CrossingRange) {
-  const receipts = config.coverage.expectedReceipts.filter(
+  const receipts = config.coverage!.expectedReceipts.filter(
     (receipt) =>
       Date.parse(receipt.observedAt) >= Date.parse(range.fromInclusive) &&
       Date.parse(receipt.observedAt) < Date.parse(range.toExclusive),
@@ -385,8 +404,8 @@ describe('Topology-backed operator-fact runtime', () => {
       }),
     } as unknown as ExactCrossingLedger;
 
-    config.coverage.status = 'collecting';
-    config.coverage.seal = null;
+    config.coverage!.status = 'collecting';
+    config.coverage!.seal = null;
     await expect(
       new SealedR1aFixtureCoverageOwner(ledger, config).read(coverageRequest()),
     ).resolves.toBeNull();

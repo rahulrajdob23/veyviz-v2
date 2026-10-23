@@ -51,6 +51,9 @@ export class CameraCalibrationReadinessEntity {
   checkedAt!: Date;
 
   @Prop()
+  reportHash?: string;
+
+  @Prop()
   appliedAt?: Date;
 
   @Prop()

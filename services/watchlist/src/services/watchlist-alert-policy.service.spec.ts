@@ -1,4 +1,6 @@
-import { of, throwError } from 'rxjs';
+import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+import fs from 'node:fs';
+import { NEVER, of, throwError } from 'rxjs';
 import { WatchlistAlertPolicyService } from './watchlist-alert-policy.service';
 
 type AlertsClientHost = { createAlertsClient: () => unknown };
@@ -18,6 +20,67 @@ describe('WatchlistAlertPolicyService', () => {
   afterAll(() => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
+
+  it.each(['success', 'error', 'timeout'])(
+    'authenticates over verified TLS and closes the policy client after %s',
+    async (outcome) => {
+      jest.useFakeTimers();
+      jest.replaceProperty(process, 'env', {
+        ...process.env,
+        ALERTS_SERVICE_HOST: 'alerts-service',
+        ALERTS_SERVICE_PORT: '7001',
+        ALERTS_SERVICE_TLS_ENABLED: 'true',
+        WATCHLIST_ALERTS_RPC_TIMEOUT_MS: '50',
+      });
+      const ca = Buffer.from('test-ca');
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true);
+      jest.spyOn(fs, 'readFileSync').mockReturnValue(ca);
+      const client = {
+        send: jest
+          .fn()
+          .mockReturnValue(
+            outcome === 'success'
+              ? of({ recipients: [] })
+              : outcome === 'error'
+                ? throwError(() => new Error('alerts unavailable'))
+                : NEVER,
+          ),
+        close: jest.fn(),
+      };
+      const factory = jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(client as never);
+      const service = new WatchlistAlertPolicyService({} as never);
+      const sender = service as unknown as {
+        sendAlerts: (cmd: string, payload: Record<string, unknown>) => Promise<unknown>;
+      };
+
+      const result = sender.sendAlerts('notification-routing.get', { tenantId: 'tenant-a' });
+      const assertion =
+        outcome === 'success'
+          ? expect(result).resolves.toEqual({ recipients: [] })
+          : expect(result).rejects.toThrow(outcome === 'error' ? 'alerts unavailable' : 'Timeout');
+      await jest.advanceTimersByTimeAsync(50);
+      await assertion;
+
+      expect(factory).toHaveBeenCalledWith({
+        transport: Transport.TCP,
+        options: {
+          host: 'alerts-service',
+          port: 7001,
+          tlsOptions: {
+            ca: [ca],
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: true,
+            servername: 'alerts-service',
+          },
+        },
+      });
+      expect(client.send).toHaveBeenCalledWith(
+        { cmd: 'notification-routing.get' },
+        { tenantId: 'tenant-a', internalToken: 'test-internal-token' },
+      );
+      expect(client.close).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('composes the initial policy inside Watchlist and persists the complete authority', async () => {
     const subscribers = [
@@ -269,6 +332,66 @@ describe('WatchlistAlertPolicyService', () => {
       close: jest.fn(),
     });
   };
+
+  it.each([false, true])('toggles enabled to %s with legacy null optional fields', async (enabled) => {
+    let policy = {
+      ...basePolicy({ whatsapp: [], email: ['soc@example.com'] }),
+      enabled: !enabled,
+      description: null,
+      thresholds: null,
+      scope: null,
+      schedule: null,
+      alertTags: null,
+    } as Record<string, unknown>;
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockImplementation(async () => policy),
+      upsertPolicy: jest.fn().mockImplementation(async (_tenant, next) => { policy = next; }),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, []);
+
+    const result = await service.update('tenant-a', { enabled });
+
+    expect(result.data.enabled).toBe(enabled);
+    expect(result.data.notifications).toEqual({ whatsapp: [], email: ['soc@example.com'] });
+    for (const field of ['description', 'thresholds', 'scope', 'schedule', 'alertTags']) {
+      expect(policy[field]).toBeUndefined();
+    }
+    expect(store.upsertPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves valid settings on toggle and refuses malformed new optional fields', async () => {
+    const current = {
+      ...basePolicy({ whatsapp: [], email: ['soc@example.com'] }),
+      description: 'Keep this policy',
+      thresholds: { low: 0, medium: 50, high: 80 },
+      scope: { cameraIds: ['canonical-camera'] },
+      schedule: { timezone: 'UTC', windows: [{ start: '09:00', end: '17:00' }] },
+      alertTags: ['restricted'],
+    };
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockResolvedValue(current),
+      upsertPolicy: jest.fn(),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, []);
+
+    await service.update('tenant-a', { enabled: false });
+    expect(store.upsertPolicy).toHaveBeenCalledWith('tenant-a', expect.objectContaining({
+      ...current, enabled: false,
+    }));
+    store.upsertPolicy.mockClear();
+    for (const field of ['description', 'thresholds', 'scope', 'schedule', 'alertTags']) {
+      await expect(service.update('tenant-a', { [field]: null } as never)).rejects.toThrow();
+    }
+    expect(store.upsertPolicy).not.toHaveBeenCalled();
+  });
 
   it('rejects a recipient that is not in the Settings address book at write time', async () => {
     const store = {

@@ -1,0 +1,51 @@
+{
+  "db": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+  "tenantId": "f06-8c48a3cf",
+  "mode": "readonly_before_first_business_fixture",
+  "rows": [
+    {
+      "collection": "watchlist_people",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "watchlist_matches",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "alerts",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "alert_incidents",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "alerts_workflow_outbox",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "reportRuns",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    },
+    {
+      "collection": "w06_owned_media_objects",
+      "count": 0,
+      "boundedAt": 101,
+      "records": []
+    }
+  ],
+  "completed": true,
+  "absent": true
+}

@@ -1,0 +1,25 @@
+{
+  "at": "2026-10-03T04:21:30.213Z",
+  "records": [
+    {
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-source-before/apps__web__app__[locale]__alerts__page.tsx",
+      "sha256": "9f83ce55be07ab5cda4329855f47ae5fd75a92b42e30bb1ca1760744d4738ed7"
+    },
+    {
+      "file": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-source-before/apps__web__components__dashboard__hub-dashboard.tsx",
+      "sha256": "d155cb36063f2f992e8a07009a972a52e9ff8de592e26fec3bf74084864380c6"
+    },
+    {
+      "file": "apps/web/i18n/messages/dashboard.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-source-before/apps__web__i18n__messages__dashboard.ts",
+      "sha256": "aa152e165e600215481cc3fef3cfd3bdad5efbee25170d86a67c7fdfaf1d7e83"
+    },
+    {
+      "file": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-source-before/apps__web__tests__e2e__alerts-media-dialog.spec.ts",
+      "sha256": "a955a60d75a3f31f89f374692529908cdd3d7636764a04d49809df222e194775"
+    }
+  ]
+}

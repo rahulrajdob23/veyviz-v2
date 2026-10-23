@@ -22,6 +22,7 @@ describe('RecordingExportJobsService', () => {
   const baseJob = (
     overrides: Partial<RecordingExportJobEntity> = {},
   ): RecordingExportJobEntity => ({
+    identityVersion: 1,
     id: 'job-1',
     tenantId: 'tenant-a',
     principalBindingHash: 'sha256:principal',
@@ -108,6 +109,36 @@ describe('RecordingExportJobsService', () => {
     };
   };
 
+  it('hides legacy exports without downloading or returning their idempotent identity', async () => {
+    const { service, storage, model, findOneExec } = makeService();
+    const legacy = baseJob({ identityVersion: undefined, status: 'completed' });
+    findOneExec.mockResolvedValue(legacy);
+    await expect(service.read({ tenantId: 'tenant-a', principalId: 'principal-1', jobId: 'job-1' }, now))
+      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.openDownload({ tenantId: 'tenant-a', principalId: 'principal-1', jobId: 'job-1', allowedCameraIds: ['cam-1'] }, now))
+      .rejects.toBeInstanceOf(NotFoundException);
+    model.create.mockRejectedValue({ code: 11000 });
+    await expect(service.request({ tenantId: 'tenant-a', principalId: 'principal-1', recordingId: 'rec-1', idempotencyKey: 'legacy-key' }, now))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(storage.openPrivateObjectRead).not.toHaveBeenCalled();
+    expect(model.updateOne).not.toHaveBeenCalled();
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(legacy.identityVersion).toBeUndefined();
+  });
+
+  it('requires provenance in worker selection and atomic claim while leaving expiry cleanup reachable', async () => {
+    const { service, model, findOneExec, findOneAndUpdate } = makeService();
+    findOneExec.mockResolvedValue({ tenantId: 'tenant-a' });
+    await service.nextWorkerTenant(now);
+    const selection = model.findOne.mock.calls[0][0];
+    expect(selection.$or[0]).toEqual({ $and: [{ status: { $ne: 'expired' } }, { expiresAt: { $lte: now } }] });
+    expect(selection.$or.slice(1).every((branch: { $and: object[] }) => branch.$and.some((condition) => 'identityVersion' in condition))).toBe(true);
+    findOneAndUpdate.mockResolvedValue(null);
+    await expect(service.claim({ tenantId: 'tenant-a', workerId: 'worker-1' }, now)).resolves.toEqual({ job: null });
+    expect(findOneAndUpdate.mock.calls[0][0]).toEqual(expect.objectContaining({ identityVersion: 1 }));
+    expect(model.find.mock.calls[0][0]).not.toHaveProperty('identityVersion');
+  });
+
   it('creates a tenant/principal/recording-bound idempotent request with a private output target', async () => {
     const { service, model, recordings, findOneExec } = makeService();
     findOneExec.mockResolvedValue(null);
@@ -128,6 +159,7 @@ describe('RecordingExportJobsService', () => {
     expect(recordings.getMediaMetadata).toHaveBeenCalledWith('rec-1', 'tenant-a', ['cam-1']);
     expect(persisted).toEqual(
       expect.objectContaining({
+        identityVersion: 1,
         tenantId: 'tenant-a',
         recordingId: 'rec-1',
         cameraId: 'cam-1',
@@ -166,6 +198,15 @@ describe('RecordingExportJobsService', () => {
     await expect(service.request({ ...input, recordingId: 'rec-2' }, now)).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+
+  it('does not stamp a job when the marked recording read is denied', async () => {
+    const { service, model, recordings } = makeService();
+    recordings.getMediaMetadata.mockRejectedValue(new NotFoundException('Recording not found'));
+    await expect(service.request({ tenantId: 'tenant-a', principalId: 'principal-1', recordingId: 'legacy-recording',
+      idempotencyKey: 'legacy-key' }, now)).rejects.toBeInstanceOf(NotFoundException);
+    expect(model.create).not.toHaveBeenCalled();
+    expect(model.findOne).not.toHaveBeenCalled();
   });
 
   it('reads completed metadata only for the bound principal and current camera scope', async () => {

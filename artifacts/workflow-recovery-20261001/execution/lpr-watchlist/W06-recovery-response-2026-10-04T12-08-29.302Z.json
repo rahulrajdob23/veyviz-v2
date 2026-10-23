@@ -1,0 +1,10 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "responses": [
+    {
+      "stage": "same_owned_container_inspect",
+      "containerName": "workflow-w06-keycloak-26ad8a14",
+      "exitCode": 1
+    }
+  ]
+}

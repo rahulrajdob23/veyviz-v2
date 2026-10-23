@@ -1,0 +1,244 @@
+{
+  "kind": "LP04-qualified-readonly-store-and-isolated-account-reconciliation",
+  "completed": true,
+  "familyAccepted": false,
+  "originalWorkflowPassed": false,
+  "originalFailedStateAndMonitorUnmodified": true,
+  "firstConservativeReadOnlyAudit": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP04-readonly-reconciliation-1791263562179.json",
+    "sha256": "b30cd878a7e2f82352c53865fddbd158bbcf7b5094c3c3ad08b61123b737004f"
+  },
+  "all58CollectionsCompared": true,
+  "baselineRows": 554,
+  "originalMongoWholeUnchanged": true,
+  "allFourIAMOriginalRowsRawExact": true,
+  "cameraOriginalRawExact": true,
+  "allSixIncidentRowsOriginalRawExact": true,
+  "canonicalReportRowsOriginalRawExact": true,
+  "noOriginalRowsDeleted": true,
+  "allOtherRetainedCloneRowsRawExact": true,
+  "nativeSummaryReadTransition": {
+    "collection": "lpr_read_model_projections",
+    "_id": "6ac3acedd0314ed39fa37da8",
+    "allowedFields": [
+      "payload",
+      "sourceCursor",
+      "rebuiltAt",
+      "updatedAt"
+    ],
+    "actuallyChangedFields": [
+      "rebuiltAt",
+      "sourceCursor",
+      "updatedAt"
+    ],
+    "allOtherFieldsRawExact": true,
+    "payloadRawExact": true,
+    "actualNativeObservation": {
+      "query": {
+        "tenantId": "f06-8c48a3cf",
+        "from": "1791176760000",
+        "to": "1791349560000",
+        "allowedCameraIds": [
+          "owned-camera",
+          "controlled-local-camera",
+          "analytics-golden-26ad8a14-camera-disabled",
+          "analytics-golden-26ad8a14-video-disabled",
+          "analytics-golden-26ad8a14-camera-one",
+          "analytics-golden-26ad8a14-video-one",
+          "analytics-golden-26ad8a14-camera-two",
+          "analytics-golden-26ad8a14-video-two"
+        ]
+      },
+      "sourceRowsSHA256": "d5a813bb6457ac735f0f76aa5457160d34b9f70de878adde07348a209f8a9e9f",
+      "startedAt": 1791263181894,
+      "productResponseMocks": 0,
+      "completedAt": 1791263181914,
+      "result": {
+        "tenantId": "f06-8c48a3cf",
+        "totalVisits": 3,
+        "uniqueVehicles": 2,
+        "monitoredHits": 0,
+        "restrictedHits": 0,
+        "averageDwellMinutes": 0
+      },
+      "independentRawExpected": {
+        "tenantId": "f06-8c48a3cf",
+        "totalVisits": 3,
+        "uniqueVehicles": 2,
+        "monitoredHits": 0,
+        "restrictedHits": 0,
+        "averageDwellMinutes": 0
+      }
+    },
+    "currentReadFields": {
+      "sourceCursor": "f06-8c48a3cf|agent=*|camera=*|allowed=owned-camera,controlled-local-camera,analytics-golden-26ad8a14-camera-disabled,analytics-golden-26ad8a14-video-disabled,analytics-golden-26ad8a14-camera-one,analytics-golden-26ad8a14-video-one,analytics-golden-26ad8a14-camera-two,analytics-golden-26ad8a14-video-two|from=1791176760000|to=1791349560000",
+      "rebuiltAt": "2026-10-06T05:06:21.903Z",
+      "updatedAt": "2026-10-06T05:06:21.904Z"
+    },
+    "registeredStoreGuard": "LP09-LP10-native-remaining-store-guard-20261006.cjs",
+    "guardUsesObservedSourceRowsAtRead": true,
+    "temporaryNativeVisit": {
+      "id": "lp10-5df7a216-0fa0-459f-b2a2-3c28ddd3ff85-visit",
+      "sourceEventId": "lp10-5df7a216-0fa0-459f-b2a2-3c28ddd3ff85-visit",
+      "entryAt": 1791263178927,
+      "rawSHA256": "52cdbc03453d4ee2fa880b6453656fd56292d9fa7448a51c0589da2c86d33939",
+      "nativeMaterializerResult": {
+        "materialized": true,
+        "sourceEventIdHash": "9f95f0a8",
+        "lnprUpserted": 1,
+        "visitSessionUpserted": 1
+      },
+      "removedByDeclaredFixtureInverse": true
+    },
+    "baselineSourceRows": 2,
+    "sourceRowsAtActualRead": 3,
+    "postCleanupSourceRowsExact": true,
+    "cacheRestoredOrRefreshed": false
+  },
+  "nativeLegalTimestampTransitions": [
+    {
+      "collection": "legal_documents",
+      "_id": "6ac2fbd2dc7de3b2ec05de42",
+      "beforeSHA256": "4e4bd8d9926f28532b273d999dbd371e8df94cd3374f30d5f202708540eb0499",
+      "afterSHA256": "c87438d2f83ea9c27ba087c696a437e37d2662eae4178c7e1b37d3ee353430c4",
+      "changedFields": [
+        "updatedAt"
+      ],
+      "classification": "permitted-native-legal-read-timestamp"
+    },
+    {
+      "collection": "legal_documents",
+      "_id": "6ac2fbd2dc7de3b2ec05de43",
+      "beforeSHA256": "f83f300cce6146773cecc97f7620c30af6d3f1a2bf29de9ef8fbff2fc77832ed",
+      "afterSHA256": "3b4564e1e6c8866e48d7e9cd6cf5412b35e06a579fb847f8a468740fa19b3d6c",
+      "changedFields": [
+        "updatedAt"
+      ],
+      "classification": "permitted-native-legal-read-timestamp"
+    },
+    {
+      "collection": "legal_documents",
+      "_id": "6ac2fbd2dc7de3b2ec05de44",
+      "beforeSHA256": "1088fa9fc729b5b2e4df7e65b812530533c4278a2ca8d4e28164c92a8104bafc",
+      "afterSHA256": "a836525eefb8e3a2e57410227f21afbf81993f290f509d6fdc79e47c61709acb",
+      "changedFields": [
+        "updatedAt"
+      ],
+      "classification": "permitted-native-legal-read-timestamp"
+    }
+  ],
+  "onlyOwnedDurableAuditAppends": [
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "_id": "6ac481caaf44922e2d756728",
+      "afterSHA256": "c952c4316369c494bf43627cdc253d1c03e5f74072fa64f321b929dca2ed1556",
+      "classification": "permitted-owned-isolated-human-security-audit",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "reason": "binding_created",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "_id": "6ac481caaf44922e2d75673c",
+      "afterSHA256": "eae60a4a9da9a495604dd9f59dfa3be92dd372dea37921388fa063f409ae031b",
+      "classification": "permitted-owned-isolated-human-security-audit",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "reason": "binding_created",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "_id": "6ac481ceaf44922e2d75688c",
+      "afterSHA256": "3ed98e60fb33282a991d14f9b5321b8aaf5c748c1726d308783e2602d449acd5",
+      "classification": "permitted-owned-isolated-human-security-audit",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "reason": "binding_deleted",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "iam_live_reader_security_outbox",
+      "_id": "6ac481ceaf44922e2d756896",
+      "afterSHA256": "941cb77d2bc82966a6db64da8909716d949e56827ac9fb6fd0574ad3e48a0aa1",
+      "classification": "permitted-owned-isolated-human-security-audit",
+      "type": "iam.live-reader.principal-authorization-invalidated.v1",
+      "reason": "binding_deleted",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "legal_acceptances",
+      "_id": "6ac481cbd0314ed39fa37eea",
+      "afterSHA256": "c493241585c00c8a82d1ead58647ce8ac16e871be36835cc9c33e204b2d47c57",
+      "classification": "permitted-owned-isolated-human-legal-audit",
+      "type": "privacy_policy",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "legal_acceptances",
+      "_id": "6ac481cbd0314ed39fa37eeb",
+      "afterSHA256": "7d903644ad87f184438c50aa7c3e721298f371da8f6b3955140fad634af061ba",
+      "classification": "permitted-owned-isolated-human-legal-audit",
+      "type": "ai_acceptable_use_policy",
+      "tenantId": "f06-8c48a3cf"
+    },
+    {
+      "collection": "legal_acceptances",
+      "_id": "6ac481cbd0314ed39fa37eec",
+      "afterSHA256": "14f74f7a4c5a1ca97c4a0295f4e718bff6d2181f785df01c80526367473b3088",
+      "classification": "permitted-owned-isolated-human-legal-audit",
+      "type": "terms_and_conditions",
+      "tenantId": "f06-8c48a3cf"
+    }
+  ],
+  "unexpectedRows": [],
+  "pendingRegisteredInverses": [],
+  "nativeKeycloakAdminRead": {
+    "source": "services/iam/src/clients/keycloak-admin.service.ts",
+    "compiledFileSHA256": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+    "sameOwnedContainerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+    "fixture": {
+      "realm": "f06-8c48a3cf",
+      "subject": "6b07cdc1-4b2c-4116-a5a8-76a90aabcd9d",
+      "username": "lp10-5df7a216-0fa0-459f-b2a2-3c28ddd3ff85"
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "route": "realms/f06-8c48a3cf/users/6b07cdc1-4b2c-4116-a5a8-76a90aabcd9d",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "route": "realms/f06-8c48a3cf/users?username=lp10-5df7a216-0fa0-459f-b2a2-3c28ddd3ff85&exact=true",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "route": "realms/f06-8c48a3cf/roles/admin",
+        "status": 404
+      }
+    ],
+    "exactSubjectAbsent": true,
+    "exactUsernameAbsent": true,
+    "onlyCreatedAdminRealmRoleAbsent": true,
+    "administrativeTokenRequests": 1,
+    "applicationHumanLoginFlows": 0,
+    "tokensSaved": false,
+    "passwordResets": 0
+  },
+  "activeOriginalOwnedApplicationPIDs": [],
+  "ownedPIDNumbersCurrentlyReused": [],
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "fa10a450fdeb3e51e9dd793ce18d69e118d115077a1f51b726b64fc277688a4b",
+    "bytes": 25798,
+    "unchanged": true
+  },
+  "ownedKeycloakStillRunning": true,
+  "rootFinalContainerStopRequired": true,
+  "resourcesClosed": false,
+  "databaseWrites": 0,
+  "grants": 0,
+  "applicationOwners": 0,
+  "listeners": 0,
+  "reportRuns": 0
+}

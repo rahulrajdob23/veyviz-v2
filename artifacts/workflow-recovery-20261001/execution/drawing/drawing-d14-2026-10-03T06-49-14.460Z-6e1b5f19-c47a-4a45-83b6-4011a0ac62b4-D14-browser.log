@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:17040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:17040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return
+[1A[2K  1) [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('Alert Type is required for edited alert rule independent-line', { exact: true }).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText('Alert Type is required for edited alert rule independent-line', { exact: true }).first()[22m
+
+
+      172 |     expect(typeof refusal.detail).toBe('string');
+      173 |     expect(String(refusal.detail).trim().length).toBeGreaterThan(0);
+    > 174 |     await expect(page.getByText(String(refusal.detail), { exact: true }).first()).toBeVisible();
+          |                                                                                   ^
+      175 |     await expect(cameraPicker(page, 'Coordinate camera B')).toBeVisible();
+      176 |     await expect(page.getByLabel('Rule name', { exact: true })).toHaveValue('Camera B unsaved during rejected publish');
+      177 |     await expect(page.getByText('Draft unsaved', { exact: true })).toBeVisible();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:174:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-49-14.460Z-6e1b5f19-c47a-4a45-83b6-4011a0ac62b4-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-49-14.460Z-6e1b5f19-c47a-4a45-83b6-4011a0ac62b4-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-49-14.460Z-6e1b5f19-c47a-4a45-83b6-4011a0ac62b4-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:81:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 

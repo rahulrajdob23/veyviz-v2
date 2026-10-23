@@ -1,0 +1,18 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 485ms
+[auth-redis] connection unavailable: 
+(node:21464) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=tenant-a base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=tenant-a base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=tenant-a base=http://localhost:8080 public=http://localhost:8080
+[auth] keycloak tenant=tenant-a base=http://localhost:8080 public=http://localhost:8080

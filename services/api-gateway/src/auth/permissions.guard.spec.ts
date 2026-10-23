@@ -1,5 +1,7 @@
+/// <reference path="../../../alerts/src/nodemailer.d.ts" />
 import {
   ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
   type ExecutionContext,
 } from '@nestjs/common';
@@ -7,6 +9,20 @@ import { Reflector } from '@nestjs/core';
 import { PermissionsGuard } from './permissions.guard';
 import { PermissionsResolverService } from './permissions-resolver.service';
 import type { RequestUser } from './types';
+import { Readable } from 'node:stream';
+import { defer } from 'rxjs';
+import { AlertsService } from '../api/alerts/alerts.service';
+import { MediaService } from '../api/media/media.service';
+import { AppService as AlertsOwner } from '../../../alerts/src/app.service';
+import { AlertsDomainService } from '../../../alerts/src/domains/alerts/alerts.service';
+import { IamService } from '../../../iam/src/domain/iam.service';
+import { RecordingsService as RecordingsOwner } from '../../../recordings/src/services/recordings.service';
+import { TopologyReferenceValidationService } from '../../../topology/src/services/topology-reference-validation.service';
+import { LiveSdTranscodeLeaseService } from '../api/live/live-sd-transcode-lease.service';
+
+jest.mock('../common/internal-tcp-client', () => ({
+  createInternalTcpClient: jest.fn(() => ({ send: jest.fn() })),
+}));
 
 function createHttpContext(req: {
   user?: RequestUser;
@@ -76,6 +92,97 @@ describe('PermissionsGuard', () => {
       resolver,
     };
   }
+
+  it.each([true, false])('requires authoritative floor-derived zone permission without scoped fallback (grant=%s)', async (grant) => {
+    const { guard, resolver } = createGuard(['topology.zones.write']);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _id, context) =>
+      grant && context?.zoneCreation?.floorId === 'floor-a' ? ['topology.zones.write'] : []);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const request = { user: baseUser({ roles: ['admin'] }), method: 'POST', url: '/api/zones',
+      body: { floorId: ' floor-a ', name: 'Zone', bounds: {}, zoneCreation: { floorId: 'forged-floor' } }, ip: '127.0.0.1' };
+    if (grant) await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    else await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('demo', 'user', 'user-sub',
+      { zoneCreation: { floorId: 'floor-a' }, sourceIp: '127.0.0.1' }, expect.any(String));
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { body: {} },
+    { body: { floorId: 'floor-a', siteId: 'site-a' } },
+    { body: { floorId: 'floor-a', source: { cameraId: 'camera-a' } } },
+    { body: { floorId: 'floor-a', context: { zoneId: 'zone-a' } } },
+    { body: { floorId: 'floor-a' }, query: { floorId: 'floor-b' } },
+    { body: { floorId: 'floor-a' }, query: { siteId: 'site-a' } },
+  ])('rejects missing or competing zone parent selectors before IAM: %j', async (selectors) => {
+    const { guard, resolver } = createGuard(['topology.zones.write'], ['topology.zones.write']);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'POST', url: '/api/zones', ...selectors })))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['POST', '/api/forensics/searches/search-a/cancel', 'forensics.searches.execute'],
+    ['POST', '/api/forensics/searches/search-a/retry', 'forensics.searches.execute'],
+    ['DELETE', '/api/recordings/recording-a', 'recording.files.delete'],
+    ['GET', '/api/media/lpr/visits/visit-a/snapshot', 'analytics.lnpr.read'],
+    ['GET', '/api/reports/history', 'report.summary.read'],
+    ['GET', '/api/reports/report-a/artifact', 'report.summary.read'],
+    ['POST', '/api/reports/report-a/artifact/refresh', 'report.summary.read'],
+  ])('admits only current relevant scoped grants for opaque owner route %s %s and ignores forged selectors', async (method, route, permission) => {
+    const { guard, resolver } = createGuard([permission]);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    for (const suffix of ['', '/']) {
+      const request = { user: baseUser(), method, url: route + suffix, ip: '127.0.0.1',
+        params: { id: 'opaque-id', siteId: 'forged' }, query: { site: 'site-a', siteId: 'forged', zoneId: 'forged', cameraId: 'forged' },
+        body: { siteId: 'forged', zoneId: 'forged', cameraId: 'forged', source: { siteId: 'forged', cameraId: 'forged' } } };
+      await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+      expect(resolver.resolvePermissions).toHaveBeenLastCalledWith('demo', 'user', 'user-sub', { sourceIp: '127.0.0.1' }, expect.any(String));
+      expect(resolver.hasAnyScopedPermission).toHaveBeenLastCalledWith('demo', 'user', 'user-sub', [permission], '127.0.0.1', expect.any(String));
+    }
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(false);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url: route }))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it.each([
+    ['POST', '/api/forensics/searches/search-a/cancel/extra'],
+    ['POST', '/api/forensics/searches/search-a/retry/extra'],
+    ['DELETE', '/api/recordings/recording-a/extra'],
+    ['DELETE', '/api/recordings'],
+    ['POST', '/api/recordings/recording-a'],
+    ['GET', '/api/media/lpr/visits/visit-a/snapshot/extra'],
+    ['POST', '/api/media/lpr/visits/visit-a/snapshot'],
+    ['GET', '/api/reports/history/extra'],
+    ['GET', '/api/reports/report-a/artifact/extra'],
+    ['POST', '/api/reports/report-a/artifact'],
+    ['POST', '/api/reports/report-a/artifact/refresh/extra'],
+    ['POST', '/api/reports/report-a/deliveries/retry'],
+    ['GET', '/api/reports/recipients'],
+  ])('keeps malformed and tenant-wide routes outside new scoped admission: %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['report.summary.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('resolves the owner target and parent graph for camera registration (grant=%s)', async (parentGrant) => {
+    process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
+    const { guard, resolver } = createGuard(['camera.registry.write']);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _id, scope) =>
+      parentGrant && scope?.siteId === 'site-b' && scope?.cameraId === 'agent-b-new-camera' && scope?.cameraRegistration?.agentId === 'agent-b' ? ['camera.registry.write'] : [],
+    );
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const request = {
+      user: baseUser({ roles: ['admin'] }), method: 'POST',
+      url: '/api/cameras/register?siteId=site-a&cameraId=existing-camera',
+      query: { siteId: 'site-a', cameraId: 'existing-camera' },
+      body: { siteId: 'site-b', agentId: 'agent-b', cameraId: 'new-camera', source: { siteId: 'site-a' } },
+    };
+    if (parentGrant) await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    else await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('demo', 'user', 'user-sub', expect.objectContaining({ siteId: 'site-b', cameraId: 'agent-b-new-camera', cameraRegistration: { agentId: 'agent-b' } }), expect.any(String));
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
 
   it('rejects PUT site-b?siteId=site-a for a principal whose site-write binding is limited to site-a', async () => {
     process.env.IAM_ADMIN_PERMISSION_BYPASS = 'false';
@@ -170,7 +277,7 @@ describe('PermissionsGuard', () => {
       user: baseUser(),
       method: 'POST',
       url: '/api/sites',
-      body: { id: 'site-b' },
+      body: { id: 'site-b', siteUpsert: false },
     };
     await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(
       true,
@@ -179,7 +286,7 @@ describe('PermissionsGuard', () => {
       'demo',
       'user',
       'user-sub',
-      expect.objectContaining({ siteId: 'site-b' }),
+      expect.objectContaining({ siteId: 'site-b', siteUpsert: true }),
       expect.any(String),
     );
     await expect(
@@ -187,6 +294,327 @@ describe('PermissionsGuard', () => {
         createHttpContext({ ...request, query: { siteId: 'site-a' } }),
       ),
     ).rejects.toThrow('site scope mismatch');
+  });
+
+  it('does not copy a caller-supplied site upsert intent into non-creation routes', async () => {
+    const { guard, resolver } = createGuard(['topology.sites.write'], ['topology.sites.write']);
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url: '/api/sites/site-a', params: { id: 'site-a' }, body: { id: 'site-a', siteUpsert: true } }))).resolves.toBe(true);
+      expect(jest.mocked(resolver.resolvePermissions).mock.calls.at(-1)?.[3]).toEqual(expect.not.objectContaining({ siteUpsert: true }));
+    }
+  });
+
+  it.each([
+    [
+      'run body',
+      'POST',
+      '/api/reports/run',
+      'report.jobs.execute',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'summary body',
+      'POST',
+      '/api/reports/summary',
+      'report.summary.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'upload body',
+      'POST',
+      '/api/reports/upload',
+      'report.uploads.write',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-data POST body',
+      'POST',
+      '/api/reports/template-data',
+      'report.template_data.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-data GET query',
+      'GET',
+      '/api/reports/template-data',
+      'report.template_data.read',
+      { query: { site: 'site-b' } },
+    ],
+    [
+      'template-html POST body',
+      'POST',
+      '/api/reports/template-html',
+      'report.template_data.read',
+      { body: { site: 'site-b' } },
+    ],
+    [
+      'template-html GET query',
+      'GET',
+      '/api/reports/template-html',
+      'report.template_data.read',
+      { query: { site: 'site-b' } },
+    ],
+  ])(
+    'does not let a site-A Reports grant read site B through %s',
+    async (_label, method, path, permission, selectors) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url: path,
+            ...selectors,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        expect.objectContaining({ siteId: 'site-b' }),
+        expect.any(String),
+      );
+    },
+  );
+
+  it('rejects conflicting Reports site selectors before permission resolution', async () => {
+    const conflicts = [
+      {
+        method: 'POST',
+        url: '/api/reports/run',
+        body: { site: 'site-a', siteId: 'site-b' },
+      },
+      {
+        method: 'POST',
+        url: '/api/reports/template-data',
+        body: { site: 'site-a', siteId: 'site-b' },
+      },
+      {
+        method: 'GET',
+        url: '/api/reports/template-html',
+        query: { site: 'site-a', siteId: 'site-b' },
+      },
+    ];
+
+    for (const conflict of conflicts) {
+      const { guard, resolver } = createGuard(['report.template_data.read']);
+      await expect(
+        guard.canActivate(createHttpContext({ user: baseUser(), ...conflict })),
+      ).rejects.toThrow('report site scope mismatch');
+      expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    {
+      label: 'POST template-data siteId with empty body',
+      method: 'POST',
+      url: '/api/reports/template-data?siteId=site-a',
+      query: { siteId: 'site-a' },
+      body: {},
+      permission: 'report.template_data.read',
+    },
+    {
+      label: 'GET template-data with omitted query.site and body.site',
+      method: 'GET',
+      url: '/api/reports/template-data',
+      query: {},
+      body: { site: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      label: 'run with omitted body.site and a competing siteId',
+      method: 'POST',
+      url: '/api/reports/run',
+      body: { siteId: 'site-a' },
+      permission: 'report.jobs.execute',
+    },
+  ])(
+    'does not let a site grant supply an omitted Reports canonical selector: $label',
+    async ({ method, url, query, body, permission }) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({ user: baseUser(), method, url, query, body }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    {
+      method: 'POST',
+      url: '/api/reports/template-data',
+      body: { site: 'all', siteId: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      method: 'GET',
+      url: '/api/reports/template-html',
+      query: { site: 'all', siteId: 'site-a' },
+      permission: 'report.template_data.read',
+    },
+    {
+      method: 'POST',
+      url: '/api/reports/run',
+      body: { siteId: 'site-a', site: 'all' },
+      permission: 'report.jobs.execute',
+    },
+  ])(
+    'keeps an explicit all-sites Reports request tenant-wide despite siteId: %j',
+    async ({ permission, ...request }) => {
+      const { guard, resolver } = createGuard([permission], [permission]);
+      await expect(
+        guard.canActivate(createHttpContext({ user: baseUser(), ...request })),
+      ).resolves.toBe(true);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    [
+      'recipients GET',
+      'GET',
+      '/api/reports/recipients?siteId=site-a',
+      'report.recipients.read',
+    ],
+    [
+      'recipients PUT',
+      'PUT',
+      '/api/reports/recipients?siteId=site-a',
+      'report.recipients.configure',
+    ],
+    [
+      'delivery retry',
+      'POST',
+      '/api/reports/report-1/deliveries/retry?siteId=site-a',
+      'report.jobs.execute',
+    ],
+    [
+      'delivery list',
+      'GET',
+      '/api/reports/report-1/deliveries?siteId=site-a',
+      'report.summary.read',
+    ],
+  ])(
+    'does not allow caller selectors to authorize tenant-wide report %s',
+    async (_label, method, url, permission) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url,
+            query: { siteId: 'site-a' },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+    },
+  );
+
+  it.each([
+    ['list', 'GET', '/api/watchlist', 'watchlist.people.read'],
+    ['read', 'GET', '/api/watchlist/person-1', 'watchlist.people.read'],
+    ['manage', 'PATCH', '/api/watchlist/person-1', 'watchlist.people.write'],
+    [
+      'alert policy',
+      'PUT',
+      '/api/watchlist/alert-policy',
+      'watchlist.alerting.configure',
+    ],
+    ['sync snapshot', 'GET', '/api/watchlist/snapshot', 'watchlist.sync.read'],
+  ])(
+    'does not let a site-scoped grant authorize tenant-wide Watchlist %s',
+    async (_label, method, path, permission) => {
+      const { guard, resolver } = createGuard([permission]);
+      jest
+        .mocked(resolver.resolvePermissions)
+        .mockImplementation(async (_tenant, _type, _id, scope) =>
+          scope?.siteId === 'site-a' ? [permission] : [],
+        );
+
+      await expect(
+        guard.canActivate(
+          createHttpContext({
+            user: baseUser(),
+            method,
+            url: `${path}?siteId=site-a`,
+            query: { siteId: 'site-a' },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+        'demo',
+        'user',
+        'user-sub',
+        undefined,
+        expect.any(String),
+      );
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps Watchlist tenant-wide when an unscoped grant is present and ignores site selectors', async () => {
+    const { guard, resolver } = createGuard(
+      ['watchlist.people.read'],
+      ['watchlist.people.read'],
+    );
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          user: baseUser(),
+          method: 'GET',
+          url: '/api/watchlist?siteId=site-a',
+          query: { siteId: 'site-a' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      undefined,
+      expect.any(String),
+    );
   });
 
   it('resolves platform permissions in the operator realm, not the governance tenant', async () => {
@@ -348,6 +776,278 @@ describe('PermissionsGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
   });
 
+  it.each([
+    { scope: 'site', scopeId: 'site-a', query: { siteId: 'site-a' }, allowed: true },
+    { scope: 'camera', scopeId: 'camera-a', query: { cameraId: 'camera-a' }, allowed: true },
+    { scope: 'zone', scopeId: 'zone-a', query: { zoneId: 'zone-a' }, allowed: true },
+    { scope: 'site', scopeId: 'site-a', query: { siteId: 'site-b' }, allowed: false },
+    { scope: 'camera', scopeId: 'camera-a', query: { cameraId: 'camera-b' }, allowed: false },
+    { scope: 'zone', scopeId: 'zone-a', query: { zoneId: 'zone-b' }, allowed: false },
+    { scope: 'site', scopeId: 'site-a', query: { siteId: 'site-a', zoneId: 'zone-a', cameraId: 'camera-a' }, constraints: { scope: { siteIds: ['site-a'], zoneIds: ['zone-a'], cameraIds: ['camera-a'] } }, allowed: true },
+    { scope: 'site', scopeId: 'site-a', query: { siteId: 'site-a', zoneId: 'zone-b', cameraId: 'camera-a' }, constraints: { scope: { siteIds: ['site-a'], zoneIds: ['zone-a'], cameraIds: ['camera-a'] } }, allowed: false },
+    { scope: 'site', scopeId: 'site-a', query: { siteId: 'site-a', zoneId: 'zone-a', cameraId: 'camera-b' }, constraints: { scope: { siteIds: ['site-a'], zoneIds: ['zone-a'], cameraIds: ['camera-a'] } }, allowed: false },
+  ])('uses native IAM exact $scope scope and constraints for %j', async ({ scope, scopeId, query, constraints, allowed }) => {
+    // Native IAM logic with an explicitly in-memory model boundary; no retained fixture grants.
+    const model = (rows: Array<Record<string, unknown>>) => ({ find: (filter: Record<string, unknown>) => {
+      const matches = (row: Record<string, unknown>, selectors: Record<string, unknown>): boolean => Object.entries(selectors).every(([key, value]) => key === '$or' ? (value as Array<Record<string, unknown>>).some(item => matches(row, item)) : row[key] === value);
+      const data = rows.filter(row => matches(row, filter));
+      return { limit: (limit: number) => ({ lean: () => ({ exec: async () => data.slice(0, limit) }) }) };
+    } });
+    const topology = new TopologyReferenceValidationService(
+      model([{ tenantId: 'demo', id: 'floor-a', siteId: 'site-a' }]) as never,
+      model([{ tenantId: 'demo', id: 'camera-a', cameraId: 'camera-alias-a', siteId: 'site-a', zoneId: 'zone-a', agentId: 'floor-a' }]) as never,
+      model([{ tenantId: 'demo', id: 'site-a' }]) as never,
+      model([{ tenantId: 'demo', id: 'zone-a', floorId: 'floor-a' }]) as never,
+    );
+    const permission = 'analytics.infrastructure.read', iam = Object.assign(Object.create(IamService.prototype), {
+      bindingModel: { find: () => ({ lean: () => ({ exec: async () => [{ roleId: 'scope-test-role', scope, scopeId, constraints }] }) }) },
+      rolePermissionModel: { find: () => ({ lean: () => ({ exec: async () => [{ roleId: 'scope-test-role', permissionId: permission }] }) }) },
+      topologyReferences: { resolveContext: async (tenant: string, type: 'user' | 'client' | 'device', context: { siteId?: string; zoneId?: string; cameraId?: string; sourceIp?: string }) => {
+        const reference = await topology.resolvePermissionContext(tenant, context, type);
+        if (!reference.data) return [];
+        const { siteId, zoneId, cameraIds } = reference.data;
+        return (cameraIds.length ? cameraIds : [undefined]).map(cameraId => ({ siteId, zoneId, cameraId, sourceIp: context.sourceIp }));
+      } },
+    }) as IamService;
+    const { guard, resolver } = createGuard([permission]);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (tenant, type, id, context) => (await iam.resolvePrincipalPermissions(tenant, id, type, context)).data);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method: 'GET', url: '/api/analytics/infrastructure', query }));
+    if (allowed) await expect(admission).resolves.toBe(true);
+    else await expect(admission).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['GET', '/api/analytics/infrastructure', { siteId: 'other-site' }],
+    ['GET', '/api/analytics/queue-breaches', { siteId: 'foreign-site' }],
+    ['GET', '/api/cameras', { siteId: 'other-site' }],
+    ['GET', '/api/zones', { zoneId: 'other-zone' }],
+    ['GET', '/api/live/stream-access', { cameraId: 'other-camera' }],
+    ['GET', '/api/dashboard/snapshot', { siteId: 'other-site' }],
+    ['GET', '/api/forensics/searches', { siteId: 'other-site' }],
+    ['POST', '/api/forensics/searches', { cameraId: 'other-camera' }],
+    ['GET', '/api/operations-ledger/events', { siteId: 'other-site' }],
+    ['PATCH', '/api/operations-ledger/event-a', { cameraId: 'other-camera' }],
+    ['POST', '/api/live/hd-leases', { cameraId: 'other-camera' }],
+    ['POST', '/api/live/ptz', { cameraId: 'other-camera' }],
+  ])('rejects unresolved explicit sibling scope without any-scope fallback: %s %s', async (method, url, selector) => {
+    const { guard, resolver } = createGuard(['camera.registry.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url, ...(method === 'GET' ? { query: selector } : { body: selector }) }))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('keeps source-IP-only list context eligible for downstream filtering', async () => {
+    const { guard, resolver } = createGuard(['camera.registry.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'GET', url: '/api/cameras', ip: '127.0.0.1' }))).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith('demo', 'user', 'user-sub', ['camera.registry.read'], '127.0.0.1', expect.any(String));
+  });
+
+  it.each([
+    ['GET', '/api/lpr/lnpr-events', true],
+    ['GET', '/api/lpr/lnpr-stats', true],
+    ['GET', '/api/lpr/visit-sessions', true],
+    ['GET', '/api/lpr/visit-summary', true],
+    ['GET', '/api/lpr/visit-sessions/session-a', true],
+    ['GET', '/api/lpr/visit-sessions/session-a/extra', false],
+    ['GET', '/api/lpr/visit-sessions/', false],
+    ['GET', '/api/lpr/vehicle-policies', false],
+    ['GET', '/api/lpr/purposes', false],
+    ['GET', '/api/lpr/settings', false],
+    ['POST', '/api/lpr/visit-sessions/rebuild', false],
+    ['POST', '/api/lpr/visit-sessions/session-a/visitor-log', true],
+    ['POST', '/api/lpr/visit-sessions/session-a/authority-flag', true],
+    ['POST', '/api/lpr/visit-sessions/session-a/decision', true],
+    ['POST', '/api/lpr/recognitions', false],
+    ['PUT', '/api/lpr/vehicle-policies/policy-a', false],
+    ['DELETE', '/api/lpr/vehicle-policies/policy-a', false],
+  ])('limits LPR scoped fallback to native camera-filtered visit routes: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['analytics.lnpr.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
+    if (allowed) { await expect(admission).resolves.toBe(true); expect(resolver.hasAnyScopedPermission).toHaveBeenCalled(); }
+    else { await expect(admission).rejects.toBeInstanceOf(ForbiddenException); expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled(); }
+  });
+
+  it('admits scoped LPR visit writes only with the required action and no unresolved selector', async () => {
+    for (const [suffix, permission] of [
+      ['decision', 'lpr.visits.annotate'],
+      ['visitor-log', 'lpr.visits.annotate'],
+      ['authority-flag', 'lpr.authorities.notify'],
+    ]) {
+      const { guard, resolver } = createGuard([permission]);
+      const request = { user: baseUser({ roles: ['admin'] }), method: 'POST', url: '/api/lpr/visit-sessions/session-a/' + suffix, ip: '127.0.0.1' };
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+      await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith('demo', 'user', 'user-sub', [permission], '127.0.0.1', expect.any(String));
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(false);
+      await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+      for (const field of ['siteId', 'zoneId', 'cameraId']) {
+        jest.mocked(resolver.hasAnyScopedPermission).mockClear().mockResolvedValue(true);
+        await expect(guard.canActivate(createHttpContext({ ...request, body: { [field]: 'unassigned' } }))).rejects.toBeInstanceOf(ForbiddenException);
+        expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it.each(['siteId', 'zoneId', 'cameraId'])('does not widen LPR explicit %s filters through another scope', async (field) => {
+    const { guard, resolver } = createGuard(['analytics.lnpr.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'GET', url: '/api/lpr/visit-sessions', query: { [field]: 'unassigned' } }))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { tenant: 'tenant-a', cameras: ['camera-a'], allowed: true },
+    { tenant: 'tenant-a', cameras: [], allowed: false },
+    { tenant: 'tenant-a', cameras: ['camera-b'], allowed: false },
+    { tenant: 'tenant-b', cameras: ['camera-a'], allowed: false },
+  ])('retains unscoped recording-ID admission and native owner denial: %j', async ({ tenant, cameras, allowed }) => {
+    const { guard, resolver } = createGuard(['recording.files.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const row = { id: 'recording-a', identityVersion: 1, tenantId: 'tenant-a', cameraId: 'camera-a', tStart: 1, tEnd: 2 };
+    const owner = Object.assign(Object.create(RecordingsOwner.prototype), { recordingModel: { findOne: (filter: { tenantId: string }) => ({ lean: () => ({ exec: async () => filter.tenantId === row.tenantId ? row : null }) }) } }) as RecordingsOwner;
+    const read = async () => { await guard.canActivate(createHttpContext({ user: baseUser({ tenantId: tenant }), method: 'GET', url: '/api/recordings/recording-a' })); return owner.getById('recording-a', tenant, cameras); };
+    if (allowed) await expect(read()).resolves.toMatchObject({ id: 'recording-a', cameraId: 'camera-a' });
+    else await expect(read()).rejects.toBeInstanceOf(NotFoundException);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['GET', '/api/media/forensics/search-a/evidence', true],
+    ['GET', '/api/media/forensics/search-a/evidence/extra', false],
+    ['GET', '/api/media/alerts/alert-a/snapshot', false],
+    ['POST', '/api/media/forensics/search-a/evidence', false],
+  ])('limits scoped media admission to the Forensics evidence GET: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['forensics.searches.read'], []);
+    (resolver.hasAnyScopedPermission as jest.Mock).mockResolvedValue(true);
+    const context = createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }), method, url,
+    });
+    if (allowed) {
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    } else {
+      await expect(guard.canActivate(context)).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ['GET', '/api/alerts/alert-a/deliveries', true],
+    ['GET', '/api/alerts/alert-a/deliveries/extra', false],
+    ['POST', '/api/alerts/alert-a/deliveries', false],
+    ['POST', '/api/alerts/alert-a/deliveries/retry', false],
+  ])('limits scoped delivery-history admission to the owner-checked GET: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
+    if (allowed) {
+      await expect(admission).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    } else {
+      await expect(admission).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    '/api/alerts/incidents/incident-a',
+    '/api/media/alerts/alert-a/preview',
+    '/api/media/alerts/alert-a/download',
+    '/api/media/alerts/alert-a/clip',
+  ].flatMap(url => [
+    { url, scope: 'matching', cameras: ['camera-a'], tenant: 'tenant-a', permission: true },
+    { url, scope: 'wrong-site', cameras: ['camera-b'], tenant: 'tenant-a', permission: true },
+    { url, scope: 'foreign', cameras: ['camera-a'], tenant: 'tenant-b', permission: true },
+    { url, scope: 'empty', cameras: [], tenant: 'tenant-a', permission: true },
+    { url, scope: 'none', cameras: ['camera-a'], tenant: 'tenant-a', permission: false },
+  ]))('keeps guard-to-native-owner camera checks for $url with $scope scope', async ({ url, scope, cameras, tenant, permission }) => {
+    const keys = ['ALERTS_SERVICE_HOST', 'RECORDINGS_SERVICE_HOST', 'INTERNAL_SERVICE_TOKEN', 'GCS_ALERTS_BUCKET'];
+    const before = keys.map(key => process.env[key]);
+    Object.assign(process.env, { ALERTS_SERVICE_HOST: 'alerts-service', RECORDINGS_SERVICE_HOST: 'recordings-service', INTERNAL_SERVICE_TOKEN: 'guard-owner-test-token', GCS_ALERTS_BUCKET: 'alerts-bucket' });
+    try {
+      const { guard, resolver } = createGuard(['alerts.alerts.read']);
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(permission);
+      const scopedResolver = { ...resolver, resolveAllowedCameraIds: jest.fn().mockResolvedValue(cameras) };
+      const query = (value: unknown) => ({ lean: () => ({ exec: async () => value }) });
+      const alert = { id: 'alert-a', tenantId: 'tenant-a', cameraId: 'camera-a', snapshotBucket: 'alerts-bucket', snapshotObjectKey: 'tenants/tenant-a/alerts/alert-a/snapshot.png', alertRecordingBucket: 'alerts-bucket', alertRecordingObjectKey: 'tenants/tenant-a/alerts/alert-a/clip.mp4' };
+      const incident = { id: 'incident-a', tenantId: 'tenant-a', cameraId: 'camera-a', sourceEventIds: [] };
+      const owner = Object.assign(Object.create(AlertsOwner.prototype), {
+        alertModel: {
+          findOne: (filter: { tenantId: string; id: string }) => query(filter.tenantId === alert.tenantId && filter.id === alert.id ? alert : null),
+          find: () => ({ sort: () => query([]) }),
+        },
+        incidentModel: {
+          findOne: (filter: { tenantId: string; id: string }) => query(filter.tenantId === incident.tenantId && filter.id === incident.id ? incident : null),
+          updateMany: () => ({ exec: async () => ({ modifiedCount: 0 }) }),
+        },
+      }) as AlertsOwner;
+      const domain = Object.assign(Object.create(AlertsDomainService.prototype), { appService: owner }) as AlertsDomainService;
+      const send = jest.fn((command: { cmd: string }, payload: never) => defer(() => command.cmd === 'alerts.incidents.detail' ? domain.incidentDetail(payload) : domain.mediaMetadata(payload)));
+      const createReadStream = jest.fn().mockResolvedValue({ stream: Readable.from('owned-bytes'), statusCode: 200, contentType: 'image/png', contentLength: 11, headers: {} });
+      const media = new MediaService({ createReadStream } as never, scopedResolver as unknown as PermissionsResolverService);
+      const alerts = new AlertsService(scopedResolver as unknown as PermissionsResolverService, {} as never, {} as never);
+      Object.assign(media, { alertsClient: { send } });
+      Object.assign(alerts, { alertsClient: { send } });
+      const user = baseUser({ tenantId: tenant }), run = async () => {
+        await guard.canActivate(createHttpContext({ user, method: 'GET', url }));
+        return url.includes('/incidents/') ? alerts.incidentDetail('incident-a', tenant, user) : media.streamAlertMedia({ alertId: 'alert-a', kind: url.split('/').at(-1) as 'preview' | 'download' | 'clip', tenantId: tenant, user });
+      };
+      if (scope === 'matching') {
+        await expect(run()).resolves.toEqual(expect.objectContaining(url.includes('/incidents/') ? { id: 'incident-a', cameraId: 'camera-a' } : { statusCode: 200 }));
+        expect(send).toHaveBeenCalledTimes(1);
+        if (!url.includes('/incidents/')) expect(createReadStream).toHaveBeenCalledTimes(1);
+      } else {
+        await expect(run()).rejects.toBeInstanceOf(permission ? NotFoundException : ForbiddenException);
+        expect(createReadStream).not.toHaveBeenCalled();
+        expect(send).toHaveBeenCalledTimes(permission ? 1 : 0);
+      }
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(tenant, 'user', 'user-sub', ['alerts.alerts.read'], undefined, expect.any(String));
+    } finally {
+      keys.forEach((key, index) => { if (before[index] === undefined) delete process.env[key]; else process.env[key] = before[index]; });
+    }
+  });
+
+  it.each([
+    ['POST', '/api/alerts/incidents/incident-a'],
+    ['POST', '/api/media/alerts/alert-a/preview'],
+    ['POST', '/api/media/alerts/alert-a/download'],
+    ['POST', '/api/media/alerts/alert-a/clip'],
+    ['GET', '/api/alerts/incidents/incident-a/extra'],
+    ['GET', '/api/media/alerts/alert-a/preview/extra'],
+    ['GET', '/api/media/alerts/alert-a/download/extra'],
+    ['GET', '/api/media/alerts/alert-a/clip/extra'],
+    ['GET', '/api/alerts/incidents/'],
+    ['GET', '/api/media/alerts/alert-a/snapshot'],
+  ])('keeps unrelated or unbounded alert reads denied: %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['GET', '/api/media/recordings/recording-a/clip', true],
+    ['GET', '/api/media/recordings/recording-a/thumbnail', true],
+    ['GET', '/api/media/recordings/recording-a/clip/extra', false],
+    ['GET', '/api/media/recordings/recording-a/metadata', false],
+    ['GET', '/api/media/alerts/alert-a/snapshot', false],
+    ['POST', '/api/media/recordings/recording-a/clip', false],
+  ])('limits scoped recording bytes admission to owner-checked GET routes: %s %s', async (method, url, allowed) => {
+    const { guard, resolver } = createGuard(['recording.files.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const admission = guard.canActivate(createHttpContext({ user: baseUser(), method, url }));
+    if (allowed) {
+      await expect(admission).resolves.toBe(true);
+      expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    } else {
+      await expect(admission).rejects.toThrow('insufficient permission');
+      expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+    }
+  });
+
   it('treats alert taxonomy metadata as a scope-aware read route', async () => {
     const reflector = {
       getAllAndOverride: jest.fn().mockReturnValue(['alerts.alerts.read']),
@@ -380,7 +1080,7 @@ describe('PermissionsGuard', () => {
       getAllAndOverride: jest.fn().mockReturnValue(['operations.ledger.read']),
     } as unknown as Reflector;
     const resolver = {
-      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue(['operations.ledger.read']),
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
     } as unknown as PermissionsResolverService;
@@ -393,14 +1093,7 @@ describe('PermissionsGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
-      'demo',
-      'user',
-      'user-sub',
-      ['operations.ledger.read'],
-      undefined,
-      expect.any(String),
-    );
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -446,12 +1139,73 @@ describe('PermissionsGuard', () => {
     },
   );
 
+  it.each([
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123'],
+    ['DELETE', '/api/mobile/v1/live/sd-demand-leases/sdh_123'],
+    ['PATCH', '/api/mobile/v1/live/compatibility-leases/sdh_123'],
+    ['DELETE', '/api/mobile/v1/live/compatibility-leases/sdh_123'],
+    ['PATCH', '/api/mobile/v1/live/whep/demo/agent/camera/sd/whep/session'],
+    ['DELETE', '/api/mobile/v1/live/whep/demo/agent/camera/sd/whep/session'],
+  ])('admits scoped live continuation only with a current stream grant: %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    const request = { user: baseUser(), method, url };
+    await expect(guard.canActivate(createHttpContext(request))).rejects.toBeInstanceOf(ForbiddenException);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext(request))).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenLastCalledWith(
+      'demo', 'user', 'user-sub', ['camera.streams.read'], undefined, expect.any(String),
+    );
+  });
+
+  it.each([
+    ['PUT', '/api/mobile/v1/live/sd-demand-leases/sdh_123', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123/unrelated', undefined],
+    ['PATCH', '/api/mobile/v1/profile', undefined],
+    ['DELETE', '/api/mobile/v1/devices/device-a', undefined],
+    ['PATCH', '/api/mobile/v1/live/sd-demand-leases/sdh_123', { cameraId: 'forbidden-camera' }],
+  ])('keeps unrelated or explicitly denied mobile mutations closed: %s %s', async (method, url, body) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url, body })))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PATCH', 'foreign-lease'], ['DELETE', 'foreign-lease'],
+    ['PATCH', 'revoked-camera'], ['DELETE', 'revoked-camera'],
+  ])('preserves live owner denial after scoped route admission: %s %s', async (method, denial) => {
+    const { guard, resolver } = createGuard(['camera.streams.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const user = baseUser();
+    await expect(guard.canActivate(createHttpContext({
+      user, method, url: '/api/mobile/v1/live/sd-demand-leases/sdh_123',
+    }))).resolves.toBe(true);
+    const owner = {
+      identity: jest.fn().mockReturnValue({ tenantId: 'demo', ownerSubject: user.sub }),
+      leaseContext: jest.fn().mockResolvedValue({ state: 'active', agentId: 'agent-a', cameraId: 'camera-a' }),
+      renewSd: jest.fn(), releaseSd: jest.fn(),
+    };
+    const authorizeStreamAccess = jest.fn().mockResolvedValue(undefined);
+    if (denial === 'foreign-lease') owner.leaseContext.mockRejectedValue(new ForbiddenException('lease access denied'));
+    else authorizeStreamAccess.mockRejectedValue(new ForbiddenException('camera access denied'));
+    const leases = new LiveSdTranscodeLeaseService({ authorizeStreamAccess } as never, owner as never);
+    await expect(method === 'PATCH'
+      ? leases.renewLease('sdh_123', {}, 'demo', user, undefined, true)
+      : leases.releaseLease('sdh_123', { reason: 'route_changed' }, 'demo', user, undefined, true))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(owner.leaseContext).toHaveBeenCalledWith('sd_viewer', 'demo', 'sdh_123', user.sub);
+    expect(owner.renewSd).not.toHaveBeenCalled();
+    expect(owner.releaseSd).not.toHaveBeenCalled();
+  });
+
   it('treats live rtsp access as a scope-aware route', async () => {
     const reflector = {
       getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
     } as unknown as Reflector;
     const resolver = {
-      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue(['camera.streams.read']),
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
     } as unknown as PermissionsResolverService;
@@ -467,7 +1221,7 @@ describe('PermissionsGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
   it('treats live HD status as a target-scoped permission check', async () => {
@@ -475,7 +1229,7 @@ describe('PermissionsGuard', () => {
       getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
     } as unknown as Reflector;
     const resolver = {
-      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue(['camera.streams.read']),
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
     } as unknown as PermissionsResolverService;
@@ -488,7 +1242,7 @@ describe('PermissionsGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
     expect(
       (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
     ).toMatchObject({
@@ -580,6 +1334,37 @@ describe('PermissionsGuard', () => {
       ForbiddenException,
     );
     expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('keeps trusted source-IP context for tenant-wide Watchlist grants without site scope', async () => {
+    process.env.API_TRUSTED_PROXY_CIDRS = '10.0.0.0/8';
+    const { guard, resolver } = createGuard(['watchlist.people.read']);
+    jest
+      .mocked(resolver.resolvePermissions)
+      .mockImplementation(async (_tenant, _type, _id, scope) =>
+        scope?.sourceIp === '203.0.113.10' ? ['watchlist.people.read'] : [],
+      );
+
+    await expect(
+      guard.canActivate(
+        createHttpContext({
+          user: baseUser(),
+          method: 'GET',
+          url: '/api/watchlist?siteId=site-a',
+          query: { siteId: 'site-a' },
+          headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.2' },
+          socket: { remoteAddress: '10.1.2.3' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith(
+      'demo',
+      'user',
+      'user-sub',
+      { sourceIp: '203.0.113.10' },
+      expect.any(String),
+    );
     expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
@@ -682,7 +1467,7 @@ describe('PermissionsGuard', () => {
       getAllAndOverride: jest.fn().mockReturnValue(['camera.streams.read']),
     } as unknown as Reflector;
     const resolver = {
-      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue(['camera.streams.read']),
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
     } as unknown as PermissionsResolverService;
@@ -695,7 +1480,7 @@ describe('PermissionsGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
     expect(
       (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
     ).toMatchObject({
@@ -708,7 +1493,7 @@ describe('PermissionsGuard', () => {
       getAllAndOverride: jest.fn().mockReturnValue(['camera.ptz.control']),
     } as unknown as Reflector;
     const resolver = {
-      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue(['camera.ptz.control']),
       hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
       recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
     } as unknown as PermissionsResolverService;
@@ -721,7 +1506,7 @@ describe('PermissionsGuard', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
     expect(
       (resolver.resolvePermissions as jest.Mock).mock.calls[0][3],
     ).toMatchObject({

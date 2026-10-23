@@ -100,7 +100,10 @@ export class OperatorFactSiteReader {
           if (previous >= 0) approvals.splice(previous, 1);
           continue;
         }
-        const correction = this.correctionApproval(authority, set, latest);
+        const correction = this.correctionApproval(
+          authority, set, latest,
+          approvals.find((item) => item.boundarySetId === set.id) ?? null,
+        );
         if (correction) {
           const previous = approvals.findIndex((item) => item.boundarySetId === set.id);
           if (previous >= 0) approvals.splice(previous, 1);
@@ -177,6 +180,7 @@ export class OperatorFactSiteReader {
     authority: FactReadAuthority,
     set: BoundarySet,
     latest: OccupancyCorrection | null,
+    base: MallEstimateApproval | null = null,
   ): MallEstimateApproval | null {
     if (
       !latest ||
@@ -184,6 +188,19 @@ export class OperatorFactSiteReader {
       latest.configurationVersion !== this.configurationVersion(authority, set)
     )
       return null;
+    if (base?.openingBaseline) {
+      const times = [
+        base.openingBaseline.asOf, base.confirmedAt, latest.effectiveAt, latest.recordedAt,
+      ].map(Date.parse);
+      if (times.some((time) => !Number.isFinite(time)) ||
+          times[2] < times[0] || times[3] < times[1]) return null;
+    }
+    const structuralApproval = base !== null && base.tenantId === authority.tenantId &&
+      base.siteId === authority.siteId && base.boundarySetId === set.id &&
+      base.timePolicyVersion === authority.policy.version &&
+      base.assignments.length === set.assignments.length &&
+      set.assignments.every((item) => base.assignments.some((approved) =>
+        approved.cameraId === item.cameraId && approved.boundaryId === item.boundaryId));
     return {
       tenantId: authority.tenantId,
       siteId: authority.siteId,
@@ -194,8 +211,8 @@ export class OperatorFactSiteReader {
       timePolicyVersion: authority.policy.version,
       assignments: set.assignments,
       // Verifying one balance is not proof of complete or non-overlapping live coverage.
-      completeExteriorCoverage: false,
-      nonOverlapping: false,
+      completeExteriorCoverage: structuralApproval && base!.completeExteriorCoverage,
+      nonOverlapping: structuralApproval && base!.nonOverlapping,
       openingBaseline: { value: latest.value, asOf: latest.effectiveAt },
     };
   }
@@ -256,7 +273,10 @@ export class OperatorFactSiteReader {
     // Read the previous balance at the correction instant, never substitute today's balance.
     const latest = await this.corrections!.latest(input);
     const priorApproval =
-      this.correctionApproval(authority, set, latest) ??
+      this.correctionApproval(
+        authority, set, latest,
+        approvals.find((item) => item.boundarySetId === set.id) ?? null,
+      ) ??
       approvals.find((item) => item.boundarySetId === set.id) ??
       null;
     const core = new FactQueryCore(

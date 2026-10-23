@@ -1,0 +1,31 @@
+{
+  "completed": false,
+  "failedReceipt": "W06-continuation-2026-10-04T13-11-39.965Z.json",
+  "phase": "native_owner_chain",
+  "cause": {
+    "helper": "W02-W03-existing-owners.cjs",
+    "assertion": "types.countDocuments({tenantId:runtime.tenantId,key:watchlist_match}) === 1",
+    "expected": 1,
+    "actual": 0,
+    "sameCloneAlertTypesTotal": 1
+  },
+  "verifiedPrefix": {
+    "realms": 2,
+    "humans": 3,
+    "webClients": 2,
+    "existingBindingReplacements": 6,
+    "rolesActionsScopesPreserved": true,
+    "oldSubjectsNoGrants": true,
+    "originalCollectionsExact": 26
+  },
+  "resources": {
+    "allHeavyClosed": true,
+    "ownedContainerStopped": true,
+    "privateMemoryCheckpointPID": 10476,
+    "PTYSession": 32084
+  },
+  "boundaryRun": false,
+  "profileOrAlertCreated": false,
+  "productEdited": false,
+  "recreationRepeated": false
+}

@@ -1,0 +1,15 @@
+# R14 — complete at approved scope
+
+The previously retained expired-locator, owner refresh/same original hash, foreign Admin refusal, older artifact and unknown-report evidence remains valid. The final missing-backing-object assertion is now proved against staging.
+
+- New explicitly disposable fixture key: `reports-r14-disposable-missing-20261020-01`; report `RPT-gatedcommu-IDEM-f7107d3bcd77c8855476ab07`, controlled site `stg133-20261010-r01-a1`, normal gated-community Admin, email disabled.
+- Cloud **64eaf803-f079-46c8-8420-76dc799ee95c/global SUCCESS** preserved original generation `1792488886670396`, 947538 bytes, SHA256 `a6d31669fcc16ceb7f71943fa210c0c889daa9f2d718c74ebd4d6eb4ff9a5b8e`. Private backup generation `1792489830869134` was independently downloaded and hash checked.
+- Cloud **ae66fee1-43b9-4d51-87c2-bae7d5b1b4a8/global SUCCESS** rechecked the exact new run, unchanged binding/hash, zero delivery references and storage holds/retention; removed only that generation with `ifGenerationMatch`. No existing report object, permission or saved run was changed.
+- Authenticated browser GET artifact and POST artifact/refresh both returned **404 application/problem+json**, detail **Report artifact is unavailable**, no PDF. Normal **Check PDF access** showed **This PDF is unavailable. The saved report remains in your history.** The fixture stayed listed. Local selected proof: `artifacts/reports-acceptance-20261020/root/remaining/r14-browser.actual.json` and `r14-safe-error.png`.
+- Cloud **b2b898c7-af8d-47fe-94ef-857da3c04131/global SUCCESS** after those authenticated requests independently confirmed both the committed generation and any replacement at the object key were absent. Full saved run hash stayed `d1fe7b40ca7d84a3892e4f7302853d731334803731acc43c15009fcfdbf73d3a`; binding and facts remained unchanged; delivery references zero. Its `objectDeleted:false` means this final read itself made no deletion; the separate removal job above is the deletion receipt.
+
+Private originals are retained under `gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/{r14-disposable,r14-delete,r14-post}/<build-id>/results/`. Original PDF backup: the `r14-disposable/<report-id>/original-1792488886670396.pdf` object in the same private evidence prefix.
+
+Failures retained: d850bcf7 failed with403 during preservation (exact operation not established); 1a875a30 failed because the SDK image had no Python executable. Astra reviewed the split route: existing kubectl image runs Python, SDK runs its proven Storage commands. No deletion occurred in either failed job. Browser download-event capture timed out; it is not treated as successful download proof. The Cloud exact-generation byte read and independent backup prove storage preservation; prior authenticated-download proof remains separate.
+
+The site displayed Archived during the final browser check. Historical report access remained authorized. This execution did not archive or reopen the site. No deployment, SMTP send, mobile, MQTT or camera-feed change was required for R14.

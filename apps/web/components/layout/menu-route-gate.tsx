@@ -5,7 +5,8 @@ import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { AccessDeniedState } from '@/components/access-denied-state';
-import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useEffectiveAccessContext } from '@/components/providers/effective-access-provider';
+import { Button } from '@/components/ui/button';
 import {
   getFirstEnabledTopLevelRoute,
   getFirstAllowedTopLevelRoute,
@@ -25,7 +26,9 @@ export function MenuRouteGate({
   const router = useRouter();
   const { status } = useSession();
   const menuConfig = useMenuConfig();
-  const { access, loading } = useEffectiveAccess();
+  const { access, loading, error, refresh } = useEffectiveAccessContext();
+  // A refresh can expose cached permissions before its request finishes.
+  const [retrying, setRetrying] = React.useState(false);
   const firstAllowedRoute = React.useMemo(
     () => getFirstAllowedTopLevelRoute(menuConfig, access),
     [access, menuConfig],
@@ -35,17 +38,7 @@ export function MenuRouteGate({
     [menuConfig],
   );
   const redirectRoute = firstAllowedRoute ?? firstEnabledRoute;
-  // THE DOOR NOW ASKS THE SAME QUESTION THE SIDEBAR ASKS, which it did not before: it read
-  // `menuConfig.topLevel[menuId]` alone and ignored the permission matcher entirely, while
-  // `isTopLevelMenuVisible` is config AND matcher. So a page whose sidebar entry was correctly
-  // hidden still RENDERED when its URL was typed, and failed later as a wall of 403s from its own
-  // API calls -- Operations Ledger, Service Clients and Redis Publishers all reach a customer that
-  // way today. Refusing at the boundary is the difference between "you do not have this" and a
-  // screen that looks broken.
-  //
-  // `loading` is respected rather than folded in: `hasAccess(null, matcher)` is FALSE, so deciding
-  // before the summary arrives would bounce every user off every page on first paint. Undecided
-  // renders the children, exactly as the config-only version did.
+  // Hold children until access resolves so denied screens cannot start requests on mount.
   const permitted = React.useMemo(
     () => isTopLevelMenuVisible(menuConfig, access, menuId),
     [access, menuConfig, menuId],
@@ -55,16 +48,44 @@ export function MenuRouteGate({
     if (status !== 'authenticated') {
       return;
     }
-    if (loading || permitted) {
+    if (loading || error || retrying || permitted) {
       return;
     }
     if (!redirectRoute) {
       return;
     }
     router.replace(redirectRoute);
-  }, [loading, permitted, redirectRoute, router, status]);
+  }, [error, loading, permitted, redirectRoute, retrying, router, status]);
 
-  if (status !== 'authenticated' || loading || permitted) {
+  if (status !== 'authenticated' || loading) {
+    return null;
+  }
+
+  if (error || retrying) {
+    return (
+      <div className="grid min-h-[65vh] place-items-center px-6">
+        <div role="alert" className="w-full max-w-xl rounded-2xl border border-border bg-card p-8 text-center">
+          <h1 className="mb-2 text-xl font-semibold">{t('accessUnavailableTitle')}</h1>
+          <p className="text-muted-foreground mb-6 text-sm">{t('accessUnavailableMessage')}</p>
+          <Button
+            disabled={retrying}
+            onClick={async () => {
+              setRetrying(true);
+              try {
+                await refresh();
+              } finally {
+                setRetrying(false);
+              }
+            }}
+          >
+            {t('retryAccess')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (permitted) {
     return <>{children}</>;
   }
 

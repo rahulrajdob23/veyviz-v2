@@ -54,9 +54,9 @@ describe('CameraCalibrationFramesService', () => {
     const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
     const frameModel = {
       updateMany: jest.fn().mockReturnValue(query({ modifiedCount: 0 })),
-      create: jest.fn().mockResolvedValue(saved),
+      create: jest.fn().mockResolvedValue([saved]),
     };
-    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
 
     const result = await service.create(
       'tenant-a',
@@ -77,11 +77,12 @@ describe('CameraCalibrationFramesService', () => {
     expect(result.data).not.toHaveProperty('imageBase64');
     expect(result.data.mimeType).toBe('image/png');
     expect(frameModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
+      [expect.objectContaining({
         mimeType: 'image/png',
         sizeBytes: 9,
         imageBase64: pngBase64,
-      }),
+      })],
+      undefined,
     );
   });
 
@@ -91,7 +92,7 @@ describe('CameraCalibrationFramesService', () => {
       updateMany: jest.fn(),
       create: jest.fn(),
     };
-    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
 
     await expect(
       service.create('tenant-a', 'agent-1-cam-01', {
@@ -112,7 +113,7 @@ describe('CameraCalibrationFramesService', () => {
       updateMany: jest.fn(),
       create: jest.fn(),
     };
-    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
     const oversized = Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       Buffer.alloc(MAX_CALIBRATION_FRAME_IMAGE_BYTES),
@@ -146,7 +147,7 @@ describe('CameraCalibrationFramesService', () => {
     };
     const cameraModel = { findOne: jest.fn().mockReturnValue(query(camera)) };
     const frameModel = { findOne: jest.fn().mockReturnValue(query(row)) };
-    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const service = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
 
     const result = await service.getImage('tenant-a', 'agent-1-cam-01', 'frame-1');
 

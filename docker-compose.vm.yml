@@ -430,6 +430,8 @@ services:
     environment:
       ALERTS_HOST: 0.0.0.0
       ALERTS_PORT: 7001
+      TOPOLOGY_SERVICE_HOST: topology-service
+      TOPOLOGY_SERVICE_PORT: 7001
       NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
     depends_on:
       mongo:
@@ -480,6 +482,8 @@ services:
     environment:
       TOPOLOGY_HOST: 0.0.0.0
       TOPOLOGY_PORT: 7001
+      ALERTS_SERVICE_HOST: alerts-service
+      ALERTS_SERVICE_PORT: 7001
       NODE_OPTIONS: ${TOPOLOGY_NODE_OPTIONS:---max-old-space-size=512}
       DEVICE_CA_CERT_PATH: /run/device-ca/device-ca.crt
       DEVICE_CA_KEY_PATH: /run/device-ca/device-ca.key

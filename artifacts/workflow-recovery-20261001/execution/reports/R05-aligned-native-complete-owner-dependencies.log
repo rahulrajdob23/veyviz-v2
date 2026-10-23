@@ -1,0 +1,29 @@
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"module_load","state":"started","capturedAt":"2026-10-02T22:35:29.997Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"module_load","state":"completed","capturedAt":"2026-10-02T22:35:31.109Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-02T22:35:31.111Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-02T22:35:31.135Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_sites","state":"started","capturedAt":"2026-10-02T22:35:31.142Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-02T22:35:31.266Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-02T22:35:31.266Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-02T22:35:31.272Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-02T22:35:31.273Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-02T22:35:31.279Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-02T22:35:31.279Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-02T22:35:31.285Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-02T22:35:31.286Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-02T22:35:31.292Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"owner_init_0","state":"started","capturedAt":"2026-10-02T22:35:31.302Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"owner_init_0","state":"completed","capturedAt":"2026-10-02T22:35:31.307Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-02T22:35:31.308Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"owner_bind_0","code":"EACCES","syscall":"listen","host":"127.0.0.1","port":53900,"capturedAt":"2026-10-02T22:35:31.315Z"}
+{"runId":"4bc655f1-0aa5-46ea-b268-59bc0c3de100","pid":21732,"stage":"owner_start_0","state":"failed","capturedAt":"2026-10-02T22:35:31.315Z"}
+{
+  status: 'failed',
+  stage: 'owner_bootstrap_or_final_cleanup',
+  errorName: 'Error',
+  code: 'EACCES',
+  message: 'listen EACCES: permission denied 127.0.0.1:53900',
+  driverHash: '2e7fd82c1ad566852c2ace3b9ed292758e0a9cf51264a4dda270f52a9c46973d',
+  anchorsHash: 'b136f5217f11f8df2c067326e0931f984f7da7c2ff17545e6af7258e2f08f6f0',
+  capturedAt: '2026-10-02T22:35:31.448Z'
+}

@@ -153,10 +153,14 @@ locals {
 
   operator_owned_runtime_secret_names = toset([
     "${local.secret_prefix}-alerts-aisensy-api-campaign-key",
+    "${local.secret_prefix}-alerts-meta-phone-number-id",
+    "${local.secret_prefix}-alerts-meta-whatsapp-token",
     "${local.secret_prefix}-alerts-smtp-password",
     "${local.secret_prefix}-alerts-twilio-auth-token",
     "${local.secret_prefix}-forensics-processor-bearer-token",
     "${local.secret_prefix}-keycloak-smtp-password",
+    "${local.secret_prefix}-mobile-push-token-encryption-key",
+    "${local.secret_prefix}-mobile-push-trial-policy",
     "${local.secret_prefix}-reports-smtp-pass",
     "${local.secret_prefix}-reports-smtp-user",
     "${local.secret_prefix}-reports-summary-llm-api-key",
@@ -197,6 +201,7 @@ locals {
     "${local.secret_prefix}-api-metrics-internal-token",
     "${local.secret_prefix}-api-ws-ticket-secret",
     "${local.secret_prefix}-device-identity-internal-service-token",
+    "${local.secret_prefix}-device-identity-forensics-validation-jwt-secret",
     "${local.secret_prefix}-forensics-dependency-jwt-secret",
     "${local.secret_prefix}-forensics-service-jwt-secret",
     "${local.secret_prefix}-integrations-webhook-signing-secret",
@@ -531,6 +536,19 @@ resource "google_storage_bucket" "tenant" {
 
     condition {
       days_since_noncurrent_time = 30
+    }
+  }
+
+  dynamic "lifecycle_rule" {
+    for_each = lookup(var.bucket_object_expiration_rules, each.key, [])
+    content {
+      action {
+        type = "Delete"
+      }
+      condition {
+        age            = lifecycle_rule.value.days
+        matches_prefix = [lifecycle_rule.value.prefix]
+      }
     }
   }
 }

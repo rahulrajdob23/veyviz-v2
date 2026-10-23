@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx
 //
 // The Alerts triage queue, built from the prototype markup (379-417) rather than
@@ -48,7 +49,7 @@ import {
   type AlertSeverityFilterKey,
   type AlertSeverityKey,
 } from './alertFilters';
-import type { ProjectedAlert } from './alertProjection';
+import { matchesAlertSearch, type ProjectedAlert } from './alertProjection';
 
 // Search only ever narrows the page already loaded (same rule as F5's
 // matchesSearch in LnprListScreen.tsx) - it must never read as a second fetch
@@ -56,15 +57,6 @@ import type { ProjectedAlert } from './alertProjection';
 // "no such alert exists". Matched fields are what an owner would actually type:
 // the title, the camera's human name, and the location chain - never an
 // identifier, and never a raw type key.
-function matchesAlertSearch(alert: ProjectedAlert, query: string): boolean {
-  if (!query) return true;
-  return (
-    alert.title.toLowerCase().includes(query) ||
-    Boolean(alert.cameraName?.toLowerCase().includes(query)) ||
-    alert.location.toLowerCase().includes(query)
-  );
-}
-
 // One card, with the 16px side margin the cards used to get from a wrapper View.
 // It is hoisted and memoised on purpose: every keystroke in the search box
 // rebuilds the list's `data`, and without this each of those keystrokes redrew
@@ -105,6 +97,11 @@ export function AlertsListScreen({
   onRefresh,
   onLoadMore,
   onRetry,
+  onViewIncidents,
+  scopeSubtitle,
+  searchValue,
+  onSearchChange,
+  overviewSubtitle,
 }: {
   // `refreshing` and `moreFailed` ride along on the object `useResource`
   // already returns, so the navigator passes nothing new. `refreshing` is
@@ -141,10 +138,18 @@ export function AlertsListScreen({
   onRefresh?: () => void;
   onLoadMore?: () => void;
   onRetry: () => void;
+  onViewIncidents?: () => void;
+  scopeSubtitle?: string;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  overviewSubtitle?: string;
 }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
-  const [search, setSearch] = useState('');
+  const [localSearch, setLocalSearch] = useState('');
+  const search = searchValue ?? localSearch;
+  const setSearch = onSearchChange ?? setLocalSearch;
 
   // Narrows the page already loaded - see matchesAlertSearch's own note. Never a
   // second fetch, and the truncation banner below (ResourceBoundary's own
@@ -153,9 +158,10 @@ export function AlertsListScreen({
   const isStale = state.status === 'stale' || state.stale === true;
   const alerts = state.data ?? [];
   const filtered = useMemo(() => {
+    if (onSearchChange) return alerts;
     const query = search.trim().toLowerCase();
-    return alerts.filter((alert) => matchesAlertSearch(alert, query));
-  }, [alerts, search]);
+    return alerts.filter((alert) => matchesAlertSearch(alert, query, t));
+  }, [alerts, search, onSearchChange, t]);
 
   // Held stable so FlatList keeps the same component type between renders. An
   // inline arrow here makes a brand new type on every keystroke, which remounts
@@ -175,7 +181,8 @@ export function AlertsListScreen({
   const searchMissed = typed !== '' && alerts.length > 0 && filtered.length === 0;
 
   return (
-    <AppShell title="Alerts">
+    <AppShell title={t('alertsTitle')}>
+      {onViewIncidents ? <SecondaryButton label={t('groupedIncidents')} onPress={onViewIncidents} /> : null}
       {/* Pinned above the list rather than inside ResourceBoundary's own place
           in ListHeaderComponent (below): that copy scrolled away the moment
           the owner read into the rows, leaving nothing on screen to say the
@@ -193,9 +200,9 @@ export function AlertsListScreen({
         // all the tab needs to draw before it can be read. The default window of
         // twenty-one screenfuls would keep most of a 78-alert queue alive at
         // once, so it is cut to three screens either side of the one being read.
-        // `removeClippedSubviews` is deliberately left off: on Android it has a
-        // history of swallowing taps on rows it has clipped, and losing a tap on
-        // an alert is a worse defect than the memory it would save.
+        // Android enables clipping by default. Keep loaded rows attached so a
+        // native frame change cannot leave a populated list blank or untappable.
+        removeClippedSubviews={false}
         initialNumToRender={8}
         windowSize={7}
         // With the keyboard up, the first tap on a card used to be swallowed
@@ -227,7 +234,12 @@ export function AlertsListScreen({
                 paddingHorizontal: theme.spacing.md,
               }}
             >
-              {formatAlertsSubtitle(categoryChips, criticalCount)}
+              {overviewSubtitle ?? formatAlertsSubtitle(categoryChips, criticalCount, t)}
+            </Text>
+            <Text
+              style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption, paddingHorizontal: theme.spacing.md }}
+            >
+              {scopeSubtitle ?? t('activeEventsAllTime')}
             </Text>
 
             {cameraScope ? (
@@ -240,10 +252,10 @@ export function AlertsListScreen({
                   }}
                 >
                   {cameraScope.label
-                    ? `Showing alerts from ${cameraScope.label} only.`
-                    : 'Showing alerts from one camera only.'}
+                    ? t('cameraAlerts', { camera: cameraScope.label })
+                    : t('oneCameraAlerts')}
                 </Text>
-                <SecondaryButton label="Show all alerts" onPress={cameraScope.onClear} />
+                <SecondaryButton label={t('allAlerts')} onPress={cameraScope.onClear} />
               </View>
             ) : null}
 
@@ -261,19 +273,19 @@ export function AlertsListScreen({
               }}
             >
               <View style={{ flex: 1 }}>
-                <TextField label="Search alerts" onChangeText={setSearch} value={search} />
+                <TextField label={t('searchAlerts')} onChangeText={setSearch} value={search} />
               </View>
               <InsightsButton />
               <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
             </View>
 
             <AlertChipRail
-              accessibilityLabel="Filter alerts by kind"
+              accessibilityLabel={t('filterKind')}
               chips={categoryChips}
               onSelect={onSelectCategory}
             />
             <AlertChipRail
-              accessibilityLabel="Filter alerts by urgency"
+              accessibilityLabel={t('filterUrgency')}
               chips={severityChips}
               onSelect={(key) => onSelectSeverity(key ?? 'all')}
               showCounts
@@ -289,8 +301,8 @@ export function AlertsListScreen({
             <View style={{ paddingHorizontal: theme.spacing.md }}>
               <ResourceBoundary
                 state={state}
-                emptyTitle="No alerts right now"
-                emptyBody="Nothing needs reviewing for the places you can see."
+                emptyTitle={onSearchChange ? t('noMatchingEvents') : t('noAlerts')}
+                emptyBody={onSearchChange ? t('noEventsInScope') : t('nothingToReview')}
                 onRetry={onRetry}
                 // Said once already, pinned above the list - see the render
                 // just below AppShell's opening tag.
@@ -313,9 +325,9 @@ export function AlertsListScreen({
             // happened: nothing on screen went out of date, fifty more are
             // simply missing. Pressing "Show older" again asks for the same
             // page, so no second control is needed.
-            failureMessage="Could not load older alerts. The ones already here are still shown."
+            failureMessage={t('olderAlertsFailed')}
             hasMore={hasMore}
-            label="Show older"
+            label={t('showOlder')}
             loading={state.refreshing === true}
             moreFailed={state.moreFailed === true}
             onPress={onLoadMore}
@@ -329,7 +341,7 @@ export function AlertsListScreen({
                   fontSize: theme.fontSize.body,
                 }}
               >
-                {`No loaded alerts match "${typed}".`}
+                {t('searchMiss', { query: typed })}
               </Text>
             ) : null}
           </LoadMoreFooter>

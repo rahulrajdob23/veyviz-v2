@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "checks": 20,
+  "runtime": false,
+  "businessWrites": 0,
+  "ownerImports": false,
+  "acceptance": false,
+  "qualification": "Pure lease/scope/full-profile image-adapter atomic index guards; controlled PNG test input, not product response or acceptance evidence."
+}

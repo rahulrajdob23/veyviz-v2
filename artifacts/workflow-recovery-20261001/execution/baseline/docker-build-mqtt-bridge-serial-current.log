@@ -1,0 +1,159 @@
+ Image workflow-recovery-local-mqtt-bridge Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 662B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.56kB done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.0s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [base 1/2] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#7 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 157.38kB 0.3s done
+#8 DONE 0.3s
+
+#9 [base 2/2] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  1/12] WORKDIR /app
+#10 CACHED
+
+#11 [builder  2/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  3/12] COPY services/mqtt-bridge/package.json services/mqtt-bridge/package.json
+#12 DONE 0.0s
+
+#13 [builder  4/12] COPY libs/shared/package.json libs/shared/package.json
+#13 DONE 0.0s
+
+#14 [builder  5/12] COPY libs/contracts/package.json libs/contracts/package.json
+#14 DONE 0.0s
+
+#15 [builder  6/12] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.1s
+
+#16 [builder  7/12] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile --filter @veyviz/shared... --filter @veyviz/mqtt-bridge...
+#16 0.399 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 3.807 Scope: 3 of 4 workspace projects
+#16 4.026 Lockfile is up to date, resolution step is skipped
+#16 4.137 Progress: resolved 1, reused 0, downloaded 0, added 0
+#16 4.371 .                                        | +329 ++++++++++++++++++++++++++++++++
+#16 5.155 Progress: resolved 329, reused 92, downloaded 0, added 0
+#16 6.161 Progress: resolved 329, reused 323, downloaded 2, added 195
+#16 6.517 
+#16 6.517    ╭──────────────────────────────────────────────────────────────────╮
+#16 6.517    │                                                                  │
+#16 6.517    │                Update available! 9.12.3 → 12.8.1.                │
+#16 6.517    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 6.517    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 6.517    │                                                                  │
+#16 6.517    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 6.517    │                                                                  │
+#16 6.517    ╰──────────────────────────────────────────────────────────────────╯
+#16 6.517 
+#16 7.162 Progress: resolved 329, reused 323, downloaded 5, added 328
+#16 7.947 Progress: resolved 329, reused 323, downloaded 6, added 329, done
+#16 8.182 .../esbuild@0.25.10/node_modules/esbuild postinstall$ node install.js
+#16 8.465 .../esbuild@0.25.10/node_modules/esbuild postinstall: Done
+#16 9.021 . prepare$ husky install
+#16 9.351 . prepare: husky - install command is DEPRECATED
+#16 9.364 . prepare: HUSKY=0 skip install
+#16 9.365 . prepare: Done
+#16 9.385 Done in 6.2s
+#16 DONE 9.7s
+
+#17 [builder  8/12] COPY libs/shared ./libs/shared
+#17 DONE 1.0s
+
+#18 [builder  9/12] COPY libs/contracts ./libs/contracts
+#18 DONE 0.2s
+
+#19 [builder 10/12] COPY services/mqtt-bridge ./services/mqtt-bridge
+#19 DONE 0.1s
+
+#20 [builder 11/12] RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/mqtt-bridge build
+#20 1.642 
+#20 1.642 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 1.642 > tsc -p tsconfig.build.json
+#20 1.642 
+#20 9.259 
+#20 9.259 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 9.259 > tsc -p tsconfig.build.json
+#20 9.259 
+#20 16.36 
+#20 16.36 > @veyviz/mqtt-bridge@0.0.1 build /app/services/mqtt-bridge
+#20 16.36 > tsc -p tsconfig.build.json
+#20 16.36 
+#20 DONE 18.8s
+
+#21 [builder 12/12] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/mqtt-bridge deploy --prod /out   && sh /prune-node-runtime.sh /out
+#21 1.196 Packages are copied from the content-addressable store to the virtual store.
+#21 1.196   Content-addressable store is at: /pnpm/store/v3
+#21 1.196   Virtual store is at:             ../out/node_modules/.pnpm
+#21 1.356 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 2.365 Progress: resolved 10, reused 2, downloaded 8, added 0
+#21 3.343 .                                        |  WARN  deprecated eslint@8.57.1
+#21 3.366 Progress: resolved 20, reused 2, downloaded 18, added 0
+#21 4.367 Progress: resolved 21, reused 2, downloaded 19, added 0
+#21 5.367 Progress: resolved 23, reused 2, downloaded 21, added 0
+#21 6.368 Progress: resolved 47, reused 2, downloaded 44, added 0
+#21 7.368 Progress: resolved 105, reused 2, downloaded 101, added 0
+#21 8.368 Progress: resolved 158, reused 2, downloaded 150, added 0
+#21 9.372 Progress: resolved 236, reused 2, downloaded 210, added 0
+#21 10.37 Progress: resolved 351, reused 2, downloaded 320, added 0
+#21 11.37 Progress: resolved 356, reused 2, downloaded 326, added 0
+#21 12.43 Progress: resolved 357, reused 2, downloaded 327, added 0
+#21 12.52  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#21 12.55 .                                        |  +67 +++++++
+#21 13.17 Progress: resolved 358, reused 2, downloaded 329, added 67, done
+#21 13.33 . prepare$ husky install
+#21 13.64 . prepare: husky - install command is DEPRECATED
+#21 13.65 . prepare: HUSKY=0 skip install
+#21 13.66 . prepare: Done
+#21 DONE 14.0s
+
+#22 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/5] COPY --from=builder /out ./
+#24 DONE 0.6s
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 0.7s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 0.9s done
+#26 exporting manifest sha256:a4078a395d0b7d6a0fbafba4b4739f64cce9fc2b3950f605f2be1bf94f429bc1 0.0s done
+#26 exporting config sha256:d7a06dd2d97109b033d23a2d098f2f8febf3c1d243620bc8576de57d06a89217 0.0s done
+#26 exporting attestation manifest sha256:367d954c7a94ae8461931dc92bc6fad0db573f306bc0986cc9befacdeecdac78 0.0s done
+#26 exporting manifest list sha256:17dc2f9093665a655c575c875219683863b3d6c210f8ff0e40d09d4c98c0f867 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-mqtt-bridge:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-mqtt-bridge:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-mqtt-bridge:latest 0.6s done
+#26 DONE 1.7s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.0s
+ Image workflow-recovery-local-mqtt-bridge Built 

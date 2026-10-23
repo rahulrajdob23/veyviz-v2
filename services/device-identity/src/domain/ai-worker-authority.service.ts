@@ -11,11 +11,18 @@ import {
   AiSourceRequestAuthorizeSchema,
   AiNoticeAuthorizeRequestSchema,
   type AiInboxGrant,
+  AiRequestAssignmentResolveSchema,
+  AiResolvedAssignmentRouteSchema,
+  type AiCameraScopeCheck,
+  type AiWakeRuntimeAssociation,
   buildAiWakeTopic,
   validateAiWakeNotice,
 } from '@veyviz/contracts';
 import { DeviceIdentityStore, type JsonRecord } from '../persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
+import { validateTopologySyncBinding } from './topology-sync-binding';
+
+const AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT = 64;
 
 /** Persisted owner assignments are the only authority; these handlers never create grants. */
 @Injectable()
@@ -42,22 +49,30 @@ export class AiWorkerAuthorityService {
     const parsed = AiSourceRequestAuthorizeSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('invalid AI source request');
     const { tenantId, request } = parsed.data;
+    const scopeKind = request.binding.scopeKind;
+    const scopeCheck: Omit<AiCameraScopeCheck, 'connectorAgentId'> | undefined = scopeKind
+      ? {
+          cameraRef: request.binding.cameraRef,
+          scopeKind,
+          scopeRef: request.binding.scopeRef,
+        }
+      : undefined;
     const { grant, assignment } = await this.currentGrant(
       tenantId,
       request.binding.serviceClientId,
+      scopeCheck,
     );
     if (
+      assignment.state !== 'active' ||
       !this.matchesAssociation(grant, request.binding) ||
       !grant.cameraRefs.includes(request.binding.cameraRef) ||
       !grant.scopeRefs.includes(request.binding.scopeRef) ||
-      (assignment.state === 'active' &&
-        (!Array.isArray(assignment.scopeCameraRelations) ||
-          !assignment.scopeCameraRelations.some(
-            (r) =>
-              record(r) &&
-              r.cameraRef === request.binding.cameraRef &&
-              r.scopeRef === request.binding.scopeRef,
-          ))) ||
+      (scopeCheck !== undefined &&
+        !this.hasScopeCameraRelation(
+          assignment,
+          request.binding.cameraRef,
+          request.binding.scopeRef,
+        )) ||
       !Object.prototype.hasOwnProperty.call(grant.capabilities, request.capability) ||
       !grant.kinds.includes(request.kind) ||
       Date.parse(request.deadlineAt) <= Date.now()
@@ -67,12 +82,56 @@ export class AiWorkerAuthorityService {
     return { data: grant };
   }
 
+  async resolveRequestAssignment(input: unknown) {
+    const parsed = AiRequestAssignmentResolveSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('invalid AI assignment lookup');
+    const request = parsed.data;
+    const candidateIds = await this.store.listAiAssignmentCandidateIdsForRequest(request);
+    if (candidateIds.length > AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT)
+      throw new ServiceUnavailableException('AI assignment lookup exceeds complete read limit');
+
+    const matches: unknown[] = [];
+    for (const serviceClientId of candidateIds) {
+      try {
+        const current = await this.currentGrant(request.tenantId, serviceClientId, {
+          cameraRef: request.cameraRef,
+          scopeKind: request.scopeKind,
+          scopeRef: request.scopeRef,
+        });
+        if (
+          current.assignment.state !== 'active' ||
+          !current.grant.cameraRefs.includes(request.cameraRef) ||
+          !current.grant.scopeRefs.includes(request.scopeRef) ||
+          !Object.prototype.hasOwnProperty.call(current.grant.capabilities, request.capability) ||
+          !current.grant.kinds.includes(request.kind) ||
+          !this.hasScopeCameraRelation(current.assignment, request.cameraRef, request.scopeRef)
+        )
+          continue;
+        matches.push({
+          tenantId: request.tenantId,
+          serviceClientId: current.grant.association.serviceClientId,
+          connectorAgentId: current.grant.association.connectorAgentId,
+          associationVersion: current.grant.association.associationVersion,
+        });
+        if (matches.length > 1) this.deny();
+      } catch (error) {
+        if (error instanceof ForbiddenException) continue;
+        throw error;
+      }
+    }
+    if (matches.length !== 1) this.deny();
+    return { data: AiResolvedAssignmentRouteSchema.parse(matches[0]) };
+  }
+
   async authorizeNotice(input: unknown) {
     const parsed = AiNoticeAuthorizeRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('invalid AI wake notice');
     const { tenantId, notice } = parsed.data;
     try {
-      const { grant, connector } = await this.currentGrant(tenantId, notice.serviceClientId);
+      const { grant, connector } = notice.kind === 'ai.sync.changed' &&
+        (notice.family === 'topology' || notice.family === 'watchlist')
+        ? await this.currentSyncGrant(tenantId, notice.serviceClientId, notice.family)
+        : await this.currentGrant(tenantId, notice.serviceClientId);
       if (!(await this.mqttConnectorReady(tenantId, connector)))
         return { data: { authorized: false } };
       try {
@@ -96,32 +155,32 @@ export class AiWorkerAuthorityService {
   async runtimeSnapshot(input: unknown) {
     if (
       !record(input) ||
-      Object.keys(input).some((key) => key !== 'tenantId') ||
+      Object.keys(input).some((key) => !['tenantId', 'family'].includes(key)) ||
+      (input.family !== undefined && input.family !== 'topology' && input.family !== 'watchlist') ||
       !AiRouteIdSchema.safeParse(input.tenantId).success
     )
       throw new BadRequestException('invalid AI association tenant');
     const tenantId = String(input.tenantId);
-    const candidates = await this.store.listAiAssignmentCandidates(tenantId);
+    const syncFamily = input.family === 'topology' || input.family === 'watchlist' ? input.family : undefined;
+    const candidates = syncFamily
+      ? await this.store.listTopologySyncCandidates(tenantId)
+      : await this.store.listAiAssignmentCandidates(tenantId);
     if (candidates.length > 10000)
       throw new ServiceUnavailableException('AI association snapshot exceeds complete read limit');
-    const aiWakeAssociations: Array<{
-      tenantId: string;
-      connectorDeviceId: string;
-      connectorAgentId: string;
-      serviceClientId: string;
-      associationVersion: number;
-      enabled: true;
-    }> = [];
+    const aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
     for (const candidate of candidates) {
       if (candidate.tenantId !== tenantId || typeof candidate.clientId !== 'string')
         throw new ServiceUnavailableException('AI association snapshot owner mismatch');
       try {
-        const { grant, connector } = await this.currentGrant(tenantId, candidate.clientId);
+        const { grant, connector } = syncFamily
+          ? await this.currentSyncGrant(tenantId, candidate.clientId, syncFamily)
+          : await this.currentGrant(tenantId, candidate.clientId);
         if (!(await this.mqttConnectorReady(tenantId, connector))) continue;
         aiWakeAssociations.push({
           ...grant.association,
           enabled: true,
           connectorDeviceId: String(connector.deviceId),
+          ...(syncFamily ? { family: syncFamily } : {}),
         });
       } catch (error) {
         if (error instanceof ForbiddenException) continue;
@@ -129,6 +188,18 @@ export class AiWorkerAuthorityService {
       }
     }
     return { data: { aiWakeAssociations } };
+  }
+
+  private async currentSyncGrant(tenantId: string, clientId: string, family: 'topology' | 'watchlist') {
+    const client = await this.store.getServiceClient(tenantId, clientId);
+    if (!client) this.deny();
+    // Watchlist permission is independent of transport authority and AI job admission.
+    if (family === 'watchlist' && (!Array.isArray(client.requestedPurposes) ||
+      !client.requestedPurposes.includes('watchlist_sync'))) this.deny();
+    const { association, connector } = await validateTopologySyncBinding(
+      tenantId, clientId, client, client.topologySyncBinding, this.store, this.topology,
+    );
+    return { grant: { association }, connector };
   }
 
   private async mqttConnectorReady(tenantId: string, connector: JsonRecord) {
@@ -152,7 +223,11 @@ export class AiWorkerAuthorityService {
     );
   }
 
-  private async currentGrant(tenantId: string, clientId: string) {
+  private async currentGrant(
+    tenantId: string,
+    clientId: string,
+    aiScopeCheck?: Omit<AiCameraScopeCheck, 'connectorAgentId'>,
+  ) {
     const client = await this.store.getServiceClient(tenantId, clientId);
     if (
       !client ||
@@ -215,9 +290,25 @@ export class AiWorkerAuthorityService {
         ...(typeof mapped.siteId === 'string' ? { siteId: mapped.siteId } : {}),
       };
     });
-    const validation = await this.topology.validateMappings(tenantId, [agent], cameras);
-    if (!record(validation) || validation.valid !== true) this.deny();
+    const scopeCheck = aiScopeCheck ? { ...aiScopeCheck, connectorAgentId: agent } : undefined;
+    const validation = await this.topology.validateMappings(tenantId, [agent], cameras, scopeCheck);
+    if (
+      !record(validation) ||
+      validation.valid !== true ||
+      (scopeCheck !== undefined && validation.aiScopeValid !== true)
+    )
+      this.deny();
     return { grant, connector, assignment };
+  }
+
+  private hasScopeCameraRelation(assignment: JsonRecord, cameraRef: string, scopeRef: string) {
+    return (
+      Array.isArray(assignment.scopeCameraRelations) &&
+      assignment.scopeCameraRelations.some(
+        (relation) =>
+          record(relation) && relation.cameraRef === cameraRef && relation.scopeRef === scopeRef,
+      )
+    );
   }
 
   private matchesAssociation(

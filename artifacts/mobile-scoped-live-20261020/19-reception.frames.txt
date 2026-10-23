@@ -1,0 +1,23 @@
+10-20 16:52:34.955  8419 24438 I org.webrtc.Logging: EglRenderer: Duration: 4004 ms. Frames received: 0. Dropped: 0. Rendered: 0. Render fps: .0. Average render time: NA. Average swapBuffer time: NA.
+10-20 16:52:34.967  8419 24439 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 34. Dropped: 0. Rendered: 34. Render fps: 8.5. Average render time: 2316 us. Average swapBuffer time: 3877 us.
+10-20 16:52:35.297  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:52:35.307  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:52:35.316  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:52:35.332  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:52:35.342  8419  8419 I org.webrtc.Logging: EglRenderer: Releasing.
+10-20 16:52:39.850  8419 25020 I org.webrtc.Logging: SurfaceEglRenderer: : Reporting first rendered frame.
+10-20 16:52:39.850  8419 25020 I org.webrtc.Logging: SurfaceEglRenderer: : Reporting frame resolution changed to 960x576 with rotation 0
+10-20 16:52:43.838  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 45. Dropped: 0. Rendered: 44. Render fps: 11.0. Average render time: 1924 us. Average swapBuffer time: 3513 us.
+10-20 16:52:47.840  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1867 us. Average swapBuffer time: 3902 us.
+10-20 16:52:51.842  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4002 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1878 us. Average swapBuffer time: 3803 us.
+10-20 16:52:55.844  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 47. Render fps: 11.7. Average render time: 1779 us. Average swapBuffer time: 3690 us.
+10-20 16:52:59.845  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 47. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1987 us. Average swapBuffer time: 4051 us.
+10-20 16:53:03.846  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1891 us. Average swapBuffer time: 3910 us.
+10-20 16:53:07.846  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1906 us. Average swapBuffer time: 3804 us.
+10-20 16:53:11.848  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4001 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1939 us. Average swapBuffer time: 3912 us.
+10-20 16:53:15.849  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1992 us. Average swapBuffer time: 4004 us.
+10-20 16:53:19.850  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1951 us. Average swapBuffer time: 3956 us.
+10-20 16:53:23.850  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 48. Dropped: 0. Rendered: 48. Render fps: 12.0. Average render time: 1777 us. Average swapBuffer time: 3235 us.
+10-20 16:53:27.851  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 41. Dropped: 0. Rendered: 41. Render fps: 10.2. Average render time: 1759 us. Average swapBuffer time: 2497 us.
+10-20 16:53:31.853  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4002 ms. Frames received: 5. Dropped: 0. Rendered: 5. Render fps: 1.2. Average render time: 2213 us. Average swapBuffer time: 1884 us.
+10-20 16:53:35.855  8419 25053 I org.webrtc.Logging: EglRenderer: Duration: 4000 ms. Frames received: 39. Dropped: 0. Rendered: 39. Render fps: 9.7. Average render time: 3196 us. Average swapBuffer time: 3292 us.

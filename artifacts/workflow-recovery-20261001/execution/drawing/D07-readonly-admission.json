@@ -1,0 +1,65 @@
+{
+  "workflow": "D07",
+  "status": "blocked_before_execution",
+  "readOnly": true,
+  "acceptance": {
+    "sequence": "Disable/delete one of two rules -> keep geometry/other rule -> publish -> sync worker",
+    "oracle": "Withdrawn rule excluded/tombstoned; unaffected rule remains active; stale events cannot evaluate replacement identity."
+  },
+  "selectedFixture": {
+    "source": "D06-selected-copy-resume-2026-10-03T16-16-40.168Z-0427f92c-2628-472e-a6dd-0df00703409e.json",
+    "sourceSha256": "915738392cf02e502cbcc15da0e417b215ff2001b4ac6a0523cddf30474c64d5",
+    "database": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+    "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+    "siteId": "coordinate-site",
+    "registryId": "coordinate-video",
+    "cameraId": "coordinate-camera",
+    "agentId": "coordinate-agent",
+    "retainedRuleId": "rule_4c4ae159-a59e-4aec-9a34-02779a1d312d",
+    "retainedDraftSha256": "2cb746a9f11127bf8d414c5d991c4e9d0d8e52ccf528b246da960823ba42e7d9",
+    "currentState": "The accepted D06 copy/delete proof is current and whole-state read-only; it does not supply a second rule or consumer acknowledgement."
+  },
+  "existingConsumer": {
+    "mainReceipt": "../ai-sync/applying-mock/native-consumer-native-taxonomy-2026-10-03T17-19-57.062Z-cf3f25d4-88ae-470b-acf7-ab09f4bbf925.json",
+    "mainSha256": "4483e9244b721c3107844f0bc06686029094046861a7904d2f1c8894a8248af6",
+    "coldReceipt": "../ai-sync/applying-mock/native-consumer-independent-cold-2026-10-03T17-24-43.024Z-a7d4b7fd-e148-4770-95bc-faa71caecbbe.json",
+    "coldSha256": "98e340c00ee3c365883ff4121c4035d85058f345ea8c947d77d4b151b7bc267a",
+    "tenantId": "applying-01e1801c",
+    "database": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+    "identityDatabase": "workflow_ai_sync_dd52a379afdc49b6a8bc74f46cbbf6ab",
+    "serviceClientId": "worker-applying",
+    "associationVersion": 1,
+    "certificateFingerprint": "65717bb61ee64462fd161614bd5d56aab856a353714d88b410117174e0d7c101",
+    "credentialChange": "Reuse only; no bootstrap, new client, certificate, or IAM grant."
+  },
+  "nativeFlow": {
+    "singleRuleOwner": "services/topology/src/services/drawing-revisions.service.ts:921 deactivateRule / :947 deleteRule",
+    "publishOwner": "services/topology/src/services/camera-calibrations.service.ts:192 publishDraft",
+    "ruleSet": "DrawingRuleSetV2 stores many rules per geometry and publishes a MeasurementConfigProjectionV2.",
+    "projectionDelivery": "services/topology/src/services/measurement-config-delivery.service.ts: drain sends analytics.measurement-config.project; this acknowledgement is not the applying worker's Applied receipt.",
+    "existingApplyingConsumer": "applying-worker.cjs pulls topology snapshot/changes; contract-handoff.md limits sync entities to site, zone, camera, cameraCalibration, aiRuleCriteria. MeasurementConfigProjectionV2 is not in that contract.",
+    "staleValidator": "services/topology/src/services/ai-rule-criteria.service.ts:364 validateMeasurementIngest requires the active criteriaRevisionId and criteriaHash, but this is the legacy AI-rule criteria path, not a demonstrated V2 rule consumer."
+  },
+  "minimumFixtureForLaterExecution": "One isolated data-only clone of the retained D06 native camera/draft/revision rows, preserving the frame and geometry bytes and adding one distinct second rule on the same geometry. Re-key only tenant scope to applying-01e1801c so the retained worker certificate can read it. Keep the original D06 database untouched. This clone alone does not bridge the V2 projection to the applying worker.",
+  "missingAssertions": [
+    "Exact pre/post geometry revision/hash equality; exactly the selected rule disabled or withdrawn; the same-geometry unaffected rule revision/hash stays active.",
+    "A real native publish reaches a consumer that applies MeasurementConfigProjectionV2 and returns its durable current Applied acknowledgement; the accepted topology-sync worker cannot currently prove this route.",
+    "After replacement, submit the old event identity for the same ruleId and prove the actual evaluator rejects it before episode/alert/report side effects; then show the replacement identity is accepted.",
+    "One independent cold read/process verifies the projection, excluded rule, retained rule, stale-event denial and native apply receipt on the isolated clone."
+  ],
+  "blockingReason": "The chosen D06 tenant differs from the retained worker certificate tenant, requiring a data-only clone. More importantly, the actual D07 V2 single-rule publisher produces an Analytics measurement projection while the accepted applying worker consumes legacy topology-sync criteria. No current evidence connects those contracts, so reporting worker sync or stale V2 evaluation would be invented.",
+  "custody": {
+    "selectedFixtureHelperSha256": "2f90c00196f9d93869df4b7f3a5b39968732979241c657f5ffba133cb7bc3ae5",
+    "consumerHelperSha256": "92eb83f598378a892e21d1c264b44affc43d712c79152877f752a214c4667463",
+    "cameraCalibrationsServiceSha256": "6fec3a1a028d9e27ef0e2fe6312dad97e0a59f8b0d7d7af88732ce1669eed1ec",
+    "drawingRevisionsServiceSha256": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f",
+    "measurementConfigDeliveryServiceSha256": "01189fdd00bc5c216d28ca3416dc4e5662b8e070e34a1b493fb870490a0f0b52",
+    "topologyControllerSha256": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+    "aiRuleCriteriaServiceSha256": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+    "workerHelperSha256": "37df2302b8631f59eb42f4027dc2ff8a56a1dab1ddebef8466ba7992b13f7f6f",
+    "contractHandoffSha256": "8e24f21bf5726bcfcb016ffad31f2a345d8696afa47ca00d154b5ea7d52a6157",
+    "sourceAndReceiptHashesRecomputedReadOnly": true,
+    "originalFailuresRetained": true
+  },
+  "execution": "No database writes, publication, identity bootstrap, runtime launch, auth action, build, or polling performed."
+}

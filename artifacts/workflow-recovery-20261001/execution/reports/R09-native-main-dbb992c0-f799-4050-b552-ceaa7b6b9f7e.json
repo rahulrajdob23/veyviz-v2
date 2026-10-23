@@ -1,0 +1,50 @@
+{
+  "runId": "dbb992c0-f799-4050-b552-ceaa7b6b9f7e",
+  "tenantId": "workflow-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded",
+  "sourceDB": "veyviz_prod_analytics",
+  "dbName": "workflow_r09_clone_dbb992c0f7994050b552ceaa7b6b9f7e",
+  "reportRunId": "RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e",
+  "stage": "native_owners",
+  "checks": [
+    {
+      "name": "retained scoped original graph and six reports admit exact source identities",
+      "passed": true,
+      "rows": 30,
+      "originalReports": 6
+    },
+    {
+      "name": "one owned isolated clone preserves raw rows and actual indexes",
+      "passed": true,
+      "collections": 10
+    }
+  ],
+  "inventory": [],
+  "sourcePins": [],
+  "helperSHA": "898be323c5c8162b35ab791a75757151d0c86bf17aa65ddf25c7512c0dae92cb",
+  "completed": false,
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'unavailable'\n- 'available'\n",
+    "code": "ERR_ASSERTION",
+    "stage": "native_owners"
+  },
+  "limits": [
+    "Reconstructed local exported native class wiring with generic Mongo owner exact clone database; canonical fixed-name application factory/transport not proved.",
+    "Actual native Topology/Analytics/Alerts RPC and ReportsService; site-authorized native catalog, no human IAM or new security identity.",
+    "Retained initial7/later27 native intake reused; fresh current source is27; no calibration/count/publication replay, no exterior-boundary/crossing/ML claim.",
+    "HTML and explicit reduced-fidelity PDFKit audit consumers; Web source inventory only, no visual/PDF Chromium/R18 proof.",
+    "Absent optional LPR/Watchlist/Recordings RPC handlers genuinely unavailable, never canned owner success."
+  ],
+  "cleanup": {
+    "ownedPorts": [
+      64477,
+      64484
+    ],
+    "closed": [
+      true,
+      true
+    ],
+    "allClosed": true,
+    "connectionsClosed": true
+  }
+}

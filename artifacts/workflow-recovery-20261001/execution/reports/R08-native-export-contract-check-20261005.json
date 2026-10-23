@@ -1,0 +1,15 @@
+{
+  "command": "rtk proxy node --max-old-space-size=256 artifacts/workflow-recovery-20261001/execution/reports/R08-native-parity-tail.cjs --check-native-exports artifacts/workflow-recovery-20261001/execution/reports/R08-native-web-PDF-parity-launch-packet-20261005.json",
+  "nativeExit": 0,
+  "namedNativeFunctionExports": 22,
+  "allExactCallableAritiesMatched": true,
+  "schemaAndMethodShapeChecks": 6,
+  "actualRetainedLprAdapterShape": true,
+  "helper": "readSiteReportFacts(scope, read, cameraHealth?)",
+  "qualification": "Actual compiled exports and native pure adapter executed against already captured genuine owner response. No native LPR owner replay. This is helper-contract proof; actual Web iframe/PDF and full main/cold remain pending.",
+  "ownerCalls": 0,
+  "ownersStarted": 0,
+  "databaseWrites": 0,
+  "auth": 0,
+  "browserStarts": 0
+}

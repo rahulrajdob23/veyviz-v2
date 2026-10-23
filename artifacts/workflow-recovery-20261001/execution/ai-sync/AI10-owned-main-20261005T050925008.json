@@ -1,0 +1,163 @@
+﻿{
+    "pid":  19028,
+    "forcedPreservationUnverified":  false,
+    "closed":  true,
+    "samples":  [
+                    {
+                        "hostFreeMiB":  2559,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  78.16,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  0.4775759,
+                        "at":  "2026-10-05T05:09:26.3957597Z"
+                    },
+                    {
+                        "hostFreeMiB":  2556,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  79.67,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  2.9741716,
+                        "at":  "2026-10-05T05:09:28.8754425Z"
+                    },
+                    {
+                        "hostFreeMiB":  2457,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  123.27,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  5.4365137,
+                        "at":  "2026-10-05T05:09:31.3357856Z"
+                    },
+                    {
+                        "hostFreeMiB":  2505,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  124.12,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  7.8776958,
+                        "at":  "2026-10-05T05:09:33.7620360Z"
+                    },
+                    {
+                        "hostFreeMiB":  2476,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  125.86,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  10.2394293,
+                        "at":  "2026-10-05T05:09:36.1494188Z"
+                    },
+                    {
+                        "hostFreeMiB":  2484,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  128.34,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  12.6870075,
+                        "at":  "2026-10-05T05:09:38.5447532Z"
+                    },
+                    {
+                        "hostFreeMiB":  2428,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  135.79,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  15.054447099999999,
+                        "at":  "2026-10-05T05:09:40.9509439Z"
+                    },
+                    {
+                        "hostFreeMiB":  2473,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  140.68,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  17.5401791,
+                        "at":  "2026-10-05T05:09:43.4555786Z"
+                    },
+                    {
+                        "hostFreeMiB":  2464,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  146.04,
+                                          "pid":  19028
+                                      },
+                                      {
+                                          "workingSetMiB":  9.55,
+                                          "pid":  35788
+                                      }
+                                  ],
+                        "elapsedSeconds":  20.0452783,
+                        "at":  "2026-10-05T05:09:45.9655048Z"
+                    },
+                    {
+                        "hostFreeMiB":  2451,
+                        "owned":  [
+
+                                  ],
+                        "elapsedSeconds":  22.5068514,
+                        "at":  "2026-10-05T05:09:48.3822363Z"
+                    }
+                ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "killed":  [
+
+               ],
+    "stdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI10-owned-main-20261005T050925008.stdout.log",
+    "nativeExit":  1,
+    "creationDate":  "2026-10-05T05:09:25.7114550Z",
+    "phase":  "main",
+    "stderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI10-owned-main-20261005T050925008.stderr.log",
+    "parentPid":  36124,
+    "abortReason":  null
+}

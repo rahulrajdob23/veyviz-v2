@@ -1,3 +1,7 @@
+import { useAppLanguage } from '../i18n';
+import { localizedNumber } from '../state/localizedFormatting';
+import { useTranslation } from 'react-i18next';
+import { sourceUnavailable } from './copy';
 // apps/mobile/src/redesign-v2/home/BusinessOverviewScreen.tsx
 //
 // B2 Business overview: the business's own identity, its sites, how many
@@ -8,7 +12,7 @@
 // Regional Manager"). Both are omitted rather than shown as a placeholder;
 // see this screen's render test for the assertion that neither ever renders.
 import React from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
   AppShell,
@@ -24,7 +28,7 @@ import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import { SiteCard } from './components';
-import type { HomeModel, SiteSummary } from './homeProjection';
+import { cameraOnlineMetric, type HomeModel, type SiteSummary } from './homeProjection';
 
 // Same threshold Portfolio Home stacks its metric row at (PortfolioHomeScreen.tsx),
 // so the three tiles here stop competing for width at the same font size they do
@@ -43,34 +47,26 @@ function toneForBusiness(
   unavailable: readonly string[],
 ): { tone: StatusTone; icon: string; label: string } {
   if (sites.some((site) => site.tone === 'danger')) {
-    return { tone: 'danger', icon: 'error', label: 'Needs attention' };
+    return { tone: 'danger', icon: 'error', label: 'needsAttention' };
   }
   if (sites.some((site) => site.tone === 'warning')) {
-    return { tone: 'warning', icon: 'warning', label: 'Needs attention' };
+    return { tone: 'warning', icon: 'warning', label: 'needsAttention' };
   }
   if (
     sites.length > 0 &&
     sites.every((site) => site.tone === 'healthy') &&
     !unavailable.includes('sites')
   ) {
-    return { tone: 'healthy', icon: 'check-circle', label: 'All clear' };
+    return { tone: 'healthy', icon: 'check-circle', label: 'allClear' };
   }
-  return { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' };
-}
-
-// The tile's label names what the value counts ("Cameras online"); the
-// caption underneath carries "of 42" the way PortfolioHomeScreen and
-// SiteOverviewScreen do. A capped camera page is a floor, not a total, so
-// it gets a "+". An unknown total omits the caption rather than printing a
-// second dash next to the value's own dash.
-function camerasOnlineCaption(model: HomeModel): string | undefined {
-  if (model.camerasTotal === null) return undefined;
-  return `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
+  return { tone: 'neutral', icon: 'help-outline', label: 'statusUnknown' };
 }
 
 export function BusinessOverviewScreen({
   state,
   onOpenSite,
+  onOpenCameras,
+  onOpenIncidents,
   onBack,
   onRetry,
 }: {
@@ -79,9 +75,13 @@ export function BusinessOverviewScreen({
   // spin a pull gesture, and pulling down did nothing at all.
   state: ResourceState<HomeModel> & { refreshing?: boolean };
   onOpenSite: (site: SiteSummary) => void;
+  onOpenCameras?: () => void;
+  onOpenIncidents?: (openOnly: boolean) => void;
   onBack?: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   // The business's own name comes from tenant discovery (the same source
   // that already names it in the workspace switcher), not from HomeModel -
@@ -91,11 +91,13 @@ export function BusinessOverviewScreen({
     (workspace) => workspace.tenantId === activeWorkspaceId,
   )?.displayLabel;
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
+  const metricColumns = stackMetrics ? 1 : width >= 600 ? 4 : 2;
+  const metricWidth = (width - 2 * theme.spacing.md - (metricColumns - 1) * theme.spacing.xs) / metricColumns;
 
   return (
-    <AppShell title="Business" onBack={onBack}>
+    <AppShell title={t('business')} onBack={onBack}>
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
@@ -118,16 +120,22 @@ export function BusinessOverviewScreen({
 
         <ResourceBoundary
           state={state}
-          emptyTitle="No sites yet"
-          emptyBody="Once sites are added to this business, they will appear here."
+          emptyTitle={t('noSites')}
+          emptyBody={t('sitesAppear')}
           onRetry={onRetry}
         >
           {(model) => {
             const tone = toneForBusiness(model.sites, model.unavailable);
+            const metrics = [
+              { label: t('sites'), value: model.siteCount, onPress: undefined },
+              { label: model.incidentsToday === undefined ? t('urgent') : t('incidentsToday'), value: model.incidentsToday === undefined ? model.urgentCount : model.incidentsToday, onPress: model.incidentsToday !== undefined && onOpenIncidents ? () => onOpenIncidents(false) : undefined },
+              ...(model.incidentsToday === undefined ? [] : [{ label: t('openIncidentsToday'), value: model.openIncidentsToday ?? null, onPress: onOpenIncidents ? () => onOpenIncidents(true) : undefined }]),
+              { ...cameraOnlineMetric(model, t, locale), onPress: onOpenCameras },
+            ];
             return (
               <View style={{ gap: theme.spacing.md }}>
                 <View style={{ alignItems: 'center' }}>
-                  <StatusPill tone={tone.tone} icon={tone.icon} label={tone.label} />
+                  <StatusPill tone={tone.tone} icon={tone.icon} label={t(tone.label)} />
                 </View>
 
                 {model.unavailable.length > 0 ? (
@@ -141,41 +149,30 @@ export function BusinessOverviewScreen({
                           fontFamily: theme.fontFamily.regular,
                         }}
                       >
-                        {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                        {source === 'incident totals today' ? model.summaryForLanguage?.(t, locale) ?? t('incidentLoadFailure') : sourceUnavailable(source, t)}
                       </Text>
                     ))}
                   </View>
                 ) : null}
 
                 <View
+                  testID="business-metrics"
                   style={{
                     // The whole point of the threshold above, which was computed
                     // here and then never used: at a large system font size the
                     // three tiles kept competing for one row's width and clipped
                     // "Cameras online" and its number, on the one screen whose
                     // sibling (Portfolio Home) already stacked them.
-                    flexDirection: stackMetrics ? 'column' : 'row',
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
                     gap: theme.spacing.xs,
                   }}
                 >
-                  {/* Every site the business has, not just the ones listed below.
-                      `model.sites` drops any site the app could not put a name to, so
-                      counting it told a six-site business it had four - and the caveat
-                      above ("Sites could not be loaded") says which of the two this is. */}
-                  <MetricCard label="Sites" value={model.siteCount} />
-                  {/* The label and the value have to describe the same alerts. This
-                      tile said "Open urgent" over the count of every unresolved alert
-                      at any severity: 78, of which the server's own breakdown puts 1 at
-                      medium. `urgentCount` is the figure that means urgent, and is the
-                      one the Home badge already shows - so the two screens now agree.
-                      It is null when the rollup cannot establish it, which renders as a
-                      dash rather than a reassuring zero. */}
-                  <MetricCard label="Urgent" value={model.urgentCount} />
-                  <MetricCard
-                    label="Cameras online"
-                    caption={camerasOnlineCaption(model)}
-                    value={model.camerasOnline}
-                  />
+                  {metrics.map((metric, index) => (
+                    <Pressable key={metric.label} testID={`business-metric-${index}`} accessible={Boolean(metric.onPress)} accessibilityRole={metric.onPress ? 'button' : undefined} accessibilityLabel={`${metric.label}: ${metric.value === null ? t('unavailable') : localizedNumber(metric.value, locale)}${'caption' in metric && metric.caption ? ` ${metric.caption}` : ''}`} onPress={metric.onPress} style={({ pressed }) => ({ width: metricWidth, opacity: pressed && metric.onPress ? 0.7 : 1 })}>
+                      <MetricCard stateLabel={t('unavailable')} {...metric} label={metric.label} caption={'caption' in metric ? metric.caption : undefined} />
+                    </Pressable>
+                  ))}
                 </View>
 
                 {model.sites.length === 0 && model.unavailable.includes('sites') ? (
@@ -187,11 +184,11 @@ export function BusinessOverviewScreen({
                       fontFamily: theme.fontFamily.regular,
                     }}
                   >
-                    Sites could not be named.
+                    {t('sitesUnnamed')}
                   </Text>
                 ) : (
                   <React.Fragment>
-                    <SectionHeader title="Sites" />
+                    <SectionHeader title={t('sites')} />
                     <View style={{ gap: theme.spacing.xs }}>
                       {model.sites.map((site) => (
                         <SiteCard key={site.id} onPress={onOpenSite} site={site} />

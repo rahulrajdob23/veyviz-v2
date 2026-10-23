@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import type { ClientProxy } from '@nestjs/microservices';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -21,6 +21,7 @@ import type {
   WatchlistAlertPolicy,
 } from '@veyviz/shared';
 import { firstValueFrom, timeout } from 'rxjs';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   WatchlistAlertPolicySchema,
   type WatchlistAlertPolicyUpdateInput,
@@ -129,12 +130,13 @@ export class WatchlistAlertPolicyService implements OnModuleInit, OnModuleDestro
       enabled: input.enabled ?? current.enabled,
       defaultSeverity: input.defaultSeverity ?? current.defaultSeverity,
       severity: input.defaultSeverity ?? current.defaultSeverity,
-      description: input.description ?? current.description,
-      thresholds: input.thresholds ?? current.thresholds,
+      description:
+        input.description !== undefined ? input.description : current.description ?? undefined,
+      thresholds: input.thresholds !== undefined ? input.thresholds : current.thresholds ?? undefined,
       notifications: input.notifications ?? current.notifications,
-      scope: input.scope ?? current.scope,
-      schedule: input.schedule ?? current.schedule,
-      alertTags: input.alertTags ?? current.alertTags,
+      scope: input.scope !== undefined ? input.scope : current.scope ?? undefined,
+      schedule: input.schedule !== undefined ? input.schedule : current.schedule ?? undefined,
+      alertTags: input.alertTags !== undefined ? input.alertTags : current.alertTags ?? undefined,
     });
 
     if (input.notifications) {
@@ -368,12 +370,10 @@ export class WatchlistAlertPolicyService implements OnModuleInit, OnModuleDestro
   }
 
   private createAlertsClient(): ClientProxy {
-    return ClientProxyFactory.create({
-      transport: Transport.TCP,
-      options: {
-        host: process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service',
-        port: Number(process.env.ALERTS_SERVICE_PORT ?? 7001),
-      },
+    return createInternalTcpClient({
+      hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+      portEnvKeys: ['ALERTS_SERVICE_PORT'],
+      defaultHost: 'alerts-service',
     });
   }
 

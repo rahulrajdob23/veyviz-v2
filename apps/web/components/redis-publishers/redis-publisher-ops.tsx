@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { runtimeReasonMessage } from './runtime-reason';
 import { Download, FileKey2, Loader2, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { CopyButton } from '@/components/CopyButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -121,13 +122,13 @@ function runtimeStateTone(state?: string) {
   return 'text-amber-700 dark:text-amber-300';
 }
 
-function runtimeStatusMessage(status: RedisPublisherRuntimeStatus | undefined, t: RedisCopy) {
+function runtimeStatusMessage(status: RedisPublisherRuntimeStatus | undefined, t: RedisCopy, locale: string) {
   if (!status) return t('runtime.messages.notLoaded');
   if (status.state === 'ready') return t('runtime.messages.ready');
   if (status.reasonCode === 'redis_publisher_data_plane_inactive') {
     return t('runtime.messages.inactive');
   }
-  return t('runtime.messages.reported', { reason: status.reasonCode.replace(/_/g, ' ') });
+  return runtimeReasonMessage(status.reasonCode, locale);
 }
 
 /** ISO timestamps are unreadable on a card; fall back to the raw value if it will not parse. */
@@ -185,6 +186,7 @@ function buildOneTimeHandoffText(secret: OneTimeSecretState) {
 }
 
 export function RedisPublisherOpsScreen() {
+  const locale = useLocale();
   const tRedis = useTranslations('settings.redisPublishers');
   const { data: session, status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -428,7 +430,7 @@ export function RedisPublisherOpsScreen() {
               ? tRedis('toasts.canaryBlocked')
               : tRedis('toasts.canaryFailed'),
         description: tRedis('toasts.canaryReason', {
-          reason: result.reasonCode.replace(/_/g, ' '),
+          reason: runtimeReasonMessage(result.reasonCode, locale),
         }),
         variant: result.status === 'passed' ? 'default' : 'destructive',
       });
@@ -696,6 +698,7 @@ function RedisPublisherCard({
   onReactivate: (publisher: RedisPublisherSummary) => void;
   onDelete: (publisher: RedisPublisherSummary) => Promise<void>;
 }) {
+  const locale = useLocale();
   const isRevoked = publisher.status === 'revoked';
   return (
     <Card>
@@ -703,7 +706,10 @@ function RedisPublisherCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle>{publisher.displayName}</CardTitle>
-            <CardDescription className="break-all">{publisher.publisherId}</CardDescription>
+            <details className="text-muted-foreground mt-1 text-xs">
+              <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+              <div className="break-all">{tRedis('fields.publisherId')}: {publisher.publisherId}</div>
+            </details>
           </div>
           <Badge variant={statusVariant(publisher.status)}>
             {formatRedisPublisherStatus(publisher.status)}
@@ -786,7 +792,13 @@ function RedisPublisherCard({
               : 'border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-100',
           )}
         >
-          {runtimeStatusMessage(runtimeStatus, tRedis)}
+          {runtimeStatusMessage(runtimeStatus, tRedis, locale)}
+          {runtimeStatus ? (
+            <details className="mt-2 text-xs">
+              <summary>{locale.startsWith('ar') ? 'تفاصيل استكشاف الأخطاء' : 'Troubleshooting details'}</summary>
+              <div className="mt-1 break-all">{locale.startsWith('ar') ? 'رمز السبب' : 'Reason code'}: {runtimeStatus.reasonCode}</div>
+            </details>
+          ) : null}
         </div>
 
         {publisher.redisDb !== 0 ? (
@@ -1144,6 +1156,7 @@ function HandoffDialog({
   onDownloadCaCertificate: () => Promise<void>;
   onOpenChange: (open: boolean) => void;
 }) {
+  const locale = useLocale();
   const tRedis = useTranslations('settings.redisPublishers');
   const handoffText = handoff ? buildRedisPublisherHandoffText(handoff) : '';
   const runtimeStatus = handoff?.runtimeStatus;
@@ -1162,7 +1175,7 @@ function HandoffDialog({
             {runtimeStatus && !runtimeReady ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
                 {tRedis('dialogs.handoffNotReady', {
-                  reason: runtimeStatus.reasonCode.replace(/_/g, ' '),
+                  reason: runtimeReasonMessage(runtimeStatus.reasonCode, locale),
                 })}
               </div>
             ) : null}

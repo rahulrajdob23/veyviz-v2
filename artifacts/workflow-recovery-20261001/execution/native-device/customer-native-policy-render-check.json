@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "deploymentExecuted": false,
+  "checks": [
+    "policy_false_agrees_across_gateway_creation_repair",
+    "policy_false_repair_bounded_no_new_manual_allowlist",
+    "policy_true_agrees_across_gateway_creation_repair",
+    "policy_true_repair_bounded_no_new_manual_allowlist"
+  ],
+  "sources": [
+    {
+      "file": "services/tenancy/src/iam-identity-provisioner.ts",
+      "sha256": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92"
+    },
+    {
+      "file": "services/iam/src/tenant-client-reconcile.main.ts",
+      "sha256": "d4060ae16e362787bb321564918ca1b9cf99942adfd1984c572e534d414c8787"
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "sha256": "35a063b9ecb5ab91fc75f270250ab7c8c4afb23a2ddda7c6507e9bfedef2b70e"
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+      "sha256": "e87ad152c4a39a1b552e9890b7d1f1cbc10aa167dab3e87b2f07cfbedabfa90e"
+    }
+  ]
+}

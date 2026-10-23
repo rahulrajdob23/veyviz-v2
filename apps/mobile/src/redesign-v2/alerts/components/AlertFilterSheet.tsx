@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx
 //
 // The Filter bottom sheet, from prototype markup 514-547: grab handle, "Filter"
@@ -110,6 +111,7 @@ export function AlertFilterSheet({
   sites,
   zones,
   onApply,
+  onApplyWithIntent,
   onClose,
 }: {
   visible: boolean;
@@ -117,21 +119,24 @@ export function AlertFilterSheet({
   sites: readonly AlertFilterFacet[];
   zones: readonly AlertFilterFacet[];
   onApply: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>) => void;
+  onApplyWithIntent?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('alerts');
   const theme = useTheme();
   // The sheet draws in a Modal, outside the app's SafeAreaView, so its own bottom
   // padding is all it gets - without this the Apply row lands under Android's
   // gesture bar and a tap can dismiss the app instead of applying the filter.
   const insetBottom = useScreenInsets().bottom;
   const [draft, setDraft] = useState({ siteId: filters.siteId, zoneId: filters.zoneId });
+  const [siteIntent, setSiteIntent] = useState<'default' | 'explicit'>('explicit');
 
   // Reopening shows what is actually applied, not the draft abandoned last time.
   useEffect(() => {
-    if (visible) setDraft({ siteId: filters.siteId, zoneId: filters.zoneId });
+    if (visible) { setDraft({ siteId: filters.siteId, zoneId: filters.zoneId }); setSiteIntent('explicit'); }
   }, [visible, filters.siteId, filters.zoneId]);
 
-  const clear = () => setDraft({ siteId: null, zoneId: null });
+  const clear = () => { setDraft({ siteId: null, zoneId: null }); setSiteIntent('default'); };
 
   // An owner who turned on "remove animations" in Android accessibility settings
   // gets the sheet without the slide.
@@ -140,7 +145,7 @@ export function AlertFilterSheet({
   return (
     <Modal animationType={animationType} onRequestClose={onClose} transparent visible={visible}>
       <Pressable
-        accessibilityLabel="Close filters"
+        accessibilityLabel={t('closeFilters')}
         accessibilityRole="button"
         onPress={onClose}
         style={{ backgroundColor: theme.color.scrim, flex: 1 }}
@@ -182,9 +187,7 @@ export function AlertFilterSheet({
               fontSize: theme.fontSize.section,
               fontWeight: theme.fontWeight.bold,
             }}
-          >
-            Filter
-          </Text>
+          >{t('filter')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={clear}
@@ -197,9 +200,7 @@ export function AlertFilterSheet({
                 fontSize: theme.fontSize.label,
                 fontWeight: theme.fontWeight.semibold,
               }}
-            >
-              Clear all
-            </Text>
+            >{t('clearAll')}</Text>
           </Pressable>
         </View>
         <Text
@@ -209,9 +210,7 @@ export function AlertFilterSheet({
             fontSize: theme.fontSize.label,
             paddingHorizontal: theme.spacing.md,
           }}
-        >
-          Narrow the view to a site or zone.
-        </Text>
+        >{t('narrowSiteZone')}</Text>
 
         <ScrollView
           contentContainerStyle={{
@@ -220,18 +219,18 @@ export function AlertFilterSheet({
           }}
         >
           <ChipGroup
-            allLabel="All sites"
-            onSelect={(siteId) => setDraft((current) => ({ ...current, siteId }))}
+            allLabel={t('allSites')}
+            onSelect={(siteId) => { setDraft((current) => ({ ...current, siteId })); setSiteIntent('explicit'); }}
             options={sites}
             selected={draft.siteId}
-            title="Site"
+            title={t('site')}
           />
           <ChipGroup
-            allLabel="All zones"
+            allLabel={t('allZones')}
             onSelect={(zoneId) => setDraft((current) => ({ ...current, zoneId }))}
             options={zones}
             selected={draft.zoneId}
-            title="Zone"
+            title={t('zone')}
           />
         </ScrollView>
 
@@ -243,10 +242,10 @@ export function AlertFilterSheet({
           }}
         >
           <View style={{ flex: 1 }}>
-            <SecondaryButton label="Clear" onPress={clear} />
+            <SecondaryButton label={t('clear')} onPress={clear} />
           </View>
           <View style={{ flex: 2 }}>
-            <PrimaryButton label="Apply filters" onPress={() => onApply(draft)} />
+            <PrimaryButton label={t('applyFilters')} onPress={() => onApplyWithIntent ? onApplyWithIntent(draft, siteIntent) : onApply(draft)} />
           </View>
         </View>
       </View>

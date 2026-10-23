@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
   AiNoticeAuthorizeRequestSchema,
+  AiRequestAssignmentResolveSchema,
   AiSourceRequestAuthorizeSchema,
   AiWorkerResolveRequestSchema,
 } from '@veyviz/contracts';
@@ -21,8 +22,10 @@ const ALLOWED_COMMANDS = new Set([
   'recordings.get',
   'recordings.signed_url',
   'cameras.registry',
+  'sites.list',
   'forensics.realtime.publish',
   'device_identity.ai-worker.resolve',
+  'device_identity.ai-request.resolve',
   'device_identity.ai-request.authorize',
   'device_identity.ai-notice.authorize',
   'mqtt.ai-notices.publish',
@@ -37,6 +40,12 @@ type DependencyRequest = {
 
 @Injectable()
 export class ForensicsDependencyFacadeService implements OnModuleDestroy {
+  private readonly iam = createInternalTcpClient({
+    hostEnvKeys: ['IAM_SERVICE_HOST'],
+    portEnvKeys: ['IAM_SERVICE_PORT'],
+    defaultHost: 'iam-service',
+    defaultPort: 7013,
+  });
   private readonly topology = createInternalTcpClient({
     hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
     portEnvKeys: ['TOPOLOGY_SERVICE_PORT'],
@@ -67,6 +76,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
 
   async onModuleDestroy() {
     await Promise.all([
+      this.iam.close(),
       this.topology.close(),
       this.watchlist.close(),
       this.recordings.close(),
@@ -126,9 +136,11 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
       ...payload,
       tenantId,
       internalToken:
-        command === 'integration.subscription.active'
-          ? readDeviceIdentityToken()
-          : readPlatformToken(),
+        command === 'iam.allowed_cameras.resolve'
+          ? readSecretValue('IAM_INTERNAL_SERVICE_TOKEN', 'IAM_INTERNAL_SERVICE_TOKEN_FILE')
+          : command === 'integration.subscription.active'
+            ? readDeviceIdentityToken()
+            : readPlatformToken(),
     };
     return firstValueFrom(this.clientFor(command).send({ cmd: command }, sanitized));
   }
@@ -153,9 +165,11 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
       const schema =
         command === 'device_identity.ai-worker.resolve'
           ? AiWorkerResolveRequestSchema
-          : command === 'device_identity.ai-request.authorize'
-            ? AiSourceRequestAuthorizeSchema
-            : AiNoticeAuthorizeRequestSchema;
+          : command === 'device_identity.ai-request.resolve'
+            ? AiRequestAssignmentResolveSchema
+            : command === 'device_identity.ai-request.authorize'
+              ? AiSourceRequestAuthorizeSchema
+              : AiNoticeAuthorizeRequestSchema;
       const validated = schema.parse(payload);
       if (validated.tenantId !== tenantId)
         throw new ForbiddenException('AI authority tenant mismatch');
@@ -187,6 +201,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
   }
 
   private clientFor(command: string): ClientProxy {
+    if (command === 'iam.allowed_cameras.resolve') return this.iam;
     if (command === 'iam.audit.record') return this.policyAudit;
     if (command === 'integration.subscription.active') return this.deviceIdentity;
     if (command === 'watchlist.get') return this.watchlist;

@@ -1,0 +1,161 @@
+{
+  "workflow": "D07",
+  "kind": "successful_missing_V2_tail_and_independent_cold_handoff",
+  "outcomes": {
+    "main": {
+      "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-tail-2026-10-04T16-01-02.345Z-692fdea6-f43d-42ee-8fee-1f28f678b8a5.json",
+      "sha256": "97b907fd68673d664b8ba64da44d195496913d46465b05c2daa14a717bbf8a60",
+      "status": "pass",
+      "phase": "complete",
+      "nativeSelfReportedExit": 0,
+      "monitorParsedNativeExit": 0,
+      "monitorCommandExit": 0,
+      "underlyingOuterExit": null,
+      "checks": [
+        {
+          "name": "immutable_failed_prefix_originals_native_authority_source232_current_projection_and_actual_worker_Applied_exact",
+          "passed": true
+        },
+        {
+          "name": "all_three_fresh_UUID_frames_compiled_schema_and_stale_withdrawn_current_relations_valid_before_native_effects",
+          "passed": true
+        },
+        {
+          "name": "stale_native_identity_denial_only_new_deadletter_no_business_effects",
+          "passed": true
+        },
+        {
+          "name": "withdrawn_native_identity_denial_only_new_deadletter_no_business_effects",
+          "passed": true
+        },
+        {
+          "name": "current_occupancy44_exact_identity_native_accepted_active_episode_withdrawn_absent",
+          "passed": true
+        }
+      ],
+      "finalGuards": [
+        {
+          "name": "original_Mongo",
+          "passed": true,
+          "status": "verified"
+        },
+        {
+          "name": "native_PG_CA_client",
+          "passed": true,
+          "status": "verified"
+        },
+        {
+          "name": "original_DPAPI_and_retained_Applied_state",
+          "passed": true,
+          "status": "verified"
+        },
+        {
+          "name": "qualified_source_after",
+          "passed": true,
+          "status": "verified"
+        }
+      ],
+      "cleanupSuccess": true,
+      "ports": {},
+      "remainingOwnedPids": [],
+      "ownedClosed": true,
+      "peakOwnedNodeRssMiB": 152,
+      "monitor": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T160100586.json",
+      "lease": {
+        "workflow": "D07",
+        "authorized": true,
+        "hostFreeMiB": 1884,
+        "vmFreeMiB": 3131,
+        "capturedAt": "2026-10-04T16:01:01.7236769Z",
+        "phase": "main",
+        "dockerContext": "desktop-linux",
+        "existingContainer": "workflow-forensics-pg-20261002",
+        "dockerNativeExit": 0,
+        "heapMiB": 192,
+        "authority": "root/Astra serialized D07 native resource grant"
+      },
+      "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T160100586.runner.stdout.log",
+      "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-main-20261004T160100586.runner.stderr.log",
+      "underlyingOSExitQualification": "null remains unknown when absent",
+      "nativeStreams": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T160102192.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T160102192.stderr.log",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-main-streams-20261004T160102192.stdout.log"
+      ]
+    },
+    "cold": {
+      "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-one-cold-2026-10-04T16-04-00.943Z-562116dc-6171-48bc-a009-3dbfee7fae79.json",
+      "sha256": "59f5319a6eec988778a1265f601a8591f6176eefd90b8859e1c4ab6d1748f752",
+      "status": "pass",
+      "phase": "complete",
+      "nativeSelfReportedExit": 0,
+      "monitorParsedNativeExit": 0,
+      "monitorCommandExit": 0,
+      "underlyingOuterExit": null,
+      "checks": [
+        {
+          "name": "independent_immutable_successful_V2_tail_plus_seven_legitimate_failed_prefix_checks",
+          "passed": true
+        },
+        {
+          "name": "independent_current_source_dist_and_V2_tail_helper_pins",
+          "passed": true
+        },
+        {
+          "name": "independent_native_current_snapshot_whole_projection_versions_refs_and_actual_retained_Applied_readiness",
+          "passed": true
+        },
+        {
+          "name": "independent_stale_withdrawn_deadletter_only_and_current_exact_identity_native_inbox_episode",
+          "passed": true
+        },
+        {
+          "name": "independent_original_clone_PG_CA_client_DPAPI_source_and_retained_worker_state_readonly_exact",
+          "passed": true
+        }
+      ],
+      "finalGuards": null,
+      "cleanupSuccess": true,
+      "ports": null,
+      "remainingOwnedPids": [],
+      "ownedClosed": true,
+      "peakOwnedNodeRssMiB": 70,
+      "monitor": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-cold-20261004T160359536.json",
+      "lease": {
+        "workflow": "D07",
+        "authorized": true,
+        "hostFreeMiB": 2086,
+        "vmFreeMiB": 3132,
+        "capturedAt": "2026-10-04T16:04:00.3559433Z",
+        "phase": "cold",
+        "dockerContext": "desktop-linux",
+        "existingContainer": "workflow-forensics-pg-20261002",
+        "dockerNativeExit": 0,
+        "heapMiB": 192,
+        "authority": "root/Astra serialized D07 native resource grant"
+      },
+      "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-cold-20261004T160359536.runner.stdout.log",
+      "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-native-monitor-cold-20261004T160359536.runner.stderr.log",
+      "underlyingOSExitQualification": "null remains unknown when absent",
+      "nativeStreams": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-cold-streams-20261004T160400755.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-cold-streams-20261004T160400755.stderr.log",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-cold-streams-20261004T160400755.stdout.log"
+      ],
+      "guardQualification": "Cold check independent_original_clone_PG_CA_client_DPAPI_source_and_retained_worker_state_readonly_exact passed; cold receipt has no separate finalGuards array."
+    }
+  },
+  "sameClone": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "prefixReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-v2-shape-prefix-receipt.json",
+  "prefixSHA256": "5b6a832139995e09a13dacd9c22914a4218ceace347da717e963a88739b037f5",
+  "rootReview": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D07-root-shape-review.json",
+  "failedHistoricalReceiptsPreserved": true,
+  "historicalW06Overlap": "Timeout reported15:59:33; D07 start16:01; fresh W06 command-line absence at16:03:10. Exact historic PID/start not captured, historical absence not fully proved. All known owners closed before cold.",
+  "runtimeRetry": false,
+  "acceptance": false,
+  "publicationReplay": false,
+  "applyAckReplay": false,
+  "newClone": false,
+  "actualMainCommand": "$env:D07_V2_TAIL_COLD=$null\n$env:D07_V2_TAIL_MAIN_SHA256=$null\n$env:D07_V2_TAIL_PREFIX_RECEIPT=\"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-shape-prefix-receipt.json\"\n$env:D07_V2_TAIL_PREFIX_SHA256=\"5b6a832139995e09a13dacd9c22914a4218ceace347da717e963a88739b037f5\"\nrtk proxy powershell.exe -NoProfile -File \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1\" -Phase main",
+  "actualColdCommand": "$env:D07_V2_TAIL_PREFIX_RECEIPT=$null\n$env:D07_V2_TAIL_PREFIX_SHA256=$null\n$env:D07_V2_TAIL_COLD=\"1\"\n$env:D07_V2_TAIL_MAIN_SHA256=\"97b907fd68673d664b8ba64da44d195496913d46465b05c2daa14a717bbf8a60\"\nrtk proxy powershell.exe -NoProfile -File \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-native-owned-monitor.ps1\" -Phase cold -MainReceipt \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/drawing/D07-v2-tail-2026-10-04T16-01-02.345Z-692fdea6-f43d-42ee-8fee-1f28f678b8a5.json\""
+}

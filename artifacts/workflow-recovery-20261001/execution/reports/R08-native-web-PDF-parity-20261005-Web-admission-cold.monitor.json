@@ -1,0 +1,795 @@
+{
+  "mode": "business",
+  "nativeExit": 0,
+  "signal": null,
+  "abortReason": null,
+  "error": null,
+  "identityEstablished": true,
+  "rootIdentity": {
+    "pid": 2796,
+    "creationDate": "2026-10-05T11:08:53.3022810Z",
+    "name": "node.exe",
+    "argv": "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-parity-tail-root-admission-20261005.json cold 67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold",
+    "parentPid": 25744
+  },
+  "owned": [
+    {
+      "pid": 6060,
+      "creationDate": "2026-10-05T11:09:06.3137180Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\@playwright\\test\\cli.js test --config E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-web-parity.config.cjs",
+      "parentPid": 2796
+    },
+    {
+      "pid": 8092,
+      "creationDate": "2026-10-05T11:09:27.9575080Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1380,i,15547545239944463964,2660484416805411528,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1392,i,5049726289212957391,7530177288963001337,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=1896 --mojo-platform-channel-handle=1868 /prefetch:11",
+      "parentPid": 12636
+    },
+    {
+      "pid": 33028,
+      "creationDate": "2026-10-05T11:09:25.8548160Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1496,i,12634847486190146346,15013980838874913168,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1524 --mojo-platform-channel-handle=1492 /prefetch:2",
+      "parentPid": 9716
+    },
+    {
+      "pid": 9716,
+      "creationDate": "2026-10-05T11:09:25.7742990Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-flJymG --remote-debugging-pipe --no-startup-window",
+      "parentPid": 8036
+    },
+    {
+      "pid": 15876,
+      "creationDate": "2026-10-05T11:09:36.4217950Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1368,i,6909215234192881515,4282245895067140307,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1412,i,14922835358036700955,11344904714207702965,4 --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2516 --mojo-platform-channel-handle=2508 /prefetch:11",
+      "parentPid": 2884
+    },
+    {
+      "pid": 8036,
+      "creationDate": "2026-10-05T11:09:24.1594330Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\common\\process.js",
+      "parentPid": 27888
+    },
+    {
+      "pid": 31852,
+      "creationDate": "2026-10-05T11:09:36.3190130Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1368,i,6909215234192881515,4282245895067140307,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1412,i,14922835358036700955,11344904714207702965,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1488 --mojo-platform-channel-handle=1344 /prefetch:2",
+      "parentPid": 2884
+    },
+    {
+      "pid": 8120,
+      "creationDate": "2026-10-05T11:09:07.6716500Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\common\\process.js",
+      "parentPid": 6060
+    },
+    {
+      "pid": 9020,
+      "creationDate": "2026-10-05T11:08:55.9147650Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 54808 -H 127.0.0.1",
+      "parentPid": 2796
+    },
+    {
+      "pid": 12636,
+      "creationDate": "2026-10-05T11:09:27.8353610Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-gKCH2i --remote-debugging-pipe --no-startup-window",
+      "parentPid": 2796
+    },
+    {
+      "pid": 22032,
+      "creationDate": "2026-10-05T11:09:17.2708690Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1472,i,14658750538449381089,12239991474006951155,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=1920 --mojo-platform-channel-handle=1940 /prefetch:11",
+      "parentPid": 13896
+    },
+    {
+      "pid": 7140,
+      "creationDate": "2026-10-05T11:09:25.8731260Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1496,i,12634847486190146346,15013980838874913168,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2036 --mojo-platform-channel-handle=2032 /prefetch:11",
+      "parentPid": 9716
+    },
+    {
+      "pid": 14400,
+      "creationDate": "2026-10-05T11:09:25.8987260Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1790914011790221 --launch-time-ticks=284554101685 --field-trial-handle=1496,i,12634847486190146346,15013980838874913168,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2580 --mojo-platform-channel-handle=2576 /prefetch:1",
+      "parentPid": 9716
+    },
+    {
+      "pid": 500,
+      "creationDate": "2026-10-05T11:09:29.7640320Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 49406 -H 127.0.0.1",
+      "parentPid": 2796
+    },
+    {
+      "pid": 20572,
+      "creationDate": "2026-10-05T11:09:12.4056400Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 50951 -H 127.0.0.1",
+      "parentPid": 2796
+    },
+    {
+      "pid": 24984,
+      "creationDate": "2026-10-05T11:09:31.1744980Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\@playwright\\test\\cli.js test --config E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-web-parity.config.cjs",
+      "parentPid": 2796
+    },
+    {
+      "pid": 31540,
+      "creationDate": "2026-10-05T11:09:27.9423240Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1380,i,15547545239944463964,2660484416805411528,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1392,i,5049726289212957391,7530177288963001337,4 --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1360 --mojo-platform-channel-handle=1368 /prefetch:2",
+      "parentPid": 12636
+    },
+    {
+      "pid": 31372,
+      "creationDate": "2026-10-05T11:09:14.3155330Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\@playwright\\test\\cli.js test --config E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-web-parity.config.cjs",
+      "parentPid": 2796
+    },
+    {
+      "pid": 28716,
+      "creationDate": "2026-10-05T11:09:15.6337440Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\common\\process.js",
+      "parentPid": 31372
+    },
+    {
+      "pid": 17368,
+      "creationDate": "2026-10-05T11:09:36.4443360Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1790914011790221 --launch-time-ticks=284564645688 --field-trial-handle=1368,i,6909215234192881515,4282245895067140307,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1412,i,14922835358036700955,11344904714207702965,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2536 --mojo-platform-channel-handle=2528 /prefetch:1",
+      "parentPid": 2884
+    },
+    {
+      "pid": 13272,
+      "creationDate": "2026-10-05T11:08:57.6286880Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\@playwright\\test\\cli.js test --config E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-web-parity.config.cjs",
+      "parentPid": 2796
+    },
+    {
+      "pid": 10652,
+      "creationDate": "2026-10-05T11:09:17.2874850Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1790914011790222 --launch-time-ticks=284545490564 --field-trial-handle=1472,i,14658750538449381089,12239991474006951155,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2576 --mojo-platform-channel-handle=2572 /prefetch:1",
+      "parentPid": 13896
+    },
+    {
+      "pid": 32120,
+      "creationDate": "2026-10-05T11:09:09.0112320Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1456,i,5108735691294162157,5066820900146014904,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1508 --mojo-platform-channel-handle=1492 /prefetch:2",
+      "parentPid": 7376
+    },
+    {
+      "pid": 13896,
+      "creationDate": "2026-10-05T11:09:17.1081780Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-9gdGrr --remote-debugging-pipe --no-startup-window",
+      "parentPid": 28716
+    },
+    {
+      "pid": 27888,
+      "creationDate": "2026-10-05T11:09:22.5643800Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\@playwright\\test\\cli.js test --config E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-web-parity.config.cjs",
+      "parentPid": 2796
+    },
+    {
+      "pid": 33200,
+      "creationDate": "2026-10-05T11:09:04.4864990Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 50778 -H 127.0.0.1",
+      "parentPid": 2796
+    },
+    {
+      "pid": 2796,
+      "creationDate": "2026-10-05T11:08:53.3022810Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-parity-tail-root-admission-20261005.json cold 67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold",
+      "parentPid": 25744
+    },
+    {
+      "pid": 2884,
+      "creationDate": "2026-10-05T11:09:36.1982180Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-JE8pIV --remote-debugging-pipe --no-startup-window",
+      "parentPid": 2796
+    },
+    {
+      "pid": 20564,
+      "creationDate": "2026-10-05T11:09:27.9720130Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1217\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1790914011790221 --launch-time-ticks=284556175080 --field-trial-handle=1380,i,15547545239944463964,2660484416805411528,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --pseudonymization-salt-handle=1392,i,5049726289212957391,7530177288963001337,4 --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2388 --mojo-platform-channel-handle=2356 /prefetch:1",
+      "parentPid": 12636
+    },
+    {
+      "pid": 18060,
+      "creationDate": "2026-10-05T11:08:59.0250320Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\common\\process.js",
+      "parentPid": 13272
+    },
+    {
+      "pid": 8516,
+      "creationDate": "2026-10-05T11:09:20.5027430Z",
+      "name": "conhost.exe",
+      "argv": "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+      "parentPid": 22460
+    },
+    {
+      "pid": 10116,
+      "creationDate": "2026-10-05T11:09:21.0443600Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\node_modules\\next\\dist\\bin\\next start -p 50502 -H 127.0.0.1",
+      "parentPid": 2796
+    },
+    {
+      "pid": 30256,
+      "creationDate": "2026-10-05T11:09:32.7504770Z",
+      "name": "node.exe",
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\common\\process.js",
+      "parentPid": 24984
+    },
+    {
+      "pid": 7376,
+      "creationDate": "2026-10-05T11:09:08.9379300Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\rahul\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-87YJhG --remote-debugging-pipe --no-startup-window",
+      "parentPid": 8120
+    },
+    {
+      "pid": 22836,
+      "creationDate": "2026-10-05T11:09:09.0766700Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=renderer --headless=old --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --enable-automation --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=en-GB --device-scale-factor=1 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=4 --time-ticks-at-unix-epoch=-1790914011790221 --launch-time-ticks=284537261802 --field-trial-handle=1456,i,5108735691294162157,5066820900146014904,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708990060038890 --enable-logging=handle --log-file=2376 --mojo-platform-channel-handle=2416 /prefetch:1",
+      "parentPid": 7376
+    },
+    {
+      "pid": 34128,
+      "creationDate": "2026-10-05T11:09:09.0327660Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-GB --service-sandbox-type=none --no-sandbox --use-angle=swiftshader-webgl --use-gl=angle --mute-audio --headless=old --field-trial-handle=1456,i,5108735691294162157,5066820900146014904,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708989122997041 --enable-logging=handle --log-file=2124 --mojo-platform-channel-handle=2120 /prefetch:11",
+      "parentPid": 7376
+    },
+    {
+      "pid": 22460,
+      "creationDate": "2026-10-05T11:09:20.4832400Z",
+      "name": "python.exe",
+      "argv": "C:/Users/rahul/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -c \"import sys;from pypdf import PdfReader;r=PdfReader(sys.argv[1]);assert not r.is_encrypted;print(\\\"\\n\\\".join(p.extract_text() or \\\"\\\" for p in r.pages))\" E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-stale_owner.pdf",
+      "parentPid": 2796
+    },
+    {
+      "pid": 7680,
+      "creationDate": "2026-10-05T11:09:17.2210920Z",
+      "name": "chrome-headless-shell.exe",
+      "argv": "\"C:\\Users\\rahul\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\" --type=gpu-process --no-sandbox --disable-breakpad --headless --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --gpu-preferences=SAAAAAAAAADgAAAEAAAAAAAAAAAAAGAAAQAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --use-gl=angle --field-trial-handle=1472,i,14658750538449381089,12239991474006951155,262144 --enable-features=CDPScreenshotNewSurface --disable-features=AutoDeElevate,AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,OptimizationHints,PaintHolding,RenderDocument,ThirdPartyStoragePartitioning,Translate --variations-seed-version --trace-process-track-uuid=3190708988185955192 --enable-logging=handle --log-file=1100 --mojo-platform-channel-handle=1464 /prefetch:2",
+      "parentPid": 13896
+    }
+  ],
+  "samples": [
+    {
+      "elapsedSeconds": 0.64,
+      "hostFreeMiB": 1765.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 69.72
+        }
+      ],
+      "liveOwnedPids": [
+        2796
+      ],
+      "aggregateNodeMiB": 69.72,
+      "at": "2026-10-05T11:08:54.8021155Z"
+    },
+    {
+      "elapsedSeconds": 3.37,
+      "hostFreeMiB": 1502.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 165.13
+        },
+        {
+          "pid": 9020,
+          "name": "node.exe",
+          "workingSetMiB": 176.25
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        9020
+      ],
+      "aggregateNodeMiB": 341.38,
+      "at": "2026-10-05T11:08:57.4849322Z"
+    },
+    {
+      "elapsedSeconds": 6.07,
+      "hostFreeMiB": 1176.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 165.46
+        },
+        {
+          "pid": 9020,
+          "name": "node.exe",
+          "workingSetMiB": 226.35
+        },
+        {
+          "pid": 13272,
+          "name": "node.exe",
+          "workingSetMiB": 214.19
+        },
+        {
+          "pid": 18060,
+          "name": "node.exe",
+          "workingSetMiB": 170.32
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        9020,
+        13272,
+        18060
+      ],
+      "aggregateNodeMiB": 776.3199999999999,
+      "at": "2026-10-05T11:09:00.1882026Z"
+    },
+    {
+      "elapsedSeconds": 8.62,
+      "hostFreeMiB": 1789.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 172.07
+        }
+      ],
+      "liveOwnedPids": [
+        2796
+      ],
+      "aggregateNodeMiB": 172.07,
+      "at": "2026-10-05T11:09:02.7333313Z"
+    },
+    {
+      "elapsedSeconds": 11.19,
+      "hostFreeMiB": 1747.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 183.71
+        },
+        {
+          "pid": 33200,
+          "name": "node.exe",
+          "workingSetMiB": 97.37
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        33200
+      ],
+      "aggregateNodeMiB": 281.08000000000004,
+      "at": "2026-10-05T11:09:05.3082830Z"
+    },
+    {
+      "elapsedSeconds": 13.86,
+      "hostFreeMiB": 1385.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 184.56
+        },
+        {
+          "pid": 33200,
+          "name": "node.exe",
+          "workingSetMiB": 222.38
+        },
+        {
+          "pid": 6060,
+          "name": "node.exe",
+          "workingSetMiB": 214.91
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        33200,
+        6060
+      ],
+      "aggregateNodeMiB": 621.85,
+      "at": "2026-10-05T11:09:07.9731245Z"
+    },
+    {
+      "elapsedSeconds": 16.62,
+      "hostFreeMiB": 1273.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 184.87
+        },
+        {
+          "pid": 33200,
+          "name": "node.exe",
+          "workingSetMiB": 237.83
+        },
+        {
+          "pid": 6060,
+          "name": "node.exe",
+          "workingSetMiB": 215.25
+        },
+        {
+          "pid": 8120,
+          "name": "node.exe",
+          "workingSetMiB": 231.89
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        33200,
+        6060,
+        8120,
+        7376,
+        32120,
+        34128,
+        22836
+      ],
+      "aggregateNodeMiB": 869.84,
+      "at": "2026-10-05T11:09:10.7326652Z"
+    },
+    {
+      "elapsedSeconds": 19.26,
+      "hostFreeMiB": 1708.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 139.86
+        },
+        {
+          "pid": 20572,
+          "name": "node.exe",
+          "workingSetMiB": 105.2
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        20572
+      ],
+      "aggregateNodeMiB": 245.06,
+      "at": "2026-10-05T11:09:13.3688863Z"
+    },
+    {
+      "elapsedSeconds": 21.94,
+      "hostFreeMiB": 1437.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 140.09
+        },
+        {
+          "pid": 20572,
+          "name": "node.exe",
+          "workingSetMiB": 222.65
+        },
+        {
+          "pid": 31372,
+          "name": "node.exe",
+          "workingSetMiB": 214.86
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        20572,
+        31372
+      ],
+      "aggregateNodeMiB": 577.6,
+      "at": "2026-10-05T11:09:16.0538497Z"
+    },
+    {
+      "elapsedSeconds": 24.61,
+      "hostFreeMiB": 974.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 142.12
+        },
+        {
+          "pid": 20572,
+          "name": "node.exe",
+          "workingSetMiB": 238.36
+        },
+        {
+          "pid": 31372,
+          "name": "node.exe",
+          "workingSetMiB": 215.29
+        },
+        {
+          "pid": 28716,
+          "name": "node.exe",
+          "workingSetMiB": 234.69
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        20572,
+        31372,
+        28716,
+        13896,
+        7680,
+        22032,
+        10652
+      ],
+      "aggregateNodeMiB": 830.46,
+      "at": "2026-10-05T11:09:18.7192452Z"
+    },
+    {
+      "elapsedSeconds": 27.24,
+      "hostFreeMiB": 1718.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 143.51
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        22460,
+        8516
+      ],
+      "aggregateNodeMiB": 143.51,
+      "at": "2026-10-05T11:09:21.3571914Z"
+    },
+    {
+      "elapsedSeconds": 29.85,
+      "hostFreeMiB": 1237.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 143.93
+        },
+        {
+          "pid": 10116,
+          "name": "node.exe",
+          "workingSetMiB": 220.82
+        },
+        {
+          "pid": 27888,
+          "name": "node.exe",
+          "workingSetMiB": 170.57
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        10116,
+        27888
+      ],
+      "aggregateNodeMiB": 535.3199999999999,
+      "at": "2026-10-05T11:09:23.9678012Z"
+    },
+    {
+      "elapsedSeconds": 32.58,
+      "hostFreeMiB": 842.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 144.65
+        },
+        {
+          "pid": 10116,
+          "name": "node.exe",
+          "workingSetMiB": 228.16
+        },
+        {
+          "pid": 27888,
+          "name": "node.exe",
+          "workingSetMiB": 212.86
+        },
+        {
+          "pid": 8036,
+          "name": "node.exe",
+          "workingSetMiB": 203.93
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        10116,
+        27888,
+        8036,
+        9716,
+        33028,
+        7140,
+        14400
+      ],
+      "aggregateNodeMiB": 789.6000000000001,
+      "at": "2026-10-05T11:09:26.6918023Z"
+    },
+    {
+      "elapsedSeconds": 35.21,
+      "hostFreeMiB": 1485.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 145.28
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        12636,
+        31540,
+        8092,
+        20564
+      ],
+      "aggregateNodeMiB": 145.28,
+      "at": "2026-10-05T11:09:29.3268528Z"
+    },
+    {
+      "elapsedSeconds": 37.8,
+      "hostFreeMiB": 1180.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 144.9
+        },
+        {
+          "pid": 500,
+          "name": "node.exe",
+          "workingSetMiB": 216.89
+        },
+        {
+          "pid": 24984,
+          "name": "node.exe",
+          "workingSetMiB": 98.09
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        500,
+        24984
+      ],
+      "aggregateNodeMiB": 459.88,
+      "at": "2026-10-05T11:09:31.9138281Z"
+    },
+    {
+      "elapsedSeconds": 40.42,
+      "hostFreeMiB": 905.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 144.95
+        },
+        {
+          "pid": 500,
+          "name": "node.exe",
+          "workingSetMiB": 220.09
+        },
+        {
+          "pid": 24984,
+          "name": "node.exe",
+          "workingSetMiB": 215.75
+        },
+        {
+          "pid": 30256,
+          "name": "node.exe",
+          "workingSetMiB": 199.29
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        500,
+        24984,
+        30256
+      ],
+      "aggregateNodeMiB": 780.0799999999999,
+      "at": "2026-10-05T11:09:34.5381692Z"
+    },
+    {
+      "elapsedSeconds": 43.06,
+      "hostFreeMiB": 1393.0,
+      "nodes": [
+        {
+          "pid": 2796,
+          "name": "node.exe",
+          "workingSetMiB": 146.05
+        }
+      ],
+      "liveOwnedPids": [
+        2796,
+        2884,
+        31852,
+        15876,
+        17368
+      ],
+      "aggregateNodeMiB": 146.05,
+      "at": "2026-10-05T11:09:37.1723286Z"
+    },
+    {
+      "elapsedSeconds": 45.63,
+      "hostFreeMiB": 1527.0,
+      "nodes": [],
+      "liveOwnedPids": [
+        null
+      ],
+      "aggregateNodeMiB": 0,
+      "at": "2026-10-05T11:09:39.7460960Z"
+    }
+  ],
+  "killedOwned": [],
+  "remainingOwnedPids": [],
+  "closed": true,
+  "peakNodeRssMiB": 238,
+  "peakAggregateNodeRssMiB": 870,
+  "freeze": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+  "freezeSHA": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+  "wrapperSHA": "a1d394205a050855607d4e4bf69e7144bb6debc08c8ad6f59c8e612d6e4f7c69",
+  "monitorSHA": "44b8f92fdf2bf083d7dcbde6a2f316e6bf6ee8bb27858575e859d4eba5ad111d",
+  "request": {
+    "mode": "business",
+    "pid": 2796,
+    "parentPid": 25744,
+    "nonce": "fcb97171-140a-4e85-b9c2-549f194ddf1c",
+    "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+    "freezeSHA": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+    "wrapperSHA": "a1d394205a050855607d4e4bf69e7144bb6debc08c8ad6f59c8e612d6e4f7c69",
+    "stdinTTY": true,
+    "streams": {
+      "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.runner.stdout.log",
+      "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.runner.stderr.log"
+    }
+  },
+  "runnerSummary": {
+    "type": "r08_native_parity_final",
+    "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.json",
+    "completed": true,
+    "nativeExit": 0,
+    "stage": "complete_parity_contract_tail",
+    "resourcesClosed": true,
+    "outputs": 5,
+    "fullR08Accepted": false,
+    "humanCodeFlows": 0,
+    "nativeDbWrites": 0
+  },
+  "monitorStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.monitor.stdout.log",
+  "monitorStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.monitor.stderr.log",
+  "bounds": {
+    "hostMinimumMiB": 1536,
+    "vmMinimumMiB": null,
+    "aggregateNodeRssMaximumMiB": 1536,
+    "maximumSeconds": 600,
+    "hostConsecutiveSamples": 2,
+    "sampleSeconds": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostAbortMiB": 512
+  },
+  "passed": true
+}

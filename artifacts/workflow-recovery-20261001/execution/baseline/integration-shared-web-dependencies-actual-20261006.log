@@ -1,0 +1,30 @@
+Scope: 3 of 33 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +612 ++++++++++++++++++++++++++++++++
+Progress: resolved 612, reused 116, downloaded 0, added 0
+Progress: resolved 612, reused 358, downloaded 0, added 0
+Progress: resolved 612, reused 605, downloaded 0, added 32
+Progress: resolved 612, reused 607, downloaded 0, added 114
+Progress: resolved 612, reused 607, downloaded 0, added 147
+Progress: resolved 612, reused 609, downloaded 0, added 189
+Progress: resolved 612, reused 609, downloaded 0, added 245
+Progress: resolved 612, reused 609, downloaded 0, added 275
+Progress: resolved 612, reused 609, downloaded 0, added 332
+Progress: resolved 612, reused 609, downloaded 0, added 430
+Progress: resolved 612, reused 610, downloaded 0, added 543
+Progress: resolved 612, reused 610, downloaded 0, added 596
+Progress: resolved 612, reused 610, downloaded 0, added 602
+Progress: resolved 612, reused 610, downloaded 0, added 604
+Progress: resolved 612, reused 610, downloaded 0, added 606
+Progress: resolved 612, reused 610, downloaded 0, added 608
+Progress: resolved 612, reused 610, downloaded 0, added 609
+Progress: resolved 612, reused 610, downloaded 0, added 610
+Progress: resolved 612, reused 610, downloaded 0, added 611
+Progress: resolved 612, reused 610, downloaded 0, added 612
+Progress: resolved 612, reused 610, downloaded 0, added 612, done
+. prepare$ husky install
+. prepare: husky - install command is DEPRECATED
+. prepare: Done
+Done in 28.2s
+

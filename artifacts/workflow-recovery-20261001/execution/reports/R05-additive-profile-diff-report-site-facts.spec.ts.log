@@ -1,0 +1,38 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-site-facts.spec.ts b/services/reports/src/services/report-site-facts.spec.ts
+index d555d3b2a..dfe19b91d 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R05-after-actor-before-profile-report-site-facts.spec.ts
++++ b/services/reports/src/services/report-site-facts.spec.ts
+@@ -365,6 +365,33 @@ it('admits only count-based actor evidence and retains the historical policy-hit
+   expect(facts.sources.lprPolicyHits.metrics).toBeUndefined();
+ });
+ 
++it.each(['partial', 'unavailable', 'absent'] as const)('retains tenant-wide profile-sync evidence honestly (%s)', async state => {
++  const base = owner();
++  const read: ReportOwnerRead = async (ownerName, command, payload) => {
++    const result = await base(ownerName, command, payload) as Record<string, any>;
++    if (command !== 'watchlist.report_summary' || state === 'absent') return result;
++    return { ...result, profileChanges: { capturedAt: result.matches.capturedAt, dataThrough: null,
++      completeness: state, basis: 'retained_profile_sync_events', attribution: 'tenant_wide',
++      reason: state === 'partial' ? 'Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.' : 'Retained synchronization stream unavailable.',
++      ...(state === 'partial' ? { total: 4, upserted: 3, deleted: 1 } : {}) } };
++  };
++  const facts = await readSiteReportFacts(scope, read);
++  expect(facts.sources.watchlistProfiles.metrics?.profileInventory).toBe(3);
++  expect(facts.sources.watchlist.metrics?.confirmedMatchAlerts).toBe(3);
++  const changes = facts.sources.watchlistProfileChanges;
++  expect(changes.status).toBe(state === 'partial' ? 'partial' : 'unavailable');
++  expect(changes.attribution).toBe('tenant_wide');
++  expect(changes.timeBasis).toContain('[from,to)');
++  if (state === 'partial') {
++    expect(changes.metrics).toEqual({ profileChangeEvents: 4, profileUpserts: 3, profileDeletions: 1 });
++    expect(changes.reason).toContain('stream trimming and projection gaps');
++    expect(changes.dataThrough).toBeNull();
++  } else {
++    expect(changes.metrics).toBeUndefined();
++    expect(changes.reason).toContain(state === 'absent' ? 'did not provide' : 'unavailable');
++  }
++});
++
+ function ownerScope(payload: Record<string, unknown>) {
+   return {
+     tenantId: String(payload.tenantId),

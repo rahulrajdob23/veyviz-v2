@@ -44,6 +44,7 @@ export const DEFAULT_MAX_SESSIONS = 6;
  */
 export class NativeLiveGridPlaybackPool {
   private readonly active = new Map<string, GridSession>();
+  private readonly disposing = new Map<string, Promise<void>>();
   private generation = 0;
   private readonly routeHistory = new RecentMediaRoutes();
   private networkFingerprint?: string;
@@ -132,13 +133,17 @@ export class NativeLiveGridPlaybackPool {
     // is exactly the complaint this exists to answer.
     onRelayTimeUp?: () => void,
     onConnectionMode?: (mode: ConnectionMode) => void,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const requestStartedAt = Date.now();
     const cameraId = camera.cameraId?.trim();
     const key = gridKey(camera);
     if (!cameraId || !key) return gridError('Select an authorized camera first.');
 
+    if (signal?.aborted) return gridError('The live preview was superseded.');
     await this.stop(camera);
+    // Cleanup may run while the previous peer is disposing, before this start owns a slot.
+    if (signal?.aborted) return gridError('The live preview was superseded.');
     const maxSessions = Math.max(1, Math.min(8, this.options.maxSessions ?? DEFAULT_MAX_SESSIONS));
     if (this.active.size >= maxSessions) {
       return gridError('The visible live preview budget is full.');
@@ -268,17 +273,29 @@ export class NativeLiveGridPlaybackPool {
   async stop(camera: GridCameraIdentity) {
     const key = gridKey(camera);
     if (!key) return;
+    await this.stopKey(key);
+  }
+
+  private async stopKey(key: string) {
     const session = this.active.get(key);
-    if (!session) return;
+    if (!session) {
+      await this.disposing.get(key);
+      return;
+    }
     this.active.delete(key);
-    await session.runtime?.dispose();
+    const disposal = Promise.resolve(session.runtime?.dispose()).then(() => undefined);
+    this.disposing.set(key, disposal);
+    try {
+      await disposal;
+    } finally {
+      if (this.disposing.get(key) === disposal) this.disposing.delete(key);
+    }
   }
 
   async stopAll() {
     this.routeHistory.clear();
-    const sessions = Array.from(this.active.values());
-    this.active.clear();
-    await Promise.allSettled(sessions.map((session) => session.runtime?.dispose()));
+    const keys = new Set(Array.from(this.active.keys()).concat(Array.from(this.disposing.keys())));
+    await Promise.allSettled(Array.from(keys, (key) => this.stopKey(key)));
   }
 
   size() {

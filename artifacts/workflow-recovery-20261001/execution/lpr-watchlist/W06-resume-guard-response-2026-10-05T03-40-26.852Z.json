@@ -1,0 +1,32 @@
+{
+  "stage": "same_owned_resume_guards",
+  "completed": false,
+  "retainedReceipt": "W06-retained-fixture-20261005.json",
+  "expectedContainerId": "695d9e98afa58b783b54ef37497d19a92ab7584a3ed53f072d6b4d9f848c2750",
+  "subjects": [
+    {
+      "key": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+    },
+    {
+      "key": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+    },
+    {
+      "key": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+    }
+  ],
+  "bindings": [
+    {
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "actualSHA": "26bc673145e12dc1a008ec5677069b650ce1a01acfab20d297336525027f42d2",
+      "expectedSHA": "26bc673145e12dc1a008ec5677069b650ce1a01acfab20d297336525027f42d2"
+    }
+  ],
+  "securityCreates": 0,
+  "bindingUpdates": 0
+}

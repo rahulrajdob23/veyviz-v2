@@ -1,0 +1,20 @@
+{
+  "status": "reproduced_failure",
+  "dbName": "workflow_forensics_claim_ee067ff2cafa44809f2d53082bd5e973",
+  "searchId": "b960430e-55c6-4219-9198-afff05ce994c",
+  "taskId": "214192bc-cb7d-4ed5-a411-d06d53a09353",
+  "before": {
+    "status": "processing",
+    "attemptCount": 1
+  },
+  "afterRestart": {
+    "status": "processing",
+    "attempt_count": 1,
+    "lease_until": "2026-10-02T04:16:01.318Z",
+    "next_attempt_at": "2026-10-02T04:16:01.318Z"
+  },
+  "reclaimed": 0,
+  "expected": "Expired processing lease is reclaimed exactly once with identical outbox/search/task identity",
+  "scope": "Actual Forensics migrations/store/outbox and real PostgreSQL; no dispatch or recognition claim",
+  "capturedAt": "2026-10-02T04:16:02.341Z"
+}

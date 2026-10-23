@@ -1,0 +1,50 @@
+export const REPORTS_MESSAGES = {
+  en: {
+    reports: {
+      page: {
+        generatedDeliveryFailed: 'The report was saved. Email delivery was refused or failed; no delivery is confirmed.',
+        generatedDeliveryUnknown: 'The report was saved. Email delivery status is unavailable; no delivery is confirmed.',
+        historyTitle: 'Recent saved reports',
+        historyEmpty: 'No recent saved reports are available for your camera access.',
+        historyUnavailable: 'Saved reports could not be loaded.',
+        openArtifact: 'Open original PDF',
+        refreshArtifact: 'Check PDF access',
+        artifactUnavailable: 'This PDF is unavailable. The saved report remains in your history.',
+        emailRecipientsChecking: 'Checking report email recipients...',
+        emailRecipientsAvailable: 'A report recipient is assigned to this site.',
+        emailRecipientsMissing:
+          'Select a site with an assigned report recipient before enabling email delivery.',
+        emailRecipientsUnavailable:
+          'Report recipients could not be checked, so email delivery is unavailable.',
+        emailRecipientsRequired:
+          'Email delivery requires a report recipient assigned to this site.',
+        deliveryStatusPermissionRequired:
+          'You can create this report, but your access does not include its delivery status.',
+      },
+    },
+  },
+  ar: {
+    reports: {
+      page: {
+        generatedDeliveryFailed: 'تم حفظ التقرير. تم رفض إرسال البريد الإلكتروني أو فشل؛ لم يتم تأكيد التسليم.',
+        generatedDeliveryUnknown: 'تم حفظ التقرير. حالة إرسال البريد الإلكتروني غير متاحة؛ لم يتم تأكيد التسليم.',
+        historyTitle: 'التقارير المحفوظة الأخيرة',
+        historyEmpty: 'لا توجد تقارير محفوظة حديثة متاحة للكاميرات المسموح لك بالوصول إليها.',
+        historyUnavailable: 'تعذر تحميل التقارير المحفوظة.',
+        openArtifact: 'فتح ملف PDF الأصلي',
+        refreshArtifact: 'التحقق من الوصول إلى PDF',
+        artifactUnavailable: 'ملف PDF هذا غير متاح. يبقى التقرير المحفوظ في سجلك.',
+        emailRecipientsChecking: 'جارٍ التحقق من مستلمي البريد الإلكتروني للتقرير...',
+        emailRecipientsAvailable: 'يوجد مستلم تقارير معيّن لهذا الموقع.',
+        emailRecipientsMissing:
+          'اختر موقعًا له مستلم تقارير معيّن قبل تفعيل الإرسال بالبريد الإلكتروني.',
+        emailRecipientsUnavailable:
+          'تعذر التحقق من مستلمي التقرير، لذا لا يتوفر الإرسال بالبريد الإلكتروني.',
+        emailRecipientsRequired:
+          'يتطلب الإرسال بالبريد الإلكتروني مستلم تقارير معيّنًا لهذا الموقع.',
+        deliveryStatusPermissionRequired:
+          'يمكنك إنشاء هذا التقرير، لكن صلاحياتك لا تشمل عرض حالة تسليمه.',
+      },
+    },
+  },
+} as const;

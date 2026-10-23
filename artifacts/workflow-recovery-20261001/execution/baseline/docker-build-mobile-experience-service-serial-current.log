@@ -1,0 +1,221 @@
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-lpr-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.53kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.07kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.5s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.4s done
+#4 DONE 0.4s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.2s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB 0.0s done
+#6 DONE 0.1s
+
+#7 [internal] load build context
+#7 ...
+
+#8 [builder  1/14] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#8 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.1s done
+#8 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 420.94kB 0.6s done
+#7 DONE 0.7s
+
+#9 [builder  2/14] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/14] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/14] COPY services/mobile-experience/package.json services/mobile-experience/package.json
+#12 DONE 0.3s
+
+#13 [builder  6/14] COPY libs/shared/package.json libs/shared/package.json
+#13 DONE 0.3s
+
+#14 [builder  7/14] COPY libs/contracts/package.json libs/contracts/package.json
+#14 DONE 0.3s
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.3s
+
+#16 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile     --filter @veyviz/contracts...     --filter @veyviz/shared...     --filter @veyviz/mobile-experience...
+#16 1.311 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 4.686 Scope: 3 of 4 workspace projects
+#16 4.961 Lockfile is up to date, resolution step is skipped
+#16 5.089 Progress: resolved 1, reused 0, downloaded 0, added 0
+#16 8.882 .                                        | +823 ++++++++++++++++++++++++++++++++
+#16 9.508 Progress: resolved 823, reused 0, downloaded 0, added 0
+#16 10.51 Progress: resolved 823, reused 582, downloaded 0, added 0
+#16 11.52 Progress: resolved 823, reused 804, downloaded 0, added 16
+#16 12.67 Progress: resolved 823, reused 804, downloaded 0, added 33
+#16 13.79 Progress: resolved 823, reused 804, downloaded 0, added 53
+#16 15.08 
+#16 15.08    ╭──────────────────────────────────────────────────────────────────╮
+#16 15.08    │                                                                  │
+#16 15.08    │                Update available! 9.12.3 → 12.8.1.                │
+#16 15.08    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 15.08    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 15.08    │                                                                  │
+#16 15.08    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 15.08    │                                                                  │
+#16 15.08    ╰──────────────────────────────────────────────────────────────────╯
+#16 15.08 
+#16 15.59 Progress: resolved 823, reused 804, downloaded 0, added 60
+#16 19.17 Progress: resolved 823, reused 804, downloaded 0, added 80
+#16 20.25 Progress: resolved 823, reused 804, downloaded 0, added 106
+#16 21.36 Progress: resolved 823, reused 804, downloaded 0, added 121
+#16 22.37 Progress: resolved 823, reused 804, downloaded 0, added 142
+#16 23.53 Progress: resolved 823, reused 804, downloaded 0, added 192
+#16 24.53 Progress: resolved 823, reused 804, downloaded 0, added 216
+#16 25.81 Progress: resolved 823, reused 804, downloaded 0, added 225
+#16 26.83 Progress: resolved 823, reused 804, downloaded 0, added 275
+#16 27.83 Progress: resolved 823, reused 804, downloaded 0, added 316
+#16 28.88 Progress: resolved 823, reused 804, downloaded 0, added 346
+#16 29.88 Progress: resolved 823, reused 804, downloaded 0, added 713
+#16 30.43 Progress: resolved 823, reused 804, downloaded 0, added 823, done
+#16 31.04 . prepare$ husky install
+#16 31.25 . prepare: husky - install command is DEPRECATED
+#16 31.26 . prepare: HUSKY=0 skip install
+#16 31.26 . prepare: Done
+#16 31.27 Done in 27.2s
+#16 DONE 31.5s
+
+#17 [builder 10/14] COPY libs/contracts ./libs/contracts
+#17 DONE 0.2s
+
+#18 [builder 11/14] COPY libs/shared ./libs/shared
+#18 DONE 0.0s
+
+#19 [builder 12/14] COPY services/mobile-experience ./services/mobile-experience
+#19 DONE 0.0s
+
+#20 [builder 13/14] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/shared build   && pnpm --filter @veyviz/mobile-experience build
+#20 0.804 
+#20 0.804 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 0.804 > tsc -p tsconfig.build.json
+#20 0.804 
+#20 8.401 
+#20 8.401 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 8.401 > tsc -p tsconfig.build.json
+#20 8.401 
+#20 15.12 
+#20 15.12 > @veyviz/mobile-experience@0.0.1 build /app/services/mobile-experience
+#20 15.12 > nest build
+#20 15.12 
+#20 DONE 23.5s
+
+#21 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/mobile-experience deploy --prod /out   && sh /prune-node-runtime.sh /out
+#21 1.129 Packages are copied from the content-addressable store to the virtual store.
+#21 1.129   Content-addressable store is at: /pnpm/store/v3
+#21 1.129   Virtual store is at:             ../out/node_modules/.pnpm
+#21 1.248 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 2.279 Progress: resolved 10, reused 2, downloaded 8, added 0
+#21 2.935 .                                        |  WARN  deprecated eslint@8.57.1
+#21 3.279 Progress: resolved 24, reused 2, downloaded 22, added 0
+#21 4.280 Progress: resolved 29, reused 2, downloaded 27, added 0
+#21 5.280 Progress: resolved 30, reused 2, downloaded 28, added 0
+#21 6.305 Progress: resolved 32, reused 2, downloaded 30, added 0
+#21 7.300 Progress: resolved 73, reused 2, downloaded 71, added 0
+#21 8.301 Progress: resolved 109, reused 2, downloaded 107, added 0
+#21 9.301 Progress: resolved 179, reused 2, downloaded 177, added 0
+#21 10.30 Progress: resolved 277, reused 2, downloaded 274, added 0
+#21 11.30 Progress: resolved 353, reused 2, downloaded 350, added 0
+#21 12.30 Progress: resolved 427, reused 2, downloaded 424, added 0
+#21 13.30 Progress: resolved 503, reused 2, downloaded 500, added 0
+#21 14.30 Progress: resolved 587, reused 2, downloaded 582, added 0
+#21 15.30 Progress: resolved 696, reused 2, downloaded 692, added 0
+#21 16.30 Progress: resolved 706, reused 2, downloaded 700, added 0
+#21 17.31 Progress: resolved 708, reused 2, downloaded 703, added 0
+#21 17.86 services/mobile-experience               |  WARN  deprecated nats@2.29.3
+#21 18.31 Progress: resolved 715, reused 2, downloaded 707, added 0
+#21 19.31 Progress: resolved 738, reused 2, downloaded 729, added 0
+#21 20.33 Progress: resolved 748, reused 2, downloaded 733, added 0
+#21 21.33 Progress: resolved 797, reused 2, downloaded 769, added 0
+#21 22.17  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#21 22.25 .                                        | +218 ++++++++++++++++++++++
+#21 22.33 Progress: resolved 818, reused 2, downloaded 800, added 0
+#21 23.15 Progress: resolved 818, reused 2, downloaded 802, added 218, done
+#21 23.20 .../node_modules/protobufjs postinstall$ node scripts/postinstall
+#21 23.22 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#21 23.33 .../node_modules/protobufjs postinstall: Done
+#21 23.99 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#21 23.99 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#21 23.99 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#21 23.99 .../node_modules/@nestjs/core postinstall:                                          
+#21 23.99 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#21 23.99 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#21 24.04 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#21 24.04 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#21 24.04 .../node_modules/@nestjs/core postinstall:                                          
+#21 24.04 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#21 24.04 .../node_modules/@nestjs/core postinstall:                                          
+#21 24.18 .../node_modules/@nestjs/core postinstall: Done
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/browserslist. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/browserslist@4.28.1/node_modules/browserslist/cli.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/acorn. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/acorn@8.15.0/node_modules/acorn/bin/acorn'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/webpack. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/webpack@5.104.1_@swc+core@1.15.21/node_modules/webpack/bin/webpack.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-node. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-node-cwd. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin-cwd.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-node-esm. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin-esm.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-node-script. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin-script.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-node-transpile-only. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin-transpile.js'
+#21 24.48  WARN  Failed to create bin at /app/services/out/node_modules/.bin/ts-script. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/ts-node@10.9.2_@swc+core@1.15.21_@types+node@22.18.9_typescript@5.9.3/node_modules/ts-node/dist/bin-script-deprecated.js'
+#21 24.55 . prepare$ husky install
+#21 24.66 . prepare: husky - install command is DEPRECATED
+#21 24.67 . prepare: HUSKY=0 skip install
+#21 24.67 . prepare: Done
+#21 DONE 31.4s
+
+#22 [runner 2/6] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/6] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/6] COPY --from=builder --chown=10001:10001 /out ./
+#24 DONE 1.3s
+
+#25 [runner 5/6] COPY --from=builder --chown=10001:10001 /app/services/mobile-experience/dist ./dist
+#25 DONE 0.1s
+
+#26 [runner 6/6] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#26 DONE 0.7s
+
+#27 exporting to image
+#27 exporting layers
+#27 exporting layers 1.9s done
+#27 exporting manifest sha256:98f5e79d539b20caf99e059171b64d0a69ffeaff6e6918d4b9f85c0f85b5cdbf 0.0s done
+#27 exporting config sha256:e0c8071d1ee9f52522b3f91e140af9c66015f4a6544c07c2556611919e6d764f 0.0s done
+#27 exporting attestation manifest sha256:0ceb83ee131fe0cf24fd1b77fc770b9e92499a3d4eeac6bbf01d0ad4eeea7f9a 0.0s done
+#27 exporting manifest list sha256:4aa743e44236de8f5ec47fbab60d6933da5b9e386dc121fdcdeafe7a7d50fb40 0.0s done
+#27 naming to docker.io/library/workflow-recovery-local-mobile-experience-service:latest done
+#27 unpacking to docker.io/library/workflow-recovery-local-mobile-experience-service:latest
+#27 unpacking to docker.io/library/workflow-recovery-local-mobile-experience-service:latest 1.7s done
+#27 DONE 3.8s
+
+#28 resolving provenance for metadata file
+#28 DONE 0.0s
+ Image workflow-recovery-local-mobile-experience-service Built 

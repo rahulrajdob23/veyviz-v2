@@ -1,9 +1,14 @@
 // apps/mobile/tests/render/v2/home-cards.render.test.tsx
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider, buildTheme } from '../../../src/redesign-v2/design-system/theme';
 import { AttentionCard, SiteCard } from '../../../src/redesign-v2/home/components';
+import { changeAppLanguage, i18n } from '../../../src/redesign-v2/i18n/instance';
+import { cameraOnlineMetric, projectHome } from '../../../src/redesign-v2/home/homeProjection';
+import { buildNameMaps } from '../../../src/redesign-v2/state/records';
+
+afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
@@ -16,11 +21,56 @@ const item = {
   siteId: 'site-1',
   occurredAt: null,
   severityRank: 0,
-  evidence: { label: 'Video + still evidence', icon: 'videocam' },
+  evidence: { labelKey: 'videoStill', label: 'Video + still evidence', icon: 'videocam' },
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
 };
 
 describe('v2 home cards', () => {
+  it('changes an existing camera fault card to Arabic while preserving its navigation identity', async () => {
+    const onPress = jest.fn();
+    const fault = { ...item, kind: 'camera-fault' as const, titleKey: 'cameraUnavailable', title: 'Camera unavailable', evidence: { labelKey: 'noLiveFeed', label: 'No live feed available', icon: 'videocam-off' } };
+    const view = wrap(<AttentionCard item={fault} onPress={onPress} />);
+    await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+    expect(view.getByText('الكاميرا غير متاحة')).toBeTruthy();
+    expect(view.getByText('لا يتوفر بث مباشر')).toBeTruthy();
+    expect(view.getByText('الوقت غير معروف')).toBeTruthy();
+    expect(view.getByText('Main Gate \u00B7 Warehouse')).toBeTruthy();
+    fireEvent.press(view.getByRole('button'));
+    expect(onPress).toHaveBeenCalledWith(fault);
+  });
+
+  it.each([0, 1, 2, 3, 11, 102])('localizes incident count %s without changing incomplete-data semantics', async (count) => {
+    await changeAppLanguage('ar', 'ar-SA');
+    const t = i18n.getFixedT('ar', 'home');
+    const model = projectHome({ names: buildNameMaps({ cameras: [], sites: [], zones: [] }), sites: [], cameras: [], alerts: [], alertAggregate: null, failed: [], capped: { sites: false, cameras: false, alerts: false }, incidentsToday: count });
+    const summary = model.summaryForLanguage!(t, 'ar-SA');
+    if (count === 2) {
+      expect(summary).toBe('حادثتان اليوم');
+      expect(model.incidentsToday).toBe(2);
+    } else if (count > 0) expect(summary).toContain(new Intl.NumberFormat('ar-SA').format(count));
+    expect(summary).not.toContain('incidents');
+    expect(cameraOnlineMetric({ camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5 }, t, 'ar-SA').caption).toContain('٥');
+  });
+
+  it.each([9, 0])('a complete partial-health site card speaks all %s confirmed online and unknown coverage', (known) => {
+    const site = { id: 'aluva', name: 'Aluva', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: known, camerasStatusNotReported: 14 - known,
+      openAlerts: null, tone: 'unknown' as const, cameras: [] };
+    const view = wrap(<SiteCard site={site} onPress={jest.fn()} />);
+    const footer = `${known} ${known === 0 ? 'confirmed online' : 'known online'} · of 14 · ${14 - known} statuses not reported`;
+    expect(view.getByText(footer)).toBeTruthy();
+    expect(view.getByLabelText(`Aluva. Status unknown. ${footer}`)).toBeTruthy();
+    expect(view.queryByText('All clear')).toBeNull();
+    expect(view.queryByText('0 of 14 cameras online')).toBeNull();
+  });
+
+  it('unavailable coverage does not turn carried online data into a complete known count', () => {
+    const view = wrap(<SiteCard site={{ id: 's1', name: 'Warehouse', camerasOnline: null, camerasTotal: null,
+      camerasKnownOnline: null, camerasStatusNotReported: null, openAlerts: null, tone: 'unknown', cameras: [] }} onPress={jest.fn()} />);
+    expect(view.getByText('\u2014 of \u2014 cameras online')).toBeTruthy();
+    expect(view.queryByText(/known online/)).toBeNull();
+  });
+
   it('states the incident, where it happened, and opens it in one tap', () => {
     const onPress = jest.fn();
     const view = wrap(<AttentionCard item={item} onPress={onPress} />);
@@ -74,7 +124,7 @@ describe('v2 home cards', () => {
           kind: 'camera-fault',
           title: 'Camera unavailable',
           severityRank: 2,
-          evidence: { label: 'No live feed available', icon: 'videocam-off' },
+          evidence: { labelKey: 'noLiveFeed', label: 'No live feed available', icon: 'videocam-off' },
         }}
         onPress={jest.fn()}
       />,

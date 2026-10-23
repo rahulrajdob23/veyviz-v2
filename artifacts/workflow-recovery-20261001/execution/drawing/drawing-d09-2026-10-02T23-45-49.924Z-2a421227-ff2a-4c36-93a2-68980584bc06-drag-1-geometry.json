@@ -1,0 +1,271 @@
+{
+  "sequence": 1,
+  "from": {
+    "x": 0.2,
+    "y": 0.3
+  },
+  "to": {
+    "x": 0.4,
+    "y": 0.5
+  },
+  "inputBox": {
+    "x": 71.46875,
+    "y": 202.375,
+    "width": 881.0625,
+    "height": 494.71875
+  },
+  "requestedClient": {
+    "start": {
+      "x": 247.68125,
+      "y": 350.790625,
+      "id": 1
+    },
+    "move": {
+      "x": 423.89375,
+      "y": 449.734375,
+      "id": 1
+    }
+  },
+  "observed": [
+    {
+      "phase": "before-touch-start",
+      "at": 1605.699999988079,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      }
+    },
+    {
+      "phase": "pointer-capture",
+      "at": 1657.699999988079,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "pointer": {
+        "type": "pointerdown",
+        "pointerId": 4,
+        "pointerType": "touch",
+        "clientX": 247.68124389648438,
+        "clientY": 350.7906188964844,
+        "buttons": 1,
+        "normalized": {
+          "x": 0.1999999930725509,
+          "y": 0.29999998766265557
+        }
+      }
+    },
+    {
+      "phase": "after-down-animation-frame",
+      "at": 1673.5,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      }
+    },
+    {
+      "phase": "pointer-capture",
+      "at": 1723.5999999940395,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "pointer": {
+        "type": "pointermove",
+        "pointerId": 4,
+        "pointerType": "touch",
+        "clientX": 423.89373779296875,
+        "clientY": 449.734375,
+        "buttons": 1,
+        "normalized": {
+          "x": 0.3999999861451018,
+          "y": 0.5
+        }
+      }
+    },
+    {
+      "phase": "pointer-capture",
+      "at": 1776.7999999970198,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "pointer": {
+        "type": "pointerup",
+        "pointerId": 4,
+        "pointerType": "touch",
+        "clientX": 423.89373779296875,
+        "clientY": 449.734375,
+        "buttons": 0,
+        "normalized": {
+          "x": 0.3999999861451018,
+          "y": 0.5
+        }
+      }
+    },
+    {
+      "phase": "after-touch-end",
+      "at": 1797.5999999940395,
+      "canvas": {
+        "x": 71.46875,
+        "y": 202.375,
+        "width": 881.0625,
+        "height": 494.71875
+      },
+      "container": {
+        "x": 70.46875,
+        "y": 201.375,
+        "width": 883.0625,
+        "height": 496.71875
+      },
+      "toolbar": {
+        "x": 70.46875,
+        "y": 157.375,
+        "width": 883.0625,
+        "height": 36
+      },
+      "intrinsic": {
+        "width": 300,
+        "height": 150
+      },
+      "scroll": {
+        "x": 0,
+        "y": 833
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      }
+    }
+  ]
+}

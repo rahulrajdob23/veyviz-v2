@@ -1,0 +1,142 @@
+{
+  "prepared": true,
+  "preparedAt": "2026-10-03T08:49:30.429Z",
+  "constructors": {
+    "WsTicketService": [
+      "RevocationsResolverService",
+      "PermissionsResolverService",
+      "LiveService"
+    ],
+    "DashboardStatsSubscriptions": [
+      "DashboardStatsAuthorizer"
+    ],
+    "DashboardStatsAuthorizer": [
+      "PermissionsResolverService",
+      "RevocationsResolverService"
+    ]
+  },
+  "checks": {
+    "foreignTrialTenantEarly403": true,
+    "wrongTrialSiteEarlyNull": true,
+    "compiledMainNativeUpgradePresent": true
+  },
+  "contract": {
+    "ticket": {
+      "route": "POST /api/ws/ticket",
+      "scope": [
+        "alerts",
+        "dashboard-stats"
+      ],
+      "guard": "ws.tickets.execute",
+      "socketProtocol": "ticket.<native-issued-ticket>",
+      "upgrade": "GET /ws/alerts",
+      "originRequired": true,
+      "queryCredentialsRefused": true,
+      "actualSessionRevocations": true
+    },
+    "dashboard": {
+      "trialScope": "EXACT tenant:site",
+      "request": {
+        "kind": "dashboard.subscribe.v1",
+        "subscriptionId": "UUID",
+        "generation": 1,
+        "siteId": "trial site",
+        "sections": [
+          "areas"
+        ]
+      },
+      "sections": [
+        "areas",
+        "area-history",
+        "site-estimate-history"
+      ],
+      "relay": "actual DashboardChangeRelay Mongo change stream -> Redis epoch/ready/changes",
+      "manualReadyForbidden": true
+    },
+    "alert": {
+      "publisher": "actual AppService.create -> native publishAlertEvent -> unique Redis alerts channel -> RealtimeWsService",
+      "staticFilterGap": "broadcast filters tenant/ticket scope but does not resolve allowed cameras",
+      "stopOnFirstPrivateFrame": true
+    },
+    "clients": [
+      "authorized camera/site",
+      "same tenant other site",
+      "same tenant empty camera scope",
+      "foreign tenant"
+    ],
+    "rest": "actual native IAM scoped Alert detail/list/stats and Analytics operator-facts/counts",
+    "port": "ephemeral HTTP/socket; no3443/4012/browser lease"
+  },
+  "assemblyReview": "pending root approval: untouched compiled main bootstrap with only AppModule dependency replaced by actual Nest fixture assembly",
+  "sourceDist": {
+    "services/api-gateway/src/main.ts": {
+      "sourceSha256": "384471d53646b867241170f67750827011b5c0e8751bfe295bbdb9be5383f449",
+      "dist": "services/api-gateway/dist/main.js",
+      "distSha256": "5ee341c5ad45e81c81d0909fe0d78b82547ae958a441752a231cb73bd06bdcd9"
+    },
+    "services/api-gateway/src/ws/realtime-ws.service.ts": {
+      "sourceSha256": "a919cdd6281738f1ca82c5d086084af252e226f40b5474731f799508e7d1bb18",
+      "dist": "services/api-gateway/dist/ws/realtime-ws.service.js",
+      "distSha256": "64c3e155565dc20fbef06262fe1397d3025bad9e88cb879855ba35a210e84bd6"
+    },
+    "services/api-gateway/src/ws/ws-ticket-store.ts": {
+      "sourceSha256": "30cb1bf4e44b1976d685fc71c90fd319019d827297617b86ba1836f04592f54f",
+      "dist": "services/api-gateway/dist/ws/ws-ticket-store.js",
+      "distSha256": "5d3de1265c7cc22486be73ab4b12a350719a1942bc3bf78f17f9cee312e0ebc2"
+    },
+    "services/api-gateway/src/api/ws/ws-ticket.controller.ts": {
+      "sourceSha256": "dd8f020410b042bc727654e91d3f25fe25c85009d07cf774031e9ef8c9eac986",
+      "dist": "services/api-gateway/dist/api/ws/ws-ticket.controller.js",
+      "distSha256": "60109983228a3e498e1fba7ee4634bce371bfc957951ac0c7b9342c12da3bda2"
+    },
+    "services/api-gateway/src/api/ws/ws-ticket.service.ts": {
+      "sourceSha256": "d050c7f0ffc47e72b4e7113402b73835b478fa228ee8c4bc161dae3785680fee",
+      "dist": "services/api-gateway/dist/api/ws/ws-ticket.service.js",
+      "distSha256": "b293d1cea28586b692d7ac22b7a71120ca25aa1999766c036d88e894d2c03510"
+    },
+    "services/api-gateway/src/ws/dashboard-stats-subscriptions.ts": {
+      "sourceSha256": "110cdcb9545f85e5f168c942537b0ff787914bddd5ea0c31a57697c096839419",
+      "dist": "services/api-gateway/dist/ws/dashboard-stats-subscriptions.js",
+      "distSha256": "077abc86cfe7c2c5d0bd49c5b628f7ebb1225a53dd756b7bb9676dee96027c64"
+    },
+    "services/api-gateway/src/ws/dashboard-stats-authorizer.ts": {
+      "sourceSha256": "ab3b601cac9c0d70de78d773aba79aa8321d3724fd9bf79f2542ac71a700d2b8",
+      "dist": "services/api-gateway/dist/ws/dashboard-stats-authorizer.js",
+      "distSha256": "28d149400ffa66298f5ceb6d28354e7b20cf6ccc21541c22aaafa2120db270a1"
+    },
+    "services/api-gateway/src/ws/dashboard-stats-frames.ts": {
+      "sourceSha256": "a9c955457b7d162809d1b0560276afcce8849ac7e735ce057540ca82608934f8",
+      "dist": "services/api-gateway/dist/ws/dashboard-stats-frames.js",
+      "distSha256": "87413e8c9a7f00a4953c6f8db6cf6047eff23dcf257b5dc3849a5f46a357a143"
+    },
+    "services/api-gateway/src/auth/tenant-state-ws-gate.ts": {
+      "sourceSha256": "2311b08e3f3268636c6c4a079269f02041e2e39d3180f2c96f28791afb01da80",
+      "dist": "services/api-gateway/dist/auth/tenant-state-ws-gate.js",
+      "distSha256": "70bb83fdba31476f7335a226fec660aa71cd546f86443dd2a963f490fb2152cb"
+    },
+    "services/api-gateway/src/auth/tenant-state.ts": {
+      "sourceSha256": "486773d12782cb314f960002d5ca278d7c1f33d2b23953705e2b504f40cf3441",
+      "dist": "services/api-gateway/dist/auth/tenant-state.js",
+      "distSha256": "ce3010c409be04f8674c3fb77790247f33cb99cb63903e9c2f4c29ea4b5ea543"
+    },
+    "services/api-gateway/src/auth/revocations-resolver.service.ts": {
+      "sourceSha256": "4df43a0fe2021f4e2c5fe0de4130a419b6cf4ef95c5b1b8fc0f70406b0f2ec8f",
+      "dist": "services/api-gateway/dist/auth/revocations-resolver.service.js",
+      "distSha256": "90f9afe03c70a2f8a56dcd84c1ca38b9dd3112a8962703595c4fe4d1ca68bfaf"
+    },
+    "services/api-gateway/src/auth/permissions.guard.ts": {
+      "sourceSha256": "06ca64dde7f5eeee08ddc61cb0b3f12ed369d717e066c6e8c28917f2bc4d642d",
+      "dist": "services/api-gateway/dist/auth/permissions.guard.js",
+      "distSha256": "de57bd0433a1a2c594481af6d2195ae890fadb935837e1ab41ff477e23234084"
+    },
+    "services/api-gateway/src/auth/permissions-resolver.service.ts": {
+      "sourceSha256": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "distSha256": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+    }
+  },
+  "limits": [
+    "Static findings are not runtime proof.",
+    "No AppModule assembly substitution, runtime bootstrap, wire/frame synthesis, or authorization shortcut has been executed."
+  ]
+}

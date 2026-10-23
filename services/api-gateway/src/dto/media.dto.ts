@@ -42,6 +42,7 @@ const ExternalRecordingIdSchema = z
 export const RecordingIngestSchema = z.object({
   recordingId: z.string().min(1),
   camera: RequiredReferenceSchema,
+  site: RequiredReferenceSchema.optional(),
   floor: RequiredReferenceSchema,
   zone: RequiredReferenceSchema,
   time: z.object({

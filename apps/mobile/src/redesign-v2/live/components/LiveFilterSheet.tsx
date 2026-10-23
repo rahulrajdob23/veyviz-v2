@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../../i18n';
+import { liveData } from '../copy';
 // apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx
 //
 // Design screen D4, the sheet behind the Live tab's Filter control ('Veyviz Mobile
@@ -10,8 +13,18 @@
 // rather than a group of identifiers. Floor is that case on every tenant today
 // (records.ts: there is no floors endpoint to resolve a floorId against), so the
 // Floor group simply does not appear until the row carries a real floor label.
-import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { TextField } from '../../design-system/components/TextField';
 import { useScreenInsets } from '../../design-system/safeArea';
 
 import { useTheme } from '../../design-system/theme';
@@ -36,9 +49,9 @@ export function matchesLiveFilter(camera: LiveCamera, filter: LiveFilter): boole
   return true;
 }
 
-function distinct(values: ReadonlyArray<string | null>): string[] {
+function distinct(values: ReadonlyArray<string | null>, locale: string): string[] {
   return Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort(
-    (left, right) => left.localeCompare(right),
+    (left, right) => left.localeCompare(right, locale),
   );
 }
 
@@ -56,6 +69,17 @@ export function LiveFilterSheet({
   visible: boolean;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation('live');
+  const { locale } = useAppLanguage();
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    if (!visible) setSearch('');
+  }, [visible]);
+  function close() {
+    Keyboard.dismiss();
+    setSearch('');
+    onClose();
+  }
   // A Modal is its own native window, so the SafeAreaView the whole app sits in
   // does not inset it. Without this the "Apply filters" button - a 48px target -
   // lands under the phone's gesture bar, where a press either misses or triggers
@@ -64,181 +88,233 @@ export function LiveFilterSheet({
   const groups = useMemo(
     () =>
       [
-        { key: 'site' as const, title: 'Site', values: distinct(cameras.map((c) => c.site)) },
-        { key: 'floor' as const, title: 'Floor', values: distinct(cameras.map((c) => c.floor)) },
-        { key: 'zone' as const, title: 'Zone', values: distinct(cameras.map((c) => c.zone)) },
+        { key: 'site' as const, title: t('site'), values: distinct(cameras.map((c) => c.site), locale) },
+        { key: 'floor' as const, title: t('floor'), values: distinct(cameras.map((c) => c.floor), locale) },
+        { key: 'zone' as const, title: t('zone'), values: distinct(cameras.map((c) => c.zone), locale) },
       ].filter((group) => group.values.length > 0),
-    [cameras],
+    [cameras, locale, t],
   );
+  const query = search.trim().toLocaleLowerCase(locale);
+  const matchingGroups = groups
+    .map((group) => ({
+      ...group,
+      values: group.values.filter((value) => value.toLocaleLowerCase(locale).includes(query)),
+    }))
+    .filter((group) => group.values.length > 0);
 
   // An owner who turned on "remove animations" in Android accessibility settings
   // gets the sheet without the slide.
   const animationType = useModalAnimationType();
 
   return (
-    <Modal animationType={animationType} onRequestClose={onClose} transparent visible={visible}>
-      <Pressable
-        accessibilityLabel="Close filter"
-        accessibilityRole="button"
-        onPress={onClose}
-        style={{ backgroundColor: theme.color.scrim, flex: 1 }}
-      />
-      <View
-        style={{
-          backgroundColor: theme.color.surface,
-          borderTopLeftRadius: theme.radius.xl,
-          borderTopRightRadius: theme.radius.xl,
-          gap: theme.spacing.md,
-          maxHeight: '80%',
-          padding: theme.spacing.md,
-          paddingBottom: theme.spacing.md + bottomInset,
-        }}
-        testID="live-filter-sheet"
+    <Modal animationType={animationType} onRequestClose={close} transparent visible={visible}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
       >
+        <Pressable
+          accessibilityLabel={t('filterClose')}
+          accessibilityRole="button"
+          onPress={close}
+          style={{ backgroundColor: theme.color.scrim, flex: 1 }}
+        />
         <View
-          style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}
+          style={{
+            backgroundColor: theme.color.surface,
+            borderTopLeftRadius: theme.radius.xl,
+            borderTopRightRadius: theme.radius.xl,
+            gap: theme.spacing.md,
+            maxHeight: '80%',
+            padding: theme.spacing.md,
+            paddingBottom: theme.spacing.md + bottomInset,
+          }}
+          testID="live-filter-sheet"
         >
-          <Text
-            style={{
-              color: theme.color.text,
-              fontFamily: theme.fontFamily.bold,
-              fontSize: theme.fontSize.section,
-              fontWeight: theme.fontWeight.bold,
-            }}
+          <ScrollView
+            contentContainerStyle={{ gap: theme.spacing.md }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            style={{ flexShrink: 1 }}
           >
-            Filter
-          </Text>
-          <Pressable
-            accessibilityLabel="Clear all filters"
-            accessibilityRole="button"
-            onPress={() => onChange(NO_LIVE_FILTER)}
-            style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
-          >
+            <View
+              style={{
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text
+                style={{
+                  color: theme.color.text,
+                  fontFamily: theme.fontFamily.bold,
+                  fontSize: theme.fontSize.section,
+                  fontWeight: theme.fontWeight.bold,
+                }}
+              >
+                {t('filter')}
+              </Text>
+              <Pressable
+                accessibilityLabel={t('clearFilters')}
+                accessibilityRole="button"
+                onPress={() => onChange(NO_LIVE_FILTER)}
+                style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
+              >
+                <Text
+                  style={{
+                    color: theme.color.primary,
+                    fontFamily: theme.fontFamily.semibold,
+                    fontSize: theme.fontSize.label,
+                  }}
+                >
+                  {t('clearAll')}
+                </Text>
+              </Pressable>
+            </View>
             <Text
               style={{
-                color: theme.color.primary,
-                fontFamily: theme.fontFamily.semibold,
+                color: theme.color.text2,
+                fontFamily: theme.fontFamily.regular,
                 fontSize: theme.fontSize.label,
               }}
             >
-              Clear all
+              {t('filterHelp')}
             </Text>
-          </Pressable>
-        </View>
-        <Text
-          style={{
-            color: theme.color.text2,
-            fontFamily: theme.fontFamily.regular,
-            fontSize: theme.fontSize.label,
-          }}
-        >
-          Narrow the view to a site, floor, or zone.
-        </Text>
 
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.md }}>
-          {groups.map((group) => (
-            <View key={group.key} style={{ gap: theme.spacing.xs }}>
-              <Text
-                style={{
-                  color: theme.color.text3,
-                  fontFamily: theme.fontFamily.semibold,
-                  fontSize: theme.fontSize.caption,
-                  letterSpacing: 0.4,
-                  textTransform: 'uppercase',
-                }}
+            <TextField
+              label={t('searchScopes')}
+              value={search}
+              onChangeText={setSearch}
+              autoComplete="off"
+            />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('clearScopeSearch')}
+                onPress={() => setSearch('')}
+                style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
               >
-                {group.title}
+                <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label }}>
+                  {t('clearSearch')}
+                </Text>
+              </Pressable>
+            ) : null}
+            {matchingGroups.length === 0 ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}
+              >
+                {query
+                  ? t('scopesNoMatch')
+                  : t('scopesEmpty')}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
-                {group.values.map((value) => {
-                  const chosen = filter[group.key] === value;
-                  return (
-                    <Pressable
-                      accessibilityLabel={value}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: chosen }}
-                      key={value}
-                      // A second tap on the chosen chip clears the group. That is
-                      // what stands in for the design's "All sites" chip without
-                      // needing a value that means "no value".
-                      onPress={() => onChange({ ...filter, [group.key]: chosen ? null : value })}
-                      style={{
-                        backgroundColor: chosen ? theme.color.primary : theme.color.surface,
-                        borderColor: chosen ? theme.color.primary : theme.color.border,
-                        borderRadius: theme.radius.pill,
-                        borderWidth: 1,
-                        justifyContent: 'center',
-                        minHeight: 40,
-                        paddingHorizontal: theme.spacing.md,
-                      }}
-                    >
-                      <Text
+            ) : null}
+            {matchingGroups.map((group) => (
+              <View key={group.key} style={{ gap: theme.spacing.xs }}>
+                <Text
+                  style={{
+                    color: theme.color.text3,
+                    fontFamily: theme.fontFamily.semibold,
+                    fontSize: theme.fontSize.caption,
+                    letterSpacing: 0.4,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {group.title}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+                  {group.values.map((value) => {
+                    const chosen = filter[group.key] === value;
+                    return (
+                      <Pressable
+                        accessibilityLabel={liveData(value)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: chosen }}
+                        key={liveData(value)}
+                        // A second tap on the chosen chip clears the group. That is
+                        // what stands in for the design's "All sites" chip without
+                        // needing a value that means "no value".
+                        onPress={() => onChange({ ...filter, [group.key]: chosen ? null : value })}
                         style={{
-                          color: chosen ? theme.color.surface : theme.color.text,
-                          fontFamily: theme.fontFamily.semibold,
-                          fontSize: theme.fontSize.label,
+                          backgroundColor: chosen ? theme.color.primary : theme.color.surface,
+                          borderColor: chosen ? theme.color.primary : theme.color.border,
+                          borderRadius: theme.radius.pill,
+                          borderWidth: 1,
+                          justifyContent: 'center',
+                          maxWidth: '100%',
+                          minHeight: theme.touch.minimum,
+                          paddingHorizontal: theme.spacing.md,
+                          paddingVertical: theme.spacing.sm,
                         }}
                       >
-                        {value}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={{
+                            color: chosen ? theme.color.surface : theme.color.text,
+                            fontFamily: theme.fontFamily.semibold,
+                            fontSize: theme.fontSize.label,
+                            flexShrink: 1,
+                          }}
+                        >
+                          {liveData(value)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          ))}
-        </ScrollView>
+            ))}
+          </ScrollView>
 
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          <Pressable
-            accessibilityLabel="Clear"
-            accessibilityRole="button"
-            onPress={() => onChange(NO_LIVE_FILTER)}
-            style={{
-              alignItems: 'center',
-              borderColor: theme.color.border,
-              borderRadius: theme.radius.md,
-              borderWidth: 1,
-              flex: 1,
-              justifyContent: 'center',
-              minHeight: theme.touch.minimum + 4,
-            }}
-          >
-            <Text
+          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+            <Pressable
+              accessibilityLabel={t('clear')}
+              accessibilityRole="button"
+              onPress={() => onChange(NO_LIVE_FILTER)}
               style={{
-                color: theme.color.text,
-                fontFamily: theme.fontFamily.semibold,
-                fontSize: theme.fontSize.body,
+                alignItems: 'center',
+                borderColor: theme.color.border,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                flex: 1,
+                justifyContent: 'center',
+                minHeight: theme.touch.minimum + 4,
               }}
             >
-              Clear
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Apply filters"
-            accessibilityRole="button"
-            onPress={onClose}
-            style={{
-              alignItems: 'center',
-              backgroundColor: theme.color.primary,
-              borderRadius: theme.radius.md,
-              flex: 2,
-              justifyContent: 'center',
-              minHeight: theme.touch.minimum + 4,
-            }}
-          >
-            <Text
+              <Text
+                style={{
+                  color: theme.color.text,
+                  fontFamily: theme.fontFamily.semibold,
+                  fontSize: theme.fontSize.body,
+                }}
+              >
+                {t('clear')}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityLabel={t('applyFilters')}
+              accessibilityRole="button"
+              onPress={close}
               style={{
-                color: theme.color.surface,
-                fontFamily: theme.fontFamily.semibold,
-                fontSize: theme.fontSize.body,
+                alignItems: 'center',
+                backgroundColor: theme.color.primary,
+                borderRadius: theme.radius.md,
+                flex: 2,
+                justifyContent: 'center',
+                minHeight: theme.touch.minimum + 4,
               }}
             >
-              Apply filters
-            </Text>
-          </Pressable>
+              <Text
+                style={{
+                  color: theme.color.surface,
+                  fontFamily: theme.fontFamily.semibold,
+                  fontSize: theme.fontSize.body,
+                }}
+              >
+                {t('applyFilters')}
+              </Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

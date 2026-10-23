@@ -1,0 +1,228 @@
+{
+  "searchId": "838fd217-ec20-4836-8751-414f758f3715",
+  "snapshots": [
+    {
+      "capturedAt": "2026-10-02T19:03:20.672Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:20.691Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:20.710Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:21.996Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:22.038Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:45.971Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    },
+    {
+      "capturedAt": "2026-10-02T19:03:46.068Z",
+      "taskOrder": [
+        "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+        "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+        "3e93b056-6851-4e2e-9890-3337330499cd"
+      ],
+      "taskIdentities": [
+        {
+          "taskId": "a1a7132d-78dd-4980-9e8c-a0446fb50684",
+          "personId": "person-a",
+          "status": "completed"
+        },
+        {
+          "taskId": "4aa682dc-6c1b-4114-8a90-6885b4593d9b",
+          "personId": "person-empty",
+          "status": "completed"
+        },
+        {
+          "taskId": "3e93b056-6851-4e2e-9890-3337330499cd",
+          "personId": "person-error",
+          "status": "failed"
+        }
+      ],
+      "semanticTasksHash": "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7",
+      "sourceHash": "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8",
+      "resultsHash": "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb",
+      "callbackTotal": 10,
+      "resultCount": 2
+    }
+  ],
+  "distinctSemanticTaskHashes": [
+    "59b5fe59a91d84810c999c53a2cc2c9999ec9377c03794e17a18e8a469d75ef7"
+  ],
+  "distinctSourceHashes": [
+    "9c142dd74125837fa36d104769c9c9c04e3236386dff2058302edb907584e4a8"
+  ],
+  "distinctResultHashes": [
+    "bd34f52eb96eb4513ee190706214668b8bf9f07857c62f612045c3d3f7f22fcb"
+  ],
+  "distinctOrders": [
+    "[\"a1a7132d-78dd-4980-9e8c-a0446fb50684\",\"4aa682dc-6c1b-4114-8a90-6885b4593d9b\",\"3e93b056-6851-4e2e-9890-3337330499cd\"]"
+  ],
+  "limitation": "Passive native read snapshots; same actual values returned unchanged to immutable helper. No task normalization or oracle waiver."
+}

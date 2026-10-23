@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ForensicsEvidenceUploadGrantSchema } from '@veyviz/contracts';
 
 const MAX_TEXT_LEN = 2_000;
 const MAX_ID_LEN = 200;
@@ -248,6 +249,8 @@ export const ForensicsSearchSourceSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('recording'),
       recordingId: z.string().trim().min(1).max(MAX_ID_LEN),
+      recordingInterval: z.object({ from: z.string().datetime(), to: z.string().datetime(), basis: z.literal('recordings_owner') })
+        .strict().refine(interval => Date.parse(interval.from) < Date.parse(interval.to), 'Recording interval must increase').optional(),
       url: SecureUrlSchema.optional(),
       cameraId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
       zoneId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
@@ -422,6 +425,9 @@ export const ForensicsCallbackEventSchema = z
 
 export const ForensicsSearchTaskSchema = z
   .object({
+    assignedCallbackClientId: z.string().min(1).max(MAX_ID_LEN).optional(),
+    callbackAssignmentVersion: z.literal(1).optional(),
+    evidenceUploads: z.array(ForensicsEvidenceUploadGrantSchema).max(1000).optional(),
     taskId: z.string().trim().min(1).max(MAX_ID_LEN),
     personId: z.string().trim().min(1).max(MAX_ID_LEN),
     personName: z.string().trim().min(1).max(200),
@@ -434,6 +440,8 @@ export const ForensicsSearchTaskSchema = z
     startedAt: z.string().trim().min(1).max(1_000).optional(),
     timedOutAt: z.string().trim().min(1).max(1_000).optional(),
     cancelledAt: z.string().trim().min(1).max(1_000).optional(),
+    cancelledBy: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
+    cancellationReason: z.string().trim().min(1).max(500).optional(),
     processorJobId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     results: z.array(ForensicsResultSchema).optional(),
     error: z.string().trim().min(1).max(MAX_TEXT_LEN).optional(),
@@ -462,6 +470,7 @@ export const ForensicsSearchErrorSchema = z
 
 export const ForensicsSearchRecordSchema = z
   .object({
+    predecessorSearchId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     id: z.string().trim().min(1).max(MAX_ID_LEN),
     tenantId: z.string().trim().min(1).max(MAX_ID_LEN),
     status: ForensicsStatusSchema,

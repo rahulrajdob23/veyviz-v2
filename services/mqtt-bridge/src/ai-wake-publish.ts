@@ -30,7 +30,7 @@ export function buildAiWakePublish(raw: unknown, nowMs = Date.now()) {
     Date.parse(notice.expiresAt) <= nowMs
   )
     throw new Error('invalid AI wake route or time');
-  return { topic, payload, noticeId: notice.noticeId, options: AI_WAKE_MQTT_OPTIONS };
+  return { topic, payload, notice, noticeId: notice.noticeId, options: AI_WAKE_MQTT_OPTIONS };
 }
 
 /** Existing authenticated Hub caller owns current-association authorization; payload cannot grant it. */
@@ -40,6 +40,7 @@ export async function handleAiWakePublish(
   input: {
     enabled: boolean;
     authorized: boolean;
+    topologyOnly?: boolean;
     publish: (topic: string, payload: string, options: IClientPublishOptions) => Promise<void>;
     nowMs?: number;
   },
@@ -72,6 +73,14 @@ export async function handleAiWakePublish(
     }
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
     const message = buildAiWakePublish(JSON.parse(text), input.nowMs);
+    if (
+      input.topologyOnly &&
+      (message.notice.kind !== 'ai.sync.changed' ||
+        !['topology', 'watchlist'].includes(message.notice.family))
+    ) {
+      reply(503, { error: 'AI wake family disabled' });
+      return;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([

@@ -1,0 +1,32 @@
+{
+  "workflow": "D07",
+  "kind": "D07_V2_prefix",
+  "status": "prepared_not_executed",
+  "main": "D07-native-2026-10-04T14-58-48.538Z-70591cf3-217a-423c-ad28-765887a35997.json",
+  "mainSHA": "88867ffcdba7d0551b1ef4e3016ebe75021d58f5f55b549d9f0ae4d3dfbf5ced",
+  "dbName": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+  "sourceDb": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+  "actualAppliedCursor": "6",
+  "helperPins": {
+    "D07-tail-common.cjs": "6f9c4489ccf4c184c3324a5d8c7f56dadabc355d7dede8cac5325167532beb6d",
+    "D07-native-v2-missing-tail.cjs": "f2f69a685c4a0bd9ab5ca641f269cdd57cb0586a84a0830664231d9b1062e56f",
+    "D07-run-native.ps1": "b81a993b6a661d6f1080a308a698db3a4bd050b8079deb231ce99806df3c1fe9",
+    "D07-independent-cold.cjs": "886d39a64a1dd0d12881ff443f5fa78f717b3ff70d15dadcc728219b0ea267a1"
+  },
+  "monitorSHA": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052",
+  "failedMainRemainsFailed": true,
+  "oldSchemaInvalidEventId": "D07-bf28c63b-bf70-429c-b3d2-207ff944a73a",
+  "guardEvidence": "D07-v2-tail-failure-handoff.json",
+  "guardEvidenceSHA": "e35ff065f14c8e48d398a0656448177c0326313575fa9c669af277afea56dc05",
+  "latestFailedTail": {
+    "file": "D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093.json",
+    "sha256": "d8c55a0b37ca0ef6cff6810ea13e073c58af4cffafa3f0440db916392f72a88b",
+    "status": "fail",
+    "nativeExit": 1
+  },
+  "retainedCloneAfter": {
+    "file": "D07-v2-tail-2026-10-04T15-38-18.756Z-3b1c2724-3088-4ff1-92fb-e5e7289b2093-clone-after.ejson",
+    "sha256": "f049ffc85ad837b078f6da43640755ed75adfa3757d7c4ea8738b89fd7eb6051"
+  },
+  "qualification": "Preparation filesystem/compiled schema/evaluator checks only. Current DB/native authority/current native snapshot/durable effects checked at later separately authorized runtime."
+}

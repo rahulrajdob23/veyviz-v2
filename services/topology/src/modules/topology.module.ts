@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { TaxonomyFenceService } from '../services/taxonomy-fence.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { TopologyDomainController } from '../domains/topology/topology.controller';
+import { AiSyncReportController } from '../domains/topology/ai-sync-report.controller';
 import { TopologyDomainService } from '../domains/topology/topology.service';
 import { AgentsService } from '../services/agents.service';
 import { CamerasService } from '../services/cameras.service';
@@ -12,6 +14,7 @@ import { CameraCalibrationFramesService } from '../services/camera-calibration-f
 import { CameraCalibrationReadinessService } from '../services/camera-calibration-readiness.service';
 import { AiRuleCriteriaService } from '../services/ai-rule-criteria.service';
 import { DrawingRevisionsService } from '../services/drawing-revisions.service';
+import { MeasurementConfigDeliveryService } from '../services/measurement-config-delivery.service';
 import { TenantPurgeService } from '../services/tenant-purge.service';
 import { FeaturesService } from '../services/features.service';
 import { AiCameraRegistryService } from '../services/ai-camera-registry.service';
@@ -23,6 +26,7 @@ import { TopologyHealthController } from '../health/topology-health.controller';
 import { PolicyAuditBoundaryModule } from './policy-audit-boundary.module';
 import { RuntimeConfigBoundaryModule } from './runtime-config-boundary.module';
 import { TopologyReferenceValidationService } from '../services/topology-reference-validation.service';
+import { AiSyncReportService } from '../services/ai-sync-report.service';
 import { SiteOperatorFactConfigurationModule } from './site-operator-fact-configuration.module';
 import { SiteOperatorFactConfigurationController } from '../domains/topology/site-operator-fact-configuration.controller';
 
@@ -35,10 +39,12 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
   ],
   controllers: [
     TopologyDomainController,
+    AiSyncReportController,
     SiteOperatorFactConfigurationController,
     TopologyHealthController,
   ],
   providers: [
+    TaxonomyFenceService,
     AgentsService,
     CamerasService,
     SitesService,
@@ -49,6 +55,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     CameraCalibrationReadinessService,
     AiRuleCriteriaService,
     DrawingRevisionsService,
+    MeasurementConfigDeliveryService,
     TenantPurgeService,
     FeaturesService,
     AiCameraRegistryService,
@@ -57,6 +64,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     TopologySyncOutboxService,
     DayOneTopologyBootstrapService,
     TopologyReferenceValidationService,
+    AiSyncReportService,
     TopologyDomainService,
   ],
 })

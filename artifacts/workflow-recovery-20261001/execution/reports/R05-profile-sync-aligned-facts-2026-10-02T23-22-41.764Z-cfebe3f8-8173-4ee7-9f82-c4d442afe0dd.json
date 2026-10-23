@@ -1,0 +1,595 @@
+{
+  "profileChangeGap": {
+    "status": "partial_supported",
+    "reason": "Retained tenant-wide synchronization events only; no complete mutation history or selected-site attribution."
+  },
+  "status": "failed",
+  "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+  "siteId": "site-a",
+  "cameraIds": [
+    "resource-a"
+  ],
+  "mongoDbName": "workflow_R05_d351cc6db37546c8a2af4e1b75c89cec",
+  "pgDbName": "workflow_forensics_d0bdabaecb0b4e13a040e0e5e7d4fb4f",
+  "checks": [
+    {
+      "name": "native Watchlist create/update/match/replay honors exact tenant/camera/[from,to) independently of current inventory",
+      "passed": true,
+      "actual": {
+        "inventory": 3,
+        "period": {
+          "matched": 2,
+          "belowThreshold": 1,
+          "indeterminate": 1,
+          "unknownDecision": 0
+        }
+      }
+    },
+    {
+      "name": "native Forensics summary authenticates exact owned scope and refuses foreign scope",
+      "passed": true,
+      "actual": {
+        "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+        "siteRef": "site-a",
+        "cameraRefs": [
+          "resource-a"
+        ],
+        "interval": {
+          "from": "2026-10-02T23:22:26.399Z",
+          "to": "2026-10-02T23:22:42.768Z"
+        },
+        "capturedAt": "2026-10-02T23:22:42.039Z",
+        "retainedCoverage": {
+          "earliestEventAt": "2026-10-02T23:22:27.399Z",
+          "latestEventAt": "2026-10-02T23:22:27.399Z",
+          "basis": "retained_search_rows",
+          "complete": false
+        },
+        "searches": {
+          "total": 1,
+          "queued": 0,
+          "running": 0,
+          "completed": 1,
+          "failed": 0
+        },
+        "personTasks": {
+          "total": 3,
+          "pending": 0,
+          "completed": 2,
+          "failed": 1,
+          "completedWithResults": 1,
+          "completedWithoutResults": 1
+        },
+        "resultCount": 2
+      }
+    },
+    {
+      "name": "native Reports HTTPS purpose-bound JWT admission freezes aligned aggregate scope/time/labels without person/search/image PII",
+      "passed": true,
+      "actual": {
+        "facts": {
+          "scope": {
+            "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+            "siteId": "site-a",
+            "cameraIds": [
+              "resource-a"
+            ],
+            "from": 1790983346399,
+            "to": 1790983362768
+          },
+          "capturedAt": "2026-10-02T23:22:42.658Z",
+          "sources": {
+            "lpr": {
+              "source": "lpr.report_summary",
+              "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "lprPolicies": {
+              "source": "lpr.report_summary",
+              "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "lprDecisions": {
+              "source": "lpr.report_summary",
+              "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "lprActors": {
+              "source": "lpr.report_summary",
+              "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "lprPolicyHits": {
+              "source": "lpr.report_summary",
+              "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "recordings": {
+              "source": "recordings.report_summary",
+              "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "recordingMedia": {
+              "source": "recordings.report_summary",
+              "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "recordingPlayback": {
+              "source": "recordings.report_summary",
+              "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "notifications": {
+              "source": "notification-deliveries.summary",
+              "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+              "status": "unavailable",
+              "reason": "Owner read failed or returned invalid scope or facts."
+            },
+            "forensics": {
+              "source": "forensics.report.site-summary",
+              "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+              "status": "partial",
+              "metrics": {
+                "searches_total": 1,
+                "searches_queued": 0,
+                "searches_running": 0,
+                "searches_completed": 1,
+                "searches_failed": 0,
+                "person_tasks_total": 3,
+                "person_tasks_pending": 0,
+                "person_tasks_completed": 2,
+                "person_tasks_failed": 1,
+                "person_tasks_completed_with_results": 1,
+                "person_tasks_completed_without_results": 1,
+                "result_count": 2
+              },
+              "reason": "Forensics owner aggregates retained search rows only (2026-10-02T23:22:27.399Z to 2026-10-02T23:22:27.399Z; captured 2026-10-02T23:22:42.647Z). Completed-without-results counts only done tasks; pending and failed tasks are separate. Result totals include completed tasks only. Person identities, search/task IDs, evidence and URLs are excluded."
+            },
+            "watchlistProfiles": {
+              "source": "watchlist.report_summary",
+              "timeBasis": "Current tenant-wide profile inventory at capture time; no selected-site attribution.",
+              "status": "available",
+              "capturedAt": "2026-10-02T23:22:42.643Z",
+              "dataThrough": null,
+              "completeness": "complete",
+              "basis": "current_tenant_profile_inventory",
+              "reason": "current_tenant_profile_inventory",
+              "metrics": {
+                "profileInventory": 3
+              },
+              "attribution": "tenant_wide"
+            },
+            "watchlistProfileChanges": {
+              "source": "watchlist.report_summary",
+              "timeBasis": "Retained tenant-wide profile synchronization events by occurrence time in [from,to); upserts combine creates and updates, without selected-site attribution.",
+              "status": "partial",
+              "capturedAt": "2026-10-02T23:22:42.643Z",
+              "dataThrough": null,
+              "completeness": "partial",
+              "basis": "retained_profile_sync_events",
+              "reason": "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.",
+              "metrics": {
+                "profileChangeEvents": 4,
+                "profileUpserts": 4,
+                "profileDeletions": 0
+              },
+              "attribution": "tenant_wide"
+            },
+            "watchlist": {
+              "source": "watchlist.report_summary",
+              "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+              "status": "partial",
+              "capturedAt": "2026-10-02T23:22:42.643Z",
+              "dataThrough": null,
+              "completeness": "partial",
+              "basis": "retained_owner_records",
+              "reason": "Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+              "metrics": {
+                "confirmedMatchAlerts": 2,
+                "belowThresholdMatchAlerts": 1,
+                "indeterminateMatchAlerts": 1,
+                "unknownDecisionMatchAlerts": 0
+              }
+            },
+            "systemHealth": {
+              "status": "partial",
+              "source": "topology.cameras + live_state.current_status",
+              "capturedAt": "2026-10-02T23:22:42.624Z",
+              "observedFrom": null,
+              "dataThrough": null,
+              "basis": "retained_live_state_observations",
+              "timeBasis": "Retained camera status snapshot captured at 2026-10-02T23:22:42.624Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+              "metrics": {
+                "configuredCameras": 1,
+                "onlineCameras": 0,
+                "degradedCameras": 0,
+                "confirmedOfflineCameras": 0,
+                "unreportedCameras": 1
+              },
+              "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+            }
+          }
+        },
+        "snapshotSha256": "799a6eb334e9c44d414297a091e76c18eb36d15b95ffde6071dbb91b0c2a68cd"
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic camera/recording/face and external worker input; actual native owner writes, aggregates, HTTPS/JWT/TCP admission and retained stores are authoritative.",
+    "Current tenant-wide profile inventory is capture-time; retained synchronization event counts are tenant-wide partial occurrence-time facts, not complete mutation history.",
+    "No external AI accuracy, physical recognition, vendor storage, notification, PDF renderer/browser or complete-history claim."
+  ],
+  "scope": {
+    "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+    "siteId": "site-a",
+    "cameraIds": [
+      "resource-a"
+    ],
+    "allowedCameraIds": [
+      "resource-a"
+    ],
+    "from": 1790983346399,
+    "to": 1790983362768
+  },
+  "allowedScopeBasis": "Actual native IAM-authorized committed Forensics source camera, independently tenant/site validated by Topology owner",
+  "stage": "watchlist.update",
+  "ownerWatchlist": {
+    "scope": {
+      "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790983346399,
+      "to": 1790983362768
+    },
+    "coverage": "retained_owner_records",
+    "counts": {
+      "matched": 2,
+      "belowThreshold": 1,
+      "indeterminate": 1,
+      "unknownDecision": 0
+    },
+    "profiles": {
+      "capturedAt": "2026-10-02T23:22:41.972Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_profile_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 3
+    },
+    "matches": {
+      "capturedAt": "2026-10-02T23:22:41.972Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "retained_owner_records",
+      "reason": "Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+      "counts": {
+        "matched": 2,
+        "belowThreshold": 1,
+        "indeterminate": 1,
+        "unknownDecision": 0
+      }
+    },
+    "profileChanges": {
+      "capturedAt": "2026-10-02T23:22:41.972Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "retained_profile_sync_events",
+      "reason": "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.",
+      "attribution": "tenant_wide",
+      "total": 4,
+      "upserted": 4,
+      "deleted": 0
+    }
+  },
+  "profileChangeFeed": {
+    "recordCount": 4,
+    "hasAggregateContract": true
+  },
+  "expectedProfileChanges": {
+    "total": 4,
+    "upserted": 4,
+    "deleted": 0
+  },
+  "beforeHashes": {
+    "people": {
+      "count": 4,
+      "sha256": "6aa617f4f6c9968258166179a9f0c3e8259c41acb4a9d320bd4962a48708c5d5"
+    },
+    "matches": {
+      "count": 7,
+      "sha256": "d537c2de044faae02b4508794f609de3cb5eb4fa30553d8f0167d4b1ab1ff431"
+    },
+    "searches": {
+      "count": 1,
+      "sha256": "aaf2f9194c37282c83fecaf12b45a1ae866bd2e06e0cd72eba06064f9d6933b9"
+    },
+    "tasks": {
+      "count": 3,
+      "sha256": "327b4d4d0f0a14a37a2c6bf75cd460da8d9b897600d118894eb2d7a29c9bf37b"
+    },
+    "results": {
+      "count": 2,
+      "sha256": "43ec0c52cc48ef9532879d8ae58e6fe3fca12ae4c8dcd957cac79fe207fcf12d"
+    },
+    "legacyResults": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "callbacks": {
+      "count": 10,
+      "sha256": "423d9facbafbf7bdfb2d9a3be8acc17312b3938f93656b0b154dcf4a376f787c"
+    }
+  },
+  "ownerForensics": {
+    "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+    "siteRef": "site-a",
+    "cameraRefs": [
+      "resource-a"
+    ],
+    "interval": {
+      "from": "2026-10-02T23:22:26.399Z",
+      "to": "2026-10-02T23:22:42.768Z"
+    },
+    "capturedAt": "2026-10-02T23:22:42.039Z",
+    "retainedCoverage": {
+      "earliestEventAt": "2026-10-02T23:22:27.399Z",
+      "latestEventAt": "2026-10-02T23:22:27.399Z",
+      "basis": "retained_search_rows",
+      "complete": false
+    },
+    "searches": {
+      "total": 1,
+      "queued": 0,
+      "running": 0,
+      "completed": 1,
+      "failed": 0
+    },
+    "personTasks": {
+      "total": 3,
+      "pending": 0,
+      "completed": 2,
+      "failed": 1,
+      "completedWithResults": 1,
+      "completedWithoutResults": 1
+    },
+    "resultCount": 2
+  },
+  "expectedForensics": {
+    "searches": {
+      "total": 1,
+      "queued": 0,
+      "running": 0,
+      "completed": 1,
+      "failed": 0
+    },
+    "personTasks": {
+      "total": 3,
+      "pending": 0,
+      "completed": 2,
+      "failed": 1,
+      "completedWithResults": 1,
+      "completedWithoutResults": 1
+    },
+    "resultCount": 2
+  },
+  "incidentInputMode": "Actual empty Alerts native journal legacy mode; no R03 projection claim",
+  "reportFacts": {
+    "scope": {
+      "tenantId": "r05-d351cc6db37546c8a2af4e1b75c89cec",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790983346399,
+      "to": 1790983362768
+    },
+    "capturedAt": "2026-10-02T23:22:42.658Z",
+    "sources": {
+      "lpr": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "lprPolicies": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "lprDecisions": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "lprActors": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "lprPolicyHits": {
+        "source": "lpr.report_summary",
+        "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "recordings": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "recordingMedia": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "recordingPlayback": {
+        "source": "recordings.report_summary",
+        "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "notifications": {
+        "source": "notification-deliveries.summary",
+        "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+        "status": "unavailable",
+        "reason": "Owner read failed or returned invalid scope or facts."
+      },
+      "forensics": {
+        "source": "forensics.report.site-summary",
+        "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+        "status": "partial",
+        "metrics": {
+          "searches_total": 1,
+          "searches_queued": 0,
+          "searches_running": 0,
+          "searches_completed": 1,
+          "searches_failed": 0,
+          "person_tasks_total": 3,
+          "person_tasks_pending": 0,
+          "person_tasks_completed": 2,
+          "person_tasks_failed": 1,
+          "person_tasks_completed_with_results": 1,
+          "person_tasks_completed_without_results": 1,
+          "result_count": 2
+        },
+        "reason": "Forensics owner aggregates retained search rows only (2026-10-02T23:22:27.399Z to 2026-10-02T23:22:27.399Z; captured 2026-10-02T23:22:42.647Z). Completed-without-results counts only done tasks; pending and failed tasks are separate. Result totals include completed tasks only. Person identities, search/task IDs, evidence and URLs are excluded."
+      },
+      "watchlistProfiles": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Current tenant-wide profile inventory at capture time; no selected-site attribution.",
+        "status": "available",
+        "capturedAt": "2026-10-02T23:22:42.643Z",
+        "dataThrough": null,
+        "completeness": "complete",
+        "basis": "current_tenant_profile_inventory",
+        "reason": "current_tenant_profile_inventory",
+        "metrics": {
+          "profileInventory": 3
+        },
+        "attribution": "tenant_wide"
+      },
+      "watchlistProfileChanges": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Retained tenant-wide profile synchronization events by occurrence time in [from,to); upserts combine creates and updates, without selected-site attribution.",
+        "status": "partial",
+        "capturedAt": "2026-10-02T23:22:42.643Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_profile_sync_events",
+        "reason": "Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.",
+        "metrics": {
+          "profileChangeEvents": 4,
+          "profileUpserts": 4,
+          "profileDeletions": 0
+        },
+        "attribution": "tenant_wide"
+      },
+      "watchlist": {
+        "source": "watchlist.report_summary",
+        "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+        "status": "partial",
+        "capturedAt": "2026-10-02T23:22:42.643Z",
+        "dataThrough": null,
+        "completeness": "partial",
+        "basis": "retained_owner_records",
+        "reason": "Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a completeness watermark; profile deletion and retention may remove history.",
+        "metrics": {
+          "confirmedMatchAlerts": 2,
+          "belowThresholdMatchAlerts": 1,
+          "indeterminateMatchAlerts": 1,
+          "unknownDecisionMatchAlerts": 0
+        }
+      },
+      "systemHealth": {
+        "status": "partial",
+        "source": "topology.cameras + live_state.current_status",
+        "capturedAt": "2026-10-02T23:22:42.624Z",
+        "observedFrom": null,
+        "dataThrough": null,
+        "basis": "retained_live_state_observations",
+        "timeBasis": "Retained camera status snapshot captured at 2026-10-02T23:22:42.624Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+        "metrics": {
+          "configuredCameras": 1,
+          "onlineCameras": 0,
+          "degradedCameras": 0,
+          "confirmedOfflineCameras": 0,
+          "unreportedCameras": 1
+        },
+        "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+      }
+    }
+  },
+  "frozenSnapshotSha256": "799a6eb334e9c44d414297a091e76c18eb36d15b95ffde6071dbb91b0c2a68cd",
+  "expectedForensicsMetrics": {
+    "searches_total": 1,
+    "searches_queued": 0,
+    "searches_running": 0,
+    "searches_completed": 1,
+    "searches_failed": 0,
+    "person_tasks_total": 3,
+    "person_tasks_pending": 0,
+    "person_tasks_completed": 2,
+    "person_tasks_failed": 1,
+    "person_tasks_completed_with_results": 1,
+    "person_tasks_completed_without_results": 1,
+    "result_count": 2
+  },
+  "coldRawHashes": {
+    "people": {
+      "count": 4,
+      "sha256": "6aa617f4f6c9968258166179a9f0c3e8259c41acb4a9d320bd4962a48708c5d5"
+    },
+    "matches": {
+      "count": 7,
+      "sha256": "d537c2de044faae02b4508794f609de3cb5eb4fa30553d8f0167d4b1ab1ff431"
+    },
+    "searches": {
+      "count": 1,
+      "sha256": "aaf2f9194c37282c83fecaf12b45a1ae866bd2e06e0cd72eba06064f9d6933b9"
+    },
+    "tasks": {
+      "count": 3,
+      "sha256": "327b4d4d0f0a14a37a2c6bf75cd460da8d9b897600d118894eb2d7a29c9bf37b"
+    },
+    "results": {
+      "count": 2,
+      "sha256": "43ec0c52cc48ef9532879d8ae58e6fe3fca12ae4c8dcd957cac79fe207fcf12d"
+    },
+    "legacyResults": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "callbacks": {
+      "count": 10,
+      "sha256": "423d9facbafbf7bdfb2d9a3be8acc17312b3938f93656b0b154dcf4a376f787c"
+    }
+  },
+  "failure": {
+    "name": "AssertionError",
+    "message": "cold retained event counts identical while capture time independently differs\n+ actual - expected\n... Skipped lines\n\n  {\n    attribution: 'tenant_wide',\n    basis: 'retained_profile_sync_events',\n    capturedAt: null,\n    completeness: 'partial',\n...\n    reason: 'Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.',\n+   total: 5,\n+   upserted: 5\n-   total: 4,\n-   upserted: 4\n  }\n",
+    "stack": [
+      "AssertionError [ERR_ASSERTION]: cold retained event counts identical while capture time independently differs",
+      "+ actual - expected",
+      "... Skipped lines",
+      "",
+      "  {",
+      "    attribution: 'tenant_wide',"
+    ]
+  }
+}

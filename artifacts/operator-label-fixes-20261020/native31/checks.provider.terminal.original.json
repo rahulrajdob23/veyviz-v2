@@ -1,0 +1,144 @@
+{
+  "id": "a1a4eeb1-32a1-46cb-ac96-e71025ab771f",
+  "status": "SUCCESS",
+  "source": {
+    "storageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+      "generation": "1792510098846351"
+    }
+  },
+  "createTime": "2026-10-20T15:32:08.902663905Z",
+  "startTime": "2026-10-20T15:32:10.971696161Z",
+  "finishTime": "2026-10-20T15:35:17.112712Z",
+  "results": {
+    "buildStepImages": [
+      "sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "sha256:1855ee6031f03bb7d4b251cfd0e5b88a18fd9a2552a742cf86d269810832c80b",
+      "sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8"
+    ],
+    "buildStepOutputs": [
+      "",
+      "",
+      ""
+    ],
+    "buildStepResults": {
+      "focused-mobile-checks": {},
+      "retain-focused-proof": {},
+      "require-focused-proof": {}
+    }
+  },
+  "steps": [
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096",
+        "NODE_ENV=test"
+      ],
+      "args": [
+        "-cu",
+        "node -e 'const fs=require(\"fs\"),c=require(\"crypto\"),m=require(\"./source-manifest.json\");for(const f of m.files)if(c.createHash(\"sha256\").update(fs.readFileSync(f.path)).digest(\"hex\")!==f.sha256)throw Error(f.path)'\nmkdir -p /workspace/results\ncp source-manifest.json /workspace/results/\n( set -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/mobile... --filter @veyviz/contracts... --filter @veyviz/shared...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/mobile run typecheck\npnpm --filter @veyviz/mobile exec jest --config jest.config.cjs --runInBand --runTestsByPath tests/render/v2/use-live-video-session.render.test.tsx tests/render/v2/fullscreen-live.render.test.tsx --json --outputFile=/workspace/results/mobile.json\nnode -e 'const r=require(\"/workspace/results/mobile.json\");if(r.numTotalTestSuites!==2||r.numPassedTestSuites!==2||r.numFailedTestSuites||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.success||r.numPassedTests<16||!r.testResults.every(s=>s.assertionResults.every(a=>a.status===\"passed\")))process.exit(1)'\n)\nrc=$?\nprintf '%s' \"$rc\" > /workspace/results/check-status\nexit \"$rc\""
+      ],
+      "id": "focused-mobile-checks",
+      "entrypoint": "bash",
+      "timing": {
+        "startTime": "2026-10-20T15:32:47.311337620Z",
+        "endTime": "2026-10-20T15:34:38.310665183Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T15:32:47.311337620Z",
+        "endTime": "2026-10-20T15:33:13.557806423Z"
+      },
+      "allowFailure": true
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "args": [
+        "-ceu",
+        "gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/checks/a1a4eeb1-32a1-46cb-ac96-e71025ab771f/ --project=veyviz-staging --quiet"
+      ],
+      "id": "retain-focused-proof",
+      "entrypoint": "bash",
+      "timing": {
+        "startTime": "2026-10-20T15:34:38.310978005Z",
+        "endTime": "2026-10-20T15:35:16.175135504Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T15:34:38.310978005Z",
+        "endTime": "2026-10-20T15:35:09.191647766Z"
+      }
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "args": [
+        "-ceu",
+        "test \"$(cat /workspace/results/check-status)\" = 0"
+      ],
+      "id": "require-focused-proof",
+      "entrypoint": "bash",
+      "timing": {
+        "startTime": "2026-10-20T15:35:16.175366570Z",
+        "endTime": "2026-10-20T15:35:16.823909666Z"
+      },
+      "status": "SUCCESS",
+      "pullTiming": {
+        "startTime": "2026-10-20T15:35:16.175366570Z",
+        "endTime": "2026-10-20T15:35:16.177258976Z"
+      }
+    }
+  ],
+  "timeout": "1800s",
+  "projectId": "veyviz-staging",
+  "sourceProvenance": {
+    "resolvedStorageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+      "generation": "1792510098846351"
+    },
+    "fileHashes": {
+      "gs://veyviz-staging_cloudbuild/source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz#1792510098846351": {
+        "fileHash": [
+          {
+            "type": "MD5",
+            "value": "cCSZd1HfiOwoKKKlsTTjqw=="
+          },
+          {
+            "type": "SHA256",
+            "value": "mp7z9pMiq7NJ6LDvt+dS0mCOeJiYqgcOGrl7kNC0cpA="
+          }
+        ]
+      }
+    }
+  },
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "workerRelease": "legacy"
+  },
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/a1a4eeb1-32a1-46cb-ac96-e71025ab771f?project=687844045024",
+  "tags": [
+    "operator-label-native31-live-checks"
+  ],
+  "timing": {
+    "FETCHSOURCE": {
+      "startTime": "2026-10-20T15:32:14.042247763Z",
+      "endTime": "2026-10-20T15:32:46.762624988Z"
+    },
+    "BUILD": {
+      "startTime": "2026-10-20T15:32:46.762865227Z",
+      "endTime": "2026-10-20T15:35:16.824196122Z"
+    },
+    "STORAGE_SOURCE": {
+      "startTime": "2026-10-20T15:32:14.042247763Z",
+      "endTime": "2026-10-20T15:32:46.762624988Z"
+    }
+  },
+  "queueTtl": "3600s",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "name": "projects/687844045024/locations/asia-south1/builds/a1a4eeb1-32a1-46cb-ac96-e71025ab771f"
+}

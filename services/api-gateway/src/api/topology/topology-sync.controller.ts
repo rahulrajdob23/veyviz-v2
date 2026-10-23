@@ -7,6 +7,8 @@ import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   TopologySyncChangesQuery,
   TopologySyncChangesQuerySchema,
+  TopologySyncSnapshotQuery,
+  TopologySyncSnapshotQuerySchema,
 } from '../../dto/topology-sync.dto';
 import { TopologySyncService } from './topology-sync.service';
 
@@ -18,8 +20,9 @@ export class TopologySyncController {
   @Get('snapshot')
   @UseGuards(ServiceClientPrincipalGuard)
   @RequirePermission('topology.sync.read')
-  getSnapshot(@Tenant() tenantId: string) {
-    return this.topologySyncService.getSnapshot(tenantId);
+  getSnapshot(@Tenant() tenantId: string,
+    @Query(new ZodValidationPipe(TopologySyncSnapshotQuerySchema)) query: TopologySyncSnapshotQuery) {
+    return this.topologySyncService.getSnapshot(tenantId, query.includeMeasurementConfig);
   }
 
   @Get('changes')
@@ -35,6 +38,7 @@ export class TopologySyncController {
       query.after,
       query.limit,
       query.entityTypes,
+      query.includeMeasurementConfig,
     );
   }
 }

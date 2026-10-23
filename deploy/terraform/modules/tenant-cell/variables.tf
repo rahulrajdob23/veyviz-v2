@@ -7,6 +7,23 @@ variable "bucket_names" {
   default = []
 }
 
+variable "bucket_object_expiration_rules" {
+  description = "Approved object-prefix expiration measured from upload; object holds remain authoritative."
+  type = map(list(object({
+    prefix = string
+    days   = number
+  })))
+  default = {}
+  validation {
+    condition = alltrue(flatten([
+      for rules in values(var.bucket_object_expiration_rules) : [
+        for rule in rules : startswith(rule.prefix, "tenants/") && endswith(rule.prefix, "/") && rule.days >= 1 && floor(rule.days) == rule.days
+      ]
+    ]))
+    error_message = "Expiration requires a tenant object prefix and positive whole days."
+  }
+}
+
 variable "cloud_sql_tier" {
   type    = string
   default = "db-custom-2-7680"

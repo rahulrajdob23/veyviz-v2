@@ -41,6 +41,9 @@ const PRODUCTION_ORIGIN = 'https://hub.veyviz.com';
 const EXPECTED_ORIGIN = {
   'development-simulator': STAGING_ORIGIN,
   preview: STAGING_ORIGIN,
+  'release-apk': STAGING_ORIGIN,
+  'native-proof': STAGING_ORIGIN,
+  'play-internal-test': STAGING_ORIGIN,
   production: PRODUCTION_ORIGIN,
 };
 
@@ -67,4 +70,32 @@ test('the version the phone reports to us is the version it actually is', () => 
       `build profile "${name}" would report the wrong app version to support`,
     );
   }
+});
+
+test('push registration is explicit and enabled only in the approved Android release profiles', () => {
+  for (const [name, profile] of profiles) {
+    assert.equal(
+      profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED,
+      ['release-apk', 'play-internal-test'].includes(name) ? 'true' : 'false',
+    );
+    assert.equal(profile.env.EXPO_PUBLIC_EAS_PROJECT_ID, app.expo.extra.eas.projectId);
+  }
+});
+
+test('the Play internal-test bundle preserves the approved staging APK configuration and signing', () => {
+  const apk = eas.build['release-apk'];
+  const bundle = eas.build['play-internal-test'];
+  assert.deepEqual(bundle.env, apk.env);
+  assert.equal(bundle.env.EXPO_PUBLIC_API_BASE_URL, STAGING_ORIGIN);
+  assert.equal(bundle.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED, 'true');
+  assert.equal(bundle.env.EXPO_PUBLIC_EAS_PROJECT_ID, app.expo.extra.eas.projectId);
+  assert.equal(bundle.distribution, 'store');
+  assert.equal(bundle.developmentClient, false);
+  assert.equal(bundle.pnpm, apk.pnpm);
+  assert.equal(bundle.autoIncrement ?? false, false);
+  assert.equal(bundle.ios, undefined);
+  assert.equal(bundle.credentialsSource, undefined);
+  assert.deepEqual(bundle.android, { ...apk.android, buildType: 'app-bundle' });
+  assert.equal(bundle.android.credentialsSource, 'local');
+  assert.equal(eas.submit['play-internal-test'], undefined, 'building does not configure store submission');
 });

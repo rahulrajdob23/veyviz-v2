@@ -1,0 +1,22 @@
+{
+  "kind": "LP18-in-memory-minimum-control-branch-and-native-inverse-contract",
+  "completed": true,
+  "actualFunctionInvocation": true,
+  "coldSuffixFirstBoundary": "Denied role mutation",
+  "retainedCredentialLifecycleExcluded": true,
+  "nonMongooseColdFacadeAccepted": true,
+  "actualDeniedMissingOracleBodyBytesUnchanged": true,
+  "inverseRegisteredBeforeProducer": true,
+  "dependencyClosureRequiredBeforeDelete": true,
+  "tamperedFullDocumentRejectedBeforeDelete": true,
+  "exactCASDeletes": 12,
+  "transactionRequired": true,
+  "inverseBeforeRawguard": true,
+  "unrelatedAuditPreserved": true,
+  "owners": 0,
+  "auth": 0,
+  "databaseCalls": 0,
+  "runtimeExecuted": false,
+  "productResponseMocks": 0,
+  "qualification": "Pure in-memory helper contract check; no product behavior or runtime completion claim."
+}

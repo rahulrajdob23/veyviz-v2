@@ -5,19 +5,41 @@ import type {
   CameraCalibrationFrameRecord,
   CameraCalibrationModel,
 } from '@veyviz/shared';
+import {
+  CameraCalibrationPublishInputSchema,
+  type CameraCalibrationPublishInput,
+} from '@veyviz/shared/dist/domain/camera-calibration';
 import type { CameraCalibrationReadinessState } from './camera-calibration-readiness';
+import type { DrawingRuntimeCapabilitiesV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 
 export type CameraCalibrationState = {
   data?: {
     draft?: CameraCalibrationModel | null;
     published?: CameraCalibrationModel | null;
+    canonicalRuntimeCapabilities?: DrawingRuntimeCapabilitiesV2 | null;
   };
 };
 
-type PublishPayload = {
-  expectedDraftVersion?: number;
-  changeReason?: string;
-};
+function pendingPublicationKey(scope: string, registryId: string) {
+  return `drawing-publication:${JSON.stringify([scope, registryId])}`;
+}
+
+export function readPendingCameraPublication(scope: string, registryId: string) {
+  const stored = localStorage.getItem(pendingPublicationKey(scope, registryId));
+  return stored ? CameraCalibrationPublishInputSchema.parse(JSON.parse(stored)) : null;
+}
+
+export function savePendingCameraPublication(
+  scope: string,
+  registryId: string,
+  input: CameraCalibrationPublishInput,
+) {
+  localStorage.setItem(pendingPublicationKey(scope, registryId), JSON.stringify(input));
+}
+
+export function clearPendingCameraPublication(scope: string, registryId: string) {
+  localStorage.removeItem(pendingPublicationKey(scope, registryId));
+}
 
 async function readJson<T>(response: Response): Promise<T> {
   const payload = (await response.json()) as T;
@@ -68,7 +90,10 @@ export async function saveCameraCalibrationDraft(
   return readJson<{ data: CameraCalibrationModel }>(response);
 }
 
-export async function publishCameraCalibration(registryId: string, payload?: PublishPayload) {
+export async function publishCameraCalibration(
+  registryId: string,
+  payload: CameraCalibrationPublishInput,
+) {
   const response = await fetch(`${calibrationPath(registryId)}/publish`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

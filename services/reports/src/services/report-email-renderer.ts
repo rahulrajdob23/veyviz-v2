@@ -4,6 +4,9 @@ import { escapeHtml } from '../utils/html';
 import { compareText } from '../utils/sort';
 import { stabilizeReportPdfData } from './report-pdf';
 import type { ReportsService } from './reports.service';
+import type { SiteReportFacts } from './report-site-facts';
+import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { reportAlertTypeLabel } from './report-operator-labels';
 
 export type CanonicalReportEmailData = Awaited<ReturnType<ReportsService['buildTemplateData']>>;
 
@@ -25,12 +28,25 @@ export type ReportAttachmentEmailInput = {
   site?: string;
   sentAtIso?: string;
   context?: ReportRunContext;
+  testReplay?: boolean;
 };
 
 type CanonicalReportMeta = CanonicalReportEmailData['meta'] & {
   dateTo?: string;
   runContext?: ReportRunContext;
 };
+
+function getSystemHealthFacts(report: CanonicalReportEmailData) {
+  return (report as CanonicalReportEmailData & { siteFacts?: SiteReportFacts }).siteFacts?.sources
+    .systemHealth;
+}
+
+function systemUptime(report: CanonicalReportEmailData) {
+  return (
+    report.analytics.systemUptimePct ??
+    (getSystemHealthFacts(report) ? undefined : report.kpis.cameraHealth)
+  );
+}
 
 type EmailMetric = {
   label: string;
@@ -191,7 +207,8 @@ export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): Rend
     generatedFooter: title.labels.generatedFooter,
   });
 
-  return { subject, html, text };
+  const replay = isTestReplay(meta) || report.alerts.byType.some(entry => entry.testReplay === true);
+  return { subject: withTestReplay(subject, replay), html: replay ? html.replace(/(<body\b[^>]*>)/i, '$1<p><strong>TEST REPLAY</strong></p>') : html, text: withTestReplay(text, replay) };
 }
 
 export function renderReportAttachmentEmail(
@@ -204,7 +221,7 @@ export function renderReportAttachmentEmail(
   const subject = subjectDate
     ? i18n.formatMessage(title.email.subject, { date: subjectDate })
     : title.title;
-  const siteName = normalizeDisplayText(input.site ?? input.context?.site);
+  const siteName = displayResourceName(input.site, 'site', i18n.locale);
   const intro = buildAttachmentIntro(
     title.email.attachmentHtml,
     title.email.attachmentHtmlSite,
@@ -256,7 +273,8 @@ export function renderReportAttachmentEmail(
     generatedFooter: title.labels.generatedFooter,
   });
 
-  return { subject, html, text };
+  const replay = input.testReplay === true || isTestReplay(input.context);
+  return { subject: withTestReplay(subject, replay), html: replay ? html.replace(/(<body\b[^>]*>)/i, '$1<p><strong>TEST REPLAY</strong></p>') : html, text: withTestReplay(text, replay) };
 }
 
 function buildMetrics(
@@ -334,11 +352,7 @@ function buildMetrics(
   pushMetric(metrics, title.kpi.floorsMonitored, formatCount(report.kpis.floorsMonitored, i18n));
   pushMetric(metrics, title.kpi.activeZones, formatCount(report.kpis.activeZones, i18n));
   pushMetric(metrics, title.kpi.camerasOnline, formatCamerasOnline(report, i18n));
-  pushMetric(
-    metrics,
-    title.kpi.systemUptime,
-    formatPercent(report.analytics.systemUptimePct ?? report.kpis.cameraHealth, i18n),
-  );
+  pushMetric(metrics, title.kpi.systemUptime, formatPercent(systemUptime(report), i18n));
   pushMetric(metrics, title.labels.totalAlerts, i18n.formatCount(report.alerts.total, '0'));
 
   return metrics;
@@ -400,7 +414,7 @@ function buildRecommendedActionItems(
   const actions: string[] = [];
   const topAlert = selectTopAlert(report, title);
   const offlineCount = getDisplayableOfflineCameras(report).length;
-  const uptime = report.analytics.systemUptimePct ?? report.kpis.cameraHealth;
+  const uptime = systemUptime(report);
 
   if (selectPrimaryAnomaly(report)) {
     actions.push(title.email.actionInvestigateAnomalies);
@@ -439,22 +453,20 @@ function buildAlertRows(
     .slice(0, 5)
     .forEach((entry) => {
       rows.push({
-        label: humanizeLabel(entry.category) ?? title.table.alertCategory,
+        label: operatorTerm(entry.category, i18n.locale),
         value: i18n.formatCount(entry.count, '0'),
       });
     });
 
-  if (!rows.length || categories.every((entry) => entry.count === 0)) {
-    (report.alerts.byType ?? [])
-      .filter((entry) => entry.count > 0)
-      .slice(0, 5)
-      .forEach((entry) => {
-        rows.push({
-          label: humanizeLabel(entry.type) ?? title.table.alertType,
-          value: i18n.formatCount(entry.count, '0'),
-        });
+  (report.alerts.byType ?? [])
+    .filter((entry) => entry.count > 0)
+    .slice(0, 5)
+    .forEach((entry) => {
+      rows.push({
+        label: reportAlertTypeLabel(entry, i18n.locale),
+        value: i18n.formatCount(entry.count, '0'),
       });
-  }
+    });
 
   return rows;
 }
@@ -468,16 +480,14 @@ function buildOfflineCameraRows(
   return getDisplayableOfflineCameras(report)
     .slice(0, 8)
     .map((entry) => {
-      const cameraLabel = normalizeDisplayText(entry.cameraId);
-      const locationLabel = normalizeDisplayText(entry.location);
+      const locationLabel = displayResourceName(entry.location, 'camera', i18n.locale);
       const details = [
-        buildRow(title.table.location, normalizeDisplayText(entry.location)),
+        buildRow(title.table.location, locationLabel),
         buildRow(title.table.lastHeartbeat, normalizeDisplayText(entry.lastHeartbeat)),
       ].filter((row): row is EmailRow => Boolean(row));
 
       return {
-        label:
-          locationLabel ?? humanizeLabel(entry.cameraId) ?? cameraLabel ?? title.table.cameraId,
+        label: locationLabel,
         value: details.map((row) => `${row.label}: ${row.value}`).join(' | '),
       };
     })
@@ -897,6 +907,12 @@ function formatCamerasOnline(
   report: CanonicalReportEmailData,
   i18n: ReturnType<typeof createReportI18n>,
 ): string | null {
+  const health = getSystemHealthFacts(report);
+  if (health) {
+    const metrics = health.metrics;
+    if (!metrics || health.status === 'unavailable') return 'Unavailable';
+    return `${i18n.formatCount(metrics.onlineCameras, '0')} / ${i18n.formatCount(metrics.configuredCameras, '0')} online (${health.status}; ${i18n.formatCount(metrics.degradedCameras, '0')} degraded, ${i18n.formatCount(metrics.confirmedOfflineCameras, '0')} offline, ${i18n.formatCount(metrics.unreportedCameras, '0')} unreported)`;
+  }
   if (report.kpis.cameraTotal === undefined || report.kpis.cameraOffline === undefined) {
     return null;
   }
@@ -1002,7 +1018,7 @@ function selectTopAlert(
   if (categoryEntry) {
     return {
       count: categoryEntry.count,
-      label: humanizeLabel(categoryEntry.category) ?? title.table.alertCategory.toLowerCase(),
+      label: operatorTerm(categoryEntry.category, report.meta.locale),
     };
   }
 
@@ -1010,7 +1026,7 @@ function selectTopAlert(
   if (typeEntry) {
     return {
       count: typeEntry.count,
-      label: humanizeLabel(typeEntry.type) ?? title.table.alertType.toLowerCase(),
+      label: reportAlertTypeLabel(typeEntry, report.meta.locale),
     };
   }
 
@@ -1028,15 +1044,12 @@ function buildOfflineRiskItem(
   }
 
   const firstCamera = offlineCameras[0];
-  const location = normalizeDisplayText(firstCamera.location);
-  const cameraId =
-    humanizeLabel(firstCamera.cameraId) ?? normalizeDisplayText(firstCamera.cameraId);
-  const asset = location ?? cameraId;
+  const asset = displayResourceName(firstCamera.location, 'camera', i18n.locale);
 
   return i18n.formatMessage(title.email.riskOfflineCameras, {
     section: title.section.edgeInfrastructureHealth,
     countLabel: formatCountLabel(i18n, offlineCameras.length, 'camera'),
-    asset: asset || title.table.cameraId,
+    asset,
   });
 }
 
@@ -1045,7 +1058,7 @@ function buildSystemUptimeRiskItem(
   i18n: ReturnType<typeof createReportI18n>,
 ) {
   const title = i18n.strings;
-  const uptime = report.analytics.systemUptimePct ?? report.kpis.cameraHealth;
+  const uptime = systemUptime(report);
   if (uptime === undefined || Number.isNaN(uptime) || uptime >= 95) {
     return null;
   }
@@ -1130,25 +1143,6 @@ function normalizeDisplayText(value: unknown) {
     return null;
   }
   return normalized;
-}
-
-function humanizeLabel(value: unknown) {
-  const normalized = normalizeDisplayText(value);
-  if (!normalized) {
-    return null;
-  }
-  return normalized
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .split(' ')
-    .map((part) => {
-      if (!part) {
-        return part;
-      }
-      return part[0].toUpperCase() + part.slice(1).toLowerCase();
-    })
-    .join(' ');
 }
 
 function escapeMultilineHtml(value: string) {

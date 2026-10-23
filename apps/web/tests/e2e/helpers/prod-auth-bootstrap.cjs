@@ -149,6 +149,51 @@ async function startKeycloakSignin(context, page, baseURL, tenant) {
   ]);
 }
 
+async function discoverWorkspace(context, baseURL, username) {
+  const response = await context.request.post(new URL('/api/auth/discovery', baseURL).toString(), {
+    data: { email: username },
+    headers: { 'content-type': 'application/json' },
+  });
+  if (!response.ok()) {
+    throw new Error(`Workspace discovery failed with status ${response.status()}.`);
+  }
+
+  const payload = await response.json();
+  const candidates =
+    payload?.status === 'single'
+      ? [payload.tenant].filter(Boolean)
+      : payload?.status === 'multiple'
+        ? (payload.tenants ?? [])
+        : [];
+  const expectedWorkspace = process.env.E2E_EXPECTED_WORKSPACE_NAME?.trim().toLowerCase();
+  const preferredRealm = process.env.E2E_DEFAULT_TENANT?.trim().toLowerCase();
+
+  if (expectedWorkspace) {
+    const match = candidates.find(
+      (tenant) =>
+        tenant.displayName?.trim().toLowerCase() === expectedWorkspace ||
+        tenant.realm?.trim().toLowerCase() === expectedWorkspace,
+    );
+    if (!match) {
+      throw new Error('Workspace discovery did not return the expected workspace.');
+    }
+    return match.realm;
+  }
+
+  if (candidates.length === 1) {
+    return candidates[0].realm;
+  }
+
+  const preferred = candidates.find(
+    (tenant) => tenant.realm?.trim().toLowerCase() === preferredRealm,
+  );
+  if (preferred) {
+    return preferred.realm;
+  }
+
+  throw new Error('Workspace discovery did not identify one unambiguous workspace.');
+}
+
 function hasEffectiveAccess(payload) {
   return Boolean(
     payload?.roles?.length || payload?.permissions?.length || payload?.scopedPermissions?.length,
@@ -199,7 +244,7 @@ async function main() {
 
   try {
     const page = await context.newPage();
-    const tenant = process.env.E2E_DEFAULT_TENANT || 'demo';
+    const tenant = await discoverWorkspace(context, baseURL, username);
     const base = new URL(baseURL);
     await context.addCookies([
       {

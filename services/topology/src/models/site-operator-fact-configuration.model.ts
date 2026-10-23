@@ -96,6 +96,9 @@ export class SiteOperatorFactConfigurationEntity {
   @Prop({ required: true, immutable: true, min: 1, max: Number.MAX_SAFE_INTEGER })
   timePolicyVersion!: number;
 
+  @Prop({ required: true, immutable: true, match: /^[a-f0-9]{64}$/ })
+  sourceConfigurationVersion!: string;
+
   @Prop({ type: [DirectAreaAssignmentSchema], required: true, default: [], immutable: true })
   directAreas!: DirectAreaAssignment[];
 

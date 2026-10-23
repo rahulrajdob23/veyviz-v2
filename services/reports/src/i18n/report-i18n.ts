@@ -117,30 +117,32 @@ export function createReportI18n(input?: ReportLocaleContext | string | unknown)
         maximumFractionDigits: 1,
       }).format(value);
     },
-    formatDate(iso?: string) {
+    formatDate(iso?: string, timeZone = 'UTC') {
       if (!iso) return '—';
       try {
         return new Date(iso).toLocaleDateString(localeTag, {
           year: 'numeric',
           month: '2-digit',
           day: '2-digit',
+          timeZone,
         });
       } catch {
         return iso;
       }
     },
-    formatDateTime(iso?: string) {
+    formatDateTime(iso?: string, timeZone = 'UTC') {
       if (!iso) return '—';
       try {
         return new Intl.DateTimeFormat(localeTag, {
           dateStyle: 'full',
           timeStyle: 'short',
+          timeZone,
         }).format(new Date(iso));
       } catch {
         return iso;
       }
     },
-    formatTimeRange(fromIso?: string, toIso?: string) {
+    formatTimeRange(fromIso?: string, toIso?: string, timeZone = 'UTC') {
       if (!fromIso || !toIso) {
         return '—';
       }
@@ -151,6 +153,7 @@ export function createReportI18n(input?: ReportLocaleContext | string | unknown)
           hour: '2-digit',
           minute: '2-digit',
           hour12: false,
+          timeZone,
         });
         return `${timeFormat.format(from)} - ${timeFormat.format(to)}`;
       } catch {
@@ -202,6 +205,10 @@ function mergeReportStrings(fallback: ReportStrings, localized: ReportStrings): 
     summary: {
       ...fallback.summary,
       ...localized.summary,
+    },
+    incidentHistory: {
+      ...fallback.incidentHistory,
+      ...localized.incidentHistory,
     },
     section: {
       ...fallback.section,

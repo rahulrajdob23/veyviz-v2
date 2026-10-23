@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import type { CapturedVideoFrame } from '@/components/webrtc/WebRTCPlayer';
 import ConnectionModeBadge from '@/components/webrtc/ConnectionModeBadge';
 import { cn } from '@/lib/utils';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import type { EffectiveAccessSummary } from '@/lib/access-control';
+import { buildEffectiveAccessScope } from '@/components/providers/effective-access-cache';
 import {
   buildSdMqttJpegQueryParams,
   estimateMqttJpegFps,
@@ -27,6 +31,7 @@ type Props = {
   showStatusOverlay?: boolean;
   streamVariant?: CapturedVideoFrame['streamVariant'];
   demandActive?: boolean;
+  admissionFailurePresentation?: 'standalone' | 'fallback';
 };
 
 const WS_BASE = resolveWebSocketUrl(process.env.NEXT_PUBLIC_SD_WS_BASE, '/');
@@ -131,8 +136,13 @@ export default function SDPreviewCanvas({
   showStatusOverlay = true,
   streamVariant = 'sd',
   demandActive = true,
+  admissionFailurePresentation = 'standalone',
 }: Props) {
   const t = useTranslations('live.media');
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const { data: session, status: sessionStatus } = useSession();
+  const actorScope = session?.tenant ? `${session.subject ?? ''}|${buildEffectiveAccessScope(session)}` : '';
+  const [admission, setAdmission] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>('checking');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const [, setConnected] = useState(false);
@@ -147,6 +157,7 @@ export default function SDPreviewCanvas({
   const fpsRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const hasFrameRef = useRef(false);
+  const frameGenerationRef = useRef(0);
 
   useEffect(() => {
     if (!onFrameCaptureReady) return;
@@ -179,9 +190,44 @@ export default function SDPreviewCanvas({
     let stop = false;
     let retry = 1000;
     let connectAttempt = 0;
+    let admitted = false;
+    const admissionAbort = new AbortController();
     const normalizedAgentId = agentId?.trim() || '';
     const normalizedCameraId = cameraId.trim();
-    const key = frameCacheKey(normalizedAgentId, normalizedCameraId);
+    const key = `${actorScope}:${frameCacheKey(normalizedAgentId, normalizedCameraId)}`;
+
+    const resetFrame = () => {
+      frameGenerationRef.current += 1;
+      admitted = false;
+      hasFrameRef.current = false;
+      connectedRef.current = false;
+      fpsRef.current = 0;
+      lastTsRef.current = 0;
+      lastFrameAtRef.current = 0;
+      if (canvasRef.current) {
+        canvasRef.current.width = 0;
+        canvasRef.current.height = 0;
+      }
+      setHasFrame(false);
+      setConnected(false);
+      setFps(0);
+      setStale(true);
+      setLastFrameAgeSeconds(0);
+    };
+    const isCurrentFrame = (generation: number) =>
+      !stop && admitted && generation === frameGenerationRef.current;
+    const cleanup = () => {
+      stop = true;
+      admitted = false;
+      frameGenerationRef.current += 1;
+      hasFrameRef.current = false;
+      admissionAbort.abort();
+      connectAttempt += 1;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      wsRef.current?.close();
+      wsRef.current = null;
+    };
+    resetFrame();
 
     if (!normalizedAgentId || !normalizedCameraId) {
       setConnected(false);
@@ -191,7 +237,7 @@ export default function SDPreviewCanvas({
       hasFrameRef.current = false;
       setLastFrameAgeSeconds(0);
       onStatus?.({ connected: false, fps: 0, stale: true });
-      return;
+      return cleanup;
     }
 
     const drawBlob = async (
@@ -199,7 +245,13 @@ export default function SDPreviewCanvas({
       frameTimeMs = Date.now(),
       options?: { trusted?: boolean },
     ) => {
+      const generation = frameGenerationRef.current;
+      if (!isCurrentFrame(generation)) return false;
       const imgBitmap = await createImageBitmap(blob);
+      if (!isCurrentFrame(generation)) {
+        imgBitmap.close();
+        return false;
+      }
       if (!options?.trusted) {
         const quality = inspectJpegFrameQuality(imgBitmap);
         if (!quality.ok) {
@@ -208,18 +260,24 @@ export default function SDPreviewCanvas({
           return false;
         }
       }
-      const ctx = canvasRef.current?.getContext('2d');
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
       if (!ctx) {
         imgBitmap.close();
         return false;
       }
       const { width, height } = imgBitmap;
-      if (canvasRef.current!.width !== width || canvasRef.current!.height !== height) {
-        canvasRef.current!.width = width;
-        canvasRef.current!.height = height;
+      if (!isCurrentFrame(generation) || canvasRef.current !== canvas) {
+        imgBitmap.close();
+        return false;
+      }
+      if (canvas!.width !== width || canvas!.height !== height) {
+        canvas!.width = width;
+        canvas!.height = height;
       }
       ctx.drawImage(imgBitmap, 0, 0);
       imgBitmap.close();
+      if (!isCurrentFrame(generation)) return false;
       hasFrameRef.current = true;
       setHasFrame(true);
 
@@ -233,24 +291,20 @@ export default function SDPreviewCanvas({
       return true;
     };
 
-    const cached = lastSdFrames.get(key);
-    if (cached) {
-      void drawBlob(cached.blob, cached.at, { trusted: true }).catch(() => undefined);
-    } else {
-      hasFrameRef.current = false;
-      setHasFrame(false);
-      lastFrameAtRef.current = 0;
-      setLastFrameAgeSeconds(0);
-    }
-
-    if (!demandActive) {
+    if (!demandActive || accessLoading || sessionStatus !== 'authenticated' || !actorScope || !access) {
+      if (demandActive && !accessLoading && sessionStatus !== 'loading') setAdmission('unavailable');
       setConnected(false);
       connectedRef.current = false;
       onStatus?.({ connected: false, fps: 0, stale: !hasFrameRef.current });
-      return;
+      return cleanup;
     }
 
+    const admittedAccess = access;
+
     function connect() {
+      if (stop) return;
+      resetFrame();
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
       const attempt = ++connectAttempt;
       const params = buildSdMqttJpegQueryParams({
         cameraId: normalizedCameraId,
@@ -260,6 +314,38 @@ export default function SDPreviewCanvas({
         targetFps: fallbackTargetFps,
       });
       void (async () => {
+        setAdmission('checking');
+        try {
+          const response = await fetch(`/web-api/iam/me?cameraId=${encodeURIComponent(normalizedCameraId)}`, {
+            cache: 'no-store', signal: admissionAbort.signal,
+          });
+          if (!response.ok) throw new Error('SD preview admission unavailable');
+          const summary = await response.json() as EffectiveAccessSummary;
+          if (stop || attempt !== connectAttempt) return;
+          const capability = summary.runtimeCapabilities?.sdTicket;
+          if (
+            capability?.cameraId !== normalizedCameraId || typeof capability.allowed !== 'boolean' ||
+            summary.principalType !== admittedAccess.principalType ||
+            !Array.isArray(summary.principalIds) ||
+            [...summary.principalIds].sort().join('|') !== [...admittedAccess.principalIds].sort().join('|')
+          ) throw new Error('SD preview admission does not match the current actor and camera');
+          if (!capability.allowed) {
+            setAdmission('denied');
+            onStatus?.({ connected: false, fps: 0, stale: true });
+            return;
+          }
+          admitted = true;
+          setAdmission('allowed');
+          const cached = lastSdFrames.get(key);
+          if (cached) void drawBlob(cached.blob, cached.at, { trusted: true }).catch(() => undefined);
+        } catch {
+          if (!stop) {
+            setAdmission('unavailable');
+            onStatus?.({ connected: false, fps: 0, stale: true });
+          }
+          return;
+        }
+        if (stop || attempt !== connectAttempt) return;
         const url = `${WS_BASE}/ws/sd?${params.toString()}`;
         const ticket = await fetchWsTicket('sd', {
           agentId: normalizedAgentId,
@@ -288,6 +374,7 @@ export default function SDPreviewCanvas({
           onStatus?.({ connected: true, fps: 0, stale: true });
         };
         ws.onclose = () => {
+          if (stop || wsRef.current !== ws) return;
           if (wsRef.current === ws) {
             wsRef.current = null;
           }
@@ -302,8 +389,10 @@ export default function SDPreviewCanvas({
         ws.onmessage = async (ev) => {
           if (stop || wsRef.current !== ws) return;
           try {
+            const generation = frameGenerationRef.current;
             const blob = ev.data as Blob;
             const drawn = await drawBlob(blob);
+            if (!isCurrentFrame(generation) || wsRef.current !== ws) return;
             if (!drawn) {
               onStatus?.({
                 connected: true,
@@ -330,6 +419,7 @@ export default function SDPreviewCanvas({
         };
 
         const loop = () => {
+          if (stop || !admitted || wsRef.current !== ws) return;
           const now = performance.now();
           const staleNow = isMqttJpegFrameStale(now, lastFrameAtRef.current);
           const ageSeconds =
@@ -349,14 +439,8 @@ export default function SDPreviewCanvas({
       })();
     }
     connect();
-    return () => {
-      stop = true;
-      connectAttempt += 1;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      wsRef.current?.close();
-      wsRef.current = null;
-    };
-  }, [cameraId, agentId, demandActive, fallbackPriority, fallbackSurface, fallbackTargetFps]); // eslint-disable-line react-hooks/exhaustive-deps
+    return cleanup;
+  }, [cameraId, agentId, demandActive, accessLoading, access, sessionStatus, actorScope, fallbackPriority, fallbackSurface, fallbackTargetFps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isOk = hasFrame && !stale;
   const isBad = hasFrame && stale;
@@ -373,6 +457,7 @@ export default function SDPreviewCanvas({
       data-testid="sd-jpeg-player"
       data-sd-jpeg-status={hasFrame ? (stale ? 'stale' : 'fresh') : 'empty'}
       data-stream-demand={demandActive ? 'active' : 'inactive'}
+      data-sd-admission={admission}
     >
       {fallbackImageUrl && !hasFrame ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -383,18 +468,27 @@ export default function SDPreviewCanvas({
         />
       ) : null}
       <canvas
+        key={`${actorScope}:${agentId ?? ''}:${cameraId}`}
         ref={canvasRef}
         className={cn(
           'h-full w-full rounded-lg',
           hasFrame ? 'bg-black' : fallbackImageUrl ? 'opacity-0' : 'bg-black',
         )}
       />
-      {!hasFrame && !fallbackImageUrl ? (
+      {demandActive && (admission === 'denied' || admission === 'unavailable') ? (
+        <div role="status" className="absolute inset-0 flex items-center justify-center bg-black text-sm font-medium text-white">
+          {t(admissionFailurePresentation === 'fallback'
+            ? 'previewFallbackUnavailable'
+            : admission === 'denied' ? 'previewAccessDenied' : 'previewAccessUnavailable')}
+        </div>
+      ) : !hasFrame && !fallbackImageUrl ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black text-sm font-medium text-white">
           <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" />
         </div>
       ) : null}
-      <ConnectionModeBadge mode={hasFrame ? 'Preview fallback' : 'Connecting'} />
+      {admission !== 'denied' && admission !== 'unavailable' ? (
+        <ConnectionModeBadge mode={hasFrame ? 'Preview fallback' : 'Connecting'} />
+      ) : null}
       {showStatusOverlay && STREAM_DEBUG_OVERLAYS ? (
         <div
           className={cn(

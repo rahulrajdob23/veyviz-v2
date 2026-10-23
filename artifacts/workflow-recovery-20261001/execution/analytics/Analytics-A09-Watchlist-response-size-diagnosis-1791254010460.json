@@ -1,0 +1,56 @@
+{
+  "kind": "A09-actual-Watchlist-native-DTO-photo-envelope-readonly-diagnosis",
+  "completed": true,
+  "sourceReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A09-retained-actual-2026-10-06T02-29-06.458Z.json",
+    "sha256": "fece47d520de049413185ba296c3762b421f976652603531bb965c64e3d5026d"
+  },
+  "actualFailureDOM": {
+    "phase": "failure",
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A09-camera-summary-failure-operator-1791253742567.txt",
+    "sha256": "7affcf723044c2fd4b0d525eafdf2424ef27a5b94bbd21a6d455bd7ce0b6a033"
+  },
+  "responseRoute": "/web-api/watchlist",
+  "routeSource": "WatchlistController.list -> WatchlistService.list -> WatchlistStore native model listPeople/listMatches/listSubscribers",
+  "nativeClass": "WatchlistStore",
+  "nativeDTOBytes": 1208738,
+  "nativeDTOBodySHA256": "709ed8d29263eb82321eedee8fa15137c063d8b151a626c93e54b06b0292a8a3",
+  "profiles": [
+    {
+      "id": "C04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+      "attachmentCount": 1
+    },
+    {
+      "id": "cfb74f1d-63ee-4629-9349-0883f6f0a8ab",
+      "attachmentCount": 1
+    }
+  ],
+  "matchCount": 4,
+  "inlinePhotoFields": [
+    {
+      "personId": "C04-person-ed921b8f-df47-409c-91fe-4acc330295d4",
+      "attachmentId": "C04-owned-5-second-PNG",
+      "bytes": 1202626,
+      "sha256": "361f6a67f2515377c3f41a7685be9b22744a168ba79d065b4a4685ba1829a2ff",
+      "payloadOmitted": true
+    }
+  ],
+  "inlinePhotosRetainedByNativeSigningPath": true,
+  "storageSigningOtherCoordinatesNotReconstructed": true,
+  "exactHTTPSizeNotPreviouslyCaptured": true,
+  "sourceReadRawUnchanged": true,
+  "supportedDTO": "WatchlistFaceSchema.dataUrl has minimum16 and no maximum; list retains inline data URL attachments. Old helper 1MiB response cap is not a product contract.",
+  "nextCapture": {
+    "metadataBeforeBoundary": true,
+    "privateInlinePayloadOmitted": true,
+    "boundedKnownWatchlistJSONBytes": 1274274,
+    "privatePdfExpectedBytes": 814897,
+    "unrelatedJSONCap": 1048576
+  },
+  "owners": 0,
+  "listeners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "reportRuns": 0
+}

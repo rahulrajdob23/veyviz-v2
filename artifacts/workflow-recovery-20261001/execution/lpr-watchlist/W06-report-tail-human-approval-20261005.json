@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-05T04:00:23.864Z",
+  "trustedSource": "Direct human response in current chat",
+  "answer": "Approve three additional sign-ins",
+  "packetPath": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-report-tail-approval-packet-20261005.json",
+  "packetSHA256": "38e40dadd64fdb689d903704635f5566184678f5fc8849ca2a995e5804bdb9ce",
+  "previousMaximum": 12,
+  "approvedMaximum": 15,
+  "consumedBeforeLaunch": 9,
+  "main": 3,
+  "cold": 3,
+  "furtherPasswordResets": 0,
+  "scope": "Same three local W06 humans, same clone/roles/bindings/profile/match/incident, same existing frozen report; no identities/grants/fixtures/staging/messages. Supersedes historical budget metadata in derived fixture/freeze as stated by approved packet."
+}

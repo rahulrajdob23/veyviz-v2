@@ -1,0 +1,81 @@
+[WebServer] (node:34924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:32688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+(node:32688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer]  ⨯ Error: topology api upstream host "127.0.0.1" is not in the allowlist
+[WebServer]     at e (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2107)
+[WebServer]     at h (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:3267)
+[WebServer]     at 12643 (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:3257)
+[WebServer]     at c (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:143)
+[WebServer]     at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19388)
+[WebServer]     at c.X (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:1285)
+[WebServer]     at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19349)
+[WebServer]     at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19420)
+[WebServer]  ⨯ Error: topology api upstream host "127.0.0.1" is not in the allowlist
+[WebServer]     at e (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2107)
+[WebServer]     at h (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:3267)
+[WebServer]     at 12643 (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:3257)
+[WebServer]     at c (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:143)
+[WebServer]     at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19388)
+[WebServer]     at c.X (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:1285)
+[WebServer]     at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19349)
+[WebServer]     at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19420)
+[WebServer] [auth-redis] connection unavailable: 
+  x  1 [chromium] › tests\e2e\analytics-queue-breaches.spec.ts:449:5 › A10 history pane excludes closed controls and restores its actual opener (7.3s)
+
+
+  1) [chromium] › tests\e2e\analytics-queue-breaches.spec.ts:449:5 › A10 history pane excludes closed controls and restores its actual opener 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('div.fixed.inset-y-0.z-50')
+    Expected: [32m""[39m
+    Received: serializes to the same string
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveAttribute" with timeout 5000ms[22m
+    [2m  - waiting for locator('div.fixed.inset-y-0.z-50')[22m
+    [2m    9 × locator resolved to <div tabindex="-1" class="border-border bg-background fixed inset-y-0 z-50 flex w-full flex-col shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px] left-0 border-r -translate-x-full">…</div>[22m
+    [2m      - unexpected value "null"[22m
+
+
+      458 |   const opener = page.getByRole('button').filter({ hasText: 'Zone East - Camera 1' });
+      459 |   await expect(opener).toBeVisible();
+    > 460 |   await expect(pane).toHaveAttribute('inert', '');
+          |                      ^
+      461 |   const closedButtons = pane.locator('button');
+      462 |   for (let index = 0; index < await closedButtons.count(); index += 1) {
+      463 |     await closedButtons.nth(index).evaluate((button: HTMLElement) => button.focus());
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\analytics-queue-breaches.spec.ts:460:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\analytics\A10-keyboard-before-admitted-test\analytics-queue-breaches-A-df9f0--restores-its-actual-opener-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\analytics\A10-keyboard-before-admitted-test\analytics-queue-breaches-A-df9f0--restores-its-actual-opener-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\artifacts\workflow-recovery-20261001\execution\analytics\A10-keyboard-before-admitted-test\analytics-queue-breaches-A-df9f0--restores-its-actual-opener-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\analytics\A10-keyboard-before-admitted-test\analytics-queue-breaches-A-df9f0--restores-its-actual-opener-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\analytics\A10-keyboard-before-admitted-test\analytics-queue-breaches-A-df9f0--restores-its-actual-opener-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests\e2e\analytics-queue-breaches.spec.ts:449:5 › A10 history pane excludes closed controls and restores its actual opener 

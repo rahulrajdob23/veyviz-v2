@@ -1,0 +1,17 @@
+{
+  "mode": "business",
+  "pid": 31980,
+  "parentPid": 15192,
+  "nonce": "9639d6c6-67a5-44be-8c8b-f263e7bf4706",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-checkpoint-tail-freeze-20261005.json",
+  "freezeSHA": "82a80675ac1b997d386d44850089f24be413e9eaa51fcd784281d018966a404c",
+  "wrapperSHA": "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+  "stdinTTY": true,
+  "stdoutTTY": false,
+  "stderrTTY": false,
+  "startedAt": "2026-10-05T14:19:51.361Z",
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-checkpoint-tail-20261005-main.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A02-checkpoint-tail-20261005-main.runner.stderr.log"
+  }
+}

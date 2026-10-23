@@ -39,14 +39,36 @@ test.describe('local authenticated regression', () => {
       maxRedirects: 0,
     });
     expect(settingsResponse.status()).toBe(307);
-    expect(new URL(settingsResponse.headers().location!, TEST_BASE_URL).pathname).toBe('/en/settings');
+    expect(new URL(settingsResponse.headers().location!, TEST_BASE_URL).pathname).toBe(
+      '/en/settings',
+    );
 
     const inventoryResponse = await request.get(`${TEST_BASE_URL}/inventory`, {
       headers: { Cookie: cookieHeader },
       maxRedirects: 0,
     });
     expect(inventoryResponse.status()).toBe(307);
-    expect(new URL(inventoryResponse.headers().location!, TEST_BASE_URL).pathname).toBe('/en/inventory');
+    expect(new URL(inventoryResponse.headers().location!, TEST_BASE_URL).pathname).toBe(
+      '/en/inventory',
+    );
+  });
+
+  test('viewer is redirected away from admin-only routes on direct navigation', async ({
+    request,
+  }) => {
+    const { user, target, sessionToken } = await createLocalSession('viewer');
+    const cookieName =
+      target.protocol === 'https:' ? '__Secure-next-auth.session-token' : 'next-auth.session-token';
+    const cookieHeader = `vv_tenant=${user.tenant}; ${cookieName}=${sessionToken}`;
+
+    for (const route of ['/settings', '/inventory']) {
+      const response = await request.get(`${TEST_BASE_URL}${route}`, {
+        headers: { Cookie: cookieHeader },
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(307);
+      expect(new URL(response.headers().location!, TEST_BASE_URL).pathname).toBe(`/en${route}`);
+    }
   });
 
   test('cleared local session is redirected back to login', async ({ page, browser }) => {

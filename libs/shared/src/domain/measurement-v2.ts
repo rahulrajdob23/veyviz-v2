@@ -244,7 +244,14 @@ export type DrawingRuleConditionGroup = z.infer<typeof DrawingRuleConditionGroup
 export const DrawingRuleScheduleSchema = z
   .object({
     mode: z.enum(['always_active', 'windows']),
-    timezone: z.string().min(1).max(64),
+    timezone: z.string().min(1).max(64).refine((timezone) => {
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(0);
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Rule schedule timezone must be supported'),
     windows: z
       .array(
         z
@@ -319,6 +326,11 @@ export const MeasurementCounterSchema = z
 const ObservationBaseSchema = z.object({
   geometryId: IdentifierSchema,
   measurementBindingId: IdentifierSchema.optional(),
+  bindingRevisionId: IdentifierSchema.optional(),
+  bindingHash: z
+    .string()
+    .regex(/^sha256:[0-9a-f]{64}$/)
+    .optional(),
   objectClass: CameraCalibrationRuleObjectClassSchema.default('person'),
 });
 
@@ -410,6 +422,21 @@ export const CanonicalCameraMeasurementFrameV2Schema = z
     tenantId: IdentifierSchema.optional(),
     registryId: IdentifierSchema,
     calibrationVersion: z.number().int().positive(),
+    // Additive execution correlation. Existing V2 transport fixtures can omit it;
+    // activated canonical execution requires the complete tuple at the owner door.
+    projectionSeq: z.number().int().positive().optional(),
+    ruleTargets: z
+      .array(
+        z
+          .object({
+            ruleId: IdentifierSchema,
+            ruleRevisionId: IdentifierSchema,
+            ruleHash: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+          })
+          .strict(),
+      )
+      .max(MEASUREMENT_V2_LIMITS.maxProjectionSetSize)
+      .optional(),
     deliveryMode: z.enum(['live', 'replay']),
     observations: z
       .array(MeasurementObservationV2Schema)
@@ -417,7 +444,43 @@ export const CanonicalCameraMeasurementFrameV2Schema = z
       .max(MEASUREMENT_V2_LIMITS.maxObservationsPerFrame),
     ruleEvidence: z.array(MeasurementRuleEvidenceV2Schema).max(16).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((frame, ctx) => {
+    const targets = new Set<string>();
+    frame.ruleTargets?.forEach((target, index) => {
+      if (targets.has(target.ruleId))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ruleTargets', index, 'ruleId'],
+          message: 'Duplicate explicit rule target',
+        });
+      targets.add(target.ruleId);
+    });
+    const bindings = new Set<string>();
+    frame.observations.forEach((observation, index) => {
+      if (observation.bindingRevisionId || observation.bindingHash) {
+        if (
+          !observation.measurementBindingId ||
+          !observation.bindingRevisionId ||
+          !observation.bindingHash
+        )
+          ctx.addIssue({
+            code: 'custom',
+            path: ['observations', index],
+            message: 'Binding execution correlation requires ID, revision and hash together',
+          });
+      }
+      if (observation.measurementBindingId) {
+        if (bindings.has(observation.measurementBindingId))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['observations', index, 'measurementBindingId'],
+            message: 'Duplicate measurement binding observation',
+          });
+        bindings.add(observation.measurementBindingId);
+      }
+    });
+  });
 export type CanonicalCameraMeasurementFrameV2 = z.infer<
   typeof CanonicalCameraMeasurementFrameV2Schema
 >;
@@ -464,6 +527,17 @@ export const MEASUREMENT_REJECT_REASONS = [
   'clock_skew_too_large',
   'replay_too_old',
   'counter_epoch_regressed',
+  'configuration_unavailable',
+  'configuration_stale',
+  'execution_correlation_missing',
+  'binding_revision_mismatch',
+  'rule_unknown',
+  'rule_disabled',
+  'rule_revision_mismatch',
+  'unsupported_evidence',
+  'capability_disabled',
+  'stale_replay',
+  'source_handover_required',
 ] as const;
 export const MeasurementRejectReasonSchema = z.enum(MEASUREMENT_REJECT_REASONS);
 export type MeasurementRejectReason = z.infer<typeof MeasurementRejectReasonSchema>;
@@ -632,6 +706,75 @@ export const DrawingRuleActivationRequestSchema = z
   .strict();
 export type DrawingRuleActivationRequest = z.infer<typeof DrawingRuleActivationRequestSchema>;
 
+// Draft IDs are stable before activation; revision/version/hash fields remain owner-created.
+export const DrawingRuleSetDraftSchema = z
+  .object({
+    schemaVersion: z.literal('2'),
+    bindings: z
+      .array(
+        DrawingMeasurementBindingActivationRequestSchema.omit({ calibrationVersion: true }).extend({
+          measurementBindingId: IdentifierSchema,
+        }),
+      )
+      .max(MEASUREMENT_V2_LIMITS.maxProjectionSetSize),
+    rules: z
+      .array(
+        DrawingRuleActivationRequestSchema.omit({ calibrationVersion: true }).extend({
+          ruleId: IdentifierSchema,
+        }),
+      )
+      .max(MEASUREMENT_V2_LIMITS.maxProjectionSetSize),
+  })
+  .strict()
+  .superRefine((draft, ctx) => {
+    const bindingIds = new Set<string>(),
+      ruleIds = new Set<string>();
+    draft.bindings.forEach((binding, index) => {
+      if (!DRAWING_INTENT_MEASUREMENT_KINDS[binding.intent].includes(binding.measurementKind))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bindings', index, 'measurementKind'],
+          message: 'Measurement kind is incompatible with intent',
+        });
+      if (bindingIds.has(binding.measurementBindingId))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bindings', index, 'measurementBindingId'],
+          message: 'Duplicate measurement binding ID',
+        });
+      bindingIds.add(binding.measurementBindingId);
+    });
+    draft.rules.forEach((rule, index) => {
+      if (ruleIds.has(rule.ruleId))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rules', index, 'ruleId'],
+          message: 'Duplicate rule ID',
+        });
+      ruleIds.add(rule.ruleId);
+      if (new Set(rule.measurementBindingIds).size !== rule.measurementBindingIds.length)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rules', index, 'measurementBindingIds'],
+          message: 'Duplicate binding reference',
+        });
+      rule.measurementBindingIds.forEach((id, bindingIndex) => {
+        const binding = draft.bindings.find((entry) => entry.measurementBindingId === id);
+        if (
+          !binding ||
+          binding.geometryId !== rule.geometryId ||
+          (rule.enabled && !binding.enabled)
+        )
+          ctx.addIssue({
+            code: 'custom',
+            path: ['rules', index, 'measurementBindingIds', bindingIndex],
+            message: 'Rule requires a compatible binding on its geometry',
+          });
+      });
+    });
+  });
+export type DrawingRuleSetDraft = z.infer<typeof DrawingRuleSetDraftSchema>;
+
 /**
  * The durable Topology → Analytics configuration projection, pack-14 §2.1 / ADR-009 decision 1.
  *
@@ -674,3 +817,17 @@ export const MeasurementConfigProjectionV2Schema = z
   })
   .strict();
 export type MeasurementConfigProjectionV2 = z.infer<typeof MeasurementConfigProjectionV2Schema>;
+
+/** Authenticated runtime owner's current execution boundary, distinct from
+ * worker application/readiness receipts. Expand only with reviewed evaluator support. */
+export const DrawingRuntimeCapabilitiesV2Schema = z
+  .object({
+    schemaVersion: z.literal(2),
+    tenantId: IdentifierSchema,
+    evaluatorVersion: z.literal('scalar-v2-1'),
+    available: z.boolean(),
+    supportedPredicates: z.array(z.enum(['queue_depth', 'occupancy_count'])).max(2),
+    supportedMeasurementKinds: z.array(MeasurementKindSchema).max(MEASUREMENT_KINDS.length),
+  })
+  .strict();
+export type DrawingRuntimeCapabilitiesV2 = z.infer<typeof DrawingRuntimeCapabilitiesV2Schema>;

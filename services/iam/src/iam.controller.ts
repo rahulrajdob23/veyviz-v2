@@ -601,10 +601,16 @@ export class IamController {
     const tenants = Array.isArray(body.tenants)
       ? body.tenants.filter(this.isTenantDiscoveryCandidate)
       : [];
-    return this.keycloak.discoverTenantsByUserEmail(
-      this.requiredString(body.email, 'email'),
-      tenants,
-    );
+    const email = this.requiredString(body.email, 'email');
+    if (body.deadlineAt === undefined) {
+      return this.keycloak.discoverTenantsByUserEmail(email, tenants);
+    }
+    const now = Date.now();
+    if (typeof body.deadlineAt !== 'number' || !Number.isSafeInteger(body.deadlineAt) ||
+      body.deadlineAt <= now || tenants.length > 50 || tenants.length !== (body.tenants as unknown[])?.length) {
+      throw new BadRequestException('invalid discovery deadline or batch');
+    }
+    return this.keycloak.discoverTenantsByUserEmail(email, tenants, Math.min(body.deadlineAt, now + 5_000));
   }
 
   @MessagePattern({ cmd: 'iam.users.display-name.resolve' })
@@ -753,6 +759,9 @@ export class IamController {
       ...(context.siteId ? [`site:${context.siteId}`] : []),
       ...(context.zoneId ? [`zone:${context.zoneId}`] : []),
       ...(context.cameraId ? [`camera:${context.cameraId}`] : []),
+      ...(context.cameraRegistration ? [`camera-registration-agent:${context.cameraRegistration.agentId}`] : []),
+      ...(context.zoneCreation ? [`zone-creation-floor:${context.zoneCreation.floorId}`] : []),
+      ...(context.siteUpsert === true ? ['site-upsert'] : []),
       ...(context.sourceIp ? [`source-ip:${context.sourceIp}`] : []),
     ];
   }

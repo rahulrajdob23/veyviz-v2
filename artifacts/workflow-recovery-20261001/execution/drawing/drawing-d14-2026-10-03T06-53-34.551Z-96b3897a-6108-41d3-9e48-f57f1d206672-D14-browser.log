@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:35684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:35684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:86:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return
+[1A[2K  1) [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:86:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 
+
+    TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+
+      67 | async function switchCamera(page: Page, from: string, to: string): Promise<void> {
+      68 |   const path = to === 'Coordinate camera A' ? cameraCalibrationPath : cameraCalibrationPathB;
+    > 69 |   const loaded = page.waitForResponse(response => new URL(response.url()).pathname === path && response.request().method() === 'GET', { timeout: 15000 });
+         |                       ^
+      70 |   await cameraPicker(page, from).click();
+      71 |   await page.getByRole('option', { name: to, exact: true }).click();
+      72 |   expect((await loaded).status()).toBe(200);
+        at switchCamera (E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:69:23)
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:190:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-53-34.551Z-96b3897a-6108-41d3-9e48-f57f1d206672-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-53-34.551Z-96b3897a-6108-41d3-9e48-f57f1d206672-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d14-2026-10-03T06-53-34.551Z-96b3897a-6108-41d3-9e48-f57f1d206672-D14-test-results\drawing-d14-delayed-owner--36535-n-discoverable-after-return-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d14-delayed-owner-response-connected-owner.spec.ts:86:5 › D14 actual owner responses cannot overwrite another camera and remain discoverable after return 

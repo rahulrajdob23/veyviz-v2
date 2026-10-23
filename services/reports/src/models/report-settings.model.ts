@@ -2,12 +2,25 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
 @Schema({ _id: false, id: false, versionKey: false })
+export class ReportRecipientSitesEntity {
+  @Prop({ type: String, required: true })
+  email!: string;
+
+  @Prop({ type: [String], default: [] })
+  siteIds!: string[];
+}
+const ReportRecipientSitesSchema = SchemaFactory.createForClass(ReportRecipientSitesEntity);
+
+@Schema({ _id: false, id: false, versionKey: false })
 export class ReportEmailDeliverySettingsEntity {
   @Prop({ type: Boolean, default: false })
   enabled!: boolean;
 
   @Prop({ type: [String], default: [] })
   recipients!: string[];
+
+  @Prop({ type: [ReportRecipientSitesSchema], default: [] })
+  recipientSites!: ReportRecipientSitesEntity[];
 
   @Prop({ type: Boolean, default: true })
   useConfiguredRecipients!: boolean;

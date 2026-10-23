@@ -1,0 +1,23 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:57452
+   - Network:      http://127.0.0.1:57452
+
+ ✓ Starting...
+ ✓ Ready in 875ms
+(node:19492) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=demo base=http://localhost:8080 public=http://localhost:8080
+[TypeError: fetch failed] {
+  [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+    errno: -3008,
+    code: 'ENOTFOUND',
+    syscall: 'getaddrinfo',
+    hostname: 'api-gateway-core'
+  }
+}

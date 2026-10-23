@@ -1,0 +1,132 @@
+{
+  "id": "5e7af97b-46d1-440f-bb3b-3790070836dc",
+  "status": "fail",
+  "checks": [],
+  "limits": [
+    "Real repository Tenancy customer adapter, IAM command methods and Keycloak admin/client convergence against an isolated local canonical Keycloak24.0.4.",
+    "Generated local credential/user inputs only; no invitation/email, existing tenant mutation, complete Web tenant saga, Gateway native session, Android workflow, or staging acceptance claim."
+  ],
+  "nativeCalls": [
+    {
+      "command": "iam.keycloak.ensure-realm",
+      "success": true,
+      "results": [
+        {
+          "resource": "realm:native-5e7af97b-off",
+          "outcome": "unchanged"
+        },
+        {
+          "resource": "realm-user-profile:native-5e7af97b-off",
+          "outcome": "unchanged"
+        }
+      ]
+    },
+    {
+      "command": "iam.keycloak.ensure-clients",
+      "success": false,
+      "results": [
+        {
+          "resource": "client:hub-api",
+          "outcome": "created"
+        },
+        {
+          "resource": "client:hub-api/protocol-mappers",
+          "outcome": "converged"
+        }
+      ]
+    }
+  ],
+  "error": {
+    "name": "TenancyStepError",
+    "message": "tenancy_identity_converge_failed"
+  },
+  "pins": {
+    "services\\iam\\dist\\clients\\keycloak-admin.service.js": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+    "services\\iam\\src\\clients\\keycloak-admin.service.ts": "43ab4148dc8fa35bb1468026745a9109e421bb8a5a68db4760c28c0e1924edab",
+    "services\\iam\\dist\\domain\\keycloak-provisioner.service.js": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810",
+    "services\\iam\\src\\domain\\keycloak-provisioner.service.ts": "4106f29642751977baa80dbb2de7e87035d9057bc0a976cdf1c08193b6271870",
+    "services\\iam\\dist\\iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "services\\iam\\src\\iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services\\iam\\dist\\domain\\iam.service.js": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a",
+    "services\\iam\\src\\domain\\iam.service.ts": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+    "services\\iam\\dist\\models\\iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8",
+    "services\\iam\\src\\models\\iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+    "services\\iam\\dist\\models\\iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+    "services\\iam\\src\\models\\iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e",
+    "services\\iam\\dist\\models\\iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+    "services\\iam\\src\\models\\iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "services\\iam\\dist\\models\\iam-destroyed-principal.model.js": "73bee7ade1952c5e3b0880e6b13da36379fb884e027b1fba702a7f0351b9e52a",
+    "services\\iam\\src\\models\\iam-destroyed-principal.model.ts": "1b397322d9dd775f929c1e105dac3c73561f24f457f2ac79ae6d74f03efa1bac",
+    "services\\iam\\dist\\models\\iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+    "services\\iam\\src\\models\\iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "services\\iam\\dist\\clients\\policy-audit.client.js": "e7753ea44b78c8426c219354c86e09ea7694fa6e17d7617b339bf8997dd6f557",
+    "services\\iam\\src\\clients\\policy-audit.client.ts": "ac37b0cef0d418d85d4db397a5691ae33c02f768f47cbb8cdd8d4435f7eb13d7",
+    "services\\iam\\dist\\clients\\internal-token.js": "7833d03c02adc9ef973ce30459def6f2ffec5ef610ca71562395c0cf2ac7ba3c",
+    "services\\iam\\src\\clients\\internal-token.ts": "93ad015e3244737abc835ee90bd081f644b9af644018fab57d64dc8efd73f6f7",
+    "services\\iam\\dist\\domain\\live-reader-security-outbox.service.js": "5751a4848c75d79db4a9a54d13c5d111241fcd7e6ed4448c1370858b3eb8a004",
+    "services\\iam\\src\\domain\\live-reader-security-outbox.service.ts": "5432aa27ea599a13f18da7eccc33a1f72eacfcc57ce4e8c57fe8f9ba38fb9f61",
+    "services\\iam\\dist\\domain\\live-reader-security-event.js": "69598841bd410f348b781db7fd501dd3c561fd90a6c6774112414e25b9c95f2c",
+    "services\\iam\\src\\domain\\live-reader-security-event.ts": "02bcac2f2733923042ca1cc9ba529c7fd8169bfae69b0f96e64369ccc2841081",
+    "services\\iam\\dist\\models\\live-reader-security-outbox.model.js": "de188440bbfd0a885cd67554085ac383a529ef5436d6a5b2fe0d5cfc15e91b97",
+    "services\\iam\\src\\models\\live-reader-security-outbox.model.ts": "7d9168d1133971cb774280f3827599398f904cea17452228bd61ccdfc36cf347",
+    "services\\iam\\dist\\domain\\session-revocations.service.js": "8930546b0d752b0a66c94b1eedc3c1376e021108b9880ed73041139d43f1652b",
+    "services\\iam\\src\\domain\\session-revocations.service.ts": "960acba20c26c1c1072a89c9c9ea6113a8a51da62a1d7fb83ff0d14a6e8767a4",
+    "services\\iam\\dist\\models\\session-revocation.model.js": "81eecfbefcb07295aa3632f2ec86b8dac06b847788c1895a5d4a2e958d1f3e37",
+    "services\\iam\\src\\models\\session-revocation.model.ts": "293d23d7cd34ac70985910d4fc55f88fe2b65dfc895056dbc52fa47e5eaf16a8",
+    "services\\iam\\dist\\clients\\topology-camera-references.client.js": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d",
+    "services\\iam\\src\\clients\\topology-camera-references.client.ts": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+    "services\\iam\\dist\\internal-auth.js": "d426c2094cdd9bcc81bef044aa8065df2aa0343f3285ccefe600a73ddf715583",
+    "services\\iam\\src\\internal-auth.ts": "a532322cadb5849c55fd657984081ded19cbf7bff7e5c0ba6bbf5a727c30a529",
+    "services\\iam\\dist\\domain\\authorization-snapshot-signer.js": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5",
+    "services\\iam\\src\\domain\\authorization-snapshot-signer.ts": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+    "services\\iam\\dist\\domain\\tenant-role-bootstrap.service.js": "efa5cacaf8326eafc8a101687889d7f2b359796d9d32657f392c788819d4331b",
+    "services\\iam\\src\\domain\\tenant-role-bootstrap.service.ts": "2d9d90aa4d7dcca21213382d8c8ad9c95bb75e1c2b1f670f6e4d26da2b1b9274",
+    "services\\iam\\dist\\domain\\tenant-invitation.service.js": "574bdc274821f134dcd35158525b66a9dd95c9988d99900abc839ad087751449",
+    "services\\iam\\src\\domain\\tenant-invitation.service.ts": "264b06bc411d2687632736190b9130a05f06e9f870714455806c30b918b964f3",
+    "services\\iam\\dist\\models\\iam-invitation.model.js": "7c3587d30d4b9486ae7b795e4420638e90283a37669ca3d75dedd6ab1e55e337",
+    "services\\iam\\src\\models\\iam-invitation.model.ts": "544b909079753cc61486306b282f29f7e7ca8b021b2faf8bc93b127425eaa731",
+    "services\\iam\\dist\\domain\\operator-realm-bootstrap.service.js": "70efcaf5bddb09754e5a12454615bd779e8173b4d7a5d933a8107ce0ce8374fa",
+    "services\\iam\\src\\domain\\operator-realm-bootstrap.service.ts": "6f7d5782ebe1200e751d73cd1879cdcc94f0caf0b7aa48eec6c881c0a6cfeda4",
+    "services\\iam\\dist\\domain\\tenant-purge.service.js": "f6527d7ed2ef9403d6d27bdceea2f2690c9cbe793b6430161f084278ec2ecb14",
+    "services\\iam\\src\\domain\\tenant-purge.service.ts": "4e5fb4adacd092ffbe34ddd15f891b6afca0fb5e47cf334e7244598ef51bb2ce",
+    "services\\iam\\dist\\http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services\\iam\\src\\http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services\\tenancy\\dist\\iam-identity-provisioner.js": "3ff35b75fea9f44720eced7e3058aa979321f0102c9ef2b35486de4081fade3c",
+    "services\\tenancy\\src\\iam-identity-provisioner.ts": "ca877ffde9349075238d8007dbceaa6b4c81f100bf4b4db480fbe6f98710da92",
+    "services\\tenancy\\dist\\identity-provisioner.js": "dbfea67dc41f67c733de8611b0438e77918737e7a143243f23de567066c277ce",
+    "services\\tenancy\\src\\identity-provisioner.ts": "39a0238a918d9e90d2591aa47c1796bd13ed05d155d5640b5c3e6a72bf2152fb",
+    "services\\tenancy\\dist\\models\\tenant.model.js": "c01b907430e39b4c6f45f2a98ba2aa24a60ea3cdceecb0a47486251388472a46",
+    "services\\tenancy\\src\\models\\tenant.model.ts": "f105c32627a2b51bdde537458f937744e6b66bb6a4d56e7975bc5039793eeaeb",
+    "services\\tenancy\\dist\\entitlements\\tenant-modules.js": "8a71abb42bc6c765cd609b1b8f0b627be9509994de9df01a62193f4486af03b0",
+    "services\\tenancy\\src\\entitlements\\tenant-modules.ts": "92ca0753ad656afd8dd739424f24e682f05ecc538d9959ea91c993668d1a21dc",
+    "services\\tenancy\\dist\\tenant-operation.engine.js": "cfa44e31377b084fc49736f8d31681dd982bff0f34b2f17b964e2e21f5a6a34c",
+    "services\\tenancy\\src\\tenant-operation.engine.ts": "c62d4a53687d18d5e55b873f2b6b74f509b0513206a2a5ebd4c6c8b1fd83db68",
+    "services\\tenancy\\dist\\entitlements\\entitlement-read-capability.js": "f0bd50a50dff513849f5053a0206c96f293f4a2e5b1caf9a7adc65b109144cd1",
+    "services\\tenancy\\src\\entitlements\\entitlement-read-capability.ts": "8f6a65dc3a346da29a82b20d3c83e2621ddc17642a4dd1a62879774bf357744a",
+    "services\\tenancy\\dist\\models\\tenant-operation.model.js": "544b33360946abec90a5160607a9c902589860476b889a9331366e30a7cda642",
+    "services\\tenancy\\src\\models\\tenant-operation.model.ts": "03451e3259cd18b26cd9264daf944082ac4a3910d1a1075973f01ed088f8b91f",
+    "services\\tenancy\\dist\\tenant-lifecycle.js": "1a3c6ae9737e8100ceb8e617d44406ffec2214db328c7c3e3c67e9eef4bec025",
+    "services\\tenancy\\src\\tenant-lifecycle.ts": "a3eac15b95c5412cfa6f77002dd291ccbf0f83dd682ba172b7ff1e594b5392fb",
+    "services\\tenancy\\dist\\catalog\\tenant-catalog.service.js": "3c4c75c9aeb773995177bf6bc9545b9cc9f9a73e58afa326c481b61c4cdbea7e",
+    "services\\tenancy\\src\\catalog\\tenant-catalog.service.ts": "aef769ffd8ca9f118d35859e2630ae7475b1c04390652cb65f376edecdfee473",
+    "services\\tenancy\\dist\\models\\tenant-catalog-state.model.js": "118ea32a324cec13861728916455df334fd6e784da36b06802163f47529df543",
+    "services\\tenancy\\src\\models\\tenant-catalog-state.model.ts": "7ac109963ed7ed8c5c2498dc58b4a905086ea7e24b0fa653a1c986b109cc4cbe",
+    "services\\tenancy\\dist\\models\\tenant-component-status.model.js": "5642423766103d98ef4cbbe346813dc999fb8aa565b53ca57e216d9283fb0661",
+    "services\\tenancy\\src\\models\\tenant-component-status.model.ts": "45008f5b7d6ffd08c943546e60b24bdbc1d6fe5e4420445721dec9692a8a29e5",
+    "services\\tenancy\\dist\\tenancy.service.js": "675ad0006fa0fa7ac52a4349044584990de408583b7945745c2ed0e93998dffd",
+    "services\\tenancy\\src\\tenancy.service.ts": "1bd60f1a569ec5f943252631a912653f3c8b98aac19d514d799584b0d3f7f9fb",
+    "services\\tenancy\\dist\\entitlements\\plan-catalogue.js": "ef74e45837354232e25d6e7d5c84b9a8045c3b66325c0c8e9834a699a0297028",
+    "services\\tenancy\\src\\entitlements\\plan-catalogue.ts": "7ce95559691ad7f69a08a485fce4777b79285b9cef0ebb62e0853018f5b43875",
+    "services\\tenancy\\dist\\entitlements\\resolve-for-tenant.js": "52e7200230bd0e4b4ae366eaa7426100485b10d5a2c210efcaea3809b89c74e2",
+    "services\\tenancy\\src\\entitlements\\resolve-for-tenant.ts": "924a94c80d0a6afb9954fa2f8cfe5d7447028b12be1ea7a3b7e977a34e85664e",
+    "services\\tenancy\\dist\\models\\tenant-create-request.model.js": "e95b7044e428195d5ee130327dc86e195117d0f8f574088dd50b7389fb61e563",
+    "services\\tenancy\\src\\models\\tenant-create-request.model.ts": "1cba7d89f969ec4586c1cbfd46970dca0efc1798eeb2cb2e8bc2664cbf2e4fff",
+    "services\\tenancy\\dist\\catalog\\tenant-catalog.projection.js": "2e8ed709d4985862160a0061b277e71de4f035b3e76d6d728b7fe0c677dea1cd",
+    "services\\tenancy\\src\\catalog\\tenant-catalog.projection.ts": "a71e34816093a562970584a7d37bf9148dfec3061a28d03bd9a207039aa29e2e",
+    "services\\tenancy\\dist\\verification\\tenant-verification.js": "7b32d1c5f450baec81f2ce8ff9b14f19879c688fff71a83d619641b8a7041de8",
+    "services\\tenancy\\src\\verification\\tenant-verification.ts": "ac63bf72aa181db7462515f7091a94d15ce2227d0038af664e7a859605c5bc0a",
+    "services\\tenancy\\dist\\purge\\tenant-purge.js": "2e5ecd0665bc310b1b7e90628819fc976854c30dd022a09da28fd5352145e0d2",
+    "services\\tenancy\\src\\purge\\tenant-purge.ts": "1aa57809d84ce0c2611983c502bfa78903c071cb26eca3ed7ac620c9afdf9a0c"
+  },
+  "helperSha": "8b111379ea56ebb52044efe3de6e077414bc1e413ed26adde229d35517b8f58a"
+}

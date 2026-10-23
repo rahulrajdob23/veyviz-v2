@@ -1,0 +1,28 @@
+{
+  "id": "49263920-9cfe-47f5-9f26-23b72077c731",
+  "enabled": true,
+  "threshold": 0.8,
+  "policy": {
+    "recipientMode": "mute",
+    "scope": {
+      "siteIds": [
+        "21d7e06b-073f-4f4c-8d0a-c7d745a4074d"
+      ]
+    }
+  },
+  "nativeOwnerPolicy": {
+    "recipientMode": "mute",
+    "scope": {
+      "siteIds": [
+        "21d7e06b-073f-4f4c-8d0a-c7d745a4074d"
+      ]
+    },
+    "notifications": {
+      "whatsapp": [],
+      "email": []
+    }
+  },
+  "attachments": 1,
+  "source": "native HTTPS snapshot and Mongo WatchlistPerson owner",
+  "readOnly": true
+}

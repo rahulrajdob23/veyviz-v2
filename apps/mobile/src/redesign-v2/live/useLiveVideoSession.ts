@@ -2,7 +2,7 @@
 // NativeLiveGridPlaybackPool capped at six concurrent sessions, so a tile that wants a
 // picture asks through here and nowhere else - two callers would each believe they held
 // a stream the pool had already given away.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ConnectionMode } from '../../../../../libs/shared/src/media/connection-mode';
 
 import { useServices } from '../state/ServicesContext';
@@ -41,6 +41,12 @@ export function useLiveVideoSession({
   // start(), so a fresh object each render would restart a live peer connection every
   // render - which the owner sees as a tile that flickers and reconnects forever.
   const { resourceId, cameraId, agentId } = camera;
+  const [automaticAttempt, setAutomaticAttempt] = useState(0);
+  const retries = useRef(0);
+
+  useEffect(() => {
+    retries.current = 0;
+  }, [active, agentId, attempt, cameraId, livePool, resourceId]);
 
   useEffect(() => {
     if (!active) {
@@ -49,8 +55,11 @@ export function useLiveVideoSession({
     }
 
     const identity = { resourceId, cameraId, agentId: agentId ?? undefined };
+    const controller = new AbortController();
     let disposed = false;
+    let failed = false;
     let pictured = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     // Latched, because the teardown that follows a time-up reports the picture
     // going away exactly as a dropped connection does. Without this the screen
     // says "time is up" and then corrects itself to "Reconnecting" a frame later,
@@ -59,22 +68,38 @@ export function useLiveVideoSession({
     const startedAt = Date.now();
     setSession({ status: 'connecting' });
     const targetTimer = setTimeout(() => {
-      if (disposed || pictured || timeUp) return;
+      if (disposed || failed || pictured || timeUp) return;
       setSession((current) => ({ ...current, startupSlow: true }));
       console.warn('Veyviz video startup target missed', { targetMs: 4000 });
     }, 4000);
 
     const deadline = setTimeout(() => {
-      if (disposed || pictured || timeUp) return;
-      setSession({ status: 'unavailable' });
+      if (disposed || failed || pictured || timeUp) return;
+      fail(true);
     }, FIRST_PICTURE_DEADLINE_MS);
+
+    const fail = (retryable: boolean) => {
+      if (disposed || failed || timeUp) return;
+      failed = true;
+      controller.abort();
+      clearTimeout(deadline);
+      clearTimeout(targetTimer);
+      setSession({ status: 'unavailable' });
+      void livePool.stop(identity);
+      if (retryable && retries.current < 1) {
+        retries.current += 1;
+        retryTimer = setTimeout(() => {
+          if (!disposed && !timeUp) setAutomaticAttempt((value) => value + 1);
+        }, 1000);
+      }
+    };
 
     void (async () => {
       try {
         const started = await livePool.start(
           identity,
           (streamUrl) => {
-            if (disposed || timeUp) return;
+            if (disposed || failed || timeUp) return;
             if (streamUrl) {
               if (!pictured) {
                 const elapsedMs = Date.now() - startedAt;
@@ -84,6 +109,7 @@ export function useLiveVideoSession({
                 });
               }
               pictured = true;
+              clearTimeout(deadline);
               clearTimeout(targetTimer);
               setSession({ status: 'live', streamUrl });
               return;
@@ -93,7 +119,7 @@ export function useLiveVideoSession({
             setSession({ status: pictured ? 'stale' : 'connecting' });
           },
           () => {
-            if (disposed) return;
+            if (disposed || failed) return;
             timeUp = true;
             // No streamUrl carried through: the session behind it is being torn
             // down, and a surface still pointed at it is the frozen last frame an
@@ -101,30 +127,33 @@ export function useLiveVideoSession({
             setSession({ status: 'relay-time-up' });
           },
           (connectionMode) => {
-            if (!disposed && !timeUp) setSession((current) => ({ ...current, connectionMode }));
+            if (!disposed && !failed && !timeUp) setSession((current) => ({ ...current, connectionMode }));
           },
+          controller.signal,
         );
-        // The tile may have scrolled away while the peer was still negotiating.
-        // Stopping again is what keeps an orphan session from holding one of the six.
-        if (disposed) {
-          await livePool.stop(identity);
-          return;
+        // Cleanup already stopped this attempt; a late result must not stop its replacement.
+        if (disposed || failed) return;
+        if (!started.ok) {
+          const error = started.error;
+          fail(error.retryable && error.status !== 401 && error.status !== 403 &&
+            !/UNAUTHORIZED|FORBIDDEN|PERMISSION|AUTH_REQUIRED|HTTP_40[13]/i.test(error.code));
         }
-        if (!started.ok) setSession({ status: 'unavailable' });
       } catch {
         // The pool's own message can carry transport vocabulary, so none of it is
         // shown. The screen says only that the connection did not come up.
-        if (!disposed) setSession({ status: 'unavailable' });
+        fail(false);
       }
     })();
 
     return () => {
       disposed = true;
+      controller.abort();
       clearTimeout(deadline);
       clearTimeout(targetTimer);
+      if (retryTimer) clearTimeout(retryTimer);
       void livePool.stop(identity);
     };
-  }, [active, agentId, attempt, cameraId, livePool, resourceId]);
+  }, [active, agentId, attempt, automaticAttempt, cameraId, livePool, resourceId]);
 
   return session;
 }

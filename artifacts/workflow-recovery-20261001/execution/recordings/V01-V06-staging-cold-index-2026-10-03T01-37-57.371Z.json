@@ -1,0 +1,72 @@
+{
+  "capturedAt": "2026-10-03T01:37:54.231Z",
+  "recordingId": "workflow-owner-20261002-fde507d6-recording",
+  "tenantId": "gated-community",
+  "target": "https://staging.veyviz.com",
+  "writes": false,
+  "checks": [
+    {
+      "name": "Actual owned upload indexed once in exact camera/time list",
+      "passed": true
+    },
+    {
+      "name": "Independent authenticated API session preserves owner metadata",
+      "passed": true
+    },
+    {
+      "name": "Actual stored object remains byte-identical to original upload",
+      "passed": true
+    },
+    {
+      "name": "Beginning/middle/end byte ranges exact owner slices",
+      "passed": true
+    }
+  ],
+  "originalUploadReceiptSha": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050",
+  "imageRevisionFile": "V01-V06-staging-image-revision.txt",
+  "limits": [
+    "Read-only staged original owned uploaded asset; local dirty changes are not deployed. Extends exact index/object/range evidence, not all five entry points, overlap/gap or signed-expiry/revocation acceptance."
+  ],
+  "metadata": {
+    "id": "workflow-owner-20261002-fde507d6-recording",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "from": 1790906336156,
+    "to": 1790906352623,
+    "hasMedia": true
+  },
+  "object": {
+    "bytes": 4392489,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "sameOriginalUpload": true
+  },
+  "ranges": [
+    {
+      "start": 0,
+      "end": 1023,
+      "status": 206,
+      "bytes": 1024,
+      "sha256": "5744dec6194da99db374f9091114667777c5a821191a8120f0b7d394a198e171"
+    },
+    {
+      "start": 2196244,
+      "end": 2197267,
+      "status": 206,
+      "bytes": 1024,
+      "sha256": "67080fe54e421b22fe366af3559916d370fe1a63fe04969c0d36dd5f23e066e0"
+    },
+    {
+      "start": 4391465,
+      "end": 4392488,
+      "status": 206,
+      "bytes": 1024,
+      "sha256": "5ebec183e8a968890b9ade84751fc68b50e63d9f56a0c09641619e94e1af44ef"
+    }
+  ],
+  "completed": false,
+  "error": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n\n400 !== 416\n"
+  },
+  "cleanupClosed": true,
+  "finishedAt": "2026-10-03T01:37:57.371Z"
+}

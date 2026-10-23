@@ -36,7 +36,7 @@
     "nats": "^2.29.3",
     "nodemailer": "^8.0.3",
     "pdfkit": "^0.15.0",
-    "playwright": "1.59.1",
+    "playwright": "1.64.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^3.23.8"

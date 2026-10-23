@@ -1,5 +1,6 @@
 import {
   Body,
+  BadRequestException,
   Controller,
   Delete,
   ForbiddenException,
@@ -9,6 +10,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -28,6 +30,8 @@ import {
   WatchlistUpdateSchema,
 } from '../../dto/watchlist.dto';
 import { WatchlistService } from './watchlist.service';
+import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
 
 @ApiTags('watchlist')
 @Controller('api/watchlist')
@@ -36,8 +40,11 @@ export class WatchlistController {
 
   @Get()
   @RequirePermission('watchlist.people.read')
-  list(@Tenant() tenantId: string) {
-    return this.watchlistService.list(tenantId);
+  list(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Query('siteId') siteId?: string) {
+    if (siteId !== undefined && (typeof siteId !== 'string' || !siteId.trim() || siteId.length > 500)) {
+      throw new BadRequestException('Invalid siteId');
+    }
+    return this.watchlistService.list(tenantId, siteId?.trim(), req.user, req.ip ?? req.socket?.remoteAddress);
   }
 
   @Get('alert-policy')

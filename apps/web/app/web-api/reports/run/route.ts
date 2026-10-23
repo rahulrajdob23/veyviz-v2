@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { normalizeReportTimezoneInput } from '@/lib/report-run';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
@@ -32,6 +33,11 @@ const sameStringSet = (left?: string[], right?: string[]) =>
 
 const ReportRunSchema = z
   .object({
+    timezone: z.string().trim().min(1).max(120).refine(value => {
+      try { return normalizeReportTimezoneInput(value) !== undefined; }
+      catch { return false; }
+    }, 'A valid IANA timezone is required').optional(),
+    idempotencyKey: z.string().trim().min(8).max(200).optional(),
     windowMs: z.coerce.number().int().positive().max(MAX_REPORT_WINDOW_MS).optional(),
     site: optionalTrimmedString(120),
     email: z.boolean().optional(),

@@ -1,0 +1,31 @@
+--- services/api-gateway/src/api/analytics/analytics.controller.spec.ts (before)
++++ services/api-gateway/src/api/analytics/analytics.controller.spec.ts (after)
+@@ -34,6 +34,28 @@
+       request.user,
+       request.ip,
+     );
++  });
++
++  it('forwards an exact incident interval and site without altering the authenticated scope', async () => {
++    const getInfrastructure = jest.fn().mockResolvedValue({ alertsByFloor: [] });
++    const controller = new AnalyticsController({ getInfrastructure } as never, {} as never);
++    await controller.getInfrastructure('tenant-a', request, 'floor-a', { from: '1000', to: '35000', siteId: 'site-a', allowedCameraIds: ['guessed'] });
++    expect(getInfrastructure).toHaveBeenCalledWith('tenant-a', 'floor-a', requestUser, '203.0.113.10', { from: 1000, to: 35000, siteId: 'site-a' });
++    await controller.getInfrastructure('tenant-a', request);
++    expect(getInfrastructure).toHaveBeenLastCalledWith('tenant-a', undefined, requestUser, '203.0.113.10', {});
++  });
++
++  it.each([
++    { from: '1' }, { to: '2' }, { from: '', to: '2' },
++    { from: ['1', '1'], to: '2' }, { from: '1', to: ['2', '2'] },
++    { from: '2', to: '1' }, { from: '1.5', to: '2' },
++    { from: 'NaN', to: '2' }, { from: '1', to: '8640000000000001' },
++    { siteId: ['site-a', 'site-a'] }, { siteId: '' },
++  ])('rejects invalid incident selectors before the service call: %j', async (query) => {
++    const getInfrastructure = jest.fn();
++    const controller = new AnalyticsController({ getInfrastructure } as never, {} as never);
++    await expect(controller.getInfrastructure('tenant-a', request, undefined, query)).rejects.toMatchObject({ status: 400 });
++    expect(getInfrastructure).not.toHaveBeenCalled();
+   });
+ 
+   it('routes legacy analytics LPR reads through native authority routing', async () => {

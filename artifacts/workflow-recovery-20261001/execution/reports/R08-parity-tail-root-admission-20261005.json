@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-05T11:04:12.1258354Z",
+  "rootApproved": true,
+  "packetSHA256": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+  "renderOnly": true,
+  "humanCodeFlows": 0,
+  "newIamGrants": 0,
+  "newSecurityIdentities": 0,
+  "localAuditSessionSeam": true,
+  "nativeDbWrites": 0,
+  "realMessages": 0,
+  "authorization": "Existing user-directed local testing and preserved direct R08 contract reply; reversible read-only render audit, not human OIDC or live generation proof",
+  "runtimeProfile": "R08_host_only"
+}

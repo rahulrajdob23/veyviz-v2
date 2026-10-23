@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ReportSnapshotsService } from '../services/report-snapshots.service';
 import { getModelToken } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -20,11 +21,18 @@ import {
 } from '../services/tenant-report-catalog.reader';
 import { TenantCatalogStateEntity } from '../models/tenant-catalog-state.model';
 import { ReportsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
+import { ReportIncidentProjectionService } from '../services/report-incident-projection.service';
+import { REPORT_FORECAST_HISTORY_READER, type ReportForecastHistoryReader } from '../services/report-forecast-owner-adapter';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [ReportsDomainController, ReportsHealthController, ReportsDeliveryMetricsController],
   providers: [
+    ReportSnapshotsService,
+    ReportIncidentProjectionService,
+    { provide: REPORT_FORECAST_HISTORY_READER, inject: [ReportIncidentProjectionService],
+      useFactory: (projection: ReportIncidentProjectionService): ReportForecastHistoryReader =>
+        (scope, owner) => projection.readHistoryFacts(scope, owner) },
     StorageService,
     ReportSettingsService,
     ReportSummaryLlmService,

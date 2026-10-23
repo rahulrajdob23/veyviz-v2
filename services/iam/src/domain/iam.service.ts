@@ -24,6 +24,7 @@ import {
   IamPrincipalBindingEntity,
 } from '../models/iam-principal-binding.model';
 import { PolicyAuditClient } from '../clients/policy-audit.client';
+import { TopologyCameraReferencesClient } from '../clients/topology-camera-references.client';
 import { LiveReaderSecurityOutboxService } from './live-reader-security-outbox.service';
 
 const PRINCIPAL_TYPES = new Set(['user', 'client', 'device']);
@@ -421,6 +422,9 @@ export type PermissionResolveContext = {
   zoneId?: string;
   cameraId?: string;
   sourceIp?: string;
+  cameraRegistration?: { agentId: string };
+  zoneCreation?: { floorId: string };
+  siteUpsert?: true;
 };
 
 type BindingScopeConstraints = {
@@ -763,6 +767,7 @@ export class IamService implements OnModuleInit {
     private readonly destroyedPrincipalModel: Model<IamDestroyedPrincipalEntity>,
     private readonly audit: PolicyAuditClient,
     private readonly securityOutbox?: LiveReaderSecurityOutboxService,
+    private readonly topologyReferences?: TopologyCameraReferencesClient,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -1128,14 +1133,12 @@ export class IamService implements OnModuleInit {
         const permissionDelete = this.permissionModel.deleteOne({ key });
         if (session) permissionDelete.session(session);
         await permissionDelete.exec();
-        if (isLiveReaderPermission(key)) {
-          await this.appendPrincipalInvalidations(
-            session,
-            affectedBindings,
-            'permission_deleted',
-            'reduction',
-          );
-        }
+        await this.appendPrincipalInvalidations(
+          session,
+          affectedBindings,
+          'permission_deleted',
+          'reduction',
+        );
         return deleteResult;
       },
     );
@@ -1446,7 +1449,7 @@ export class IamService implements OnModuleInit {
         }
       }
       if (permissionIds) {
-        const authorizationChange = liveReaderAuthorizationChange(
+        const authorizationChange = permissionSetAuthorizationChange(
           previousPermissionIds,
           permissionIds,
         );
@@ -1496,25 +1499,15 @@ export class IamService implements OnModuleInit {
       const bindingLookup = this.bindingModel.find({ tenantId, roleId: id });
       if (session) bindingLookup.session(session);
       const affectedBindings = (await bindingLookup.lean().exec()) as IamPrincipalBindingEntity[];
-      const permissionLookup = this.rolePermissionModel.find(
-        { tenantId, roleId: id },
-        { permissionId: 1, _id: 0 },
-      );
-      if (session) permissionLookup.session(session);
-      const rolePermissions = (
-        (await permissionLookup.lean().exec()) as Array<{ permissionId: string }>
-      ).map((entry) => entry.permissionId);
       await this.rolePermissionModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
       await this.bindingModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
       await this.roleModel.deleteOne({ tenantId, id }, { session }).exec();
-      if (allowsLiveReader(rolePermissions)) {
-        await this.appendPrincipalInvalidations(
-          session,
-          affectedBindings,
-          'role_deleted',
-          'reduction',
-        );
-      }
+      await this.appendPrincipalInvalidations(
+        session,
+        affectedBindings,
+        'role_deleted',
+        'reduction',
+      );
     };
     await this.withAuthorizationMutation('role_deleted', runDelete);
     await this.audit.record({
@@ -1767,70 +1760,36 @@ export class IamService implements OnModuleInit {
         });
         const binding = await update.lean<IamPrincipalBindingEntity>().exec();
         if (previousBinding) {
-          const previousRolePermissions = await this.resolveRolePermissionsForValidation(
-            tenantId,
-            previousBinding.roleId,
-          );
-          const previousLive = allowsLiveReader(previousRolePermissions.map((entry) => entry.key));
-          const nextLive = allowsLiveReader(rolePermissions.map((entry) => entry.key));
           const samePrincipal =
             previousBinding.tenantId === payload.tenantId &&
             previousBinding.principalType === payload.principalType &&
             previousBinding.principalId === payload.principalId;
-          if (samePrincipal && previousLive && nextLive) {
+          if (samePrincipal) {
             const delta = bindingCameraDelta(previousBinding, payload);
-            if (delta?.change) {
-              await this.appendPrincipalInvalidations(
-                session,
-                [previousBinding],
-                'binding_changed',
-                delta.change,
-                delta.cameraIds,
-              );
-            }
+            await this.appendPrincipalInvalidations(
+              session,
+              [previousBinding],
+              'binding_changed',
+              delta?.change ?? 'reduction',
+              delta?.cameraIds ?? bindingCameraIds(previousBinding),
+            );
           } else {
-            if (previousLive)
-              await this.appendPrincipalInvalidations(
-                session,
-                [previousBinding],
-                'binding_changed',
-                'reduction',
-                bindingCameraIds(previousBinding),
-              );
-            if (nextLive)
-              await this.appendPrincipalInvalidations(
-                session,
-                [payload],
-                'binding_changed',
-                'expansion',
-                bindingCameraIds(payload),
-              );
+            await this.appendPrincipalInvalidations(
+              session,
+              [previousBinding],
+              'binding_changed',
+              'reduction',
+              bindingCameraIds(previousBinding),
+            );
+            await this.appendPrincipalInvalidations(
+              session,
+              [payload],
+              'binding_changed',
+              'expansion',
+              bindingCameraIds(payload),
+            );
           }
-        } else if (
-          !existingNaturalBinding &&
-          allowsLiveReader(rolePermissions.map((entry) => entry.key))
-        ) {
-          // **A FIRST BINDING FOR A PRINCIPAL EMITTED NOTHING, AND THE PERSON THAT FAILS IS A
-          // CUSTOMER'S FIRST ADMINISTRATOR.** `previousBinding` is only ever populated by the
-          // explicit-ID lookup above, so every grant written by natural key alone — which is every
-          // grant the invitation acceptance path writes — skipped this whole block, expansion
-          // included. `AuthorizationSnapshotCache` holds a verified snapshot for `MAX_FRESH_MS`
-          // (15 s) and serves it for another `MAX_STALE_MS` beyond that, keyed on principal AND
-          // session, and only a signed `principal-authorization-invalidated` event evicts it. So an
-          // administrator who signs in, is refused because they hold no binding yet, and is granted
-          // one a moment later keeps being refused from a cached empty permission list — in the
-          // first fifteen seconds of their first session, which is the one moment they are most
-          // likely to be looking.
-          //
-          // NARROW ON PURPOSE. It fires only on a genuine INSERT: an `existingNaturalBinding` means
-          // the payload is byte-identical to what is already stored, so nothing expanded and an
-          // event would be noise. A reduction cannot be expressed by an insert, so `expansion` is
-          // the only change this branch can carry.
-          //
-          // DECLARED, as what still fails: this is the same best-effort outbox as every other
-          // caller here — `appendPrincipalInvalidations` returns silently when there is no security
-          // outbox or no session, which is exactly the standalone-Mongo case. Where it does not
-          // fire, the stale window is bounded by the snapshot's own expiry rather than by nothing.
+        } else if (!existingNaturalBinding) {
           await this.appendPrincipalInvalidations(
             session,
             [payload],
@@ -1871,20 +1830,14 @@ export class IamService implements OnModuleInit {
         if (session) lookup.session(session);
         const existingBinding = (await lookup.lean().exec()) as IamPrincipalBindingEntity | null;
         if (!existingBinding) return undefined;
-        const rolePermissions = await this.resolveRolePermissionsForValidation(
-          tenantId,
-          existingBinding.roleId,
-        );
         const deleteResult = await this.deleteEquivalentPrincipalBindings(existingBinding, session);
-        if (allowsLiveReader(rolePermissions.map((entry) => entry.key))) {
-          await this.appendPrincipalInvalidations(
-            session,
-            [existingBinding],
-            'binding_deleted',
-            'reduction',
-            bindingCameraIds(existingBinding),
-          );
-        }
+        await this.appendPrincipalInvalidations(
+          session,
+          [existingBinding],
+          'binding_deleted',
+          'reduction',
+          bindingCameraIds(existingBinding),
+        );
         return deleteResult.deletedCount;
       },
     );
@@ -2367,6 +2320,13 @@ export class IamService implements OnModuleInit {
     };
 
     try {
+      const evaluationContexts = context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined || context.zoneCreation !== undefined)
+        ? await this.topologyReferences?.resolveContext(tenantId, principalType as 'user' | 'client' | 'device', context) ?? []
+        : [context];
+      if (!evaluationContexts.length) return finish([]);
+      const creatingSite = principalType === 'user' && context?.siteUpsert === true &&
+        context.siteId !== undefined && context.zoneId === undefined && context.cameraId === undefined &&
+        evaluationContexts.some((evaluationContext) => evaluationContext?.siteUpsert === true);
       const bindingsQueryStartedAt = process.hrtime.bigint();
       const allBindings = (await this.bindingModel
         .find({
@@ -2381,8 +2341,9 @@ export class IamService implements OnModuleInit {
       const bindingFilterStartedAt = process.hrtime.bigint();
       const bindings = allBindings.filter(
         (binding) =>
-          bindingScopeAllows(binding, context) &&
-          constraintsAllowContext(binding.constraints, context),
+          (!creatingSite || binding.scope === 'global') &&
+          evaluationContexts.some((evaluationContext) => bindingScopeAllows(binding, evaluationContext) &&
+          constraintsAllowContext(binding.constraints, evaluationContext)),
       );
       bindingFilterMs = elapsedDurationMs(bindingFilterStartedAt);
       bindingCount = bindings.length;
@@ -2408,7 +2369,8 @@ export class IamService implements OnModuleInit {
       const permissionKeys = [
         ...new Set([...permissionByRole.values()].flatMap((set) => [...set])),
       ];
-      return finish(permissionKeys);
+      // Only the owner-confirmed creation intent can authorize a site that does not exist yet.
+      return finish(creatingSite ? permissionKeys.filter((key) => key === 'topology.sites.write') : permissionKeys);
     } catch (error) {
       this.traceAuthorizationResolution(
         'iam_permissions_resolve',
@@ -3092,23 +3054,16 @@ export class IamService implements OnModuleInit {
   }
 }
 
-function isLiveReaderPermission(value: string | { key?: string }) {
-  const permission = (typeof value === 'string' ? value : (value.key ?? '')).trim().toLowerCase();
-  return permission === '*' || permission === 'camera.streams.read' || permission === 'camera.view';
-}
-
-function allowsLiveReader(values: readonly (string | { key?: string })[]) {
-  return values.some(isLiveReaderPermission);
-}
-
-function liveReaderAuthorizationChange(
+function permissionSetAuthorizationChange(
   previous: readonly string[],
   next: readonly string[],
 ): 'reduction' | 'expansion' | undefined {
-  const before = allowsLiveReader(previous);
-  const after = allowsLiveReader(next);
-  if (before === after) return undefined;
-  return before ? 'reduction' : 'expansion';
+  const normalized = (values: readonly string[]) =>
+    new Set(values.map((value) => value.trim().toLowerCase()).filter(Boolean));
+  const before = normalized(previous),
+    after = normalized(next);
+  if ([...before].some((value) => !after.has(value))) return 'reduction';
+  return [...after].some((value) => !before.has(value)) ? 'expansion' : undefined;
 }
 
 function bindingCameraIds(
@@ -3125,9 +3080,28 @@ function bindingCameraIds(
 }
 
 function bindingCameraDelta(
-  previous: Pick<IamPrincipalBindingEntity, 'scope' | 'scopeId' | 'constraints'>,
-  next: Pick<IamPrincipalBindingEntity, 'scope' | 'scopeId' | 'constraints'>,
+  previous: Pick<IamPrincipalBindingEntity, 'roleId' | 'scope' | 'scopeId' | 'constraints'>,
+  next: Pick<IamPrincipalBindingEntity, 'roleId' | 'scope' | 'scopeId' | 'constraints'>,
 ): { change: 'reduction' | 'expansion'; cameraIds?: string[] } | undefined {
+  // A simultaneous role/time/network/location restriction is not a pure camera expansion.
+  const nonCameraHash = (constraints: Record<string, unknown> | undefined) => {
+    const { scope, ...rest } = constraints ?? {};
+    const { cameraIds: _cameraIds, ...location } = (scope ?? {}) as Record<string, unknown>;
+    return computeBindingConstraintsHash({
+      ...rest,
+      ...(Object.keys(location).length ? { scope: location } : {}),
+    });
+  };
+  const cameraScopeOnly =
+    (previous.scope === next.scope &&
+      (previous.scope === 'camera' || previous.scopeId === next.scopeId)) ||
+    [previous.scope, next.scope].every((scope) => scope === 'global' || scope === 'camera');
+  if (
+    previous.roleId !== next.roleId ||
+    !cameraScopeOnly ||
+    nonCameraHash(previous.constraints) !== nonCameraHash(next.constraints)
+  )
+    return undefined;
   const before = bindingCameraIds(previous);
   const after = bindingCameraIds(next);
   if (before === undefined && after === undefined) return undefined;

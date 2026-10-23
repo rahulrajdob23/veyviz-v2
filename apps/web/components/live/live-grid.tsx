@@ -43,6 +43,7 @@ import {
 } from '@/hooks/use-viewer-hd-lease';
 import { useTranslations } from 'next-intl';
 import { useFiltersStore } from '@/store/filters';
+import { useSearchParams } from 'next/navigation';
 
 import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 
@@ -83,6 +84,18 @@ export function LiveGrid() {
     };
   }, [networkScope, networkConfiguration]);
   const t = useTranslations('live.grid');
+  const searchParams = useSearchParams();
+  const linkedCameraId = searchParams?.get('cameraId')?.trim() ?? '';
+  const linkedCamera = useMemo(
+    () =>
+      cameras.find(
+        (camera) =>
+          normalizeId(camera.id) === normalizeId(linkedCameraId) ||
+          normalizeId(camera.cameraId) === normalizeId(linkedCameraId),
+      ),
+    [cameras, linkedCameraId],
+  );
+  const appliedLinkedCameraRef = useRef('');
   const selectedSiteId = useFiltersStore((state) => state.siteId);
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
@@ -142,10 +155,10 @@ export function LiveGrid() {
       map.set(id, label);
     });
     if (cameras.some((camera) => !camera.agentId)) {
-      map.set(UNASSIGNED_AGENT_ID, 'Unassigned floor');
+      map.set(UNASSIGNED_AGENT_ID, t('unassignedFloor'));
     }
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [cameras, agentNameMap]);
+  }, [cameras, agentNameMap, t]);
 
   const zoneOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -256,6 +269,7 @@ export function LiveGrid() {
     const items: Array<{
       type: 'header' | 'row';
       id: string;
+      siteKey?: string;
       label?: string;
       cameras?: LiveCamera[];
       startIndex?: number;
@@ -275,7 +289,12 @@ export function LiveGrid() {
     const sortedSites = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b));
 
     sortedSites.forEach((site) => {
-      items.push({ type: 'header', id: `header-${site}`, label: site });
+      items.push({
+        type: 'header',
+        id: `header-${site}`,
+        siteKey: site,
+        label: grouped.get(site)!.find((camera) => camera.site?.trim())?.site?.trim() ?? t('unassigned'),
+      });
 
       if (collapsedSites.has(site)) {
         return;
@@ -294,7 +313,7 @@ export function LiveGrid() {
     });
 
     return items;
-  }, [filteredCameras, columns, collapsedSites]);
+  }, [filteredCameras, columns, collapsedSites, t]);
 
   const rowVirtualizer = useVirtualizer({
     count: gridItems.length,
@@ -335,6 +354,21 @@ export function LiveGrid() {
     setCameraQuality: state.setCameraQuality,
     resetLiveGrid: state.reset,
   }));
+  useEffect(() => {
+    const linkedCameraKey = normalizeId(linkedCameraId);
+    if (
+      !linkedCameraKey ||
+      loading ||
+      !linkedCamera ||
+      appliedLinkedCameraRef.current === linkedCameraKey
+    ) {
+      return;
+    }
+    appliedLinkedCameraRef.current = linkedCameraKey;
+    if (fullscreenCameraId !== linkedCamera.id) {
+      setFullscreenCamera(linkedCamera.id);
+    }
+  }, [fullscreenCameraId, linkedCamera, linkedCameraId, loading, setFullscreenCamera]);
   const activeHdCameraIdsRef = useRef<Set<string>>(new Set());
   const viewportVisibleCameraIdsRef = useRef<Set<string>>(new Set());
   const [hdErrorsByCamera, setHdErrorsByCamera] = useState<Record<string, string>>({});
@@ -351,10 +385,10 @@ export function LiveGrid() {
       setCameraQuality(camera.id, 'sd');
       setHdErrorsByCamera((current) => ({
         ...current,
-        [camera.id]: 'HD lease expired. SD playback resumed.',
+        [camera.id]: t('hdLeaseExpired'),
       }));
     },
-    [cameras, setCameraQuality],
+    [cameras, setCameraQuality, t],
   );
   const viewerHdLease = useViewerHdLease({ onLeaseLost: handleViewerHdLeaseLost });
 
@@ -376,7 +410,7 @@ export function LiveGrid() {
         try {
           const started = await viewerHdLease.start(target, reason);
           if (!started) {
-            throw new Error('HD is unavailable while the backend prepares the stream.');
+            throw new Error(t('hdUnavailable'));
           }
           if (!activeHdCameraIdsRef.current.has(camera.id)) {
             activeHdCameraIdsRef.current.delete(camera.id);
@@ -395,7 +429,7 @@ export function LiveGrid() {
             [camera.id]:
               error instanceof Error && error.message.trim()
                 ? error.message
-                : 'HD is unavailable while the backend prepares the stream.',
+                : t('hdUnavailable'),
           }));
           return false;
         }
@@ -413,7 +447,7 @@ export function LiveGrid() {
         return true;
       }
     },
-    [setCameraQuality, viewerHdLease],
+    [setCameraQuality, viewerHdLease, t],
   );
 
   const handleViewportDemandChange = useCallback(
@@ -457,7 +491,7 @@ export function LiveGrid() {
   );
 
   const handleFullscreenClose = useCallback(() => {
-    const camera = filteredCameras.find((item) => item.id === fullscreenCameraId);
+    const camera = cameras.find((item) => item.id === fullscreenCameraId);
     const fullscreenOwnsActiveHd =
       Boolean(camera) && activeHdCameraIdsRef.current.has(camera?.id ?? '');
     if (camera && (fullscreenOwnsActiveHd || (qualityByCamera[camera.id] ?? 'sd') === 'hd')) {
@@ -472,7 +506,7 @@ export function LiveGrid() {
     }
     setFullscreenCamera(null);
   }, [
-    filteredCameras,
+    cameras,
     fullscreenCameraId,
     qualityByCamera,
     setCameraQuality,
@@ -481,10 +515,14 @@ export function LiveGrid() {
   ]);
 
   useEffect(() => {
-    if (fullscreenCameraId && !filteredCameras.some((camera) => camera.id === fullscreenCameraId)) {
+    if (
+      fullscreenCameraId &&
+      fullscreenCameraId !== linkedCamera?.id &&
+      !filteredCameras.some((camera) => camera.id === fullscreenCameraId)
+    ) {
       setFullscreenCamera(null);
     }
-  }, [filteredCameras, fullscreenCameraId, setFullscreenCamera]);
+  }, [filteredCameras, fullscreenCameraId, linkedCamera?.id, setFullscreenCamera]);
 
   useEffect(() => {
     const activeHdCameraIds = activeHdCameraIdsRef.current;
@@ -678,7 +716,7 @@ export function LiveGrid() {
               };
 
               if (item.type === 'header') {
-                const isCollapsed = collapsedSites.has(item.label!);
+                const isCollapsed = collapsedSites.has(item.siteKey!);
                 return (
                   <div
                     key={virtualItem.key}
@@ -688,7 +726,7 @@ export function LiveGrid() {
                     className="flex items-center px-1 pb-2 pt-2"
                   >
                     <button
-                      onClick={() => toggleSite(item.label!)}
+                      onClick={() => toggleSite(item.siteKey!)}
                       className="border-border/40 hover:bg-muted/10 focus-visible:ring-primary/20 group flex w-full items-center gap-3 rounded-sm border-b pb-2 outline-none transition-colors focus-visible:ring-2"
                     >
                       <div className="bg-primary/10 text-primary group-hover:bg-primary/20 rounded-md p-1 transition-colors">
@@ -769,7 +807,7 @@ export function LiveGrid() {
       </div>
 
       <LiveFullscreenDialog
-        camera={filteredCameras.find((item) => item.id === fullscreenCameraId) ?? null}
+        camera={cameras.find((item) => item.id === fullscreenCameraId) ?? null}
         onClose={handleFullscreenClose}
         onQualityChange={handleCameraQualityChange}
       />
@@ -1025,9 +1063,9 @@ function LiveFullscreenDialog({
                     )}
                     <button
                       type="button"
-                      onClick={() => setExpandedPanel('hd')}
+                      onClick={() => setExpandedPanel(quality)}
                       className="absolute right-2 top-2 z-20 rounded-md bg-black/60 p-1.5 text-white transition-colors hover:bg-black/80"
-                      title={t('expandHd')}
+                      title={quality === 'sd' ? t('expandSd') : t('expandHd')}
                     >
                       <Maximize2 className="h-4 w-4" />
                     </button>
@@ -1066,35 +1104,37 @@ function LiveFullscreenDialog({
                       )}
                     </section>
                   ) : null}
-                  <section className="border-border/60 bg-muted/10 rounded-xl border p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h3 className="text-muted-foreground text-sm font-semibold">
-                        {t('sdStreamPreview')}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedPanel('sd')}
-                        className="bg-muted/40 hover:bg-muted/80 rounded-md p-1 transition-colors"
-                        title={t('expandSd')}
-                      >
-                        <Maximize2 className="text-muted-foreground h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    {isCameraOnline ? (
-                      <SdPlaybackSurface
-                        camera={camera}
-                        className="h-36 w-full"
-                        cameraId={sdCameraId}
-                        agentId={sdAgentId}
-                        whepUrl={camera.streams?.sd}
-                        labelOverride="SD"
-                        fallbackSurface="camera_detail"
-                        fallbackPriority="visible"
-                      />
-                    ) : (
-                      <StreamUnavailableSurface label="SD" className="h-36 w-full rounded-xl" />
-                    )}
-                  </section>
+                  {quality === 'hd' ? (
+                    <section className="border-border/60 bg-muted/10 rounded-xl border p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 className="text-muted-foreground text-sm font-semibold">
+                          {t('sdStreamPreview')}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPanel('sd')}
+                          className="bg-muted/40 hover:bg-muted/80 rounded-md p-1 transition-colors"
+                          title={t('expandSd')}
+                        >
+                          <Maximize2 className="text-muted-foreground h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {isCameraOnline ? (
+                        <SdPlaybackSurface
+                          camera={camera}
+                          className="h-36 w-full"
+                          cameraId={sdCameraId}
+                          agentId={sdAgentId}
+                          whepUrl={camera.streams?.sd}
+                          labelOverride="SD"
+                          fallbackSurface="camera_detail"
+                          fallbackPriority="visible"
+                        />
+                      ) : (
+                        <StreamUnavailableSurface label="SD" className="h-36 w-full rounded-xl" />
+                      )}
+                    </section>
+                  ) : null}
                 </div>
               </div>
             )}

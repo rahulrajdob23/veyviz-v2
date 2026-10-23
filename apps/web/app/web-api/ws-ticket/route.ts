@@ -6,7 +6,7 @@ import { proxyJsonResponse, requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 
-type Target = 'alerts' | 'sd' | 'dashboard' | 'forensics' | 'lnpr';
+type Target = 'alerts' | 'sd' | 'dashboard' | 'analytics' | 'dashboard-stats' | 'forensics' | 'lnpr';
 
 export async function POST(req: NextRequest) {
   const blocked = await guardMutationRequest(req);
@@ -30,7 +30,15 @@ export async function POST(req: NextRequest) {
       cameraId?: unknown;
     };
     const t = body?.target ?? body?.scope;
-    if (t === 'alerts' || t === 'sd' || t === 'dashboard' || t === 'forensics' || t === 'lnpr') {
+    if (
+      t === 'alerts' ||
+      t === 'sd' ||
+      t === 'dashboard' ||
+      t === 'analytics' ||
+      t === 'dashboard-stats' ||
+      t === 'forensics' ||
+      t === 'lnpr'
+    ) {
       target = t;
     }
     agentId = typeof body.agentId === 'string' ? body.agentId.trim() : undefined;

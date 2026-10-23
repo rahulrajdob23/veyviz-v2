@@ -1,0 +1,7 @@
+# Applying-mock Topology sync contract handoff
+
+`services/topology/src/services/topology-sync.service.ts` snapshot is `{data:{sites,zones,cameras,cameraCalibrations,aiRuleCriteria,nextCursor}}`. Changes are `{data:{changes,nextCursor}}`; each change has `cursor,eventId,publicationId,type,entityType,entityId,occurredAt,schemaVersion,entityVersion,payload,tombstone`. DTO accepts safe-integer-string `after`, `limit` 1–500, entityTypes `site|zone|camera|cameraCalibration|aiRuleCriteria`. With limit 1, source appends remaining events sharing tail `correlationId`; apply full publication before persisting cursor. AI03 receipt confirms two tombstones + two rebound criteria + calibration return as one group/replay.
+
+Criteria are strict typed `AiRuleCriteria` (`libs/shared/src/domain/ai-rule-criteria.ts`): tenant/site/registry/camera, calibrationVersion, geometryId, ruleId, criteriaRevisionId, criteriaHash, active/enabled plus intent-specific criteria. Camera calibration payload schemaVersion is literal `'1'`.
+
+Actual Applied owner schema (`libs/contracts/src/ai-wakeup-v1.ts`): identity `tenantId,connectorAgentId,serviceClientId`; `associationVersion`, `family:'topology'`, opaque `revision,cursor`, `status:'applied'|'rejected'`, required `reason` for rejected. It has no configHash; criteriaHash is per criteria. AI04 receipt proves rejection advances received cursor while retaining last-good appliedRevision. AI06 expressly proves pull/cursor, not worker Applied.

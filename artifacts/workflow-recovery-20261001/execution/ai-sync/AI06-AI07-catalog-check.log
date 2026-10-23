@@ -1,0 +1,1 @@
+1 command(s) record no gateway sender: forensics.ai-assignment.validate. Either the gateway really does not call it — add it to commandsWithNoGatewaySender in tools/contracts/internal-command-source-exemptions.json — or its sender is written in a shape the scanner cannot see, which is the defect this check exists to surface.

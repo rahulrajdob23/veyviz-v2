@@ -7,6 +7,8 @@
 // light rather than wherever the phone happens to be.
 import { render, fireEvent } from '@testing-library/react-native';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/instance';
 import { Text } from 'react-native';
 
 import {
@@ -18,13 +20,14 @@ import {
 import { nextTheme, themeToggleLabel } from '../../../src/redesign-v2/more/settingsModel';
 
 function SchemeProbe() {
+  const { t } = useTranslation('settings');
   const theme = useTheme();
   const { scheme, setScheme } = useThemeControl();
   return (
     <>
-      <Text>{`painted:${theme.scheme}`}</Text>
-      <Text accessibilityRole="button" onPress={() => setScheme(nextTheme(scheme))}>
-        {themeToggleLabel(scheme)}
+      <Text style={{ backgroundColor: theme.color.bg }}>{`painted:${theme.scheme}`}</Text>
+      <Text accessibilityRole="button" accessibilityLabel={t('themeAction', { mode: themeToggleLabel(scheme, t) })} onPress={() => setScheme(nextTheme(scheme))}>
+        {themeToggleLabel(scheme, t)}
       </Text>
     </>
   );
@@ -40,7 +43,7 @@ describe('the Appearance control', () => {
     );
     expect(view.getByText('painted:light')).toBeTruthy();
     // The row offers the theme you would switch TO.
-    expect(view.getByText('Dark mode')).toBeTruthy();
+    expect(view.getByText('Switch to dark mode')).toBeTruthy();
   });
 
   it('repaints every screen when the owner switches theme, and offers the way back', () => {
@@ -49,11 +52,11 @@ describe('the Appearance control', () => {
         <SchemeProbe />
       </ThemeProvider>,
     );
-    fireEvent.press(view.getByText('Dark mode'));
+    fireEvent.press(view.getByText('Switch to dark mode'));
     expect(view.getByText('painted:dark')).toBeTruthy();
-    expect(view.getByText('Light mode')).toBeTruthy();
+    expect(view.getByText('Switch to light mode')).toBeTruthy();
 
-    fireEvent.press(view.getByText('Light mode'));
+    fireEvent.press(view.getByText('Switch to light mode'));
     expect(view.getByText('painted:light')).toBeTruthy();
   });
 
@@ -65,4 +68,18 @@ describe('the Appearance control', () => {
     );
     expect(view.getByText('painted:dark')).toBeTruthy();
   });
+});
+
+
+afterEach(async () => { await changeAppLanguage('en', 'en-US'); });
+
+it('states the Arabic target action and repaints the current palette in both directions', async () => {
+  await changeAppLanguage('ar', 'ar-SA');
+  const view = render(<ThemeProvider scheme="light"><SchemeProbe /></ThemeProvider>);
+  expect(view.getByText('painted:light').props.style.backgroundColor).toBe('#F3F5F9');
+  fireEvent.press(view.getByRole('button', { name: 'السمة، التبديل إلى الوضع الداكن' }));
+  expect(view.getByText('painted:dark').props.style.backgroundColor).toBe('#0E1218');
+  expect(view.getByText('التبديل إلى الوضع الفاتح')).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: 'السمة، التبديل إلى الوضع الفاتح' }));
+  expect(view.getByText('painted:light').props.style.backgroundColor).toBe('#F3F5F9');
 });

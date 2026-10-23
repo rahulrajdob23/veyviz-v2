@@ -1,0 +1,132 @@
+import { createHash } from 'node:crypto';
+import { authorizeReportArtifact } from './report-artifact-access';
+import { reportArtifactBinding, reportArtifactObjectKey, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
+import { ReportsService } from './reports.service';
+
+function frozenRun(locale: 'en' | 'ar' = 'ar') {
+  const from = Date.parse('2026-10-01T00:00:00.000Z');
+  const to = from + 60_000;
+  const buffer = Buffer.from('%PDF-1.7\noriginal committed bytes');
+  const row: any = {tenantId: 'tenant-a', reportRunId: 'RPT-original', frozenAt: new Date(to),
+    scope: JSON.stringify({site: 'site-a', windowMs: 60_000, locale, timezone: 'UTC', mode: 'relative'}),
+    summary: 'Saved summary', snapshot: {summaryValidation: 'fact-id-v1',
+      accessScope: {basis: 'topology_owner_v1', tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['registry-a']},
+      template: {meta: {dateFrom: new Date(from).toISOString(), dateTo: new Date(to).toISOString(),
+        runContext: {tenantId: 'tenant-a', reportRunId: 'RPT-original', from: new Date(from).toISOString(), to: new Date(to).toISOString()}},
+        sourceAvailability: {scope: 'available'},
+        siteFacts: {scope: {tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['registry-a'], from, to}},
+        incidentFacts: {reportSnapshot: {scope: {tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['registry-a','local-a'], from, to}}}}}};
+  row.artifact = {bucket: 'private', objectKey: reportArtifactObjectKey(row.tenantId, row.reportRunId),
+    generation: 'first-generation', sha256: createHash('sha256').update(buffer).digest('hex'), sizeBytes: buffer.length,
+    contentType: 'application/pdf', filename: 'original.pdf', createdAt: new Date(to).toISOString(),
+    rendererVersion: 'old-renderer', reportBinding: reportArtifactBinding(row, 'old-renderer')};
+  return {row, buffer};
+}
+
+describe('frozen report artifact access', () => {
+  it('uses canonical frozen authority for new and known-old snapshots; aliases do not grant access', () => {
+    const {row} = frozenRun();
+    expect(authorizeReportArtifact(row, 'tenant-a', ['registry-a']).cameraIds).toEqual(['registry-a']);
+    expect(() => authorizeReportArtifact(row, 'tenant-a', ['local-a'])).toThrow('Report artifact is unavailable');
+    delete row.snapshot.accessScope;
+    expect(authorizeReportArtifact(row, 'tenant-a', ['registry-a']).siteId).toBe('site-a');
+  });
+
+  it.each(['tenant', 'denied', 'unknown', 'all', 'empty', 'interval', 'incident', 'scope', 'context-site', 'malformed'])('%s scope fails closed', variant => {
+    const {row} = frozenRun();
+    let tenant = 'tenant-a';
+    let allowed = ['registry-a'];
+    if (variant === 'tenant') tenant = 'tenant-b';
+    if (variant === 'denied') allowed = [];
+    if (variant === 'unknown') row.snapshot.template.sourceAvailability.scope = 'unavailable';
+    if (variant === 'all') row.scope = JSON.stringify({...JSON.parse(row.scope), site: 'all'});
+    if (variant === 'empty') row.snapshot.template.siteFacts.scope.cameraIds = [];
+    if (variant === 'interval') row.snapshot.template.meta.dateTo = '2026-10-02T00:00:00.000Z';
+    if (variant === 'incident') row.snapshot.template.incidentFacts.reportSnapshot.scope.tenantId = 'tenant-b';
+    if (variant === 'scope') row.snapshot.accessScope.cameraIds = ['registry-b'];
+    if (variant === 'context-site') row.snapshot.template.meta.runContext.site = 'foreign-site';
+    if (variant === 'malformed') row.snapshot.accessScope = null;
+    expect(() => authorizeReportArtifact(row, tenant, allowed)).toThrow('Report artifact is unavailable');
+  });
+
+  it('cold access reads the saved generation and old renderer binding without signing or regeneration', async () => {
+    const {row, buffer} = frozenRun('en');
+    expect(REPORT_ARTIFACT_RENDERER_VERSION).toBe('enterprise-pdf-v2-labels');
+    row.artifact.rendererVersion = 'enterprise-pdf-v1:html_playwright';
+    row.artifact.reportBinding = reportArtifactBinding(row, row.artifact.rendererVersion);
+    const inspect = jest.fn().mockResolvedValue({artifact: row.artifact, buffer});
+    const sign = jest.fn();
+    const service = Object.assign(Object.create(ReportsService.prototype), {
+      reportSnapshots: {readRun: jest.fn().mockResolvedValue(structuredClone(row))},
+      storage: {isEnabled: () => true, inspectReportArtifact: inspect, signReportArtifact: sign},
+    }) as ReportsService;
+    const metadata = await service.readArtifact('tenant-a', 'RPT-original', ['registry-a'], false);
+    expect(metadata).not.toHaveProperty('bytesBase64');
+    const download = await service.readArtifact('tenant-a', 'RPT-original', ['registry-a'], true);
+    expect(Buffer.from(download.bytesBase64!, 'base64')).toEqual(buffer);
+    expect(inspect).toHaveBeenCalledWith('private', row.artifact.objectKey, expect.any(Function), row.artifact);
+    expect(inspect.mock.calls[0][2]('enterprise-pdf-v1:html_playwright')).toBe(row.artifact.reportBinding);
+    expect(sign).not.toHaveBeenCalled();
+    expect(download).not.toHaveProperty('objectKey');
+    expect(download).not.toHaveProperty('generation');
+  });
+
+  it('denied read never touches storage; missing object does not alter history, summary or receipt', async () => {
+    const {row} = frozenRun();
+    const original = JSON.stringify(row);
+    const inspect = jest.fn().mockRejectedValue(new Error('private storage key must stay private'));
+    const service = Object.assign(Object.create(ReportsService.prototype), {
+      reportSnapshots: {readRun: jest.fn().mockResolvedValue(row), listArtifacts: jest.fn().mockResolvedValue([row])},
+      storage: {isEnabled: () => true, inspectReportArtifact: inspect},
+    }) as ReportsService;
+    await expect(service.readArtifact('tenant-a', row.reportRunId, [], true)).rejects.toThrow('Report artifact is unavailable');
+    expect(inspect).not.toHaveBeenCalled();
+    await expect(service.readArtifact('tenant-a', row.reportRunId, ['registry-a'], false)).rejects.toThrow('Report artifact is unavailable');
+    expect((await service.artifactHistory('tenant-a', ['registry-a'])).data).toHaveLength(1);
+    expect((await service.artifactHistory('tenant-a', [])).data).toEqual([]);
+    expect(JSON.stringify(row)).toBe(original);
+    expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it('scopes history by frozen logical site, keeps archived history, and omits denied or unknown freezes', async () => {
+    const makeRun = (siteId: string, name: string, cameraId: string) => {
+      const {row} = frozenRun();
+      row.reportRunId = `RPT-${siteId}`;
+      row.scope = JSON.stringify({...JSON.parse(row.scope), site: siteId});
+      row.snapshot.accessScope.siteId = siteId;
+      row.snapshot.accessScope.cameraIds = [cameraId];
+      row.snapshot.template.meta.siteName = name;
+      row.snapshot.template.meta.runContext = {...row.snapshot.template.meta.runContext,
+        reportRunId: row.reportRunId, site: siteId};
+      Object.assign(row.snapshot.template.siteFacts.scope, {siteId, cameraIds: [cameraId]});
+      Object.assign(row.snapshot.template.incidentFacts.reportSnapshot.scope, {siteId, cameraIds: [cameraId]});
+      row.artifact.objectKey = reportArtifactObjectKey(row.tenantId, row.reportRunId);
+      row.artifact.reportBinding = reportArtifactBinding(row, 'old-renderer');
+      return row;
+    };
+    const archived = makeRun('site-a', 'Archived Community', 'registry-a');
+    const other = makeRun('site-b', 'Community B', 'registry-b');
+    const unknown = makeRun('site-a', 'Unknown scope', 'registry-a');
+    unknown.reportRunId = 'RPT-unknown';
+    unknown.snapshot.template.sourceAvailability.scope = 'unavailable';
+    const mismatched = structuredClone(other);
+    mismatched.snapshot.template.meta.runContext.site = 'site-a';
+    const rows = [archived, other, unknown, mismatched];
+    const original = JSON.stringify(rows);
+    const listArtifacts = jest.fn().mockResolvedValue(rows);
+    const service = Object.assign(Object.create(ReportsService.prototype), {reportSnapshots: {listArtifacts}}) as ReportsService;
+    const scoped = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'site-a');
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', 'site-a');
+    expect(scoped.data).toEqual([expect.objectContaining({reportId: 'RPT-site-a',
+      siteId: 'site-a', siteName: 'Archived Community'})]);
+    expect((await service.artifactHistory('tenant-a', ['registry-a'], 'site-b')).data).toEqual([]);
+    expect((await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'all')).data.map(row => row.siteId))
+      .toEqual(['site-a', 'site-b']);
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', undefined);
+    const legacyHistory = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b']);
+    expect(legacyHistory.data).toHaveLength(2);
+    expect(legacyHistory.data[0]).not.toHaveProperty('siteId');
+    expect(legacyHistory.data[0]).not.toHaveProperty('siteName');
+    expect(JSON.stringify(rows)).toBe(original);
+  });
+});

@@ -1,0 +1,55 @@
+{
+  "kind": "A03-A07-site-recovery-reviewed-build-offline-admission",
+  "completed": true,
+  "immutableOriginalApprovalPinsCompared": 252,
+  "currentFreezePinsCompared": 132,
+  "reviewedSourcePins": 9,
+  "reviewedNativePins": 1,
+  "reviewedGeneratedWebPins": 5,
+  "oldForensicsExactPair": true,
+  "fiveLeafSyntaxNoUndef": true,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-ready-20261006.json",
+    "sha256": "391c7d122c7ae8123927e3d0709762c260b21283f3c7f185287a0bcec3bd50b4"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-freeze-20261006.json",
+    "sha256": "d8b128a8e247627ce403b626bf372884a911284a6b2325be4e9784466ea171bc"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-custody-20261006.json",
+    "sha256": "aa80be5ccb0da18ade038d257a013a8d6e5573f0ab9f377bd4c6b976544d9731"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-run-packet-20261006.json",
+    "sha256": "3e8b917e9c939428c95cfd396a74dcc9a22b96942217945c12bc3bab916acfd5"
+  },
+  "reviewedBuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "1db11063f12de18ce8e120760b9ee3a20c04c9601434700fbaaa3a376b54d691",
+    "bytes": 22438,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true,
+    "observedCustody": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-custody-1791238375040.json",
+      "sha256": "b663ff2f64c4df44131285989e97ac2c2af6c290681e6b913c952751e97a5146"
+    },
+    "restoration": {
+      "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-native-floor17-recovery-1791238212018.json",
+      "sha256": "d1a9b88a0ec413ca5822fe02c30c77497c8eb79d2aba3a72d3bc38a7141ac423"
+    }
+  },
+  "owners": 0,
+  "authenticationFlows": 0,
+  "builds": 0,
+  "runtimeExecuted": false
+}

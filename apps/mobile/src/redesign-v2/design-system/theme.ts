@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   fontFamily,
@@ -22,9 +23,16 @@ export type Theme = {
   fontSize: typeof fontSize;
   lineHeight: typeof lineHeight;
   fontWeight: typeof fontWeight;
-  fontFamily: typeof fontFamily;
+  fontFamily: Record<keyof typeof fontFamily, string | undefined>;
   touch: typeof touch;
 };
+
+export function resolveFontFamily(language: string): Theme['fontFamily'] {
+  // Leaving the family unset selects each platform's Arabic-capable system font.
+  return language === 'ar'
+    ? { regular: undefined, medium: undefined, semibold: undefined, bold: undefined, heavy: undefined, mono: undefined }
+    : fontFamily;
+}
 
 export function buildTheme(scheme: ThemeScheme): Theme {
   return {
@@ -110,7 +118,13 @@ export function ThemeProvider({
 }
 
 export function useTheme(): Theme {
-  return useContext(ThemeContext);
+  const theme = useContext(ThemeContext);
+  const { i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
+  return useMemo(() => isRTL ? {
+    ...theme,
+    fontFamily: resolveFontFamily('ar'),
+  } : theme, [theme, isRTL]);
 }
 
 // Read by the Settings screen's Appearance control, and by nothing else - every

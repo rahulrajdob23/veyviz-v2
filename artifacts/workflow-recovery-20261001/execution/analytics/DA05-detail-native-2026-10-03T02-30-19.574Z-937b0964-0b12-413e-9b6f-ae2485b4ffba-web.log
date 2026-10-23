@@ -1,0 +1,17 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:63052
+   - Network:      http://127.0.0.1:63052
+
+ ✓ Starting...
+ ✓ Ready in 845ms
+(node:4956) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+{"ts":"2026-10-03T02:30:31.703Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"4ffb462e-ee64-4101-8b6d-fbb10a14aea6","method":"GET","routePath":"/web-api/alerts/incidents/5ff384cd-79df-4181-bbb9-b19212e1d5fe","upstreamPath":"/api/alerts/incidents/5ff384cd-79df-4181-bbb9-b19212e1d5fe","upstreamGroup":"alerts","statusCode":200,"durationMs":62.386}
+[auth] keycloak tenant=tenant-937b0964-0b12-413e-9b6f-ae2485b4ffba base=http://localhost:8080 public=http://localhost:8080
+{"ts":"2026-10-03T02:30:31.816Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"2f573e18-0d38-4f31-a747-0cb015611c1c","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":200,"durationMs":38.597}

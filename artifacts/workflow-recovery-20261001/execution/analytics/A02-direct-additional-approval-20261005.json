@@ -1,0 +1,13 @@
+{
+  "kind": "direct-human-A02-additional-approval",
+  "questionCall": "call_fqoNTMKb7jJVMQiCwOU2y9ih",
+  "answer": "Approve three additional sign-ins and encrypted checkpoint",
+  "reviewPacket": "analytics/Analytics-A02-additional-flow-approval-packet-20261005.json",
+  "reviewSHA256": "36810a27e53c16b0653dc54283bf200fe3c8e67e2cc441e3e899767c315794d5",
+  "additionalCodeFlows": 3,
+  "checkpointFiles": 1,
+  "encryptedCurrentUserDPAPI": true,
+  "originalFlowsConsumed": 3,
+  "runtimeLease": "held_pending_V05_cleanup",
+  "recordedAt": "2026-10-05T13:39:46.9864229Z"
+}

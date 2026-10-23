@@ -1,0 +1,8 @@
+
+> @veyviz/tenancy@0.0.1 build E:\vw\veyviz-mobile-app-v2\services\tenancy
+> pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json
+
+
+> @veyviz/contracts@0.0.1 build E:\vw\veyviz-mobile-app-v2\libs\contracts
+> tsc -p tsconfig.build.json
+

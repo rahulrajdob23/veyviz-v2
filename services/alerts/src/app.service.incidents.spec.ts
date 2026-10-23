@@ -82,11 +82,119 @@ describe('AppService incidentCountsByCamera', () => {
       detectionCount: 2,
       shouldNotify: true,
     });
-    expect(closeStaleIncidents).toHaveBeenCalledWith('tenant-a', now);
+    expect(closeStaleIncidents).toHaveBeenCalledWith(
+      'tenant-a',
+      now,
+      undefined,
+    );
     expect(storeAlertIncidentLink).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 'tenant-a' }),
+      'event-a',
       'incident-a',
       true,
+      undefined,
+    );
+  });
+
+  it('retries a concurrent active-key opener and journals the winning incident link', async () => {
+    const now = Date.parse('2026-09-28T08:00:00.000Z');
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const duplicateKey = Object.assign(new Error('active incident key race'), {
+      code: 11000,
+    });
+    const winner = {
+      id: 'incident-winner',
+      status: 'active',
+      severity: 'high',
+      summary: 'Restricted zone presence',
+      firstSeenAt: now - 1_000,
+      lastSeenAt: now - 500,
+      detectionCount: 1,
+      lastNotificationEventId: 'event-race',
+    };
+    const query = (value: unknown) => {
+      const chain: any = {
+        session: jest.fn().mockReturnThis(),
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn(async () => value),
+      };
+      return chain;
+    };
+    const findOne = jest
+      .fn()
+      .mockReturnValueOnce(query(null))
+      .mockReturnValueOnce(query(null))
+      .mockReturnValueOnce(query(winner));
+    const save = jest.fn().mockRejectedValueOnce(duplicateKey);
+    class IncidentModel {
+      id: string;
+      save = save;
+      constructor(value: { id: string }) {
+        this.id = value.id;
+      }
+      static findOne = findOne;
+      static updateMany = jest.fn(() => query({}));
+    }
+    const sessions = [
+      {
+        withTransaction: jest.fn(async (operation: () => Promise<unknown>) =>
+          operation(),
+        ),
+        endSession: jest.fn(async () => undefined),
+      },
+      {
+        withTransaction: jest.fn(async (operation: () => Promise<unknown>) =>
+          operation(),
+        ),
+        endSession: jest.fn(async () => undefined),
+      },
+    ];
+    const updateOne = jest.fn(() => query({}));
+    const appendInSession = jest.fn(async (_input: unknown) => ({
+      created: true,
+      event: { revision: 1 },
+    }));
+    const service = Object.create(AppService.prototype) as AppService;
+    (service as any).incidentModel = IncidentModel;
+    (service as any).alertModel = {
+      db: { startSession: jest.fn(async () => sessions.shift()) },
+      updateOne,
+    };
+    (service as any).incidentJournal = { appendInSession };
+
+    const result = await (service as any).linkAlertToIncident(
+      {
+        tenantId: 'tenant-a',
+        dedupeKey: 'dedupe-a',
+        siteId: 'site-a',
+        cameraId: 'camera-a',
+        type: 'ai_rule_restricted_presence',
+        severity: 'high',
+        ts: now - 500,
+      },
+      'event-race',
+      {},
+    );
+
+    expect(result).toMatchObject({ id: 'incident-winner', shouldNotify: true });
+    expect(findOne).toHaveBeenCalledTimes(3);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(appendInSession).toHaveBeenCalledTimes(1);
+    expect(appendInSession.mock.calls[0][0]).toMatchObject({
+      tenantId: 'tenant-a',
+      sourceEventId: 'event-race',
+      incidentId: 'incident-winner',
+    });
+    expect(updateOne).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', dedupeKey: 'dedupe-a' },
+      {
+        $set: expect.objectContaining({
+          incidentId: 'incident-winner',
+          incidentJournalRevision: 1,
+        }),
+      },
+      { session: expect.anything() },
     );
   });
 
@@ -144,6 +252,66 @@ describe('AppService incidentCountsByCamera', () => {
       $cond: [{ $gte: [set.lastSeenAt, now - 120_000] }, 'active', 'closed'],
     });
     expect(set?.closedAt.$cond[1]).toBe('$$REMOVE');
+  });
+
+  it('keeps matching an incident by its latest detection after it lasts over two minutes', async () => {
+    const now = Date.parse('2026-09-28T08:00:00.000Z');
+    const eventTs = now - 10_000;
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const existing = {
+      _id: 'mongo-incident-a',
+      id: 'incident-a',
+      status: 'active',
+      severity: 'high',
+      severityRank: 3,
+      summary: 'Restricted zone presence',
+      firstSeenAt: now - 300_000,
+      lastSeenAt: now - 60_000,
+      detectionCount: 2,
+      sourceEventIds: [],
+    };
+    let matchFilter: Record<string, any> | undefined;
+    const findOne = jest.fn((filter: Record<string, any>) => {
+      if (filter.sourceEventIds) {
+        return { lean: () => ({ exec: async () => null }) };
+      }
+      matchFilter = filter;
+      return {
+        sort: () => ({ lean: () => ({ exec: async () => existing }) }),
+      };
+    });
+    const updated = {
+      ...existing,
+      lastSeenAt: eventTs,
+      detectionCount: 3,
+      sourceEventIds: ['event-c'],
+    };
+    const service = Object.create(AppService.prototype) as AppService;
+    (service as any).incidentModel = {
+      findOne,
+      findOneAndUpdate: () => ({ lean: () => ({ exec: async () => updated }) }),
+    };
+    (service as any).closeStaleIncidents = jest.fn();
+    (service as any).storeAlertIncidentLink = jest.fn();
+
+    await (service as any).linkAlertToIncident(
+      {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraId: 'camera-a',
+        type: 'ai_rule_restricted_presence',
+        severity: 'low',
+        ts: eventTs,
+      },
+      'event-c',
+      {},
+    );
+
+    expect(matchFilter?.lastSeenAt).toEqual({
+      $gte: eventTs - 120_000,
+      $lte: eventTs + 120_000,
+    });
+    expect(matchFilter).not.toHaveProperty('firstSeenAt');
   });
 
   it('reports total, linked, and pending counts without writing during a dry run', async () => {
@@ -240,5 +408,149 @@ describe('AppService incidentCountsByCamera', () => {
       {},
       { suppressNotifications: true },
     );
+  });
+
+  it('repairs already-linked legacy alerts with a journal event atomically', async () => {
+    const alert = {
+      id: 'event-legacy',
+      tenantId: 'tenant-a',
+      incidentId: 'incident-legacy',
+      incidentNotification: true,
+      ts: 100,
+      cameraId: 'camera-a',
+      type: 'queue_threshold',
+      category: 'operational',
+      severity: 'high',
+      payload: {},
+    };
+    const batches: (typeof alert)[][] = [[alert], []];
+    const exec = jest
+      .fn()
+      .mockImplementation(() => Promise.resolve(batches.shift() ?? []));
+    const find = jest.fn(() => ({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec,
+    }));
+    const counts = [1, 1, 0];
+    const countDocuments = jest.fn(() => ({
+      exec: jest.fn().mockImplementation(() => Promise.resolve(counts.shift())),
+    }));
+    const session = {
+      withTransaction: jest.fn(async (operation: () => Promise<unknown>) =>
+        operation(),
+      ),
+      endSession: jest.fn(async () => undefined),
+    };
+    const updateOne = jest.fn(() => ({
+      exec: jest.fn().mockResolvedValue({}),
+    }));
+    const appendInSession = jest.fn(async (_input: unknown) => ({
+      created: true,
+      event: { revision: 42 },
+    }));
+    const service = Object.create(AppService.prototype) as AppService;
+    (service as any).alertModel = {
+      db: { startSession: jest.fn(async () => session) },
+      find,
+      countDocuments,
+      updateOne,
+    };
+    (service as any).incidentJournal = { appendInSession };
+
+    const result = await (service as any).backfillIncidentReadModel(
+      'tenant-a',
+      { dryRun: false },
+    );
+
+    expect(result).toMatchObject({ processed: 1, remaining: 0 });
+    expect(session.withTransaction).toHaveBeenCalledTimes(1);
+    expect(appendInSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        sourceEventId: 'event-legacy',
+        incidentId: 'incident-legacy',
+      }),
+      session,
+    );
+    expect(updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+      { $set: expect.objectContaining({ incidentJournalRevision: 42 }) },
+      { session },
+    );
+  });
+
+  it('reports legacy coverage on the initial page and pins later pages to its cursor', async () => {
+    const countExec = jest.fn().mockResolvedValue(2);
+    const countDocuments = jest.fn(() => ({ exec: countExec }));
+    const page = {
+      events: [],
+      afterRevision: 0,
+      nextCursor: 0,
+      highWatermark: 4,
+      retainedFromRevision: 1,
+      hasMore: false,
+      resetRequired: false,
+    };
+    const readPage = jest.fn().mockResolvedValue(page);
+    const service = Object.create(AppService.prototype) as AppService;
+    (service as any).alertModel = { countDocuments };
+    (service as any).incidentJournal = { readPage };
+
+    const first = await (service as any).readIncidentJournalPage(
+      ' tenant-a ',
+      0,
+      100,
+    );
+    const next = await (service as any).readIncidentJournalPage(
+      'tenant-a',
+      2,
+      100,
+      4,
+    );
+
+    expect(first.baselineComplete).toBe(false);
+    expect(next).not.toHaveProperty('baselineComplete');
+    expect(countDocuments).toHaveBeenCalledTimes(1);
+    expect(countDocuments).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      $or: [
+        { incidentJournalRevision: { $exists: false } },
+        { incidentJournalRevision: null },
+      ],
+    });
+    expect(readPage).toHaveBeenNthCalledWith(1, 'tenant-a', 0, 100, undefined);
+    expect(readPage).toHaveBeenNthCalledWith(2, 'tenant-a', 2, 100, 4);
+  });
+
+  it('fails closed instead of linking incidents without production transaction support', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const findOne = jest.fn();
+      const service = Object.create(AppService.prototype) as AppService;
+      (service as any).alertModel = {};
+      (service as any).incidentModel = { findOne };
+
+      await expect(
+        (service as any).linkAlertToIncident(
+          {
+            tenantId: 'tenant-a',
+            dedupeKey: 'dedupe-a',
+            cameraId: 'camera-a',
+            type: 'queue_threshold',
+            severity: 'high',
+            ts: 100,
+          },
+          'event-a',
+          {},
+        ),
+      ).rejects.toThrow('Mongo transactions are required');
+      expect(findOne).not.toHaveBeenCalled();
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
   });
 });

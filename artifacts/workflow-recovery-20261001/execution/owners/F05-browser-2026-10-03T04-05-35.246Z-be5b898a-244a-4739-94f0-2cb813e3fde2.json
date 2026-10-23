@@ -1,0 +1,46 @@
+{
+  "status": "failed",
+  "mode": "before",
+  "searchId": "d5e54b92-958c-4c97-90de-a2f71fdabd24",
+  "runId": "be5b898a-244a-4739-94f0-2cb813e3fde2",
+  "checks": [],
+  "responses": [
+    {
+      "path": "/web-api/forensics/searches/d5e54b92-958c-4c97-90de-a2f71fdabd24",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/d5e54b92-958c-4c97-90de-a2f71fdabd24/evidence",
+      "status": 403
+    },
+    {
+      "path": "/web-api/media/forensics/d5e54b92-958c-4c97-90de-a2f71fdabd24/evidence",
+      "status": 403
+    },
+    {
+      "path": "/web-api/forensics/searches/d5e54b92-958c-4c97-90de-a2f71fdabd24",
+      "status": 200
+    }
+  ],
+  "limitations": [
+    "Native local E2E session and synthetic Gateway identity input; native IAM camera scope and Forensics owner projection real. Controlled physical GCS object via installed SDK. No fulfilled product response, staging deployment, inference accuracy or real messages."
+  ],
+  "webPinsBefore": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "8b42c9249bcb406ac8c122321d83c84064100a919efdc08d0696ee6a0ae3a3a2",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/i18n/messages/en.json": "0073ade018192247c85da56b9dd69cc902c5d077616acde6aaff6a42d515cb49",
+    "apps/web/i18n/messages/ar.json": "6be3fbae0e62607f072f7034495b59da3ef7ad4b0a73a1a9185e9d9f57b0971c",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/.next/BUILD_ID": "e919acbc375d4cd94741a23a3a37f7ce77a2dc4566751d2427c914acb3b52151"
+  },
+  "buildId": "O3mzf29wHckm3E5B8RgWM",
+  "anonymousReadiness": {
+    "status": 200,
+    "body": "{}"
+  },
+  "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByAltText('Synthetic person search result')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByAltText('Synthetic person search result')\n\n    at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\playwright\\lib\\matchers\\expect.js:213:24)\n    at exports.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-private-evidence-browser.cjs:38:175)\n    at async runPgJourney (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-private-evidence-browser-native.cjs:299:26)\n    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-private-evidence-browser-native.cjs:386:5)",
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T04:05:47.355Z"
+}

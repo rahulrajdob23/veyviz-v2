@@ -1,0 +1,59 @@
+{
+  "kind": "LP09-LP10-exclusive-runtime-lease",
+  "authorizedBy": "root",
+  "authorized": false,
+  "used": false,
+  "latestA02Receipt": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-cold-refresh-actual-2026-10-05T20-54-33.577Z.json",
+  "latestA02ReceiptSHA256": "7333979bf5f80c606d82bf692d78096884e10a58b012bc96b99122971deb099a",
+  "runPacket": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-run-packet-20261006.json",
+  "runPacketSHA256": "5f5e8fa98f71707526ea8a3c3e46ec940aefb1f4cb5dc023f2aa8da12e2ff4d9",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-native-04-20261006",
+  "maxNewCodeFlows": 5,
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-readiness-20261006.json",
+    "sha256": "6204f9deec351e19e7352f487f1083d3ec2f83b7bf4a14133c30cc1628b15fa4"
+  },
+  "drawing": false,
+  "pending": "Actual global catalogue contains6/11 required customer keys; root decision required before new runtime",
+  "a02Qualification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-A02-qualified-main-cold-20261006.json",
+    "sha256": "e4ad8c31ca523867e9a81b3d69223fd284ce51dd2b38f3e8cefb6c7cab00231d"
+  },
+  "forensicsRepair": {
+    "path": "artifacts/workflow-recovery-20261001/execution/face-connected-ui/Forensics-read-projection-completed-20261006.json",
+    "sha256": "e9eec2b4fd878683bfe833ee407f27094767c45841ea6a1a3892a91ea0e3505d"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "1545cbbf4e1545a5005b22a7960e3a0daba96673f5d483811876b61c5b2acb24",
+    "bytes": 22790,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "observedCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-observed-20261006.json",
+    "sha256": "24d3f0a6ddc5d31bd0a3365ee92888663f2efd5c6a9c75333e08f53266286df0"
+  },
+  "restoration": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-latest-checkpoint-observed-20261006.json",
+    "sha256": "24d3f0a6ddc5d31bd0a3365ee92888663f2efd5c6a9c75333e08f53266286df0"
+  },
+  "reviewedDABuild": {
+    "path": "artifacts/workflow-recovery-20261001/execution/dashboard-alerts/DA06-root-build-review-20261006.json",
+    "sha256": "fc4ba5ffbdfc4004b158d884744826aaca49e56bd158879b7d78e491afca6c40"
+  },
+  "latestCustodySource": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A03-A07-site-recovery-taxonomy-19-actual-2026-10-05T23-11-22.685Z.json",
+    "sha256": "5f63b7356448db782e8aaf73eae6c3f50abd833fc24ae249f36cc1aef5e3995d"
+  },
+  "rootLeaseAuthorization": "Root authorized exact global catalogue correction and LP retry; root sole actual TTY launch",
+  "nativeEntryBlocked": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-entry-blocked-20261006.json",
+    "sha256": "d83beeaaab27a6a1f632a866b72440240bd6fdd0a91ca2ba4690feea2059765f"
+  }
+}

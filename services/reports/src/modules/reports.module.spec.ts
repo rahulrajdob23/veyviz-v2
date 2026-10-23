@@ -77,7 +77,7 @@ describe('ReportsModule catalog wiring', () => {
   // `toBeDefined` — which is exactly the wiring mistake no behaviour test can see.
   it('provides the reader under the token its consumers ask for, optionally', () => {
     expect(catalogProvider().useFactory).toBeInstanceOf(Function);
-    expect(injectedCatalogDependency(ReportsService)).toEqual({ index: 14, optional: true });
+    expect(injectedCatalogDependency(ReportsService)).toEqual({ index: 15, optional: true });
     expect(injectedCatalogDependency(ReportsHealthController)).toEqual({
       index: 1,
       optional: true,

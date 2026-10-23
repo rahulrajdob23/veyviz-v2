@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
@@ -71,6 +71,27 @@ export class LprOutboxService {
     return record.toObject();
   }
 
+  async findExistingCommand(
+    input: Pick<AppendLprOutboxEventInput, 'tenantId' | 'eventType' | 'aggregateType' | 'aggregateId'> &
+      { idempotencyKey: string },
+  ) {
+    const query = {
+      tenantId: this.requireNonEmpty(input.tenantId, 'tenantId'),
+      eventType: this.requireNonEmpty(input.eventType, 'eventType'),
+      aggregateType: this.requireNonEmpty(input.aggregateType, 'aggregateType'),
+      aggregateId: this.requireNonEmpty(input.aggregateId, 'aggregateId'),
+      idempotencyKey: this.requireNonEmpty(input.idempotencyKey, 'idempotencyKey'),
+    };
+    const records = await this.outboxModel.find(query).limit(2).lean().exec();
+    if (
+      records.length > 1 ||
+      (records.length === 1 && (typeof records[0].eventId !== 'string' || !records[0].eventId.trim()))
+    ) {
+      throw new ConflictException('Existing LPR command association is ambiguous');
+    }
+    return records[0] ?? null;
+  }
+
   async claimPendingAnalyticsSummaryFact(now = new Date()) {
     const claimLeaseUntil = new Date(now.getTime() + 30_000);
     return this.outboxModel
@@ -92,11 +113,17 @@ export class LprOutboxService {
   }
 
   async markPublished(
-    event: Pick<ClaimedLprOutboxEvent, 'eventId' | 'tenantId'>,
+    event: Pick<ClaimedLprOutboxEvent, 'eventId' | 'tenantId' | 'attemptCount' | 'nextAttemptAt'>,
     now = new Date(),
   ) {
     return this.outboxModel.updateOne(
-      { eventId: event.eventId, tenantId: event.tenantId, status: 'processing' },
+      {
+        eventId: event.eventId,
+        tenantId: event.tenantId,
+        status: 'processing',
+        attemptCount: event.attemptCount,
+        nextAttemptAt: { $eq: event.nextAttemptAt, $gt: now },
+      },
       {
         $set: { status: 'published', publishedAt: now },
         $unset: { lastError: '', nextAttemptAt: '' },
@@ -109,7 +136,13 @@ export class LprOutboxService {
     const delayMs = Math.min(Math.max(event.attemptCount, 1) * 15_000, 5 * 60_000);
     const message = error instanceof Error ? error.message : String(error);
     return this.outboxModel.updateOne(
-      { eventId: event.eventId, tenantId: event.tenantId, status: 'processing' },
+      {
+        eventId: event.eventId,
+        tenantId: event.tenantId,
+        status: 'processing',
+        attemptCount: event.attemptCount,
+        nextAttemptAt: { $eq: event.nextAttemptAt, $gt: now },
+      },
       {
         $set: {
           status: terminal ? 'dead' : 'pending',

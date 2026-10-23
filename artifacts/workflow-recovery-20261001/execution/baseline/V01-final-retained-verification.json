@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "family": "V01",
+  "environment": "Retained veyviz-staging revision; no current local deployment claim",
+  "receiptHashes": {
+    "owners/staging-machine-recording.json": "314c14053383643053cd9c3a50e0de193d04920f40d99a7f426a01a687e8a050",
+    "owners/staging-recording-browser.json": "04f8cc4008da87fabed5048c9aa8f52cf1d49244d8a07c0a13dff47f2c116174",
+    "recordings/V01-V06-staging-cold-index-2026-10-03T01-37-57.371Z.json": "506619ee75245cf8ac0a8df853b7b3220bbf0982da7b413cd6331dc399ccb779"
+  },
+  "object": {
+    "bytes": 4392489,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "sameOriginalUpload": true
+  },
+  "metadata": {
+    "id": "workflow-owner-20261002-fde507d6-recording",
+    "cameraId": "workflow-owner-20261002-fde507d6-camera",
+    "from": 1790906336156,
+    "to": 1790906352623,
+    "hasMedia": true
+  },
+  "playback": {
+    "advancing": {
+      "position": 1.509626,
+      "decoded": 26,
+      "duration": 16.466667
+    },
+    "nearEnd": {
+      "position": 15.667194,
+      "decoded": 56
+    }
+  },
+  "independentRead": "Retained fresh API-context exact metadata equality and whole stored object readback; no repeated upload/cold read",
+  "revisionFile": "recordings/V01-V06-staging-image-revision.txt",
+  "revisionFileSha256": "18e660b995d3b60de3872c4705f4a755479ceb4a153512e441a9bd86025349bd",
+  "limits": [
+    "Supported synchronous ingest awaits owner index; no Processing/Ready enum exists or is claimed.",
+    "Cold API metadata equality is selected-field equality, not raw Mongo document equality.",
+    "Retained cold receipt has separate V06 unsatisfiable range400/416 failure; original completed=false preserved."
+  ]
+}

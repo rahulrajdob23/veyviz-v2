@@ -1,0 +1,24 @@
+{
+  "execution": false,
+  "mode": "static source/syntax admission",
+  "completed": false,
+  "checks": [
+    {
+      "name": "original_initial_helpers_exact",
+      "passed": true
+    },
+    {
+      "name": "syntax_W06-chain-browser.cjs",
+      "passed": false,
+      "exitCode": null
+    }
+  ],
+  "helperPins": {},
+  "sourceContractPins": {},
+  "currentConsumedCustody": false,
+  "error": {
+    "name": "TypeError",
+    "code": null,
+    "message": "Cannot read properties of undefined (reading 'slice')"
+  }
+}

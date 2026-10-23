@@ -1,0 +1,53 @@
+{
+  "capturedAt": "2026-10-03T00:59:05.652Z",
+  "status": "passed",
+  "families": [
+    "N06",
+    "R04"
+  ],
+  "localComplete": true,
+  "N06": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N06-native-run6/N06-connected-owner.json",
+    "receiptSha256": "3876e0e11672b39c2b4fd69e5764ae3d391345672e37fbb0e90be1045d62ec6f",
+    "browserReceipt": "artifacts/workflow-recovery-20261001/execution/notifications-ui/N06-native-run6/N06-browser.json",
+    "browserSha256": "ece7f939e3253ec6bbdd3e4fe1464896ae4ab2471360f64f53e07fa0ce61777b",
+    "nativeChecks": 4,
+    "browserChecks": 4,
+    "nativeModules": 148,
+    "webModules": 147,
+    "buildId": "6951wJyIPSaFH0tg7xIwm",
+    "qualified": [
+      {
+        "source": "services/alerts/src/app.service.ts",
+        "sourceSnapshot": "artifacts/workflow-recovery-20261001/execution/analytics/A04-source-before/alerts-app.service.ts",
+        "distSnapshot": "artifacts/workflow-recovery-20261001/execution/baseline/N06-qualified-before-A04-app.service.js",
+        "reason": "Exact N06 run preceded separately authorized A04 severity uncertainty repair; these bytes match the actual startup/shutdown module manifest."
+      }
+    ]
+  },
+  "R04": {
+    "receipt": "artifacts/workflow-recovery-20261001/execution/reports/R04-retained-hit-scope-oracle-2026-10-03T00-46-47.822Z-139228d4-0e68-46fe-9ec8-b63842c2499c.json",
+    "receiptSha256": "ceb7ca171f0e3317436e0478c8396740de05316be8f050689ffeceb4564b3fc9",
+    "nativeChecks": 13,
+    "nativePairs": 33,
+    "matched": 4,
+    "noMatch": 1,
+    "unknown": 2,
+    "actors": 3,
+    "originalFrozenSha": "79fe73964b953aa1dae8354ffc02f9c5850dc81c872ff2d3e3bb395b8cda1959",
+    "finalPartialFrozenSha": "c481c90625fd888913ce04d59ad835616f14bb4ee5854aaebcc8ccdc2e9540a9",
+    "qualified": [
+      {
+        "source": "services/alerts/src/app.service.ts",
+        "sourceSnapshot": "artifacts/workflow-recovery-20261001/execution/analytics/A04-source-before/alerts-app.service.ts",
+        "distSnapshot": "artifacts/workflow-recovery-20261001/execution/baseline/N06-qualified-before-A04-app.service.js",
+        "reason": "Exact N06 run preceded separately authorized A04 severity uncertainty repair; these bytes match the actual startup/shutdown module manifest."
+      }
+    ],
+    "currentPairs": 32
+  },
+  "limits": [
+    "N06 protocol inputs use capped loopback HTTP/SMTP and controlled identity; no real handset/inbox delivery claimed.",
+    "R04 source occurrence and first-processing policy observations remain separate; retained coverage partial, legacy unknown, no historical policy-in-force/backfill/physical gate claim. Separate first-commit/camera-capacity and compatible LP07 proofs retain their exact revisions."
+  ]
+}

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { useMessages } from 'next-intl';
+import { useLocale, useMessages, useTranslations } from 'next-intl';
+import { AlertTypeDefinitionSchema, type AlertTypeDefinition } from '@veyviz/shared';
 import type {
   AiRuleCriteria,
   AiRuleCriteriaSeverity,
@@ -10,6 +11,24 @@ import type {
   CameraCalibrationValidationError,
 } from '@veyviz/shared';
 import type { CapturedVideoFrame } from '@/components/webrtc/WebRTCPlayer';
+import {
+  DrawingRuntimeCapabilitiesV2Schema,
+  type DrawingRuntimeCapabilitiesV2,
+  type DrawingRuleSetDraft,
+} from '@veyviz/shared/dist/domain/measurement-v2';
+import DrawingRuleSetEditor from './DrawingRuleSetEditor';
+import { drawingRequestErrorMessage } from './VideoCanvasOverlay.errors';
+import { clearDrawingCheckpoint, drawingCheckpointMatches, drawingCheckpointStorage, drawingCheckpointStateSchema, readDrawingCheckpoint, writeDrawingCheckpoint } from '@/lib/calibration/drawing-checkpoint';
+import { retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
+import {
+  createDrawingRuleSet,
+  addDrawingRule,
+  duplicateDrawingRule,
+  duplicateDrawingGeometry,
+  deleteDrawingRule,
+  deleteDrawingGeometry,
+  validateDrawingRuleSet,
+} from '@/lib/calibration/drawing-rule-set-editor';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,8 +41,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useCameras, useAgents, useZonesRegistry } from '@/hooks/use-mock-data';
+import { useCameras, useAgents, useZonesRegistry, useInventoryCameras } from '@/hooks/use-mock-data';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useToast } from '@/hooks/use-toast';
 import {
   activateAiRuleCriteria,
@@ -33,6 +53,9 @@ import {
   getCameraCalibrationReadiness,
   publishCameraCalibration,
   saveCameraCalibrationDraft,
+  readPendingCameraPublication,
+  savePendingCameraPublication,
+  clearPendingCameraPublication,
 } from '@/lib/calibration/camera-calibration-client';
 import {
   pickCameraCalibrationReadiness,
@@ -58,8 +81,9 @@ import {
   type OperationsArea,
   type OperationsRule,
 } from '@/lib/operations-ledger';
-import { hasDirectAccess } from '@/lib/access-control';
+import { canAccessAdminDrawingTools, hasDirectAccess } from '@/lib/access-control';
 import { cn } from '@/lib/utils';
+import { alertCategoryLabelKey } from '@/lib/alert-taxonomy';
 import { PWA_QUEUE_EVENT } from '@/lib/pwa/events';
 import {
   flushPolygonsQueue,
@@ -80,6 +104,7 @@ import {
   Save,
   UploadCloud,
   Undo2,
+  Redo2,
   Pencil,
   MousePointer,
   Monitor,
@@ -335,6 +360,13 @@ const RULE_OBJECT_CLASS_VALUES = new Set<CalibrationRuleObjectClass>(
   RULE_OBJECT_CLASS_OPTIONS.map((option) => option.value),
 );
 const DEFAULT_UI_TEXT = {
+  calibrationLoadRecovery: 'Could not load the saved drawing. Check your connection, then reselect the camera to try again.',
+  calibrationCaptureRecovery: 'Could not capture a calibration frame. Your drawing is kept here. Wait for live video, then capture the frame again.',
+  calibrationSaveRecovery: 'Could not confirm that the draft was saved. Your drawing is kept here. Check your connection and try Save Draft again.',
+  calibrationCriteriaRecovery: 'Could not confirm that the criteria were saved. Your entries are kept here. Review the published rule and check your connection before trying again.',
+  calibrationPublishRecovery: 'Could not publish this drawing. Your draft is kept here. Review the drawing and saved draft before trying Publish Calibration again.',
+  calibrationPublishPendingRecovery: 'The publication outcome is not confirmed. Your draft is kept here. Use Publish Calibration to retry the same request before publishing further changes.',
+  configuredNameUnavailable: 'Name unavailable',
   allZonesRemoved: 'All zones removed.',
   acknowledged: 'Acknowledged',
   calibrationDraftFailed: 'Calibration draft failed',
@@ -349,6 +381,9 @@ const DEFAULT_UI_TEXT = {
   clickSaveToPersist: 'Click Save to persist.',
   cleared: 'Cleared',
   clearAll: 'Clear All',
+  clearAllConfirm: 'Clear all shapes, unfinished drawing and rules from this draft?',
+  clearAllSavedConfirm:
+    "Clear all shapes and unfinished drawing? This immediately clears this camera's saved polygons.",
   criteriaActiveDescription: '{intent} criteria are active.',
   criteriaHashEcho: 'AI echo {hash}',
   criteriaRevision: 'Revision {revision}',
@@ -357,6 +392,7 @@ const DEFAULT_UI_TEXT = {
   zonesLoadFailedSaveBlocked:
     'This camera may already have zones. Saving is blocked until they load, so nothing is overwritten. Refresh to try again.',
   deleteSelected: 'Delete Selected',
+  deleteSelectedConfirm: 'Delete the selected shape and its rules from this draft?',
   deleted: 'Deleted',
   defaultLineName: 'Line {number}',
   defaultZoneName: 'Zone {number}',
@@ -387,6 +423,16 @@ const DEFAULT_UI_TEXT = {
     'Publish calibration and select an advanced rule before saving criteria.',
   queueDepthThreshold: 'Queue depth threshold (people)',
   crowdThreshold: 'Crowd threshold (people)',
+  queueAlertMode: 'Queue rule triggers',
+  queueOnly: 'Queue depth only',
+  crowdOnly: 'Crowd size only',
+  queueAndCrowd: 'Queue depth and crowd size',
+  addIndependentQueueRule: 'Duplicate this area as an independent queue rule',
+  duplicateQueueRuleDescription:
+    'Adds an overlapping copy with its own rule name, Alert Type and trigger. The copy is excluded from Analytics and occupancy totals to avoid counting the same people twice.',
+  additionalRuleName: '{name} — additional rule',
+  selectDrawingRule: 'Select drawing rule',
+  publishAreaBeforeSavingCriteria: 'Publish this area before saving its AI rule criteria.',
   dwellThreshold: 'Dwell threshold (seconds)',
   minTrackConfidence: 'Min track confidence (0-1)',
   presenceThreshold: 'Presence threshold (objects)',
@@ -471,6 +517,20 @@ const DEFAULT_UI_TEXT = {
   intentQueueZone: 'Queue Zone',
   intentRestrictedZone: 'Restricted Zone',
   intentName: 'Intent Name',
+  alertType: 'Alert Type',
+  legacyAlertType: 'Legacy intent default',
+  unavailableAlertType: 'unavailable',
+  alertTypesLoadFailed: 'Alert Types could not be loaded. Retry to keep your draft.',
+  alertTypesLoading: 'Loading Alert Types…',
+  alertTypesRetry: 'Retry Alert Types',
+  alertTypesEmpty: 'No enabled Alert Types. Create one in Settings.',
+  alertTypesSettings: 'Open Alert Type Settings',
+  alertTypesSettingsNewTab: 'Open Alert Type Settings in a new tab',
+  alertTypeInvalid: 'This saved Alert Type is missing or disabled.',
+  unsavedChangesConfirm: 'You have unsaved drawing changes. Leave this camera?',
+  alertTypePolicy: 'Severity and recipients follow the saved Alert Type.',
+  alertTypeSupportedIntents:
+    'This Alert Type is saved with and published as part of the Drawing rule.',
   lastRun: 'Last run:',
   liveCalibrationCanvas: 'Live calibration canvas',
   managedByServiceClientReadiness: 'Reported by scoped service-client readiness.',
@@ -541,6 +601,62 @@ const DEFAULT_UI_TEXT = {
   shape: 'Shape',
   line: 'Line',
   linePurpose: 'Line purpose',
+  measurementClassificationTitle: 'Physical measurement classification',
+  measurementEnabled: 'Measurement enabled',
+  measurementSiteExteriorEntry: 'Site exterior entry',
+  measurementFloorEntry: 'Floor entry',
+  measurementInternalPassage: 'Internal passage',
+  measurementStoreEntry: 'Store entry',
+  measurementStoreArea: 'Store area',
+  measurementCommonArea: 'Common area',
+  measurementAreaType: 'Area type',
+  measurementAreaTypeAriaLabel: 'Measurement area type',
+  measurementAreaTypePerimeter: 'Perimeter',
+  measurementAreaTypeCrowd: 'Crowd',
+  measurementAreaTypeDwell: 'Dwell',
+  measurementAreaTypeQueue: 'Queue',
+  measurementAreaTypeRestricted: 'Restricted',
+  measurementAreaTypeGenericZone: 'Generic zone',
+  measurementAreaTypeCustom: 'Custom',
+  measurementFloor: 'Physical floor',
+  measurementFloorAriaLabel: 'Measurement floor',
+  measurementSelectRegisteredFloor: 'Select registered floor',
+  measurementArea: 'Physical area / store',
+  measurementAreaAriaLabel: 'Measurement area',
+  measurementFloorScope: 'Floor scope',
+  measurementClassificationHint:
+    'Classify the physical scope. A door name does not classify the people using it.',
+  measurementReviewTitle: 'Measurement configuration review',
+  measurementReviewSummary:
+    '{enabled} enabled / {configured} configured shapes. Published version: {version}. Last application receipt: {receipt}. Latest readiness is not proof of application.{unsaved}',
+  measurementNotReported: 'not reported',
+  measurementApplicationReceipt: 'v{version} at {appliedAt}',
+  measurementUnsaved: ' Unsaved changes are not active measurements.',
+  measurementPreviousVersionSummary:
+    'Previous version report: v{version} — {status} at {checkedAt}. This does not establish which version is currently applied while replacement is pending.',
+  measurementDrawingSource: 'Drawing / source',
+  measurementPhysicalScopeDirection: 'Physical scope / direction',
+  measurementConfiguration: 'Configuration',
+  measurementPublishedProcessorReport: 'Published processor report',
+  measurementNoRegisteredCamera: 'No registered camera',
+  measurementUnclassifiedCrossing: 'Unclassified crossing',
+  measurementUnclassifiedArea: 'Unclassified area',
+  measurementNoRegisteredFloor: 'No registered floor',
+  measurementEnterFrom: 'Enter from {direction}',
+  measurementLatestAreaObservation: 'Latest area observation; no complete-coverage assumption',
+  measurementPhysicalTargetNeedsReview: 'Physical target needs review',
+  measurementTargetConfigured: 'Target configured',
+  measurementPresentInPublishedVersion: 'Present in published v{version}',
+  measurementDraftOnly: 'Draft only',
+  measurementEditsPending: '; edits pending',
+  measurementNotPublished: 'Not published',
+  measurementNoMatchingReport: 'No matching per-measurement report',
+  measurementApplicationReceiptRecorded: 'application receipt recorded',
+  measurementApplicationUnconfirmed: 'application unconfirmed',
+  measurementReadinessReport: '{status}; checked {checkedAt}; {applicationState}',
+  measurementRequiredMetricNotReported: 'Required {metric} capability not reported',
+  measurementLiveEvidenceDisclaimer:
+    'Live observation freshness, continuity, physical completeness and overlapping-camera reconciliation are not verified by a save or readiness acknowledgement. Counts remain unqualified until those checks have evidence.',
   directionBottomToTop: 'Bottom -> Top',
   directionTopToBottom: 'Top -> Bottom',
   directionLeftToRight: 'Left -> Right',
@@ -574,6 +690,8 @@ const DEFAULT_UI_TEXT = {
   shapeRemoved: 'Shape removed.',
   temporaryPreviewFrame: 'Temporary UI preview frame',
   undo: 'Undo',
+  redo: 'Redo',
+  finishShape: 'Finish shape',
   unassigned: 'Unassigned',
   validationReady: 'Rules ready to publish',
   valid: 'Valid',
@@ -616,6 +734,19 @@ type ScheduleMode = 'always_active' | 'windows';
 type GateFlowRole = 'entry' | 'exit' | 'bidirectional';
 type LineRuleSchedule = NonNullable<ROI['lineSchedule']>;
 type ScheduleDayKey = WeekdayKey;
+type QueueCriteriaUiDraft = {
+  alertTypeKey: string;
+  severity: AiRuleCriteriaSeverity;
+  queueAlertMode: 'queue' | 'crowd' | 'both';
+  queueDepthThreshold: number;
+  crowdThreshold?: number;
+  contributesToAnalytics: boolean;
+  contributesToOccupancy: boolean;
+  scheduleMode: ScheduleMode;
+  scheduleStartLocal: string;
+  scheduleEndLocal: string;
+  scheduleDays: ScheduleDayKey[];
+};
 
 const ADVANCED_CRITERIA_INTENTS = new Set<CalibrationRuleIntent>([
   'queue_zone',
@@ -932,33 +1063,6 @@ function distanceToLineSegmentSquared(
   return lineDx * lineDx + lineDy * lineDy;
 }
 
-function summarizeCalibrationError(error: unknown) {
-  const payload = (error as { payload?: unknown })?.payload;
-  if (payload && typeof payload === 'object') {
-    const candidate = payload as {
-      error?: unknown;
-      message?: unknown;
-      issues?: Array<{ message?: unknown; path?: unknown }>;
-    };
-    if (Array.isArray(candidate.issues) && candidate.issues.length > 0) {
-      return candidate.issues
-        .slice(0, 3)
-        .map((issue) =>
-          [Array.isArray(issue.path) ? issue.path.join('.') : issue.path, issue.message]
-            .filter((value) => typeof value === 'string' && value.trim())
-            .join(': '),
-        )
-        .filter(Boolean)
-        .join('; ');
-    }
-    if (typeof candidate.message === 'string') return candidate.message;
-    if (typeof candidate.error === 'string') return candidate.error;
-  }
-  return error instanceof Error && error.message.trim()
-    ? error.message
-    : 'Calibration request failed.';
-}
-
 function formatCalibrationTimestamp(value?: string) {
   if (!value) return undefined;
   const date = new Date(value);
@@ -1018,11 +1122,18 @@ function isEditableKeyboardTarget(target: EventTarget | null) {
 }
 
 export default function VideoCanvasOverlay() {
-  const { data: session } = useSession();
-  const { access } = useEffectiveAccess();
-  const { cameras } = useCameras();
-  const { agents } = useAgents();
-  const { zones } = useZonesRegistry();
+  const { siteId: globalSiteId, requestSiteId, hasExplicitSite, setSiteId, registerSiteChangeGuard } = useGlobalSiteScope();
+  const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
+  const locale = useLocale();
+  const tDashboard = useTranslations('dashboard');
+  const { data: session, status: sessionStatus } = useSession();
+  const { access, loading: accessLoading, error: accessError } = useEffectiveAccess();
+  const { cameras: allCameras, loading: camerasLoading, error: camerasError, stale: camerasStale } = useCameras();
+  const cameras = useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
+  const { agents: allAgents } = useAgents();
+  const { zones: allZones } = useZonesRegistry();
+  const agents = useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
+  const zones = useMemo(() => allZones.filter((zone) => !requestSiteId || agents.some((agent) => agent.id === zone.floorId)), [allZones, agents, requestSiteId]);
   const [sourceType, setSourceType] = useState<'camera' | 'rtsp'>('camera');
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [rtspUrl, setRtspUrl] = useState<string>('');
@@ -1034,6 +1145,11 @@ export default function VideoCanvasOverlay() {
   const [lineDirection, setLineDirection] = useState<LineDirectionValue>(DEFAULT_LINE_DIRECTION);
   const [drawMode, setDrawMode] = useState<DrawMode>('select');
   const [rois, setRois] = useState<ROI[]>([]);
+  const [drawingRuleSet, setDrawingRuleSet] = useState<DrawingRuleSetDraft | null>(null);
+  const [canonicalRuntime, setCanonicalRuntime] = useState<DrawingRuntimeCapabilitiesV2 | null>(
+    null,
+  );
+  const [selectedCanonicalRuleId, setSelectedCanonicalRuleId] = useState<string | null>(null);
   // Saving is a whole-camera replace. If the zones on screen did not come from the server or from
   // a stored snapshot FOR THIS CAMERA, an empty canvas is a read failure, not an empty camera — and
   // saving it deletes every zone the camera really has. This holds the camera key the canvas was
@@ -1043,6 +1159,7 @@ export default function VideoCanvasOverlay() {
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [selectedRoiId, setSelectedRoiId] = useState<string | null>(null);
   const [dragTarget, setDragTarget] = useState<{ roiId: string; pointIndex: number } | null>(null);
+  const activePointerRef = useRef<number | null>(null);
   const [mousePos, setMousePos] = useState<Point | null>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [, setVideoMeta] = useState<{ width: number; height: number } | null>(null);
@@ -1055,7 +1172,28 @@ export default function VideoCanvasOverlay() {
   const [loadingCalibration, setLoadingCalibration] = useState(false);
   const [savingCalibrationDraft, setSavingCalibrationDraft] = useState(false);
   const [publishingCalibration, setPublishingCalibration] = useState(false);
-  const [calibrationDirty, setCalibrationDirty] = useState(false);
+  const [calibrationDirty, setCalibrationDirtyState] = useState(false);
+  const previousSiteId = useRef(globalSiteId);
+  const editGenerationRef = useRef(0);
+  const setCalibrationDirty = useCallback((dirty: boolean) => {
+    if (dirty) editGenerationRef.current += 1;
+    setCalibrationDirtyState(dirty);
+  }, []);
+  useEffect(() => {
+    if (previousSiteId.current === globalSiteId) return;
+    previousSiteId.current = globalSiteId;
+    editGenerationRef.current += 1;
+    setSelectedCameraId('');
+    setRois([]);
+    setCurrentPoints([]);
+    setSelectedRoiId(null);
+    setCalibrationDraft(null);
+    setCalibrationPublished(null);
+    setDrawingRuleSet(null);
+    setCanonicalRuntime(null);
+    setRoisReadForCamera(ZONES_NOT_READ);
+    setCalibrationDirty(false);
+  }, [globalSiteId, setCalibrationDirty]);
   const [, setCalibrationError] = useState<string | null>(null);
   const [capturedFrame, setCapturedFrame] = useState<CameraCalibrationModel['frame'] | null>(null);
   const [capturingFrame, setCapturingFrame] = useState(false);
@@ -1069,6 +1207,13 @@ export default function VideoCanvasOverlay() {
   const [activeCriteria, setActiveCriteria] = useState<AiRuleCriteria[]>([]);
   const [loadingCriteria, setLoadingCriteria] = useState(false);
   const [savingCriteria, setSavingCriteria] = useState(false);
+  const [alertTypes, setAlertTypes] = useState<AlertTypeDefinition[]>([]);
+  const [alertTypesError, setAlertTypesError] = useState(false);
+  const [loadingAlertTypes, setLoadingAlertTypes] = useState(true);
+  const [alertTypesAttempt, setAlertTypesAttempt] = useState(0);
+  const [criteriaAlertTypeKey, setCriteriaAlertTypeKey] = useState('');
+  const deepLinkCameraApplied = useRef(false);
+  const deepLinkRuleApplied = useRef(false);
   const [criteriaSeverity, setCriteriaSeverity] = useState<AiRuleCriteriaSeverity>('medium');
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('always_active');
   const [scheduleStartLocal, setScheduleStartLocal] = useState('09:00');
@@ -1081,8 +1226,9 @@ export default function VideoCanvasOverlay() {
     ...LINE_SCHEDULE_DAYS,
   ]);
   const [queueDepthThreshold, setQueueDepthThreshold] = useState(10);
-  const [crowdThreshold, setCrowdThreshold] = useState(25);
-  const [dwellThresholdSeconds, setDwellThresholdSeconds] = useState(30);
+  const [crowdThreshold, setCrowdThreshold] = useState<number | undefined>(25);
+  const [queueAlertMode, setQueueAlertMode] = useState<'queue' | 'crowd' | 'both'>('queue');
+  const [dwellThresholdSeconds, setDwellThresholdSeconds] = useState<number | undefined>(30);
   const [minTrackConfidence, setMinTrackConfidence] = useState(0.7);
   const [presenceThreshold, setPresenceThreshold] = useState(1);
   const [contributesToOccupancy, setContributesToOccupancy] = useState(false);
@@ -1096,6 +1242,8 @@ export default function VideoCanvasOverlay() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const queueCriteriaDraftsRef = useRef(new Map<string, QueueCriteriaUiDraft>());
+  const previousSelectedRoiIdRef = useRef<string | null>(null);
   const calibrationGeometryActiveRef = useRef(false);
   const captureFrameRef = useRef<(() => Promise<CapturedVideoFrame | null>) | null>(null);
   const { toast } = useToast();
@@ -1103,6 +1251,13 @@ export default function VideoCanvasOverlay() {
     () => buildPwaScope(session?.tenant, session?.user?.email),
     [session?.tenant, session?.user?.email],
   );
+  const recoveryOwner = { user: session?.subject?.trim() ?? '', tenant: session?.tenant?.trim() ?? '' };
+  const [recoveryAvailable, setRecoveryAvailable] = useState(false);
+  const [recoveryCameraId, setRecoveryCameraId] = useState('');
+  const [publicationPending, setPublicationPending] = useState(false);
+  const calibrationReadReadyRef = useRef('');
+  const recoveryCheckedRef = useRef('');
+  const checkpointFingerprintRef = useRef('');
   const messages = useMessages() as {
     drawingTool?: {
       canvas?: unknown;
@@ -1115,6 +1270,27 @@ export default function VideoCanvasOverlay() {
       ...(isDrawingCanvasMessages(canvasMessages) ? canvasMessages : {}),
     };
   }, [messages]);
+  useEffect(() => registerSiteChangeGuard(() => {
+    if (savingCalibrationDraft || publishingCalibration || savingCriteria) return false;
+    const accepted = !(calibrationDirty || currentPoints.length) || window.confirm(UI_TEXT.unsavedChangesConfirm);
+    if (accepted) { clearDrawingCheckpoint(drawingCheckpointStorage()); setRecoveryAvailable(false); }
+    return accepted;
+  }), [registerSiteChangeGuard, savingCalibrationDraft, publishingCalibration, savingCriteria, calibrationDirty, currentPoints.length, UI_TEXT.unsavedChangesConfirm]);
+  useEffect(() => {
+    if (hasExplicitSite || deepLinkCameraApplied.current) return;
+    const cameraId = new URLSearchParams(window.location.search).get('cameraId');
+    const camera = cameraCatalog.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera?.site && camera.site !== globalSiteId) setSiteId(camera.site);
+  }, [cameraCatalog, globalSiteId, hasExplicitSite, setSiteId]);
+  const measurementAreaTypeLabels: Record<string, string> = {
+    perimeter: UI_TEXT.measurementAreaTypePerimeter,
+    crowd: UI_TEXT.measurementAreaTypeCrowd,
+    dwell: UI_TEXT.measurementAreaTypeDwell,
+    queue: UI_TEXT.measurementAreaTypeQueue,
+    restricted: UI_TEXT.measurementAreaTypeRestricted,
+    generic_zone: UI_TEXT.measurementAreaTypeGenericZone,
+    custom: UI_TEXT.measurementAreaTypeCustom,
+  };
   const intentLabel = useCallback(
     (intent: CalibrationRuleIntent | undefined) => {
       switch (intent) {
@@ -1298,6 +1474,31 @@ export default function VideoCanvasOverlay() {
     () => resolveCalibrationRegistryId(selectedCamera),
     [selectedCamera],
   );
+  const requestContextRef = useRef({
+    camera: '',
+    epoch: 0,
+    capture: 0,
+    save: 0,
+    criteria: 0,
+    publish: 0,
+  });
+  const requestCamera = `${sourceType}:${calibrationRegistryId ?? ''}`;
+  if (requestContextRef.current.camera !== requestCamera) {
+    requestContextRef.current.camera = requestCamera;
+    requestContextRef.current.epoch += 1;
+  }
+  const beginRequest = useCallback((operation: 'capture' | 'save' | 'criteria' | 'publish') => {
+    const context = requestContextRef.current;
+    const epoch = context.epoch;
+    const requestId = ++context[operation];
+    const editGeneration = editGenerationRef.current;
+    return {
+      current: () =>
+        requestContextRef.current.epoch === epoch &&
+        requestContextRef.current[operation] === requestId,
+      unchanged: () => editGenerationRef.current === editGeneration,
+    };
+  }, []);
   const displayCalibration = calibrationPublished ?? calibrationDraft;
   const calibrationVersion = calibrationPublished?.calibrationVersion;
   const publishedShapesById = useMemo(
@@ -1318,10 +1519,35 @@ export default function VideoCanvasOverlay() {
     },
   });
   const isAdvancedRuleSelected = isAdvancedCriteriaIntent(activeRuleIntent);
+  const selectedRuleId = drawingRuleSet
+    ? (selectedCanonicalRuleId ?? undefined)
+    : selectedRoi
+      ? ruleIdForRoi(selectedRoi)
+      : undefined;
+  useEffect(() => {
+    if (!drawingRuleSet) return;
+    if (
+      drawingRuleSet.rules.some(
+        (rule) => rule.ruleId === selectedCanonicalRuleId && rule.geometryId === selectedRoiId,
+      )
+    )
+      return;
+    const deepLink = new URLSearchParams(window.location.search).get('ruleId');
+    const next =
+      drawingRuleSet.rules.find(
+        (rule) => rule.geometryId === selectedRoiId && rule.ruleId === deepLink,
+      ) ?? drawingRuleSet.rules.find((rule) => rule.geometryId === selectedRoiId);
+    setSelectedCanonicalRuleId(next?.ruleId ?? null);
+  }, [drawingRuleSet, selectedRoiId, selectedCanonicalRuleId]);
   const activeSelectedCriteria = useMemo(() => {
-    if (!selectedRoi) return undefined;
-    return activeCriteria.find((criteria) => criteria.ruleId === ruleIdForRoi(selectedRoi));
-  }, [activeCriteria, selectedRoi]);
+    if (!selectedRuleId) return undefined;
+    return activeCriteria.find((criteria) => criteria.ruleId === selectedRuleId);
+  }, [activeCriteria, selectedRuleId]);
+  const activeRuleAlertTypeKey =
+    selectedRoi && Object.prototype.hasOwnProperty.call(selectedRoi, 'alertTypeKey')
+      ? (selectedRoi.alertTypeKey ?? '')
+      : (activeSelectedCriteria?.alertTypeKey ?? criteriaAlertTypeKey);
+  const selectedAlertType = alertTypes.find((row) => row.key === activeRuleAlertTypeKey);
   const selectedRuleReadiness = pickCameraCalibrationRuleReadiness(activeReadiness, {
     ruleId: selectedRoi ? ruleIdForRoi(selectedRoi) : undefined,
     geometryId: selectedRoi ? geometryIdForRoi(selectedRoi) : undefined,
@@ -1330,6 +1556,151 @@ export default function VideoCanvasOverlay() {
     criteriaHash: activeSelectedCriteria?.criteriaHash,
   });
   const selectedRuleReadinessStatus = selectedRuleReadiness?.status;
+  const queueCriteriaUiDraft: QueueCriteriaUiDraft = {
+    alertTypeKey: criteriaAlertTypeKey,
+    severity: criteriaSeverity,
+    queueAlertMode,
+    queueDepthThreshold,
+    crowdThreshold,
+    contributesToAnalytics,
+    contributesToOccupancy,
+    scheduleMode,
+    scheduleStartLocal,
+    scheduleEndLocal,
+    scheduleDays,
+  };
+  const queueCriteriaUiDraftRef = useRef(queueCriteriaUiDraft);
+  queueCriteriaUiDraftRef.current = queueCriteriaUiDraft;
+  const restoringSelectionRef = useRef(false);
+
+  useEffect(() => {
+    const previousRoiId = previousSelectedRoiIdRef.current;
+    if (previousRoiId && previousRoiId !== selectedRoiId) {
+      const previousRoi = rois.find((roi) => roi.id === previousRoiId);
+      if (previousRoi && intentForRoi(previousRoi) === 'queue_zone') {
+        queueCriteriaDraftsRef.current.set(
+          ruleIdForRoi(previousRoi),
+          queueCriteriaUiDraftRef.current,
+        );
+      }
+    }
+    previousSelectedRoiIdRef.current = selectedRoiId;
+  }, [rois, selectedRoiId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingAlertTypes(true);
+    setAlertTypesError(false);
+    fetch('/web-api/alert-types', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Alert Types unavailable');
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : payload.data;
+        const parsed = AlertTypeDefinitionSchema.array().parse(rows);
+        if (!cancelled) setAlertTypes(parsed);
+      })
+      .catch(() => {
+        if (!cancelled) setAlertTypesError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAlertTypes(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [alertTypesAttempt]);
+
+  useEffect(() => {
+    if (restoringSelectionRef.current) {
+      restoringSelectionRef.current = false;
+      return;
+    }
+    if (selectedRuleId && activeRuleIntent === 'queue_zone') {
+      const draft = queueCriteriaDraftsRef.current.get(selectedRuleId);
+      if (draft) {
+        setCriteriaAlertTypeKey(draft.alertTypeKey);
+        setCriteriaSeverity(draft.severity);
+        setQueueAlertMode(draft.queueAlertMode);
+        setQueueDepthThreshold(draft.queueDepthThreshold);
+        setCrowdThreshold(draft.crowdThreshold);
+        setContributesToAnalytics(draft.contributesToAnalytics);
+        setContributesToOccupancy(draft.contributesToOccupancy);
+        setScheduleMode(draft.scheduleMode);
+        setScheduleStartLocal(draft.scheduleStartLocal);
+        setScheduleEndLocal(draft.scheduleEndLocal);
+        setScheduleDays([...draft.scheduleDays]);
+        return;
+      }
+    }
+    setCriteriaAlertTypeKey(activeSelectedCriteria?.alertTypeKey ?? '');
+    setCriteriaSeverity(activeSelectedCriteria?.severity ?? 'medium');
+    setContributesToAnalytics(activeSelectedCriteria?.contributesToAnalytics ?? true);
+    setContributesToOccupancy(activeSelectedCriteria?.contributesToOccupancy ?? false);
+    setScheduleMode(activeSelectedCriteria?.schedule.mode ?? 'always_active');
+    if (activeSelectedCriteria?.schedule.mode === 'windows') {
+      const window = activeSelectedCriteria.schedule.windows[0];
+      setScheduleDays(window.daysOfWeek);
+      setScheduleStartLocal(window.startLocal);
+      setScheduleEndLocal(window.endLocal);
+    } else {
+      setScheduleDays([...LINE_SCHEDULE_DAYS]);
+      setScheduleStartLocal('09:00');
+      setScheduleEndLocal('21:00');
+    }
+    if (!activeSelectedCriteria && activeRuleIntent === 'queue_zone') {
+      setQueueAlertMode('queue');
+      setQueueDepthThreshold(10);
+      setCrowdThreshold(25);
+    } else if (activeSelectedCriteria?.intent === 'queue_zone') {
+      setQueueDepthThreshold(activeSelectedCriteria.queueDepthThreshold ?? 10);
+      setCrowdThreshold(activeSelectedCriteria.crowdThreshold);
+      setQueueAlertMode(
+        activeSelectedCriteria.queueDepthThreshold !== undefined &&
+          activeSelectedCriteria.crowdThreshold !== undefined
+          ? 'both'
+          : activeSelectedCriteria.crowdThreshold !== undefined
+            ? 'crowd'
+            : 'queue',
+      );
+    }
+    if (activeSelectedCriteria?.intent === 'dwell_zone') {
+      setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
+      setMinTrackConfidence(activeSelectedCriteria.minTrackConfidence ?? 0.5);
+    }
+    if (activeSelectedCriteria?.intent === 'restricted_zone') {
+      setPresenceThreshold(activeSelectedCriteria.presenceThreshold);
+      setDwellThresholdSeconds(activeSelectedCriteria.dwellThresholdSeconds);
+    }
+    if (activeSelectedCriteria?.intent === 'lpr_gate') {
+      setGateFlowRole(activeSelectedCriteria.gateFlowRole);
+      setAutomationAllowed(activeSelectedCriteria.automationAllowed);
+    }
+  }, [selectedRoiId, selectedRuleId, activeRuleIntent, activeSelectedCriteria]);
+
+  useEffect(() => {
+    if (deepLinkCameraApplied.current) return;
+    const cameraId = new URLSearchParams(window.location.search).get('cameraId');
+    const camera = cameras.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera) {
+      setSelectedCameraId(camera.id);
+      deepLinkCameraApplied.current = true;
+    }
+  }, [cameras]);
+
+  useEffect(() => {
+    if (!deepLinkCameraApplied.current || deepLinkRuleApplied.current || loadingCalibration) return;
+    const ruleId = new URLSearchParams(window.location.search).get('ruleId');
+    const canonical = drawingRuleSet?.rules.find((rule) => rule.ruleId === ruleId);
+    const roi = rois.find((entry) =>
+      canonical ? entry.id === canonical.geometryId : ruleIdForRoi(entry) === ruleId,
+    );
+    if (roi) {
+      setSelectedRoiId(roi.id);
+      if (canonical) setSelectedCanonicalRuleId(canonical.ruleId);
+      deepLinkRuleApplied.current = true;
+    }
+  }, [rois, drawingRuleSet, loadingCalibration]);
+
   const selectedRuleReadinessHash = selectedRuleReadiness?.criteriaHash;
   const selectedRuleReadinessEcho = selectedRuleReadinessHash
     ? formatCanvasText(UI_TEXT.criteriaHashEcho, {
@@ -1491,7 +1862,7 @@ export default function VideoCanvasOverlay() {
     const areaDetail =
       ledgerErrorDetail ||
       (matchingAreas.length > 0
-        ? matchingAreas.map((area) => area.name || area.id).join(', ')
+        ? matchingAreas.map((area) => area.name?.trim() ? area.name : UI_TEXT.configuredNameUnavailable).join(', ')
         : UI_TEXT.chainLedgerAreaMissing);
     const mappingDetail =
       ledgerErrorDetail ||
@@ -1503,7 +1874,7 @@ export default function VideoCanvasOverlay() {
     const ruleDetail =
       ledgerErrorDetail ||
       (readyRules.length > 0
-        ? readyRules.map((rule) => rule.name || rule.rulePackId || rule.id).join(', ')
+        ? readyRules.map((rule) => rule.name?.trim() ? rule.name : UI_TEXT.configuredNameUnavailable).join(', ')
         : UI_TEXT.chainLedgerRuleMissing);
     const chainReady =
       Boolean(selectedCamera) &&
@@ -1748,7 +2119,7 @@ export default function VideoCanvasOverlay() {
     const errors: CameraCalibrationValidationError[] = [];
     rois.forEach((roi, index) => {
       const intent = intentForRoi(roi);
-      const label = roi.name?.trim() || `${UI_TEXT.shape} ${index + 1}`;
+      const label = roi.name?.trim() ? roi.name : `${UI_TEXT.shape} ${index + 1}`;
       if (!roi.name?.trim()) {
         errors.push({
           code: 'rule.name_required',
@@ -1820,19 +2191,67 @@ export default function VideoCanvasOverlay() {
   const blockingRuleValidationErrors = ruleValidationErrors.filter(
     (error) => error.severity === 'error',
   );
+  const canonicalPublishAvailable = Boolean(
+    drawingRuleSet &&
+      canonicalRuntime?.available &&
+      drawingRuleSet.bindings.every(
+        (binding) =>
+          !binding.enabled ||
+          canonicalRuntime.supportedMeasurementKinds.includes(binding.measurementKind),
+      ) &&
+      drawingRuleSet.rules.every(
+        (rule) =>
+          !rule.enabled ||
+          (rule.reviewStatus === 'approved' &&
+            rule.condition.predicates.every((predicate) =>
+              (canonicalRuntime.supportedPredicates as readonly string[]).includes(
+                predicate.predicate,
+              ),
+            )),
+      ),
+  );
+  const hasMappedAlertType = rois.some((roi) => {
+    const criteria = activeCriteria.find((item) => item.ruleId === ruleIdForRoi(roi));
+    const alertTypeKey = Object.prototype.hasOwnProperty.call(roi, 'alertTypeKey')
+      ? roi.alertTypeKey
+      : criteria?.alertTypeKey;
+    return Boolean(alertTypeKey);
+  });
   const canPublishCalibration =
-    rois.length > 0 &&
+    (drawingRuleSet ? canonicalPublishAvailable : rois.length > 0) &&
     blockingRuleValidationErrors.length === 0 &&
     sourceType === 'camera' &&
-    Boolean(calibrationRegistryId);
-  const canSaveCriteria =
+    Boolean(calibrationRegistryId) &&
+    (!(loadingAlertTypes || alertTypesError) || !hasMappedAlertType);
+  const publishedSelectedShape = selectedRoi ? publishedShapesById.get(selectedRoi.id) : undefined;
+  const selectedGeometryMatchesPublished = Boolean(
+    selectedRoi &&
+      publishedSelectedShape &&
+      publishedSelectedShape.type === selectedRoi.type &&
+      ruleIdForRoi(publishedSelectedShape) === ruleIdForRoi(selectedRoi) &&
+      intentForRoi(publishedSelectedShape) === intentForRoi(selectedRoi) &&
+      (publishedSelectedShape.alertTypeKey ?? undefined) ===
+        (activeRuleAlertTypeKey || undefined) &&
+      JSON.stringify(publishedSelectedShape.points ?? []) ===
+        JSON.stringify(selectedRoi.points ?? []),
+  );
+  const canEditCriteria =
     sourceType === 'camera' &&
     hasDirectAccess(access, AI_RULE_CRITERIA_WRITE_ACCESS) &&
     Boolean(calibrationRegistryId) &&
-    Boolean(calibrationPublished?.calibrationVersion) &&
     Boolean(selectedRoi) &&
     isAdvancedRuleSelected &&
     isIntentAvailableForCamera(activeRuleIntent);
+  const canSaveCriteria =
+    canEditCriteria &&
+    Boolean(calibrationPublished?.calibrationVersion) &&
+    selectedGeometryMatchesPublished &&
+    !loadingAlertTypes &&
+    !alertTypesError &&
+    (!activeRuleAlertTypeKey || selectedAlertType?.enabled === true) &&
+    (activeRuleIntent !== 'queue_zone' ||
+      ((queueAlertMode === 'crowd' || queueDepthThreshold > 0) &&
+        (queueAlertMode === 'queue' || crowdThreshold !== undefined)));
 
   const resolveCameraKey = useCallback(
     (cameraId: string) => {
@@ -1982,13 +2401,30 @@ export default function VideoCanvasOverlay() {
     };
   }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType]);
 
-  useEffect(() => {
+  // Clear the previous camera's facts before the new selection can paint.
+  useLayoutEffect(() => {
+    setSavingCalibrationDraft(false);
+    calibrationReadReadyRef.current = '';
+    setPublishingCalibration(false);
+    setCapturingFrame(false);
+    setSavingCriteria(false);
+    setSelectedRoiId(null);
+    setDrawingRuleSet(null);
+    setCanonicalRuntime(null);
+    setSelectedCanonicalRuleId(null);
+    activePointerRef.current = null;
+    setDragTarget(null);
+    setCurrentPoints([]);
+    setRois([]);
+    setCalibrationDraft(null);
+    setCalibrationPublished(null);
+    setCalibrationDirty(false);
+    setCalibrationReadiness(null);
+    queueCriteriaDraftsRef.current.clear();
+    previousSelectedRoiIdRef.current = null;
     if (!calibrationRegistryId || sourceType !== 'camera') {
-      setCalibrationDraft(null);
-      setCalibrationPublished(null);
-      setCalibrationDirty(false);
+      setPublicationPending(false);
       setCalibrationError(null);
-      setCalibrationReadiness(null);
       setLoadingCalibrationReadiness(false);
       calibrationGeometryActiveRef.current = false;
       return;
@@ -1998,10 +2434,17 @@ export default function VideoCanvasOverlay() {
     setLoadingCalibration(true);
     setCalibrationError(null);
 
+    try { setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId))); }
+    catch { setPublicationPending(true); }
     getCameraCalibration(calibrationRegistryId)
       .then((payload) => {
         if (cancelled) return;
+        calibrationReadReadyRef.current = calibrationRegistryId;
         const draft = payload.data?.draft ?? null;
+        const runtime = DrawingRuntimeCapabilitiesV2Schema.safeParse(
+          payload.data?.canonicalRuntimeCapabilities,
+        );
+        setCanonicalRuntime(runtime.success ? runtime.data : null);
         const published = payload.data?.published ?? null;
         setCalibrationDraft(draft);
         setCalibrationPublished(published);
@@ -2009,6 +2452,7 @@ export default function VideoCanvasOverlay() {
 
         const calibration = draft ?? published;
         if (calibration) {
+          setDrawingRuleSet(calibration.drawingRuleSet ?? null);
           calibrationGeometryActiveRef.current = true;
           setCapturedFrame(calibration.frame.sourceFrameId ? calibration.frame : null);
           setRois(cameraCalibrationToRois(calibration));
@@ -2019,7 +2463,7 @@ export default function VideoCanvasOverlay() {
       })
       .catch((error) => {
         if (cancelled) return;
-        const message = summarizeCalibrationError(error);
+        const message = drawingRequestErrorMessage('load', UI_TEXT);
         setCalibrationDraft(null);
         setCalibrationPublished(null);
         setCalibrationError(message);
@@ -2035,7 +2479,41 @@ export default function VideoCanvasOverlay() {
     return () => {
       cancelled = true;
     };
-  }, [calibrationRegistryId, sourceType]);
+  }, [calibrationRegistryId, sourceType, scope, UI_TEXT]);
+
+  useEffect(() => {
+    if (!calibrationDirty) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const warnBeforeNavigation = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === '_blank' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.button !== 0
+      )
+        return;
+      if (
+        link.href === window.location.href ||
+        link.href.startsWith(`${window.location.href.split('#')[0]}#`)
+      )
+        return;
+      if (!window.confirm(UI_TEXT.unsavedChangesConfirm)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    document.addEventListener('click', warnBeforeNavigation, true);
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload);
+      document.removeEventListener('click', warnBeforeNavigation, true);
+    };
+  }, [UI_TEXT.unsavedChangesConfirm, calibrationDirty]);
 
   useEffect(() => {
     if (!calibrationRegistryId || sourceType !== 'camera') {
@@ -2045,24 +2523,30 @@ export default function VideoCanvasOverlay() {
     }
 
     let cancelled = false;
+    let timer: number | undefined;
     setLoadingCalibrationReadiness(true);
 
-    getCameraCalibrationReadiness(calibrationRegistryId)
-      .then((payload) => {
+    const refreshReadiness = async () => {
+      try {
+        const payload = await getCameraCalibrationReadiness(calibrationRegistryId);
         if (!cancelled) setCalibrationReadiness(payload);
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!cancelled) setCalibrationReadiness(null);
-        if (process.env.NODE_ENV === 'development') {
+        if (!cancelled && process.env.NODE_ENV === 'development') {
           console.warn('[Calibration readiness] load failed', error);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCalibrationReadiness(false);
-      });
+      } finally {
+        if (!cancelled) {
+          setLoadingCalibrationReadiness(false);
+          timer = window.setTimeout(refreshReadiness, 5_000);
+        }
+      }
+    };
+    void refreshReadiness();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [calibrationRegistryId, sourceType, calibrationPublished?.calibrationVersion]);
 
@@ -2109,10 +2593,11 @@ export default function VideoCanvasOverlay() {
 
     let cancelled = false;
     setLoadingCriteria(true);
+    const editGeneration = editGenerationRef.current;
 
     getAiRuleCriteria(calibrationRegistryId, calibrationVersion)
       .then((payload) => {
-        if (cancelled) return;
+        if (cancelled || editGenerationRef.current !== editGeneration) return;
         setActiveCriteria(
           (payload.data ?? [])
             .filter((entry) => entry.active !== false && entry.criteria)
@@ -2120,7 +2605,7 @@ export default function VideoCanvasOverlay() {
         );
       })
       .catch((error) => {
-        if (!cancelled) setActiveCriteria([]);
+        if (!cancelled && editGenerationRef.current === editGeneration) setActiveCriteria([]);
         if (process.env.NODE_ENV === 'development') {
           console.warn('[AI rule criteria] load failed', error);
         }
@@ -2285,7 +2770,7 @@ export default function VideoCanvasOverlay() {
     return () => cancelAnimationFrame(animationId);
   }, [draw]);
 
-  const getNormPos = (event: React.MouseEvent) => {
+  const getNormPos = (event: React.PointerEvent) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
     return {
@@ -2294,16 +2779,25 @@ export default function VideoCanvasOverlay() {
     };
   };
 
-  const handleMouseDown = (event: React.MouseEvent) => {
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!event.isPrimary || event.button !== 0 || activePointerRef.current !== null) return;
+    event.preventDefault();
+    // Focusing must not scroll the canvas between pointer coordinates and normalization.
+    event.currentTarget.focus({ preventScroll: true });
     const pos = getNormPos(event);
 
     if (drawMode === 'select') {
-      for (const roi of rois) {
+      const selectionOrder = selectedRoi
+        ? [selectedRoi, ...rois.filter((roi) => roi.id !== selectedRoi.id)]
+        : rois;
+      for (const roi of selectionOrder) {
         for (let index = 0; index < roi.points.length; index += 1) {
           const point = roi.points[index];
           const dx = (point.x - pos.x) * canvasSize.width;
           const dy = (point.y - pos.y) * canvasSize.height;
           if (dx * dx + dy * dy < 100) {
+            activePointerRef.current = event.pointerId;
+            event.currentTarget.setPointerCapture(event.pointerId);
             setDragTarget({ roiId: roi.id, pointIndex: index });
             setSelectedRoiId(roi.id);
             return;
@@ -2311,7 +2805,7 @@ export default function VideoCanvasOverlay() {
         }
       }
 
-      for (const roi of rois) {
+      for (const roi of selectionOrder) {
         if (
           roi.type === 'line' &&
           roi.points.length >= 2 &&
@@ -2339,15 +2833,24 @@ export default function VideoCanvasOverlay() {
     }
 
     if (event.button === 0 && drawMode === 'polygon') {
+      if (currentPoints.length >= 3) {
+        const first = currentPoints[0];
+        const dx = (first.x - pos.x) * canvasSize.width;
+        const dy = (first.y - pos.y) * canvasSize.height;
+        if (dx * dx + dy * dy < 144) {
+          finishShape('polygon');
+          return;
+        }
+      }
       setCurrentPoints((prev) => [...prev, pos]);
     }
   };
 
-  const handleMouseMove = (event: React.MouseEvent) => {
+  const handlePointerMove = (event: React.PointerEvent) => {
     const pos = getNormPos(event);
     setMousePos(pos);
 
-    if (dragTarget) {
+    if (dragTarget && activePointerRef.current === event.pointerId) {
       setCalibrationDirty(true);
       setRois((prev) =>
         prev.map((roi) => {
@@ -2360,8 +2863,12 @@ export default function VideoCanvasOverlay() {
     }
   };
 
-  const handleMouseUp = () => {
+  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointerRef.current !== event.pointerId) return;
+    activePointerRef.current = null;
     setDragTarget(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   function finishShape(type: 'polygon' | 'line', points = currentPoints) {
@@ -2411,6 +2918,22 @@ export default function VideoCanvasOverlay() {
           : undefined,
     };
     setRois((prev) => [...prev, newRoi]);
+    // Existing legacy cameras keep their current evaluator path. Empty drafts and
+    // already canonical drafts author the complete rule set independently of geometry.
+    if (
+      drawingRuleSet ||
+      (rois.length === 0 &&
+        !calibrationPublished &&
+        !calibrationDraft?.entranceLines.length &&
+        !calibrationDraft?.perimeterPolygons.length)
+    ) {
+      const next = drawingRuleSet
+        ? addDrawingRule(drawingRuleSet, newRoi, Intl.DateTimeFormat().resolvedOptions().timeZone)
+        : createDrawingRuleSet(newRoi, Intl.DateTimeFormat().resolvedOptions().timeZone);
+      setDrawingRuleSet(next);
+      setSelectedCanonicalRuleId(next.rules.at(-1)?.ruleId ?? null);
+    }
+    setSelectedRoiId(newRoi.id);
     setCurrentPoints([]);
     setCalibrationDirty(true);
     toast({ title: UI_TEXT.shapeCreated, description: UI_TEXT.clickSaveToPersist });
@@ -2435,6 +2958,12 @@ export default function VideoCanvasOverlay() {
 
   const deleteSelected = () => {
     if (!selectedRoiId) return;
+    if (!window.confirm(UI_TEXT.deleteSelectedConfirm)) return;
+    if (drawingRuleSet) {
+      const next = deleteDrawingGeometry(rois, drawingRuleSet, selectedRoiId);
+      setDrawingRuleSet(next.ruleSet);
+      setSelectedCanonicalRuleId(null);
+    }
     setRois((prev) => prev.filter((roi) => roi.id !== selectedRoiId));
     setSelectedRoiId(null);
     setCalibrationDirty(true);
@@ -2459,6 +2988,44 @@ export default function VideoCanvasOverlay() {
     },
     [selectedRoiId, updateSelectedRoi],
   );
+
+  const handleDuplicateQueueRule = useCallback(() => {
+    if (
+      !selectedRoi ||
+      selectedRoi.type !== 'polygon' ||
+      intentForRoi(selectedRoi) !== 'queue_zone'
+    ) {
+      return;
+    }
+    const id = `roi_${crypto.randomUUID()}`;
+    const newRuleId = `rule_${crypto.randomUUID()}`;
+    const newCrowdThreshold = crowdThreshold ?? queueDepthThreshold;
+    const copy: ROI = {
+      ...selectedRoi,
+      id,
+      ruleId: newRuleId,
+      name: formatCanvasText(UI_TEXT.additionalRuleName, {
+        name: selectedRoi.name || UI_TEXT.defaultZoneName,
+      }),
+      color: '#a78bfa',
+      points: selectedRoi.points.map((point) => ({ ...point })),
+    };
+    queueCriteriaDraftsRef.current.set(newRuleId, {
+      ...queueCriteriaUiDraftRef.current,
+      alertTypeKey: '',
+      queueAlertMode: 'crowd',
+      crowdThreshold: newCrowdThreshold,
+      contributesToAnalytics: false,
+      contributesToOccupancy: false,
+    });
+    setRois((previous) => [...previous, copy]);
+    setSelectedRoiId(id);
+    setCalibrationDirty(true);
+    toast({
+      title: UI_TEXT.addIndependentQueueRule,
+      description: UI_TEXT.duplicateQueueRuleDescription,
+    });
+  }, [UI_TEXT, crowdThreshold, queueDepthThreshold, selectedRoi, toast]);
 
   const handleLineDirectionChange = useCallback(
     (value: LineDirectionValue) => {
@@ -2589,13 +3156,16 @@ export default function VideoCanvasOverlay() {
     (event: KeyboardEvent) => {
       if (isEditableKeyboardTarget(event.target)) return;
 
+      if (event.key === 'Enter' && currentPoints.length >= 3 && drawMode === 'polygon') {
+        event.preventDefault();
+        finishShape('polygon');
+        return;
+      }
+
       if (event.key === 'Backspace' || event.key === 'Delete') {
         if (selectedRoiId) {
           event.preventDefault();
-          setRois((prev) => prev.filter((roi) => roi.id !== selectedRoiId));
-          setSelectedRoiId(null);
-          setCalibrationDirty(true);
-          toast({ title: UI_TEXT.deleted, description: UI_TEXT.shapeRemoved });
+          deleteSelected();
         }
         return;
       }
@@ -2618,7 +3188,21 @@ export default function VideoCanvasOverlay() {
       event.preventDefault();
       applyToolPreset(preset);
     },
-    [UI_TEXT, applyToolPreset, currentPoints.length, selectedRoiId, toast],
+    [
+      UI_TEXT,
+      applyToolPreset,
+      currentPoints,
+      drawMode,
+      selectedRoiId,
+      toast,
+      rois,
+      polygonName,
+      ruleIntent,
+      ruleObjectClass,
+      selectedToolPreset,
+      lineDirection,
+      drawingRuleSet,
+    ],
   );
 
   useEffect(() => {
@@ -2825,15 +3409,35 @@ export default function VideoCanvasOverlay() {
 
   const buildCalibrationDraft = useCallback(
     (frame: CameraCalibrationModel['frame']) => {
-      const draft = roisToCameraCalibrationDraft(rois, frame);
+      const draft = roisToCameraCalibrationDraft(
+        rois.map((roi) => {
+          const criteria = activeCriteria.find((item) => item.ruleId === ruleIdForRoi(roi));
+          return {
+            ...roi,
+            alertTypeKey: Object.prototype.hasOwnProperty.call(roi, 'alertTypeKey')
+              ? roi.alertTypeKey
+              : criteria?.alertTypeKey,
+          };
+        }),
+        frame,
+        drawingRuleSet ? validateDrawingRuleSet(drawingRuleSet, rois) : undefined,
+      );
       return {
         ...draft,
         detectionGate: (calibrationDraft ?? calibrationPublished)?.detectionGate,
+        drawingRuleSet: drawingRuleSet ? validateDrawingRuleSet(drawingRuleSet, rois) : undefined,
         expectedDraftUpdatedAt: calibrationDraft?.audit.updatedAt ?? null,
         validationErrors: ruleValidationErrors,
       };
     },
-    [rois, ruleValidationErrors, calibrationDraft, calibrationPublished],
+    [
+      rois,
+      drawingRuleSet,
+      activeCriteria,
+      ruleValidationErrors,
+      calibrationDraft,
+      calibrationPublished,
+    ],
   );
 
   const handleCaptureCalibrationFrame = useCallback(async () => {
@@ -2856,10 +3460,12 @@ export default function VideoCanvasOverlay() {
       return null;
     }
 
+    const request = beginRequest('capture');
     setCapturingFrame(true);
     setCalibrationError(null);
     try {
       const captured = await capture();
+      if (!request.current() || !request.unchanged()) return null;
       if (!captured) {
         toast({
           title: UI_TEXT.frameCaptureUnavailable,
@@ -2873,6 +3479,7 @@ export default function VideoCanvasOverlay() {
         buildCalibrationFrameCreateInput(captured),
       );
       const frame = frameRecordToCalibrationFrame(payload.data);
+      if (!request.current() || !request.unchanged()) return null;
       setCapturedFrame(frame);
       toast({
         title: UI_TEXT.calibrationFrameCaptured,
@@ -2880,7 +3487,8 @@ export default function VideoCanvasOverlay() {
       });
       return frame;
     } catch (error) {
-      const message = summarizeCalibrationError(error);
+      if (!request.current() || !request.unchanged()) return null;
+      const message = drawingRequestErrorMessage('capture', UI_TEXT);
       setCalibrationError(message);
       toast({
         title: UI_TEXT.frameCaptureFailed,
@@ -2889,9 +3497,9 @@ export default function VideoCanvasOverlay() {
       });
       return null;
     } finally {
-      setCapturingFrame(false);
+      if (request.current()) setCapturingFrame(false);
     }
-  }, [UI_TEXT, calibrationRegistryId, sourceType, toast]);
+  }, [UI_TEXT, beginRequest, calibrationRegistryId, sourceType, toast]);
 
   const buildCalibrationDraftWithCurrentFrame = useCallback(async () => {
     if (capturedFrame) {
@@ -2915,14 +3523,20 @@ export default function VideoCanvasOverlay() {
         return null;
       }
 
+      const request = beginRequest('save');
       setSavingCalibrationDraft(true);
       setCalibrationError(null);
       try {
         const draft = await buildCalibrationDraftWithCurrentFrame();
-        if (!draft) return null;
+        if (!draft || !request.current() || !request.unchanged()) return null;
         const payload = await saveCameraCalibrationDraft(calibrationRegistryId, draft);
+        if (!request.current()) return null;
         setCalibrationDraft(payload.data);
-        setCalibrationDirty(false);
+        if (request.unchanged()) {
+          setCalibrationDirty(false);
+          clearDrawingCheckpoint(drawingCheckpointStorage());
+          setRecoveryAvailable(false);
+        }
         calibrationGeometryActiveRef.current = true;
         if (!options?.silent) {
           toast({
@@ -2935,7 +3549,8 @@ export default function VideoCanvasOverlay() {
         }
         return payload.data;
       } catch (error) {
-        const message = summarizeCalibrationError(error);
+        if (!request.current() || !request.unchanged()) return null;
+        const message = drawingRequestErrorMessage('save', UI_TEXT);
         setCalibrationError(message);
         toast({
           title: UI_TEXT.calibrationDraftFailed,
@@ -2944,17 +3559,26 @@ export default function VideoCanvasOverlay() {
         });
         return null;
       } finally {
-        setSavingCalibrationDraft(false);
+        if (request.current()) setSavingCalibrationDraft(false);
       }
     },
-    [UI_TEXT, buildCalibrationDraftWithCurrentFrame, calibrationRegistryId, sourceType, toast],
+    [
+      UI_TEXT,
+      beginRequest,
+      buildCalibrationDraftWithCurrentFrame,
+      calibrationRegistryId,
+      sourceType,
+      toast,
+    ],
   );
 
   const buildCriteriaPayload = useCallback(() => {
     if (!selectedRoi || !calibrationPublished?.calibrationVersion) return null;
     if (!isAdvancedCriteriaIntent(activeRuleIntent)) return null;
 
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const timezone =
+      activeSelectedCriteria?.schedule.timezone ??
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     const schedule =
       scheduleMode === 'windows'
         ? {
@@ -2966,16 +3590,24 @@ export default function VideoCanvasOverlay() {
                 startLocal: scheduleStartLocal,
                 endLocal: scheduleEndLocal,
               },
+              ...(activeSelectedCriteria?.schedule.mode === 'windows'
+                ? activeSelectedCriteria.schedule.windows.slice(1)
+                : []),
             ],
           }
         : {
             mode: 'always_active' as const,
             timezone,
           };
+    const selectedAlertTypeKey = Object.prototype.hasOwnProperty.call(selectedRoi, 'alertTypeKey')
+      ? selectedRoi.alertTypeKey
+      : criteriaAlertTypeKey;
     const base = {
       calibrationVersion: calibrationPublished.calibrationVersion,
       geometryId: geometryIdForRoi(selectedRoi),
       ruleId: ruleIdForRoi(selectedRoi),
+      ruleName: activeRuleName.trim(),
+      ...(selectedAlertTypeKey ? { alertTypeKey: selectedAlertTypeKey } : {}),
       criteriaRevisionId: `criteria_${Date.now()}_${crypto.randomUUID()}`,
       criteriaHash: CRITERIA_HASH_PLACEHOLDER,
       active: true,
@@ -2991,8 +3623,8 @@ export default function VideoCanvasOverlay() {
       return {
         ...base,
         intent: activeRuleIntent,
-        queueDepthThreshold,
-        crowdThreshold,
+        ...(queueAlertMode !== 'crowd' ? { queueDepthThreshold } : {}),
+        ...(queueAlertMode !== 'queue' && crowdThreshold !== undefined ? { crowdThreshold } : {}),
         countBehavior: 'count_latest' as const,
       };
     }
@@ -3023,6 +3655,9 @@ export default function VideoCanvasOverlay() {
     };
   }, [
     activeRuleIntent,
+    activeRuleName,
+    criteriaAlertTypeKey,
+    activeSelectedCriteria,
     activeRuleObjectClass,
     automationAllowed,
     calibrationPublished?.calibrationVersion,
@@ -3030,6 +3665,7 @@ export default function VideoCanvasOverlay() {
     contributesToOccupancy,
     criteriaSeverity,
     crowdThreshold,
+    queueAlertMode,
     dwellThresholdSeconds,
     gateFlowRole,
     minTrackConfidence,
@@ -3046,7 +3682,12 @@ export default function VideoCanvasOverlay() {
     if (!calibrationRegistryId || !canSaveCriteria) {
       toast({
         title: UI_TEXT.criteriaSaveFailed,
-        description: UI_TEXT.selectPublishedAdvancedRule,
+        description:
+          selectedRoi &&
+          calibrationPublished?.calibrationVersion &&
+          !selectedGeometryMatchesPublished
+            ? UI_TEXT.publishAreaBeforeSavingCriteria
+            : UI_TEXT.selectPublishedAdvancedRule,
         variant: 'destructive',
       });
       return;
@@ -3054,13 +3695,16 @@ export default function VideoCanvasOverlay() {
     const payload = buildCriteriaPayload();
     if (!payload) return;
 
+    const request = beginRequest('criteria');
     setSavingCriteria(true);
     try {
       const response = await activateAiRuleCriteria(calibrationRegistryId, payload);
+      if (!request.current() || !request.unchanged()) return;
       setActiveCriteria((previous) => [
         ...previous.filter((criteria) => criteria.ruleId !== response.data.criteria.ruleId),
         response.data.criteria,
       ]);
+      queueCriteriaDraftsRef.current.delete(response.data.criteria.ruleId);
       toast({
         title: UI_TEXT.criteriaSaved,
         description: formatCanvasText(UI_TEXT.criteriaActiveDescription, {
@@ -3068,16 +3712,28 @@ export default function VideoCanvasOverlay() {
         }),
       });
     } catch (error) {
-      const message = summarizeCalibrationError(error);
+      if (!request.current() || !request.unchanged()) return;
+      const message = drawingRequestErrorMessage('criteria', UI_TEXT);
       toast({
         title: UI_TEXT.criteriaSaveFailed,
         description: message,
         variant: 'destructive',
       });
     } finally {
-      setSavingCriteria(false);
+      if (request.current()) setSavingCriteria(false);
     }
-  }, [UI_TEXT, buildCriteriaPayload, calibrationRegistryId, canSaveCriteria, intentLabel, toast]);
+  }, [
+    UI_TEXT,
+    buildCriteriaPayload,
+    beginRequest,
+    calibrationPublished?.calibrationVersion,
+    calibrationRegistryId,
+    canSaveCriteria,
+    intentLabel,
+    selectedGeometryMatchesPublished,
+    selectedRoi,
+    toast,
+  ]);
 
   const handlePublishCalibration = useCallback(async () => {
     if (sourceType !== 'camera' || !calibrationRegistryId) {
@@ -3097,23 +3753,55 @@ export default function VideoCanvasOverlay() {
       return;
     }
 
+    const request = beginRequest('publish');
     setPublishingCalibration(true);
     setCalibrationError(null);
+    let attemptedPublishRequestId: string | null = null;
     try {
+      const pending = readPendingCameraPublication(scope, calibrationRegistryId);
+      let recovered: Awaited<ReturnType<typeof publishCameraCalibration>> | null = null;
+      if (pending) {
+        // Resolve the unknown outcome before saving a newer draft or creating another identity.
+        attemptedPublishRequestId = pending.publishRequestId;
+        recovered = await retryUncertainDrawingPublication(pending, input => publishCameraCalibration(calibrationRegistryId, input), () => clearPendingCameraPublication(scope, calibrationRegistryId));
+        if (!request.current()) return;
+        setPublicationPending(false);
+      }
       const draft =
         calibrationDirty || !calibrationDraft
           ? await handleSaveCalibrationDraft({ silent: true })
           : calibrationDraft;
-      if (!draft) return;
-
-      const payload = await publishCameraCalibration(calibrationRegistryId, {
+      if (!draft || !request.current() || !request.unchanged()) return;
+      const publication = {
         changeReason: 'operator-ui-calibration-v1',
-      });
+        expectedDraftUpdatedAt: draft.audit.updatedAt,
+        publishRequestId: crypto.randomUUID(),
+      };
+      if (!recovered || pending?.expectedDraftUpdatedAt !== draft.audit.updatedAt) {
+        attemptedPublishRequestId = publication.publishRequestId;
+        savePendingCameraPublication(scope, calibrationRegistryId, publication);
+      }
+      const payload =
+        recovered && pending?.expectedDraftUpdatedAt === draft.audit.updatedAt
+          ? recovered
+          : await publishCameraCalibration(calibrationRegistryId, publication);
+      clearPendingCameraPublication(scope, calibrationRegistryId);
+      if (!request.current()) return;
+      setPublicationPending(false);
       setCalibrationPublished(payload.data);
-      setCalibrationDraft(null);
-      setRois(cameraCalibrationToRois(payload.data));
-      setSelectedRoiId(null);
-      setCalibrationDirty(false);
+      if (request.unchanged()) {
+        setCalibrationDraft(draft);
+        const publishedRois = cameraCalibrationToRois(payload.data);
+        setRois(publishedRois);
+        setSelectedRoiId((previous) =>
+          publishedRois.some((roi) => roi.id === previous)
+            ? previous
+            : (publishedRois[0]?.id ?? null),
+        );
+        setCalibrationDirty(false);
+        clearDrawingCheckpoint(drawingCheckpointStorage());
+        setRecoveryAvailable(false);
+      }
       calibrationGeometryActiveRef.current = true;
       toast({
         title: UI_TEXT.calibrationPublished,
@@ -3122,7 +3810,20 @@ export default function VideoCanvasOverlay() {
         }),
       });
     } catch (error) {
-      const message = summarizeCalibrationError(error);
+      const status = (error as { status?: number }).status;
+      if (
+        attemptedPublishRequestId &&
+        (status === 400 || status === 404 || status === 409)
+      ) {
+        const pending = readPendingCameraPublication(scope, calibrationRegistryId);
+        if (pending?.publishRequestId === attemptedPublishRequestId)
+          clearPendingCameraPublication(scope, calibrationRegistryId);
+      }
+      if (!request.current()) return;
+      const pending = Boolean(readPendingCameraPublication(scope, calibrationRegistryId));
+      setPublicationPending(pending);
+      if (!request.unchanged()) return;
+      const message = drawingRequestErrorMessage('publish', UI_TEXT, pending);
       setCalibrationError(message);
       toast({
         title: UI_TEXT.calibrationPublishFailed,
@@ -3130,10 +3831,12 @@ export default function VideoCanvasOverlay() {
         variant: 'destructive',
       });
     } finally {
-      setPublishingCalibration(false);
+      if (request.current()) setPublishingCalibration(false);
     }
   }, [
+    scope,
     UI_TEXT,
+    beginRequest,
     calibrationDirty,
     calibrationDraft,
     calibrationRegistryId,
@@ -3144,10 +3847,19 @@ export default function VideoCanvasOverlay() {
   ]);
 
   const handleClear = async () => {
+    const confirmation =
+      !drawingRuleSet && sourceType === 'camera' && selectedCameraId
+        ? UI_TEXT.clearAllSavedConfirm
+        : UI_TEXT.clearAllConfirm;
+    if (!window.confirm(confirmation)) return;
     setRois([]);
+    if (drawingRuleSet) setDrawingRuleSet({ schemaVersion: '2', bindings: [], rules: [] });
+    setSelectedCanonicalRuleId(null);
     setCurrentPoints([]);
     setSelectedRoiId(null);
     setCalibrationDirty(true);
+
+    if (drawingRuleSet) return;
 
     if (sourceType === 'camera' && selectedCameraId) {
       await persistRois([]);
@@ -3157,22 +3869,243 @@ export default function VideoCanvasOverlay() {
     toast({ title: UI_TEXT.cleared, description: UI_TEXT.allZonesRemoved });
   };
 
-  const handleUndo = () => {
-    if (currentPoints.length > 0) {
-      setCurrentPoints((prev) => prev.slice(0, -1));
-    } else if (rois.length > 0) {
-      setRois((prev) => prev.slice(0, -1));
-      setCalibrationDirty(true);
+  const editorSnapshot = {
+    rois,
+    drawingRuleSet,
+    selectedRoiId,
+    selectedCanonicalRuleId,
+    polygonName,
+    criteriaAlertTypeKey,
+    criteriaSeverity,
+    scheduleMode,
+    scheduleStartLocal,
+    scheduleEndLocal,
+    scheduleDays,
+    queueDepthThreshold,
+    crowdThreshold,
+    queueAlertMode,
+    dwellThresholdSeconds,
+    minTrackConfidence,
+    presenceThreshold,
+    contributesToOccupancy,
+    contributesToAnalytics,
+    gateFlowRole,
+    automationAllowed,
+    queueDrafts: [...queueCriteriaDraftsRef.current.entries()],
+  };
+  type EditorSnapshot = typeof editorSnapshot;
+  const validRecoveryState = (value: unknown): value is EditorSnapshot => drawingCheckpointStateSchema.safeParse(value).success;
+  useEffect(() => {
+    if (sessionStatus === 'authenticated' && (!recoveryOwner.user || !recoveryOwner.tenant)) {
+      clearDrawingCheckpoint(drawingCheckpointStorage());
+      setRecoveryAvailable(false);
+      return;
     }
+    if (sessionStatus !== 'authenticated' || session?.error || !recoveryOwner.user || !recoveryOwner.tenant || accessLoading || accessError || !canAccessAdminDrawingTools(access, session?.roles) || camerasLoading || camerasError || camerasStale) return;
+    const storage = drawingCheckpointStorage();
+    const ownerKey = JSON.stringify(recoveryOwner);
+    if (recoveryCheckedRef.current !== ownerKey) {
+      const saved = readDrawingCheckpoint(storage, recoveryOwner, validRecoveryState);
+      const authorized = saved && cameras.find(camera => camera.id === saved.scope.camera && camera.site === saved.scope.site);
+      if (saved && !authorized) clearDrawingCheckpoint(storage);
+      recoveryCheckedRef.current = ownerKey;
+      setRecoveryAvailable(Boolean(authorized));
+      setRecoveryCameraId(authorized?.id ?? '');
+      if (authorized) return;
+    }
+    if (recoveryAvailable) {
+      const saved = readDrawingCheckpoint(storage, recoveryOwner, validRecoveryState);
+      if (!saved || !cameras.some(camera => camera.id === saved.scope.camera && camera.site === saved.scope.site)) {
+        clearDrawingCheckpoint(storage);
+        setRecoveryAvailable(false);
+      }
+      return;
+    }
+    if (sourceType !== 'camera' || !selectedCamera || !calibrationRegistryId || loadingCalibration || calibrationReadReadyRef.current !== calibrationRegistryId) return;
+    if (!recoveryAvailable && (calibrationDirty || currentPoints.length)) {
+      const fingerprint = JSON.stringify({ camera: selectedCamera.id, state: editorSnapshot, points: currentPoints });
+      if (checkpointFingerprintRef.current === fingerprint) return;
+      if (writeDrawingCheckpoint(storage, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, editorSnapshot, currentPoints)) {
+        checkpointFingerprintRef.current = fingerprint;
+      }
+    }
+  });
+  const editorFingerprint = (snapshot: EditorSnapshot) =>
+    JSON.stringify({
+      ...snapshot,
+      // Canonical calibration does not persist the canvas render color.
+      rois: snapshot.drawingRuleSet
+        ? snapshot.rois.map((roi) => ({ ...roi, color: undefined }))
+        : snapshot.rois,
+      selectedRoiId: undefined,
+      selectedCanonicalRuleId: undefined,
+      polygonName: undefined,
+    });
+  const historyRef = useRef({
+    camera: requestContextRef.current.camera,
+    generation: editGenerationRef.current,
+    present: structuredClone(editorSnapshot),
+    past: [] as EditorSnapshot[],
+    future: [] as EditorSnapshot[],
+    acknowledged: editorFingerprint(editorSnapshot),
+  });
+  const restoringHistoryRef = useRef(false);
+  const [, refreshHistory] = useState(0);
+  useEffect(() => {
+    const history = historyRef.current;
+    if (history.camera !== requestContextRef.current.camera || loadingCalibration) {
+      history.camera = requestContextRef.current.camera;
+      history.past = [];
+      history.future = [];
+      history.present = structuredClone(editorSnapshot);
+      history.generation = editGenerationRef.current;
+      history.acknowledged = editorFingerprint(editorSnapshot);
+      return;
+    }
+    if (restoringHistoryRef.current) {
+      restoringHistoryRef.current = false;
+      history.generation = editGenerationRef.current;
+      history.present = structuredClone(editorSnapshot);
+      return;
+    }
+    // A drag is one edit regardless of the number of pointer samples.
+    if (dragTarget) return;
+    if (history.generation !== editGenerationRef.current) {
+      if (editorFingerprint(history.present) !== editorFingerprint(editorSnapshot)) {
+        history.past.push(structuredClone(history.present));
+        history.future = [];
+        refreshHistory((value) => value + 1);
+      }
+      history.generation = editGenerationRef.current;
+    }
+    history.present = structuredClone(editorSnapshot);
+    if (!calibrationDirty) history.acknowledged = editorFingerprint(editorSnapshot);
+  });
+  const restoreEditor = (snapshot: EditorSnapshot) => {
+    restoringHistoryRef.current = true;
+    restoringSelectionRef.current = snapshot.selectedRoiId !== selectedRoiId;
+    setRois(snapshot.rois);
+    setDrawingRuleSet(snapshot.drawingRuleSet);
+    setSelectedRoiId(snapshot.selectedRoiId);
+    setSelectedCanonicalRuleId(snapshot.selectedCanonicalRuleId);
+    setPolygonName(snapshot.polygonName);
+    setCriteriaAlertTypeKey(snapshot.criteriaAlertTypeKey);
+    setCriteriaSeverity(snapshot.criteriaSeverity);
+    setScheduleMode(snapshot.scheduleMode);
+    setScheduleStartLocal(snapshot.scheduleStartLocal);
+    setScheduleEndLocal(snapshot.scheduleEndLocal);
+    setScheduleDays(snapshot.scheduleDays);
+    setQueueDepthThreshold(snapshot.queueDepthThreshold);
+    setCrowdThreshold(snapshot.crowdThreshold);
+    setQueueAlertMode(snapshot.queueAlertMode);
+    setDwellThresholdSeconds(snapshot.dwellThresholdSeconds);
+    setMinTrackConfidence(snapshot.minTrackConfidence);
+    setPresenceThreshold(snapshot.presenceThreshold);
+    setContributesToOccupancy(snapshot.contributesToOccupancy);
+    setContributesToAnalytics(snapshot.contributesToAnalytics);
+    setGateFlowRole(snapshot.gateFlowRole);
+    setAutomationAllowed(snapshot.automationAllowed);
+    queueCriteriaDraftsRef.current = new Map(snapshot.queueDrafts);
+    previousSelectedRoiIdRef.current = snapshot.selectedRoiId;
+    editGenerationRef.current += 1;
+    setCalibrationDirtyState(editorFingerprint(snapshot) !== historyRef.current.acknowledged);
+    refreshHistory((value) => value + 1);
+  };
+  const handleRestoreCheckpoint = () => {
+    if (sessionStatus !== 'authenticated' || session?.error || accessLoading || accessError || !canAccessAdminDrawingTools(access, session?.roles) || camerasLoading || camerasError || camerasStale || loadingCalibration || !selectedCamera || calibrationReadReadyRef.current !== calibrationRegistryId) return;
+    const saved = readDrawingCheckpoint(drawingCheckpointStorage(), recoveryOwner, validRecoveryState);
+    if (!saved) { setRecoveryAvailable(false); return; }
+    if (!drawingCheckpointMatches(saved.scope, { ...recoveryOwner, camera: selectedCamera.id, site: selectedCamera.site }, canAccessAdminDrawingTools(access, session?.roles))) return;
+    restoreEditor(saved.state);
+    calibrationGeometryActiveRef.current = true;
+    setCurrentPoints(saved.points);
+    setCalibrationDirty(true);
+    setRecoveryAvailable(false);
+  };
+  const discardCheckpoint = () => {
+    clearDrawingCheckpoint(drawingCheckpointStorage());
+    setRecoveryAvailable(false);
+  };
+  const handleUndo = () => {
+    if (currentPoints.length) {
+      setCurrentPoints((prev) => prev.slice(0, -1));
+      return;
+    }
+    const history = historyRef.current;
+    const snapshot = history.past.pop();
+    if (!snapshot) return;
+    history.future.push(structuredClone(editorSnapshot));
+    restoreEditor(snapshot);
+  };
+  const handleRedo = () => {
+    const history = historyRef.current;
+    const snapshot = history.future.pop();
+    if (!snapshot) return;
+    history.past.push(structuredClone(editorSnapshot));
+    restoreEditor(snapshot);
+  };
+  const handleCanonicalAction = (
+    action: 'addRule' | 'duplicateRule' | 'deleteRule' | 'duplicateShape' | 'deleteShape',
+    kind?: import('@veyviz/shared/dist/domain/measurement-v2').MeasurementKind,
+  ) => {
+    if (!drawingRuleSet || !selectedRoi) return;
+    if (action === 'addRule') {
+      const next = addDrawingRule(
+        drawingRuleSet,
+        selectedRoi,
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+        undefined,
+        kind,
+      );
+      setDrawingRuleSet(next);
+      setSelectedCanonicalRuleId(next.rules.at(-1)?.ruleId ?? null);
+    } else if (action === 'duplicateRule' && selectedCanonicalRuleId) {
+      const next = duplicateDrawingRule(drawingRuleSet, selectedCanonicalRuleId);
+      setDrawingRuleSet(next.ruleSet);
+      setSelectedCanonicalRuleId(next.ruleId);
+    } else if (action === 'deleteRule' && selectedCanonicalRuleId) {
+      const next = deleteDrawingRule(drawingRuleSet, selectedCanonicalRuleId);
+      setDrawingRuleSet(next);
+      setSelectedCanonicalRuleId(
+        next.rules.find((rule) => rule.geometryId === selectedRoiId)?.ruleId ?? null,
+      );
+    } else if (action === 'duplicateShape') {
+      const next = duplicateDrawingGeometry(rois, drawingRuleSet, selectedRoi.id);
+      setRois(next.geometries);
+      setDrawingRuleSet(next.ruleSet);
+      setSelectedRoiId(next.geometryId);
+      setSelectedCanonicalRuleId(next.ruleId);
+    } else if (action === 'deleteShape') {
+      deleteSelected();
+      return;
+    }
+    setCalibrationDirty(true);
   };
 
   return (
     <div className="flex min-h-full min-w-0 flex-col gap-3 overflow-x-hidden">
+      {recoveryAvailable && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded border p-3">
+          <span>{locale === 'ar' ? 'توجد مسودة رسم غير محفوظة. اختر الكاميرا الأصلية لاستعادتها.' : 'An unsaved drawing is available. Select its original camera to restore it.'}</span>
+          <Button variant="outline" onClick={handleRestoreCheckpoint} disabled={!selectedCamera || selectedCamera.id !== recoveryCameraId || loadingCalibration}>{locale === 'ar' ? 'استعادة المسودة' : 'Restore draft'}</Button>
+          <Button variant="outline" onClick={discardCheckpoint}>{locale === 'ar' ? 'تجاهل المسودة' : 'Discard draft'}</Button>
+        </div>
+      )}
+      {publicationPending && <div role="status" className="rounded border p-3">{locale === 'ar' ? 'لم يتم تأكيد نتيجة النشر السابق. استخدم نشر لإعادة المحاولة بنفس الطلب.' : 'The previous publication result is unconfirmed. Use Publish to retry the same request.'}</div>}
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-700/60 bg-slate-950/95 pb-3 pt-1 backdrop-blur supports-[backdrop-filter]:bg-slate-950/80">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Select
             value={sourceType}
-            onValueChange={(value: 'camera' | 'rtsp') => setSourceType(value)}
+            onValueChange={(value: 'camera' | 'rtsp') => {
+              if (
+                value !== sourceType &&
+                calibrationDirty &&
+                !window.confirm(UI_TEXT.unsavedChangesConfirm)
+              )
+                return;
+              if (value !== sourceType) discardCheckpoint();
+              setSourceType(value);
+            }}
           >
             <SelectTrigger className="h-9 w-full bg-slate-950/60 sm:w-[118px]">
               <SelectValue />
@@ -3183,7 +4116,19 @@ export default function VideoCanvasOverlay() {
             </SelectContent>
           </Select>
           {sourceType === 'camera' ? (
-            <Select value={selectedCameraId} onValueChange={setSelectedCameraId}>
+            <Select
+              value={selectedCameraId}
+              onValueChange={(id) => {
+                if (
+                  id !== selectedCameraId &&
+                  calibrationDirty &&
+                  !window.confirm(UI_TEXT.unsavedChangesConfirm)
+                )
+                  return;
+                if (id !== selectedCameraId && (calibrationDirty || (recoveryAvailable && id !== recoveryCameraId))) discardCheckpoint();
+                setSelectedCameraId(id);
+              }}
+            >
               <SelectTrigger className="h-9 w-full bg-slate-950/60 sm:w-[270px]">
                 <Camera className="mr-2 h-4 w-4" />
                 <SelectValue placeholder={UI_TEXT.selectCamera} />
@@ -3239,7 +4184,7 @@ export default function VideoCanvasOverlay() {
               savingCalibrationDraft ||
               publishingCalibration ||
               loadingCalibration ||
-              rois.length === 0 ||
+              (rois.length === 0 && !drawingRuleSet) ||
               sourceType !== 'camera' ||
               !calibrationRegistryId
             }
@@ -3397,9 +4342,25 @@ export default function VideoCanvasOverlay() {
                 className="h-8 w-8"
                 onClick={handleUndo}
                 title={UI_TEXT.undo}
+                disabled={!historyRef.current.past.length && !currentPoints.length}
               >
                 <Undo2 className="h-4 w-4" />
               </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleRedo}
+                title={UI_TEXT.redo}
+                disabled={!historyRef.current.future.length}
+              >
+                <Redo2 className="h-4 w-4" />
+              </Button>
+              {drawMode === 'polygon' && currentPoints.length >= 3 ? (
+                <Button size="sm" variant="outline" onClick={() => finishShape('polygon')}>
+                  {UI_TEXT.finishShape}
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="icon"
@@ -3409,11 +4370,14 @@ export default function VideoCanvasOverlay() {
               >
                 <Trash2 className="h-4 w-4 text-red-400" />
               </Button>
-              {selectedRoiId ? (
-                <Button variant="destructive" size="sm" onClick={deleteSelected}>
-                  <X className="mr-1 h-4 w-4" /> {UI_TEXT.deleteSelected}
-                </Button>
-              ) : null}
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={deleteSelected}
+                disabled={!selectedRoiId}
+              >
+                <X className="mr-1 h-4 w-4" /> {UI_TEXT.deleteSelected}
+              </Button>
             </div>
 
             <div
@@ -3440,6 +4404,7 @@ export default function VideoCanvasOverlay() {
                   />
                   <canvas
                     ref={canvasRef}
+                    data-testid="drawing-interaction-canvas"
                     className="absolute inset-0 z-10 touch-none"
                     style={{
                       width: '100%',
@@ -3447,9 +4412,13 @@ export default function VideoCanvasOverlay() {
                       cursor:
                         drawMode === 'select' ? (dragTarget ? 'grabbing' : 'default') : 'crosshair',
                     }}
-                    onMouseDown={handleMouseDown}
-                    onMouseMove={handleMouseMove}
-                    onMouseUp={handleMouseUp}
+                    tabIndex={0}
+                    aria-label={UI_TEXT.calibrationCanvas}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                    onLostPointerCapture={handlePointerUp}
                     onDoubleClick={handleDoubleClick}
                     onContextMenu={handleContextMenu}
                   />
@@ -3524,631 +4493,878 @@ export default function VideoCanvasOverlay() {
         </section>
 
         <aside className="flex min-h-0 flex-col gap-3 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
-          <div className="rounded-lg border border-slate-700/70 bg-slate-950/40">
-            <div className="flex items-center justify-between border-b border-slate-700/70 px-4 py-3">
-              <h2 className="text-sm font-semibold">{UI_TEXT.aiRuleCriteria}</h2>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {isAdvancedRuleSelected ? (
-                  <Badge variant="secondary">{UI_TEXT.experimental}</Badge>
-                ) : null}
-                <Badge variant="outline">
-                  {selectedToolPresetLabel} {UI_TEXT.selectedSuffix}
-                </Badge>
-              </div>
-            </div>
-            <div className="space-y-3 p-4 text-sm">
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.ruleId}</span>
-                <span className="truncate">{selectedRoi?.ruleId ?? 'R-AI-00047'}</span>
-              </div>
-              <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.intentName}</span>
-                <Input
-                  aria-label={UI_TEXT.ruleName}
-                  className="h-8 bg-slate-950/60"
-                  value={activeRuleName}
-                  onChange={(event) => handleRuleNameChange(event.target.value)}
-                />
-              </label>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.aiIntentLabel}</span>
-                <Select
-                  value={activeRuleIntent}
-                  onValueChange={(value) => handleRuleIntentChange(value as CalibrationRuleIntent)}
-                >
-                  <SelectTrigger className="h-8 bg-slate-950/60" aria-label={UI_TEXT.ruleIntent}>
-                    <SelectValue placeholder={UI_TEXT.ruleIntent} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {intentOptionsForContext.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.objectClassTitle}</span>
-                <Select
-                  value={activeRuleObjectClass}
-                  onValueChange={(value) =>
-                    handleRuleObjectClassChange(value as CalibrationRuleObjectClass)
-                  }
-                  disabled={activeRuleIntent === 'ignore_region'}
-                >
-                  <SelectTrigger className="h-8 bg-slate-950/60" aria-label={UI_TEXT.objectClass}>
-                    <SelectValue placeholder={UI_TEXT.objectClass} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {localizedRuleObjectClassOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.direction}</span>
-                <Select
-                  value={lineDirection}
-                  onValueChange={(value) => handleLineDirectionChange(value as LineDirectionValue)}
-                  disabled={!showLineSettings}
-                >
-                  <SelectTrigger className="h-8 bg-slate-950/60" aria-label={UI_TEXT.flowDirection}>
-                    <SelectValue placeholder={UI_TEXT.direction} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {localizedLineDirectionOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.countBehaviorTitle}</span>
-                <div className="min-w-0">
-                  <Badge variant="outline" className="h-8 justify-start px-3">
-                    {countBehaviorLabel(activeCountBehavior)}
-                  </Badge>
-                  {activeCountBehavior === 'none' && isAdvancedRuleSelected ? (
-                    <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                      {UI_TEXT.countBehaviorHint}
-                    </p>
-                  ) : null}
+          {drawingRuleSet ? (
+            <DrawingRuleSetEditor
+              value={drawingRuleSet}
+              runtimeAvailable={canonicalRuntime?.available ?? false}
+              publicationAvailable={canonicalPublishAvailable}
+              geometries={rois}
+              selectedGeometryId={selectedRoiId}
+              selectedRuleId={selectedCanonicalRuleId}
+              alertTypes={alertTypes}
+              taxonomyReady={!loadingAlertTypes && !alertTypesError}
+              taxonomyLoading={loadingAlertTypes}
+              onRetryTaxonomy={() => setAlertTypesAttempt((attempt) => attempt + 1)}
+              settingsHref={`/${locale}/settings`}
+              onChange={(next) => {
+                setDrawingRuleSet(next);
+                setCalibrationDirty(true);
+              }}
+              onSelect={(id) => {
+                const rule = drawingRuleSet.rules.find((item) => item.ruleId === id);
+                if (!rule) return;
+                setSelectedRoiId(rule.geometryId);
+                setSelectedCanonicalRuleId(id);
+              }}
+              onAction={handleCanonicalAction}
+              onGeometryName={(name) => updateSelectedRoi({ name })}
+              floors={agents.map((floor) => ({ id: floor.id, name: floor.name }))}
+              zones={zones.map((zone) => ({ id: zone.id, floorId: zone.floorId, name: zone.name }))}
+              onGeometryTarget={(measurementTarget) => updateSelectedRoi({ measurementTarget })}
+              onGeometryPatch={updateSelectedRoi}
+            />
+          ) : (
+            <>
+              <div className="rounded-lg border border-slate-700/70 bg-slate-950/40">
+                <div className="flex items-center justify-between border-b border-slate-700/70 px-4 py-3">
+                  <h2 className="text-sm font-semibold">{UI_TEXT.aiRuleCriteria}</h2>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {isAdvancedRuleSelected ? (
+                      <Badge variant="secondary">{UI_TEXT.experimental}</Badge>
+                    ) : null}
+                    <Badge variant="outline">
+                      {selectedToolPresetLabel} {UI_TEXT.selectedSuffix}
+                    </Badge>
+                  </div>
                 </div>
-              </div>
-              {selectedRoi ? (
-                <fieldset className="space-y-2" data-testid="measurement-classification">
-                  <legend className="text-slate-400">Physical measurement classification</legend>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedRoi.enabled !== false}
-                      onChange={(event) => updateSelectedRoi({ enabled: event.target.checked })}
-                    />
-                    Measurement enabled
-                  </label>
-                  {(selectedRoi.type === 'line'
-                    ? ([
-                        ['isMallEntry', 'Site exterior entry'],
-                        ['isFloorEntry', 'Floor entry'],
-                        ['isPassage', 'Internal passage'],
-                        ['isStallEntry', 'Store entry'],
-                      ] as const)
-                    : ([
-                        ['isStall', 'Store area'],
-                        ['isCommonArea', 'Common area'],
-                      ] as const)
-                  ).map(([field, label]) => (
-                    <label key={field} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedRoi[field] ?? field === 'isCommonArea'}
-                        onChange={(event) => updateSelectedRoi({ [field]: event.target.checked })}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                  {selectedRoi.type === 'polygon' && selectedRoi.intent !== 'ignore_region' ? (
-                    <label className="block">
-                      Area type
+                <div className="space-y-3 p-4 text-sm">
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.ruleId}</span>
+                    <span className="truncate">{selectedRuleId ?? UI_TEXT.none}</span>
+                  </div>
+                  {rois.filter((roi) => intentForRoi(roi) === 'queue_zone').length > 1 ? (
+                    <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                      <span className="text-slate-400">{UI_TEXT.selectDrawingRule}</span>
                       <select
-                        aria-label="Measurement area type"
-                        className="w-full bg-slate-950 p-2"
-                        value={selectedRoi.areaType ?? 'generic_zone'}
-                        onChange={(event) =>
-                          updateSelectedRoi({ areaType: event.target.value as ROI['areaType'] })
-                        }
+                        aria-label={UI_TEXT.selectDrawingRule}
+                        className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                        value={selectedRoiId ?? ''}
+                        onChange={(event) => setSelectedRoiId(event.target.value)}
                       >
-                        {[
-                          'perimeter',
-                          'crowd',
-                          'dwell',
-                          'queue',
-                          'restricted',
-                          'generic_zone',
-                          'custom',
-                        ].map((value) => (
-                          <option key={value} value={value}>
-                            {value.replace('_', ' ')}
-                          </option>
-                        ))}
+                        {rois
+                          .filter((roi) => intentForRoi(roi) === 'queue_zone')
+                          .map((roi) => (
+                            <option key={roi.id} value={roi.id}>
+                              {roi.name || UI_TEXT.defaultZoneName} · {ruleIdForRoi(roi).slice(-8)}
+                            </option>
+                          ))}
                       </select>
                     </label>
                   ) : null}
-                  {selectedRoi.intent !== 'ignore_region' ? (
-                    <>
-                      <label className="block">
-                        Physical floor
-                        <select
-                          aria-label="Measurement floor"
-                          className="w-full bg-slate-950 p-2"
-                          value={selectedRoi.measurementTarget?.floorId ?? ''}
-                          onChange={(event) =>
-                            updateSelectedRoi({
-                              measurementTarget: event.target.value
-                                ? { floorId: event.target.value }
-                                : undefined,
-                            })
-                          }
-                        >
-                          <option value="">Select registered floor</option>
-                          {agents
-                            .filter((agent) => agent.siteId === selectedCamera?.site)
-                            .map((agent) => (
-                              <option key={agent.id} value={agent.id}>
-                                {agent.name}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <label className="block">
-                        Physical area / store
-                        <select
-                          aria-label="Measurement area"
-                          className="w-full bg-slate-950 p-2"
-                          disabled={!selectedRoi.measurementTarget?.floorId}
-                          value={selectedRoi.measurementTarget?.zoneId ?? ''}
-                          onChange={(event) =>
-                            updateSelectedRoi({
-                              measurementTarget: {
-                                floorId: selectedRoi.measurementTarget!.floorId,
-                                ...(event.target.value ? { zoneId: event.target.value } : {}),
-                              },
-                            })
-                          }
-                        >
-                          <option value="">Floor scope</option>
-                          {zones
-                            .filter(
-                              (zone) => zone.floorId === selectedRoi.measurementTarget?.floorId,
-                            )
-                            .map((zone) => (
-                              <option key={zone.id} value={zone.id}>
-                                {zone.name}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    </>
-                  ) : null}
-                  <p className="text-[11px] text-slate-500">
-                    Classify the physical scope. A door name does not classify the people using it.
-                  </p>
-                </fieldset>
-              ) : null}
-              {showLineSchedule ? (
-                <div data-testid="line-rule-schedule" className="space-y-2">
-                  <span className="block text-slate-400">{UI_TEXT.lineSchedule}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select
-                      value={lineScheduleMode}
-                      onValueChange={(value) => handleLineScheduleModeChange(value as ScheduleMode)}
-                    >
-                      <SelectTrigger
-                        className="col-span-2 h-8 bg-slate-950/60"
-                        aria-label={UI_TEXT.lineScheduleMode}
+                  {selectedRoi && intentForRoi(selectedRoi) === 'queue_zone' ? (
+                    <div className="space-y-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleDuplicateQueueRule}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="always_active">{UI_TEXT.lineScheduleAlways}</SelectItem>
-                        <SelectItem value="windows">{UI_TEXT.lineScheduleTimed}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      aria-label={UI_TEXT.lineScheduleStartTime}
-                      className="h-8 min-w-0 bg-slate-950/60"
-                      type="time"
-                      value={lineScheduleStartLocal}
-                      disabled={lineScheduleMode !== 'windows'}
-                      onChange={(event) => handleLineScheduleStartChange(event.target.value)}
-                    />
-                    <Input
-                      aria-label={UI_TEXT.lineScheduleEndTime}
-                      className="h-8 min-w-0 bg-slate-950/60"
-                      type="time"
-                      value={lineScheduleEndLocal}
-                      disabled={lineScheduleMode !== 'windows'}
-                      onChange={(event) => handleLineScheduleEndChange(event.target.value)}
-                    />
-                    <div className="col-span-2">
-                      <WeekdaySelector
-                        label={UI_TEXT.lineScheduleDays}
-                        selectedDays={weekdayKeysToNumbers(lineScheduleDays)}
-                        onChange={(days) =>
-                          handleLineScheduleDaysChange(weekdayNumbersToKeys(days))
-                        }
-                        disabled={lineScheduleMode !== 'windows'}
-                        testId="line-schedule-days"
-                        compact
-                      />
+                        {UI_TEXT.addIndependentQueueRule}
+                      </Button>
+                      <p className="text-xs text-slate-400">
+                        {UI_TEXT.duplicateQueueRuleDescription}
+                      </p>
                     </div>
-                    <p className="col-span-2 text-[11px] leading-snug text-slate-500">
-                      {UI_TEXT.lineScheduleHint}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
-              {isAdvancedRuleSelected ? (
-                <div
-                  data-testid="advanced-rule-criteria"
-                  className="space-y-3 rounded border border-slate-800 bg-slate-950/40 p-3"
-                  title={UI_TEXT.advancedCriteriaMeasurementHint}
-                >
+                  ) : null}
+                  <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.intentName}</span>
+                    <Input
+                      aria-label={UI_TEXT.ruleName}
+                      className="h-8 bg-slate-950/60"
+                      value={activeRuleName}
+                      onChange={(event) => handleRuleNameChange(event.target.value)}
+                    />
+                  </label>
+                  {selectedRoi && activeRuleIntent !== 'ignore_region' ? (
+                    <div className="space-y-2">
+                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                        <span className="text-slate-400">{UI_TEXT.alertType}</span>
+                        <select
+                          aria-label={UI_TEXT.alertType}
+                          className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                          value={activeRuleAlertTypeKey}
+                          disabled={loadingAlertTypes || alertTypesError}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            updateSelectedRoi({ alertTypeKey: value || null });
+                            setCriteriaAlertTypeKey(value);
+                          }}
+                        >
+                          <option value="">{UI_TEXT.legacyAlertType}</option>
+                          {activeRuleAlertTypeKey &&
+                          !alertTypes.some(
+                            (row) => row.key === activeRuleAlertTypeKey && row.enabled,
+                          ) ? (
+                            <option value={activeRuleAlertTypeKey}>
+                              {activeRuleAlertTypeKey} ({UI_TEXT.unavailableAlertType})
+                            </option>
+                          ) : null}
+                          {alertTypes
+                            .filter((row) => row.enabled)
+                            .map((row) => (
+                              <option key={row.key} value={row.key}>
+                                {row.label}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {!selectedRoi || !isAdvancedRuleSelected ? (
+                        <p className="text-xs text-slate-400">
+                          {UI_TEXT.alertTypeSupportedIntents}
+                        </p>
+                      ) : null}
+                      {loadingAlertTypes ? (
+                        <p role="status">{UI_TEXT.alertTypesLoading}</p>
+                      ) : alertTypesError ? (
+                        <div role="alert">
+                          <p>{UI_TEXT.alertTypesLoadFailed}</p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setAlertTypesAttempt((attempt) => attempt + 1)}
+                          >
+                            {UI_TEXT.alertTypesRetry}
+                          </Button>
+                        </div>
+                      ) : alertTypes.filter((row) => row.enabled).length === 0 ? (
+                        <p>
+                          {UI_TEXT.alertTypesEmpty}{' '}
+                          <a
+                            className="underline"
+                            href={`/${locale}/settings`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {UI_TEXT.alertTypesSettingsNewTab}
+                          </a>
+                        </p>
+                      ) : null}
+                      {!loadingAlertTypes &&
+                      !alertTypesError &&
+                      activeRuleAlertTypeKey &&
+                      !alertTypes.some(
+                        (row) => row.key === activeRuleAlertTypeKey && row.enabled,
+                      ) ? (
+                        <p role="alert">{UI_TEXT.alertTypeInvalid}</p>
+                      ) : null}
+                      {activeRuleAlertTypeKey ? (
+                        <p className="text-xs text-slate-400">{UI_TEXT.alertTypePolicy}</p>
+                      ) : null}
+                      {selectedAlertType ? (
+                        <p
+                          className="text-xs text-slate-400"
+                          data-testid="drawing-alert-type-summary"
+                        >
+                          {tDashboard(alertCategoryLabelKey(selectedAlertType.category))} ·{' '}
+                          {
+                            {
+                              low: UI_TEXT.severityLow,
+                              medium: UI_TEXT.severityMedium,
+                              high: UI_TEXT.severityHigh,
+                              critical: UI_TEXT.severityCritical,
+                            }[selectedAlertType.defaultSeverity]
+                          }{' '}
+                          ·{' '}
+                          {selectedAlertType.notifications?.notifyOnSeverities?.length
+                            ? [
+                                selectedAlertType.notifications.whatsapp?.length ? 'WhatsApp' : '',
+                                selectedAlertType.notifications.email?.length ? 'Email' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(', ') || UI_TEXT.none
+                            : UI_TEXT.none}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-slate-400">{UI_TEXT.alertSeverity}</span>
+                    <span className="text-slate-400">{UI_TEXT.aiIntentLabel}</span>
                     <Select
-                      value={criteriaSeverity}
+                      value={activeRuleIntent}
                       onValueChange={(value) =>
-                        setCriteriaSeverity(value as AiRuleCriteriaSeverity)
+                        handleRuleIntentChange(value as CalibrationRuleIntent)
                       }
                     >
-                      <SelectTrigger className="h-8 bg-slate-950/60">
-                        <SelectValue />
+                      <SelectTrigger
+                        className="h-8 bg-slate-950/60"
+                        aria-label={UI_TEXT.ruleIntent}
+                      >
+                        <SelectValue placeholder={UI_TEXT.ruleIntent} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">{UI_TEXT.severityLow}</SelectItem>
-                        <SelectItem value="medium">{UI_TEXT.severityMedium}</SelectItem>
-                        <SelectItem value="high">{UI_TEXT.severityHigh}</SelectItem>
-                        <SelectItem value="critical">{UI_TEXT.severityCritical}</SelectItem>
+                        {intentOptionsForContext.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <span className="block text-slate-400">
-                      {activeRuleIntent === 'restricted_zone'
-                        ? UI_TEXT.restrictedSchedule
-                        : UI_TEXT.activeSchedule}
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Select
-                        value={scheduleMode}
-                        onValueChange={(value) => setScheduleMode(value as ScheduleMode)}
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.objectClassTitle}</span>
+                    <Select
+                      value={activeRuleObjectClass}
+                      onValueChange={(value) =>
+                        handleRuleObjectClassChange(value as CalibrationRuleObjectClass)
+                      }
+                      disabled={activeRuleIntent === 'ignore_region'}
+                    >
+                      <SelectTrigger
+                        className="h-8 bg-slate-950/60"
+                        aria-label={UI_TEXT.objectClass}
                       >
-                        <SelectTrigger
-                          className="col-span-2 h-8 bg-slate-950/60"
-                          aria-label={UI_TEXT.scheduleMode}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="always_active">{UI_TEXT.scheduleAlways}</SelectItem>
-                          <SelectItem value="windows">{UI_TEXT.scheduleTimed}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Input
-                        aria-label={UI_TEXT.scheduleStartTime}
-                        className="h-8 min-w-0 bg-slate-950/60"
-                        type="time"
-                        value={scheduleStartLocal}
-                        disabled={scheduleMode !== 'windows'}
-                        onChange={(event) => setScheduleStartLocal(event.target.value)}
-                      />
-                      <Input
-                        aria-label={UI_TEXT.scheduleEndTime}
-                        className="h-8 min-w-0 bg-slate-950/60"
-                        type="time"
-                        value={scheduleEndLocal}
-                        disabled={scheduleMode !== 'windows'}
-                        onChange={(event) => setScheduleEndLocal(event.target.value)}
-                      />
-                      <div className="col-span-2">
-                        <WeekdaySelector
-                          label={UI_TEXT.scheduleDays}
-                          selectedDays={weekdayKeysToNumbers(scheduleDays)}
-                          onChange={(days) => setScheduleDays(weekdayNumbersToKeys(days))}
-                          disabled={scheduleMode !== 'windows'}
-                          testId="criteria-schedule-days"
-                          compact
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  {activeRuleIntent === 'queue_zone' ? (
-                    <>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.queueDepthThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={queueDepthThreshold}
-                          onChange={(event) =>
-                            setQueueDepthThreshold(Math.max(1, Number(event.target.value) || 1))
-                          }
-                        />
-                      </label>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.crowdThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={crowdThreshold}
-                          onChange={(event) =>
-                            setCrowdThreshold(Math.max(1, Number(event.target.value) || 1))
-                          }
-                        />
-                      </label>
-                    </>
-                  ) : null}
-                  {activeRuleIntent === 'dwell_zone' ? (
-                    <>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.dwellThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={dwellThresholdSeconds}
-                          onChange={(event) =>
-                            setDwellThresholdSeconds(Math.max(1, Number(event.target.value) || 1))
-                          }
-                        />
-                      </label>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.minTrackConfidence}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={minTrackConfidence}
-                          onChange={(event) =>
-                            setMinTrackConfidence(
-                              Math.max(0, Math.min(1, Number(event.target.value) || 0)),
-                            )
-                          }
-                        />
-                      </label>
-                    </>
-                  ) : null}
-                  {activeRuleIntent === 'restricted_zone' ? (
-                    <>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.presenceThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={presenceThreshold}
-                          onChange={(event) =>
-                            setPresenceThreshold(Math.max(1, Number(event.target.value) || 1))
-                          }
-                        />
-                      </label>
-                      <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.dwellThreshold}</span>
-                        <Input
-                          className="h-8 bg-slate-950/60"
-                          type="number"
-                          min={1}
-                          value={dwellThresholdSeconds}
-                          onChange={(event) =>
-                            setDwellThresholdSeconds(Math.max(1, Number(event.target.value) || 1))
-                          }
-                        />
-                      </label>
-                    </>
-                  ) : null}
-                  {activeRuleIntent === 'lpr_gate' ? (
-                    <>
-                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.gateFlowRole}</span>
-                        <Select
-                          value={gateFlowRole}
-                          onValueChange={(value) => setGateFlowRole(value as GateFlowRole)}
-                        >
-                          <SelectTrigger className="h-8 bg-slate-950/60">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="entry">{UI_TEXT.gateRoleEntry}</SelectItem>
-                            <SelectItem value="exit">{UI_TEXT.gateRoleExit}</SelectItem>
-                            <SelectItem value="bidirectional">
-                              {UI_TEXT.gateRoleBidirectional}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400" title={UI_TEXT.gateAutomationRequestHint}>
-                          {UI_TEXT.automationAllowed}
-                        </span>
-                        <Switch
-                          aria-label={UI_TEXT.automationAllowed}
-                          checked={automationAllowed}
-                          disabled={selectedCamera?.gateControlEnabled !== true}
-                          title={UI_TEXT.gateAutomationRequestHint}
-                          onCheckedChange={setAutomationAllowed}
-                        />
-                      </div>
-                    </>
-                  ) : null}
-                  {activeRuleIntent !== 'lpr_gate' ? (
-                    <>
-                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.contributesToOccupancy}</span>
-                        <Switch
-                          aria-label={UI_TEXT.contributesToOccupancy}
-                          checked={contributesToOccupancy}
-                          onCheckedChange={setContributesToOccupancy}
-                        />
-                      </div>
-                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-slate-400">{UI_TEXT.contributesToAnalytics}</span>
-                        <Switch
-                          aria-label={UI_TEXT.contributesToAnalytics}
-                          checked={contributesToAnalytics}
-                          onCheckedChange={setContributesToAnalytics}
-                        />
-                      </div>
-                    </>
-                  ) : null}
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-slate-400">{UI_TEXT.activeCriteria}</span>
-                    <span className="text-xs text-slate-400">
-                      {loadingCriteria
-                        ? UI_TEXT.loading
-                        : activeSelectedCriteria
-                          ? formatCanvasText(UI_TEXT.criteriaRevision, {
-                              revision: activeSelectedCriteria.criteriaRevisionId,
-                            })
-                          : UI_TEXT.noActiveCriteria}
-                    </span>
+                        <SelectValue placeholder={UI_TEXT.objectClass} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {localizedRuleObjectClassOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-slate-400">{UI_TEXT.ruleReadiness}</span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={selectedRuleReadinessVariant} className="w-fit">
-                        {selectedRuleReadinessLabel}
+                    <span className="text-slate-400">{UI_TEXT.direction}</span>
+                    <Select
+                      value={lineDirection}
+                      onValueChange={(value) =>
+                        handleLineDirectionChange(value as LineDirectionValue)
+                      }
+                      disabled={!showLineSettings}
+                    >
+                      <SelectTrigger
+                        className="h-8 bg-slate-950/60"
+                        aria-label={UI_TEXT.flowDirection}
+                      >
+                        <SelectValue placeholder={UI_TEXT.direction} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {localizedLineDirectionOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.countBehaviorTitle}</span>
+                    <div className="min-w-0">
+                      <Badge variant="outline" className="h-8 justify-start px-3">
+                        {countBehaviorLabel(activeCountBehavior)}
                       </Badge>
-                      <Badge variant="outline" className="w-fit">
-                        {UI_TEXT.experimental}
-                      </Badge>
-                      {selectedRuleReadinessEcho ? (
-                        <span
-                          className="max-w-full truncate text-xs text-slate-500"
-                          title={selectedRuleReadinessHash}
-                        >
-                          {selectedRuleReadinessEcho}
-                        </span>
+                      {activeCountBehavior === 'none' && isAdvancedRuleSelected ? (
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                          {UI_TEXT.countBehaviorHint}
+                        </p>
                       ) : null}
                     </div>
                   </div>
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-2">
-                    <span className="pt-1 text-slate-400">{UI_TEXT.ruleReadinessSummary}</span>
-                    <div className="min-w-0 space-y-1">
-                      {ruleReadinessRows.length > 0 ? (
-                        ruleReadinessRows.map((rule) => (
-                          <div
-                            key={rule.key}
-                            className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded border border-slate-800/80 bg-slate-950/40 px-2 py-1"
+                  {selectedRoi ? (
+                    <fieldset className="space-y-2" data-testid="measurement-classification">
+                      <legend className="text-slate-400">
+                        {UI_TEXT.measurementClassificationTitle}
+                      </legend>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedRoi.enabled !== false}
+                          onChange={(event) => updateSelectedRoi({ enabled: event.target.checked })}
+                        />
+                        {UI_TEXT.measurementEnabled}
+                      </label>
+                      {(selectedRoi.type === 'line'
+                        ? ([
+                            ['isMallEntry', UI_TEXT.measurementSiteExteriorEntry],
+                            ['isFloorEntry', UI_TEXT.measurementFloorEntry],
+                            ['isPassage', UI_TEXT.measurementInternalPassage],
+                            ['isStallEntry', UI_TEXT.measurementStoreEntry],
+                          ] as const)
+                        : ([
+                            ['isStall', UI_TEXT.measurementStoreArea],
+                            ['isCommonArea', UI_TEXT.measurementCommonArea],
+                          ] as const)
+                      ).map(([field, label]) => (
+                        <label key={field} className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedRoi[field] ?? field === 'isCommonArea'}
+                            onChange={(event) =>
+                              updateSelectedRoi({ [field]: event.target.checked })
+                            }
+                          />
+                          {label}
+                        </label>
+                      ))}
+                      {selectedRoi.type === 'polygon' && selectedRoi.intent !== 'ignore_region' ? (
+                        <label className="block">
+                          {UI_TEXT.measurementAreaType}
+                          <select
+                            aria-label={UI_TEXT.measurementAreaTypeAriaLabel}
+                            className="w-full bg-slate-950 p-2"
+                            value={selectedRoi.areaType ?? 'generic_zone'}
+                            onChange={(event) =>
+                              updateSelectedRoi({ areaType: event.target.value as ROI['areaType'] })
+                            }
                           >
-                            <div className="min-w-0">
-                              <div className="truncate text-xs text-slate-200">{rule.label}</div>
-                              {rule.criteriaHashEcho ? (
-                                <div
-                                  className="truncate text-[11px] text-slate-500"
-                                  title={rule.criteriaHash}
-                                >
-                                  {rule.criteriaHashEcho}
-                                </div>
-                              ) : null}
-                            </div>
-                            <Badge variant={rule.variant} className="w-fit">
-                              {rule.statusLabel}
-                            </Badge>
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-xs text-slate-500">
-                          {loadingCalibrationReadiness
-                            ? UI_TEXT.loading
-                            : UI_TEXT.noRuleReadinessReported}
+                            {Object.entries(measurementAreaTypeLabels).map(([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : null}
+                      {selectedRoi.intent !== 'ignore_region' ? (
+                        <>
+                          <label className="block">
+                            {UI_TEXT.measurementFloor}
+                            <select
+                              aria-label={UI_TEXT.measurementFloorAriaLabel}
+                              className="w-full bg-slate-950 p-2"
+                              value={selectedRoi.measurementTarget?.floorId ?? ''}
+                              onChange={(event) =>
+                                updateSelectedRoi({
+                                  measurementTarget: event.target.value
+                                    ? { floorId: event.target.value }
+                                    : undefined,
+                                })
+                              }
+                            >
+                              <option value="">{UI_TEXT.measurementSelectRegisteredFloor}</option>
+                              {agents
+                                .filter((agent) => agent.siteId === selectedCamera?.site)
+                                .map((agent) => (
+                                  <option key={agent.id} value={agent.id}>
+                                    {agent.name}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <label className="block">
+                            {UI_TEXT.measurementArea}
+                            <select
+                              aria-label={UI_TEXT.measurementAreaAriaLabel}
+                              className="w-full bg-slate-950 p-2"
+                              disabled={!selectedRoi.measurementTarget?.floorId}
+                              value={selectedRoi.measurementTarget?.zoneId ?? ''}
+                              onChange={(event) =>
+                                updateSelectedRoi({
+                                  measurementTarget: {
+                                    floorId: selectedRoi.measurementTarget!.floorId,
+                                    ...(event.target.value ? { zoneId: event.target.value } : {}),
+                                  },
+                                })
+                              }
+                            >
+                              <option value="">{UI_TEXT.measurementFloorScope}</option>
+                              {zones
+                                .filter(
+                                  (zone) => zone.floorId === selectedRoi.measurementTarget?.floorId,
+                                )
+                                .map((zone) => (
+                                  <option key={zone.id} value={zone.id}>
+                                    {zone.name}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                        </>
+                      ) : null}
+                      <p className="text-[11px] text-slate-500">
+                        {UI_TEXT.measurementClassificationHint}
+                      </p>
+                    </fieldset>
+                  ) : null}
+                  {showLineSchedule ? (
+                    <div data-testid="line-rule-schedule" className="space-y-2">
+                      <span className="block text-slate-400">{UI_TEXT.lineSchedule}</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Select
+                          value={lineScheduleMode}
+                          onValueChange={(value) =>
+                            handleLineScheduleModeChange(value as ScheduleMode)
+                          }
+                        >
+                          <SelectTrigger
+                            className="col-span-2 h-8 bg-slate-950/60"
+                            aria-label={UI_TEXT.lineScheduleMode}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="always_active">
+                              {UI_TEXT.lineScheduleAlways}
+                            </SelectItem>
+                            <SelectItem value="windows">{UI_TEXT.lineScheduleTimed}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Input
+                          aria-label={UI_TEXT.lineScheduleStartTime}
+                          className="h-8 min-w-0 bg-slate-950/60"
+                          type="time"
+                          value={lineScheduleStartLocal}
+                          disabled={lineScheduleMode !== 'windows'}
+                          onChange={(event) => handleLineScheduleStartChange(event.target.value)}
+                        />
+                        <Input
+                          aria-label={UI_TEXT.lineScheduleEndTime}
+                          className="h-8 min-w-0 bg-slate-950/60"
+                          type="time"
+                          value={lineScheduleEndLocal}
+                          disabled={lineScheduleMode !== 'windows'}
+                          onChange={(event) => handleLineScheduleEndChange(event.target.value)}
+                        />
+                        <div className="col-span-2">
+                          <WeekdaySelector
+                            label={UI_TEXT.lineScheduleDays}
+                            selectedDays={weekdayKeysToNumbers(lineScheduleDays)}
+                            onChange={(days) =>
+                              handleLineScheduleDaysChange(weekdayNumbersToKeys(days))
+                            }
+                            disabled={lineScheduleMode !== 'windows'}
+                            testId="line-schedule-days"
+                            compact
+                          />
+                        </div>
+                        <p className="col-span-2 text-[11px] leading-snug text-slate-500">
+                          {UI_TEXT.lineScheduleHint}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+                  {isAdvancedRuleSelected ? (
+                    <div
+                      data-testid="advanced-rule-criteria"
+                      onChangeCapture={() => setCalibrationDirty(true)}
+                      className="space-y-3 rounded border border-slate-800 bg-slate-950/40 p-3"
+                      title={UI_TEXT.advancedCriteriaMeasurementHint}
+                    >
+                      {!criteriaAlertTypeKey ? (
+                        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                          <span className="text-slate-400">{UI_TEXT.alertSeverity}</span>
+                          <Select
+                            value={criteriaSeverity}
+                            onValueChange={(value) => {
+                              setCriteriaSeverity(value as AiRuleCriteriaSeverity);
+                              setCalibrationDirty(true);
+                            }}
+                          >
+                            <SelectTrigger className="h-8 bg-slate-950/60">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="low">{UI_TEXT.severityLow}</SelectItem>
+                              <SelectItem value="medium">{UI_TEXT.severityMedium}</SelectItem>
+                              <SelectItem value="high">{UI_TEXT.severityHigh}</SelectItem>
+                              <SelectItem value="critical">{UI_TEXT.severityCritical}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ) : null}
+                      <div className="space-y-2">
+                        <span className="block text-slate-400">
+                          {activeRuleIntent === 'restricted_zone'
+                            ? UI_TEXT.restrictedSchedule
+                            : UI_TEXT.activeSchedule}
                         </span>
-                      )}
+                        <div className="grid grid-cols-2 gap-2">
+                          <Select
+                            value={scheduleMode}
+                            onValueChange={(value) => {
+                              setScheduleMode(value as ScheduleMode);
+                              setCalibrationDirty(true);
+                            }}
+                          >
+                            <SelectTrigger
+                              className="col-span-2 h-8 bg-slate-950/60"
+                              aria-label={UI_TEXT.scheduleMode}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="always_active">
+                                {UI_TEXT.scheduleAlways}
+                              </SelectItem>
+                              <SelectItem value="windows">{UI_TEXT.scheduleTimed}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            aria-label={UI_TEXT.scheduleStartTime}
+                            className="h-8 min-w-0 bg-slate-950/60"
+                            type="time"
+                            value={scheduleStartLocal}
+                            disabled={scheduleMode !== 'windows'}
+                            onChange={(event) => setScheduleStartLocal(event.target.value)}
+                          />
+                          <Input
+                            aria-label={UI_TEXT.scheduleEndTime}
+                            className="h-8 min-w-0 bg-slate-950/60"
+                            type="time"
+                            value={scheduleEndLocal}
+                            disabled={scheduleMode !== 'windows'}
+                            onChange={(event) => setScheduleEndLocal(event.target.value)}
+                          />
+                          <div className="col-span-2">
+                            <WeekdaySelector
+                              label={UI_TEXT.scheduleDays}
+                              selectedDays={weekdayKeysToNumbers(scheduleDays)}
+                              onChange={(days) => {
+                                setScheduleDays(weekdayNumbersToKeys(days));
+                                setCalibrationDirty(true);
+                              }}
+                              disabled={scheduleMode !== 'windows'}
+                              testId="criteria-schedule-days"
+                              compact
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {activeRuleIntent === 'queue_zone' ? (
+                        <>
+                          <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.queueAlertMode}</span>
+                            <select
+                              aria-label={UI_TEXT.queueAlertMode}
+                              className="h-8 min-w-0 rounded border border-slate-700 bg-slate-950/60 px-2"
+                              value={queueAlertMode}
+                              onChange={(event) =>
+                                setQueueAlertMode(event.target.value as 'queue' | 'crowd' | 'both')
+                              }
+                            >
+                              <option value="queue">{UI_TEXT.queueOnly}</option>
+                              <option value="crowd">{UI_TEXT.crowdOnly}</option>
+                              <option value="both">{UI_TEXT.queueAndCrowd}</option>
+                            </select>
+                          </label>
+                          {queueAlertMode !== 'crowd' ? (
+                            <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                              <span className="text-slate-400">{UI_TEXT.queueDepthThreshold}</span>
+                              <Input
+                                className="h-8 bg-slate-950/60"
+                                type="number"
+                                min={1}
+                                value={queueDepthThreshold}
+                                onChange={(event) =>
+                                  setQueueDepthThreshold(
+                                    Math.max(1, Number(event.target.value) || 1),
+                                  )
+                                }
+                              />
+                            </label>
+                          ) : null}
+                          {queueAlertMode !== 'queue' ? (
+                            <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                              <span className="text-slate-400">{UI_TEXT.crowdThreshold}</span>
+                              <Input
+                                className="h-8 bg-slate-950/60"
+                                type="number"
+                                min={1}
+                                value={crowdThreshold ?? ''}
+                                onChange={(event) =>
+                                  setCrowdThreshold(
+                                    event.target.value === ''
+                                      ? undefined
+                                      : Math.max(1, Number(event.target.value) || 1),
+                                  )
+                                }
+                              />
+                            </label>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {activeRuleIntent === 'dwell_zone' ? (
+                        <>
+                          <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.dwellThreshold}</span>
+                            <Input
+                              className="h-8 bg-slate-950/60"
+                              type="number"
+                              min={1}
+                              value={dwellThresholdSeconds ?? ''}
+                              onChange={(event) =>
+                                setDwellThresholdSeconds(
+                                  Math.max(1, Number(event.target.value) || 1),
+                                )
+                              }
+                            />
+                          </label>
+                          <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.minTrackConfidence}</span>
+                            <Input
+                              className="h-8 bg-slate-950/60"
+                              type="number"
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={minTrackConfidence}
+                              onChange={(event) =>
+                                setMinTrackConfidence(
+                                  Math.max(0, Math.min(1, Number(event.target.value) || 0)),
+                                )
+                              }
+                            />
+                          </label>
+                        </>
+                      ) : null}
+                      {activeRuleIntent === 'restricted_zone' ? (
+                        <>
+                          <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.presenceThreshold}</span>
+                            <Input
+                              className="h-8 bg-slate-950/60"
+                              type="number"
+                              min={1}
+                              value={presenceThreshold}
+                              onChange={(event) =>
+                                setPresenceThreshold(Math.max(1, Number(event.target.value) || 1))
+                              }
+                            />
+                          </label>
+                          <label className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.dwellThreshold}</span>
+                            <Input
+                              className="h-8 bg-slate-950/60"
+                              type="number"
+                              min={1}
+                              value={dwellThresholdSeconds ?? ''}
+                              onChange={(event) =>
+                                setDwellThresholdSeconds(
+                                  event.target.value === ''
+                                    ? undefined
+                                    : Math.max(1, Number(event.target.value) || 1),
+                                )
+                              }
+                            />
+                          </label>
+                        </>
+                      ) : null}
+                      {activeRuleIntent === 'lpr_gate' ? (
+                        <>
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.gateFlowRole}</span>
+                            <Select
+                              value={gateFlowRole}
+                              onValueChange={(value) => {
+                                setGateFlowRole(value as GateFlowRole);
+                                setCalibrationDirty(true);
+                              }}
+                            >
+                              <SelectTrigger className="h-8 bg-slate-950/60">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="entry">{UI_TEXT.gateRoleEntry}</SelectItem>
+                                <SelectItem value="exit">{UI_TEXT.gateRoleExit}</SelectItem>
+                                <SelectItem value="bidirectional">
+                                  {UI_TEXT.gateRoleBidirectional}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span
+                              className="text-slate-400"
+                              title={UI_TEXT.gateAutomationRequestHint}
+                            >
+                              {UI_TEXT.automationAllowed}
+                            </span>
+                            <Switch
+                              aria-label={UI_TEXT.automationAllowed}
+                              checked={automationAllowed}
+                              disabled={selectedCamera?.gateControlEnabled !== true}
+                              title={UI_TEXT.gateAutomationRequestHint}
+                              onCheckedChange={(value) => {
+                                setAutomationAllowed(value);
+                                setCalibrationDirty(true);
+                              }}
+                            />
+                          </div>
+                        </>
+                      ) : null}
+                      {activeRuleIntent !== 'lpr_gate' ? (
+                        <>
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.contributesToOccupancy}</span>
+                            <Switch
+                              aria-label={UI_TEXT.contributesToOccupancy}
+                              checked={contributesToOccupancy}
+                              onCheckedChange={(value) => {
+                                setContributesToOccupancy(value);
+                                setCalibrationDirty(true);
+                              }}
+                            />
+                          </div>
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                            <span className="text-slate-400">{UI_TEXT.contributesToAnalytics}</span>
+                            <Switch
+                              aria-label={UI_TEXT.contributesToAnalytics}
+                              checked={contributesToAnalytics}
+                              onCheckedChange={(value) => {
+                                setContributesToAnalytics(value);
+                                setCalibrationDirty(true);
+                              }}
+                            />
+                          </div>
+                        </>
+                      ) : null}
+                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                        <span className="text-slate-400">{UI_TEXT.activeCriteria}</span>
+                        <span className="text-xs text-slate-400">
+                          {loadingCriteria
+                            ? UI_TEXT.loading
+                            : activeSelectedCriteria
+                              ? formatCanvasText(UI_TEXT.criteriaRevision, {
+                                  revision: activeSelectedCriteria.criteriaRevisionId,
+                                })
+                              : UI_TEXT.noActiveCriteria}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                        <span className="text-slate-400">{UI_TEXT.ruleReadiness}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={selectedRuleReadinessVariant} className="w-fit">
+                            {selectedRuleReadinessLabel}
+                          </Badge>
+                          <Badge variant="outline" className="w-fit">
+                            {UI_TEXT.experimental}
+                          </Badge>
+                          {selectedRuleReadinessEcho ? (
+                            <span
+                              className="max-w-full truncate text-xs text-slate-500"
+                              title={selectedRuleReadinessHash}
+                            >
+                              {selectedRuleReadinessEcho}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-2">
+                        <span className="pt-1 text-slate-400">{UI_TEXT.ruleReadinessSummary}</span>
+                        <div className="min-w-0 space-y-1">
+                          {ruleReadinessRows.length > 0 ? (
+                            ruleReadinessRows.map((rule) => (
+                              <div
+                                key={rule.key}
+                                className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded border border-slate-800/80 bg-slate-950/40 px-2 py-1"
+                              >
+                                <div className="min-w-0">
+                                  <div className="truncate text-xs text-slate-200">
+                                    {rule.label}
+                                  </div>
+                                  {rule.criteriaHashEcho ? (
+                                    <div
+                                      className="truncate text-[11px] text-slate-500"
+                                      title={rule.criteriaHash}
+                                    >
+                                      {rule.criteriaHashEcho}
+                                    </div>
+                                  ) : null}
+                                </div>
+                                <Badge variant={rule.variant} className="w-fit">
+                                  {rule.statusLabel}
+                                </Badge>
+                              </div>
+                            ))
+                          ) : (
+                            <span className="text-xs text-slate-500">
+                              {loadingCalibrationReadiness
+                                ? UI_TEXT.loading
+                                : UI_TEXT.noRuleReadinessReported}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void handleSaveCriteria()}
+                        disabled={!canSaveCriteria || savingCriteria}
+                      >
+                        <Save className="mr-2 h-4 w-4" />
+                        {savingCriteria ? UI_TEXT.saving : UI_TEXT.saveCriteria}
+                      </Button>
+                    </div>
+                  ) : null}
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.serviceCallback}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge className="w-fit bg-emerald-500/20 text-emerald-200">
+                        {UI_TEXT.readOnly}
+                      </Badge>
+                      <span className="text-xs text-slate-500">
+                        {UI_TEXT.managedByServiceClientReadiness}
+                      </span>
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => void handleSaveCriteria()}
-                    disabled={!canSaveCriteria || savingCriteria}
-                  >
-                    <Save className="mr-2 h-4 w-4" />
-                    {savingCriteria ? UI_TEXT.saving : UI_TEXT.saveCriteria}
-                  </Button>
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.calibrationVersion}</span>
+                    <span>
+                      {calibrationVersion
+                        ? `v${calibrationVersion} (${UI_TEXT.published})`
+                        : UI_TEXT.draftOnly}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-slate-400">{UI_TEXT.validationState}</span>
+                    <Badge
+                      variant={
+                        blockingRuleValidationErrors.length > 0 ? 'destructive' : 'secondary'
+                      }
+                      className="w-fit"
+                    >
+                      {blockingRuleValidationErrors.length > 0 ? UI_TEXT.needsFixes : UI_TEXT.valid}
+                    </Badge>
+                  </div>
                 </div>
-              ) : null}
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.serviceCallback}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="w-fit bg-emerald-500/20 text-emerald-200">
-                    {UI_TEXT.readOnly}
-                  </Badge>
-                  <span className="text-xs text-slate-500">
-                    {UI_TEXT.managedByServiceClientReadiness}
-                  </span>
-                </div>
               </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.calibrationVersion}</span>
-                <span>
-                  {calibrationVersion
-                    ? `v${calibrationVersion} (${UI_TEXT.published})`
-                    : UI_TEXT.draftOnly}
-                </span>
-              </div>
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2">
-                <span className="text-slate-400">{UI_TEXT.validationState}</span>
-                <Badge
-                  variant={blockingRuleValidationErrors.length > 0 ? 'destructive' : 'secondary'}
-                  className="w-fit"
-                >
-                  {blockingRuleValidationErrors.length > 0 ? UI_TEXT.needsFixes : UI_TEXT.valid}
-                </Badge>
-              </div>
-            </div>
-          </div>
 
-          <div
-            className={cn(
-              'rounded-lg border p-4',
-              blockingRuleValidationErrors.length > 0
-                ? 'border-red-900/60 bg-red-950/20'
-                : 'border-emerald-900/50 bg-emerald-950/10',
-            )}
-          >
-            <h2
-              className={cn(
-                'mb-3 flex items-center gap-2 text-sm font-semibold',
-                blockingRuleValidationErrors.length > 0 ? 'text-red-100' : 'text-emerald-100',
-              )}
-            >
-              {blockingRuleValidationErrors.length > 0 ? (
-                <XCircle className="h-4 w-4" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              {UI_TEXT.draftValidationTitle}
-            </h2>
-            {blockingRuleValidationErrors.length > 0 ? (
-              <ul className="space-y-2 text-xs text-red-100">
-                {blockingRuleValidationErrors.map((error, index) => (
-                  <li key={`${error.code}:${error.path?.join('.') ?? index}`}>{error.message}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-emerald-100">{UI_TEXT.noBlockingValidationIssues}</p>
-            )}
-          </div>
+              <div
+                className={cn(
+                  'rounded-lg border p-4',
+                  blockingRuleValidationErrors.length > 0
+                    ? 'border-red-900/60 bg-red-950/20'
+                    : 'border-emerald-900/50 bg-emerald-950/10',
+                )}
+              >
+                <h2
+                  className={cn(
+                    'mb-3 flex items-center gap-2 text-sm font-semibold',
+                    blockingRuleValidationErrors.length > 0 ? 'text-red-100' : 'text-emerald-100',
+                  )}
+                >
+                  {blockingRuleValidationErrors.length > 0 ? (
+                    <XCircle className="h-4 w-4" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
+                  {UI_TEXT.draftValidationTitle}
+                </h2>
+                {blockingRuleValidationErrors.length > 0 ? (
+                  <ul className="space-y-2 text-xs text-red-100">
+                    {blockingRuleValidationErrors.map((error, index) => (
+                      <li key={`${error.code}:${error.path?.join('.') ?? index}`}>
+                        {error.message}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-emerald-100">{UI_TEXT.noBlockingValidationIssues}</p>
+                )}
+              </div>
+            </>
+          )}
         </aside>
       </div>
 
@@ -4156,16 +5372,20 @@ export default function VideoCanvasOverlay() {
         data-testid="measurement-readiness-review"
         className="rounded-lg border border-slate-700/70 bg-slate-950/40 p-4"
       >
-        <h2 className="text-sm font-semibold">Measurement configuration review</h2>
+        <h2 className="text-sm font-semibold">{UI_TEXT.measurementReviewTitle}</h2>
         <p className="mt-2 text-xs text-slate-300">
-          {rois.filter((roi) => roi.enabled !== false).length} enabled / {rois.length} configured
-          shapes. Published version: {calibrationVersion ? `v${calibrationVersion}` : 'none'}. Last
-          application receipt:{' '}
-          {lastApplicationReceipt
-            ? `v${lastApplicationReceipt.calibrationVersion} at ${lastApplicationReceipt.appliedAt}`
-            : 'not reported'}
-          . Latest readiness is not proof of application.
-          {calibrationDirty ? ' Unsaved changes are not active measurements.' : ''}
+          {formatCanvasText(UI_TEXT.measurementReviewSummary, {
+            enabled: rois.filter((roi) => roi.enabled !== false).length,
+            configured: rois.length,
+            version: calibrationVersion ? `v${calibrationVersion}` : UI_TEXT.none,
+            receipt: lastApplicationReceipt
+              ? formatCanvasText(UI_TEXT.measurementApplicationReceipt, {
+                  version: lastApplicationReceipt.calibrationVersion ?? UI_TEXT.unknown,
+                  appliedAt: lastApplicationReceipt.appliedAt ?? UI_TEXT.unknown,
+                })
+              : UI_TEXT.measurementNotReported,
+            unsaved: calibrationDirty ? UI_TEXT.measurementUnsaved : '',
+          })}
         </p>
         {calibrationReadiness?.data?.items
           ?.filter((report) => report.calibrationVersion !== calibrationVersion)
@@ -4174,19 +5394,21 @@ export default function VideoCanvasOverlay() {
               key={`${report.calibrationVersion}:${report.streamVariant}`}
               className="mt-1 text-xs text-amber-200"
             >
-              Previous version report: v{report.calibrationVersion ?? '?'} � {report.status} at{' '}
-              {report.checkedAt}. This does not establish which version is currently applied while
-              replacement is pending.
+              {formatCanvasText(UI_TEXT.measurementPreviousVersionSummary, {
+                version: report.calibrationVersion ?? '?',
+                status: report.status,
+                checkedAt: report.checkedAt,
+              })}
             </p>
           ))}
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr>
-                <th className="p-2">Drawing / source</th>
-                <th className="p-2">Physical scope / direction</th>
-                <th className="p-2">Configuration</th>
-                <th className="p-2">Published processor report</th>
+                <th className="p-2">{UI_TEXT.measurementDrawingSource}</th>
+                <th className="p-2">{UI_TEXT.measurementPhysicalScopeDirection}</th>
+                <th className="p-2">{UI_TEXT.measurementConfiguration}</th>
+                <th className="p-2">{UI_TEXT.measurementPublishedProcessorReport}</th>
               </tr>
             </thead>
             <tbody>
@@ -4214,12 +5436,12 @@ export default function VideoCanvasOverlay() {
                     )[intent]
                   : undefined;
                 const scope = [
-                  roi.isMallEntry && 'Site exterior',
-                  roi.isFloorEntry && 'Floor entry',
-                  roi.isPassage && 'Internal passage',
-                  roi.isStallEntry && 'Store entry',
-                  roi.isStall && 'Store area',
-                  roi.isCommonArea && 'Common area',
+                  roi.isMallEntry && UI_TEXT.measurementSiteExteriorEntry,
+                  roi.isFloorEntry && UI_TEXT.measurementFloorEntry,
+                  roi.isPassage && UI_TEXT.measurementInternalPassage,
+                  roi.isStallEntry && UI_TEXT.measurementStoreEntry,
+                  roi.isStall && UI_TEXT.measurementStoreArea,
+                  roi.isCommonArea && UI_TEXT.measurementCommonArea,
                 ]
                   .filter(Boolean)
                   .join(', ');
@@ -4234,46 +5456,63 @@ export default function VideoCanvasOverlay() {
                     <td className="p-2">
                       {roi.name || roi.id}
                       <br />
-                      {selectedCamera?.name || 'No registered camera'}
+                      {selectedCamera?.name || UI_TEXT.measurementNoRegisteredCamera}
                       <br />
                       {intentLabel(intent)}
                     </td>
                     <td className="p-2">
                       {scope ||
                         (roi.type === 'line'
-                          ? 'Unclassified crossing'
-                          : (roi.areaType ?? 'Unclassified area'))}
+                          ? UI_TEXT.measurementUnclassifiedCrossing
+                          : roi.areaType
+                            ? (measurementAreaTypeLabels[roi.areaType] ??
+                              UI_TEXT.measurementUnclassifiedArea)
+                            : UI_TEXT.measurementUnclassifiedArea)}
                       <br />
-                      {floor?.name || 'No registered floor'}
+                      {floor?.name || UI_TEXT.measurementNoRegisteredFloor}
                       {zone ? ` / ${zone.name}` : ''}
                       <br />
                       {roi.type === 'line'
-                        ? `Enter from ${roi.enterFrom ?? 'unknown'}`
-                        : 'Latest area observation; no complete-coverage assumption'}
+                        ? formatCanvasText(UI_TEXT.measurementEnterFrom, {
+                            direction: roi.enterFrom ?? UI_TEXT.unknown,
+                          })
+                        : UI_TEXT.measurementLatestAreaObservation}
                     </td>
                     <td className="p-2">
                       {roi.enabled === false
                         ? 'Disabled'
                         : missingScope
-                          ? 'Physical target needs review'
-                          : 'Target configured'}
+                          ? UI_TEXT.measurementPhysicalTargetNeedsReview
+                          : UI_TEXT.measurementTargetConfigured}
                       <br />
                       {publishedShape
-                        ? `Present in published v${calibrationVersion}`
-                        : 'Draft only'}
-                      {calibrationDirty ? '; edits pending' : ''}
+                        ? formatCanvasText(UI_TEXT.measurementPresentInPublishedVersion, {
+                            version: calibrationVersion ?? '?',
+                          })
+                        : UI_TEXT.measurementDraftOnly}
+                      {calibrationDirty ? UI_TEXT.measurementEditsPending : ''}
                     </td>
                     <td className="p-2">
                       {!publishedShape
-                        ? 'Not published'
+                        ? UI_TEXT.measurementNotPublished
                         : !report
-                          ? 'No matching per-measurement report'
-                          : `${report.status}; checked ${report.checkedAt ?? activeReadiness?.checkedAt ?? 'time unknown'}; ${activeReadiness?.appliedAt && activeReadiness.processorGeneration ? 'application receipt recorded' : 'application unconfirmed'}`}
+                          ? UI_TEXT.measurementNoMatchingReport
+                          : formatCanvasText(UI_TEXT.measurementReadinessReport, {
+                              status: report.status,
+                              checkedAt:
+                                report.checkedAt ?? activeReadiness?.checkedAt ?? UI_TEXT.unknown,
+                              applicationState:
+                                activeReadiness?.appliedAt && activeReadiness.processorGeneration
+                                  ? UI_TEXT.measurementApplicationReceiptRecorded
+                                  : UI_TEXT.measurementApplicationUnconfirmed,
+                            })}
                       <br />
                       {expectedMetric &&
                       report &&
                       !report.supportedMetricKinds.includes(expectedMetric)
-                        ? `Required ${expectedMetric} capability not reported`
+                        ? formatCanvasText(UI_TEXT.measurementRequiredMetricNotReported, {
+                            metric: expectedMetric,
+                          })
                         : ''}
                     </td>
                   </tr>
@@ -4282,11 +5521,7 @@ export default function VideoCanvasOverlay() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-amber-200">
-          Live observation freshness, continuity, physical completeness and overlapping-camera
-          reconciliation are not verified by a save or readiness acknowledgement. Counts remain
-          unqualified until those checks have evidence.
-        </p>
+        <p className="mt-3 text-xs text-amber-200">{UI_TEXT.measurementLiveEvidenceDisclaimer}</p>
       </section>
 
       <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

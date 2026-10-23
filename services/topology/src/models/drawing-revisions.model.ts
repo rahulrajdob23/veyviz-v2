@@ -177,8 +177,19 @@ DrawingRuleRevisionSchema.index(
 );
 DrawingRuleRevisionSchema.index({ tenantId: 1, geometryRevisionId: 1, active: 1 });
 
-@Schema({ collection: 'measurement_config_projection_outbox', versionKey: false })
+@Schema({ collection: 'measurement_config_projection_outbox', versionKey: false, minimize: false })
 export class MeasurementConfigProjectionOutboxEntity {
+  @Prop()
+  deliveredAt?: Date;
+
+  @Prop()
+  nextAttemptAt?: Date;
+
+  @Prop()
+  deliveryStatus?: string;
+
+  @Prop({ default: 0 })
+  deliveryAttempts?: number;
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -209,6 +220,11 @@ export const MeasurementConfigProjectionOutboxSchema = SchemaFactory.createForCl
 );
 
 MeasurementConfigProjectionOutboxSchema.index({ tenantId: 1, projectionSeq: 1 }, { unique: true });
+MeasurementConfigProjectionOutboxSchema.index({
+  deliveredAt: 1,
+  nextAttemptAt: 1,
+  projectionSeq: 1,
+});
 MeasurementConfigProjectionOutboxSchema.index({ tenantId: 1, registryId: 1, projectionSeq: -1 });
 MeasurementConfigProjectionOutboxSchema.index({
   tenantId: 1,

@@ -1,0 +1,31 @@
+
+[1A[2K[WebServer] (node:2624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+Error: Playwright Test did not expect test() to be called here.
+Most common reasons include:
+- You are calling test() in a configuration file.
+- You are calling test() in a file that is imported by the configuration file.
+- You have two different versions of @playwright/test. This usually happens
+  when one of the dependencies in your package.json depends on @playwright/test.
+
+   at drawing-ai-rules.spec.ts:241
+
+  239 |
+  240 | for (const shape of ['line', 'polygon'] as const) {
+> 241 |   test(`D0 fresh ${shape} is selected and keeps its real identity after mocked save/publish`, async ({
+      |       ^
+  242 |     page,
+  243 |   }) => {
+  244 |     test.setTimeout(90_000);
+    at TestTypeImpl._currentSuite (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright\lib\common\testType.js:75:13)
+    at TestTypeImpl._createTest (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright\lib\common\testType.js:88:24)
+    at E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright\lib\transform\transform.js:282:12
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-ai-rules.spec.ts:241:7)
+
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+[1A[2K

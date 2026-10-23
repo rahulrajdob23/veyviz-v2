@@ -1,0 +1,43 @@
+{
+  "kind": "A02-observed-session-native-refresh-ready",
+  "mechanicallyReady": true,
+  "runtimeExecuted": false,
+  "standingHumanAuthorization": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-continuation-cycle-human-approval-20261006.json",
+    "sha256": "bbe97250bff255925944b93f8c5263b438bcf81b7b2106d6d0a9213dbe6bfc61"
+  },
+  "fullZeroEffectCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-zero-effect-20261005.json",
+    "sha256": "668d1f84abb08384c348c9a8ff709a5a4d6405c4f90825ac7cf1e38b9698488b"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-freeze-20261005.json",
+    "sha256": "790d0b0ca25295ec5b4a7e1fd14255ffeb2ac0b8492eb253e656878eb5ff9bed"
+  },
+  "sourceCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-custody-20261005.json",
+    "sha256": "32274b205b8eecca4d4e2e42dfb6115404930cf17081b9de69df03ac0c2e6208"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-run-packet-20261005.json",
+    "sha256": "9e9b4eefa39be323de25320339b6064fb230b57164f1936747374a5339850a6f"
+  },
+  "effects": {
+    "newCodeFlows": 0,
+    "newSigners": 0,
+    "businessWrites": 0,
+    "readApply": 42,
+    "readRestore": 42,
+    "originalForensicsRetained": 3,
+    "reportRuns": 0
+  },
+  "nativeSessionAdmission": "At19:14:56Z actual idle289–292seconds; accessJWT expired; original native refresh_token present; actual legal/me refresh required, denial stops.",
+  "qualification": "Syntax/contracts/native raw prefix and lifecycle passed. Actual fresh IAM summary -> enabled browser registry hook -> visible rows, widget and independent cold acceptance pending.",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-ca3e0df5d-session-resume-06-main",
+  "command": "rtk proxy node --max-old-space-size=512 \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-private-launch-20261005.cjs\" --execute \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-ca3e0df5d-session-resume-freeze-20261005.json\" \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-retained-fixture-report-resume-20261005.json\" 790d0b0ca25295ec5b4a7e1fd14255ffeb2ac0b8492eb253e656878eb5ff9bed \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/Analytics-A02-ca3e0df5d-session-resume-06-main\" --supervised-wrapper-custody \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-wrapper.cjs\"",
+  "environment": {
+    "ROOT_A02_CANDIDATE_LEASE": "ready",
+    "W06_RUNTIME_GATE": "ready"
+  },
+  "supervision": "Existing hidden W06-business-owned-monitor.ps1 pair using SAME freeze/SHA/prefix/Mode business; root sole lease after MR01 release. No Tee."
+}

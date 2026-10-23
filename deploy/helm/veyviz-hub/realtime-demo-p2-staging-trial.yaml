@@ -1,0 +1,4 @@
+# Temporary area-stream trial. Pass explicitly with -RuntimeValuesPath.
+runtimePlaceholders:
+  dashboard-stats-stream-enabled: '1'
+  dashboard-stats-trial-scope: test-an:home

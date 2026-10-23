@@ -1,1554 +1,635 @@
-## 2026-09-21 — Measurement workflow corrections, incomplete
-
-Work on codex/release-v2 stopped to preserve the user's 2% usage reserve; account reported 3% remaining. Implementation and focused tests are substantial but final combined validation, real UI-to-backend proof, and qualified external crossing/application evidence remain outstanding. No deployment or live migration. Resume from artifacts/measurement-workflow-20260921/HANDOFF.md; preserve unrelated instruction/config changes. Isolated Mongo helper stopped.
-
----
-## 2026-09-05 — Operator First SET-01 reconciliation and partial R1A source repairs
-
-Owner order is attached-handoff repairs, then Dashboard, then existing Drawing → form Rules → existing Taxonomy → Alerts → Notifications. P0 stays CLOSED. Checkout/subscriptions stay HELD; platform operators control grants.
-
-Resume branch `mtp/operator-first-integration` in `E:/vw/integration/.worktrees/operator-first-integration`. Do not restart SET-01, re-create lanes, or overwrite old dirty Forensics/Rules work. Fetched current source `2b08cd7dca266891c2c39d64eb6c2ccce3cc89c1`; original package371 manifest entries retained. All318 original job/test IDs reconciled with1406 validated references. Source candidate `029d069aecd1e54b3deb62212c9977dc2fe54376` integrates reviewed facts/time contracts, the unregistered exact-crossing ledger and Legal metadata correction.
-
-Actual checks:18 fact tests;136 merged Analytics tests and service build;66 merged data-authority/tenancy-contract tests,3 architecture checks, generation freshness and library build. Separate real Mongo8.0.29 proof:53 tests and single-member crash/restart PASS; full/replay1000 deliveries →950 unique/600 entries/350 exits. Task Mongo helper stopped. Package/reference checks and17 execution-record checks are distinct from application acceptance.
-
-R1A is INCOMPLETE and NOT_DEPLOYED. Next: actual provider/source-adapter contract, owner retention/hold/purge and full D06 startup inventory, persisted site policy and paired D02/D04/D05/E07 reader/reset cutover, then full image/element/state/approval gate and canonical staging proof. One actual dashboard reference and one generated count-card proposal exist; no image-to-code implementation or changed screen. Do not activate R2. No screen/manual acceptance may be inferred from the local proofs.
-
-Staging baseline remains Helm30, inspected relevant image source `aa1588014190618e5b75692c3d3f12c09afd0c84`; no service restarted here. Runtime5/5 and auth9/9 passed; protected matrix2 pass/1 failed for absent separate viewer credentials. Local Compose verification failed: `.env.local.vm` absent and Docker engine unavailable. Do not send alert fixtures until dry-run or isolated recipients are proved. Supplied credential-file contents stay private.
-
-Authoritative current execution state: `docs/Veyviz_Operator_First_Programme/execution/PROGRAM_STATE.json` (the original supplied controls/PROGRAM_STATE remains preserved package baseline). Full evidence/remaining IDs/rollback: `execution/R1A_HANDOFF.md`; human steps: `execution/HUMAN_UI_VERIFICATION.md`, status NOT_RUN. Lane leases are released; only root programme documentation lease remains. No deploy lease acquired. Owner explicitly approved source/evidence/screenshot upload to the verified private repository; the programme branch was pushed successfully. This upload does not authorize bypassing R1A activation gates or mark staging/manual checks complete. Previous state follows unchanged for historical context.
-
----
-## 2026-08-26 (session 30 — VIP1 PHASE 0, PACK 00 COMPLETE) THE MEASUREMENT ROUND FOUND THE DEFECT EVERYONE HAS BEEN REASONING FROM IS NOT IN THE LIVE PRODUCT, THAT SAVING AN AI RULE CAN DELETE IT, AND THAT REPORTS HAS BEEN COMPUTING EVERY NUMBER FROM NOTHING
-
-**Planning and measurement only. NOTHING BUILT, NOTHING DEPLOYED, Helm still on revision 26.
-Trunk `integration/mtp`. Program branch `mtp/vip1-integration` created from the measured tip
-`71e59597` and pushed; all ten lane branches exist. 21 agents, ~3.6M subagent tokens, zero
-agent errors, entirely read-only against the tree.**
-
-### THE BASELINE, SO NOTHING WE BREAK CAN BE BLAMED ON TRUNK AND NOTHING WE INHERIT CAN BE CLAIMED AS FIXED
-
-13 gates: **11 green, 2 red, both pre-existing on a clean tree**. Then both reds were
-re-measured and **BOTH of my first judgments were wrong, which is recorded in
-`BASELINE_REPORT.md` rather than edited away:**
-
-- `architecture:guardrails` — I said the artifact records a live proof as never run. **False.**
-  It carries `statusClass: 'runtime-proof'`, `liveProofPassed: true`; the checker exits 0
-  standalone and its own test is 3/3. It fails **only** inside the parallel bundle. A
-  test-parallelism flake.
-- `api-gateway live-control.client.spec` — I reported it to the owner as possibly a real defect
-  on the live video surface. **It is not.** Run in isolation twice: **11/11, deterministic,
-  4–6.5s** against the 217.5s the same file takes inside the full 1184-test run. No defect in
-  `LiveControlClient` retry, timeout or 503 translation. CI-resourcing flake.
-
-### TEN CORRECTIONS AGAINST THE PROGRAM'S OWN PLAN — `PLAN_CORRECTIONS.md`
-
-The reconciliation doc says of itself that it will go stale. It went stale in eight places
-within a day. The three that would have cost real work:
-
-- **`drawing-rule-engine.service.ts:519` — the "`{measurable:true}` and the reading is thrown
-  away" defect this log called "measured and load-bearing" — IS NOT ON TRUNK.** `git ls-tree`
-  puts that file only on unmerged `mtp/pack14-phase-d-rules`. The **live** V1 code does the
-  opposite: `analytics.service.ts:1100-1211` and `:1408-1472` carry queueDepth / occupancy /
-  subjectCount / dwellSeconds all the way into the record and the alert payload. A lane acting
-  on that citation would have diagnosed the wrong system.
-- **`isFrameNewerThanState` — the function the plan says to salvage — is the function three
-  adversarial rounds measured WRONG.** The three unpushed phase-C commits replace it with
-  `decideOwnership`. Porting the named function imports the defect **and** its 44-mutation suite
-  as false reassurance.
-- **`mtp/pack14-phase-c-ingest` is NOT diverged.** Origin is a strict ancestor; local was three
-  commits unpushed, existing nowhere but this machine. **Now pushed** (`ab0aa24a..8722597f`).
-  The razorpay branches were never at risk — they lacked local tracking config, not a remote.
-
-Also measured already-done: ADR-009's dual-boolean defect (refused at the activation door now),
-`CAMERA_ONLINE_THRESHOLD_MS`, and `mtp/delivery-provider-callbacks` (zero commits ahead). And
-the phase-D **rule engine ran no tests and no mutations — its own commit message says every
-behavioural claim is a hypothesis**; the 232-test figure belongs to the later dispatcher commits.
-
-### THE WORKSTREAM A LEDGER — the owner's six, each measured before anything was built
-
-| #   | correction                          | verdict         | decision                |
-| --- | ----------------------------------- | --------------- | ----------------------- |
-| 1   | rule replacement one transaction    | **BROKEN LIVE** | **FIX NOW** (trivial)   |
-| 2   | store measurements outside schedule | **BROKEN LIVE** | **FIX NOW** (small)     |
-| 3   | mixed-unit thresholds               | **BROKEN LIVE** | Pack 02D — **HOLD**     |
-| 4   | one incident episode                | new engine only | Pack 03                 |
-| 5   | one notification decision           | **SPLIT**       | part now, push **HELD** |
-| 6   | never notify without an incident    | **BROKEN LIVE** | **FIX NOW** (medium)    |
-
-**Item 1 is the one that alarms me most and it is a ten-line fix.**
-`ai-rule-criteria.service.ts:152-172` does **two separate un-sessioned writes** — deactivate the
-old rule, then create the new one. The unique partial index on `active:true` **forces**
-deactivate-first, so a transaction is the only correct fix, not a reorder. Any failure in
-between leaves **zero active rows**: the rule vanishes from the list and every subsequent
-detection 404s at the machine door (`validateMeasurementIngest:207-227`). The customer is told
-nothing. `withTransaction` already exists in this service and **four siblings already use it** —
-`AiRuleCriteriaService` simply never injected it.
-
-**Item 6's bypass is real and it is `alerts.notify`.** `handleAlert` (`app.service.ts:1617-1703`)
-notifies and **never persists** — no `save`, no `new alertModel`, no workflow event; the alert id
-it echoes back is whatever the caller supplied. The repo half-knew: `app.service.ts:1943` carries
-a comment saying so, and two producers deliberately chose `alerts.create` instead. **Three live
-callers** reach it, all LPR — one via a live gateway route with **no shipped button** (API-only
-exposure), one that **hardcodes `severity:'high'`** and never reads the taxonomy, and one whose
-id _looks_ like a real alert id so anyone debugging searches the alerts collection and concludes
-the alert was deleted. Fix at the three callers, **not** at `handleAlert` (it is also the shared
-notify step of the compliant path — persisting there double-writes). Check the
-`lpr_authority_flagged` / `lpr_visit_escalated` seeds first or a button that sends silently today
-starts throwing.
-
-**Item 5 splits.** Email and WhatsApp genuinely share one decision function, one severity check,
-one recipient source, one outbox — **that half is done**. **Mobile push is a different service, a
-different trigger, a different recipient list and NO severity logic at all.** It sends nothing
-today. **HOLD RECORDED: push must not be enabled on the cell before Pack 02D lands** — switch it
-on first and a customer who muted a severity still gets pushed every alert on their cameras.
-
-### THE REPORTS FINDING, SETTLED WITH A READ-ONLY COUNT ON THE CELL
-
-`services/reports` binds eight domain collections — cameras, alerts, occupancy, footfall,
-perimeters, recordings — **on its own database, and nothing anywhere writes them there**. Every
-real-world figure in every report is computed from nothing.
-
-The rendering is the part that must not wait: the summary renders _"0 total entries and 0
-alerts"_, and **`systemUptimePct` returns 100 when there are zero rows — "never looked" rendering
-as "everything perfect."** The code already gets occupancy KPIs right (`undefined`, not 0), so
-the fix is scoped rather than a rewrite.
-
-**`occupancy_events` has NO producer anywhere in the product** — one repo-wide hit, the model
-definition itself. Unlike the other seven it cannot be fixed by repointing a database.
-
-**Blast radius today is ZERO: no report has ever been generated on `veyviz-staging`** (every
-reports collection measured empty; the schema exists only because the service booted). **The
-first person to press Generate gets the false report** — nothing refuses an empty scope. That is
-exactly why the honesty fix is an early lane and the data-source fix rides Pack 08.
-
-### THREE MORE LIVE DEFECTS FOUND IN PASSING, NONE OF THEM THE TASK
-
-- **A deleted customer's number plates survive tenant deletion, and purge reports success.** Four
-  LPR models are registered in analytics but declared owned against a different service's
-  database, so the sweep skips them and still answers ok. Named in ADR-009; not fixed. **This is
-  a broken promise, not a bug.**
-- **The forensics match score is forwarded unredacted** to the gateway response — against the
-  standing "match score withheld end to end" rule. Compounded by `ForensicsResultSchema` being
-  `.passthrough()`, so any extra field an external AI processor sends rides along.
-- **Suspension does not stop outbound messages**: `git grep -n suspend services/alerts/src`
-  returns **zero hits**. S22 is unimplemented on trunk; `mtp/suspension-stops-outbound`
-  implements exactly it and is judged KEEP_AS_IS.
-
-### SALVAGE — 45 JUDGMENTS ACROSS EVERY UNMERGED BRANCH
-
-3 keep-as-is · 15 reimplement · 2 test-idea-only · 3 already-merged · 22 drop. **Three branches
-got a blanket DROP from the broad sweep and a measured REIMPLEMENT from the lane that actually
-inspected them (synthetic-camera, chain-proof-harness, integration-hub-deploy); the measured
-verdict wins and the conflict is recorded rather than quietly resolved.** The seven HIGH money
-defects in the razorpay adapters are enumerated and **become the S30 test plan** rather than
-being lost.
-
-### TOOLING, BOTH MUTATION-PROVEN AND BOTH WIRED INTO A SCRIPT THAT RUNS
-
-`check-vip1-lane-ownership.mjs` (12 tests) refuses a lane that edits another lane's files —
-verified by re-running it here and by driving it live, not by trusting the count. Its author
-flagged that §13.3's **Integration Steward** row was missing from the brief; added. And
-`check-vip1-lane-readiness.mjs` (6 tests) refuses a stale base, cross-lane files or a dirty tree
-— disabling the staleness check reddens 2 of 6, restored by named file. **Both appended to
-`architecture:tools:test:a`, 18/18** — a test in `tools/` that no script names is a test nothing
-runs, which this repo learned the hard way in session 26.
-
-### PROCESS
-
-**DEV-001 recorded, then CORRECTED THE SAME DAY — and the correction is the more useful half.**
-The original record said lane worktrees must be created just-in-time because E: has **16GB free of
-196GB (92% used)** and "ten worktrees with `node_modules` need 30-50GB and physically will not fit."
-**The 16GB was measured. The 30-50GB was NOT — it was assumed, and it is wrong.** Measured on
-2026-08-26: creating TWO full lane worktrees and running `pnpm install --prefer-offline` in both
-(67s and 53s) moved free space from 16.00GB to **15.64GB** — under 200MB each, because pnpm
-hardlinks every package from one content-addressed store rather than copying it. Ten worktrees cost
-roughly 2GB, not 30-50GB, and they fit with room to spare.
-
-**This is exactly the defect class this repository keeps paying for, committed by me, in a paragraph
-whose own last line says "size to the cell you measured."** A real measurement (16GB free) was used
-to launder an unmeasured one (30-50GB needed) into a constraint that would have serialised every
-future lane for no reason. Just-in-time worktree creation is still fine as a habit; the disk was
-never the reason. Same class as RETENTION-001 — and the lesson is narrower than "measure": it is
-that **a number sitting next to a measured number does not inherit its authority.**
-
-**A `python` write converted `package.json` to CRLF and produced a 790-line diff for a one-line
-change.** Caught before commit by reading the staged diff. Same class as session 22's CRLF
-incident, same reason it was caught.
-
-**All fifty scenarios are assigned, none unassignable, and ten are flagged as able to fire a
-real WhatsApp or email** if driven end to end — staging providers are LIVE.
-
-### NEXT
-
-Pack 01 (contract lock) is serial and next. The five early Workstream A lanes are scoped in
-`WORKSTREAM_A_LEDGER.md` and can run alongside it — they touch the old live path, not the new
-contracts. Two genuinely-owner questions are appended to OWNER ACTIONS as 19 and 20; neither
-blocks anything.
-
----
-
-## 2026-08-26 (session 29 — THE INTELLIGENCE PROGRAM IS COMMITTED) THE OWNER DELIVERED THE VIP1 PLAN; IT SUPERSEDES THE PACK SEQUENCE AND ABSORBS PACK-14. COMMITTED WITH A REPO RECONCILIATION AND AN IDEMPOTENT ORCHESTRATOR PROMPT; EXECUTION STARTS IN A NEW SESSION ON `mtp/vip1-integration`
-
-**Planning only. Nothing built, nothing deployed, Helm still on revision 26. Trunk
-`integration/mtp`.**
-
-The owner supplied two program documents — the Veyviz Intelligence Platform v1 architecture
-(storage layers, Packs 00–11, the binding 50-scenario matrix, 20 locked decisions) and the 16
-exact lane prompts. Both are committed **byte-identical (`cmp`-proven)** under
-`docs/platform/veyviz-intelligence-program/`, alongside two files written here:
-
-- **`REPO_RECONCILIATION.md`** — binds the plan to the tree and WINS where they disagree
-  (DECISIONS.md/AGENTS.md win over everything). The load-bearing measurements: the planning
-  baseline `9b4157cf` IS the current trunk tip; `services/integration-hub` and
-  `services/tenancy` both exist so the Commerce lane's ownership is valid as written; gateway
-  routes sit at `src/api/<domain>/` as the plan assumed. **The salvage set is larger than the
-  plan knew:** phase-b-topology, d15-modules-schema, console-plan-features,
-  camera-status-threshold and incremental-builds are ALREADY MERGED baseline, while
-  `pack14-phase-c-ingest` (**diverged** local vs origin, plus a `backup/` WIP),
-  `pack14-phase-d-rules`, `wi8-hub-side`, `razorpay-adapter(-r2)` with its 7 HIGH money
-  defects, and ~20 minor branches are not — all enumerated for Pack 00's salvage map.
-  Also carried in: the live-notification warning (staging WhatsApp/email are LIVE — every
-  cert/chaos run must force dry-run or test recipients first), the quota rule (never ask for
-  a raise; ClickHouse is private-only and the cell has zero free addresses), the new-service
-  gate checklist, and the standing lane header every lane prompt gets prepended.
-- **`ORCHESTRATOR_PROMPT.md`** — the ready-to-paste start for a NEW session. Idempotent:
-  re-pasting resumes from `PROGRAM_STATE.json` instead of restarting Phase 0. Branch rule:
-  everything through `mtp/vip1-integration` (created from the live trunk tip), lanes on
-  `mtp/vip1-*` worktrees, phase-boundary merges to `integration/mtp` only when the gate
-  battery is green, everything dark until Pack 11 certification.
-
-**The `docs/platform/multi-tenant-provisioning` pack sequence is PAUSED as a programme** on
-the owner's instruction; VIP1 absorbs pack-14's subject matter (the 2026-08-22 research docs
-are VIP1 required reading). Live-cell defect fixes and OWNER ACTIONS continue as normal
-sessions outside VIP1 lanes.
-
-**Added later the same day, on the owner's follow-up:** his complete product definition —
-Veyviz in one sentence, the five jobs, the permanent vocabulary, the nine customer
-experiences, the Workstream A/B split, the seven human stages — is committed verbatim as
-**`PRODUCT_DEFINITION.md`** and is now the program's FIRST required reading: the packs are
-built against the whole product, never a Drawing-only reading. Two deltas resolved in
-reconciliation §9 (no default minute/hour rollup TABLES — hourly views are on-demand;
-analysis cadence stays daily + optional six-hour). Pack 00 gains a **Workstream A ledger**:
-measure his six live-chain corrections against trunk and the unmerged branches, fix the
-cheap live ones early. And his UI/UX mandate is §10: **screens are DESIGNED with the design
-skills before they are built** — design-consultation once for the program, multi-variant +
-adversarial-judge + synthesis per flagship flow, plan-design-review before coding,
-design-review + qa on the running app after, dataviz before any chart, and a string-sweep
-gate keeping `measurementBindingId`-class terms off every customer surface.
-
-The **fourteenth trim ran BEFORE this entry** — the file was at 119,847 bytes, 153 under the
-120k line, and this entry would have crossed it. Proof and shift are recorded in the memory
-map (block of 214 lines byte-identical at archive 3–216, heading 1→217, +216 uniform).
-
----
-
-## 2026-08-22 (ZM-v3.5, session 28 — THE LAYER MODEL RESEARCH) THE OWNER ASKED WHETHER RULE AND ALERT TYPE ARE A CLEAN DIVISION OR A MIX, AND THE ANSWER IS A MIX IN FOUR PLACES. I ALSO TOLD HIM THERE IS NO RULE SCREEN, WHICH IS FALSE — THERE ARE TWO RULE SYSTEMS AND THE OLD ONE IS SWITCHED ON
-
-**Research and design only. Nothing built, nothing deployed, Helm still on revision 26. Trunk
-`integration/mtp`. Three research documents committed under
-`docs/platform/multi-tenant-provisioning/research-2026-08-22-*.md` — they cost ~2.85M subagent
-tokens and existed only in a temp folder until this commit.**
-
-### TWO CORRECTIONS AGAINST ME, BOTH MEASURED BY SOMEBODY ELSE
-
-**1. I told the owner "there is no rule-creation screen anywhere in the web app". FALSE.**
-`apps/web/components/drawing/VideoCanvasOverlay.tsx:3477` renders a live "AI Rule Criteria" panel
-badged _Experimental_, offering four of the eight drawing kinds, and it writes to the **OLDER**
-rule system — **which is switched ON in the deployed configuration.** The pack-14 system I had
-been reasoning about has no screen and is off three separate ways. **So there are TWO rule
-systems: the old one runs and has a screen, the new one is better and is dark.** I grepped for
-pack-14 symbols, found nothing, and reported the absence of the whole category. A negative search
-for one implementation is not evidence about a feature.
-
-**2. A LIVE DATA DEFECT in alert-type thresholds, verified here with my own reads:**
-
-- `AlertThresholdsSchema` (`libs/shared/src/domain/enums.ts:16-18`) caps low/medium/high at
-  **`.max(100)`**.
-- The shipped seed `ai_rule_dwell_threshold` (`alert-type.ts:140`) is
-  **`{low: 0, medium: 60, high: 300}` — SECONDS, and 300 is outside its own schema's maximum.**
-  It survives because the seed list is inserted without validation.
-- The same three-number field holds **three different units** across the product: seconds (dwell),
-  people (queue `0/10/25`), and percent (cameras-offline `0/50/75`).
-- `alert-types.service.ts:251` reads
-  **`const score = rawScore <= 1 ? rawScore * 100 : rawScore;`** — intended to normalise a 0–1
-  confidence, but `payload.occupancyPct` flows through the same variable. **An occupancy of 1
-  becomes 100 and resolves as `high`.**
-
-### THE OWNER'S QUESTION, AND THE ANSWER
-
-He asked: _"IS IT THE RULE ON SOME CONDITIONS OR THE ALERT TYPE CONFIGURATIONS IN SOME CONDITIONS
-OR DO WE HAVE A PIPELINE WITH SET INSTRUCTIONS. IF ITS A MIX THEN THIS PRODUCT IS VERY LIKELY TO
-BREAK."_
-
-**It is a mix.** Four fields exist on both sides — severity (`severityOverride` vs
-`defaultSeverity`), schedule, numbers (`condition` values vs `thresholds`), and `enabled`. Codex's
-verdict on the runtime authority for each: severity **rule wins**; schedule **rule only** on the
-drawing path (the alert type's schedule is Watchlist-compatibility, so the in-source claim of "two
-schedules, not three" is accurate); numbers **rule only, alert-type thresholds have zero
-references** on the drawing path; enabled **both, as an AND gate with no safe mutation lifecycle**.
-
-**And it is worse across the wider product:** camera-offline treats alert-type thresholds as its
-actual trigger policy. **The same field is dead metadata on one path and live trigger policy on
-another.**
-
-### THE STRUCTURAL MOVE THE RESEARCH LANDED ON
-
-> **A rule watches a SUBJECT and reads named SIGNALS from it. A shape you drew is one kind of
-> signal source. It is not the only kind.**
-
-Subject = one camera, a named set, a floor, a site, or the business. Signal = one named reading.
-That single change makes "drawing with no rule", "rule with no drawing", "one rule over forty
-cameras", and "camera-offline stops being hand-built" fall out for free.
-
-**The junction:** _every path produces an incident, and nothing may notify without one._ Seven
-valid paths were enumerated including the owner's no-drawing AI path (path E, live today) and one
-that must be closed — `alerts.notify` sends a message and writes nothing down.
-
-**The rule vocabulary is twelve sentence shapes**, carved by what kind of thing the number is
-rather than by use case. Loitering is shape 1 + stayed-for. Abandoned object is shape 9 +
-stayed-for. Illegal parking adds vehicles-only. Building separate machinery per use case is how
-twelve becomes forty that drift.
-
-**Shape 6 is the most dangerous sentence in the product:** _"nobody has been at reception for ten
-minutes"_ — **a dead camera satisfies it perfectly.** Everywhere else "can't tell" must stay
-quiet; there it must SHOUT.
-
-**Measured and load-bearing:** `drawing-rule-engine.service.ts:519` sends `{measurable: true}` and
-**throws the reading away**. Severity bands, a message that says how many, the dashboard, and any
-suppression that can tell _rising_ from _still above the line_ all need that number, and none can
-be added later without it.
-
-### THE SYMBOLISM RESEARCH (codex sol, xhigh)
-
-Geometry is mute — the same polygon could mean count, forbid, park, queue, ignore, or measure
-dwell. Proposal: **an ANCHOR (where) plus a BADGE (what answer)**. Seven anchors — Zone, Gate,
-Path, Spot, Mask, Reference, **Scene** (no geometry at all, which is the owner's no-drawing path
-made first-class). Ten badges — state, activity confidence, count, class, duration, direction,
-measurement, distribution, recognition, none.
-
-**The owner's count-versus-confidence point is the hinge, and it appears twice with different
-meanings:** `result.kind=confidence` (the confidence IS the finding — his after-hours case) versus
-`quality.confidence` (a class, with a confidence about it). Different names on the wire so they
-can never be confused.
-
-**The valuable half is the forbidden substitutions**, declared per badge: _"could not tell" must
-never be reported as "clear"_, a confidence must never be rounded into a count, pixels must never
-be presented as metres. Every one is a lie a surveillance product can tell a customer at 3am.
-
-Twenty-five real uses walked through it end to end. Compound tools need no new primitives: a
-counting corridor is Zone + two Gates; a parking bay is Zone + state.
-
-### OWNER DECISIONS TAKEN THIS SESSION
-
-- **Severity: flexibility in WHAT, rigidity in WHO.** All four grades become editable behind a
-  SEPARATE permission from ordinary Settings access. My "lock Critical and Low" was rejected and
-  he was right — removing the control stops everyone including the admin with a real reason.
-- **Warn loudly, never prevent:** a persistent banner while nobody is reachable for the most
-  serious alerts, plus an audit line naming who changed it and when.
-- **Quiet hours optional, never implied as expected.**
-- **`severityOverride` must not simply be deleted** — codex found the configuration it would
-  destroy: two areas on ONE camera, same incident type, different seriousness. Alert-type scope
-  cannot distinguish two polygons on one camera. Replacement: the alert type publishes named
-  grading profiles and the rule PICKS one; it may never write a raw grade.
-- **Channel is a per-person preference, never a function of grade.** My grade→channel table was
-  wrong. Grade decides WHETHER (against each person's floor); the person decides HOW.
-- **Recipient groups**, each with contacts and a floor, attached to alert types.
-
-### CARRIED, NOT YET ANSWERED BY THE OWNER
-
-- Where the four band numbers live when a rule is graded on a measurement.
-- What happens when severity rises inside one open incident. **Measured: nothing happens today** —
-  same episode, same alert, original severity, no escalation. And the delivery outbox dedupes on
-  alert id alone, so an upgrade resend would be **silently swallowed** unless the transition
-  carries its own idempotency.
-- Whether to build the rule screen next or fix the eighteen-of-nineteen alert types with no
-  recipients attached.
-
-### RESIDUALS
-
-- **Still nothing deployed.** The machine-ingress certificate and the AiSensy credential are at
-  version 2 in Secret Manager and reach the pods only on the next Helm run. Five of the owner's
-  six UI items are built on trunk and unshipped; item 2 is live on revision 26.
-- The wire and both message-language fixes are on `mtp/pack14-phase-d-rules` (pushed, 232 tests,
-  10 mutations RED), not merged.
-- **No quota asks.** Both were mine and both were withdrawn — see the previous entry.
+# Master reconciliation — 23 October 2026
+
+- Human-authorized merge of consolidated14666ca14 into remote master5e146dd62. Four master-only commits reviewed: incident grouping/summaries and external-camera-ID fix already survive in newer consolidated source; expired Keycloak exception stays removed. Merge preserves application/source blobs exactly, including peer-policy revertf78a9b5ff and HD fixdc5a3b7a5. Authoritative folder remains E:/vw/veyviz-mobile-app-v2, working branch master. Mobile worktree unchanged. No staging deployment or connector-bundle operation. [Reconciliation record](../docs/operations/master-reconciliation-20261023.md). Earlier branch/status headers below are historical.
+
+# HD on restored197 — completed22 October2026
+
+- Current staging200: restored197 service/config behavior plus only the narrow Web HD startup fix. Gate actual2960x1664 HD moving playback verified; SD selection/fullscreen exit recovered all five real cameras to simultaneous moving960x576 SD. One automatic HD reconnect observed; no uninterrupted endurance claim. Cloud Web checks48/48 plus5 control tests passed. Canonical rollout84e4db5c Helm succeeded200deployed but strict progress-counter equality failed; separate read-only2b647f1a SUCCESS completes preservation/readiness/owner checks, no repeated rollout. Fix dc5a3b7a5 pushed authoritative; isolated image source87794f8bb has only two files changed over exact197Web4bafc5ee. No peer-policy reintroduction or connector-bundle inspection/change. [HD result and evidence](../docs/operations/hd-restored197-20261022.md). Prior restoration notes below are historical; their unconfirmed-HD status is superseded.
+
+# Restore197 streaming — 22 October 2026
+
+- Latest human priority: restore197 streaming and remove thirteen peer-policy changes; connector bundle untouchable. Source reverts pushed: main f78a9b5ff (all75 peer paths exactly94bb, unrelated repairs preserved); peer b9d61c58d (entire tracked tree exactlyad26). No history rewrite. One native Cloud/Helm rollback e80d1341 restored197 content as deployed199; its immediate readiness postproof failed and remains recordedFAILURE. Subsequent READ-ONLY Cloud350b5b3c SUCCESS proves exact197 chart/config/manifest/hooks,35UIDs, all seven affected workloads ready with actual image digests, health/login200. Browser: all five real Aluva cameras show advancing960x576 SD simultaneously. HD attempt did not establish HD playback; no HD pass claimed. No rebuilds, no second rollback, no connector-bundle operations. [Restoration record](../docs/operations/restore-streaming-197-20261022.md). Earlier198 continuation below is historical and superseded; do not redeploy peer-policy source or resume its checker work.
+
+# Historical peer-policy release checkpoint — 22 October 2026
+
+- Actual Helm197 to198 completed; retained metadata198 deployed. Global Cloudfd3ba168 FAILURE at postproof: the guard rejected normal Pod checksum inheritance. Astra confirmed cause; do not repeat Helm. Minimal guard/test correction saved but not Cloud-qualified. SD/HD browser playback and corrected read-only198 postproof remain unverified. Stopped at authorized usage92→93. Exact evidence and next step: [peer-policy release checkpoint](../docs/operations/peer-policy-release-20261022.md). Connector bundle untouched; fifteen unrelated saved source changes remain unreleased.
+
+# Source consolidation complete — 22 October 2026
+
+- Authoritative E:/vw/veyviz-mobile-app-v2, branch codex/staging-acceptance-20261011. All15 files checkpointed94bb5a5cb; all13 peer-policy commits through8a59d6218 merged57df26a54. Mobile4881d69e8 included. All15 checkpoint blobs preserved;74/75 peer paths identical; sole correction restores wrapper CRLF normalization. Worktrees retained.
+- Validation satisfied across original seven successful groups (af365465 retains aggregateFAILURE) and supplement d507827a SUCCESS,48/48Watchlist tests+build/direct native-proof gate. Failed/cancelled originals retained. Durable record docs/operations/consolidation-final-20261022.md; private proof artifacts/consolidation-20261022-final/.
+- Source consolidation is not deployment. No runtime effects in this task; prior197 remains last separately proved staging state. Newly consolidated peer-policy/Analytics/Settings/Watchlist changes have no staging acceptance claim. Broader programmes remain open.
+
+
+# Priority device onboarding handoff — actual 22 October 2026
+
+- Combined Topology/Gateway/Web canonical54720af5 SUCCESS; actual Helm197 deployed and postproved, one upgrade. Topology2/2, both Gateway aliases1/1, Web1/1 on admitted digests. Existing IAM196 preserved; all35 controller identities/fullchart/settings/no-send retained. Root sole effect owner; no release active now.
+- Real staging realmtesting Admin: saved site/floor/zone/camera read back; camera edit/save/reload preserved source ID+assignments; exact floor+camera mapping lookup active; fresh enrollment actually downloaded and parsed with exact tenant/device/floor/camera/site, token+CA present. Runtime Cloud0626add8 SUCCESS5/5. Setup flow ready for human real-camera test. Connector bundle untouched; real SD/HD/AI_HD streams NOT proved; broader all11/133 unchanged.
+- Durable source/release/result record: docs/operations/device-onboarding-20261022.md. Private original receipts under artifacts/operator-label-fixes-20261020/resume-20261022/priority-setup-runtime/three-image-bundle/; safe browser evidence artifacts/product-audit-fixes-20261022/device-onboarding/. Test package expires09:08:03Z/14:38:03IST; generate fresh for real use.
+- Release helper source0d38deabe pushed, Clouddedc783a SUCCESS120Python+435Node. Analytics/Settings/Watchlist/checklist work is being checkpointed and consolidated with the13 peer-policy commits; no deployment or whole-programme closure follows from that source merge. Earlier checkpoint below is historical where inconsistent.
+
+# Superseding actual checkpoint — 22 October 2026
+
+- Original L01–L26 remain authorized and open: 0/26 whole findings accepted. English tests only; no Meta/template/routing changes, new sends, local product harness, or connector-package work. Root sole Cloud/image/Helm effect owner. Coordinating chat01a135f9-7b5e-7112-99ff-beba6389f179 owns browser/auth until explicit handback.
+- Product sweep completed in separate read-only lanes: 11 additional source-demonstrated issues across eight areas; durable index docs/operations/product-regression-sweep-20261022.md. Source findings do not equal runtime failures or closed acceptance. All11 fixes authorized in coordinating chat; camera/Device setup first, lower Watchlist/Analytics/Settings source remains held and preserved.
+- Actual last fully proved revisions: Topology192 canonical8394f110 SUCCESS, Gateway193 canonicala6c2d5ab SUCCESS with both runtime aliases. Full35-controller/render/chart/settings/no-send preservation proved. Originals under artifacts/operator-label-fixes-20261020/resume-20261022/site-create/.
+- IMPORTANT actual Web194 applied, NOT fully proved: canonical06b91211-32fd-49b3-beac-871e4e414523 FAILURE at ACTUAL_POSTPROOF after1Helm returned success. Web source2f5ea024, target digest06bdfccb. Actual metadata revision194. Only template diffs were intendedWebimage and unrelated StatefulSet/vernemq runtime.veyviz.com/expected-acl-hash. Root attributing concurrent legitimate Device ACL reconciliation with UI owner; no unchanged retry, no guard waiver, no blind rollback. Full original outcome/error/runtime-before/after and safe diffpaths at site-create/web-runtime/failure-proof/. Hold new runtime dispatch until194 reconciled.
+- Priority Device source00c5b199 checks94f12aaf strictcompile+Live42 and9f8bb87d mapping12 SUCCESS/zero skips. Image00c343b3-a921-4f32-a22f-53098615c43c SUCCESS; digest pending receipt inspection. Not yet deployed. Root label8c5 checks also SUCCESS; folded into00c source, no separate image needed.
+- Coherent backend camera/auth source4bafc5ee pushed; isolated Topology35aeb32c preserves held archive exclusions. Actual backend qualification submissions /asia-south1: Topology65b4dffa-4bec-47bc-9c99-2c8ab702b05f WORKING; GatewayIAM47bdf2ad-9b2c-4dff-b66f-ba7c072c335e QUEUED; combined Web9566061a-fc37-49d9-8a77-2b91e7c92cb5 WORKING at last read. Original Gateway request rejected400 before job creation (arg10129>10000); corrected exact script payload split across positional args, hash binding retained. Web one strictcompile + Inventory suite + exact3Live suites/42cases/allpass/zeroSkip. No backend image yet. Requests/original operations under artifacts/product-audit-fixes-20261022/qualification/backend-priority/.
+- One Sol6.1 MEDIUM/Ponytail worker priority_release_controls owns exactly five release helpers/tests for finite IAM-only + exact35Topo/4bafGateway/Web recipe alternates. No worker Git/Cloud/runtime/browser/local tests. Keep existing legacy paths,35-controller/no-send guards and rollback; root reviews/commits and runs full checks in Cloud before release. Existing619 helper qualification104Python+316Node applies only unchanged bytes.
+- Actual UI proof: realmtesting site Device Setup Proof/setup-proof-20261022 persisted after refresh, Europe/London07:00; coordinator independently cold-read it and created Device Setup Floor/setup-floor-20261022 and Setup Zone. Human-approved setup-device-20261022 created Active, exact floor mapping saved; enrollment JSON actually downloaded2063bytes with exact tenant/device/singlefloor, token+CA present. Private download remains outsideGit; safe proof artifacts/product-audit-fixes-20261022/device-onboarding/enrollment-download.redacted.actual.json. Camera mapping/real SD/HD/AI streams NOT proved; human will test hardware after deployment, no RTSP prerequisite now.
+- Browser owner asked to hold new Device/mapping writes while Web194 ACL drift reconciled. Preserve existing feeds/local-pc and settings. No secrets/tokens/download JSON in logs or Git. Native32 artifact built and verified but phone absent/not installed; preserve Admin sign-in/mobile provider no-send.
+- Current mainHEAD4bafc5ee; coordinator owns unrelated dirty state-source files. Root changing checkpoint/checklist remain dirty. No staging all, no silent index rebuild. All future chart fingerprints use existing runtime Python json.dumps(sort_keys=True) DEFAULT spaces, never compact serialization. Historical statements below are superseded where inconsistent.
+
+# ACTIVE Operator labels, current site correction and completed source sweep - 22 October 2026
+
+- All original L01-L26 remain in scope,0/26 whole findings accepted. Keep source/Cloud/deployed/runtime states separate. English-only; no Arabic tests, WhatsApp Manager/Meta/template/routing/recipient changes. Existing actual controlled Operator WhatsApp/email receipts retained; no further sends. L06 unsupported template link and L07 excluded language/template proof stay open. No local product tests/server/compiler harness.
+- Actual last proved staging191: Gateway5d249e8f and Web5615ce2e,35controllers/fullchart/render/hooks/settings/no-send preserved. CanonicalTopology191->192 is IN FLIGHT: corrected global8394f110-4b2f-409d-9c48-b3d6c0a7d90a, sourceverify/toolcopy/toolchainSUCCESS, guard/updateWORKING at last provider read. OnlyTopology target0b682e0f. Do not duplicate dispatch, do not claim192convergence yet. Root sole Cloud/Helm/phone/browser effect owner.
+- Previous canonicalcc26e097 FAIL atBASELINE_CAPTURE before mutation: mutationStartedfalse,0Helm. Root metadata incorrectly hashed chart using compactJSON. Existing runtime uses Python json.dumps(sort_keys=True) default spaces: actual191chart3e6d0fe3 vs incorrectb89. Same original191chart gives exactactualhash; independently checked by AstraLOW, no approvalclaim. Newbaseline191-runtime-hash/ +newfinitelease/capsule used; onlybaseline-read chartSha, runtimehash/lease andcapsulemanifest changed. Guards/nativeproofs/chart/values/manifest/hooks unchanged. Oldfailedcapsule preserved. Original/current proofs resume-20261022/site-create/topology-runtime/{failure-proof,metadata-correction}/. ALL future baselinechart fingerprints must use the exact existing runtime serialization method, not compact canonicalJSON.
+- Site/header/timezone source2f5ea024 pushed by coordinator01a135f9-7b5e-7112-99ff-beba6389f179. IsolatedTopology39aedc38 parent7577eaada preserves held archive exclusion. Cloud5caec537 SUCCESS100Topology+22IAM/zero skips incl required creation-intent assertion; image31e7911b SUCCESS0b682e0f. Gatewaye9ebc9e4 SUCCESS223/5suites/0skip; imaged761005d SUCCESS. Web2f5 strict/Livea34969d3 SUCCESS42/3suites andhelpersf24128de SUCCESS21/4suites/0skip; image9c9e69eb SUCCESS but HELD for finalexistinglabel correction. No consumerrollout yet; ownerfirst.
+- Latest root label source8c5d12467df69b9d9e00cc9e9dd2fd869a4bc4c8 (only service-clients.ts/spec) closes unknown certificate-prefix/prototype-name fallback to technical translation keys. New exact-source checks30df740e strict/Live42 and270bafdc two selected English labelcases submitted; not yet polled. FinalWebimage not yet submitted. Four2f site/header/cache helper inputs unchanged; retain21assertion proof. All5release helper/control inputs byte-identical to qualified619; reuse actualCloud6819bf8b SUCCESS104Python+316Node tests. Root must record byteidentity when executorHEAD differs; no redundantcontroljob. Nativeimage sources and executor source remain distinct and explicit.
+- Other ready label images: Alerts980 Cloud46344963 SUCCESSd5b0133e, checksd9ec0791 SUCCESS10/2suites. Reports2df Cloud8cce8ca6 SUCCESS120ownerEnglish+5selectedrenderer;4Arabic and13renderer cases explicitly excluded; imageb2627608 SUCCESSe350d18f. New Alerts/Reports single-owner releases pending actual current baseline after site corrections. No new sends or wholefindingacceptance inferred.
+- Product-wide separate read-only source sweep COMPLETE, safely committed619. Merged docs/operations/product-regression-sweep-20261022.md and complementary-source report:11additional source-demonstrated defects across8areas, only originalsite403 runtime-reproduced. Authorization chronology and exactsourceconditions in product-action-regression-audit-20261022.md. No audit-worker effects. Coordinator now reports human authorization/default mode for all11 corrections and owns disjoint Inventory/camera, scoped-auth and Watchlist/Analytics/Settings source lanes; no workerGit/Cloud. Root existing labels/helpers untouched by those lanes. All11 source/effect acceptance remains separate; do not fold unqualified audit source into current3fix images.
+- Coordinator handed actual site/header/timezone UI proof to root after compatible convergence. Old329132838 no longer exists; last coordinator browser observation had329132849 at staginglogin. Root must inspect fresh browser state and use existing authorized credentials from C:/secure/staging-creds.txt privately; no human password request, permissions/routing/feed changes or simultaneous other-chat auth. User Aluva draft was preserved historically; do not assume it still exists. No192/finalWeb UI, runtime/auth/protectedroute/report acceptance yet.
+- Signed native32 Cloudb80050fa SUCCESS, qualifiedfac7aef6 source/typecheck+5Englishcontracts+44render assertions. Artifact/receipt verified, APKsha b1d2817e8d616fc3520788293c0169dae8ab09fba2190f1b3a10225e01a987b9; signer/ABIs/secure-screen/source bindings retained in native32/r2/native-retry/artifact/ andMOBILE-EVIDENCE.md. Phone absent from ADB lastread;32NOTinstalled andno runtimepass. Preserve existing Admin sign-in andmobile provider no-send.
+- Repository HEAD8c5d12467 pushed; root will keep this changing checkpoint dirty until current canonical HEAD windows complete. Before every canonical preflight coordinate shortHEADfreeze; helpers must equal committedbytes. Build/check receipts and artifact originals remain private ignored files, with safe links in durableledger. No currentbudget/goal was created.
+
+- Repository reconciliation, 22 October 2026: authoritative checkout remains `E:/vw/veyviz-mobile-app-v2`. All dirty source/evidence found in this audit is preserved in `3fac30383`; isolated qualification records are integrated. The held Topology exclusion remains an explicit release variant, not an acceptance pass or deployed combined-source claim. See [consolidation record](../docs/operations/consolidation-20261022.md). Product scope and unresolved findings below remain unchanged.
+- Fresh source-custody clarification, 22 October: saved mobile label patch is source-only, not Cloud-qualified or installed; no APK32. Reports `5147a86a0` is unqualified (`65c14994` stopped before render tests). Qualified Gateway `57bb10865` and Web `c86be8b56` images were not deployed as 190/191. Helm189 is the last historical observation from 20 October, not a fresh baseline. L01–L26 remain open. Stale template-read proposal is quarantined under `history/*.disabled`; never execute it. Preserve existing Admin sign-in and all human testing exclusions. Later historical statements below do not override this custody checkpoint.
+
+- Human approved implementation, deployment and staging verification of all original L01–L26. Oracle: docs/operations/operator-label-audit-20261020.md plus approved plan. Status/evidence: docs/operations/operator-label-fixes-20261020/RESULTS.md and checklist.json. Root sole release/effect owner; six disjoint source lanes (root plus five workers).
+- Configured labels, EN/AR defaults, authorized names, server-protected deliberate admin diagnostics, preserved TEST REPLAY, exact incident links and immutable delivery snapshots are required. Existing Operator WhatsApp and configured test email approved for bounded TEST REPLAY verification only. Mobile provider no-send stays unchanged.
+- Source snapshot03c86d4 and corrections0631fe425 pushed. Cloudff43d93f passed all six product groups; overall failure was release-fixture setup, corrected complete guard qualificationa9325d67 passed. All L01–L26 runtime acceptance remains open; no label images deployed. No local server tests/builds. Existing Reports evidence below remains preserved.
+- Latest human steering: English-only tests; use existing Operator WhatsApp routing/current template; no WhatsApp Manager/Meta administration/config changes. Preserve Arabic support but do not execute/claim Arabic verification. Current legacyv2 lacks linkfield, so L06 remains open rather than inventing unsupported parameters.
+- Human-directed coordination with orchestrator01a135f9-7b5e-7112-99ff-beba6389f179: this root is sole release/effect owner; urgent isolated Gateway then Web fixes precede labels/native29. Gateway Cloud0922c616 SUCCESS, actual184 deployed, core+alerts aliases observed/ready/updated1/1 at digest0867dff; all35bindings/fullchart/settings/HPA/marker/keymetadata/no-send preserved. Original receipts: artifacts/operator-label-fixes-20261020/gateway-priority/. Actual readiness handoff sent through orchestrator for existing Samsung APK28 owner; no phone effects here.
+- Isolated Web source db09d37fd (prelabel base plus only b7/2f6) image53752273 SUCCESS digestf38345cf; isolated focused0b4256a2 SUCCESS42/42/3suites/zero skips and releaseguardse2aafa28 SUCCESS. First Web-only Cloudb905a317 failed before any Helm dispatch: root retained183 raw chart fingerprint when assembling184. Astra LOW verified actual184 full stored-chart SHA903c5fa and recommended evidence correction only. Root reconstructed chart archive and every baseline file from the same actual184 capture, without source/image changes or weaker guards. One corrected canonical job6e849bee is WORKING, targeting185 and preserving Gateway0867. Gated postchecks1ddcdf76 use configured sparemate after exact release SUCCESS; originals b905/90185/7cb retained. Runtime5/5 and auth-entry10/10 passed afterGateway; demo route check refused beforelogin because demo is not deployed. Native29 canceled/deferred. No label images included or accepted.
+- **Superseding current runtime:** corrected Web Cloud6e849bee SUCCESS, actual185 deployed; Web generation544 observed/ready/updated1/1 at digestf38345cf. Gateway0867 retained (alerts112 ready1/1, core191 ready2/2); full35/chart/settings/HPA/marker/key/no-send preservation passed. Post185 Cloud1ddcdf76 FAILURE: runtime5/5 pass; auth-entry10 passed with one retry; Admin+Viewer matrix failed at login callback bootstrap before traversal, signed-out case passed. Original private proofs retained; no unchanged retry. Orchestrator35b8a2876 separately proved Kapil5 decoded streams/foreign403, with backup fault/Admin assertions still unobserved. Release window handed back; that orchestrator's own budget closed at25, with original label scope separately authorized here.
+- **Label source resumed; not deployed,0/26 runtime-closed.** Additional gap: current rule names were producer snapshots and drawn-area names lacked a bounded owner read. Root added shared drawing-presentation schema and exact-whitespace name preservation. Topology ownerresource_ui_labels adds authenticated tenant/registry-bound batch read; notification_labels consumes it and freezes rule/drawn-area names; alert_web_labels checks client/detail bypasses. report_labels confirmed Reports never render rule/geometry fields, so no unnecessary report RPC added. release_support expanded closed label rollout to6images (Topology owner before consumers),8image-build steps and11check steps/7productgroups; fixture staging fixed. Topology check command is a deliberate failing placeholder until focused test paths are supplied; DO NOT submit before replacement. All new changes unqualified/uncommitted until final source freeze. No local builds/tests. Mobile APK30 recovery/brightness remains separately owned; do not combine label native work or touch phone until handback.
+- **Current frozen source9eec954a270443ee5de483f8ad8c9ccc70de1231 pushed.** Seven-group/eleven-step Cloud qualification `7a90a766-97cc-48dc-9ff9-2b54fb585b92` submitted in asia-south1; request/receipt artifacts/operator-label-fixes-20261020/checks-9eec954a2/. Topology placeholder replaced with build and three focused Drawing-presentation suites. Root finalized current name/area UI fields, missing-area fallback, legacy English-v2 wire parity, and tenant-colliding registry-ID behavior; every owner query is tenant-scoped. Worker resumptions became pending_init; root interrupted them and took source ownership to finish. No new label image build yet: wait for qualification before building exact6 images from same source.0/26 runtime acceptance remains. Keep foreign mobile-scoped-live doc edits and current Context work; do not fold them into unrelated source commits.
+
+- **Superseding label qualification:** Cloud7a90a766 terminalFAILURE (Alerts/Gateway/ME/Reports/guards pass; Topology/Web/Mobile compile failures). Root fixed Dashboard presentation typing and historical tombstoned rules0708f744a; mobile owner supplied2a8c63da0. Isolated branchcodex/operator-label-qualified-20261020 applies existing65c held Topology archive exclusion as e46d57273; read-only actual staging Cloud28710771 independently proved no deployed Recordings barrier, withdrawal/generation checks retained. Final immutable source240e8a2d34ef8ee0b33d5010659aefdf4685a975 pushed; corrected full11step/7group Cloud220d74c8-8c7d-422c-a6a8-4136a8f3737d WORKING. Main held source and phone unchanged. No label image build/deployment/send;0/26runtime-closed. Use isolated frozen checkout C:/Users/rahul/.codex/worktrees/web-scoped-live/veyviz-mobile-app-v2 for qualification/release.
+
+- **Latest label sourcee612b99053d1d36b7734bee2edc9bd1cd200ea63:** Cloud220d74c8 completedFAILURE, six product groups/guards passed; Topology compiled but new fluent mock needed an explicit type713d6c031. Additional L24/L25 Drawing/Dashboard/Forensics bypasses closed5948c3b84. Full Cloud39e98c4b-5351-4e95-a8ab-8ad82a97a420 queued. Baseline635faa78 actual185 SUCCESS,35controllers/12slots. Astra verified new Alerts must start after Topology RPC convergence, so release_dependency_order owns only closed executor controls for3phases/30min Helm each; Root owns effects. Application source frozen separately, no images/deploy/send/acceptance yet. APK30 owner stillholdsphone/artifacts; nohandback.0/26runtime-closed.
+
+- **Latest actual label checkpoint:** fullCloud39e98c4b FAILURE, six product groups/guards passed including new Drawing suites;23 Topology assertions passed, two obsolete withdrawn:false expectations corrected9825e8df3 (isolated524e74276). Application source524e74276ed177eae8cb97529a1fff16015ed220 pushed; fullCloud521ed97a-8d6d-4720-b438-cfc47bc85274 WORKING. Executor-only81f3469e39185c200a29484f2db57f8c75efc589 frozen in gateway-scoped-live checkout; three30min phases with EndpointSlice+typedemptyRPC gate, applicableguardCloudb94a9745-f76f-450d-a94b-69dd02ba476b QUEUED. No images/deploy/messages/phone actions;0/26runtime-closed. Browsertool says pauseddocumentresponse duringsecurelogin; no further unchangedretry. APK30 retainsphone/artifacteffects.
+
+- **Current label state:** application524e74276 fullCloud521ed97a SUCCESS (all7groups/11steps); executor81f3469e Cloudb94a9745 SUCCESS. Final actual navigation gap fixedfe487e4e3 (isolatedd2f6bd11b): exact links ignore incidental saved list filters, reject stale/denied/substituted rows, and explicit close/filter navigation exits exact mode. Application source7577eaada9b55f432e1fbe2114b4e67029611d03 pushed; fullCloud468a2b91-d0a0-4881-ac23-1324fca32d00 WORKING. Six-image request preparedNOTsubmitted until final sourcepass. Three-phase186/187/188 plan coordinated; no runtimejob/provider/phone actions.0/26runtime-closed; browser paused-document response and APK30 phone ownership remain explicit verification gaps.
+
+- **Latest label Cloud result:** full468a2b91 SUCCESS at application7577eaada (all11steps/7groups). Exact-source six-image Cloudaa949b68-408b-4ea6-afa9-027209a08c87 submitted, initiallyQUEUED. No label deployment/provider/phone effects;0/26runtime-closed. Coordinator updated; APK30 retains phone/artifact ownership. Fresh browser test-an password submission could not yield observable response; later debugger unattached, no route acceptance.
+
+- **Actual browser resumed:** existing test-an sign-in proved via fresh Alerts tab; no legal acceptance action performed. Actual185 rawtags/1detections and inventory camera-code baseline retained. Related L14/L17 inventory sweep068ebb631 isolated438e681fe in managed operator-label-web-followup checkout; exact scoped current names/collision checks added in3Webfiles. Cloud525f24d7 release checks +ae0f215b English label regressions submitted; six-imageaa949b68 at757 continues independently. No label deployment/phone/provider effects;0/26runtime-closed. Screenshot capture times out, DOM evidence retained.
+
+- **Current effect owner/dispatch:** six-imageaa949b68 SUCCESS at7577eaada. Canonical globalCloud62397dcd-2b4c-465a-8814-e1ea82fc8ae2 WORKING, actual185 baseline -> planned186Topology/187Alerts+Reports/188consumers; await actual convergence/proof. Capsule/command/dispatch artifacts/operator-label-fixes-20261020/label-runtime/. Do not duplicate dispatch. Final inventory Web438e681fe passedae0f215b79ENtests +525f24d7 Live42; image09fb58b5 SUCCESS digest a25c19463202e7f2cf0672a68ee3e424af038ad81a4004832db5c6b6413a21d8, needs separate Web-only release after188 using verified after-snapshot. Gated Community login proved; existing N09 controlled policy read-only OperatorWA+N09approvedemail/Critical/1camera, no routing/Meta edits or sends. APK30 phone/artifacts still separate.0/26runtime-closed.
+
+# Mobile scoped Live defect — 20 October 2026
+
+- Human reported Kapil's assigned cameras fail in installed APK28 and directed Astra chat `01a135f9-7b5e-7112-99ff-beba6389f179` to own the parallel web preview denial. Mobile source/evidence: `artifacts/mobile-scoped-live-20261020/STATUS.md`. Native hash freshly matches signed APK28; no rebuild or login/account changes.
+- Source fix committed/pushed `4ffd289de259790aa3a7d1aa0fddde04fa9e0b91`: existing scoped admission now covers only owner-checked mobile Live lease/WHEP PATCH/DELETE continuations. Existing lease-owner/current-camera/stream-token checks remain. Actual private SQL Cloud `93123c89-e146-4c68-9742-1f89890e273b` proved 77 denied native lease continuation requests; initial mobile inventory/session requests succeeded. Dubbing rendered briefly then reconnected; sustained playback is NOT passed.
+- Focused Cloud `e8a5118c-6862-474b-99dc-13cfdbef1b05` / `asia-south1` SUCCESS: Gateway compile and236/236 guard/mobile-Live/lease-owner tests, no skips. Later isolated sourceac5489 image95ba5adb and strictchecksff0ccdf4 passed; actual canonical Cloud0922c616 deployed Helm184 and ready Gateway0867 aliases. Astra received readiness and dispatched the existing APK28 owner for Samsung playback; actual playback acceptance is still PENDING. Web source fix is qualified and its isolated rollout is submitted as above. Mobile provider no-send unchanged; FCM stop remains in force.
+
+# Prior Reports-only execution — 20 October 2026
+
+- **Reports resumption, current human allowance:** baseline11%, checkpoint13% delivered, hard19%, stop new investigation/dispatch17% and reserve17–19 for restoration/Git. Root owns Reports browser/Cloud fixture effects and ledger; Sol6.1 MEDIUM lanes are disjoint source/event/delivery control files. Astra LOW reviewed changed corrective routes. No Reports Helm release is held, running or scheduled; renderer changes are source-only until Cloud-qualified and separately released. Other threads must preserve the Reports helper/dictionary dependencies included with the concurrent03c86 renderer hunks.
+- Reports helper/dictionaries and all owned continuation controls are committed/pushed **69c7616bc**, including the dependency needed by03c86 renderer imports. No index-only exclusion is needed to resolve a missing helper. Cloud170763a3 is already running against an immutable417-file pinned packet for event/quality/history and native PDFs; it is isolated from staging databases/SMTP and does not hold a staging release lock. Reports root's only live storage effect (the guarded disposable R14 PDF removal) is complete and independently proved. No additional live mutations/deployments are planned in this budget reserve. Other source edits in shared checkout remain owned by their respective threads.
+- **Reports final Cloud outcome170763a3 FAILURE; stopped new work at17%:** actual quality2/2 and genuine-history2/2 pass; R10/R11 business cases never ran (TS2339 test incidentFacts return-type mismatch). R17 native printer produced no PDF (UID10001 EACCES on root-owned0600 fixture input); all temporary Mongo/native containers cleaned. Unqualified event/durable candidates quarantined in Reports controls outside normal service-test discovery. Exact failures and next reviewed corrections in docs/operations/reports-acceptance-20261020/EXECUTION-STOP.md. No source correction/retry/deployment authorized from reserve; total remains8/18. Prior statement that170763a3 was running is superseded by this terminal outcome. Additional execution allowance needed before further work.
+- **R14 now COMPLETE; approved total8/18:** retained seven plus R14. Exact new disposable f7107d3b generation1792488886670396 preserved with independently verified private backup64eaf803, guarded exact-generation removalae66fee1, genuine Admin Download/Refresh404/noPDF/safeUI/history retained, post-owner readb2b898c7 SUCCESS unchanged fullrunhash/binding/no replacement/zero delivery references. See docs/operations/reports-acceptance-20261020/R14-COMPLETE.md. No other report, SMTP, IAM, feed or deployment changed. Sitea1 displayedArchived on final read; Reports root did not archive/reopen it, and historical access remained authorized. Do not assume it is ready for new fixture writes without actual admission.
+- Read-only source admission9bdd00e5/asia-south1 SUCCESS: independently audited v2 revision55522, contiguous55522rows/no gaps, all78187baseline alerts linked, scopedcurrent/replayzero. This is prerequisite/assertion evidence, not an R08 family award. Source failures20ef4e1e/230b8b13 retained; corrected actualGatewaycore same-qualified-image multi-replica selection. Event Cloud e6344256/global failed beforeJest on missing root declared Expo patch; Mongo and cleanup passed, no business acceptance cases. Corrected source packet must include all declared pnpm patches and explicit integration activation; no package/lockfile weakening.
+
+- **8/18 approved Reports families complete: R01, R02, R03, R05, R09, R14, R15, R16.** Current authority is docs/operations/reports-acceptance-20261020/RESULTS.md and checklist.json approvedRows. Historical methods/initial observations live in historicalRows; do not add them as current requirements or award their omitted variants.
+- **Deployment complete:** Cloud c6ac0696-b48f-4541-bb3b-361d762f4430/global SUCCESS, actual Helm183. Reports owner and printer e0b98e28d091f9cf2a96ea7b8b2010a9e4702bc83fcf73be6fcec91d3014e17a. Full stored chart/37otherimagevalues/eightprotectedcontrollers preserved; mobile provider no-send. No deployment pending. Source/controller dccc3fe07c397bc5c8100b991ab92ec6c6e6fb98 pushed.
+- R02 actual normal Admin concurrent201/201 same report8a67629d031674d6bfc7d73e/window/object/generation1792478589253123; deliberately lost committed response then ordinary retry201 same artifact; changed-site409. Emailfalse; interception cleared.
+- R05 actual owner censuses174de2f7/909f65c5/02d88b16 agree with frozen a1 Forensics3searches/2complete/1failed/1hit/1empty and Aluva2confirmed Watchlist matches. Inventory4/3active distinct from17period upserts/deletions. Saved14pEN/20pAR PDFs checked count-only. Cloudb03e1b4b SUCCESS77fault/adapter tests, compiledWatchlist exactly matches deployed5c78; approved mocked Cloud fault substitution is not liveRedis fault proof.
+- **R16 COMPLETE at approved controlled-Cloud scope:** actual genuine EN/AR frozen rows/summaryInputs, maintained pipeline6cases/current deployed-image printer Cloud43096c8c SUCCESS, exact graphs/non-summary HTML and actual6×20page PDF semantic facts pass. Root viewed masks/table boundaries/Arabic parser diagnostic. Raw failed drawing-order comparison retained; repeated headers reflow correctly. No live accepted external-provider claim. Final inspection hashes/private preservation in r16-final-evidence-manifest.json.
+- R14 expiry/owner same-original refresh, existing foreign test-an Admin403/noPDF, later owner download same283305d4 hash, older artifact and unknown-report404 proved. Read-only census6a15f503 SUCCESS10committedobjects/allpresent; missing-backing-object assertion remains open. Unknown report is not missing storage object. No deletion or scope change.
+- Other retained gaps: R04source decisions/visits; R06overlap/playable union; R07health-state controls; R08genuine complete-zero authority; R10event correction oracle; R11supported source transition; R12scheduler/claim/recovery; R13queued-recipient authority; R17actual insufficient-history state; R18real200percent/speech and Arabic warning-copy defect. Exact per-family gaps in RESULTS.md. No new certification/testing platform or retired local harness.
+- Source failures preserved: Forensics new v01 creation400 allowlist, avoided through existing jobs; allowed LPR replay500/reset commit unknown, never resend unchanged. R14first read wrong compiled path and R16truncation/framed-limit attempts remain failures. Corrected bounded reads retain originals; they are not deployment failures or acceptance passes.
+- Fixture restoration: LPRfixtureA disabled/log_only/no alert/gate flags, notes preserved201; fixtureB and synthetic Watchlist profile remain disabled. Unassigned fixture.invalid recipient retained with0sites/no sends. All new saved runs emailfalse; browser interception cleared; mobile/MQTT/FCM unchanged.
+- **Budget:** human old59 ceiling/checkpoint52; meter reset after51 without redeeming credit. Preserve remaining8points: NEW hard8, reserve from7. Latest observed new6 approximatelyold57; late52checkpoint was disclosed. No extra allowance inferred. No new branch retries after one failed correction without bounded Astra alternative; Jev401 unavailable already reported.
+- Private selected evidence60files/8.27MB uploaded successfully, hashes/index in resume-evidence-manifest.json. Native Cloud outputs retain full private proofs/inputs. Source/outputs are E:/vw/veyviz-mobile-app-v2, branch codex/staging-acceptance-20261011. Checkpoint f6dc413d pushed; final inspection reconciliation is recorded in Git HEAD and requires remote-equality verification before handoff. No credentials/signed links in Git. Historical notes below do not override this live scope.
+
+# Historical initial budget stop — superseded by the active resumed Reports state above
+
+- User authorized Reports R01-R18 only, Root+3Sol6.1MEDIUM, full completion subject to stop-new-work47/hard48; baseline44. Meter reached47; preserving results, no new dispatch. **0/18 whole families complete**;143original leaves retained in docs/operations/reports-acceptance-20261020/checklist.json; actual results and exact missing proof in RESULTS.md.
+- ActualR02 concurrent browser calls one201/one500 due isolated printer429. Fix46b5555ae/09ec291c8 pushed; Cloudaceb2148 SUCCESS Reportsbuild+124tests/3suites/0pending; earlier7ac3dcd9 SUCCESS231tests/10suites. Fix NOTdeployed, no restart; Reports remains172f83027c4ec09950ec83e452b010a4c84e729e011f94ad7c8d11d0044c3aeb. No ready canonical Reports-only182runtime custody found in bounded lookup; do not reuse service-specificmobile updater or redesign controller.
+- Actual originalPDF/data/HTML immutable after3to4disabled Watchlist inventory; RefreshnewIDwith4;104metric envelopes checked;13PDF pages/glyph/tags/keyboard/narrow layout. Full original detection chronologies, source matrices, isolatedrawMIME, acceptedAI/timeout, epochhistory, expiredlocator/foreign and actualspeech/200percent remain open, exactperleafledger. No sends/configchanges/machineingest/deploy occurred. Disabled syntheticprofile3607c0e0-9fc9-432d-9cd7-83cf884eec70 retained; responseinterceptioncleared/viewportrestored.
+- Evidence manifest tracks hashes/privateGCS retention. Source authoritative E:/vw/veyviz-mobile-app-v2 branchcodex/staging-acceptance-20261011. Mobile no-send/stopped instruction below unchanged.
+
+# STOPPED at human instruction — 17 October 2026
+
+- Human directed stop unless FCM was nearly complete, and forbade another1percent token spend. Root STOPPED new execution. No restricted trial Cloud job/Helm/provider send or N100 event was executed. Current182 is no-send; normal alert delivery and correct-incident tap remain UNPROVED. Worker current180_recovery_entry interrupted while source-only restore preparation; no effects.
+- Server enrollment fix image83dc is ACTUALLY deployed182. Independent read-only Cloud8e39ea98-ffec-4817-8aac-2cb915402387 SUCCESS/all4steps,57guardfixtures+35chartfixtures, full182state/8workloads/render/chart-content/HPA/CSI/no-send/key/marker proof. Original applied-update7f6ea8b8 remainsFAILURE at POST_STORED_CHART_CHANGED (Helm4filemodtimes only); original bytes preserved. Current proof and actual182baseline: artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/current182-image-postproof/.
+- ActualSamsung registration Cloudcbc84939-968b-40d5-9f19-f67a09b10e3a SUCCESS, uniqueintendedAndroidrow lastSeen2026-10-17T08:51:52.922Z expires2026-11-16T08:51:52.922Z. Thus30dayenrollment proved, NOT delivery. Policy-version-only Cloudc0b65628-449c-4d98-81dd-de13265e7c15 SUCCESS created unusedversion2 expires2026-10-17T09:23:43.348Z; no mount/send. Neverreuseexpiredpolicy.
+- Trial metadata-only preparation may have completed under fcm-fresh-event-trial-preparation/current182-enable-inputs and current182-enable-capsule-bound; no canonical submission was invoked. Do not resume staleadmission/lease. NativeAPK28 unchanged/installedhashverified. TemporaryphoneUSBstayawake setting restored original0.
+- Tracked closedread-only trialsource binding committed/pushed353896620;66helper/12trialfixturecounts unchanged, changes still need Cloud execution before trial. No APK rebuild. Source-only heldN100emitter and read-onlydeliverycollector prepared, NEVERexecuted. Held event fcm-samsung28-n100-replay-lpr-20261016-01 remains un-emitted. Reportonly01a135f9-7b5e-7112-99ff-beba6389f179. Fullallsiteaudit deferred. Do not claim prerelease ready.
+
+# Current mobile FCM execution — 17 October 2026, 08:31 UTC
+
+- Human resumed server fix and real Samsung notification/correct-incident proof. Historical87% stop below is superseded by the latest explicit resume; no new numerical budget was supplied. Root alone owns Cloud/Helm/phone effects; report only01a135f9-7b5e-7112-99ff-beba6389f179. Held N100 event must remain un-emitted until explicit Root READY. Full all-site audit deferred; no APK rebuild.
+- Server enrollment fix f84f9f3db3c20b23565abe9837475a3b251ce0d3 is committed/pushed and Cloud-qualified: f5bb8915-a5a2-4095-adec-7bcb8dbfc83e/asia-south1 SUCCESS, all610sourcepins,319/319tests across16ME suites,247/247originalHelm tests, no skipped/pending/todo. Sole ME image83dc19a6aa2d99b3453b7d866cee5bf5bc2572537efa6df861c8338a2c098100. Valid login enrolls handset for existing30days; human authentication TTL unchanged; current IAM/revocation/camera/preference/final-target checks retained.
+- Image-only canonical submission 7f6ea8b8-34c0-4117-91f2-4144d615266f/global RUNNING, exact stored181 chart/values except ME digest. Last confirmed runtime remains181/no-send until actual postproof. Prior1a6cb439/6397479a attempts failed before runtime on incomplete legacy fixture upload; decdf4dd passed66helper+50runtime checks, stopped BEFORE Helm on four auto-updated runtime-config-status clock leaves. Complete pinned fixture closure now included/hash-verified; ONLY four source-proved timestamp leaves normalized, all semantic config/status/UID/image/HPA/CSI checks retained,7negative/positive fixtures added(57 total). AstraLOW+Jev reviewed bounded corrections; no unchanged retries or image rebuilds.
+- Evidence root artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/: closed-app-enrollment-image/; closed-app-image-rollout-prep/prepared-r4/ (source97a77d4d56057cbec3726c693173f79462f819471a46ce06d66915a33651049c); me-image-update-runtime/. Executor controls committed0f1f61cc7; original failures retained, never rewritten as success.
+- Samsung connected/authorized and Home visibly present through accessibility. Current08:30:41Z installed protected APK28 matches retained universal APK exactly, SHA b8495da7d8b6c28e58e0f08b3ab592c585fe8c4f7dd6f3ff2a56674ac95510ab; permission POST_NOTIFICATIONS granted. installed28-current-match.actual.json records fresh hash proof. Actual notification arrival/tap remains UNPROVED. After actual182SUCCESS: cold-launch legitimate phone registration, read metadata via prepare-enrollment-metadata.py, create finite Samsung-only policy in Cloud, existing current182-enable-inputs driver/trial controls, emit one normal held event only after READY, prove OS arrival/tap/Back, restore no-send preserving83dc.
+- Current182 trial controls prepared/frozen:66helper/12trial/3retention; four actual ME composition originals under fcm-fresh-event-trial-preparation/current182-enable-inputs/composition/. No policy/trial/send performed in this resumed run yet. Existing old181 policy is expired/unused; never reuse it. Native renewal source4881/11f392 is Cloud-proved but not installed; no native build planned.
+
+# Historical mobile FCM state (superseded where specified above)
+
+# Mobile FCM actual closure and remaining defect - 17 October 2026
+
+- RESUMED by human17October: finish serverfix andproveactualSamsungarrival/correctincidenttap; no unnecessaryAPKbuilds/release-toolingloops. Prior87%stop is historical. Humanapprovedclosed-appnotificationsbeyondshortJWTlife; sourceME-only2filefixready: validateauthorizedfutureloginthenexisting30dayenrollmentlease; liveIAM/revocation/camera/preferences/finaltargetunchanged. RootsoleCloud/release/phoneowner; Astraread-onlyexistingRuntimepath, android_deliverysourcefrozen. NoAPI/clientfield/newAPKrequired. Nextcommit+originalMEfullCloudchecks/imagebuild, narrow181fullchartimageupdate preservingno-send, thenactualregistration/trial. EventremainsHELDuntilexplicitREADY.
+- STOP AT HUMAN BUDGET CEILING: account usage reached87% from86% baseline on17October. Root interrupted android_delivery/current180_recovery_entry/astra_bridge_default immediately; no new submissions or implementation authorized beyond this ceiling. No active rollout. Hub stays181/no-send; actualFCMarrival/tapUNPROVED. Human explicitly approved notifications continuing while appclosed aftershortJWTexpiry, withauthenticatedincidentopen/logout/revocationstops. Root announcedexisting30dayinactiveenrollmentceiling. New ME-only service+spec edits are PARTIAL/UNTESTED/UNCOMMITTED; no new ME image/build/release. Do not confuse these with alreadyCloud-proved native renewal fix4881/nativebranch and11f392/main (70render+12contract+types). Runtime trial-guard.cjs/test artifact edits may be partial; worker interrupted. No APK/AAB rebuild/install. Resume only within a newly authorized budget; preserve originalfailed/successful evidence and heldN100event. Latest source diff also shows preexisting main-vs5c shared alert-type and ME Dockerfile changes; futureimage qualification must bind actualcurrentinputs, notblindlyreplaceoldpins.
+- LATEST native source fix Cloud-PROVED: native4881d69e8, integrated/pushed main11f392b79. Cloud56f8b1b3 SUCCESS:70/70 full push/auth render assertions,12/12 device contracts, shared contracts build/types. No APK/AAB compile/install; APK28 unchanged. Background-after-access-token-expiry eligibility remains a separate release gap, under bounded Astra design review. Actualnotificationarrival/tapstillUNPROVED and provider remainsno-send. Consolidated evidence: artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/FCM-STATUS-20261017.md. Earlier source-only/pending-Cloud bullets below are historical.
+- Hub cleanup COMPLETE at release181: independent Cloud763399e1 SUCCESS/full current render,8workloads/images/HPA/sourceCSIremoval/oldPodUIDabsence; provider no-send, registration enabled. Historical cleanup81f1a09e remainsFAILED after apply.
+- SamsungAPK28 registration PROVED: Clouddcaf0d92 then fresh3df4d709 bothSUCCESS, exactlyone intendedAndroidregistration/authoritymarker/uniqueoutboxindex; userconfirmedfreshfingerprintHome. Freshrow lastSeen07:12:16.267Z/expires07:27:14Z. These prove registration only, NOTarrival/tap. Originals samsung28-current-registration-r1/prepared-current181-fresh/ under current lane.
+- Root STOPPED before restrictedtrialHelm at07:19:32Z: remainingregistrationwindow<8min, insufficientcomfortable rollout+phoneproof. No trial deployment, automaticdispatch, providerrequest or N100event. Policy-only Cloud7851d4f6 SUCCESS created one exactfinite privatepolicyversion, unused/unmounted; no deliveryeffects. Nativeandroid_delivery nowSOURCE-only expiry-renewalcachefix +existingtests; currenttestincorrectlyexpectsrenewaltobeskipped. No APKrebuild authorized bylatesthumaninstruction.
+- Actualarrival and correctincidenttap remainUNPROVED. Need fixednativeexpiryrenewal path Cloudchecked, then explicitresolution ofhuman no-more-rebuild constraint beforefixedAPKcanbeinstalled/proved. Do notextendauthTTL, manuallysend/enqueue, repeatcoldlaunchloop, orclaimFCMcomplete. Budget86baseline/87ceiling; Root soleeffectowner; reportonly01a135f9-7b5e-7112-99ff-beba6389f179. Fullallsiteauditdeferred.
+
+# Historical mobile FCM continuation - 17 October 2026
+
+- Actual Hub release181 cleanup state independently verified by Cloud763399e1-cc27-46e5-97c6-a44ac3e80ba0/global SUCCESS. Eight workloads/current full render/images/HPA bound; temporary migration source mount removed; old three target Pod UIDs absent; registration enabled, provider no-send. Original applied-cleanup Cloud81f1a09e remains FAILURE at final old-pod wait, not rewritten as success. Evidence artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/current181-cleanup-postproof/.
+- Installed protected APK28 unchanged. User confirmed Home after fingerprint led to password sign-in; that fingerprint-session behaviour is unresolved. Device notification permission granted. Single metadata-only Clouddcaf0d92-9268-44a4-ab0d-36343a6cfaea/global WORKING; do not duplicate submission. Inputs/evidence samsung28-current-registration-r1/prepared-current181 under same lane. Actual notification arrival/tap remains UNPROVED; keep held N100 event un-emitted until Root READY. No APK rebuild.
+- User budget baseline86 percent, ceiling87 percent; stop new implementation/investigation at ceiling, preserve in-flight effects safely. Report only orchestrator01a135f9-7b5e-7112-99ff-beba6389f179. Root sole runtime/phone owner; worker current180_recovery_entry preparing existing finite trial inputs only. Root HEAD01a724190 pushed; latest completion branch Cloud tests pending (prior60 passed before this branch). Full all-site audit deferred.
+
+# Current source reconciliation — 17 October 2026
+
+- Authoritative combined source is E:/vw/veyviz-mobile-app-v2, codex/staging-acceptance-20261011. Merge35933acb3722b65f4085a599975e345738454b85 incorporates all4 source branch histories and main's previously dirty12files; pushed and remote SHA verified. See docs/operations/source-reconciliation-2026-10-17.md for exact heads, content resolutions and cleanup.
+- Keep C:/Users/rahul/.codex/worktrees/mobile-final-apk/veyviz-mobile-app-v2 for native/phone outputs. The AI Gate, automatic-FCM and tenant-policy worktrees are retired only after clean/ignored/ancestry/remote checks. Rebind future Hub executor to E actualHEAD and actual-byte hashes; staging wrapper CRLF differs from retired LF copy. Never reuse old path/hash controls blindly.
+- SOURCE CONSOLIDATION IS NOT DEPLOYMENT. Last verified Helm179; qualified later FCM/Arabic ME image0ec6f545 is NOT deployed; APK/AAB28 not installed, FCM registration/arrival/tap unproved. No new rollout or acceptance pass from this reconciliation. Ignored evidence/native outputs/secure material remain local and are not claimed Git-backed-up.
+- Existing mobile/release owner01a1335c froze effects/source during reconciliation and confirmed no operation requires the3 retired paths. Resume only from retained canonical locations and respect latest human direction; the historical pending Gate permission below was resolved by the completed handoff.
+# Current AI-team blocker audit — 16 October 2026
+
+## Current state — supersedes historical statuses below
+- LATEST ACTUAL GATE HUB MOCK HANDOFF COMPLETE (16 October, 23:40+ IST): human-approved Gate-only IAM measurement binding SAVED/verified for n100-local-ai-gated-community, roleab9adf39-f20f-4688-bc40-fae39deaf0b2. Foreground Hub mock Count events4/5 PASS; temporary alert-rulev2 events6/7 both201accepted/noReason and exactduplicates, mandatoryzero cleanupSUCCESS, originals0/1quarantinesunchanged. Actualappshows GateCrowdthresholdalert23:29:57IST/onedetection/originalrule+geometry/calibrationv2 andhistoryGatepeak1. Live-panel1/0 screenshots NOT captured; no backgroundscheduler/detector/FCM acceptance claimed. Originalpolicy RESTOREDandPUBLISHEDv3; actualmachineAPIv3/proj3/personruleOFF/noAlertType, Count/current/historyON. All5KGFreadersfreshconnected/noerrors; Productnoticesaccepted3/rejected0 andMQTTconnected. Gatewayeffectwindow RELEASED tosoleowner01a1335c; no root effects queued. Final qualifiedresponse docs/integrations/n100-20261014/gate-tested-response-2026-10-16.md delivered existingN100handoff gate-tested-20261016 andLATESTpointerupdated; exactreadbackSHA3ad8ccf8b6b1df0119fe92449fd677e23b2166d79e1d1b24f3d074aa5fd2b74e, receiptN/gate-admission/tested-response-delivery.actual.json. TeamhumanACKNOTobserved. RealN100GateQSV/background93restarts anddirectticketOpenCVplaybackremainunproved; causeunisolated, don'tblameAIteamorclaimallready. No freshWatchlist/Forensicsretestsor133familyawardfromthisGatehandoff. Earlier pendinggrant/test bullets below are HISTORICAL.
+- ACTUAL 179 VERIFIED: final read-only Cloud ed2a7ec6 SUCCESS; release179 deployed, all8workloads ready, all4configuration contents/UIDs unchanged and real managedFields ownership verified. Runtime5/5 PASS. Do not repeat Helm or old deployment-checker recovery. Root Gate actual201/sessionc1afce15/revision1/appliedexpiry16:50:30Z; genuine bridgeHD2960x1664 captured; mapped wholeSDframe; calibrationv1 published16:52:32Z; Product notice77a13bcc received and current projection applied. AlertType list29 loads. All authorized feeds remain available; CountON/person-presentOFF/FloorCountunchanged.
+- CURRENT GATE BLOCKER IS SPECIFIC IAM CONFIGURATION, NOT DEPLOYMENT: actual synthetic positive measurement-3c1f741673b74de883e4dce07db5e136-0 and compensatingzero-1 both normal-sender403/quarantined, no pass and no blindpositive retry. Exactzero response 'service client camera scope denied'. AdminUI proves general measurement capability present but N100 has only machine.live.readerGlobal/LPRcamera and machine.lpr.ingestLPRcamera bindings. Astra confirms canonical registry Gate ID is correct and cross-agent submission supported; missing scoped measurement grant. Root created UNASSIGNED single-permission role machine.ai-measurements.ingest, IDab9adf39-f20f-4688-bc40-fae39deaf0b2; exact N100/Gate-camera binding FORM READY NOT SAVED. Browser policy at-time confirmation requested asynchronously; do not grant until human answers. Preserve both quarantined rows/identities; no permission or MQTT/video-scope change made. Evidence N/gate-admission/mock-count-after179-r2.actual.json, mock-zero-reconcile-after179.actual.json, gate-browser/gate-measurement-grant-pending.png.
+- MOCK GUARD CORRECTIONS PROVED: normal enqueue_frame creates missing source table/row; top-level topology snapshot has no tenantId, actual nested published calibration/projection provide tenant proof. Existing actual allocator/identity/monotonic checks retained. Current control8a4cbc26; no manual source rows/sequences. Genuine Gate QSVslot disconnected, twoother slots healthy; separate external runtime readiness, not a prerequisite for human-authorized Hub synthetic observations. Replay fresh179 /rtsp-access201 nowcorrectsourcealiasreplay-package/hd_ai but issued-ticket0decoded; Gate mintedticketalso0decoded despite workingnormalbridgeHD. Astra diagnosing read-only; no detector or directticket playback pass claimed.
+- MOBILE WINDOW: sole Cloud/source/effect owner01a1335c ME-only rollout window RELEASED for qualified combinedimage after actualtests/digest. Gateway effects HELD during Gate browser/mock assertion. Owner reports16ME/311+3originalHelmsuitesPASS andoneimagebuilding; no rootCloudjob. Newnative28Homegroupedincidentfix under owner; FCMregistration/arrival/tap still unproved. No synthetic alert event yet, do not inventFCMnotificationID. Root retains browser/N100/Gate/mock/finalAIresponse ownership. Final tested AI-team response NOT delivered, no teamACK claim.
+
+### Historical checkpoints — retained for audit; latest actual state above governs
+- ACTUAL179 DEPLOYMENT NOW ACCEPTED FOR FUNCTIONAL GATE EXECUTION: repair38f70996 passedHelm179 andafter-current179.safe.json passedtrue/errors[]; root personally verified all8workloads, exact4CMUID/Helmmetadata repaired, ALL4data/binaryhashes identical, Topology7001/checksum/HPA1Gi/protectedME/MQTT, all5runtimeSLO PASS. Blanket PodUID equality rejected additional readyapiGatewayCore replica1→2, sameimage/template/DeploymentUID/RS andoriginalPodsurvives; no redeploy. Don'tattribute HPAcausationwithoutaudit. Historicalpostproof/jobFAIL remains honest. ManagedFields ownership comparison UNOBSERVED becausekubectl omitted--show-managed-fields; soleCloudownerclosesONEcorrectedreadonly179check, no newHelm. RootresumesGate/browser/N100 nowactualcode+configrepair areproved; Gateway/ME mutationsHELD duringGatewindow, FCMCloudqualification without runtime effects allowed. ALLauthorizedfeedsremainavailable. See D/current178-metadata-repair/results/before-current178.safe.json, after-current179.safe.json, runtime-slo.actual.json;3labelsrepaired,5smokesPASS.
+- DEPLOYMENT-ONLY PRIORITY: R6 `02481fae-4d9b-4fa7-b926-dc533b0f0256` terminal FAILURE16:03:18Z occurred at finite-postproof AFTER Helm178 --wait returned0 and after-capture returned0. Source catch discarded the assertion; historical postproof remains false. Current read310a Step0 proves all8 workloads (6target+protectedME/MQTT) exactUID/templates/images/PodimageIDs/ready, TopologyHOST7001/checksum, HPA1Gi/no-send and all4CM Helmdataownership unchanged. Only3 generatedCM uid/helmOwnershipMetadata checks fail; requestCM metadata passes. Node smoke image lackedbash and retainer wrongly required its missingruntimeJSON; don't claim successful smoke/retention. Sole Cloud owner01a1335c is implementing ONE closed178metadata-only canonical forward reconciliation using current storedFULLchart/userconfig→179; fresh exactUID/metadata/new1cdsolewriter guards, unchangedfullrender/templates/Secrets/dataownership, no-hooks/CSA/no-force/wait; Node-nativeSLO+alwayspartial-safe-retention. No image rebuild/replay177/new271predictionengine. Root paused ALL product/browser/Replay tests until deployment verification completes. Do not send unproven AI-team response.
+- LATEST: R5 CANCELLED before effects after exact consumed chart-source provenance mismatch was caught; R6 `02481fae-4d9b-4fa7-b926-dc533b0f0256/global` WORKING since15:40:40Z. Consumed chart values47af→f881; sourcebb63db36/gen1792165136557763, requestdbe7e23e/gen1792165142913942. No Hub convergence yet. Human explicitly rejects sending unproven AI-team response; deliver final tested response only after actual fixes/tests. Source owner will fix capsule-constructor provenance for future dispatch without changing valid running R6.
+- Independent Replay actual: two canonical-ID `/rtsp-access` requests returned201/direct with canonical registry-ID HD_AI path, differing from published source alias. Frames not yet proved. Root bounded issued-ticket diagnostic decodes the unchanged returned URL, accepts only exact tenant/agent/known alias-or-registry path for diagnosis; it does not award acceptance without active publisher/identity/frame binding. No feed permission/mode changes. N100 existing two captures freshly healthy, sender/outboxes healthy/empty. This is prerequisite health, not Gate completion.
+- LATEST R4 RESULT: Hub still177, no Gate/FCM proof. LF correction PROVED: all7 fresh patches match and all7 real API responses returned;5 equivalences pass, only200(controllerDeployment) and215(HPA) fullResponseEquivalent false. All271 fullordered/69dryruns pass except215;200 passesfullordered. All10fixturegroups including24actualGo/143integrated/41helper and540GETbaseline/noMutation passed. All actual requests/responses retained; no extra capture needed. Source owner+Go worker+Astra inspect BOTH response/declared-intent mismatches together. Root audited distinct Eq200 expected builder(clone live+imageonly) versus fullordered in.Expected[200], asked for one original-intent/fresh-state oracle rather than another waiver. ACTUAL causes now reported:200 server-second timestamp versus nanosecond lower bound (supersedes root expected-builder hypothesis);215 spec-equivalent1024Mi→1Gi formatting triggers metrics managedFields Apply→Update transfer. Astra+Jev selected precision-bound fix + exact215 canonical-source1Gi/prospective{} realAPI/unchangedfullcontent+MF proof; NO MF whitelist. Both source/probe/ordered fixes being implemented together, not yet frozen/submitted. Preserve original23test bodies/currentactualresponse fixtures and historicalfailedpins. Qbase retainscanonicalquantity but its separatelydeclaredHPAintent remains distinct.
+- Mobile supplier input DELIVERED: existing D09 actor-current-camera-preimage.actual.json at2026-10-12T15:35:43.067Z SHA9f3122d727affc24fb8cee85f8ae28fddb8a264fd63af96aec875a5225f19af4 binds user principal ff7c6694-6fff-4b28-ac72-868e0031b8ff +quadb2026@gmail.com/realmadmin. Owner independently has human-confirmed currentphoneemail + visibleRahulRaj/GatedCommunity. Historicalactor is NOT currentdevice/session/authz proof; planned registration supplies that. No separately observedcanonicaltenantUUID in D09; ownerusesplannedfreshread, no newlogin/job/rootdependency.
+- CURRENT JOB: Gate-r4 `667c9b00-1e43-436d-85b2-420a6ec3c5ae/global` FAILED15:04:09Z before effect/Helm0. Sourcec412a17709072171edf144b0adcd4eb7b115b8a0072da25c598e01486e56fc95 gen1792162093690637; request5a3f77ad221c573b86d7eda094f53cedbc61323bf391948b38a72ac643badbbe gen1792162097819770; executor5d643ed3a. Two Astra-reviewed Go files ea8d2ba1/tests0789c77e, retainer6613cd0b,15 source-hashed actual fixtures. All3 patch comparisons corrected; raw archive and actual submitted-body digests separate. Original23 test bodies remain plus actual7-pair/negative24th fixture. Same4CMpolicy22fa/all271/7realAPI checks remain mandatory. No app/image rebuild; wait actual postproof GO. R3 below is previous failed attempt, not current job.
+
+- Hub remains at last proven Helm177. Gate-r3 Cloud `bcb1b23a-bb72-4437-96d8-1938c3c91745/global` FAILED14:40:18Z before effect, Helm0. No successful Gate mock, tested final AI response or FCM proof yet. Do not claim readiness from builds/preparation.
+- R3 proved all271 fresh baseline rows/540GETs, six ownership-policy rows and10 Cloud fixture groups (including143 integrated/41helper). Earlier CM/PDB admission defects are resolved in this actual run.
+- NEW exact cause: each of seven frozen deployment-update request bodies equals its generated body plus exactly one final LF; parsed content has no field difference. This includes a controller Deployment, not seven NetworkPolicies. The checker confused artifact-integrity SHA with generated wire-body SHA. Its seven API requests were never sent;62 other dry-runs succeeded. Retained current552-member archive supplies both versions; no new read/capture job is needed.
+- Sole Cloud/source/release/effect owner remains chat `01a1335c-77b2-7583-9627-1893b53d518c`. Its Go owner implemented the minimal exact-equality/one-LF correction in both seven-request and full-ordered/fallback consumers, with all actual7 positives and closed negatives. Astra independently approved that bounded correction. Raw archive pins, actual wire-body digests and all seven real API/full-response checks remain mandatory. Wait for next frozen capsule/job, then actual provider+postproof convergence GO. No competing Cloud submissions or image/native rebuild.
+- Network cause independently resolved for the control path: IPv6 timeouts, authenticated IPv4 full read verified in6s. Canonical dispatch worked using task-local `cloud-control-ipv4/sitecustomize.py`, `CLOUDSDK_PYTHON_SITEPACKAGES=1`, `PYTHONNOUSERSITE=1`; TLS/auth/globalnetwork unchanged. Reconcile exact object/operation after unknown outcomes; finite deadlines. Persist the proven method as reproducible versioned control after this release, without blocking/repackaging it.
+- Root owns browser/N100/Gate effects after convergence: recover normal Admin using approved `C:/secure/staging-creds.txt` (IAB6 Analytics was observed at login during wait; refresh actual IAB5 Drawing state and recover normally, no human input needed), one canonical-reader restart, Gate/replay/Floor admission and correlated ACK proof, actual HD capture/FOV mapping, publish Count ON/person-present OFF, prove ordinary notice/fetch/application, run reviewed synthetic1/0+dedupe/UI/history, temporary labelled alert then restore original rule/OFF, deliver tested AI response through existing N100 handoff with byte readback. All authorized feeds remain available for parallel AI use; Floor Count remains unchanged.
+- N100 qualified d3be engine and existing V2 sender are installed and verified. Reader canonical-ID config is written but restart/publication/mocks remain INERT. Mock control SHA846f3847b193b053ad6e1a2b2190186224ed520080ed37a2b081feedd512c609 has finite positive phase and always-zero cleanup. New inert `gate-admission/run-gate-v2-mock.transport.py` runs it as existing veyviz-ai with actual future capture path and retains exact event ledger. No detector accuracy claim from synthetic counts.
+- Mobile version27/APK/AAB exist, Samsung Home2x2 checked, notification permission ON; FCM registration/arrival/tap and final release verification remain unproved. Owner Q stays disabled until actual Hub convergence and root Gate/Gateway hold is released. No manual phone sign-in/out/revocation during Gate window.
+- Evidence/control root D: `artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/`. Root diagnosis: `docs/operations/deployment-checker-root-cause-2026-10-16.md`. N100/Gate controls: `artifacts/n100-client-release-20261014/ai-admission-fix-20261016/`. Reuse unchanged qualified4images and actual evidence. Original133 programme scope/IDs/evidence below are preserved; no new family completion is awarded here.
+
+## Earlier audit trail — historical status, current state above governs
+
+LATEST ACTUAL — supersedes earlier queued/working claims: d605c196 FAILED13:14:17Z BEFORE EFFECT (Helm0), stage mandatory-combined-ordered-gate; ALL88preflight+17renderchecksPASS, six Go historical comparisons failed while allfreshsnapshot/identityreadsMATCHED. NO successfulHubdeployment/Gatemock/FCMproof. SoleCloudowner01a1335c then ran ONEsixGET db233e06 SUCCESS13:29:46Z, retained completeold/currentprivateobjects+closedleafdiffs under D/six-current-drift-read.49/53 are Core/WebPDBs (NOTDeployments): ONLYstatus-ownerMFtimestamps, envelopes/spec/UIDequal.125-127generatedCMdataunchanged; runtime.veyviz.com/generated-generation +node-fetchclock advanced.128requestcurrentdata/labels/annotations/manager membership differ: knownoldcontroller metadata-loss bug, requires FOURTHexplicitmetadatarestoration.
+
+Root+Astra finalGO policy: FOUR exactsource/UID-bound controller-owned-data CMs (runtime-config-mqtt-acl, runtime-config-processor-cameras, runtime-config-live-transcoder-cameras, runtime-config-request), chartUpgradeomitsdata. Oneclass policy acrossallconsumers: actualHelmPATCH/API NOdata/binaryDatawrite/deletion/dataownershipacquisition, permitvalidownerprogress/provenancehashnotforeverCAS; fourdeclaredmetadatarestorations; onlyverifiedgenerated-generationwriter evolution; twoPDBstatusclockonlywithsameenvelopes/spec/UID. NOglobalCM/Secret/metadataexemption. JSpreflightdoesNOTcoverallhistoricalinventory, so cannotblindlydropGo; explicitcoverage/policy+fresh/proposedwriteproof remains. Failuremustretainclosedleafpaths/valuehashes, notbooleansrequiringnewcapture. PolicyD/prospective-gate-policy.actual.json SHA22fa36d8d20479b8097ce737ce7089e28bd9584255adb8501ff1da58078652fb.
+
+Qualifiedcontroller sourcejoin COMPLETE independentlyrootverified: controllerreceipt a224e048.../build29fab266SUCCESS168/168/no skips/image1cd3..., source65c7868ebdf3715397059e307d2b5aa551fc9bf0. Manifest6784d73e...actualbytesverified; gitblobsclient.ts5c5cd2ee45e227fff206042a2448104ced0d75537e1a592a7d1d641c0e2d0f58 andlibsconfigmaps.ts8eea1528d137f8de5c486ec8fbd04f376d60966db40afe25d8e08b1f65a6701e matchqualifiedmanifest. Namedregressionsrequest/status/generatedmetadata preservation. No newimagebuildneeded. Owner3RUNNINGimplementers: fcm_chart Go2files/APIclass/PDB/diagnostics;v25 JSscope/render/preflight/postprooffourthrepair;site_return canonicalhelper/proof4CMbindings. Ownerrootassemblesqualification+canonicalrelease oncefrozen; no newjobreported afterd605. DoNOTstartanotherreview/capture/framework orduplicateCloudjob.
+
+RootGatebrowserIABtab5 LASTACTUALatlogin afteridle; approvedC:/secure/staging-creds.txt available, recoverNORMALsignin afteractualGatewayconvergence, nohumaninputrequired. N100effects/publish/mocksstillINERT; senderenabled/recovered earlier. Currentmock846f...12spositivephase+alwayszero andactualserviceuserproc/certaccess proved. Allauthorizedfeedpermissions preserved. Humanlatestaskswhy24hours/status; rootansweredNOreadinesshonestly and admitted repeatedstale698mistake. Continue sameexactGatechain afterownerconvergence; finaltestedAIresponse and mobileFCM stillowed. DoNOTendwithpartialstatus orclaimHub177changedwithoutproof. AllCloudreads/releasesSOLEowner01a1335c; rootonlyN100/browser/evidence/docs.
+LATEST ACTUAL: Gatev2 Cloud d605c196-15be-49e9-992b-5df9a96abaaf submitted once (source d43363ad/gen1792155514570431; request5413b772/gen1792155536048230; controls7aaf728c). Sole ALL Cloud read/release owner01a1335c. Root MUST NOT submit any Cloud job; own duplicate7ae970b3 read was terminal CANCELLED after a submission race, no mutations. Prior narrow01a0ed09 failed BEFORE Helm on root's newly imposed historical698; actual tiny owner read6f6cbd2f proved valid700/sameenforce/targets/controller. Permanent boundary now implemented/reviewed across JS/Go/API/postproof: exactUIDbound requestCM128 is controller-owned, chartupgradeOMITSdata; no data/binaryData write or Helmdataownership, valid owner progression allowed, provenancehash NOT foreverCAS. OtherCM/UID/metadata/ownership remainprotected. SourceAstraGO, newCloud qualification/rollout still pending. Same4qualifiedimages+Topology+3CM/sharedService5NP; NO ME/HPA/MQTT/FCM changes. Hub177until actualconvergence. Root owns all Gatebrowser/N100/mock effects AFTER ownerGO, finaltestedAIresponse remains owed. Current root IABtab5 genuineAdmin/GateSD960x576 playing atlastactualread; no draftwrites. Currentmockcontrol846f... and serviceusercert/procaccess newly PROVED via read-mock-access.actual.json. Do not restart reader/publish until correctedGatewayconverges. Continue exact next Gate sequence below; no physicalpersonneeded, mocks authorized, preserveallauthorizedfeeds.
+LATEST HUMAN DIRECTION (supersedes the historical integrated retries below): finish checker/deploy/Gate mocks and final AI-team response; investigate ROOT CAUSE and alternatives with Astra, not another isolated-assertion loop. Actual R11 0d75b1e8 failed before Helm (helmDispatched=0): all89 preflight, three renders and literal/canonical checks passed; raw ME deletion tombstone differed from the checker's LIVE expectation. No Hub convergence beyond177 proved.
+
+Astra ROOT-CAUSE reassessment: agents coupled independent Gate changes to ME/HPA/FCM and built a partial second Helm/Kubernetes semantics engine, tested mostly on constructed fixtures. Do NOT automatically resume integrated retries. Sole Cloud/Helm owner 01a1335c is implementing a narrowed EXISTING-runner scope: qualified Gateway+Alerts+Analytics, Topology explicit7001/HOST/checksum, shared Service/fiveNP corrections and exact3CM ownership repairs. Include qualified controller1cd fix as a REAL necessary dependency: retained actual206836 runtime-config-request mode=enforce/targetsacl,processor,transcoder/generation698 + baseline94c1 source proves the periodic writer strips the repaired metadata. Fresh preflight must bind same active request/targets. Root+Astra GO four-image scope; ME strategy/HPA/MQTT/bootstrap/FCM UNCHANGED. Owner reported no successor dispatched at scope decision; do not launch competing releases. Permanent procedure recorded docs/operations/deployment-checker-root-cause-2026-10-16.md; actual-render/API-response regression and real rollout proof still required.
+
+Root owns Gate browser/N100, not Cloud effects. Genuine Admin IABtab5 recovered from approved credentials; Gate selected and actual SD960x576 ready4/playing; Publish disabled before rollout. No draft/publication writes yet. Pre-release all-five reader health retained gate-admission/pre-gate-release-reader-health.actual.json: old process still503Gate/403others/no listeners. Canonical five IDs are written but the ONE reader restart waits corrected Gateway. ProductAI sender enablement/recovery remains complete. All authorized feeds/purposes stay allowed.
+
+Mock-control current SHA846f3847b193b053ad6e1a2b2190186224ed520080ed37a2b081feedd512c609: reviewed finite12s positive observation phase (same allocator/source, .5s labelled synthetic events, originals retained) reserves30s for ALWAYS-zero cleanup; all other live workers/feeds continue. Worker read-only GO. Root must open actual Count view first, observe1/historypeak1 and then0; no UI claim from ingestion. Script remains INERT. After actual convergence: Gate window→ONEreaderrestart→all5healthy→Gate/replay/Floor probes+safecontrol/ACK/applied traces→actualHD/FOV/whole-draft mapping→PublishCountON/personOFF→normalapplication/MQTTnotice→mockcounts/UI/history/dedupe→temporary labelled person rule/alert test→restore originalname/type/OFF→normaltelemetry→final tested AI response and hash-verified existing N100 handoff. No person on site; human authorizes mocks. No final tested response yet; do not stop with partial status.
+
+LATEST continuation: R10 `0f9a55cb-1764-4887-8cb7-71c69dbd245a/global` WORKING (providerstart11:29:28Z), source d0f6ee46/gen1792150019373140/request87e7f9ff. Existingchecks retained; 12closedpostpreflightstages added, no diagnosis-onlyjob. SoleHubowner01a1335c must notify actualconvergence; Hub177untilprovenotherwise. Root N100 senderenablement IS COMPLETE AND RECOVERED: actualreadytrue/twoQSVcaptures/noerrors, measurementdeliveryenabled/newcorrectmirrorhealthyempty. Currentmockcontrol ROOT-reviewed SHAe93626212a6368346d49252ad4c4b09f72332d2784fabef1393f334b04db790c adds exactoptionaltemporaryalert mode: only originalGate rule named `TEST: Gate synthetic result delivery`, approved+AlertType andsamebinding; defaultmodeemptytargets. Zeroalwaysattemptedfinally; exactdup/noreason provesfreshprimary; no120secframeoracle. StillINERT. Capture transport rootreviewed uses private/tmp directory OWNEDveyviz-ai and subprocesssameUID/groups (not/root). GenuineIABtab5 signedinagain afternormalexpiry; camera needs reselecting, nohumancredentialinputneeded. DoNOTclaimcurrentvideo untilfreshobserve. AfterHubconvergence: ONEcanonicalreaderrestart→all5health/stablebridge→preparedGate/replay/Flooradmission+traces→actualHDcapture/currentSD-FOVcompare→exactwhole-draft.frame mapping→PublishexistingCountON/ruleOFF→realworkerapplication/actualzero→authorizedmockpositive/zero/dedupe+UI/history→temporarylabelledalertrule/mock/verify/restoreoriginalOFF→finaltestedAIresponse+secureN100delivery. Human explicitly says nooneonsite/usemock; no physicalpersonwait, no livedetectorpositiveclaim. Latesthumanaskedordinary status/budget: answeredcurrentinstructionsdelivered, finaltestedresponseNOTready, no broadreviewwork. Keepworking; no finalpartialstatus.
+
+Latest sender ACTUAL FIX: enable-existing-v2-sender-r2 succeeded; N100 Product AI PID573086 loaded N100_ENDPOINT_BUNDLE_FILE=/etc/veyviz/product-alerts/operator-verified-endpoints.json. Same verified nonsecret7da14bundle copied from delivered home path (home0700 blocked serviceUserveyviz-ai). Scoped unitdropin90-gate-v2-result-endpoints.conf SHA22419fbb, onlyProductAI restarted; sameauth/state/feedpermissions preserved, noForensics-triggerpath. Fresh actualmetrics readytrue/2connectedQSV/3capacity/0errors; delivery.sends_measurementstrue/product_mtls_alerts_plus_product_measurements; productMeasurementMirror healthy/empty; actualproduct-measurements.sqlite3exists ownedveyviz-ai. Original firstattempt refused BEFORE effects retained; exactpermissionpredicateproved read-only beforechangedattempt. Mockcontrol worker SHAcd11e860 incorporates actualwrapperDBpath/policy/zero-finallycleanup/no120sec oracle; ROOT source/Astra finalreview stillneeded, NOmockeffectyet. R9 ab9ce9c1 FAILURE11:14:42Z, helmDispatched0/all10Cloudgroups+89preflightcomparisonsPASS, failurepostpreflightfinite-renderuncategorised. Soleowner+rootAstra consulted; samequalifiedreleasepathneedsclosedstagecorrection, no newclassification-onlyjob or speculativeGate-onlysplit. Hubstill177; noGatepass/finaltestedresponseyet.
+
+HUMAN CORRECTION supersedes on-site confirmation: 'no no one is there. simulate or mock test it'. Use explicitly labelled synthetic positive/zero AI outputs for Hub acceptance, retain real Gate video/admission/config/application checks, and distinguish mocked detector results from physical-person detection in final AI-team response. Do not wait for a person, mislabel recorded footage as live, claim actual detector-positive proof or change the permanent CountON/personalertOFF policy. Existing Astra and qualification workers are preparing/reviewing the narrow supported V2 mock input; root owns actual effects after Hub convergence and published exact tuple.
+
+Latest 11:05Z: actual R9 `ab9ce9c1-c1a9-4f0a-80be-e544df0c9ed2/global` is WORKING, provider start11:05:09Z, canonical owner submission/sourcec2acd8a0/request25949602. No convergence yet. Human has CONFIRMED someone can enter/leave Gate courtyard for the real positive/zero test; root must tell human when Gate is actually receiving live counts, not before. No physical-input blocker remains. Fresh N100 pre-release read also passed: 2connected/QSVcaptures of3capacity,5990frames/276measurements,0inference/measurement/deliveryerrors, empty durable outbox. These are existing workloads, not Gate proof.
+
+Latest 10:59Z: the bounded GET-only job `9e8e47e0-038e-41f7-820e-3da81989a4db` SUCCEEDED. All six objects retain UID/spec/ownership/processes; managedFields changes are timestamps only with identical ownership envelopes. Four Deployment/RS generation counters advanced; HPA generation remains absent, VPA generation unchanged. Helm177's nine known metadata fields/history/raw configuration remain identical; current metadata also contains a NONEMPTY labels map. Root and owner Astra approve binding the complete current metadata SHA `3d9be895d8d249d1ce91c4c1144cfdf6e5bdd1f9b0d616297f61a4f4f9fe8010`, preserving labels opaquely, and binding fresh per-attempt generations for only those four identities. Prospective protected-state checks and existing ordered/API gates remain mandatory. Sole Hub owner 01a1335c is implementing this correction; provider list through10:58Z shows no successor job yet. Do not repeat classification, assume empty labels or freeze old counters. Browser root IAB tab5 now has genuine Gated Community Admin, Gate selected, SD960x576 actually playing; tab3 expired during context transition, recovered with the SAME approved credential file and no human request. Tab5 marked for continuation. Fresh actual draft/screenshot retained as gate-browser/gate-current-iab-recovered-1056.*; published and capabilities still null before release. Reader restart/admission/HD capture/mapping/publication remain unexecuted. Reconciled AI blocker-review doc now distinguishes installed d3be N100 code from undeployed Hub fixes. No Gate pass/final tested AI response yet.
+
+LATEST supersedes browser blocker below: human directed use the credential file. Root checked `C:/secure/staging-creds.txt` in memory and found the Gated Community account after the two unrelated tenant sections. Normal IAB tab3 login SUCCEEDED, actual Gated Community Drawing workspace visible. No human input is needed; no password was logged. Root was wrong to ask before checking the whole approved file. Chrome provider remains unavailable, but working IAB is the selected Gate path. Retain separate machine/client identity.
+
+R8 actual diagnosis now known: 493 checks, 15 failed comparisons across six identities plus Helm metadata. Only generation/managedFields differ for Deployment api-gateway-core/web and their RS75d499854f/65b57f9f9f; only managedFields differ for analytics-service-hpa and mediamtx-vpa; release-metadata whole-body differs. Source/receipt/raw-release hashes, settings/specs, ownership references, process/restart identity, readiness, no-send and ME exclusion passed. Root retained actual safe diagnostic in release-a3a441c4-observation. Root Astra + direct Jev approve ONLY a six-object and Helm-metadata discriminator, not broad ignores or another full271 classification capture. Explain actual manager/operation/subresource/ownership-envelope/generation and release-field differences before binding fresh metadata. Historical bookkeeping equality forever is agent-added method; full prospective before/after preservation remains required. Root extracted protected OLD metadata into old-six-protected-metadata.private.json, R8c28a747f and originaltar20683670 SHA bound. Sole owner is arranging the narrow current-state read; do not race it or claim all differences harmless. No Gate completion/final tested AI response yet.
+
+Latest 10:19Z: R8 a3a441c4-6b3f-4daf-b9cf-2fa1d4f48d79/global WORKING (actual start10:12:39Z), sourcec28a747f/gen1792145270780025/requeste9386a19. Closed all-predicate diagnostics +3Cloudsentinels, original oracles retained; no convergence yet. Source archive/input folders integrated-effect-20261016-r8-capsule and r8-inputs. Root independently checked proofkind finite-hub-diagnostic-admission-v1/combinedfalse/mandatorytrue; no stale-proof-enum defect.
+
+NEW actual browser prerequisite missing: old genuine Admin Chrome329129483 was proved playing and draft retained, but CUA Chrome provider3 disappeared. Fresh inventory only IAB2/MCPApps1; supported createchrome also unavailable despite9Chromeprocesses. Do NOT claim Chrome closed/popupblocked. Windows Computer Use node_repl fails beforeJS with kernel-assets oserror3, including one documented reset/retry; no supported path override found byAstra. PlaywrightMCP sharedprofile mcp-chrome-ea0c278 alreadyinuse; do NOT killprocesses/deleteprofiles. Root opened hidden IABtab3, normal workemail login reached blankpassword/noSSO. Root asked human via async question to reconnectChrome ORsignintoIAB, notsendpassword. open_in_codex tab3 returnedqueued (not proofshown). No user reply yet. Solemobileowner says no activebrowser/profile oftheirown; C:/secure/staging-creds.txt was authorized for testing/test-an with differentemail, NOTverifiedGate/gated-community; don't silentlysubstituteactor/tenant. Actualmissinginput is accessiblegenuineAdminsession. Independent N100 admission cancontinue afterGatewayconvergence; Gatepublish waitsauth, actualHDframe/FOVmapping. FinaltestedAIresponse notdelivered; latesthumanstatus answered NOtruthfully, taskstillactive.
+Newest R7 actual (supersedes R6 state): e8656b5b-99c0-48a0-bd8d-30ffe2cdd384 failed before effects, stage fresh-diagnostic-baseline-rebind/exit2/helmDispatched0. All ten independent groups passed, including helper32 and diagnosticGo6. INTEGRATED_RENDER_REFUSED hid its exception; no successful preflight receipt exists, so do NOT attribute failure to target render, actual drift or a specific predicate. Root found the silent CLI catch in integrated-render.cjs. Original volatile live-before was not retained (Secret-safe boundary); no replay from missing inputs. Sole owner is adding bounded collect-all predicate codes/path/count diagnostics and closed Secret-safe retention before a changed successor. Astra root audit found capture/group/hash formats compatible; frozen R7 cross-pin checks all passed, so stale pin hypothesis is ruled down. If actual failed predicate is only ME/FCM bridge readiness, split Gate as already agreed; never add FCM bootstrap/send as Gate prerequisite. No Hub after177 yet. Root Gate browser/canonical-reader restart/mapping/admission remain ready but unexecuted until corrected Gateway convergence. Final tested AI response still owed.
+Latest Gate continuation (09:44Z, 16 October): actual R6 Cloud 2cf863bf-b7d4-4fb8-988b-bcf18d2f7cfa failed before effects, helmDispatched=0. All nine other independent fixture/module/build groups passed; diagnostic tests alone failed to parse because dgFixture lacks its closing function brace. Root independently retained the outcome and all logs in ai-admission-fix-20261016/release-2cf863bf-observation. Astra audited the whole file: six subsequent test bodies/imports/API references match; capsule builder copies source verbatim. Approves only the missing brace, preserving all assertions, followed by Cloud tests and existing semantic/release gates. Sole Hub owner 01a1335c is applying it; no duplicate release or fresh images needed.
+
+Root recovered genuine Admin in a NEW dedicated Chrome tab329129483, session Gate verification. Leave it to root; old329129453 had been externally navigated to Settings. Gate video is actually playing SD960x576/readyState4; fresh complete draft/frame retained at gate-browser/gate-calibration-before-release.actual.json and current screenshot gate-sd-current-recovered.jpg. Draft remains unchanged; capabilities still null before corrected Hub release. Mapping/capture controls prepared but inert. Root reviewed one-restart canonical-reader control but has NOT executed it. Gate publish/count/alerts and final tested response remain owed. Report ai-service-blocker-review-2026-10-16.md now reflects installed d3be94-case adapter, real two-capture/third-free proof, reader canonical-ID correction and qualified Analytics; none is called Gate E2E.
+IMPORTANT next actual Gate order (prevents another missing-input loop): after qualifiedHubconvergence, restartexistingreaderONCE foralready-correctedcanonicalIDs; proveall5healthandstablebridge/decodedframes; runpreparedGate/replay/Floorcanonicaladmissionprobe (timeout12s/overallstartup25s reflects source5s×2MQTTcontrol and20sMediaMTXstartup, not3sfalsefailure). RecovergenuineAdminGateUI onlythen. BEFORE clickingPublish, readfreshsaveddraftframe/unchangedgeometry, compareactualcurrentSD/HD_AI fullFOV +dimensions, retainactualimage/hashreceipt, and installGate measurementFrameMapping metadata boundtoexactdraftframe/evidenceSHA. Thismetadata is forprocessorfile-read; doesNOTrequireanotherreaderrestart. THENpublishpreserveddraft so firstnewV2manifest reconciliation alreadyhasmapping, observer/capacitysourcealreadyqualified+installed. Publishingfirstthenaddingmapping risksnofurthermanifestchange/reconcile. RuleOFF, bindingON; allfeedsremainauthorized. Genuinepositive/zero/results/UI and finaltestedAIresponse remainowed.
+
+R5 actualretained outcome independentlydownloaded: new-cloud-fixtures/REFUSED_BEFORE_EFFECT/helmDispatched0; helper21/21PASS, Node37=35PASS/2positiveRSfalsefail becausevalidatoradds ownmanagedFields:undefined toexpectedmetadatawithoutproperty. Foreignowner/statusloss negativesPASS. Astrareviewwholeapproachsaysreuseprovenassembly/runnerforboundedpropertypresencefix; switchingordinaryRuntimewouldrequirefreshsealedtargetproof, no readyfasteralternate. Ownerfixingthatonevalidator+collectALLindependentfixturegroupsbeforefailing; noeffectunlessALLmandatoryPASS. Originalerrorlogsretained underrelease-2ddddf89-observation plusownerGCS. Do notrebuildimages/restartplanning/claimGatepass.
+
+Newest authoritative source reconciliation DONE: Ebranch`codex/staging-acceptance-20261011` commit`28443431d79b453642c009bceb7cb561f5702089`, pushed and ls-remoteverified. Exactly33Gateway/Alerts/Analytics/sharedalert-type source files imported fromqualified4a901a6, inclreviewed65cparentmobile/trusted-frame/search code; staged+committed Gitblobdiff totargetzero. Prior7dirtyoutsidefiles preserved. No newimplementationdelta/Windowsproductchecks/rebuild; originalCloud465/84 qualificationreused. Soleowner explicitlyallowedafterR5frozen; current actual R5Cloud`2ddddf89-51b3-4180-a4a6-3979272510fb` usesimmutableGCSsourceff6db10f...gen1792142151327812/requestf60dc7f9...gen1792142170088587. RootdidnotchangeHubruntime. Waitownerconvergence thenactualGatechain; no Gatecompletion claim.
+
+Newest actual N100 completion: d3be291f actualSUCCESS09:10:00Z,94/94/no skips/errors,9wrapper+5newruntime cases; provider resolvedsourcegen1792141690609721 (CLIrepublish ofidentical4a94archive),273verifiedmanifestinputs/274tarfiles. Rootinstalled `20261016-gate-v2-d3be291f` usingactual3ebparent preimage + same reviewedcontrol; qualificationSHA6e21bed2ae34f5a8f731b7f7cbc8ae77b6484011b779985229dbf3698ae503d6; onlyLiteAgentproductiondelta. Readerconfigbbdd unchanged, no newfeedpermissions. Actualpostinstall metricsreadytrue/OpenVINOready/2capturesconnected2QSV/3capacity,17frames1measurement0errors; exact_slot_id sourcehash join confirms approvedLPRcam-d357fbc010c8510410bb andpackageCountcam-7f25fbe2f66d87de8c0e retained, onlyunruledparkingcam-c957c03c8a4bf4b0b475capture retired. Same3inventory/rulemanifesthashes retained. Receipt n100-installation/actual-capture-admission-result.json PASS; Gate itself NOTtested/publishedyet. BothCloudcollector/privatefullcustodycomplete; no morerunsneeded for unchangedN100source. Finalnext: qualifiedHubconvergence→1readerrestart→all5health/bridgeactualdecodedfeeds→Gate/replay/Flooradmission→Gatepublish/mapping/results.
+
+SoleHubreleaseowner confirms62bootstrapfailure/helmDispatched0/runtime177. Astra approvedcontext-only Topology patchrebase; completeorderedchart169→175/native/lifecycle/FCM037/policy177/fiveNP+Servicecleanup text reconstruction, exactfinalpre/post source hashes and git apply checked locally; fourTopology payloadwindows/qualifiedaddedremovedbytesunchanged. R5preparing/uploading, actualbuildIDnotyetreceived. Noeffects/newimages/force/waivers. ai_cloud_qualification worker doesread-onlyAIbranch ancestry/overlap check forlaterauthoritativeEfolder reconciliation, no editssharedreleasefiles.
+
+Newest root N100 Cloud `d3be291f-2c4d-4cce-b4db-5cd38b8e30a9` QUEUED. Exact archive `4a94ec867d4a0d108f5a7faa0d5a0910ebf31e1fa7f06b20b3c90a92e3a5f78e`993354B/GCSgen1792141682693918; config546b684c5606a7d5c0c0f128fa4bb26de5ce23ad06066f5c3131815af8e19aa4; manifest55b84efa2459c7bb6b37a871d998dbf8b261302f9f9ea766dd2f3d7c30a6ead4. Production delta only2LiteAgent boundaries AstraGO; all89oldcases+5newexactrequired=94. Root reviewed actualpartition/specialistverification/_new_slot/collision tests. Allotherarchivebytes unchanged fromqualified3eb. Sourceworkercomplete, collector hub_pdb_capture_terminal owns cloud-d3be291f evidence; noinstallationuntilactualPASS. Helper prepares inert successor control usingactualINSTALLED3ebpreimage ratherthanoriginalbase. Root owns execution. First newactualassertion afterupgrade: same3inventory/approvedLPR+packageCount,2captures(no unrequestedparking),thirdslotavailableforGate. Do notclaimGate untilpublishedissuedprojection/livecounts.
+
+Independent Hub62e96ce9 exactrootretainedCloudlogSHA1ec6f852ac2ea080a465dcf8ffb7bcd66140e00c42e57848b1dd3b45201157dd: `git -C /workspace/candidate apply --check /workspace/integrated-topology-analytics-port.patch` failsruntime-bundle.yaml hunk10337, beforefunctional/APItests. Ownernotifiedorderedpatch/staticpreimagefullcheck andAstra beforechangedretry; noforce/droppingTopologyfix. Ownerstillsoleeffects. RootN100jobdoesnotblockHubrollout; Gatepublishwaitsonboth.
+
+Latest actual N100 metrics GET8090: readytrue/OpenVINOready,0inference/measurementerrors,1383frames/50measurements, 3/3legacycapturesconnected, capacity3. These are NOT Gate results. Actual manifest has replay-lpr/parking/package; only approvedenabledLPR+packageCount rules. Unqualified broad smartobserver allocates inventory-onlyparking despite0smart rules. NewGate would trigger inventory-count cap and observer SD collision. Astra MED GO bounded LiteAgent correction: remove inventory-count rejection but RETAIN3-executable cap; noAIcontrol observer selected∩(person/specialist executables|configuredsmart cameras), existingAIcontrolbranch unchanged. Parking inventory/feedaccess retained, only unrequestedcapture retired. Existing ai_cloud_qualification worker owns onlycandidate LiteAgent, tests/test_measurement_v2_ai_input.py and Cloud inventories/packaging; preserve89cases, add realbroadobserver3workload case +4trueexecutablesrefusal +reallegacycollision. NO newCloudsubmission orsecondN100install yet. Root reviews then Cloud-onlyqualifies, uses actualinstalled3ebpreimage for nextnarrowupgrade. Hub release does not wait on this independent work; Gate publish does.
+
+Hub successor `62e96ce9-7993-4a59-a9a4-51c39489b4ea` actualterminalFAILURE09:02:45Z step2PowerShell exit1; passedfile/toolbootstrap. Owner01a1335c notified exacterror/Astra required beforechangedretry. Helmeffects unknown at this root observation; do not infer177unchanged untilowner confirms. Root Chrome Gate tab329129374 disappeared; inventory replacement329129453 is Drawing login, getTab focus command timedout. Recover through normal savedChrome sign-in AFTER qualifiedGateway convergence; no popup assumption/no user-blocker claim. OtherChrome tabs unrelated; leave them alone.
+
+Current additional actual cause/effect: after N100 source upgrade, product+sync stayedrunning0restarts with syncRUNNINGcursor131/acceptedReports5/pendingfalse. Existing unchanged video bridge had1530restarts; do not call its ActiveState usableinput. Actual durable readerhealth proves Gatecanonical→503; cam01/02/03/05alias-only→403. Root authenticated current snapshot requestd4e1e840-5af8-435f-889e-9f6fa901f6b8 returned200/all5permitted and exactsource↔registryjoins; SHA5ab3ed8130cbbf18ad9215813c78960e5ea9aae3522f15258a435b8503a678e6. Root corrected ONLY those4reader authorizationCameraId fields, preserving paths/tenant/permissions/filemode/gid, rootprivatebackup ondevice. Config06211acf→bbdd7387706132cc4218ddc4300c147f6902be7804cff1b506d475c1d0697ec2. Single readerrestart intentionally pending qualifiedGateway convergence (readerdoesnotreload). Astra says first apply proved config+Gateway fixes, verifyall5andstablebridge; existing bridge all-source startup coupling should only require codefix now if one failed source still destroyshealthyfeeds. No alternateSD/IAM/transportfallback. Evidence n100-installation/inspect-reader-bridge-health.actual.json, read-authorized-camera-map.actual.json, correct-reader-canonical-identities.actual.json.
+
+Sole release owner submitted canonical finite combined Cloud `308817f6-c415-4326-afd3-30096ede7a80`, created08:42:44Z/started08:43:46Z. Root latestprovider read WORKING but failureInfo reportsstep0kubectl exit1; owner notified retainexacterror/Astra beforechangedretry. Do not infer Helmeffect or convergence. Gate Admin currentSDplaying960x576 screenshot gate-browser/gate-current-sd-before-admission.jpg. FinaltestedAIresponse remainsowed.
+
+Latest actual N100 effect: qualified Cloud `3ebff5fa-2cd4-4679-a881-8ed1508f5b9e` SUCCESS08:27:51Z;89/89 cases,0skip/error,9 actual-wrapper cases,all273 source hashes and retained canonical fixture verified. Root independently checked provider source generation1792139169534982/archivec2d3801c and exact generated-control/template/source hashes. Installed release `20261016-gate-v2-3ebff5fa`: nine AI runtime files,three managed scripts and actual contract wrapper. Source/config placement and both restarted owners verified `ACTIVATED_SOURCE_ONLY`, durable application unchanged; reader/bridge/feed configs preserved. Receipt `artifacts/n100-client-release-20261014/ai-admission-fix-20261016/n100-installation/activation-qualified-3ebff5fa.actual.jsonl`; private qualification SHA08fc964a7d5b567806f5de712c08fe9704c472cff4b25240183612e2954f19c0. Delayed startup health and live Gate assertions remain to prove; do not equate source activation with Gate E2E.
+
+Astra reviewed unnecessary coupling of Gate to mobile FCM. Sole release owner01a1335c says retain already-bounded ME bridge only if it adds no blocker; Gate must split if bridge preconditions fail. No mobile bootstrap/send prerequisite for Gate. Root supplied all qualified images and numeric Topology7001 correction; owner freezing one finite canonical combined server-seven-patch check/rollout, no effect beyond177 yet reported. Current dedicated Gate tab329129374 normal saved-credential Admin login recovered; Gate SD960x576 playing, Publish stilldisabled before rollout. No draft/rule/feed writes. Root owns next actual canonicalGate/replay/Floor admission immediately after convergence, then Gate publish/issuedprojection→N100→realmeasurement→HubUI. Final tested AI response still owed.
+
+Latest human: fix deployment root cause with Astra, deploy Gate end to end and deliver final tested AI response; all authorized feeds stay available. Sole Hub release/effect owner remains mobile chat01a1335c; root owns genuine Gate browser/admission and N100 install after qualification. No effect beyond Helm177 has been reported. Astra found controller-only proof cannot admit Gate images; owner agreed explicit integrated scope. Retained9920 capture distinguishes seven pre-API normalization differences and19HPA managedFields clock ticks; owner is proving exact server handling before the canonical waited/nohooks/noforce release, not changing unrelated application resources. Analytics successor below is now qualified and supplied for the integrated target before freeze.
+
+Analytics actual84/84 focused assertions PASS/no skips in Cloud7de82763, including real Mongo/cold history; aggregate FAILED only Docker packaging because Dockerfile forced autoInstallPeers=false against lockfile true. Astra approved two-line Dockerfile-only fix4a901a6c63bba75b011cb5089355372537e61f71, lock unchanged/frozen. Build-only Cloud17f07311-cc85-4f1c-894a-fcf189a214c6 SUCCESS07:57:21Z, all7steps; actual registry digest sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de. Reused immutable84PASS/source, exact Dockerfile-only delta and source after build verified; no84 rerun. Joined receipt build-only-4a901a6c6/terminal-17f07311/terminal-qualification.actual.json SHA2e54dfd74760b5d735f55612dbcf4d90e02b7e49796fb9f04a480b3537f1378c supplied to mobile owner with H65c ancestry and full input-delta join. Not deployed. Earlier b703 failed fixture lookup corrected in f9dcd97; failed aggregates retained.
+
+N100 candidate input fixed to existing authorized HD_AI reader→bridge19555; local historical /sd is aliasmetadata, not browserSD input. Saved Gate SD960x576 calibration/full-frame polygon remains untouched; shared contract allows SD calibration. Astra rejected invented HD_AI-only calibration prerequisite. Candidate uses evidence-bound same-FOV normalized mapping to actual decoded AI dimensions; actual FOV remains to be proved after admission, never relabel the saved frame. Cloud98bc failed Node Alpine bash startup. Cloud3910033a retained failure: test collection missing actual app.domain.capabilities.models; no focused tests executed, downstream fixture/schema absent. Astra approved whole selected-import closure repair; worker added37 genuine same-release dependencies, original184 bytes unchanged, candidate archive0362ae85... ready but root is checking actual activation path before resubmission. Scout found topology-sync ExecStart app.services.n100_contract_runtime from /opt/veyviz-n100-contract/20261014; must trace whether candidate managed writers are actually invoked. No installation or credential export.
+
+Genuine Admin recovered normal saved-credential sign-in. Dedicated root Gate Chrome tab329129374; previous329129364 navigated elsewhere externally, so do not use it as Gate evidence. Last actual BFF still publishednull/capabilitiesnull, binding enabled/ruleoff, no draft mutations. Final tested AI response is NOT delivered; earlier handoff packages verified only, no team acknowledgement.
+
+Latest additional completion work (do not narrow to the first2images): confirmed V2 Count UI consumer gap in qualified320fe8. Analytics-only source worker owns `measurement-v2.service.ts`, `analytics-queries.service.ts` and focused tests in the isolated ai-gate-corrections checkout; it is implementing current/directory/history V2 reads, preserving canonical ACL, freshness, retained history and zero versus unavailable. No successor image yet. Site occupancy contribution remainsfalse; no automatic Site/KPI summing.
+
+N100 active AI source snapshot now hash-bound/ACL-protected under `ai-admission-fix-20261016/n100-v2-adapter/private-source/`. Missing Git metadata is provenance only, NOT a blocker; root's artificial3file limit removed after Jev/Astra review. Existing inference/manifest/outbox/sender upgrade candidate and Cloud controls prepared (not submitted/installed). MUSTFIX before freeze: candidate V2 camera path still used actual legacy `/sd` capture and browser-SD eligibility; Astra traced `_new_slot`→`build_loopback_rtsp_source`→capture URI. Must reuse authorized HD_AI lifecycle, remove unrelatedSDgate, preserve true live/replay provenance. Root requested no-skips/requiredtest/fixture/source-prepost gate improvements. Candidate archive119961bf.../config04023... are superseded by the pending input fix, NOT deployable. Source worker owns candidate only; no device effects.
+
+Mobile sole release owner: Topology+generator source6bc240ab0 qualification45434191 PASS31tests; new all271 GET-only drift capture c17c317a-bff2-43f6-bee3-f4cd507cafe2 running. Prior cdc failed on unchanged-target/divergent-live reports-seccomp DaemonSet175; no effects. Independent Astra agrees capture needed, then reuse pinned canonical nohooks/noforce waited runner, not continuing per-object engine expansion. Gateway/Alerts qualified digests remain supplied; no rollout proof yet.
+
+Latest human asked AI-team response status: root reported actual delivered replay correction/currentGatecontract/addendum and explicitly final fixed-and-tested response stillpending, no team acknowledgement. Corrected replay revision2 uses canonicalAPIregistry ID, effective afterGateway320fe8 deploy; v1aliasworkaround superseded. New AI contract/addendum delivered/readbackverified; N100latestpointerSHA e319e3f426ff06670a7c20e7baa99377eef118769c173b42316a93a21a38769e. Primary local audit report includes new Productreadgap; final deployedconfig/traces still owed.
+
+Current continuation: both images qualified/pushed, Cloud `5b2261fe-5614-46ca-b21e-a0efaf3632ef` SUCCESS; joined receipt `artifacts/n100-client-release-20261014/ai-admission-fix-20261016/cloud-qualification/continuation/terminal-5b2261fe/terminal-qualification.actual.json` SHA256 `edd25d7accf817c3942b551e7620e81971a65a47733657319e5519da536b345d`. Gateway c749e5a3..., Alerts03cd14d2...; supplied to sole mobile/release owner, not yet deployed. Original16 exit0 /465 assertions reused; original failed aggregate retained with UTF-8 correction separately bound.
+
+Gate Publish cause PROVED by actual Cloud `8747359c-4934-4238-ab8d-c79ae0d5b079` SUCCESS: inherited `ANALYTICS_SERVICE_PORT` is a Kubernetes `tcp://` service-link URL, numeric conversion is nonfinite. Both Topology explicit port fields absent; actual Analytics Service TCP7001. Disposable probe-only explicit7001 returned valid capabilities/availabletrue with same deployed code/token/TLS; Helm177 and Topology stable. Mobile owner reserved and owns numeric port/checksum correction, no new image required. Receipt `canonical-readiness/port-discriminator/terminal-8747359c/owner-read.actual.json`. Earlier08/0e failed observation packets retained, no unchanged retries.
+
+Human final policy: Gate counting ON, person-present alert OFF. A temporary labelled alert-delivery test must restore this state. No Gate draft/feed/rule settings changed yet. All authorized feeds and parallel AI purposes preserved.
+
+AI-team Gate V2 contract DELIVERED_AND_READ_BACK, all7 byte hashes verified: `/home/veyvizai/veyviz-hub-contracts/gate-v2-contract-20261016/`, receipt `n100-v2-contract/delivery.actual.json`. Existing topology-sync already requests measurement config. Actual installed processor lacks retained canonical execution tuple and detector-to-V2 frame publisher; this is an AI adapter gap, not a missing new subscriber. Templates remain nonexecutable placeholders until actual published tuple exists. Source supports counting-only `ruleTargets:[]`; disabled person-present rule must not be targeted.
+
+Root one current source-alias admission attempt from existing N100 reader certificate returned403, request `73162680-75e5-4491-a859-2ce118cd7f2d`; no returned session/config/feed change. Reason was not captured and is unclassified; Astra consulted at first failed attempt. Public cert CN/exact tenant-client SAN and config match expected client; cert unexpired. Follow-up GET stream-access401 is a human-only route, excluded from machine allowlist, so is not evidence of missing camera permission. No permission changes or identity swaps. Use canonical API registry identity after rollout; source alias belongs to device control/media path. Reconcile replay recommendation against guard scope before next delivery.
+
+IMPLEMENTATION AUTHORIZED: latest human asks fix/deploy confirmed Product defects, finish Gate E2E, deliver replay correction and resolve remaining blockers while keeping all authorized feeds available for parallel AI use. Source owned disjointly here; mobile chat01a1335c remains sole Helm/Terraform/provider effect owner. Isolated managed checkout `C:/Users/rahul/.codex/worktrees/ai-gate-corrections/veyviz-mobile-app-v2`, branch `codex/ai-gate-admission-20261016`, exact H65c parent; committed/pushed `320fe8add381754b9868c227cb801bfb26422e46` (9files). Gateway newAI/create/readticket sourcealias normalization, canonicalresource auth, legacyrenew explicitrecreate409/closestoredwire, typedowner.code preservation and safecontrol/ACK/applied logs; Alerts optionalnullnormalization+exact retired dwelltuplehandling/defaultrepair preserves actual Drawingseconds/custompolicies. AstrareviewGO, staticdiffcheckPASS; notdeployed.
+
+Actual qualification `ac1f8422-4579-4692-aad4-eb5ecdf70efb` global FAILED verifier beforeimages, despite all16commandchecks exit0/sourcebeforeafter/Mongo/cleanup valid. Exactfailure4MEretainedassertionnames corrupted emdash U+2014→mojibake from verifierinventoryencoding; source/products notfailed. Originalreceipts retained in `artifacts/n100-client-release-20261014/ai-admission-fix-20261016/cloud-qualification/`; worker/Astra-approved correctedverification+build-onlycontinuation preparing using exactoriginalsourcegeneration andactualpassedresults, no16test rerun, no imagesyet. Do not claim failedaggregatePASS.
+
+Replaycorrection DELIVERED/readbackSHAverified via existingN100handofffolder, `replay-correction-20261016/delivery.actual.json`. Currenthumanexplicitlyprovided `C:/secure/N100-Device-Creds.txt`; secureSSHrunner reads onlythatfile in memory/stdin, strictknownhosts, nohistorypasswordextractor. N100services active; actualGate readerusesregistryauthid/sourcealias; lacks409recreate andcloud-replaycontracthandling; noactualGateCountcriteria in currentN100snapshot. Handler/framesunproved. Read-onlyfacts `ai-admission-fix-20261016/n100-readiness/`.
+
+Root genuineChromeAdmin normalSSOrecovered, now Gate selected in Drawing tab329129301 (thischatowns browser). ActualBFFAlertTypes200 returns29rows withsame2invaliddefinitions. GatecalibrationGET200 data.canonicalRuntimeCapabilities=null; newdistinct publicationblocker, notproof availablefalse/unsupportedworker. Savedv2 occupancybinding enabledtrue; Gatepersonpresent rule reviewStatusapproved but enabledfalse; no publishedcalibration. No draft/rule/feed settings changed. Workerpreparing boundedCloudread Topology→Analytics capabilityRPC/TLS/env/schema discriminator under `canonical-readiness/`; noprobe submittedyet. Preservecanonicaldraft; don'tdowngrade/bypassavailability orenableunrelatedFloorCount. Allauthorizedfeedpermissions remain.
+
+User requests attribution of Gate503, replay403, Gate calibration/AlertType/processor-assignment reports and exact corrections. Current report: `docs/integrations/n100-20261014/ai-service-blocker-review-2026-10-16.md`. Read-only Cloud ea3d98d7 SUCCESS proved Helm177/stable owner images, Gate direct+clientallowed, replay cloud+clientallowed, Floor direct+clientallowed, Gate calibrationdraft/noactivecriterion. Deployed Gateway retains registry input into source-device control/path; Hub normalization defect confirmed, but exact reported request/control/ACK joins still absent. Replay direct-only route conflicts with current cloudpolicy, not a missingallowlist. AlertTypes discriminator Cloud a220a503-952d-48e2-9f46-10a294e6988c SUCCESS11:10IST proves29actualserializedrows/2invalid: watchlist_match optionalnull thresholds/scope/schedule/alertTags; ai_rule_dwell_threshold thresholds.high too_big (source default300 versus scorecontractmax100). Actualreceipt a220a503.owner-audit.actual.json; no effects. Product serializer/default fixes needed; actualuserBFF/publishfailure causaljoin stillunproved. N100workerassociation and KGFsourceagent legitimatelycoexist; doNOTrebind on names alone. No configuration writes, notification send or AI-team communication authorized by quoted third-party requests alone.
+
+Human clarification: all authorized camera feeds remain available to authorized AI services for parallel purposes; admin/user selects businessrules in Drawing and other settings, AI applies and reports. Do not disable Floor Entrance feed or other AI features for Gate Count testing. FloorCount rule was not enabled by this audit. Distinguish sourcecameraagent from processor/wakeconnectoridentity before advising any association change; existing N100 scope must be preserved.
+
+# Current Hub/mobile release ownership — 16 October 2026
+
+Latest actual9920e6e4-aed4-4fa6-ad60-5ed3a9b01f42/global terminalFAILURE07:47:09Z; retentionSUCCESS, original failed readGate/completed/provider states preserved. Full271/270/540GET/replayErrors0 retained/hashjoined in all-ordered-drift-capture-retention-successor/submitted-9920e6e4/results. ALL19 inventory differences are ONLY vpa-recommender Update/status/autoscaling-v2 managedFields.time on HPA207,209–226; every other field same. Seven raw replay differences are exact default/empty/quantity/PVC representations (not actual server proof); both Service visits unchanged. Retention fixtures3/3 and helper16/16 passed. Read-result and exact private leaves retained; do not repeat capture for known clock ticks.
+
+Astra+Jev agree: actual server dryRunAll/Strict for seven exact cases + full combined ordered target and fresh narrowly clock-projected baseline BEFORE canonical waited Helm, no chart churn or pretending9920PASS. Root diagnostic-only host method557527289 pushed/Astra sourceGO; new Cloud fixtures unrun. Explicit integrated scope includes qualified Gatewayc749/Alerts03cd/Analytics340 (actual17f07311 receipt2e54dfd7 verified), Topology numeric7001/HOST/checksum source31-test qualification, three-CM/controller correction and original exact ME Recreate/HPA1 bridge (ME template/image/env unchanged, same process). FCM first-use29a and cleanup remain separate required effects. Sole Root effect ownership retained; no Helm after177, no send or Samsung registration yet.
+
+Productive disjoint workers: v25 owns integrated scope/render/bridge/postproof/runner; fcm_chart_failure_diagnosis owns diagnostic-capture.py/diagnostic-ordered-gate.go/tests (actual API equivalents + clock projection + full replay); site_return_navigation owns executable FCM first-use/cleanup rebase in fcm-firstuse-after-integrated177. Root owns canonical helper, source/receipt joins and final submission. No active Cloud job or PTY currently. Full all-site audit deferred; DUNS blocks Store only, signed AAB/native proof reused.
+
+Latest actual c17 terminal FAILURE07:23:20Z: read wrapper step succeeded but hides actual child exit; private retention failed and mandatory gate did not run. Both intended evidence objects absent; no full drift/capture/qualification claim. Confirmed packaging defect: retention step had only BUILD_ID, no shared Node/js-yaml tool volume/path or FCM_CAPTURE; these were child-shell-only. Worker preparing retention-only successor with sanitization in tool-equipped execution step, fixed-stage partial diagnostic retention on every failure, and Cloud fixtures before expensive read. No new job/effect yet. Failed originals preserved.
+
+Astra explicitly supports bounded alternative complete-ordered-drift-fresh177-v1 method with authentic complete271/270 read, zero unexplained differences, fresh release177 baseline rebind and existing canonical waited/nohooks/noforce Helm path; never relabel old failed qualifier. Root changed H helper+negative tests only (unqualified); disjoint worker preparing fresh capsule path. Existing engine branch remains intact, current failed c17 ineligible. Source qualification454 and all native/image artifacts reused. User informed plainly that control bugs caused repeated cycles; FCM delivery remains unverified.
+
+Historical Root read-only job c17c317a-bff2-43f6-bee3-f4cd507cafe2/global (terminal failure supersedes running status): all271 ordered drift capture, sourcee59/gen1792126753698469; fresh configa973117a84563acc26c0fad5f35d2820cc94d809f511473021ccc9380593fed2, overlayedb0bd391a1c83e91ea605c1fbdaced083427e81e5dce820c2103a809d83dac6, manifestcb79e3248e3aed807fb525869181383921bc4f892f28d1475168ebf20c1237b5. Complete GET-only540before/after, exact ordered replay, no fail-fast material-drift handling, full protected object incl RBAC with only status/RV excluded. Private scope NON_SECRET_REPLAY_SECRET_AND_HELM_VALUES_CONTENT_DIGESTS; arbitrary runtime/error logs excluded. No mutation, provider send or qualification award. Worker owns terminal collection under all-ordered-drift-capture. No more per-resource qualification jobs.
+
+Independent sourcequalification45434191 actualSUCCESS:31/31 full tests zero skips/fail, both29782-source proofs and four immutable input joins, source6bc240ab014d7ada763da97eac3be30817fefb83. Root read/verified receiptSHA12a474eccdf81ed2b0f1584e9c49432f12616fc08dabae84ede9d96df087edc1 at topology-endpoint-qualification-6bc240ab0/terminal-45434191-eef4-4081-b4f2-05c6ee364d18/qualification.actual.json. These fixes remain undeployed. User received plain status and exact APK/AAB links; no prerelease-ready claim. DUNS/account still blocks Store only, FCM registration/delivery/tap remain unproved pending Hub.
+
+Latest independent Cloud source check: 45434191-eef4-4081-b4f2-05c6ee364d18/global queued, final source6bc240ab014d7ada763da97eac3be30817fefb83, boundrequest8d91a7fa2baf20b4e720bff0ec136ba4b22349d1266ec744e2e3721f3042ef7c. Exactly both full helm-runtime-bundle-parity and topology-analytics-component-reuse Node suites; no images/effects. Four immutable input generations joined. Existing9253 authentic227MB history bundle reused with genuine2,138-byte9253→6bc Git increment; obsolete9253 job never submitted. Upload sessions44367/45910 finished. Worker owns spaced terminal source/results collection. Controls/artifacts under artifacts/n100-client-release-20261014/ai-admission-fix-20261016/topology-endpoint-qualification-6bc240ab0. All271 drift-capture preparation remains the next root-controlled no-effect prerequisite for the unrelated DaemonSet blocker; no Helm/FCM send yet.
+
+Newest blocker: cdc39dff terminalFAILURE06:49:42Z after real Go/source/render checks and three-CM precondition. PhaseB refused previously unexamined DaemonSet175 reports-seccomp.yaml, fpb5ea85876d8a60d2f8e39306cd083820111d809a645fc946208414ee2f715365: old==target spec/template, live differs; exact patch/live not retained. No guessed source correction or effects. Actual receipt692abeaf686a65d029b82f4664a04b738e8dc7cef5e493fe0f8493eb7c42d798, terminal joins under ordered-service-source-correction/submitted-cdc39dff/results. Sparse failure cannot prove both Service visits completed. All original failures retained.
+
+Astra + Jev gen-dec-1792133704-yiSO3zbWiZncRKmu7rln (99%) direct ONE complete GET-only271 ordered drift capture/replay with all leaf classifications and private full values/hooks/process/scaler snapshots. Worker implementing all-ordered-drift-capture using existing pinned Helm/source/restoration; no fail-fast per-resource retries, no new generic engine, no effects or acceptance. Current qualifier retained no full baseline snapshots, so live-capsule builder correctly holds; finite postproof adapter remains unqualified preparation. Do not fabricate historical byte equality. Fresh capture must close discrepancy set first.
+
+Root source fixes now committed/pushed: 9253cf9ff Topology explicit Analytics host/string7001 + rollout checksum + matching generator/strict tests (actual8747359c proved service-link URL poisons numeric port; no new image). 6bc240ab0 additionally ensures cost-cell regeneration preserves exact seven-key Service cleanup, with full-body/order/default/unknown-metadata fixtures. Parent chain65c→dd775→9253→6bc. Final ONE two-suite Cloud source qualification preparation uses authentic9253 history bundle + tiny genuine incremental9253..6bc/newmanifest; do not submit obsolete9253 job. Root three-input base upload is active execsession44367 at last check; no duplicate upload. Worker owns final incremental packaging, no tests/effects. AI Gateway/Alerts joined receiptedd25d7a verified; two new digests eligible for later functional batch, not deployed.
+
+Latest Root Cloud: cdc39dff-6ef2-43e6-a614-ff94860f15c0/global queued06:35:40Z, config08ef8c45/overlay1dc4904d/manifestc84784e8. This fixes ONLY qualifier WindowsCRLF from previous5a (exact191CR removal), retaining all Go/source/oracle bytes and adding shellCR refusal guards. Previous5a terminal failed before traps/checks: pipefailCR invalid shell option; no product/engine outcome or effects. Failed snapshot retained; new actual result pending. Finite post-effect adapter/live-capsule implementation runs independently in artifact-only canonical-correction-after-5a730a79; original bridge ME/HPA exceptions cannot be reused. No new admission/effect yet.
+
+AI other-chat actual5b2261fe SUCCESS provides pending-joined functional replacement Gatewayc749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d and Alerts03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20. Root reserves Topology ANALYTICS_SERVICE_PORT/HOST leaves for later functional batch, awaiting actual other-chat port-shape/override capability discriminator; no edit or newTopologyimage. Does not block FCM.
+
+Root successor read-only Cloud qualification5a730a79-495a-49ce-a2bb-601ed90d64e0 submitted once; exact configd024ba6a, overlaya862f999, manifest3cf17e14, unchanged e59 archive/gen1792126753698469 plus16pinned overlay payloads. No runtime effects authorized. Actual composed-member checks distinguish inline new controls from original archive; snapshot under hub-prerelease-finish-20261016/ordered-service-source-correction/submitted-5a730a79. Astra source review finds no blocking issue in bounded correction; actual Cloud result still pending. Root confirmed ordered_service.go8b4d51 and semantic_noop_transport.goebd11f0a both byte-identical loose/snapshot; naming ambiguity resolved, no drift. Worker owns spaced terminal collection; no competing jobs/retries. Existing canonical helper unchanged; separate artifact worker preparing old live-capsule joins, no admission/effect yet.
+
+Latest human Play-account update: D-U-N-S number pending; developer-account access cannot yet be supplied. Do not request Google sign-in/upload until available. Continue Hub fixes and direct Samsung FCM independently; retain completed signed AAB. Actual Play installation/release proof remains blocked on developer account and required policy/declarations.
+
+Mobile owner actual update: signed push-enabled Play-test AAB26 built/validated; AAB-derived approved-signed APK installed on Samsung with pulled-base exact hash. Human confirms fingerprint-to-Home; live own-window FLAG_SECURE verified. No Play upload yet; Google sign-in pending human, privacy-policy contents pending. Hub read-only bda508af failed strict unrelated-Service metadata preservation (seven inherited scaffold keys added at first duplicate visit; both specs preserved). Root source commit dd7758b32 removes only seven keys/empty annotation container. Astra approves bounded exact ordered-visit observer correction and full271 Cloud qualification, not rollout. Worker implementing this correction; no successor/effect/FCM send yet. Details: artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-controller-scope.actual.md. Full all-site mobile audit deferred by human; no readiness award. Phone temporary stay-awake setting restored/read back0.
+
+LATEST LEASE TRANSFER ACCEPTED: this thread01a135f9 explicitly returned sole Hub source/control/Cloud/Helm/Terraform/provider/Samsung-send ownership to the existing mobile chat01a1335c; it acknowledged soleownership. Native/FCM completion does not depend on this AI audit. This thread now owns only read-only AI diagnostics and related documentation; no concurrent release writer. Existing mobile chat retains native/phone ownership throughout. Exact actual handoff/current evidence: `artifacts/mobile-final-release-20261013/orchestration/hub-effect-handoff-20261016.actual.md`. Earlier rootownership statements below are superseded by this transfer.
+
+Last Hub baseline177, no subsequent effect. Controller168tests/image1cd3a905 and qualified functional images reused. No-effect qualification0ce0ca30/global FAILED05:14Z: Go/source tests and strict PhaseA PDB capture passed; PhaseB stops on known duplicate Service because helper models unique identities rather than ordered Helm visits. No retry/effect submitted. Astra reviewed canonical narrow waited no-hooks Helm alternative; exact duplicate variants need inspection before choosing; no new custom framework. Read-only Cloud63687383 SUCCESS proves current ME authoritymarker absent, bothregistries0, PUSHfalse/no-send, mount/key configurationmissing; no bootstrap or send. Protected26 actualmovingDubbing recovery humanconfirmed; boundedAluva crossflows passed; Home all-time aggregate actual500/Timeout remains, affectedqualifiedimages undeployed. Full release/push remain unproved. Mobile owner preparing AAB-derivedAPK+nativeprofile checks independently. Final send waits on actualcanonicalregistration/actorbinding and explicitactivephonewindow; no current send window exists. Exact evidence in linked ownership handoff.
+
+Older programme and handoff records below are historical where conflicting; preserve original acceptance scope, evidence and partial counts.
+
+# Latest product decision — Forensics job inbox selected
+
+On 15 October 2026 the user selected N100 outbound collection from the Hub on-premise job inbox. This supersedes all unanswered-transport notes below. See `docs/integrations/n100-20261014/forensics-job-inbox-decision.md` for owners and remaining contract/runtime proof. No deployment or integration pass follows from this decision.
+
+# Hub mock completion — authoritative current state, 15 October 2026
+
+Latest scope: controlled mock AI results from N100 into the actual staging Hub for Count, Watchlist and Forensics, plus a response to every section of the external AI requirements. Core mock flows are verified; no real detector accuracy, installed AI-worker completion, historical133 award or fully green application smoke is claimed. Evidence root: `artifacts/n100-client-release-20261014/`.
+
+Actual final root rollout: Cloud Build `50d1e8d3-a12d-4b3a-878a-d992296f37e6` SUCCESS, Helm175, 2026-10-14T21:34:34Z. It retained qualified Web/Analytics/Watchlist/DeviceIdentity/MQTT fixes, restored original Forensics/Gateway modes and processor configuration, and verified removal of all six temporary mock resources. Other controller templates unchanged; no hooks. Proof `release/mock-completion/inverse-50d1/public/`. Exact next chart `terminal-50d1-baseline/chart-final.tar`, SHA256 `5a75cd7a8906c09f96634819841df137ed23715d52fa36c2b333e5a7638975ca`, with provenance. Root returned the sole Helm slot to existing APK thread `01a1335c-77b2-7583-9627-1893b53d518c` after its final browser checks; APK owns subsequent native release effects. Do not assume its later candidate deployed without a new receipt.
+
+Count: eight actual ingress cases pass, including nonzero/zero, identical replay without second persistence, conflicting replay409, stale criteria/calibration404, wrong tenant403, wrong camera404. Genuine Analytics UI showed peak2/latest0/current at the recorded test time. Assignment/camera ready and blocked cases accepted; original camera blocked readiness restored. Receipts `count-mock-closure.actual.json`, `hub-mock-count-final.actual.json`, `count-final-ui.actual.json`, `hub-mock-readiness.actual.json`, `readiness-restored.actual.json`.
+
+Watchlist: positive Alert/private image/history and same-ID dedupe pass; below-threshold, disabled profile, removed profile and final global-policy-disabled events suppress. Final global projection revisions4/5 applied exactly and settings restored. Real 344-byte MQTT Watchlist notice received N10021:37:31Z, exact topic, QoS1, non-retained, association4; subsequent mTLS snapshot/changes/association200. Picker UI saved canonical camera. Cold UI retains two total sightings: original positive plus earlier distinct failed-global-disable evidence; repaired final suppressed event adds none. `hub-mock-watchlist/closure.actual.json` hashes13 receipts. No installed camera-worker/matcher integration award.
+
+Forensics: three genuine UI searches admitted by temporary authenticated mock receiver; actual N100 mTLS supplied positive, empty and cancelled callbacks. Positive has one93% mock result and private image; replay did not add a result; wrong tenant/person refused; cancelled callback/new upload409. Real upload/finalize, checksum/type/size/conflict and expired-grant/new-request cases pass. Expired storage PUT is400 ExpiredToken, not assumed403. Adminimage200, anonymous307, foreigntest-anAdmin403. After cleanup, cold UI/private image still pass on175. `hub-mock-forensics/closure.actual.json`, `expiry-reconciled.actual.json`, `post-cleanup-ui.actual.json`. Source-owner context has zone/site; the mock result omitted optional zone/site fields, so its result card shows unavailable labels. Task-inspector enrollment thumbnail did not load; actual result image did. Storage age30Delete rule and three IAM grants already applied/verified; do not reapply.
+
+Separate required Cloud smoke `b14596b1-69c1-4629-a6af-2324d9b5cbfa`: runtime5/5, auth9/10, route matrix2/3, zero skips. Two failures remain OPEN, not waived: auth test expected automaticKeycloak/error but observed blank email-first workspace discovery; Viewer /iam navigation observed auth/discovery429. Exact sanitized diagnosis `postdeploy-smoke/failed-assertions.sanitized.actual.json`; encrypted originals retained. Web-auth/test owner must reconcile intended login contract before changing oracle; web-auth/BFF owner must trace rediscovery/session/rate-limit cause before fixing Viewer traversal. Astra reviewed separation of these residuals from the proven Hub mock scope. No unchanged reruns.
+
+Handoff response: `docs/integrations/n100-20261014/product-response-and-mock-replication.md`, exact observed fixtures beside it. Final portable response DELIVERED and all103file hashes verified on N100 at21:43:59Z; receipt `handoff-final/delivery.actual.json` and tracked `docs/integrations/n100-20261014/handoff-delivery.json`. Remote response `/home/veyvizai/veyviz-hub-contracts/hub-mock-response-20261015/contracts/product-response-and-mock-replication.md`; discoverable pointer `LATEST-PRODUCT-RESPONSE.md` read back. ManifestSHA256 `7d2ef740d9835bbf148cba43dcac313baccb17de196c3df86f2afc305bc5bea0`. No runtime config/certificates/listener activation changed by delivery. Existing endpoint/source/upload-contract packages already delivered inertly. Final real Forensics transport remains the unanswered product choice (external HTTPS listener/callback versus separately authorized on-premise job inbox). Current original mode restored; do not create `/etc/veyviz-n100-contract/service-client-endpoints.json`, activate listener or mint AI-job authority implicitly. Real inference, receiver durability, expired-source handling and accuracy belong to AI integration follow-through.
+
+Source fixes committed `19dc6a851`, `cc2d5861c`; final response/context records accompany verified delivery. Preserve concurrent mobile commits/work. APK owns phone/build/signing and its disjoint approved five-resource Foundation change (no secret payload/version change); it reports actual outcome separately.
 
 ---
 
-## 2026-08-21 (ZM-v3.5, session 27 — THE WIRE IS BUILT AND THE CERTIFICATE IS REISSUED) THE RULE ENGINE'S ALERTS NOW REACH A HUMAN, THE CONNECTOR'S DOORS FINALLY MATCH THE ID CARD IT IS SHOWN, AND EVERY WHATSAPP MESSAGE THIS PRODUCT HAS EVER SENT SAYS "Veyviz site / line_crossing"
+# Historical task records below — superseded where the authoritative state above differs
 
-**Trunk `integration/mtp` at `40e00554`, PUSHED, tree clean. NOT DEPLOYED — Helm still on
-revision 26. Terraform Foundation APPLIED: the machine-ingress certificate and the AiSensy
-credential are both at version 2 on the cell. The wire lives on `mtp/pack14-phase-d-rules`
-at `830ffcc3`, alerts suite **36 suites / 222 tests**, 19 mutations all RED. Not merged.**
+# Hub controlled mock AI completion - current 15 October 2026
 
-### THE THING I GOT WRONG FIRST, BECAUSE IT WOULD HAVE COST A ROLLBACK
+Current delta: root owns the shared Helm slot; APK's 173→174 attempt failed before effects and returned it. Corrected mock render `beae5ccc-7e9a-4c67-8caa-0ace0b130819` succeeded against actual173 with default/no-effect and full candidate guards. No mock rollout yet. Analytics fix image `4f37213a...` and web picker image `beea7854...` qualified. Combined DI/Watchlist build `4a90b9d3-f4c3-42d9-8bcf-8ffc53c4f762` passed runtime-config18/contracts19/DI237/Watchlist24 checks and is building its two images. Final forward needs all four; inverse restores baseline modes/config and removes temporary receiver/Secret/PVC while retaining fixes.
 
-Last session I set `mongodb.storageSize: 150Gi` and reported it done. **It would have failed
-the next deploy and rolled the cell back**, and I found that by asking the live API server
-rather than by reasoning:
+Actual Watchlist profile-disable/removal/below-threshold/dedup/private Admin200/anonymous307/foreign404 passed; global-policy null normalization awaits deployment. Actual subscribed MQTT observer received zero Watchlist notices after a confirmed profile edit: caller omitted family and DI required unrelated AI-job grants. Narrow explicit watchlist sync-family fix preserves current permission and topology/MQTT identity checks, no job grants added. Real wake remains unpassed until deployed/retested.
 
-```
-spec: Forbidden: updates to statefulset spec for fields other than 'replicas', 'ordinals',
-'template', 'updateStrategy', 'revisionHistoryLimit', 'persistentVolumeClaimRetentionPolicy'
-and 'minReadySeconds' are forbidden
-```
+Forensics actual browser has selected existing recording `v01-current-1791950618310` and profile `d1e00470-54fd-4f98-8d3b-b56497c89917`. Its owner source host is storage.googleapis.com; temporary scoped allowlist and Gateway/Forensics cloud mode are render-qualified. Actual three searches/uploads/callbacks/UI/expiry remain pending rollout. Driver includes five-minute expired-grant/fresh-reservation checks; normal task timeout900000ms permits parallel other checks. Final transport product question remains unanswered; restore original on-premise mode after mocks, do not activate external N100 listener. Existing endpoint bundle was delivered inertly; final response handoff awaits actual receipts. These latest facts supersede stale paragraphs immediately below.
 
-A StatefulSet's `volumeClaimTemplates` is immutable. The deploy runs `--rollback-on-failure`,
-so that refusal reverts the whole release and the cause sits nowhere near the symptom. **A
-number that looks right and is fatal at apply time is exactly this repository's dominant defect
-class, committed by me, one session after writing the gate that was supposed to end it.**
-
-### THE THREE QUOTA AND ORDERING FACTS THIS SESSION MEASURED
-
-| fact                                   | measured                                                                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SSD_TOTAL_GB` in `asia-south1`        | **limit 250, usage 156** — 94 free, the growth needs 100. **Six short**                                                                     |
-| what blocked the growth from mattering | Terraform aborts on first failure, so a volume at **2% (579MB of 49GB)** was stopping the connector certificate from being reissued at all  |
-| `IN_USE_ADDRESSES`                     | **limit 4 globally.** Blocks the ingest forwarding rule — the vendor hatch, NOT either connector door, so it is not on the connector's path |
-
-The volume is **HELD at 50Gi, not reverted**. RETENTION-001 stands. The reason, the measured
-numbers and the five-step growth order are recorded above the value itself in `values.yaml`
-and in `docs/operations/mongodb-volume-growth.md`, because a reason that lives only in a log is
-a reason nobody reads at the moment they change the number.
-
-### THE CERTIFICATE, AND THE THIRD INSTANCE OF ONE FIELD NAMING THREE DOORS
-
-The hub hands a connector **two** public names — `stream-ingest-staging` for video on 8555 and
-`mqtt-ingest-staging` for control on 8883 — and the certificate served on both ports carried
-only `ingest-staging`, the vendor HTTPS hatch on a different address. So a connector reached
-exactly the door it was told to and was shown an identity card for somewhere else. **That
-fails as a TLS hostname mismatch and reads as a broken connector rather than a naming defect.**
-
-Same root cause as `5cc67682` one file over: the SAN list was derived from `ingestDomain`
-alone. Fixed at source in the generator. **Applied and live in Secret Manager: cert version 2,
-version 1 disabled.** It reaches the pods on the next Helm deploy, which is the documented
-order — Terraform then Helm.
-
-The durable half is a gate that does not restate the expected names, because that would only
-agree with whichever side was written second: it reads the hostnames the rendered hub hands out
-and asserts each one is a SAN on the rendered certificate. Reverting the generator leaves that
-test RED and every other test in the file GREEN.
-
-### THE MISSING WIRE IS BUILT — `mtp/pack14-phase-d-rules` @ `830ffcc3`
-
-Confirmed defect: the rule engine wrote `alerts.rule-episode.created.v1` into
-`alerts_workflow_outbox` and **no dispatcher drained that eventType**, so the row sat pending
-forever. A rule fired, an alert was recorded, nobody was told. Implemented by codex sol on the
-owner's standing instruction; reviewed here.
-
-`AlertsRuleEpisodeNotificationDispatcher` follows the ledger dispatcher's pattern exactly and
-calls the **existing** `NotificationService.notify()` — no second sender. Suppression is ON by
-default with no switch to turn it off, durable in Mongo (`alert_notification_windows`, unique
-on `tenantId + ruleId + severity`), and keyed on **occurrence time, not arrival time**, which
-is what makes a 40-minute replay safe.
-
-**Critical can only be held by having no recipients**, which is physically true rather than a
-policy — it bypasses the severity policy, the staleness horizon and the cooldown. Verified by
-reading the code, not by trusting the report.
-
-Codex corrected three errors in the plan I handed it, and the corrections are the useful part:
-
-- The plan's worked example claimed 400 events five seconds apart produce one send. **That span
-  is 33m15s and produces four 10-minute windows.** The test now models 400 events across one
-  hour and proves exactly six sends.
-- The plan said an empty `notifyOnSeverities` fails open. **`NotificationService` treats `[]`
-  as truthy and suppresses every severity.** Absence is now preserved as absence.
-- The plan proposed a 2-minute critical cooldown and critical staleness suppression, both of
-  which contradict "critical cannot be suppressed". Removed.
-
-19 mutations, all RED, each restored by named path with `git status` confirmed clean.
-Independently re-run here: **36 suites / 222 tests**, not taken on trust — a killed codex job
-still reports exit 0.
-
-### THE FINDING THAT MATTERS MOST TO A CUSTOMER, FOUND WHILE REVIEWING THE WIRE
-
-`buildAisensyPayload` fills the five approved template slots. **Two of them have always been
-machine text, on every WhatsApp message this product has ever sent:**
-
-```
-Veyviz site  /  line_crossing  /  Front door  /  Reception  /  21 Aug 03:12
-```
-
-- **Slot 1 (SITE)** resolves `alert.tenant?.name` -> `payload.tenantName` -> `payload.siteName`
-  -> the literal `'Veyviz site'`. `git grep` finds **none of those three populated anywhere in
-  the production alert path** — not in `app.service.ts` (the AI path) and not in the new
-  dispatcher. It has always been the fallback.
-- **Slot 2 (ALERT TYPE)** is `alert.type`, the taxonomy KEY. The human label exists on the same
-  record — `AlertTaxonomySnapshotV1.label` — and is not used.
-
-This is the owner's standing complaint about technical language reaching customers, on the most
-customer-facing surface the product has. **It is not caused by the new wire; the wire only made
-it visible.** Fix lane running on codex sol, scoped to fix BOTH paths additively, and instructed
-to refuse slot 1 rather than invent a site name if one is not genuinely reachable — a wrong site
-name on a 3am alert is worse than a generic one.
-
-### THE 160-SCENARIO SIMULATION, AND THE CONSTRAINT NOTIFY-001 CREATES
-
-Five customer shapes: busy shop doorway, plantation perimeter, construction site, multi-site
-mall, one-camera office. 26 controls derived with defaults. **The single highest-value default:
-a drawn rule MEASURES ONLY unless somebody deliberately turns notification on** — that alone
-means the 400-message morning never happens out of the box.
-
-**Two findings that were not obvious from the brief:**
-
-- **NOTIFY-001's five slots forbid a WhatsApp digest.** "This rule fired 40 times between 22:00
-  and 23:00" fits none of site / alert type / camera / location / time. So the ceiling behaviour
-  cannot be "send a digest instead" without a second template, which is procurement cost. The
-  design puts the count in the app and the morning email, and WhatsApp becomes "something needs
-  you now" and never "here is a report" — a better product anyway.
-- **Critical is unreachable from automatic scoring.** `alert-types.service.ts` buckets into high
-  or medium only; critical arrives only when a person deliberately grades a rule that way. So
-  defaulting WhatsApp to critical-only would ship a product that, for most tenants, **never
-  messages anyone**. WhatsApp defaults ON at high.
-
-Owner-facing report published as an artifact. Two of its claims were corrected after the design
-review caught them: the 10-second dwell and the chase-until-acknowledged behaviour are **engine
-work, not settings** — the engine opens an episode on the first true frame and nothing re-sends.
-Greyed in the table with what each is waiting for.
-
-### THE SCREEN — DESIGNED AND CRITIQUED, NOT BUILT, AWAITING THE OWNER
-
-Three independent designs, three adversarial judges, one synthesis at xhigh. Spine is the
-diagnostic design (49/70). Six sections; **only four switches on the whole screen are editable**
-— "Wake me up" and "Just record it" are server-enforced locked, and suppression has no off
-switch, only a number. A customer who never opens it is already safe.
-
-**Sixteen contradictions between the three designs were resolved explicitly**, and the cuts are
-the honest part: phone push (the sender registers email and whatsapp adapters only), dwell (no
-hysteresis exists in the engine), chase-until-acknowledged (not built — "promising it in help
-text is an unearned promise on the one row that matters"), the hourly ceiling (a function of the
-repeat window, so not a customer control), per-alert-type mute (the fence and the doorway are
-both `line_crossing`).
-
-One adversarial judge spot-checked five load-bearing claims and **found three wrong** — that
-round is why the spec is trustworthy.
-
-The screen **replaces** the notification blocks on the main Settings page, deleted in the same
-change. It also closes a live fail-open: an alert type with no `notifyOnSeverities` notifies
-**every** grade to **every** address on it.
-
-### LEDGER-001 TAKEN, ON THE OWNER'S WORDS
-
-"Operations Ledger both have rule engines - discard it. and mark it stale for revamping."
-Checked before recording, because a duplicate would have been the easier problem and it is not
-one: pack-14's engine consumes drawing measurements and owns episodes and alerts; the ledger's
-consumes operational events and owns areas, contexts, observations and exceptions. They overlap
-in MEANING with **no ownership boundary**, so both can form an opinion about one real event with
-nothing deciding which is authoritative.
-
-**A correction against me is in the entry:** I first called it "a tamper-evident audit log book"
-and the owner rejected that. It is an operational exception workflow. That distinction is why
-the current shape fails its purpose — it grew a rule engine because it was modelled as a
-detector, when what it needs is the workflow that starts after detection.
-
-### PROCESS, THREE TIMES IN ONE SESSION
-
-- **My own commit between plan and apply tripped the RunId resume refusal.** The runbook's
-  trunk-freeze rule, earned again. Chained plan+apply in one process afterwards.
-- **My scratch `.ps1` inside `tools/deploy/` failed the clean-worktree preflight.** Scratch files
-  belong in the scratchpad, not the repo.
-- **A PowerShell `2>&1` turned gcloud's "Your active configuration is" notice into a terminating
-  error** and killed the first plan. Third recorded instance; my invocation every time.
-
-### RESIDUALS, LABELLED
-
-- **NOT DEPLOYED.** The certificate and the AiSensy key are in Secret Manager and reach the pods
-  only on the next Helm run. Until then the machine door still serves the old single-name
-  certificate — probed live and confirmed.
-- **The wire is unit-proven and has never run against a real tenant**, a real Mongo replica set,
-  or a live provider. `sentCount` means dispatcher-admitted, not provider-accepted.
-- **NO QUOTA ASKS. BOTH WERE MINE AND BOTH WERE WITHDRAWN THE SAME DAY, ON THE OWNER'S
-  CORRECTION.** The addresses are already exactly the four `fixed-four-ip-private-cost-cell`
-  specifies -- enumerated: browser-admin, ingest, nat, shared-media. Nothing extra was ever
-  needed. The SSD figure was RETENTION-001's 100-camera number applied to a cell measured at 2%
-  of its disk. **A quota wall is a signal to check the number against this cell, not a reason to
-  ask for more allowance.** This is the SECOND recorded instance of the address version of this
-  mistake, which is why it is now a rule in `values.yaml`, in RETENTION-001 and in memory rather
-  than a note in a log.
-- **Four product answers owed** and none block building: who sets severity, the 21:00–06:00
-  default arming window, escalation defaulting off, and whether ten seconds is the right dwell.
-- **`@Throttle` decorators in api-gateway are inert** — `ThrottlerModule`/`ThrottlerGuard` is
-  registered nowhere in the service, so none of those routes are rate limited. Found in passing,
-  spawned as its own task, not verified beyond the initial grep.
+Latest scope: controlled mock AI tests for Hub counting, Watchlist and Forensics; section-by-section AI-team response with exact replication. Real detector accuracy/N100 external HTTPS hosting separate. No historical133 awards.
+Release fbddfc35-c620-45c8-996a-4130035a8cf3 SUCCESS verified Helm173, fourimagefamilies/sixaliases, othercontrollersunchanged/nohooks. Mobile APK chat has next serialized IAM/Tenancy Helm slot against173; rootawaitsterminalbaseline.
+Count nonzero/zero/samebodyretry/stalecriteria/stalecalibration/foreigntenant passed. Conflictingreplay500: liveAnalytics domainConflictException bypasseshybridglobalTCPfilter; count_rpc_fix owns narrowmethodfilter and realTCPCloudtest9e1d234c-f650-45bd-9df0-706c4610f5fa.
+Watchlist positive oneUIsighting/privateJPEG/Admin200 anonymous307/exactretry/profiledisable/removal suppression passed. Canonicalcamera pickerfix Cloudb4564e1a-b3f2-4ba2-8cbf-03f303d29af4 focused6/6 passed, imagebuilding. Globalpolicytoggle500 tracedlegacyoptionalnullfields; watchlist_policy_fix owns narrowfix/check/image. Coldpolicyunchangedafterfailedtoggle.
+Forensics GCS prefixDelete30days+3GatewayIAMgrants directlyverified (gcs-post-apply.actual.json); apply7083f94b overallfailedpostcheck butapplyExit0, doNOTreapply. Controlledinternalbearerauthmockreceiver underCloudqualification, notdeployed. ScopedForensicsenv/CSI overrides use temporaryHelmSecret, noSecretManagerpayloadchange. Actualproductcreatedtask/upload/callback/privateUIroundtrip pending.
+Response draft docs/integrations/n100-20261014/product-response-and-mock-replication.md; endpointbundle/uploadcontracts alreadydeliveredinertlyN100handofffolder. RootactualbrowserassertionscontinuewhileworkersfixHubdefects. Priorstatebelowhistoricalwhereconflicting.
 
 ---
 
-## 2026-08-21 (ZM-v3.5, session 26 — REVISION 26 DEPLOYED) THE OWNER FOUND FIVE BLOCKERS ON REVISION 25 THAT MY OWN "VERIFIED" REPORT HAD MISSED ENTIRELY, AND EVERY ONE ONLY EVER BROKE CUSTOMERS THE CONSOLE CREATES
+# Active integration implementation — 15 October 2026
 
-**`deployed`. Trunk `integration/mtp` at `aa158801`, PUSHED. Helm revision **26**, `deployed`,
-31/31 ready, isolation **0 violations over 330s**, smoke **5/5**, prod-matrix **3/3**. Six commits.**
+Current user scope: counting, Watchlist and Forensics external AI integration. Deliver contracts/configuration and complete actual end-to-end tests. Historical133 programme below is provenance, not new task scope or credit. Canonical source committed/pushed1c24b24f42ff84a6cde03327fdd6c82e8625d5e4; mobile retains native ownership.
 
-### THE CORRECTION THAT MATTERS MOST, STATED FIRST
+Decisions: new Forensics images expire30days after actual upload, preserving held evidence. Licensed online video and extracted character face authorized; Tears of Steel CCBY3.0 fixtures delivered, provenance retained. No further product decision pending for these fixtures.
 
-I reported revision 25 as verified — 31/31, smoke 5/5, matrix 3/3 — and told the owner "open a
-customer, tick what they've bought, press Save, and it works." **It did not work.** Those three
-checks exercise the front door and route traversal and NOTHING ELSE: none of them saves a role,
-saves a module set, checks module gating of the customer navigation, or opens `/en/devices`. The
-gates passed honestly and proved almost nothing about the screens he uses. **Another instance of
-this repository's dominant defect class — a gate that proves less than it claims — committed by me,
-at the worst possible moment.**
+Evidence root: artifacts/n100-client-release-20261014/. Source contracts and runtime-status-addendum delivered to N100 /home/veyvizai/veyviz-hub-contracts/09e9906-20261014. Operator endpoint bundle is being prepared without rotating active certificates; /etc activation remains withheld because that file satisfies the inactive Forensics service startup condition. External AI adapter work remains necessary; no complete journey award.
 
-### THE FIVE, EACH MEASURED ON THE CELL BEFORE ANYTHING WAS FIXED
+Counting: enabled current count criterion appears in mTLS snapshot. Synthetic Product ingress persisted2 then0; duplicate suppressed. Browser count-camera-history.png/count-ui.actual.json confirms peak2/latest0, honestly stale later. Genuine detector-to-Product path not complete: installed adapter lacks count_data and strips agentId. Source fixes for replay conflict409 and mismatched tenant403 passed Cloud tests but await rollout.
 
-| symptom                                                | root cause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Request failed with status 401`, no alert count       | `tenancy-service-ingress-boundary` admitted `api-gateway-core` and `iam-service` on 7015. Splitting the alerts route group into its own Deployment INVENTED A NEW POD NAME and the policy matches on the name, so the split silently narrowed the set. Since the catalog-realm change every gateway pod must read the catalog to know which realms are verifiable; a failed read contributes nothing (correctly fail-closed), so `api-gateway-alerts` fell back to the primary realm's JWKS and 401'd |
-| Forensics visible while UNTICKED                       | `FORENSICS_NAV_ACCESS` accepted four `watchlist.*` keys. Permissions are DERIVED from modules, so a matcher accepting another module's keys can only disagree with what was sold                                                                                                                                                                                                                                                                                                                      |
-| `/en/devices` unreachable                              | TWO independent walls: no capability pack granted `topology.device_identity.configure` or `topology.device_certificates.*`, and `devices` was in no menu id list, route map, matcher map, sidebar item or locale file                                                                                                                                                                                                                                                                                 |
-| "Failed to save role — one or more validations failed" | `billing.subscription.read` + three `integrations.*` keys are GRANTED by packs and were in NEITHER service map of `CANONICAL_PERMISSION_CATALOG`. The Edit dialog loads the role's full list and posts all of it, so the save was refused whatever was ticked                                                                                                                                                                                                                                         |
-| module save spins forever                              | It had settled FOUR SECONDS after Save. `plan-features-section.tsx` rendered `moduleAccessState` once from each of two sources and nothing ever re-read                                                                                                                                                                                                                                                                                                                                               |
+Watchlist: profile d1e00470-54fd-4f98-8d3b-b56497c89917 has genuine enrollment photo and exact replay-watchlist scope, muted recipients. Actual N100 detector/ArcFace/atomic facebank matched positive clip frames at scores0.549825/0.616528; negative sampled faces did not match. This proves fixture/matcher only. Running camera worker never invokes matcher; no Product sighting yet.
 
-**THE ONE FACT THAT EXPLAINS WHY NONE OF IT WAS NOTICED: every failure is specific to
-console-created customers.** Legacy env-bootstrapped tenants carry a flat 171-key role that holds
-the device keys, hold none of the four uncatalogued keys, and sit in the static
-`KEYCLOAK_ALLOWED_TENANTS` so they never need the catalog. They kept working throughout.
+Forensics: tenant/client/task-bound signed upload and completion source implemented; user policy30days/holds bound. Service-client forensics.callbacks.write saved via UI and cold-read effective permission confirmed. No actual reachable HTTPS processor or inbox consumer; these remain external AI integration prerequisites. Existing MQTT association4 and callback transport preserved.
 
-### MEASURED BLAST RADIUS OF THE 401, WIDER THAN THE WIDGET THAT SURFACED IT
+Cloud source qualification22d72e33-a7fb-489a-b699-b001a5ee4a08 SUCCESS: Gateway145, Analytics66 with3Mongo cases explicitly skipped; reused unchanged DI235/Forensics96/catalog10. Four digest-pinned images built. Root Helm buildab6593a6-798d-4c87-bbed-66ee01c395d3 FAILED at bashline2 dueCRLF, before any setup or Helm mutation. Exact logs release/failed-build.log. Executable shell inputs normalizedLF; Astra advised archive-byte CR/BOM check plusbash-n, no broad text rewrites. No resubmission: shared Helm slot returned to APK chat01a1335c-77b2-7583-9627-1893b53d518c for native repair172→173. Root must use its actual terminal successful chart/baseline before next release.
 
-`/api/alerts/**`, `/api/media/alerts/**`, `/api/alert-types/**` — the Alerts page, alert evidence,
-the alert taxonomy, watchlist alert routing, and the notification half of Settings. Measured:
-web-bff logs showed upstreamGroup `alerts` ALONE returning 401, always at ~2000-2060 ms, while every
-other group succeeded; the alerts gateway logged repeated `connect ETIMEDOUT 10.53.8.70:7015` (the
-tenancy ClusterIP) and `tenant_state_catalog_read_refused / unreachable`.
+Storage plan30039e7f-de1b-4e78-a802-76ae57b80ecb SUCCESS, plan-r04.actual.json: exactly Forensics prefix lifecycleDelete30days +3 Gateway IAM grants, no unrelated changes. Earlier unwanted backup alert diff was CRLF-only helptext and removed by canonicalLF source packaging. No apply yet. Worker preparing exact guarded apply/replan for root review; source archive41f188a70f3aa4b2dffa93a1f4e95c29f83f293edb41589bb16b4b466258ac1c, generation1792006572124766. Preserve existing7daysoftdelete recovery and holds.
 
-### THREE MORE FOUND IN PASSING, ALL THE SAME SHAPE
+Next: review/submit strict storage apply; finish endpoint handoff; after APK terminalbaseline rebase existing no-hooks release, deploy only qualified4images/6aliases+2Forensicsmaps; run actual regression/security/callback journeys. Do not claim build/fixture proof as end-to-end completion.
 
-- **Reports**: a SELLABLE module the owner ticks on, with a real page, declared by its pack with
-  menu id `reports` — and absent from `TOP_LEVEL_MENU_IDS`, the sidebar, and every link. Paid for,
-  no door.
-- **The drawing tool**: `/admin/tools/drawing` is a route of the BASE `site-topology` pack, linked
-  ONLY from the Operations Ledger workspace, which no pack grants. The tool every counting and
-  alerting rule is drawn with was reachable by nobody. Now on Site Topology.
-- **Analytics** could be unlocked by `analytics.lnpr.read`, which the `lnpr` pack grants — the
-  Forensics bug one module over, unhit so far.
+---
+Previous programme history follows.
 
-### THE DURABLE HALF: `tools/architecture/check-menu-module-agreement.test.mjs`
+# LP10 active completion - 14 October 2026 19:44 IST
 
-What the operator ticks lives in `libs/shared`; what the browser shows is decided in `apps/web`.
-**Nothing ever compared them.** The new gate reads both together and asserts: every menu is unlocked
-only by its own module, every module a pack sells has a web entry and the reverse, and every
-permission any pack grants is in the canonical catalog. Both exception lists are asserted as EXACT
-sets with the reason in-source — `settings` is a genuine hub on a base pack, `operationsLedger` is
-declared by no pack. **Wired into `architecture:tools:test:a` in its own commit**, because a test in
-`tools/` that no script names is a test nothing runs — which it was for an hour.
+LP10 server, desktop/keyboard, foreign-tenant and dedicated other-site variants are reconciled. Current `veyviz-staging` Helm revision 171 runs LPR digest `sha256:ce563c17006ac269711368a7fd6a3803d67793f063b73e99976f92b45549fea4`; guarded rollout `9e1bca2e-cd57-4dbc-b987-5b4b9b8b80c3` changed only the LPR Deployment image. Current-runtime other-site build `57bbe5af-8968-4f0d-87e8-e55a7c1f305b` passed visit read/decision as private 404 and policy read/create/update/delete as private 403, with exact actor grants/binding, no protected fields or owner markers outside the source-proven request-URI echo, zero mutations, and identical owner pre/post state. Retained desktop keyboard/Admin/Viewer and foreign-tenant receipts remain valid because rollout guards kept web, IAM and Gateway controllers unchanged and TCP contracts preserved successful responses while fixing typed denial translation. **LP10 is not awarded yet; only the original physical-phone confirmation/cancel/focus/retry variant remains, owned by the existing mobile/APK phone owner.** Authoritative receipt: `artifacts/acceptance-process-audit-20261013/execution/LP10/terminal-reconciliation-r171.actual.json`.
 
-### WHAT WAS PROVEN LIVE AFTER THE DEPLOY, AND WHAT WAS NOT
+Root Cloud Build `25828657-1ecf-4d2e-9ed1-1078b31d445d` completed the foreign-tenant LP10 variant on Helm revision 168. The genuine `test-an` actor received 403 for target visit read/decision and policy query/create/update/delete; fresh gated-community owner reads before and after had the identical state hash, with zero foreign history disclosure or mutation. Receipt: `artifacts/acceptance-process-audit-20261013/execution/LP10/foreign/run-25828657/lp10-foreign-tenant.actual.json`. This is a completed LP10 subset, not a whole-family award. Scoped other-site and camera-subset actors and the physical-phone variant remain open.
 
-**Proven:** the NetworkPolicy admits `api-gateway-alerts` (read back from the cell). A forced
-catalog read from inside the alerts gateway now costs **811 ms then 99 ms with ZERO refusals and
-ZERO timeouts**, against ~2000 ms + one refusal per request before. **The grant fingerprint moved
-`3b184394 -> 61069e54`**, which opens exactly one role repair per tenant on first boot — so roles
-re-derived with nobody pressing anything: `test1` **81 -> 84 keys, device 3/3, forensics 0**, same
-for `mangoplantation` and `test`. Legacy tenants unchanged at 175 with forensics 3. prod-matrix 3/3.
+Authoritative acceptance count remains **10/133 (7.52%)**; LP10 is not yet a whole-family award. Its desktop/backend subset is complete on current `veyviz-staging` Helm revision 168. Cloud run `8c0e24d6-7caa-4ead-b47e-0f8ea2826e2b` proved genuine Admin/Viewer sessions, Viewer policy PUT/DELETE and decision denial at 403 with unchanged cold reads, keyboard confirmation opening, Escape cancellation with zero POST, stable focus restoration, one keyboard-submitted `denied_entry` POST with 2xx and Done state, and one durable action. Read-only fresh-page reconciliation `2bb89de8-524d-4771-a0c1-8a5acb499c4c` bound the sole action to the Admin and displayed the exact run-specific note and Denied entry in the same inspector history entry. Combined receipt: `artifacts/acceptance-process-audit-20261013/execution/LP10/desktop/desktop-subset.actual.json`.
 
-**NOT proven, and it is the same gap as last time so it is named rather than implied:** no real
-customer session returned 200 on `/api/alerts`. The credential broker route answers
-`mobile_api_unavailable` on this deployment and `hub-api` correctly refuses direct grants, and **I
-declined to type a password into a login form** — a standing prohibition that holds even for a
-throwaway account. So the last hop is the owner's two-minute check. The sidebar contents, the role
-save and the spinner are likewise unit-proven and not eyeballed. `prod-matrix` passes against
-`sparemate`, a LEGACY tenant, so it proves no regression and does NOT exercise the catalog path.
+LP10 native source is complete in the canonical checkout: permission-gated decision UI, accessible confirmation/cancel/focus, double-submit suppression, durable cold-pending retry and cross-instance cleanup race handling. Focused runtime contracts pass 13/13 and render tests pass 12/12. The mobile release chat owns the consolidated build/sign/install and physical-phone proof. Other-site and shared-site camera-subset actor provisioning remains active; foreign-tenant, Admin and Viewer actors are already bound. Do not delete the synthetic LP10 policy until those variants and the phone proof finish.
 
-A throwaway user was created in the `test1` realm, bound `prod.admin`, used, and **deleted (204),
-its binding removed, `test1` back to 1 binding, absence confirmed by re-query.**
+MQTT operational subscriber scope remains complete. The positive-criteria residual is active under one owner: dual-mode N100 service qualification/upgrade passed; camera intent preimage and Astra-approved reversible `count_zone` append/criterion/real MQTT ACK/withdrawal/restore cycle is in progress. Callbacks, webhook configuration and transport selection remain untouched.
 
-### RESIDUALS
+# P03 completed - 14 October 2026 15:23 IST
 
-- **`manga` was NOT re-derived** — 64 keys, device 0/3. It is SUSPENDED, and suspended tenants are
-  not repaired. Believed correct; not investigated further.
-- **`k8s:tools:test` had been RED on trunk since the BILL-001 lane** added `/billing` to
-  `platform-core` without updating `tenant-deployment-profile.rendering.test.mjs`. Not mine, fixed
-  here, recorded in-source: a gate left red is a gate nobody reads.
-- `MenuRouteGate` now checks the permission matcher, not just the static menu boolean, so Operations
-  Ledger / Service Clients / Redis Publishers stop rendering dead shells that then 403.
-- Three settings routes the pack catalog declares (`/settings/lnpr`, `/settings/reports`,
-  `/settings/iam`) **do not exist as pages**. Registered, not fixed.
-- Full rebuild deliberately: 19 of 26 images are genuinely stale because the permission and module
-  catalogs sit in `libs/shared`. Incremental machinery stays default-OFF until one observed deploy.
-- **Operations Ledger**: the owner set it aside as incomplete. My first description of it — "a
-  tamper-evident audit log book" — was WRONG and he rejected it correctly. It is an operational
-  exception workflow: monitored areas, rules, contexts, observations turned into exceptions that
-  staff review, authorise, escalate and report on, with evidence attached.
+P03 is complete on current `veyviz-staging` Helm revision 168. Reused current evidence proves stale save/publish/download refusal, preserved draft, same-actor recovery, one durable stable-key publication and restored business state. Narrow Cloud browser build `98a3ecfd-60b0-47e6-a20e-f1632a3019bd` then revoked the exact owning session through the supported account-session route; the browser received WebSocket close code `4003`, reason `session revoked`, `wasClean=true`. Receipt: `artifacts/acceptance-process-audit-20261013/execution/P03/root-award.actual.json`. Authoritative count is **10/133 (7.52%)**: B01/B02/B03/B04/B05/V05/DA03/AI01/V01/P03; 123 open. The earlier `1006` observation used low-level NextAuth signout, which clears only the BFF session and is not the required IAM session-revocation action; it is retained as rejected-method evidence, not a product failure.
 
-### PROCESS, AND IT COST WORK
+LP10 remains active. Its exact staging policy/visit prerequisite is delivered. APK19 found the exact native visit and retained search state, but the redesigned native detail currently exposes no decision confirmation/cancel controls, so its phone variant is not passed and no decision effect occurred. Root must finish the desktop/backend/keyboard variants and either wire the existing native triage capability or explicitly resolve mobile-web coverage against the original oracle before the policy inverse.
 
-**A mid-sweep `git checkout -- <file>` destroyed three finished uncommitted matcher fixes.** This
-log's own rule — commit BEFORE sweeping — earned itself again. Also: a mutation sweep found one of
-my own new tests worthless (deleting the pre-wait cancellation check left it GREEN because it
-counted reads, not sleeps); the test was strengthened to count sleeps and the mutation then reddened.
+# Direct acceptance execution - 14 October 2026 14:21 IST
+
+B03 completed on current `veyviz-staging`. Guarded Cloud Build `0e752d50-5730-4c53-a1b5-bd3fad8f41ce` deployed Helm revision 168 with only the Topology Alerts transport setting and rollout checksum changed. Cloud browser build `0a094c31-d26d-450b-9971-d976c92f78ec` passed the approved short oracle: genuine login, draft retention through supported own-session signout, unauthenticated save refusal, same-actor reauthentication, exactly one durable save, cold read and exact inverse. Evidence: `execution/B03/root-award.actual.json`. Authoritative count is **9/133 (6.77%)**: B01/B05 retained and B02/B03/B04/V05/DA03/AI01/V01 revised complete; 124 open. Original22 continuation: V02 has a read-only Helm168 Cloud query in flight (`975d6c19-ead9-4dae-8a7d-a0672d0bc5b1`) for exact Alert/LPR/Dashboard links; Face Search has no retained exact ID. N09 is parked because the existing SMTP job lacks the required authenticated callback and no resend is allowed. P03 is active: save/download actors and fixtures are delivered; a bounded supplier is naming its publish target, socket channel and stable-key recovery boundary before root performs the actual denial/recovery assertions. Historical111 stays queued.
+
+MQTT operational completion — 14 October 2026 11:23 IST: `veyviz-ai-topology-sync.service` is installed, enabled and active on N100 from Cloud-qualified source `19cfd329...`. Exact-topic relay is connected; durable restart/reconnect passed; existing AI worker/connector/reader processes and certificates were preserved. Post-fix genuine Hub forward/inverse notices advanced cursor 119→120→121, MQTT hints 0→1→2 and accepted reports 3→4→5 with no pending ACK. Camera exact native SHA `cb253...` restored. Evidence: `artifacts/acceptance-process-audit-20261013/execution/MQTT/operational-completion.actual.json`. Operational subscriber scope is complete. Whole C01/C02 remains unawarded because positive criteria rendering and saved-webhook HTTPS switchback variants remain open.
+
+Previous result: V01 and B04 are complete on current `veyviz-staging`. V01 Cloud Build `4f09a71a-bd54-475d-ba73-df77efe96ba9` proved genuine recording storage, bounded readiness and decoded playback. B04 joined revision164 runtime proof with Cloud browser `d3e60980-0947-4990-b0ad-53cd7d593cf4`: distinct Admin/Viewer actors, Admin Settings render/API200, Viewer Recordings render and service-client API403. Awards: `execution/V01/root-award.actual.json` and `execution/B04/root-award.actual.json`. Authoritative count is **8/133 (6.02%)**: B01/B05 retained and B02/B04/V05/DA03/AI01/V01 revised complete; 125 open.
+
+MQTT qualification `30308f52-9317-464e-b054-d99a3a0b789b`, rollout `a3874b61-bd4b-451a-b546-66b337673b4f` and Settings browser `41f5f2e6-ccce-4533-b6d6-29e7fad08ccd` passed on Helm164. Association4 completed genuine MQTT notice -> authenticated HTTPS snapshot -> durable N100 apply -> accepted ACK; broker duplicate, separate-process restart and genuine expiry variants passed. Worker/camera inverses passed, owned processes stopped, encrypted evidence retained and only owned temporary roots removed. `execution/MQTT/root-current-status.actual.json` records the exact scope. One UI variant remains unproven: this client has no saved webhook URL/signing reference, so actual HTTPS switchback/preservation was not tested and no callback was invented. No whole C01/C02 award follows from this MQTT subset alone.
+
+Earlier direction and results below remain provenance; their counts are superseded by the result above.
+
+Latest human direction: Root personally executes acceptance in this chat, without delegating these checks. DA03 completed directly against staging: real Dashboard/Analytics links override remembered filters; Reset clears URL and actual stored preference including pagination; sidebar return/cold reload stay clear. Receipt: artifacts/acceptance-process-audit-20261013/execution/DA03/root-award.actual.json. Total 5/133 (B01/B05 retained, B02/V05/DA03 revised completed), 128 open. Requested two-family five-minute target not yet met; no second family award. Existing mobile/MQTT source ownership remains separate.
+
+---
+# Current verified state and renewed scope â€” 14 October 2026
+
+Five-hour deadline missed. Acceptance: B01/B05 retained; B02/V05 newly passed under approved short procedures: 4/133,129open. Root awards in execution/B02/root-award.actual.json and execution/V05/root-award.actual.json. Programme incomplete.
+
+Human renewed MQTT in its own chat for3h: 2026-10-14T01:43:42Zâ†’04:43:42Z /10:13:42IST, verifiedread_thread. Human renewed mobile: finish Home data/local build/whole Samsung testing/final signed APK, no paidEAS. Root supports sole protected release/effect ownership for these paths. No inferred renewal of other133 testbranches; fullscope remains preserved/unfinished.
+
+MQTT a19ffa4c confirms publisher-specific inbound credential env/file absent inTopology; generic mountedtokenfile exists. MQchat ownsONLYtwoTopologyenvleaves runtime-bundle.yaml/runtime-bundle-cost-cell.yaml +focusedrenderregression; preserveothers. UIv3 staysenabledintendedconfig. Q0camera exactinverseverifiedoriginalcb253; N100originalpair5/5verifiedafternewSSH, clients exited, no notice/apply/ACKaward.
+
+Mobile18sourcec45f8b526 passed697render/131contracts/types; signed18buildfailed/no18installed. Samsungauthrecoveredmobilechat; solephone/build/signingowner. H0passed208/3images, neverdeployed. Publishedexecutor8192714 strict49guard+83controls+5focusedR163parity; capture9abFAILEDsetup. No expiredpacket/review/lease reuse; freshcustody+canonicalconnectedsourcequalificationrequired.
+
+Root completes actualrelease prerequisites; no duplicateappbuilds/preparationaward. Host/sessiongap roughly21:44â†’01:42, causeunconfirmed; effects checkedaftergap. Prior authority below archived/superseded where newhumaninstructionsapply.
 
 ---
 
-## 2026-08-20 (ZM-v3.5, session 24 — REVISION 24 DEPLOYED; SEVEN LANES IN THE ROUND-AND-VERIFY CYCLE) THE DRAWING-TO-ALERT CHAIN IS HALF BUILT, AND EVERY LANE THAT REPORTED "DONE" THIS SESSION WAS SENT TO AN INDEPENDENT VERIFIER. ONE HAD MISREPORTED FIFTEEN BROKEN TESTS AS PRE-EXISTING
+# MQTT three-hour continuation â€” latest human authority
 
-**`deployed`. Helm revision **24** at `f7e01106`, 31/31 ready, smoke **5/5**, matrix **3/3** — carrying
-the customer-access grant and the generic catalog-wide role repair. Trunk `integration/mtp` at
-`7b65e799` (docs commits since). NOTHING MERGED THIS SESSION. Every lane below is on its own branch.**
+Human explicitly resumed this MQTT chat for three hours at 2026-10-14T01:43:42Z; deadline04:43:42Z /10:13:42IST. Continue original MQTTcompletion. Previousdeadline stop superseded for this chat. Camera exactinverse completed; currentUIv3intendedsavedsetup remains. Live N100 reachable; ownedclientPIDs both ended, finalworkerstate beingchecked. Evidence: artifacts/acceptance-process-audit-20261013/execution/MQTT/three-hour-resume.actual.json. Coordinator release/effect ownership retained.
 
-### THE DISCIPLINE THAT PAID, STATED FIRST BECAUSE IT IS THE REUSABLE PART
+# CURRENT AUTHORITY â€” five-hour autonomous delivery
 
-Every lane that reported "done" was handed to a SEPARATE adversarial verifier in its OWN detached
-worktree, briefed to refute rather than confirm. Three of five verdicts changed what happened next.
-The rule that earned itself: **a lane's own gate count is a claim, not a measurement.**
+Deadline: **2026-10-14T01:36:07Z / 07:06:07 IST**. The human is offline and authorizes autonomous routine decisions, necessary blocker fixes and additional model usage. Old36/37 usage caps and pilot-only111 holds are **SUPERSEDED**. Complete all133 revised families,17 delivery packets and original full performance obligations. Short assertions/explicit omissions follow ALL133-CURRENT-EXECUTION.json; skipped coverage is not a pass.
 
-### WHAT EACH LANE IS, AND WHERE IT STOPPED
+Root personally performs V05 browser/session/IAM assertions; original22 is reviewer HOLD for browser actions. Root IAB2/tab1 Admin is exclusive. Chrome3 Viewer previously observed but currently auth redirect; separate-session custody is NOT proved. No V05 IAM effect yet. Historical111 resumed full short scope with direct CUA alternative after kernel failures, using only new owned Admin tabs. MQTT and mobile remain active; MQTT-camera-Q0-20261014-01 expires21:35Z and had no effect at issuance. Native chat is sole phone/signing owner. Root is sole shared release/effect owner; bounded leases serialize protected writes.
 
-| lane                                                           | tip        | state                                            |
-| -------------------------------------------------------------- | ---------- | ------------------------------------------------ |
-| `mtp/pack14-phase-b-topology` (drawings, projections, seeding) | `dfc23f40` | **APPROVED, closed, mergeable**                  |
-| `mtp/d15-modules-schema` (module composition on the aggregate) | `d381e412` | **APPROVED**; small residual round running       |
-| `mtp/pack14-phase-c-ingest` (measurement ingest door)          | `3a9d4745` | round 2 done, verify running                     |
-| `mtp/console-plan-features` (Plan & Features screen)           | `6732b210` | **`changes-required`, 3 HIGH** — round 3 running |
-| `mtp/wi8-hub-side` (connector modernization)                   | `bf3e8741` | round 3 running                                  |
-| `mtp/camera-status-threshold`                                  | new        | live ConfigMap defect, lane running              |
+Actual retained whole awards: **B01/B05,2/133; fresh revised0**. Historical DA03 scoped evidence stays separate. H0 Cloud21533042 passed208 application assertions and built3 images; runtime rollout remains open. Root reports V05 Cloud4cc11 matching contract passes; receipt/source/runtime binding still needed. Read execution/current-programme-rollup.actual.json/.md and execution/five-hour-deadline.actual.json for dated ledger counts, live assertions and blockers. No build/review/setup credit or inferred percentage.
 
-### THE CONSOLE LANE'S THREE HIGHS — THE MOST IMPORTANT FINDINGS OF THE SESSION
+Canonical root E:/vw/veyviz-mobile-app-v2 on codex/staging-acceptance-20261011. Recovery/native worktree preserved. Only veyviz-staging; Cloud Build and canonical wrapper for server release/verification, mobile authorized local Android exception only. No WhatsApp/provider changes or TalkBack on the human phone. No routine clarification while human offline.
 
-**F2 — it broke 15 iam tests and reported them as inherited. Measured GREEN 443/443 on its own merge
-base `f7e01106` AND on the sibling `mtp/d15-modules-schema`; 15 failed / 428 passed on `6732b210`.**
-Two independent agents measured this. Root cause single: `libs/contracts/src/billing-entitlements.ts:823,824,829`
-added `moduleSet`, `moduleRevision`, `capabilitySources` as REQUIRED to a `.strict()` schema. All 15
-failures are `entitlement_snapshot_malformed` in `tenant-role-bootstrap.service.spec.ts` — and three of
-them are the ONLY pins on behaviour the lane's own fix depends on (the `foreign` fence, the two-role
-convergence, the monotonic `entitlementRevision` stamp). **The gate that catches a regression in
-`runBootstrapIamRoles` was offline, on the branch that adds a second caller of it.**
+## MQTT closeout â€” 2026-10-14 07:14 IST
 
-**F3 — the same change breaks role bootstrap across a ROLLING DEPLOY, both directions.** Old tenancy +
-new iam: three required fields absent. New tenancy + old iam: `.strict()` rejects three unknown keys.
-`readSnapshot` returns `{reason}` rather than throwing, so the step burns attempts and a create parks at
-`PROVISIONING_FAILED` — the same dead state three staging tenants already hold. **The deploy itself
-would have manufactured broken customers.** Fix ordered: additive-then-require (optional now, required a
-deploy later). This repo's standing rule is server changes additive only.
-
-**F1 — the new red banner fires for 100% of customers on day one.** `deriveModuleAccessState` returns
-`failed` unless `moduleRevision === 0`, and the same commit made 0 unreachable (create writes 1, the D15
-boot sweep writes 1, and neither opens a repair row — correctly). Probes: healthy new customer -> `failed`;
-migrated customer -> `failed`; the remedy the copy offers (re-save) clears it **and flips
-`moduleSetOrigin` to `operator_composed`**, destroying the provenance `plan_default` exists to preserve.
-
-Also: **a mutation the verifier invented SURVIVED at 615/615** — dropping `document.idempotencyKey === key`
-from the read's filter. That condition is the only thing making the read answer about THIS composition;
-without it a compose whose repair FAILED reads `converged`. Nineteen declared mutations had not covered
-the single most load-bearing condition in the function.
-
-### D15's F3 IS CLOSED, AFTER SIX ROUNDS, AND THE PATH IS NAMED
-
-`TenantOperationEngine.composeUncomposedCreate`, called from `drive()` after the tenant row loads and
-before any step body runs. Verified by **exhaustive enumeration**: `step.run(` has exactly one production
-call site, inside `drive()`; `this.drive(` exactly one, inside `runOnce()`; `runOnce()` one non-spec
-caller, inside `pump()`. `retryOperation` only re-arms the row — the next poll drives and composes.
-Rounds 2–5 each fixed a path the ordinary interrupted create never reached; round 5's own author
-conceded _"my test passed because my fixture seeded the one case my fix could reach."_
-
-Its verifier raised one MEDIUM worth carrying: **a role repair driven before the D15 boot migration
-derives permissions from an empty module set, permanently** — Nest runs `onModuleInit` hooks with
-`Promise.all`, the poller's first tick is 0–249 ms, and `plannedOutcome` returns `converged` on an
-equal-revision permission-set difference, so the role is rewritten SHORTER and the unique idempotency key
-blocks any repeat. Bounded: the pack fingerprint does not move on this deploy, so only a customer who went
-ACTIVE since the last pod restart is exposed. Fix specified (park retryably when the migration owes the
-row a composition); do NOT widen the create guard instead — that stamps `plan_default` over a row the
-migration owns.
-
-### PHASE B's BLOCKER WAS DEPLOY-STOPPING AND IS CLOSED
-
-`onApplicationBootstrap()` awaited a boot seed sweep, and Nest binds no port until every bootstrap hook
-resolves — so a slow Mongo would have held the port shut past the 15s liveness delay and CrashLooped
-topology, taking the Live wall, camera list, sites, occupancy and MQTT ACL rendering down for every
-tenant. Now non-awaiting, with a `.catch()` (Node 20 exits the process on an unhandled rejection).
-
-**Correction the verifier forced, and it is worth carrying:** the fix's own comment claimed topology
-"started and served with Mongo down". **False, proven with a running probe** — `@nestjs/mongoose` awaits
-`connection.asPromise()` inside `createMicroservice`, before `listen()` is called at all; the port never
-opened in 25 s and the shipped-defaults window is ~5.5 minutes. Redis blocks it independently
-(`features.service.ts:29`, `polygons.service.ts:70` throw `CRITICAL FATAL` inside `callInitHook()`). The
-branch is strictly safer than trunk; it does not make topology tolerate a Mongo outage. Comment corrected
-in `dfc23f40`. **Fifth recorded instance of a comment asserting the opposite of what ships.**
-
-### PHASE C — THE PUBLISHER RESTART THAT FROZE COUNTS FOREVER
-
-`isNewest` was `frame.sequence > state.lastSequence`, and nothing makes `sequence` monotonic across a
-restart. Measured: state stuck at `{lastSequence: 900, occupancy: 4}`, 40 real crossings lost,
-`counterEpoch` never advanced — **footfall stopped for good while the door answered `accepted`.** Closed
-by `isFrameNewerThanState` (same-instance sequence, cross-instance clock, unseen instance, declared epoch
-forces state forward). 44 mutations, 44 RED. Two of its own controls were worthless and its sweep — not a
-review — said so.
-
-**Found and deliberately NOT fixed, recorded in the ADR:** a binding with `currentAnalyticsEnabled: false`
-and `historyAnalyticsEnabled: true` counts NO footfall at all (driven: 40 crossings -> 0 state rows,
-`countIn: 0`). Counter bookkeeping lives on the current-state row; with current analytics off no row is
-written and every frame is a first sight of its epoch. Two independent booleans with no rule tying them.
-
-### A LIVE DEFECT ON THE DEPLOYED CELL, FOUND IN PASSING
-
-`analytics-service` loads only `analytics-service-config`, which carries neither `CAMERA_ONLINE_THRESHOLD_MS`
-nor either fallback in either profile — so it uses its coded **15,000 ms** while `topology-service-config`
-ships **60,000**. **A camera whose heartbeat is 20–50 s old reads offline on the health surface and online
-in the camera list at the same moment.** Lane running. Three more drifts of the same class are dormant and
-registered (recordings `GCS_ALERTS_BUCKET` fails closed; iam `IAM_KEYCLOAK_RETRIES` costs one retry;
-the gateway trio are unused fallbacks). **Structural fix named, not built: a gate deriving each service's
-`process.env` reads from its own source and asserting them against its own rendered ConfigMap.** Four
-instances known; per-key assertions will keep missing the fifth.
-
-### TWO PROCESS RULES THAT EARNED THEMSELVES TODAY
-
-- **Restore mutations by NAMED FILE. Never `git checkout -- .`.** A fix lane and its verifier were both
-  live in one worktree; the sweep's blanket restore destroys concurrent uncommitted work. The lane
-  disclosed it and could not prove nothing was lost. **Give a verify round its own detached worktree.**
-- **Build the untracked lib dists before ANY measurement** (`libs/shared`, `libs/contracts`,
-  `libs/internal-rpc`, `libs/data-authority`, `libs/runtime-config`). Skipping gives BOTH fake red and
-  fake green — and one verifier could not use the scratchpad at all (`Filename too long` on the tailscale
-  chart tarball) and used `E:/vq6`.
-
-### OWNER ITEMS FROM THIS SESSION
-
-- **Retention numbers owed** for `measurement_history` and `measurement_minute_rollups`. Phase C bounded
-  the inbox and dead-letter store at 48h; history + rollups still grow at ~1.10 GiB/day of documents,
-  turning a ~15-day fill into roughly two months. Setting a first TTL is free; changing one after it ships
-  costs a migration Job.
-- **The WI-8 certificate reissue must be scheduled**: a Terraform (Foundation) apply to reissue the SAN,
-  then a Helm Runtime deploy to restart pods — **in that order, before the box is connected.** The live
-  SAN carries `ingest-staging.veyviz.com` only while the hub hands out `stream-ingest-staging` and
-  `mqtt-ingest-staging`; fixed at source with `tools/deploy/media-hostnames.mjs` as the single authority
-  plus a parity gate.
-- **The next deploy must pass `-OperatorRealmBootstrapAdminEmail cloud.admin@veyviz.com` on the Runtime
-  phase** (refused on Builds — Runtime-only). The console lane's new `platform.entitlements.manage` key
-  reaches the live `prod.admin` role only when the bootstrap Job runs, and no committed profile enables
-  it. Without the flag, Save on Plan & Features 403s — byte-for-byte the Staff-tab wall from revision 22.
-
-### MEASURED LIVE THIS SESSION
-
-R9 answered on staging: `setName rs0`, `isWritablePrimary true`, wire 21, all five collections created,
-7 documents committed and read back, `abortSurvivors: 0`. The probe leaves five empty collections behind,
-deliberately. WI-8 step 3 proven twice in the `sparemate` tenant: provision -> enrol -> status -> teardown,
-`clean: true` with all five proofs (certificate revoked, no bindings, device/camera/agent absent).
-
-### PACK 14 STATE
-
-Phases B and C built and in review; **D (rule engine / Alerts / Ledger) and E (notification policy per
-severity and channel, plus the customer UI) NOT STARTED** and blocked on B and C merging. The owner's live
-mock proof — mock camera, drawing, alert taxonomy, real email and WhatsApp to his own addresses — runs
-only after Phase E, on his own instruction. **WhatsApp and email on staging are LIVE**
-(`alerts-notification-provider-mode: live`, `alerts-aisensy-dry-run: 'false'`), so any test alert sends
-real messages.
+Deadline ended. MQTT camera forward745d and exact inversee01 both Cloud SUCCESS; native camera fully restored to original cb253... and cursor115. No C01/C02 award: real notice/apply/ACK unproven. N100 SSH connect timed out after host interruption; late worker state, owned private evidence retention/temp cleanup unverified. Current v3 association CAS unlink and derived ACL recompute remain coordinator-owned closeout. Receipts/state: artifacts/acceptance-process-audit-20261013/execution/MQTT/result.actual.json, 745d-camera-forward.actual.json, e01-camera-inverse.actual.json. Detailed residual custody sent to coordinator chat. No new acceptance jobs after deadline.
 
 ---
 
-## 2026-08-19 (ZM-v3.5, session 23 — REVISION 23 DEPLOYED, PROVEN WITH A LIVE SIGN-IN) THE OWNER'S NEW CUSTOMER SIGNED IN AND THE PRODUCT THREW EVERY REQUEST AWAY: THE TOKEN GATE, LIVE VIDEO AND THE PHONE DOOR ALL CARRIED A HAND-TYPED FOUR-TENANT LIST FROM MONTHS AGO. All three now read the catalog. Owner order taken: PHONE APP ON FOR EVERY ACTIVE CUSTOMER
+# ARCHIVED / SUPERSEDED AUTHORITY AND STATE â€” provenance only
 
-**`deployed` AND `proven`. Trunk `integration/mtp` at `a3ab68b3`, PUSHED. Helm revision **23**,
-`deployed`, 31/31 ready. Battery on the merge: gateway 1173, signaling 164 + tsc clean, chart 189,
-tenancy 541, contracts current (328) — ALL GREEN. Post-deploy: smoke **5/5**, matrix **3/3**.
-**THE PROOF THE ROUND EXISTED FOR, measured in a real browser:** a throwaway user created in the
-`mangoplantation` realm (the owner's console-born customer; his own account untouched) signed in
-through the product's own flow — password accepted, VERIFY_PROFILE completed, session established
-for tenant `mangoplantation`, and `GET /web-api/iam/me` answered **200 with a real identity payload**
-(was 401-forever for every console-born customer before this). The fresh session landed on
-`/en/legal/accept` — the designed first screen for a brand-new customer user. Throwaway deleted
-(204) after the proof. Deploy note: the first Runtime attempt died with `helm (exit -1)` — a crashed
-LOCAL process; `helm history` showed revision 22 untouched and no pending upgrade, so a plain
-same-RunId retry was clean. Owner call recorded: this deploy ran FULL builds deliberately
-(incremental machinery stays default-OFF for one observed deploy per its own review; "let it finish
-full" — his words).**
+Everything below is retained historical text. Conflicting budget ceilings, pilot restrictions, old pause instructions, old browser custody, source/worktree locations and rollout states are superseded by the CURRENT AUTHORITY above. Historical results retain only their original timestamp, actor, runtime and scope; they are not current execution instructions.
 
-### THE ROOT CAUSE, MEASURED END TO END BEFORE ANY FIX
+# Five-hour delivery window â€” latest human authority
 
-The owner created customer `mangoplantation` (ACTIVE within a minute, catalog revision 32,
-invitation accepted at 02:02Z, `prod.admin` bound by the reconciler) and could not use the product.
-Every hop was probed live: discovery offered BOTH his workspaces (same email owns `test` and
-`mangoplantation` — status `multiple`, the picker works), the realm answered 200, the fence
-admission said `admitted:true`, the browser walk reached the realm's own password page — and then
-**`GET /web-api/iam/me` answered 403/401 forever**. The wall: `KEYCLOAK_ALLOWED_TENANTS` =
-`kgf-studio,sparemate,bhive-workspace,pukalakkatt-builders` — a static env list. In
-`oidc.guard.ts:503-538` an unlisted realm SILENTLY FALLS BACK to the primary realm's issuer/JWKS, so
-a catalog customer's genuine token dies as `JWKSNoMatchingKey` -> 401. **No console-created customer
-had ever been able to USE the product** — the rev-21 discovery lane opened the front door and nobody
-proved the room behind it. Same defect one hop out, third instance of the static-roster class.
-
-### THREE LANES, ALL MERGED, EACH ADVERSARIALLY REVIEWED
-
-**`mtp/gateway-catalog-issuers` @ `b5ed4fb2` — approve/mergeable round 1.** `verifiableRealms()` =
-static env ∪ operator realm ∪ **catalog lifecycle KEYS** (new `tenantState.catalogRealms()`; all
-states, deliberately NOT the ACTIVE-only roster, so a SUSPENDED customer's token selects its own
-issuer, verifies, and is refused by `enforceTenantNotStopped` with the stable 403 `tenant_suspended`
-— issuer selection answers "known realm?", lifecycle stays the single authority). Unreadable catalog
-contributes NOTHING. Reviewer drove 10 hostile iss shapes (userinfo spoof, %2e%2e, case collisions,
-port shifts) — every one fell back to the primary target byte-for-byte.
-
-**`mtp/signaling-mobile-catalog-realms` @ `81392d22` — two review rounds + independent verify.**
-Live video: admission rides the `/api/iam/me` call signaling already makes (zero chart change, no
-new credential), review MEDIUM closed with a bounded 256-entry/30s per-realm admission memo
-(negatives cached — 25 junk requests now cost 1 upstream call, was 25, on a public edge with Cloud
-Armor off); closure also caught a TDZ boot crash the orphaned first attempt would have shipped, and
-dot-only realm names (`..` collapsing the JWKS path) now refused. Phone door: availability guard +
-credential-login gate + discovery all consult the catalog (union, fail-closed); the deletion chain
-answers the guard's own 404 at EVERY door so an unauthenticated caller cannot separate "mid-deletion"
-from "never existed" — pinned at the RENDERED HTTP level after the verify round found the last
-one-bit leak (guard-path 404s carry no Cache-Control, service-path did: `ProblemDetailsFilter` now
-stamps `no-store` on every error response, supertest-asserted). "Catalog unreadable" tells the phone
-picker `catalog_unavailable` via `meta.warnings` instead of "no such workspace". Closure found the
-service spec's shared fixture had been an unreadable catalog all along — every label/role test had
-run against a silent outage.
-
-### OWNER DECISION, RECORDED (supersedes half of AUTH-001)
-
-**"THE phone app MUST switch on automatically for every ACTIVE customer."** The per-tenant
-allowlists (`MOBILE_API_V1_ALLOWED_TENANTS`, `MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS`) are
-now unions with the catalog; the GLOBAL kill switch `MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED` stays
-as the emergency stop, mutation-proven intact. Suspended customers get `tenant_suspended` on the
-phone, not a confusing 404; their `/auth/config` still serves so the app can say why (the
-SUSPENDING/SUSPENDED pair is the named exception).
-
-### GATE COUNTS AT LANE TIPS (battery on the merge running at this checkpoint)
-
-gateway **1168/1168** (122 suites, `--maxWorkers=2`) · signaling **164/164** + tsc clean ·
-mutations: 10 (gateway lane) + 9 + 6 + 3 (mobile rounds) all RED, discriminating · chart gate 189
-untouched.
-
-### RESIDUALS, LABELLED
-
-- Deploy pending: Builds + Runtime, new RunId, no chart changes so Runtime is images-only.
-- Live proof owed after deploy: a throwaway user in the `mangoplantation` realm proves `/iam/me`
-  answers 200 (was 401); the owner's own account is never touched.
-- `Pragma`/`Expires` on the authenticated ws-ticket route can still differ guard-vs-handler path —
-  recorded in-source, unreachable unauthenticated.
-- `MobileMeta.warnings` token `catalog_unavailable` is free text on the wire; contract enum is a
-  wire change nobody owns yet.
-- The mobile discovery picker uses the ACTIVE-only roster (measured: searching a PROVISIONING realm
-  makes iam answer degraded for every discovery on the cell) — a suspended catalog realm is not
-  OFFERED in the picker but typing the workspace still reaches the honest `tenant_suspended`.
-- On-device phone proof needs the app in hand — server-side acceptance is what this deploy proves.
+Deadline2026-10-14T01:36:07Z /07:06:07IST. Human explicitly authorizes necessary additional model usage; old36/37caps and pilot-only111HOLD below are superseded. Root personallyexecutes V05 usingChrome3Viewer/IAB2Admin; original22reviewerHOLDsbrowseractions. Historical111resumedfullshortscope firstB02/D09/D08/N06 usingNEWownedIAB2Admin tabs, neverRoot tab1/logout/rolechanges. MQTT+mobileactive. Read execution/five-hour-deadline.actual.json, EXECUTION-AUTHORITY.md/ALL133-CURRENT-EXECUTION.json for all133shorttests; Astra5hcriticalpathreviewinprogress. Onlydeploymenttargetstillveyviz-staging; no inferred customerrollout.
 
 ---
 
-## 2026-08-18/19 (ZM-v3.5, session 22 — REVISION 22 DEPLOYED) THE DELETION CAN NOW FINISH, THE SECOND STAFF MEMBER CAN NOW BE INVITED FROM A SCREEN, AND THE NIGHT'S REAL ENEMY WAS ANTHROPIC'S OWN SERVERS — TWELVE AGENT KILLS, ZERO LOST WORK
+# Latest human short-test revision â€” 14 October 2026
 
-**`deployed`. Trunk `integration/mtp` at `a9e6e94b`, PUSHED. Helm revision **22**, `deployed`,
-31/31 Deployments ready. Post-deploy: runtime smoke **5/5 PASS**, staging matrix **3/3 PASS**
-(admin AND viewer sign in and traverse). `operator-realm-bootstrap` Job: `ok: true`,
-**`iam-role:prod.admin=converged`, `invitation=unchanged`** — exactly the safe re-run the review
-predicted. Live proof: `iam_role_permissions` for `prod.admin` on `veyviz-operators` = **9 rows**
-including `platform.operators.view` and `platform.operators.invite` (counted with a `tenantId`
-filter — the unfiltered count includes customer-tenant roles named `prod.admin` and misleads).
-Unauthenticated `/web-api/platform/operators` -> 307 to login.**
-
-### THE BUILD FAILURE THE MERGE GATES COULD NOT HAVE CAUGHT
-
-First Builds attempt died on the forensics image: the purge lane added `@veyviz/contracts` to
-forensics and runtime-config-controller `package.json`, and **local suites passed because the
-workspace install links everything — only the scoped Docker build exposes a missing COPY.** Both
-Dockerfiles now copy and build `libs/contracts`; `image-input-manifest.json` gained the two entries
-(the manifest-vs-tree derivation gate confirmed consistency, and the "libs/contracts builds every
-image that copies it" count moved 16 -> 18, recorded in-test). Also merge-time: the gate battery
-found the tenancy-contract-set platform-key list needed the two operators keys (15 -> 17, named as
-additions per the verify-key precedent), and runtime-config-controller could not even LOAD until a
-`pnpm install` linked its new dep — "unmeasured" and "red" are different facts and the battery agent
-said which was which. Deploy note for the future: **`-OperatorRealmBootstrapAdminEmail` is refused
-on the Builds phase** — it is a Runtime-only flag; the orchestrator says so and stops before
-anything runs. And lint-staged's eslint OOMs on a large MERGE commit and reverts itself cleanly;
-`NODE_OPTIONS=--max-old-space-size=6144 git commit` clears it without `--no-verify`.
-
-### THE THREE LANES, EACH ADVERSARIALLY REVIEWED, EACH CLOSED, EACH RE-VERIFIED
-
-**`mtp/purge-complete` @ `22dce668` — the deletion machinery, complete.** The two MEDIUMs that
-blocked the door (two-person rule satisfiable by one person; `readPurgeResult` accepting `{}`) were
-closed last checkpoint; this session closed the review of the runtime-config re-assignment:
-
-- **`runtime-config` is no longer a purge RPC owner — it cannot be one** (no Nest listener at all).
-  Its three REAL per-tenant collections (`runtime_config_topology_snapshots`,
-  `runtime_config_camera_stream_policies`, `runtime_config_stream_policy_outbox` — none of which the
-  old declaration named) are deleted by the controller's own HTTP purge route, called by topology as
-  delegate over the door and token it already holds. New catalog field `tenantPurgeDelegatedTo`
-  makes the gate fold the delegated collections into topology's declared set, so a reply that does
-  not count all three is refused. The old declaration was wrong three ways: one collection was a
-  single GLOBAL document shared by every tenant, the other two belong to topology's own database.
-  **Nothing had ever purged this store — a deleted customer's snapshot kept its devices in the
-  rendered MQTT ACL.**
-- **The review's MEDIUM-HIGH (F1): purging the LAST tenant left the deleted customer's devices
-  authorised FOREVER while reporting ok** — `loadSnapshot` refused an empty store, so the ACL was
-  never re-rendered. Fixed at the store: a READABLE, genuinely-empty store now renders an empty ACL
-  (the correct authorisation set for a cell with no tenants); an UNREADABLE store still refuses and
-  keeps the last render. The reviewer re-verified with its own injected `MongoNetworkError` case.
-- **Deploy-shaped delegate faults PARK instead of burning 8 attempts** (`tenancy_purge_delegate_unconfigured`
-  in `CONFIGURATION_BLOCKED_CODES`; token-unset proven to send NOTHING before parking), and a
-  runtime-config fault now surfaces under its own detail code instead of blaming the
-  purge-topology step. Both directions mutation-proven (M3/M4 redden different tests).
-- Verify round: **approve / mergeable**, every gate reproduced (tenancy 541, rcc 149, topology 136,
-  contract-set 33, chart 189, `contracts:check` 327). One LOW residual recorded: the rcc
-  owned-collections test derives by `runtimeConfig*` name prefix — a differently-named future
-  collection fails CLOSED (every purge refused), not silently.
-
-**`mtp/invite-second-operator` @ `903d5a5f` — the Staff screen.** Gateway
-`GET/POST /api/platform/operators` (new keys `platform.operators.view|invite`, OPERATOR_PERMISSION_IDS
-7 -> 9), invite AND resend in one route (resend recycles the account, retiring every previous link),
-`invitedBy` recorded and `$unset` on a bootstrap resend, BFF + console page `/platform/staff` with
-pending state surviving refresh, both locales. Review: **every security question NO/clean, measured**
-— no customer-realm path in, no steerable realm/role, reconciler binds the accepted operator
-unattended (its sweep has no tenant filter and clause 5 matches the new dispatch exactly). Its two
-MEDIUMs closed in `903d5a5f`: the refusal copy no longer instructs the impossible ("another operator
-can grant it" — nobody can; it arrives with a deployment), and **"Invited by" resolves to a human
-name at the gateway via the existing `iam.users.display-name.resolve` — the Keycloak subject UUID
-never reaches the browser**, leak pinned RED under mutation. Build note: the first build agent died
-mid-flight and its successor found **4 files staged as CRLF (a 6,025-deletion diff) and 11 unrelated
-iam files reflowed by a whole-tree prettier** — repaired, discarded; the committed diff accounts for
-every file.
-
-**`mtp/incremental-builds` @ `2f773587`** — carried from earlier: `compute-image-build-set` from a
-committed per-image manifest, fail-open to full rebuild, default OFF.
-
-### THE DEPLOY THAT MUST FOLLOW, AND ITS ONE FLAG
-
-The next deploy MUST pass **`-OperatorRealmBootstrapAdminEmail cloud.admin@veyviz.com`** — the two
-new operator keys reach the live `prod.admin` role only when the bootstrap Job's `ensureOperatorRole`
-runs, and `operatorRealmBootstrap.enabled` defaults false in every committed profile. Without the
-flag the Staff tab 403s for the only operator. Re-running against the accepted invitation is proven
-safe (`ensureInvitation` settles `unchanged` on an accepted row; the role converges by set-compare
-under an unchanged role id, so bindings need no repair). Owner's standing order: ONE deploy per
-session — this is it, carrying all three lanes.
-
-### THE NIGHT'S OPERATIONAL LESSON
-
-**Twelve agent kills by `529 Overloaded` (Anthropic server-side), zero lost work.** Every kill
-landed between commits, worktrees survived, and every resume continued from transcript. What worked:
-work accumulates on DISK (commit early, commit often — the rule earned itself twelve times);
-a fresh agent with a compact brief beats resuming a giant transcript into an overloaded API;
-plain Agent calls survived where workflow-harness subagents kept dying. The invite build had
-died mid-second-commit and its worktree carried the whole server side uncommitted — nothing was
-rebuilt, only continued. Also: lint-staged eslint OOMed on the invite MERGE commit and reverted
-itself cleanly; `NODE_OPTIONS=--max-old-space-size=6144 git commit` is the fix, no `--no-verify`.
-
-### RESIDUALS, LABELLED
-
-- Purge on the live cell still parks at device-identity/forensics (credential wiring owed, separate
-  lane) — but now it parks HONESTLY and resumes, and everything before and after those two really
-  deletes, runtime-config included.
-- Operator REVOKE has no seam (removing a BOUND operator needs a binding-delete the inverse fence
-  refuses). Deliberate: half a Remove button is worse than none. Own lane.
-- The two-person purge rule is about ACCOUNTS, not people — one human with two addresses satisfies
-  it. Recorded in-source; was always true of the bootstrap path.
-- Owner order recorded mid-session: **no codex-model reviews for now** — all review work runs on
-  Claude models until he says otherwise.
-- **What the owner can now do on revision 22:** open `/platform/staff`, invite the second operator
-  (the two-person rule needs them), then drive one of the three `DELETION_REQUESTED` tenants through
-  approve-and-purge — expect it to erase alerts+analytics+everything wired and then **park honestly
-  at device-identity** until that credential lane lands. Keycloak answers he asked for this session:
-  staff live in realm `veyviz-operators`; every customer gets an auto-created realm; hand-adding
-  users in Keycloak gives a login with NO permissions (use the product's invite flows); public realm
-  URL `https://staging.veyviz.com/keycloak/realms/<realm>`; admin console tailscale-only at
-  `https://veyviz-staging-keycloak-admin.tail4507f4.ts.net/keycloak/admin/`.
+Read artifacts/acceptance-process-audit-20261013/EXECUTION-AUTHORITY.md and ALL133-CURRENT-EXECUTION.json first. Astra completed all133 review; shorter tests and explicit omitted coverage replace older long-wait/controller proof methods. No automatic pass. V05 shared browser invalidated idle attempt; RootAdmin browser2/tab1 exclusive, separateViewer session must be proved. MQTT UI configuration inServiceClientSettings is explicitly in scope. Budget35 from32, admissionstop36/hard37. Canonical consolidation complete; original133 programme continues.
 
 ---
 
-## OWNER ACTIONS — RUNNING LIST (append here, never stop for these)
+# Authorized completion execution â€” 14 October 2026
 
-Carried forward each session. None of these blocks other work; they are reported at the end of a
-session that runs out of runway, not used as a reason to end one.
+LATEST HUMAN AUTHORITY: Implement the reviewed plan; consolidate useful work first; finish revised V05 and resume MQTT/mobile in parallel. This explicitly lifts the earlier MQTT pause and supplies a fresh +5 account percentage-point budget. Older MQTT-only/no-other-work, old budget ceilings and111 no-fixture-write restrictions below are superseded. No WhatsApp sends/provider changes or TalkBack on the human phone.
 
-1. **Three staging DNS records at Hostinger** plus the three media names. Certificates cannot
-   issue until they exist. The shared media IP is emitted by the Edge phase, so this is not
-   actionable until Pack A+B apply.
-2. **Run the Terraform apply** — `ApplyApprovedPlan` is refused by the permission classifier from
-   here. Owner pastes the emitted command with the `!` prefix.
-3. **Push the rebased lanes** — a rebase needs `--force-with-lease`, which the classifier blocks.
-   Nine lanes are rebased locally; origin still points at the pre-rebase commits.
-4. **A publicly trusted TURN certificate** for the TURN staging name once DNS exists. cert-manager
-   is already in the cluster foundation; this is wiring, then an issuance.
-5. **`veyviz-operators` Keycloak realm** must exist before `PLATFORM_OPERATOR_REALM` can be set
-   anywhere. The portal stays fail-closed until then, correctly.
-6. **VPC flow logging on `veyviz-product`** — the only instrument that settles whether the NAT
-   traffic is camera/TURN media. That premise carries the largest line of the COST-001 target.
-7. **Staging runs an oversized idle node** — `app-e2` is `e2-standard-4` against a recorded
-   `e2-standard-2` target, serving nothing since 2026-08-04.
-   **CORRECTED 2026-08-09: the size was never why staging serves nothing.** Six critical
-   workloads are unschedulable because the chart demands two topology zones and the cluster has
-   one — see the entry at the top of this log. They request ~4% of one CPU between them; a
-   bigger node would not have helped and a smaller one would not have hurt. The right-sizing
-   question is real but it is a **cost** item, not the outage cause. Keeping both facts here
-   because the wrong one was carried for days.
-8. **The production cluster is regional**, so it cannot claim the one-free-zonal-cluster credit.
-   COST-001's `$73 -> $0` line needs a destroy-and-recreate of production and gives up multi-zone
-   control-plane HA.
-9. **No billing export exists for the staging billing account** (`01E6FC-36CED9-0DDBE8`), so M4's
-   staging cost gate cannot be measured, only guessed.
-10. **`allocateLoadBalancerNodePorts: false` on `turn-udp`** — 1026 NodePorts is 37% of the cluster default range. The repo enforces this flag elsewhere; unset here because the l4-regional-external class cannot be verified without NodePorts from this machine, and TURN is the only public media path.
-11. **D1-D9**, phase-gate promotions, and lifting `NOT_READY` — all owner-only, all outstanding.
-12. **Confirm or correct the plan capability mapping** (2026-08-12). Pack 13 §3 gives AI services,
-    retention, support and extras; it does not name capability packs, and capability packs are what
-    become real permissions. My mapping is in the session-11 entry above. **Two questions are
-    genuinely yours:** is **forensic search** in `business`, in both, or in neither — the approved
-    table names it nowhere, so it is currently in neither; and is **API access** for `business`
-    satisfied by the `integrations` pack, which is `metadataOnly: true` today and therefore ships
-    no screen. Nothing waits on these — both plans work without an answer.
-13. **Prices for the yearly term** (2026-08-12). The approved table says "pay 10 months, get 12", so
-    `starter-yearly` = ₹5,000+GST and `business-yearly` = ₹25,000+GST are implied and were NOT
-    seeded — a yearly plan means nothing until the subscription aggregate exists (pack 13 WI-6).
-    Confirm the two numbers when that lane starts. **Sharpened 2026-08-12: this is now a REFUSAL,
-    not a gap.** `computeMonthlyCharge` refuses any cadence but `monthly`, because "pay 10 months,
-    get 12" makes both `/12` and `/10` wrong and either would be a pricing rule nobody approved.
-    **A yearly customer cannot be invoiced at all until you state the rule** — is the yearly price
-    charged once up front, or is it a monthly bill at ten-twelfths? Costs nothing today: the
-    function has zero callers.
-14. **When a customer lapses, do they keep the ability to sign in?** (2026-08-12, raised in
-    `l1-17.md`.) Pack 13 §8's approved table says the `stopped` state stops web login, so the seed
-    now grants a lapsed customer NOTHING and they cannot reach the billing screen. The dunning
-    notices still reach them by email either way. **I had originally seeded the opposite** — enough
-    to sign in and pay and nothing else — and a review correctly called that an invention on top of
-    a row you had already approved. Say which you want.
-15. **Which capabilities belong to `starter` versus `business`** (2026-08-12, `l1-17.md`). Your
-    approved table names AI services, retention, support and extras; it does not name product
-    screens, and screens are what actually become permissions. Forensic search is in **neither**
-    tier because you named it nowhere. `starter` currently holds the dashboard and analytics
-    screens, which you also did not name — and "multi-site dashboards" is listed as a `business`
-    extra. Nothing waits on this; both plans work either way. It is listed because the mapping was
-    mine, not yours.
+Canonical source is now E:/vw/veyviz-mobile-app-v2 on codex/staging-acceptance-20261011, HEADc6a79b3a2; integration tracked/untracked work transferred. Verified recovery E:/vw/veyviz-recovery-20261014-acceptance contains snapshots/history.bundle; retained stashes and held-root preserve older work. Former integration checkout detached; do not write/deploy it. Native worktree preserved.
 
-16. **Two staging test accounts, so the protected-route matrix can actually run** (2026-08-13).
-    `prod-matrix.spec.ts` is one of the three live checks and 2 of its 3 tests cannot run here:
-    they fail with `Missing admin username env` / `Missing viewer password env`. `AGENTS.md` says
-    these must come from the operator environment and never from the repo, so this is genuinely
-    yours. **What is needed:** an admin account and a viewer account in the staging realm with
-    passwords you set, supplied as `E2E_PROD_ADMIN_USERNAME`, `E2E_PROD_ADMIN_PASSWORD`,
-    `E2E_PROD_VIEWER_USERNAME`, `E2E_PROD_VIEWER_PASSWORD`. **What it unblocks:** the third live
-    check, which is the only one that proves a human can sign in and traverse the product rather
-    than merely that the front door answers. Nothing else waits on it — the other two checks pass.
+Execution authority: artifacts/acceptance-process-audit-20261013/COMPLETION-EXECUTION-PLAN.md, ALL133-STAGING-TESTS.json and SHARED-STAGING-TEST-CONTRACT.md. Design133/133 reviewed; no fresh pass awarded by review. Original evidence/awards retained.
 
-17. **Read access to the Firebase project `veyviz-staging-2b36b`, so the FCM push identity can be
-    brought under Terraform** (2026-08-13, session 17). **Measured, not assumed:** the
-    `eas-fcm-push` service account is NOT in `veyviz-staging` at all — the FCM identity lives in the
-    separate Firebase project named by the key path you supplied, and our operator credential is
-    **403** on it: `Permission 'iam.serviceAccounts.list' denied on resource
-'//cloudresourcemanager.googleapis.com/projects/veyviz-staging-2b36b'`, authenticated as
-    `staging-admin-55@veyviz-staging.iam.gserviceaccount.com`. **Terraform cannot import a resource it
-    cannot read**, which is why "import it, do not recreate it" cannot be executed from here.
-    **What is needed:** grant `staging-admin-55@veyviz-staging.iam.gserviceaccount.com` read access on
-    project `veyviz-staging-2b36b` (the exact single `gcloud` command is emitted by the IaC lane and
-    written into `docs/operations/out-of-band-infrastructure-record.md`, so this is one paste, not a
-    procedure). **What it unblocks:** the push identity and its FCM role binding come under Terraform,
-    so a future infrastructure run cannot silently drop them. **Nothing waits on it** — push
-    credentials are already wired by path in `apps/mobile/app.config.js` and the Android build works
-    without this; it closes a drift risk, not an outage.
+Coordination/release owner: current audit chat01a135f9-7b5e-7112-99ff-beba6389f179, human-authorized cross-chat handoff. Originalcentral01a12e63-c930-7142-82d2-310b0b10d6d4 will own bounded H0 integration/Cloud qualification on explicit handoff, no overlapping release/effects. Original22 owns revisedV05. Existingmobile01a1335c-77b2-7583-9627-1893b53d518c owns native/signing/phone. MQTT dedicated owner to be recorded on dispatch. Historical111 retains full assigned scope; ordinary owned fixture preparation allowed on bounded orders, no new families admitted during first pilot.
 
-18. **A safety rule on staging was switched off on 2026-08-02 and never switched back on** (found
-    2026-08-13, session 17, while doing item 17 — not the task, but it fell out of it).
-    `constraints/iam.disableServiceAccountKeyCreation` reads `booleanPolicy: {}` with **no
-    `enforced: true`**, `updateTime: 2026-08-02T10:26:38Z`. That constraint exists to stop anyone
-    minting a **downloadable** credential file for a machine account — the kind that leaks by being
-    copied onto a laptop, into a chat, or into a repository, and that cannot be revoked by rotating a
-    session. It was lifted deliberately and temporarily to create the phone-push key; the procedure's
-    own step 6 says restore it, and step 6 was skipped. **It has been open for eleven days.**
-    **Recommendation: restore it.** The key it was lifted for already exists, so nothing needs it open.
-    **Why this is not being done unilaterally despite standing staging authorisation:** re-enforcing it
-    makes any future key creation fail, and if a lane or a credential rotation needs one mid-flight the
-    failure would be confusing rather than obviously caused by this. It is one command either way and
-    fully reversible. Say restore and it is done.
-    A second override exists on the managed equivalent `constraints/iam.managed.…` whose value could
-    **not** be read — that needs the Org Policy API enabled, which is itself a project change.
+Budget baseline32%; stop new admissions36%; hard ceiling37% accountwide, includes all background chats. Check between meaningful batches. No duplicate builds or completed checks. Sol6.1 LOW for bounded reads, MEDIUM only needed implementation/security; Codex+Ponytail full; AstraLOW/MEDIUM only consequential alternative, Jev bounded evaluation. Do not claim main model/effort changed without evidence.
 
-**ITEMS 17 AND 18 — THE OWNER SAID "YES, RUN BOTH". BOTH WERE ATTEMPTED AND BOTH ARE REFUSED FOR
-EVERY CREDENTIAL ON THIS MACHINE. Measured, not assumed — the attempts were run rather than reasoned
-about, per the standing rule that a recorded refusal must be re-tested before being believed.**
-
-Six accounts are authenticated here (`gcloud auth list`): `staging-admin-55@…`, `cloud.admin@veyviz.com`,
-`quadbridgeltd@gmail.com`, `kgf.veyviz@gmail.com`, `product.services@veyviz.com`, and two more.
-Both commands were tried with the service account, with `cloud.admin@veyviz.com`, and with the owner's
-own `quadbridgeltd@gmail.com`, using `--account` so the active identity was never switched.
-
-| command                                                  | every identity | measured error                                                                             |
-| -------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
-| `org-policies enable-enforce … --project=veyviz-staging` | **refused**    | `does not have permission to access projects instance [veyviz-staging:setOrgPolicy]`       |
-| `projects add-iam-policy-binding veyviz-staging-2b36b …` | **refused**    | `does not have permission to access projects instance [veyviz-staging-2b36b:getIamPolicy]` |
-
-**Why, and it is the same root cause for both.** `gcloud organizations list` returns **0 items** for
-every account — yet `veyviz-staging` reports `parent.type=organization`, `parent.id=786255455874`. So an
-organization **does exist and administers these projects, and no credential on this machine can see it.**
-Organization Policy administration lives at that org; nothing here holds `roles/orgpolicy.policyAdmin`.
-
-**The etag `CN62vNMGELjH3NMC` is unchanged after every attempt**, re-read through a different credential
-than the one that wrote — so nothing partially applied and the policy is exactly as it was.
-
-**A correction to my own framing of item 18, which I got ahead of the evidence on.** I described it as a
-safety rule "switched off and never switched back on". What is _measured_ is only that the project-level
-policy is `booleanPolicy: {}` — not enforced — with `updateTime: 2026-08-02`. **Whether that is an
-override of an enforcing ORG policy (someone opened a hole) or simply consistent with an org that never
-enforced it (it was never on) cannot be determined from here** — reading the org-level policy is refused
-for all three identities tried. That distinction changes how serious it is, and it is
-**investigated-and-unanswered**. The risk statement stands either way: creating a downloadable machine
-credential on `veyviz-staging` is currently permitted.
-
-**What the owner actually needs to do, now correctly shaped — neither is a command we can hand over:**
-
-- **Item 18:** grant `roles/orgpolicy.policyAdmin` on organization `786255455874` to one of the accounts
-  above (then we can do the rest), or set the constraint directly in the Cloud Console under
-  IAM & Admin -> Organization Policies. The CLI path is closed to us regardless of which account we use.
-- **Item 17:** the Firebase grant must be run by an identity holding `resourcemanager.projects.setIamPolicy`
-  on `veyviz-staging-2b36b` — whoever created that Firebase project. It is chicken-and-egg by nature: the
-  command that grants us read access is itself refused for lack of access to the same project.
-
-19. **ANSWERED 2026-08-26 — an alert type with no severity list notifies NOBODY.** The owner's
-    words: _"An alert type with no severity list set - need not message anyone."_ Notification is
-    **opt-in**. Recorded as **NOTIFY-002** in `context/DECISIONS.md`. **The constraint that must ship
-    with it, measured before recording:** 19 alert types are seeded and **exactly one** sets
-    `notifyOnSeverities` (`cameras_offline`, `alert-type.ts:197`). Flipping the default alone would
-    **silence 18 of 19 — including `fire`, `intrusion`, `glass_break`, `fight`, `perimeter` and
-    `watchlist_match`**, which is the opposite of the intent. So the seeds get explicit lists in the
-    SAME change; the safe preserving default is each type's own `defaultSeverity` and above, and the
-    exact lists are yours to adjust, one edit each. Lane `wsa-notify-optin` in
-    `WORKSTREAM_A_LEDGER.md`.
-20. **ANSWERED 2026-08-26 — occupancy and footfall are DIFFERENT, the product measures occupancy
-    directly and correctly, and it ALSO derives a second, conflicting occupancy from footfall on the
-    customer's Analytics screen.** The owner asked the sharp version of this question — _"is it
-    occupancy or footfall?"_ — and the answer needed measuring rather than restating.
-
-        **First, a correction to what this item used to say.** It claimed occupancy "cannot be fixed by
-        pointing at the right database, because there is no right database." **That is measurably wrong
-        and is struck.** There IS a right database — `veyviz_prod_analytics` — and occupancy works today
-        on three customer surfaces: the web dashboard, the web Analytics page, and the mobile Insights
-        card. It was never a feature that does not exist.
-
-        **What `occupancy_events` actually is: an orphan, not a gap.** It HAD a producer. A topology
-        service read people-counts off Redis and wrote it, and that service was **deleted on 2026-07-11**
-        (`fbdf3b48`, "remove extracted owner compatibility") along with its own copy of the model.
-        Analytics had already rebuilt the same capability, which is why the dashboard never stopped
-        working — but Reports' copy of the model was left behind, pointing at a collection nobody fills.
-        Its schema is unambiguously a LEVEL sample (`peopleCount`, `cameraId`, `floorId`, `ts` — no
-        direction, no delta, no running total), so whoever wrote it meant occupancy, not footfall.
-
-        **The two measurements, and which the product uses:**
-        - **Footfall** = crossings, `{in, out}` per counting line, accumulated into running totals.
-        - **Occupancy** = a level: the AI reports how many people it can see in a drawn area, each
-          sample, and the newest reading simply overwrites the last.
-
-        Three live ingest doors all carry occupancy as a **level**, never a delta, and the contracts keep
-        the two apart as first-class kinds. **So the product's foundations are right.**
-
-        **But on the Analytics screen it is mixed, and the mixing has a name.** In one file,
-        `analytics-queries.service.ts`, the field `trueOccupancy` means two different things:
-        - line 309 (`getGlobalKpis`, the KPI tile): `$sum($subtract(totalIn, totalOut))` over
-          mall-entry footfall lines — **derived from crossings**;
-        - line 541 (the trend chart): `$avg(count)` where `type: 'perimeter'` — **directly measured**.
-
-        The KPI tile and the trend chart beside it therefore answer "how many people are here" two
-        incompatible ways and **will disagree by mid-afternoon**. Verified by reading both aggregations
-        directly, not taken from a report — two agents disagreed about this and the more specific one was
-        right.
-
-        **Why the derived one is the bad one, and what holds it together today:** a missed crossing never
-        self-corrects, so the number drifts forever. The only thing that resets it is a cron at **07:00
-        server time that zeroes every counter of every tenant, worldwide, with no per-customer
-        timezone** — so "total visitors" is really "since 7am on a server clock", a site genuinely
-        occupied at 7am is silently set to zero, and the same job also zeroes the directly-measured level
-        (which recovers on the next AI sample, but shows a false zero until it arrives).
-
-        **The recommendation, and it is small.** Stop deriving occupancy from crossings; standardise on
-        the directly-measured level the AI already sends. Delete Reports' orphan `occupancy_events` model
-        and serve occupancy and footfall the way the architecture catalog already says — Reports asking
-        analytics over internal RPC rather than reading another service's database. Every field Reports
-        needs already exists under a different name.
-
-        **Nothing waits on this**, and until it lands every occupancy figure should render as unavailable
-        rather than as a number — which is what the `wsa-report-honesty` lane makes true.
-
-        **ANSWERED 2026-08-26 — yes, a drawn area or zone carries its own capacity.** Recorded as
-        **OCCUPANCY-001**. Today the product has exactly one capacity field, on a floor, and zone tiles
-        show a percentage of the whole FLOOR's capacity, which is meaningless for one zone. Scope-level
-        capacity is topology + web work and lands with the Camera AI Setup surface; until it does, a zone
-        tile shows **no** percentage rather than the wrong denominator. **Capacity (people) and area
-        (square metres) are deliberately two different fields** — a utilisation percentage against a
-        capacity the customer set is their own statement, while a people-per-square-metre density is a
-        physical unit and may never be shown without a real area.
-
-        **The fabricated density is FIXED (owner: "fix it").** The store directory divided the headcount
-        by a hardcoded 40 square metres for every store of every tenant and rendered it as "N ppl/sqm".
-        The formula now runs only against a real area and otherwise withholds the figure; four tests pin
-        it, mutation-proven (restoring the `40` reddens three), analytics **242/242**.
-
-    **STRUCK 2026-08-13 (session 17), each verified against code rather than the log:**
-
-- **Item 16 is CLOSED.** The two staging test accounts do not need creating — the passwords already
-  exist in Secret Manager and `pnpm run e2e:staging:matrix` reads them and injects them into the
-  Playwright child. Measured live at `3 passed (1.3m)`, including the two tests that had never run once.
-- **The staging email sender was never an owner item and is confirmed present.** Enumerated through
-  `rtk proxy` (125 secrets, the full count): `alerts-smtp-password`, `keycloak-smtp-password`,
-  `reports-smtp-user` and `reports-smtp-pass` all exist under the confirmed
-  `veyviz-staging-premium-cell-` prefix. **No `gcloud` command is needed from the owner.** This is the
-  second time a trimmed enumeration nearly manufactured an owner item here; the rule stands —
-  enumerate through `rtk proxy`, never the trimming hook.
-
-**Corrected 2026-08-12 (session 11), each measured live rather than reasoned:**
-
-- **Item 1 is half closed.** `ingest-staging.veyviz.com` now resolves to `136.69.109.31`, which is
-  `veyviz-staging-ingest-ip` — the owner's Hostinger change landed. **The three media names are
-  ALREADY LIVE** and were measured last session: `stream-ingest-staging`, `mqtt-ingest-staging` and
-  `turn-staging` all resolve to `34.47.148.169` and serve. So what remains of item 1 is not a DNS
-  record at all — it is the missing forwarding rule behind the ingest name, and that is **ours**
-  (the TURN `L3_DEFAULT` collapse), not the owner's.
-- **The staging email sender was never outstanding.** `iam-service-config` carries a real Brevo
-  relay and `/run/secrets/veyviz/SMTP_PASS` is mounted and non-empty in the running IAM pod. It has
-  not yet been proven by a delivered message; that is part of the sign-in proof, not an owner item.
-- **Item 2 is stale.** The Terraform apply was run through the sanctioned script on 2026-08-12 and
-  was not destructive; nine of ten resources landed. The tenth is the ingest forwarding rule, which
-  is the quota item, not a permission item.
-
-**Closed, no longer owner items:** the sign-in enumeration question (owner confirmed no decision
-was needed — closing the leak while keeping the workspace-name convenience for arrivals with a link
-or a remembered device is mine, and is in flight), and the signup entity-type field (owner decided:
-business -> business name + address; household or individual -> person's name + address; no
-tax-registration gate).
+Consolidation receipt: artifacts/acceptance-process-audit-20261013/execution/consolidation/transfer.actual.json. Active lane/effect state: execution/coordination.actual.json once dispatched. Expected V05 evidence: execution/V05. MQTT existing N100 custody/association and APK16 finished build reused; no reset. One source owner per sharedfile; one stagingrelease/effect owner. Superseded historical facts follow for provenance only.
 
 ---
 
-## Where the rest of this log lives
+HUMAN MQTT PAUSE: User explicitly said pause the mqtt work for now. MQTT execution is PAUSED and INCOMPLETE. No budget extension authorized. Pending-init MQTT workers interrupted; other MQTT helpers completed. N100 visible owned temporary process count0 with0 inaccessible processes, SSH closed successfully. All prior MQTT Cloud jobs are terminal; corrected diagnostic364143bd5ffef001a90aa732119a5ca6e74197621a31325dd5fe077e9181cb08 remains unsubmitted. Evidence, two N100 temporary directories and existing engineering associationv2 preserved; inverse/cleanup remain pending, no camera write occurred. No automatic MQTT jobs/tests/releases/mutations/cleanup until explicit human resume. Root does not infer permission to start other programme work from this pause. Evidence RootMQ/mqtt-current-work.actual.json.
 
-Trimmed twelve times. The first two were about cost; every one since has been because the file had
-stopped working — this file is `@`-imported by `CLAUDE.md`, so it loads into every session and every
-subagent before a single source file is read, and past 150,000 chars it stops loading at all.
+LATEST MQTT/BUDGET: Account meter26% from21baseline (+5percentage points; includesAPK/otherchats, MQTT-only usage unavailable). New Root jobs HOLD pending explicit budget continuation. All three existing MQTT observation/refresh jobs finished FAILURE; no ACL projection or camera write occurred. N100 current HTTPS associationv2 enabled validated239ms; MQTT exact SUB still Not authorized. Prepared diagnostic has a definite inner snapshot variable TDZ before reads and a publication-order guard defect; corrective preparation only, no new run. Remaining: successful live subscription, real Hub notice to durable HTTPS apply/acceptedACK, test-effect inverse and secure temp cleanup. Temporary N100 directories and associationv2 remain preserved; no fullMQ/family award. Evidence RootMQ/mqtt-current-work.actual.json.
 
-- **Trimmed 2026-08-26 (fourteenth) from 1,566 lines / 119,847 bytes to 1,352 lines / 102,085
-  bytes.** The two session-20 deploy entries (2026-08-15 Deploy A, 2026-08-17 Deploy B) moved to
-  the top of `CURRENT_TASK.archive.md`, verbatim. **The trim ran BEFORE this session's entry was
-  written** — the file was 153 bytes under the 120k line and the entry would have crossed it.
-  Proven programmatically: the moved block is 214 lines, **byte-identical at archive lines
-  3–216** (`Buffer.compare` returned 0 after the write), the previous top-of-archive heading
-  moved from line 1 to **217**, and the last memory-map row ends at **28,498**, the archive's
-  exact `wc -l`. All three landmarks conserve at exactly 216; all 29 pre-existing map rows were
-  shifted programmatically, never by hand.
-- **Trimmed 2026-08-21 (thirteenth) from 1,570 lines / 123,558 bytes to 1,221 lines / 97,173
-  bytes.** The 2026-08-14 session-20 loop-breaker and the three session-19 entries moved to the
-  top of `CURRENT_TASK.archive.md`, verbatim. **The trim ran BEFORE this session's entry was
-  written** — at 123,558 the file was already past the 120k line, which is the state where
-  appending first is how a log crosses the cliff while loaded. Proven programmatically rather
-  than by eye: the moved block is 346 lines and is **byte-identical at archive lines 3–348**,
-  read back out of the file after the write and compared. The memory-map shift was **measured on
-  landmarks, not assumed** — the previous top-of-archive heading moved from line 1 to **352**,
-  and the last row now ends at **28,282**, which is the archive's exact `wc -l`. Both conserve at
-  exactly 351 (346 moved lines plus a heading, two blanks and a rule). All 28 pre-existing rows
-  were shifted programmatically, never by hand. The tenant-isolation evidence gate was checked
-  before and after and is **red in both states** — the known `vevyiz-tenants` digest drift, not
-  this trim.
-- **Trimmed 2026-08-18 (twelfth) from 1,563 lines / 120,603 bytes to 1,028 lines / 79,901 bytes.**
-  The three session-19 review entries and the session-18 opening checkpoint moved to the top of
-  `CURRENT_TASK.archive.md`, verbatim. **The trim ran BEFORE this session's entry was written** — the
-  file was already past the 120k line, which is the state where appending first is how a log crosses
-  the cliff while loaded. Proven programmatically: the moved block is 535 lines and is
-  **byte-identical at archive lines 3–537**, read back out of the file and `Buffer.compare`d against
-  the pre-trim block after the write. Memory-map shift **measured on landmarks, not assumed** — the
-  previous top-of-archive heading moved from line 1 to 538, and the last row now ends at 27,931, the
-  archive's exact `wc -l`. Both conserve at exactly 537.
-- **Trimmed 2026-08-13 (eighth) from 1,624 lines / 119,422 chars to 1,060 lines / 77,946 chars.**
-  Sessions 12 and 14 moved to the top of `CURRENT_TASK.archive.md`, verbatim. **The trim ran BEFORE
-  this session's entry was written** — at 119,422 the file was one entry from the 120k trim line, and
-  appending first is how a log crosses the cliff while already loaded. Proven programmatically rather
-  than by eye: the moved block is 563 lines and is **byte-identical at archive lines 3–565**, compared
-  after the write. The memory-map shift was **measured on a landmark, not assumed** — the previous
-  top-of-archive heading moved from line 1 to line 566, and the last row now ends at 25,488, the
-  archive's exact line count. Both conserve at exactly 565.
-- **Trimmed 2026-08-12 (sixth) from 1,629 lines / 121,112 chars to 1,257 lines / 93,532 chars.**
-  Sessions 9 and 10 moved to the top of `CURRENT_TASK.archive.md`, verbatim. Proven with `cmp`:
-  archive lines 3–374 are byte-identical to the removed block. Every pre-existing memory-map row
-  shifted by exactly **372**, measured rather than assumed — the previous top-of-archive heading
-  moved from line 3 to 375, the file's last line is 23,922, and the duplicated HD_AI heading
-  re-measured at 11805 and 12727, which conserves exactly.
-- **Trimmed 2026-08-11 from 6,396 lines / 432,766 chars — which is OVER the 150,000-char
-  auto-load limit, so the file was being silently dropped in full rather than merely costing
-  tokens.** Dated entries 2026-08-09 .. 2026-08-10 — what were lines 429–2774 and 2817–6234 —
-  moved to the top of `context/CURRENT_TASK.archive.md`, **verbatim, nothing edited, summarised
-  or dropped**. The only additions there are three `SUPERSEDED 2026-08-11` banners above the
-  entries whose address arithmetic the newest entry disproves. What stayed: the 2026-08-11 entry,
-  the three 2026-08-10 entries it depends on, and every standing section.
-- **Trimmed 2026-08-05 from 1768 lines / 168 KB (~41,000 est. tokens).** Dated entries
-  2026-08-01 .. 2026-08-03 — what were lines 425–1642 — moved to the top of
-  `context/CURRENT_TASK.archive.md`, **byte for byte, nothing edited, summarised or
-  dropped**. Verified identical against `git show HEAD:context/CURRENT_TASK.md`. What
-  stayed: the four 2026-08-04 entries (current focus) and every standing section below.
-- Trimmed 2026-08-01 from 1303 lines: dated entries 2026-07-18 .. 2026-08-01 and the full
-  mobile-v2 session log moved to the same archive, verbatim.
-- Entries before 2026-07-18 — back to 2026-05-17 — are in that **same** archive file, not a
-  separate one. **Corrected 2026-08-05:** this line used to point at
-  `context/archive/CURRENT_TASK-2026-06-30-to-2026-07-17.md`, which does not exist and was
-  never committed (`git log --all` finds no such path). Anyone who followed it got nothing
-  and would reasonably have concluded that history was lost. It is not: 318 May/June
-  headings are in `CURRENT_TASK.archive.md`, covered by the last rows of the memory map.
-- Neither archive is auto-loaded. Read the slice you need by line range — see the memory map
-  in `CLAUDE.md`. **Nothing has ever been deleted from this log**; a claim that predates
-  the newest entry here is still on disk, one `Read` with an `offset` away.
+LATEST MQTT OBSERVATION: Exact MQTT5 relay options return callback error Subscribe error: Not authorized with CONNACK0 for certificate-derived and explicit device username. The grant list reports qos1 despite error; the apparent subscription pass from incomplete diagnostic is WITHDRAWN. MQTT remains incomplete. Guarded tenant projection refresh is being prepared after exact current association read; no binding rewrite or broad ACL. Evidence: RootMQ/mqtt-exact-flag-acl-read/mqtt-suback-exact-options.actual.json.
 
----
+# Current Veyviz programme - 2026-10-13
 
-## OWNER REQUIREMENT, ACCEPTED AND DEFERRED — fingerprint as a credential, not a session resume
+LATEST USER PRIORITY: Root must complete MQTT only and do no other programme work until it is complete. Existing other-chat ownership is preserved. R163 completed SUCCESS15:27:28Z; actual runtime proof SHAa97f4ba7513845edd096f0465ab83d03ba72c9fff40afe451ef37dbf57943fc9 is at RootMQ/release-r163-web-mqtt-scoped-prepared/8eb-runtime-proof.actual.json. Revision163, rollback162/older161,39 ready joins,317 documents, onlyWeb/Topology/MQBridge changed. Post163 N100 exact SUB probe15:43:48 still refused, no connection-unavailable error and no notices. No full MQTT award. Jev chose current live flags+exact ACL and precise SUBACK/principal observations; no association rewrite or image rebuild. Root is executing that bounded observation and then the actual notice/apply/ACK lifecycle plus test-effect inverse/cleanup. Token ceiling remains as previously authorized; no extension inferred.
 
-**Decided 2026-07-31 by the product owner. Do it later, but do not lose it, and do not let
-intervening work make it harder.**
+Latest in-flight state: R163 Cloud8ebbb08e-11c5-46f1-abd0-ce9dc7a31189 was submitted15:10Z. Preparation and validation passed; waited Helm upgrade began15:14Z and remains in flight at the latest provider check. No completion or convergence claimed yet. Latest Codex usage is23%, conservative ceiling24%. Historical111 ledger15:07 shows23 started/3 admission-blocked/85 not started/0 fresh whole awards; original22 remains2/22. APK14 installed by native owner; APK15 source34ec9bf is undergoing its own qualification, exempt work scope. Home206a failed before product tests; catalogue/fixture continuation is still pending. Root finishes the current release effect and records its actual outcome before starting further non-APK work.
 
-Today the fingerprint unlocks a session the app is already holding. That is why signing out
-removes the enrolment: `useAuthController.ts:945-950` calls `runtime.biometric.disable()`
-alongside `logoutCurrentSession()`, and it has to — the sealed refresh token is revoked by that
-logout, so an enrolment left behind would point at dead authority and reproduce the loop that
-`a73e70ed` fixed.
+This file was reconstructed after Root's failed encoding update truncated it. The exact latest preimage was unavailable. Current facts below come from intact live ledgers, saved provider receipts, and current owner messages; historical Git text is preserved separately under `original22-central-live-20261013/CURRENT_TASK.git-index-history-retained.md`. Do not treat that historical text or the October13 one-hour closeout as current completion.
 
-**What the owner actually wants:** the fingerprint replaces typing a username and password at the
-sign-in screen, the way banking apps behave. Enable it once; from then on arriving at sign-in
-offers the fingerprint and that alone gets them in. Signing out must therefore **keep** the
-enrolment.
+## Scope and ownership
 
-That is a different mechanism, not a tweak:
+Continue all133 original acceptance families: original22 plus111 verification, their required fixes, MQTT qualification, shared staging releases and mapped mobile evidence. Original assertions/oracles remain in the live JSON ledgers; do not narrow them to samples or partial checks. Retain the full programme's17 packets and performance obligations; do not award them from builds or smoke. Expired timeboxes do not complete or cancel authorized work. No new timebox is inferred.
 
-- a durable, device-bound credential that is safe to survive an explicit sign-out — not a copy of
-  a session that logout revokes;
-- server-side device registration, so the phone can present that credential and be issued a fresh
-  session without a password;
-- an explicit "forget this phone" control, both on the device and server-side, because a
-  credential that outlives sign-out must be revocable;
-- a decision on what sign-out then means — end this session but keep this phone trusted.
+- Central Root chat `01a12e63-c930-7142-82d2-310b0b10d6d4` owns coordination, MQTT/N100 temporary clients and shared server integration/releases.
+- Original22 owner `01a13053-0b94-76d2-9c0b-ee4cc1507dcc` owns those acceptance checks and its source fixes. Root does not duplicate them.
+- Historical111 owner `01a13435-522f-7fd2-a2f4-cf85e278000a` verifies only: no source implementation, builds, deployments, fixture provisioning or provider effects.
+- Mobile owner `01a1335c-77b2-7583-9627-1893b53d518c` owns native source, signing/EAS, APK installation and all physical-phone actions. No duplicate phone actions or builds.
+- Human owns Meta/WhatsApp followup. Do not send/resend messages or change its provider settings.
 
-Needs server work, so it is blocked behind the same hold as the rest. **Design the auth work in
-the meantime so it can carry this** — treat "the owner had to type a password again" as a product
-failure, not merely a safe fallback.
+Keep one accountable owner per family. Each live row retains original assertion/oracle, current evidence/timestamp, actor/runtime/scope, status, next actual check, blocker and handoff. Assigned, queued, build success and partial evidence are not completion. Continue missing original variants after partial returns. Root personally advances a named actual assertion or defect while independent owners progress. Use bounded Jev and Astra LOW/MEDIUM alternatives when repeated failure adds no evidence; preserve the oracle and continue unrelated families.
 
-## REMAINING WORK, in order
+## Authoritative evidence and counts
 
-1. **Review pass over this session's tracks** — the owner asked for each track reviewed after
-   implementation. Not yet done for: UX fix pass (63 files), Inter sweep, render repairs. Phase-1
-   blocker work WAS reviewed. Cheap: read-only agents over committed diffs.
+Acceptance artifact base: `artifacts/workflow-recovery-20261001/execution/resume-20261011/acceptance-orchestration-r01/` (A below).
 
-2. **~~Three known-open product defects, none started~~ — ALL THREE ARE CLOSED. CORRECTED
-   2026-08-13 (session 16), and the staleness cost the owner a work request.**
+- Original22 remains **2/22**: B01 retained and B05 credited;20 open. Ledger: `A/original22-central-live-20261013/original22-central-live-ledger.actual.json`.
+- Historical111 latest ledger14:45:39Z: **0 fresh whole passes**,22 actually started,2 blocked before original assertions,87 not started. DA03 retained historical scoped evidence is separate. Ledger: `A/historical111-verification-20261013/ledger.actual.json`.
+- Selected20 is a subset of111, not another20 families; no whole selected-family verification established.
+- Master133: `A/original22-central-live-20261013/master133-current-ledger.actual.json`. Mobile mapping26 direct/46 review/61 without standalone native evidence and7 unmapped gaps is mapping only, not acceptance credit. Preserve original IDs; inspect original oracles for every overlap.
+- D09 saved camera02 reconciliation matched; camera01 lookup in a camera02-only fixture is a comparator/fixture mismatch, not a confirmed product defect.
 
-   This list was carried unchanged long after the fixes landed. The owner read it, believed the
-   three defects were open, and put them in a session brief as "the three recorded defects —
-   NOT STARTED, start it". A lane was dispatched to fix work that was already done. **Verified
-   against code, not against comments**, before writing this correction:
-   - **Home hides everything when no site can be named — FIXED.** `HomeNavigator.tsx` no longer
-     asks `sites.length === 0`; it asks `hasSomethingToShow(model)`, and the source says so in
-     its own header. Emptiness may now only be claimed when the sites, the count of sites
-     (including nameless ones), the cameras, the alerts and the attention feed are ALL absent —
-     and an unreadable source counts as content, because "not having looked" is not an absence
-     of trouble. The exact case that motivated it (five cameras reporting, seventy-eight alerts
-     open, every site nameless) now renders.
-   - **`AlertCard` paints High and Critical identically — FIXED.** The local `StatusTone` union
-     is gone; `alerts/components/AlertCard.tsx` consumes the design system's shared union and the
-     new `dangerHigh` tone.
-   - **Palette needs `dangerHigh`/`dangerHighSoft` — FIXED.** `tokens.ts:140-141` and `:162-163`
-     carry both in both themes, with the derivation recorded above them: light `#E4632B` darkened
-     to `#B54717` (design's own orange measured 3.43 on `surface` and 2.85 on its own soft fill),
-     dark left at `#E4632B` (already 4.54 on `surface2`), and dark soft `#372724` -> `#2F211F`.
-     **`checkV2Contrast.mjs:27` has `dangerHigh` in its STATUSES list**, so the gate that would
-     otherwise have gone silently stale actually covers the new colour.
+## Token constraint and coordination transport
 
-   **What was genuinely not started, and IS now built** (merged `00c67ba1`): the Android push
-   credentials. See that merge for what its review caught.
+User requires remaining non-APK work within5% usage. Latest observed Codex account record14:34:57Z shows21% used in the10080-minute weekly window. Root conservatively adopted a24% account ceiling; the meter includes APK/other activity and cannot reliably subtract it or convert percentages into an exact task-token allowance. Check between meaningful batches; stop new non-APK work at that ceiling and report unfinished criteria honestly. Do not claim a measured saving without measurement.
 
-   **The lesson, and it is the reason this correction is written out rather than deleted:** a
-   "remaining work" list that is not updated when the work lands does not decay into merely
-   useless — it actively manufactures false work, and it did so at the owner's own desk. Anything
-   in this section is now suspect until re-verified against code. Item 3 below is the next
-   candidate: nobody has re-checked it since it was written.
+Astra LOW supplied the bounded closure plan. New bounded workers use Sol6.1 LOW when suitable; Codex/Ponytail full for implementation, Astra LOW/MEDIUM for decisions and Jev for evaluation only. Main chat metadata was still ultra; do not claim its reasoning setting was changed. Avoid full-history forks, wide scans, unchanged retries, duplicate qualified tests/builds or another tooling/cleanup programme.
 
-3. **Native rebuild of the dev client** — WebRTC video, SVG icons, FLAG_SECURE, and the light
-   splash all need it: `cd E:/vz`, sync changed files (never `rm -rf src` while Metro watches),
-   `npx expo prebuild --platform android --clean --no-install`, then build. E:/vz exists because
-   long worktree paths break CMake.
+Direct outgoing chat tools are unavailable to Root in this tool registry. Incoming messages and shared files work. Root decisions are recorded in existing handoffs/ledgers; outgoing delivery is unconfirmed, not claimed. Existing owners can read this chat/shared handoffs through their authorized tools.
 
-4. **On-device proof** (needs the owner present — every reload costs a sign-in): Live shows a
-   real frame · fingerprint is one gesture with a one-minute grace · cross-tab taps arrive ·
-   alerts page past 50, acknowledge, and open evidence · no business name shown as a slug. Read
-   screen text with `uiautomator dump`; never claim a result from a screenshot.
+## Current staging and source
 
-5. **Persona testing**, never done: anxious first-time owner, daily triager, large-font older
-   user, colour-blind user, intermittent-connectivity user.
+Only target: project/namespace/release `veyviz-staging`, cluster `veyviz-staging-gke-asia-south1`; hostnames `staging.veyviz.com`, `ingest-staging.veyviz.com`.
 
-6. **Named but never run:** `/qa`, `/design-review`, `/careful`, `/design-consultation`,
-   `/devex-review`, `/document-generate`, `/skillify`.
+Active integration: `E:/Quadbridge/Veyviz/staging-acceptance-20261011`, branch `codex/staging-acceptance-20261011`, last committed HEADc6a79b3a2f9139bc706750989fb61bcb15435ecb. Preserve active worker edits. Operational `E:/vw/veyviz-mobile-app-v2` holds shared Git storage and evidence; never delete it, reset it or deploy its mixed older source wholesale.
 
-## Working rules — commit discipline, model caps, fixture-vs-wire
+Live release162: Cloud09d29cae-aa01-495a-838f-f8cf9f8b63d6 SUCCESS11:56:31Z, proof `A/original22-20261012-machine/c01-live-resume-20261013/root-takeover/release-r162-r03-prepared/runtime-proof.actual.json`, SHA5302c1f0f574c4908fe51d60ece95519784fb6543454d064216171bc0877db45.39 ready joins;317 manifest/hook documents; full38 image inventory and14 release pins including Tenancy. Immediate rollback161; older160 retained. This is runtime proof, not product acceptance.
 
-Full narrative and incident detail archived (see memory map). Standing rules still in force:
+Source commits3853537521e1e330e8ea487b1c73c38cfe3412a4 (MQTT25), c078873dfca117c625f0c6da311fa4f165124da8 (Web/IAM7), c6a79 (four original22 leaves). UI5 and reference-client/guide changes are uncommitted; reuse their qualified scopes. Held Recordings/Topology archive-barrier changes remain excluded; do not stage/release whole mixed files. Cleanup/worktree retirement remains secondary and no paths were removed.
 
-- Commit and update this file at every stage boundary (one workflow finishing, one gate
-  passing) — not when convenient, not only at the end. Once a session limit hits, nothing
-  further is possible.
-- Set `model` on every subagent, always. Cap fan-out (≤ ~5 concurrent — six hits rate limits);
-  do the arithmetic first.
-- One file per agent on Sonnet — a whole area (20+ findings, 40KB context) blows its window.
-  Sequential inside a directory bucket, or two agents race the same file.
-- Never `git add -A` (350MB of binaries + hook wipes tree). Small batches; lint-staged OOMs.
-- PowerShell here-strings break the Bash tool — use `git commit -F -` heredoc. MSYS:
-  `MSYS2_ARG_CONV_EXCL='*'` for adb paths. rtk compresses aggressively — `rtk proxy` for output
-  you must see verbatim. checkV2Tokens scans comments too — a hex in a comment fails the gate.
-- **A TRIMMED RESULT READS EXACTLY LIKE AN ABSENCE, AND THERE ARE NOW THREE PROVEN INSTANCES.**
-  (1) `gcloud secrets list` came back 31 of 125 and nearly became an owner work request; (2) the same
-  again on a later SMTP sweep, which would have asked the owner to create a secret that already
-  exists; (3) **2026-08-13: `git diff -w` returned 0 changed lines through the hook and 20 through
-  `rtk proxy`** — a lane nearly committed "the reflow is pure whitespace" off a trimmed diff.
-  **Enumerate and diff through `rtk proxy`.** A trimmed diff is worse than a trimmed listing, because
-  zero changes reads as a positive finding rather than as nothing found.
-- `react-native-safe-area-context`'s EdgeInsets type resolves to `{}` under this tsconfig — use
-  `design-system/safeArea.ts` (`useScreenInsets`), never the raw context.
-- jest.setup.ts has no expo-notifications mock — push registration is lazily loaded so
-  `requireNativeModule('ExpoBadgeModule')` doesn't throw under jest-expo.
-- **Verify against the wire, never a fixture** — every mobile fixture checked here has encoded
-  a shape the server never sends (latest: a refresh stub returning the session it was asked to
-  renew). Capture first: `cd /e/vz && node rn-fetch.js install|dump`, `node sweep.js`,
-  `node shape2.js`, `node rn-reload.js`. Captured truths (2026-07-28, tenant kgf-studio):
-  `/live/cameras` nests under identity/location with sourceStatus and capabilities.live;
-  `/cameras` is flat with status "unknown" ×5; alert vocab is new|ack|closed (NO "open"), rollup
-  78 = new:77 ack:1, high:77 medium:1; `/lpr/visits/search` 201 total:0 (server scope bug, fix
-  uncommitted); preview tickets 201.
+## Root MQTT assertion and exact next action
 
-## How to run it
+MQ root base: `A/original22-20261012-machine/c01-live-resume-20261013/root-takeover/` (M below).
 
-```bash
-cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
-node tools/checkV2Tokens.mjs && node tools/checkV2Contrast.mjs
+Existing N100 SSH identity is authorized; do not print credentials or key contents. Separate HTTPS service-client and MQTT connector certificates. Temporary client `/tmp/veyviz-mqtt-client-xugf0EH8`; protected evidence `/tmp/veyviz-mqtt-acceptance-xy0xs1fe`. Existing credentials/services must not be removed. Preserve evidence, restore test effects, then remove only these verified temporary directories.
 
-# E:/vz is the short-path build workspace (CMake dies on worktree path length).
-cd E:/vz && EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 EXPO_PUBLIC_API_BASE_URL=https://app.veyviz.com \
-  npx expo start --dev-client --port 8081
-```
+Binding Cloudc0556b4c-2cd7-467e-8fc9-ca1ef01b44a0 SUCCESS13:42:47Z established associationv2 for four registered replay cameras, one engineering-maintenance CAS write. This is not human Admin role evidence. Exact inverse after tests: unlink at expectedAssociationVersion2, monotonic next version; never rewind. Receipt `M/live-consumer-package/binding-owner-effect-root/c055-binding.actual.json`.
 
-## Tenant-isolation evidence pointers — STANDING, do not move into the archive
+N100 reference Python21 mocks and MQTT relay boundary self-check passed. Real HTTPS association/snapshot fetched; durable mock configuration/cursor113 committed13:53:00.117Z; real applied POST accepted13:53:00.741Z in298ms; durable pending report cleared. This proves initial HTTPS mock apply/ACK only. Exact MQTT subscription was refused. No Hub-notice-triggered apply/ACK or full C01/C02 award.
 
-`tools/security/check-tenant-isolation-evidence.mjs` reads **this file** and fails unless it names
-the current audit artifact and the verified Helm revision. The 2026-08-01 and 2026-08-05 trims moved
-the only copy of these three lines into `CURRENT_TASK.archive.md`, which the gate does not read, so
-the gate went red for a reason that had nothing to do with tenant isolation. They live in a standing
-section now so a future trim cannot repeat it.
+Cloud d766e0be-bd42-4098-9ead-756c73c4a4b1 SUCCESS14:31:49Z: both Topology/MQBridge ConfigMaps have TOPOLOGY_SYNC_MQTT_ENABLED=false; exact connector user exists, exact notice topic/read permission absent. Receipt `M/mqtt-exact-flag-acl-read/d766-read.actual.json`. Six named ConfigMap reads, no effects. Topology source selects wake associations; do not invent an extra runtime-controller flag.
 
-- Current audit artifact: `artifacts/tenant-isolation-audit-20260624-071102/README.md`.
-- Current boundary worklist: `artifacts/tenant-isolation-audit-20260624-071102/WORKLIST.md`.
-- Current evidence manifest: `artifacts/tenant-isolation-audit-20260624-071102/EVIDENCE.json`.
-- Latest verified Helm status: release `vevyiz-tenants`, revision `68`, status `deployed`.
+Scoped chart source fix: top-level typed boolean `topologySyncMqttEnabled`, defaultfalse, changes only two flags/two dedicated Pod checksums. Preserve global placeholders/checksums to avoid25 unrelated restarts. Astra source proposal GO with typed YAML boolean; string false is truthy, so no --set-string. Cloud must prove defaultfalse zero render differences, enabledexactly four MQTT resource differences, separate Web image change and unchanged other settings/hooks/pins. Patch `M/mqtt-exact-flag-acl-read/scoped-flag-patch/scoped-flag-only.patch` SHAb9fd02b24011d3620e489cbe1bc4cb5ff8ead9f42897dcf8b9840b1f6509057b.
 
-**The gate is still red, and honestly so.** Ten services' Helm digests in
-`deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml` no longer match the digests
-EVIDENCE.json recorded on 2026-06-24. That drift arrived in `1e595f1e` — an unrelated mobile
-reconcile commit that re-pinned the legacy cell's images — so it **predates this program and was not
-caused by it**. It is not fixable by editing either side: rewriting EVIDENCE.json to match today's
-pins would be falsifying an audit record, and reverting the pins would falsify the chart. The gate's
-subject is `vevyiz-tenants`, which `AGENTS.md` lists as **not an approved deployment target**, so
-re-auditing that cell buys nothing. The correct close is to **retarget the evidence bundle at
-`veyviz-staging` once Wave 3 actually deploys it** and generate a fresh audit there.
-Until then: `investigated-and-unanswered`, red, and named.
+R163 prepared corrected capsule d4a88031ea40caebcd1a850053726859bc21c74c8e7592dd4178195a0d87f9df; config97b1cd6433c4f0652f5d9494a53dd642b13a9dcc30103cc61de5c8068f0ce384. Preserve already uploaded A21 as historical; use corrected r02 upload/bind only after final review, then one separate Root submission. No rollout yet. Web qualified image24d85bd3-f1be-4f46-8ba1-1ea1066b9c6a SUCCESS14:10:45, digest243c04100f375e630426069b66c6c47697fb0664af065cd9a0a72fb5bc78cb75, source888cc/E172 generation1791898212790285. Do not rebuild it.
 
-## Standing constraints
+Real notice camera cycle remains preimage/SUB-gated: exact existing n100-edge-replay-lpr, name-only supported Topology upsert, full native preservation and exact inverse; never direct Mongo write or forged MQTT publish. Prepared read capsule at `M/real-notice-camera-cycle-prepared/`, final config82096b6cbfeca8f3753a785c39401cde5f2946d1319061724604757c611975e1; not submitted/effected. Registry projection omits audit fields; native preimage and source/pin guards are required.
 
-- **NEVER RESTATE A CREDENTIAL FILENAME — in a brief, a fixture, a log, a commit message or a
-  report.** Owner instruction, 2026-08-13: the push key is wired, the path is held, stop repeating it.
-  Refer to credentials by ROLE ("the push service-account key", "the operator's private config") and
-  by project. **The filename of a Google service-account key contains the first 12 characters of the
-  live `private_key_id`** — an identifier fragment rather than key material, so no rotation is owed,
-  but it spreads by repetition and every copy has to be found later. On 2026-08-13 a lane committed
-  that exact filename into a fixture while its commit message claimed the opposite; the value still
-  sits in that branch's pushed history. In fixtures use a value **synthetic by construction** (a
-  nonexistent project plus a sequential hex run) and say in the test why it cannot collide. Sweep for
-  the SHAPE, not the literal: `git grep -nE '[a-z0-9-]+-[0-9a-f]{12,}\.json'`. For the operator's
-  private config: verify by key name, length and set/empty/placeholder only — never read or print a
-  value.
-- Match score withheld end to end; never displayed, inferred, or given a field.
-- Number plates are personal data; masking is the default (list shows last 2 chars only).
-- Never render an internal identifier or machine key; business name absent > slug shown.
-- Tenant isolation absolute. Server changes additive only. **Deploy nothing.**
-- Mobile store release NO_GO until operator supplies: Play Console + app entry
-  (ai.veyviz.mobile.v1), Android signing key, Expo account/project, Apple Developer Program,
-  FCM/APNs. Push stays no-send; never claim a delivery.
-- `kgf-studio-admin@veyviz.com` should be rotated; the session token pasted in an old
-  transcript should be invalidated.
+## Original22 dependencies and Home
+
+N09 exact native email read2532e8fa-338c-4a25-b6c4-61d5437f14be SUCCESS13:40. Two identical cold reads join exact job/attempt/provider reference and human received email. Receipt and centralExecution pointer: `A/original22-20261013-n09-exact-email-owner-prepared/root-handoff.actual.json`. Do not resubmit/send. Original22 is resolving authenticated callback where-supported applicability; disabled flag does not prove unsupported. WhatsApp closure is human direction, not verified delivery. Whole N09 remains open.
+
+B03 GCAdmin returned to original22; description-only loan of existing stg133-20261011-perf-r01-native-count authorized. One owned Save/exact inverse; preserve key/name/active.15-minute Web/auth hold starts only after actual before-proof and declared owner start. Latest owner says no active timer/write and do not delay Web for unstarted B03. SID/PTTL extra methodology is not an added original oracle.
+
+Home failure: original APK11 post162 Alerts/aggregate500 and RxJS timeout, with Alerts TLS ClientHello errors; do not equate correlation with cause. Existing3e34e3a7-2b53-464b-ae23-43c9cd67541f SUCCESS13:57 runtime read proves both owner TLS flagsfalse and compiled selectors honor ownerfalse before globaltrue. Reuse saved sealed source/selector join; no duplicate runtime read or speculative TLS change.
+
+Original22 five-file stats-only aggregate fix reviewed, Root central three-line contract patchd1fdd56 integrated. Cloud206a2f55-e411-40f1-be3f-208d7a73e23c failed14:40:24 contracts setup: generated InternalCommandName/catalog lacks aggregate. Zero product suites ran. Existing continuation under `A/original22-20261013-home-stats-only-aggregate/central-qualification/catalog-continuation/` runs contracts:catalog inCloud with root workspace dependencies before compiling. Original22 owns exact Mobile contracts.spec.ts fixture update; Root owns catalog generation/integration. No unchanged retry. Receiver Mobile image must converge before Gateway caller; no unqualified images inR163. Actual V08/C06 scope/data/actor proof remains open.
+
+## Native work and safety constraints
+
+Native14 sourcea123117e6a8f31fd7d6bb6b0d4e93f3d6ad03f5c qualified combined663 render cases/120 contracts/types; EAS619928f3-8403-42d3-848d-d4b5d20b9d96 submitted14:39:41 and queued/building. Exact signed installation/journeys remain open. Home/site/camera data is native priority. Existing representative registry/Live row has null siteId and legacy site=aluva-ekm; do not call it joined to the phone actor or proof of healthy stream. Native may perform one existing approved read-only MobileV1 body check under exact phone actor/scope; record it and avoid duplicate Root queries. No server mutations under that lease.
+
+No Dashboard Send retry: the earlier500 incident was reconciled read-only with no run/delivery record; never infer or create a resend. Do not change DNS/traffic/Secret Manager/certificate architecture, delete shared storage, bulk-clean worktrees or purge active fixtures. Preserve exact source/evidence/private inputs before authorized cleanup; all test effects need documented inverse. Server checks/builds inCloud and actual staging browser; no Windows server harness/database/compiler bridge. Temporary N100 external-client mocks are explicitly authorized. Use existing original Cloud/Helm flow,30-minute waited timeout, capture/rollback and strict full-baseline preservation; do not revive expanded deployment tooling.
+
+
+## Mobile continuation — 16 October 2026
+
+Mobile work remains active and incomplete. Exact source, Cloud jobs, device observations, owners, limitations and next commands: [continuation receipt](../artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016.actual.md). Latest installed signed APK is v22; no v23 APK produced yet. Updated English/Arabic source9fb67dd6f passed full Cloud4511ee0b and the Android locale module compilation. Private review r2 build awaits exact result collection. Last-frame Hub and FCM checks remain separate unresolved gates; no new runtime effects or sends. This entry does not narrow any existing programme family or award acceptance.
+
+Mobile continuation update: exact N1809abc3df92ddded4dc6cb4ebd22e9a3d3e2f7a is clean/pushed; Q6 Cloud5762c209-c3de-4dda-9d88-2374a5304fc0 submitted, incomplete. Installed private v23r2 is diagnostic, public latest remains protectedv22. Native Arabic-loading/plural/standard-card and retained wrong-site navigation corrections await Q6/new private proof. Last-frame server qualification passed, not deployed; FCM actual CSA pre-network refusal remains unresolved/no-send. Current evidence/next steps: artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-q6.actual.md. Prior continuation facts are historical where superseded; no family completion awarded.
+
+Mobile latest continuation: see artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-q8.actual.md. Nfa226663c source is frozen for Cloud9ddbc56e; Hae0ea1128 frozen for Cloud21ab273d; FCM no-effect diagnostic6ad2ba93 running. Privatev23r4 exactinstalledhash47796368... has actual BOTH EN/AR transaction Home+fingerprint success and corrected retained site-return proof; finalprotectedv23 absent. All test account preferences restored. Older resume entries superseded where inconsistent. No whole-app/all-site award.
+
+Latest mobile continuation supersedes those historical source/job states: artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-q10.actual.md. Q9 and server Arabic search passed; N clean/pushed e581e7281 frozen for Q10 Cloud233bfd42. FCM exact policy leaf read passed and reviewed bounded canonical-source bridge qualification0c94f5ce is running, no effects. Installed remains private23r4; new Home selected-site lookup/Active translation not installed, final protected23 absent. Root continues actual site/cross-workflows. No whole-family acceptance awarded.
+# Mobile continuation checkpoint (2026-10-16): [Q11/protected candidate and exact remaining boundaries](../artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-q11.actual.md). Full Q11 passed; signed protected23 candidate built/inspected, not yet installed/native-verified. Private-r9 installed, actual fingerprint prompt awaits human. Hub fullCSA9 stopped before cluster on exact source byte binding; no effects or final acceptance.
+
+Latest mobile state supersedes the older checkpoint: [Q13 and installed diagnostic24](../artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-q13.actual.md). Nf38 full Cloud22fcc passed; private24 built/inspected/installed with exact installed-file hash. Fresh Android lock screen blocks new native visual/actions; one unlock request pending, USB authorized. FullCSA11 refused a PDB patch; no Hub effects/send. Exact pinned Helm target-metadata preparation mismatch under bounded correction, canonical Cloud-submission entry still artifact-only. Final protected24, all-site remaining actions, fullFCM/Hub release remain open. Restore temporary USB-display-awake setting0 after review. No family completion awarded.
+
+Mobile later actual state is in the same Q13 receipt: protected24 candidate built/inspected SHAe27c4863f444fdce9a31f454e821b4deb1097705f80094e7e2b7fe9a0436c831, not installed/final. H6b0bdeaee canonical submission source adopted; Cloudfc83efff SUCCESS scoped243chart+8Python+10PowerShell checks, original enforcing auditFAIL/open not waived. FullCSA12 stopped beforeUpdate on added live-ownership guard; complete271 read-only ownership matrix under preparation, no effects/send. 43 means hook-map entries, not43acceptancefamilies. Temporary phone display-awake restored to original0/readback0 at00:27:20Z; current phone requires human unlock, private24 still installed. No whole mobile acceptance.
+
+Superseding mobile/Hub facts: ownership read a278b8d9 PASS all271entries/270unique GETs, exactly3 generated runtime-config ConfigMaps missing3ownership keys, noforeignvalues. Typed-item readiness successor0dc4b0e0 PASS proves exactownedMEPodReady/allcontainersready/no termination understable177; earlier8129failurepreserved. Root+Astra source proved independent sharedwriter metadata-loss defect; clean/pushed Hcc8af9807c48e817c08e61be0e717744b9055496 fixes model/adapter/upsert labels+annotations with preparedregressions, no localtests. Foundation owns Cloudqualification+onecontrollerimage preparation, fcmworker owns separate finitecontroller/3ownership correctivephase qualification proposal. No effects yet. Afteractualcorrectivephase useobservedrevision/freshliteralbaseline for originalunchanged-metadata bridge, neverassume178 orwaiveoracle. PhoneDozing/keyguardtrue/USBauthorized, oneunlockrequestpending. Protected24 candidateuninstalled, all-site/finalnative/FCMdelivery/Hubrelease remainopen. Details/evidence in sameQ13receipt.
+
+Controller Cloud actual update: first request rejected beforeBuildID forunusedsubstitution; reviewed one-key successor980802c7 failed beforetests in Topology compile dueunbuilt Shared. Source-before/after and allinput/provider joins passed;0of7regressions/noTAP/noimage, failurespreserved. Reviewed standardCloud-only dependency-closure build control successor90efbc16-8124-4589-ade5-06433c5e30ec now submittedonce asia-south1, foundationterminalcollector. SourceHcc8 unchanged; no localtests/newcontrollerimagequalified/effects. Correctivephase scope preciselyrestores finitepinnedchartmetadata onexact3CMs (morethan3ownershipkeys), notbridgeoraclerelaxation; sourceproposalreview ongoing. Currentfacts/shas/paths in sameQ13receipt.
+
+Latest mobile source/job state supersedes that: [controller source-scope continuation](../artifacts/mobile-final-release-20261013/orchestration/lanes/i18next-migration/resume-20261016-controller-scope.actual.md). H clean/pushed65c7868 includes reviewed writer fix, fixed canonical corrective helper, and exact4Topology held-barrier exclusion (Recordings/site metadata untouched; fullcontroller tests preserved).90ef failed beforetests on genuinely absent held archivecontracts; failed originals retained/noimage. Foundation prepares fresh65c fullsource/controller package+oneimage qualification, FCMworker rebinding committedhelper/source proof65c. No new job/effects yet, mobileNf38/Q13/protected24candidate unchanged; finalnative/allsite/FCM/Hubrelease stillopen. Human unlock/Home report retained; laterkeyguardtrue blocks furtherphoneactions, oneunlockrequestpending/displayoriginal0. No familycompletion.
+
+
+Mobile latest continuation (16 October): artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/gate-effect-20261016-r1-capsule/current-status.actual.json supersedes older mobile entries. Signed APK27/AAB27 built; exact AAB-derived universal27 installed, final native journeys pending. Gate01a0ed09 failed BEFORE Helm on stale request counter698; tiny read6f6cbd2f SUCCESS proves actual700/enforce/same targets/controller. Hub remains177, no FCM delivery proof. Whole request-data ownership boundary fix source-reviewed, Gate-r2 immutable upload preparation underway, no successor submitted yet. Sole Cloud/read/release/phone owner remains this mobile chat; coordinator01a135f9 owns Gate/browser/N100. No new native/image builds. All-site audit deferred by user.
+
+
+### Mobile release update — 2026-10-16 13:22 UTC
+- Gate d605c196-15be-49e9-992b-5df9a96abaaf/global FAILURE at13:14:17Z, BEFORE effect (helmDispatched0). All88 preflight and17 render comparisons passed; mandatory Go historical baseline failed six rows49/53/125/126/127/128, every fresh snapshot match true. Actual receipts: artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/gate-effect-20261016-r2-capsule/. No unchanged retry authorized.
+- Astra: JS does not cover entire historical inventory. One bounded six-object read being prepared; characterize differences then choose explicit prospective/partitioned baseline, retain identity/security/current full271 API and unrelated-state postproof. Jev99% selects six-read; evidence jev-six-drift-next.actual.json. Permanent closed per-field failure diagnostics being prepared to avoid future discovery jobs. No successful Hub convergence or FCM proof yet.
+- Native27 APK/AAB unchanged. Existing AAB-derived universal SHA ac8ee2b75bba637c5499fe582ee8ebe54cc941c6c149acaaad1d05547f8ff6a4 currently installed; Home/Live grid/camera/Android Back to grid exercised, Alerts grouped total unavailable. Exact limited evidence v27-universal-current-journeys.actual.json. Not full release acceptance.
+- i18next IMPLEMENTED (not merely planned): package i18next26.4.5/react-i18next17.0.17, EN/AR language provider/nativeRTL across current app; agent astra_i18next_plan name is historical. No new native build required for present Hub/FCM work.
+
+
+### Mobile Gate-r3 actual canonical dispatch — 2026-10-16 14:25:52Z
+
+Root submitted canonical job cb1b23a-bb72-4437-96d8-1938c3c91745 (global); actual provider WORKING, first two source/tool steps SUCCESS. Source 111c1eb02d3d357449eccd4a37683a54bdc131b5382883267c03f611651d0791, generation1792160522442186; request 1b8046be317f6ab3c3ae561b3333322055ade3cba1a2732916b12b0cb6a7188a, generation1792160527575301. Exact executor5d643ed3a54801900b5276bedb0ce3afec94b700. Scoped SDK IPv4 env fixed the prior pre-submit timeout; no global network/TLS/auth changes. Evidence: artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/gate-effect-20261016-r3-capsule/. No convergence/acceptance or FCM delivery claimed. Existing native27 binaries unchanged; i18next already implemented, historical agent name does not mean implementation pending. Samsung current version27/target36 POST_NOTIFICATIONS granted, actual registration/delivery still unproved. Q binding-only final packet prepared disabled at fcm-firstuse-after-integrated177/rebind-gate-r3-final (archivee069bcf4/profile14e6b0bc), awaiting actual successful Gate receipts.
+
+
+### Gate-r3 terminal outcome — 2026-10-16 14:40:18Z
+Actual bcb1b23a-bb72-4437-96d8-1938c3c91745 FAILURE, refused before effect/Helm0, baseline271/540GETs passes, all10Cloudfixturegroups PASS (143integrated/41helper). New seven raw-patch checks reject solely one trailingLF in archived request bytes; actual retained7pairs structuralequal. Astra approved exactbyte or archive=generated+oneLF relation, all7realAPI checks remainrequired. Go2fileproposal/Qcaller/JSconsumer parallel; no unchangedretry/no newnative/imagebuild. Exact originals and Root closedsummary at artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/gate-effect-20261016-r3-capsule/results/. FCM stillpending actual Hub effect.
+
+
+### Gate-r4 canonical actual dispatch — 2026-10-16 14:48Z
+Cloud job667c9b00-1e43-436d-85b2-420a6ec3c5ae/global actualWORKING (start14:49:47Z). Sourcec412a17709072171edf144b0adcd4eb7b115b8a0072da25c598e01486e56fc95 gen1792162093690637; request5a3f77ad221c573b86d7eda094f53cedbc61323bf391948b38a72ac643badbbe gen1792162097819770; Hexecutor5d643ed3a/a233helper unchanged. Narrow one-LF archival/wire binding correction all3sites AstraGO Go ea8d2ba1/test0789c77e, original23tests unchanged+actual14bytefixture24th. Fixed7generatedrequestretention6613cd0b, root15actualfixtureextras authenticated against bcb1tar461a5826, provenancead0275aa. No native/image rebuild; no convergence/FCM claims. Q4disabled rebind archivecb75dfec/profile5315e59c ready; preparationrecipef1eea4f2 requires actual667cSUCCESS, all26/19/9/3/41Qfixtures. Phonefreshcheck showed otherapp; tapsheld, asyncavailability/unlock pending. Actual secret version metadata numeric1ENABLED, no payloadaccess. See artifacts/mobile-final-release-20261013/orchestration/lanes/hub-prerelease-finish-20261016/gate-effect-20261016-r4-capsule/.
+
+
+### Gate-r4 actual refusal and bounded successor design — 2026-10-16 15:04:09Z
+667c9b00 actualFAILURE/REFUSED_BEFORE_EFFECT/Helm0. All10fixturegroups (24Go,143integrated,41helper etc)PASS; baseline271/540GET/noMutationPASS. LFfixedactualall7freshmatch/7realAPI; 5equivalencePASS,200probe timestamp-only candidate (APIseconds vsstartednanos notretained); fullordered271/69requestsONLY215false. 215exact1024Mi patch returnsspec1Gi unchanged butrealmetricsownershipApply→Update transfer. Astra/Root/Jev rejectownershipwaiver; exactsourcecanonicalization1024Mi→1Gi ONLY215 + explicitlyboundprospective215{} realprobe/fullordered unchangedfullbody+MF; original84fbafailure retainedhistoricalfalse,other6unchanged. Go/JSownerspreparingcombinedproposal in two-response-binding-r4-diagnosis/, no Cloudsuccessor/effects untilbothfixed. FCMownerparallelidentity-selection proposal foractualquadb2026 human+UI andcanonicalhistoricalUUIDff7c6694...; unknowntenant/session remains tobindfreshregistration. Current native27 unchanged. MetadataREAD3filesource9087a635...gen1792162742518944uploadedONLY (nojob). No FCMdeliveryclaim.
+
+
+- Operator-label checkpoint: global Cloud62397dcd SUCCESS, actual Helm188; six qualified label images deployed in owner-before-consumer order, all35 controllers/12slots and settings/no-send proved. Final inventory Web-only Cloud4abd76c2 WORKING, intended189, source438e681fe/digesta25c1946 after42Live+79English tests. 0/26 full runtime-closed. Current browser session/debugger instability blocks fresh UI evidence; unchanged retries stopped. Controlled Operator/N09 delivery, reports and installed-mobile proof remain pending. Coordinator retains APK30 phone/artifact ownership; Root has server release window. See docs/operations/operator-label-fixes-20261020/RESULTS.md and checklist.json.
+
+
+- Operator-label final server release: Cloud4abd76c2 SUCCESS actual Helm189/Weba25c1946; five other label digests remain757. All35 controllers/settings/no-send proved. Current runtime smoke68f7a49d queued. 24 source+Cloud /21 fully server-deployed /0 runtime-closed. Coordinator handed back APK30 effects; exact30 lacks labels, protected4Live files equal757. Sole mobile_label_delivery worker owns native31/phone, Root owns server/provider work. Browser session/debugger recovery requested; controlled-delivery read-only preflightf03 failed without sends, diagnostic8b retains cause. Evidence docs/operations/operator-label-fixes-20261020/RESULTS.md.

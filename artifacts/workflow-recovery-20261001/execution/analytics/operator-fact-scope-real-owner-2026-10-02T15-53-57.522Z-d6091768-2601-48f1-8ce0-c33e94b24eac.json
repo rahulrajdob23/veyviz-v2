@@ -1,0 +1,3086 @@
+{
+  "schemaVersion": "veyviz.analytics.operatorFactScope.v1",
+  "capturedAt": "2026-10-02T15:53:57.522Z",
+  "runId": "d6091768-2601-48f1-8ce0-c33e94b24eac",
+  "tenantId": "workflow-fact-scope-d6091768-2601-48f1-8ce0-c33e94b24eac",
+  "stage": "complete",
+  "fixedInstants": {
+    "observationAndHttpRead": "2026-10-02T15:53:30.000Z",
+    "clockBasis": "process-only per operation; native host clock unchanged"
+  },
+  "defaultAnalyticsDatabaseUsed": true,
+  "topologyTenantScopes": [
+    "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+    "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+  ],
+  "hashes": {
+    "baselineHarness": "51af12283e08fec5a43dd24a2e002228a8e77c1e5987465929332e6fdc0f8408",
+    "harness": "1eb88fc93e570a37573430a521c107155e68f8a0be2aac29a7cc24db4927b72d",
+    "retainedPrerequisite": "c360f517b6200217fda70d08a01209aec8b01d5f85e8986dfc4603cfcfec74cd",
+    "a07Harness": "819b5ac948396353139073c1dc349a4edccf7ffe632eb8be1f07d3a6f86e5815",
+    "gatewayBootstrap": "007ca06070d250023b649dd5b39138e95dbf787621660a68a8a4571c7efc5fff",
+    "source:libs/shared/src/config/dashboard.ts": "08809ab2769cf7471a8fa09fb36e7be5a1847d458dcbb456beebf9ad82994ce7",
+    "dist:libs/shared/dist/config/dashboard.js": "3c775f2cedf09c3a7d7dbb273bfadf219d26f0bf37b52d1336fccfd1dfb17892",
+    "source:libs/shared/src/config/secret-env.ts": "dc9ef60b777c1c0d552880d974bb7408f76def01f172641f13824d50fe8e6783",
+    "dist:libs/shared/dist/config/secret-env.js": "5f8ae5ed40e01922338d498720e1fa1bed79367f7660d92ba56933d42d7cf412",
+    "source:libs/shared/src/config/service-mongo.ts": "0b9eae514ddf2a68fa3a35b236e859e8c6f2fd923203f2937a5cde168bd76d3a",
+    "dist:libs/shared/dist/config/service-mongo.js": "093af5f73bc2241702257b03235958fff89f692928a0cba7e9160a8899adf0a2",
+    "source:libs/shared/src/config/timeline.ts": "29224c335f562310a37074e16ad0b12961897e07977f4fffd186e9702e514642",
+    "dist:libs/shared/dist/config/timeline.js": "e26e0b56d9f91c5067a297571c5b06878caaae3aa7b9b54d035358254c9ae559",
+    "source:libs/shared/src/domain/adaptive-poller.ts": "21af935ae147d01d2ae853bb6b70510c12c405dba68ad44021bb178d3b775c65",
+    "dist:libs/shared/dist/domain/adaptive-poller.js": "d5649ff43149e24be740f12651e6386c9b9783797b519a6d6b9ee1526200d006",
+    "source:libs/shared/src/domain/agent.ts": "66724085d0ca3db4cce8507eed6e7d73a51c21d2ea0a13d29182ad9dfb480ac3",
+    "dist:libs/shared/dist/domain/agent.js": "bec2723c5157aa9f4edd155acc5ad9223bdc0baf9bc902f51dc8892213d636bd",
+    "source:libs/shared/src/domain/ai-rule-criteria.ts": "d872a09d4f5c71ffe1cf8dd957b5a32e0d53071b9af5fc7b574ddab8e9a8939e",
+    "dist:libs/shared/dist/domain/ai-rule-criteria.js": "abc3e3db1cc292ee0637d8e961c5e65f57a531b7efc9e509c42edc0216200754",
+    "source:libs/shared/src/domain/ai-rule-measurements.ts": "542f1ccdc6f8649325d2bca4785901fb57c7c0d91d624360ce3048082c81b946",
+    "dist:libs/shared/dist/domain/ai-rule-measurements.js": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+    "source:libs/shared/src/domain/alert-type-scope.ts": "3b85121d118d9dd60d2197e63fe76a336b3a4845ada18286b9c62070e3192f11",
+    "dist:libs/shared/dist/domain/alert-type-scope.js": "549c8d4aed799923606406fd0122525855ee18312e1e072627c31b21d3735825",
+    "source:libs/shared/src/domain/alert-type.ts": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+    "dist:libs/shared/dist/domain/alert-type.js": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+    "source:libs/shared/src/domain/alert.ts": "9a976bb838be5cb7c2d56bfe0e4b4189ffebc219db565c4e4b89a998a350dec6",
+    "dist:libs/shared/dist/domain/alert.js": "3f226c6891608ff9f5da8da30d945fddb62bb0b20c906eafdf0c4fc0c434c2b1",
+    "source:libs/shared/src/domain/camera-calibration.ts": "c32c316486bfb1c608d318e0195c3729771694d7022045dc908610572dd9c7ba",
+    "dist:libs/shared/dist/domain/camera-calibration.js": "becf0474ec91a8d1be97d3fcf04df4c097fffd0723963cf7c303071f15ee3442",
+    "source:libs/shared/src/domain/camera.ts": "94f39287bf56db30d62ed6997f35ef29a79a248183dacb220168b6aa5606863d",
+    "dist:libs/shared/dist/domain/camera.js": "c6c7f61e0db06848703dfacc4819b04a4c8e593c7178e4485c515425b9d1c75f",
+    "source:libs/shared/src/domain/capability-pack-catalog.ts": "e9ce28af3603bcb603109ddac6271e8e898d419ad4809fc418a9b2f054709fc5",
+    "dist:libs/shared/dist/domain/capability-pack-catalog.js": "cdf5ea00e56649a5059bc679b81029cd51fc9a69bdbc0342ea2ebdebb4519eed",
+    "source:libs/shared/src/domain/dashboard.ts": "cd13170127f62f3ee72fc17513ed329fa8d8604bd4c5168b5304523d7276da48",
+    "dist:libs/shared/dist/domain/dashboard.js": "5704dee41d066994c5e146c4675a7af6619eff11e0b9367428e42d2b86090a70",
+    "source:libs/shared/src/domain/delivery-outbox-hash.ts": "09377d8332a243002339c466294ab1eba65bdf7f8da1c6a5a71f93409b75742b",
+    "dist:libs/shared/dist/domain/delivery-outbox-hash.js": "3220dbfeebbb1b858d536625a81ebb8354cf5f1a7b5446cdb17808047ee56c2c",
+    "source:libs/shared/src/domain/delivery-outbox.ts": "ea02339449df9bc78574577a3567f749e87cc9af6fe6cf65dda57fbfe0f4f4fd",
+    "dist:libs/shared/dist/domain/delivery-outbox.js": "6769514bc359baf875c494a50ee54a9e1501885d60d3a55a772f63805d597f84",
+    "source:libs/shared/src/domain/enums.ts": "95be14c4593058e96a1dca5a73679d32ffd808254ff837de6864c3e4e983ea72",
+    "dist:libs/shared/dist/domain/enums.js": "b9ffb1d11297dd6a7ec67ac50eeb267c7fcbea5cea54fcac7ac3f15407d6f099",
+    "source:libs/shared/src/domain/heartbeat.ts": "5ca97effc67af83788e7accda3564ace0af4881dfe3b5e4b9358900b43da38d5",
+    "dist:libs/shared/dist/domain/heartbeat.js": "ebcd970ff30642e4b072461c6d2d79b5fedd7b579f2026a3f35882a7add89571",
+    "source:libs/shared/src/domain/history.ts": "cb7dee89317b0ca0159804fa12d887ac923e91c55452afde2acd9b2163903e83",
+    "dist:libs/shared/dist/domain/history.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "source:libs/shared/src/domain/ids.ts": "2730578cbdbc398fd9dd6ac307db348662e6e415ee8b9854e9b626580340c172",
+    "dist:libs/shared/dist/domain/ids.js": "692d69a2d8e0ff578ede8d26d9dde9de0d0135458933f694fe73d4fb80bed9f8",
+    "source:libs/shared/src/domain/integration-providers.ts": "1254fb93dc1dc55e5f8aaf5dea3e470e88f65df8b2126d4ba44cc43b619ad8f6",
+    "dist:libs/shared/dist/domain/integration-providers.js": "1fdbee6ad3556014cef12a36049d68992299fba1e72ee36fae0463fdcfeee4a8",
+    "source:libs/shared/src/domain/livestate.ts": "c8971e071c2a87f5243d7372c615448db13ed8e01ea9748bb687e7e42d433c5a",
+    "dist:libs/shared/dist/domain/livestate.js": "01d05753d39b55f9baa6e79e8ab2605fc3a2c7c766b6c8560492c773bab2908e",
+    "source:libs/shared/src/domain/measurement-v2-flags.ts": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b",
+    "dist:libs/shared/dist/domain/measurement-v2-flags.js": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+    "source:libs/shared/src/domain/measurement-v2.ts": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+    "dist:libs/shared/dist/domain/measurement-v2.js": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+    "source:libs/shared/src/domain/menu-projection.ts": "2313834ba5248e9fed80332ba10b60a1e37b0c48520e31bc96e9d8f2bf895d6a",
+    "dist:libs/shared/dist/domain/menu-projection.js": "f019fadae93420c5cbbff2bfc217945efc736d01a75ff537e007334276608d65",
+    "source:libs/shared/src/domain/notification-recipient.ts": "6ffae9962da0f7d934eb8f019543cbd90717e059f6f8a2c2ca2f3027f224ba26",
+    "dist:libs/shared/dist/domain/notification-recipient.js": "09132dd5dd95b6651b1809b3de40ef01d5b75dd697a770513c1a780d08094c0f",
+    "source:libs/shared/src/domain/operations-ledger.ts": "b65035e3f3e8bf356ac5927f5c880eab71588313938d4cd06eccd28f9085efe0",
+    "dist:libs/shared/dist/domain/operations-ledger.js": "770c94f50043c1ef3e863624727dd3acca1a89f49f64bebeaf98e2faa3c1cd1e",
+    "source:libs/shared/src/domain/pagination.ts": "86c12717e22e2d96197cec5113d32ba50b523f9e90a071f5266e265c7cd8be05",
+    "dist:libs/shared/dist/domain/pagination.js": "a0a696c9b209f7cae0f5a7cf4a81bda9a81ba352917bbfef55c702aa576cb5ba",
+    "source:libs/shared/src/domain/permission-catalog.ts": "a770114b296efb1455d602536502dd35423245eeb3241b1082ed7e77c93ad288",
+    "dist:libs/shared/dist/domain/permission-catalog.js": "37d40ca6f72460f475f6a4827e4f4f0cf94b0882a83ee486555e9b7f5f96fd73",
+    "source:libs/shared/src/domain/plate-text.ts": "25015689f8bda41298a618ce9018a9e9ad8b2488126d4f126f426cccd9bb99be",
+    "dist:libs/shared/dist/domain/plate-text.js": "d0c6009ca3ac8bc536e44607a3c2b0249c76b653fc4280de231644a292c99a16",
+    "source:libs/shared/src/domain/recording.ts": "e2cbe5089b9266c3d332bd6126110b1279fd8726c018e2958afaaaf52ef45870",
+    "dist:libs/shared/dist/domain/recording.js": "84515c8f3dd5a326832e36ab67d4b60d98defba0ac0dbce55f602e1cac020c2c",
+    "source:libs/shared/src/domain/redis-publisher.ts": "209c0c92263ef1a615a6027e499ba9180bc9bb75ff007b5bd5f757e46687a268",
+    "dist:libs/shared/dist/domain/redis-publisher.js": "d16cc428e13ead8e5b8c2dd6529bf29ae7f3334ae8616b4d3165a0299db8d82d",
+    "source:libs/shared/src/domain/report-contract.ts": "a727608553f759a98041a4c9d8325c67f52110a368103f7d24eae07df846a809",
+    "dist:libs/shared/dist/domain/report-contract.js": "c1552a57ede83f8785a3a04b883c2bd77e15c0f5de9897f6b86b49f8ebb32318",
+    "source:libs/shared/src/domain/report-owner-scope.ts": "ace8adf4689ea3f41df1a900e50229f1a8a12e1ea454407216bdf8c735920289",
+    "dist:libs/shared/dist/domain/report-owner-scope.js": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08",
+    "source:libs/shared/src/domain/report-run-context.ts": "5ea3780c9115864afce69e57348a58cfccd0ff8248733872675d5c708a107a24",
+    "dist:libs/shared/dist/domain/report-run-context.js": "4f4c745a2b8a33e8865382b63944b1145c4eec4a51ed85bd67b20f32857f81d3",
+    "source:libs/shared/src/domain/service-pack-catalog.ts": "16281dbee8a1be5ea68065ca9ebb0a764647bf44f525251b43f00f9e283afc8e",
+    "dist:libs/shared/dist/domain/service-pack-catalog.js": "c9a9507542ac7410d5c432f9fb518fdb9d812a7ae3991d2f8bf68a4d1edc142d",
+    "source:libs/shared/src/domain/site.ts": "dc96fbcb2307064266bcb78f070241fc429e8c3d3ead2ff33f215195fbb0a8a4",
+    "dist:libs/shared/dist/domain/site.js": "696591751bb3f12e6a05ffc0f7f5b37bddb87eca2552836b33eb93196a61890c",
+    "source:libs/shared/src/domain/tenant-catalog-projection.ts": "2656886577ce266f312305cf9cfc545d613d292cbf9b81711fa750de6e9fdbdb",
+    "dist:libs/shared/dist/domain/tenant-catalog-projection.js": "38d1cce3c9e142963b4e65c3d9094452176d4c5dad1e5ae5cd92344d2431661d",
+    "source:libs/shared/src/domain/tenant-deployment-profile.ts": "ad6149aa4f2c240575145cb5551ae46a63c17d5e7b96819dd6cb9fda07465b3f",
+    "dist:libs/shared/dist/domain/tenant-deployment-profile.js": "cfad5dcbdc87d8594eba572bf3890ae456d3b8007803f182c6e49c84e5f6741b",
+    "source:libs/shared/src/domain/tenant-deployment-rendering.ts": "07fd3d745760b185ba72cbc8c02ea6cf7d5179a6357ed54bbe25873fc764805d",
+    "dist:libs/shared/dist/domain/tenant-deployment-rendering.js": "785d64e7bd3f67b7aa6aa9e67af202ba0de571a8a07eaa84b945f398263655c5",
+    "source:libs/shared/src/domain/tenant-workspace-catalog.ts": "7feaf1a0b944dd036012641725d70e8f8583b9fe4cc49a978bbdbbd9bfeff942",
+    "dist:libs/shared/dist/domain/tenant-workspace-catalog.js": "48abb540fd1e5ffd4b83f9a0a0878443204ea054f62c8692e081efa9ca860130",
+    "source:libs/shared/src/domain/timezone.ts": "e5fd8275494ccf6403383f7da93b832c91568308c58e7c5dc109f3032cc8cc8c",
+    "dist:libs/shared/dist/domain/timezone.js": "b9d1b4b3a795b9eed89e15358525359c06917aa4e45dc794d21a10657a95533c",
+    "source:libs/shared/src/domain/zone.ts": "879e84cbc5d435ffde61d649df61b627d4427cc93638c97f5b8ef5969dbdcfba",
+    "dist:libs/shared/dist/domain/zone.js": "6338134a978d0722e3e46fb3d27cf866aba22655dee50d28e5560ef4c30ec0d6",
+    "source:libs/shared/src/i18n.ts": "5c89b891f3f91b244bfc63b9d73ec0b0e5160a3535e171d39807f9605de8a427",
+    "dist:libs/shared/dist/i18n.js": "064d3c1fd23d238e86a82ed9c079cdd91c840916be5870435c406186cc70f93d",
+    "source:libs/shared/src/index.ts": "d51acf16ef465f1a267a83932d3a16f99b0aba29c3fbd27e021be3cb7c208548",
+    "dist:libs/shared/dist/index.js": "1c5075a10e2ee006900b99e6cecdfe476f3e3299ff3a5c6d402faf47e7fc8c73",
+    "source:libs/shared/src/media/connection-mode.ts": "10cf33d52b5b01b6504f9a44dc7b40315d20cabf2c389f66dd6c07db75f3a180",
+    "dist:libs/shared/dist/media/connection-mode.js": "73ec47b952c3e668e7c8540deca57ee61d44d6450e79fd33c0b7925a20ea1213",
+    "source:libs/shared/src/media/recent-routes.ts": "11550b8e699fb7686ecef87605280cb85d02ce26bc347ad585819119b067e243",
+    "dist:libs/shared/dist/media/recent-routes.js": "7e338f288da2786fbc1ec607027c0e3db8b8063f8756f8e82faf5d6357d2d07c",
+    "source:libs/shared/src/schemas/alert.ts": "cf54a842d8b98c4b09dee4b979e262b01077a5704230d7db83e8daa12b8bf986",
+    "dist:libs/shared/dist/schemas/alert.js": "e2b04fdbb4e3bef281fb911588beb6b22317527c017961f65171a21cc203f04f",
+    "source:libs/shared/src/types.ts": "7962a2d1a91bf8f51dafa79dc73e0b6d9282cebaac4ea2e5d1e8dd13695269b3",
+    "dist:libs/shared/dist/types.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "source:libs/shared/src/wire-payloads-are-unknown.ts": "5fb89ebbfbf0f00d30cb117239896002b42ba1566389d6b8f41d4d1a7ed90482",
+    "dist:libs/shared/dist/wire-payloads-are-unknown.js": "b9678aaa0251358d96683cfc6e76d7cbab4e0cb492fe52d8a7231bfb76a49e1a",
+    "source:libs/shared/src/ws/socket-expiry.ts": "9bae736f940c6786c3856b764f49e4d6dfcf4bbdca46bed92498220540843b49",
+    "dist:libs/shared/dist/ws/socket-expiry.js": "ab8eafc4df48398707acecc28f162af535b83d772e5ba075b31c829b1577cef2",
+    "source:libs/contracts/src/ai-assignment-resolution-v1.ts": "212ca1ec3c3b48fb60e24fd2a44063046cbffd2fe87131e016d4af25a0d9d20b",
+    "dist:libs/contracts/dist/ai-assignment-resolution-v1.js": "883f2fb3420d0ffa745a89a79e85f657ee4d064ff1dff09f5c657924f76f93b0",
+    "source:libs/contracts/src/ai-scope-v1.ts": "88d88808f5d2036134296195cb5a9d9885a60b74a48d824926a36d13c02c5434",
+    "dist:libs/contracts/dist/ai-scope-v1.js": "4603c36c2e7ec97c6bac9b45b942f979743cbbee49dd3e3d182a4950ce6e41d0",
+    "source:libs/contracts/src/ai-wakeup-v1.ts": "22e05cd5c04059ba888f987e577ea571233c52f7fd437339da973eba711e3a86",
+    "dist:libs/contracts/dist/ai-wakeup-v1.js": "b8a1c8b39d3a1df2a5baeccd450b262dce251f3528c4de9be841b558f8de676c",
+    "source:libs/contracts/src/api-gateway-commands.ts": "5b14c30ee6157aa28e7488a6537044bd2aaf9511069b144deb2dda6e363382c9",
+    "dist:libs/contracts/dist/api-gateway-commands.js": "0781bd678006db2dc90cfae4cad8958c23ea2adf613c568e8d416e49699e1e2a",
+    "source:libs/contracts/src/billing-commands.ts": "866615d15fa0caecf01b466f5fdb89343cf7f86b6a1feb04d1bc3dffe70a82e0",
+    "dist:libs/contracts/dist/billing-commands.js": "5d3560cb5550c979d28147ceca19e4f89804a5062cac1c2c3a30e32c5224b4e3",
+    "source:libs/contracts/src/billing-entitlements.ts": "58b99cb44e5172bcdc54d4a24b969789a0794e0252771f457abafd90386a57d2",
+    "dist:libs/contracts/dist/billing-entitlements.js": "e7dff8712ca09dadcefdf3972ea16f09a46629095238c134dc62e1902d86a84c",
+    "source:libs/contracts/src/contract-error.ts": "265012a43cf69a3acdc65414bd7302a47ab91c8653c273d7047dd12c93176f5f",
+    "dist:libs/contracts/dist/contract-error.js": "f970379045499fdedbc90cd0ebfe0e88a1809926cae4a2aa38c0f1fab5bc5520",
+    "source:libs/contracts/src/customer-stabilization-v1-3.ts": "d2db26e7eeb9f1c521d59966eae13a264e15b474728b2f15de76c5ed74489d33",
+    "dist:libs/contracts/dist/customer-stabilization-v1-3.js": "5025bba99910a509241fac8cc137c8415851f993b418184ed8a04b6f75b3abb6",
+    "source:libs/contracts/src/device-identity-commands.ts": "8e1a4112404b7e3be898854c2a75c761d5d8f66dd0d12795c6647b0da9ed62e8",
+    "dist:libs/contracts/dist/device-identity-commands.js": "1c5964a04db20c59dfb55b5453f0f18dda0ec21c9529ebecea4a3625997efb95",
+    "source:libs/contracts/src/direct-feed-ticket.ts": "6ce53fccfbdeb90d7d8a00d8c2bef9da750fe60bf8d3e6c8513d91d338219148",
+    "dist:libs/contracts/dist/direct-feed-ticket.js": "a2ad16ea7ecb5bb8bb4c7c0898054b74b8d18204af525d58f0c3faf4d0c9f586",
+    "source:libs/contracts/src/generated/internal-command-catalog.ts": "c4742fad73f6e3e0fb264c5988ef47afd1c68f089104a4517d556709739924bb",
+    "dist:libs/contracts/dist/generated/internal-command-catalog.js": "23dabf403dbff3720c9d0f618ce16f52454194be82c7091fc90d367b8fbec369",
+    "source:libs/contracts/src/health/health-contract.ts": "86bb8f649b6a0461bea3769aabe31454ce1177992bd8fc05f04e640bac80f3c9",
+    "dist:libs/contracts/dist/health/health-contract.js": "15de4fa2cf1b295dc4328bee34431993e478299f48cd089b62cb6325eda187e3",
+    "source:libs/contracts/src/health/index.ts": "31affa2eeced7423499eed53cb710ad4745cc6a3fd1677232448cc01d510fd85",
+    "dist:libs/contracts/dist/health/index.js": "4791dae8612747860845c8936f743353ae4daf37bc7f5663ed2136f284ccf38a",
+    "source:libs/contracts/src/iam-commands.ts": "6f98fb4b45ce6fd2df44f3e2fbc072d4dac0d2646a261563a456600507a5abf7",
+    "dist:libs/contracts/dist/iam-commands.js": "12591758888b0b062136cdb86896a6377b9b0f593fef6c582b179114246a2a6b",
+    "source:libs/contracts/src/index.ts": "a13d120a30d59b09b4d0edd39a38d9d8a979e2994ac30f1a74fc316813c195d3",
+    "dist:libs/contracts/dist/index.js": "8c858b5ced9d129efb64d18ae6c0bff9d08a20e2a6aba977367ca0b79329a4fb",
+    "source:libs/contracts/src/live-readiness.ts": "9f17747038e5e1a2733a4c62ecb4fce989e965830585ad80cde61cae1a88a4a5",
+    "dist:libs/contracts/dist/live-readiness.js": "65d877342c5883d428eb02761b836016809b50565983b54fd944d45ef760c490",
+    "source:libs/contracts/src/measurement-v2-commands.ts": "1595a4bdd7bffb26ad80eb3e96ce00f7b71693b5970cbbdd94a356624a907c54",
+    "dist:libs/contracts/dist/measurement-v2-commands.js": "153d8a907709135fa8bb5e9beaff10418959cf41256789b264814704cdfaf7aa",
+    "source:libs/contracts/src/media-endpoints-v3.ts": "ae4a8c864818ef54fcf6449d2533eb1ea914c3cb00ad633356f6d27df48e47ce",
+    "dist:libs/contracts/dist/media-endpoints-v3.js": "64d20c6469b59c0b47a0147b8cc39f0ff03436f125af2cc186cc2ffc228018a5",
+    "source:libs/contracts/src/mobile-v1-p0.ts": "c04e5b44ce3fe48250ea3279581128fc096e8efdce70f08ddaaf86a9507fe897",
+    "dist:libs/contracts/dist/mobile-v1-p0.js": "0b1412afcd612c2dea2ed8e0d0477e80cfcbf534ba71683d2109bdcbc8c9f6da",
+    "source:libs/contracts/src/mobile-v1.ts": "239c2a8ffe8103a06c638b13460835a85a39d0eb892956db235383fc8d86c172",
+    "dist:libs/contracts/dist/mobile-v1.js": "5dd4372b473ffcb25d17cd2ce08196f53a5fbf632afd3aaf8a9f47c741724e11",
+    "source:libs/contracts/src/observability-boundary.ts": "7f64e9710b950f02b414c75871d2f02cc9ee94bf52d7c253311fb23cfc16e08b",
+    "dist:libs/contracts/dist/observability-boundary.js": "49d7f87882d3a4da90d01f9791c216cb75190af840a3286dc0886ec83a3293d8",
+    "source:libs/contracts/src/operations-ledger-commands.ts": "543e360dc5d658d3af82850d7c29d96fd83db3290b1f6b1bf31ed37db908bbf6",
+    "dist:libs/contracts/dist/operations-ledger-commands.js": "6e09881de3ffbba5344f543a1a17a8fbf36faa1ac3fa41fef2769e38b4f2e9a9",
+    "source:libs/contracts/src/operator-facts.ts": "f90d42642b856d0fbe056b3b19bb3774c560301a447641d474b30d7b086787cd",
+    "dist:libs/contracts/dist/operator-facts.js": "7013b45c38f36adda86b64be333f64151629ba829b1849b3beac8d719529b80d",
+    "source:libs/contracts/src/private-media.ts": "3e60d1240e15c46b3c589d511ce26a8d6aff89f059e5ed6e4cb8709fdda740ca",
+    "dist:libs/contracts/dist/private-media.js": "4df0d8b56223bc54ad5f081aee49f69ebea0f50712fbb731c72516aa2c2fd672",
+    "source:libs/contracts/src/report-artifact-access.ts": "90a2deed3daea7b9391de26b6cdebcdaa3af71363105b2eeb6074a647b443472",
+    "dist:libs/contracts/dist/report-artifact-access.js": "595d5ceff8fa2520d70d737d58f773cc08c926fbb19fe4dac42b60e88a7e0e89",
+    "source:libs/contracts/src/report-owner-summary.ts": "401539494d18bfcf41eb7be5ce3eec1298841b959709faee05cf099bb9e5aee2",
+    "dist:libs/contracts/dist/report-owner-summary.js": "5c70c9e20dbdb0e076e756fded3ff1837c58d02dfd66331b4b8a5340f8db378f",
+    "source:libs/contracts/src/rpc-envelope.ts": "dbba8e204dda4464b4d975e4bf5fc6d692d28609490e459de8e070165390bb7c",
+    "dist:libs/contracts/dist/rpc-envelope.js": "76420339926c0b65ccb1eba8864478c0f0b4ee1fc7fa93bcb6970bdd40ec9ffe",
+    "source:libs/contracts/src/tenancy-commands.ts": "380935c4ed0e0f5db3be1b23a0aa5c07a14fab25c503bdc61718d4a90ff604c7",
+    "dist:libs/contracts/dist/tenancy-commands.js": "7d4d554ba4f745a03c3230f869572630e052a366a52e7447fd006fb87d225568",
+    "source:libs/contracts/src/tenant-context.ts": "ba41f89da2e726880929727d0bf1dd728163b1e2a9718aca315e66427fa1aa4f",
+    "dist:libs/contracts/dist/tenant-context.js": "2b12f07dd0debed9718cc218e7df4f16cb3668e60b361908ef78a1a79f78645c",
+    "source:services/topology/src/domains/internal-auth.ts": "2b1a7335402909daabc74a888490e5042b0a7333b918e829001a74f41f1ef3b2",
+    "dist:services/topology/dist/domains/internal-auth.js": "c1f7d5293234d9d30b759d933f69b78c25c1cf4c87804c9f3bad276e28b5d942",
+    "source:services/analytics/src/domains/internal-auth.ts": "5c5558362a662b0a12f65c9d63c77fc6e3ebca1a25193d64d5f73cec5ddca04b",
+    "dist:services/analytics/dist/domains/internal-auth.js": "5bcd84a6cf18000f4a17e3881b1a293b38ad3542c81f111fcccc748f98680f0d",
+    "source:services/analytics/src/common/internal-tcp-client.ts": "87feebedce3f44822a110c6217591a4b3fc22a81a21fbfbe944bb1d550183776",
+    "dist:services/analytics/dist/common/internal-tcp-client.js": "ed93791396e3e0a39692269ec1b6c41940878d92b6b202a5d1e15a8f057e4412",
+    "source:services/api-gateway/src/i18n/ar/common.json": "db07159f909bb3f717a2fe4e34fbba531b544e2f34763d5e64e445a901f07822",
+    "source:services/api-gateway/src/i18n/en/common.json": "793d5112d63c9dc1e55303889e7a9c856c03526ff605340516ebfa714d3185e4",
+    "source:services/iam/src/clients/internal-token.ts": "93ad015e3244737abc835ee90bd081f644b9af644018fab57d64dc8efd73f6f7",
+    "dist:services/iam/dist/clients/internal-token.js": "7833d03c02adc9ef973ce30459def6f2ffec5ef610ca71562395c0cf2ac7ba3c",
+    "source:services/iam/src/clients/topology-camera-references.client.ts": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+    "dist:services/iam/dist/clients/topology-camera-references.client.js": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d",
+    "source:services/iam/src/domain/authorization-snapshot-signer.ts": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+    "dist:services/iam/dist/domain/authorization-snapshot-signer.js": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5",
+    "source:services/iam/src/domain/iam.service.ts": "1bc797e324f903ccf89fcb8ff849b3b49eb3c6fc3bdf0c25837eb13859f1d315",
+    "dist:services/iam/dist/domain/iam.service.js": "68d6a644a33618844db967039c061da8c00fde69d21b6482c453b3df2f559167",
+    "source:services/iam/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "dist:services/iam/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "source:services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "dist:services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "source:services/iam/src/internal-auth.ts": "a532322cadb5849c55fd657984081ded19cbf7bff7e5c0ba6bbf5a727c30a529",
+    "dist:services/iam/dist/internal-auth.js": "d426c2094cdd9bcc81bef044aa8065df2aa0343f3285ccefe600a73ddf715583",
+    "source:services/iam/src/models/iam-destroyed-principal.model.ts": "1b397322d9dd775f929c1e105dac3c73561f24f457f2ac79ae6d74f03efa1bac",
+    "dist:services/iam/dist/models/iam-destroyed-principal.model.js": "73bee7ade1952c5e3b0880e6b13da36379fb884e027b1fba702a7f0351b9e52a",
+    "source:services/iam/src/models/iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+    "dist:services/iam/dist/models/iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8",
+    "source:services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "dist:services/iam/dist/models/iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+    "source:services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "dist:services/iam/dist/models/iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+    "source:services/iam/src/models/iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e",
+    "dist:services/iam/dist/models/iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+    "source:artifacts/workflow-recovery-20261001/execution/analytics/iam-scope-real-owner.cjs": "872f5fc2536e81597d6967a818516f86fc75db5b7e657b6e2ec96f627f3e6692",
+    "source:artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+    "source:topology/models/site.model": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "dist:topology/models/site.model": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "source:topology/models/camera.model": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "dist:topology/models/camera.model": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "source:topology/models/agent.model": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+    "dist:topology/models/agent.model": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250",
+    "source:topology/models/zone.model": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+    "dist:topology/models/zone.model": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb",
+    "source:topology/models/camera-calibration.model": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+    "dist:topology/models/camera-calibration.model": "7056bb2e5ffeec671b2ac52f26f1a85f8c85a4b5a6b0d727883f2f34829aa6e4",
+    "source:topology/models/camera-calibration-frame.model": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+    "dist:topology/models/camera-calibration-frame.model": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d",
+    "source:topology/models/ai-rule-criteria.model": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+    "dist:topology/models/ai-rule-criteria.model": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047",
+    "source:topology/models/topology-sync-event.model": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+    "dist:topology/models/topology-sync-event.model": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907",
+    "source:topology/models/sync-counter.model": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+    "dist:topology/models/sync-counter.model": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be",
+    "source:topology/models/camera-calibration-readiness.model": "d42d6f14c7bf762964b50df860da0e71ae547d3ec256333dadc8859f5ccaf910",
+    "dist:topology/models/camera-calibration-readiness.model": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb",
+    "source:topology/models/site-operator-fact-configuration.model": "ebb52054f62a255132e967c2c5ea7367e0e27bf3eb07d29b3da7fd26de57b2ab",
+    "dist:topology/models/site-operator-fact-configuration.model": "6b35ac560eb4055dd86b8424d7585f4f072c637dde5682552c39c24dd0cf6634",
+    "source:topology/services/topology-sync-outbox.service": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+    "dist:topology/services/topology-sync-outbox.service": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a",
+    "source:topology/services/sites.service": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+    "dist:topology/services/sites.service": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+    "source:topology/services/cameras.service": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+    "dist:topology/services/cameras.service": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191",
+    "source:topology/services/camera-calibration-frames.service": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+    "dist:topology/services/camera-calibration-frames.service": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607",
+    "source:topology/services/ai-rule-criteria.service": "17a2594cfc3dfd35f93d02d0d4586ebafd5471f6a698ffea5f313b56f8065ca2",
+    "dist:topology/services/ai-rule-criteria.service": "2a3eb8e4ed1a54e4f6f373d87b4a599c67df7cca743dbdbb8a999dd097db0633",
+    "source:topology/services/camera-calibrations.service": "669cdd2519fd4982cd80de65a48a79f429fa7cf964ecb9e040c9b26100620a22",
+    "dist:topology/services/camera-calibrations.service": "fdc82c21a7a75acba3b2d1bb696051008089ddbd69f0c3ebff67dbb00d5314fe",
+    "source:topology/services/camera-calibration-readiness.service": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+    "dist:topology/services/camera-calibration-readiness.service": "fb9adaa0fd463d7595a2ec0c7f767b2ed5277bc47135d36fd5867f1971b7ae91",
+    "source:topology/services/derived-measurement-configuration.service": "f8f71f88fd10fb6e890648d363d0d2775ed4203b4c635eb76ea5b2f9e2753fa2",
+    "dist:topology/services/derived-measurement-configuration.service": "3582932d6724a95c495048da4786cc33a8f8a43869ffccfcf46d61b46efde353",
+    "source:topology/services/site-operator-fact-configuration.service": "4eb1612031bee921fb74e2cfd560a619f86c215a132e1022547e9e36e050c4c9",
+    "dist:topology/services/site-operator-fact-configuration.service": "12f0b33e650c65e7c7a47ba474c358004484977d6eca1681cbebf98f39381597",
+    "source:topology/domains/topology/topology.service": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+    "dist:topology/domains/topology/topology.service": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae",
+    "source:topology/domains/topology/topology.controller": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+    "dist:topology/domains/topology/topology.controller": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+    "source:topology/domains/topology/site-operator-fact-configuration.controller": "6827cb536ea0544800abbbf2185b2ba0a2b2a31a9ceef49f74529db58a3f53aa",
+    "dist:topology/domains/topology/site-operator-fact-configuration.controller": "089367c091bea4e6465e58bd56722ef10172ae7e7018ba24179a2d61a9df6c56",
+    "source:analytics/config/analytics-database": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981",
+    "dist:analytics/config/analytics-database": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+    "source:analytics/models/perimeter.model": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb",
+    "dist:analytics/models/perimeter.model": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c",
+    "source:analytics/models/perimeter-event.model": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5",
+    "dist:analytics/models/perimeter-event.model": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090",
+    "source:analytics/services/analytics.service": "e7d4e73f6fe92b1275011406e257941d9286da25d1cac30570d41d6dd538702c",
+    "dist:analytics/services/analytics.service": "b80e03c49f34dc9383b0aadb50a4a01eb145322ccede74cbfb3af415a094f9c7",
+    "source:analytics/domains/analytics/analytics.service": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+    "dist:analytics/domains/analytics/analytics.service": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+    "source:analytics/domains/analytics-core/analytics-core.controller": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+    "dist:analytics/domains/analytics-core/analytics-core.controller": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+    "source:analytics/operator-facts/operator-fact.controller": "3511305e17b3cb797f7f76f8ad9015855780d723ec2bdb8d5d9cf352a6258023",
+    "dist:analytics/operator-facts/operator-fact.controller": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23",
+    "source:analytics/operator-facts/topology-operator-fact-runtime": "3d9f5ce1e212199b4b2a68930f34159e4e35b957578036c510a3ffb8e5eeca68",
+    "dist:analytics/operator-facts/topology-operator-fact-runtime": "1b24275e750574fd9d2bb4c4c3f93261320dd46b9870b9b374336cbe7494c06e",
+    "source:analytics/operator-facts/topology-operator-fact-configuration.owner": "f9739822bf5f47baff8053dc7c71f0ecb59c6dfdd60f142ec992daf314cce688",
+    "dist:analytics/operator-facts/topology-operator-fact-configuration.owner": "c4f4a382deebe8161d408ada143ed6c7194fc1b98a3ea46a8bee4a82a565fd1e",
+    "source:analytics/operator-facts/operator-fact-site-reader": "88a89e72c311742b8f93d7c5b660b0503f46c699cf3f0277edb49a5a18bba12f",
+    "dist:analytics/operator-facts/operator-fact-site-reader": "c2d6802781160e59f0de5b65a6444b5372c8877061e9b02185769831175b036d",
+    "source:analytics/operator-facts/operator-fact-mongo-owner": "382aa39d0913e0bc1bcf936ef7c0bd55470be74d5f63a31855139db825811e90",
+    "dist:analytics/operator-facts/operator-fact-mongo-owner": "63a461a58d21b40afbc4a9598a9c22ea5bcd7ed1003a4bafa38b7e5eaa5b5b9c",
+    "source:analytics/operator-facts/fact-query-core": "6af59054a194e233130de21949c782563b811ea30a87bd88bdf04236e90ec2be",
+    "dist:analytics/operator-facts/fact-query-core": "b0955d552d69e1ff8e9be3c86dd15e50c7ff7f2797d2e38d64f63c616aaeb880",
+    "source:analytics/operator-facts/occupancy-correction.store": "487d9b9b94ec67b5474240a28fb327e43e2c3c28afdfa1700dc50476cda42983",
+    "dist:analytics/operator-facts/occupancy-correction.store": "f28c574816b61b10cadf02b0816228a69c2602ec71a45b0cf1610bf3e9455e7a",
+    "source:analytics/operator-facts/crossing-progress.store": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c",
+    "dist:analytics/operator-facts/crossing-progress.store": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88",
+    "source:analytics/operator-facts/crossing-coverage.owner": "7e305002054299172313360ea5cd1b5b747cd83a367995337349ab7645d9c6fb",
+    "dist:analytics/operator-facts/crossing-coverage.owner": "54808cced9697ff72cdc24b747d7c370bf31372698aeaf32f0f03a4ee435b999",
+    "source:analytics/operator-facts/site-estimate-history-reader": "a90a3f90856818203f4860ae191f87c3f6f1faebba2c87f0e989c516441829a1",
+    "dist:analytics/operator-facts/site-estimate-history-reader": "3849e2faed5253ad50fb4081ed8fde634c8eac3acb9f6638fd6c37e67c590119",
+    "source:analytics/operator-first/exact-crossing-bridge-adapter": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5",
+    "dist:analytics/operator-first/exact-crossing-bridge-adapter": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526",
+    "source:analytics/operator-first/exact-crossing-ledger": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3",
+    "dist:analytics/operator-first/exact-crossing-ledger": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f",
+    "source:topology/http-rpc-exception.filter": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "dist:topology/http-rpc-exception.filter": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "source:analytics/http-rpc-exception.filter": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "dist:analytics/http-rpc-exception.filter": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "source:api-gateway/api/analytics/analytics.controller": "5fd656c02766ad4d4c0b01387402d5f4b7cd76453fff4570eae2e610c6261879",
+    "dist:api-gateway/api/analytics/analytics.controller": "3195e8e0560042052927d01f64882f5f0ad2e69107dee7b2762b352e5353866a",
+    "source:api-gateway/api/analytics/analytics.service": "373e82fe158e7b8a739e14ed055c09111eeac5f814410aaf668cd394a84de702",
+    "dist:api-gateway/api/analytics/analytics.service": "963f7700823f37f746d19a5a57fc9851e3866136676294d0b3215ce539377673",
+    "source:api-gateway/api/lpr/lpr-authority-routing.service": "822876f822825b91a947f388c017de258c978170365ad8c1d543fee9a5f5f5a6",
+    "dist:api-gateway/api/lpr/lpr-authority-routing.service": "d97fd02a9ca7efcdbe7e881bc0e56bd117ece9c06f42fbbb20361d9ddcfd0920",
+    "source:api-gateway/auth/device-mtls-identity": "07e6b0ead1e4e55351a038a8fb7ad37ddf7fd21490c04607c35bb23c7b7d3fa5",
+    "dist:api-gateway/auth/device-mtls-identity": "f250d6969b73c271bbb2d98a0393f694c4159da3f9ff1c4317d53d93ad328522",
+    "source:api-gateway/auth/device-mtls.guard": "454e890af977dd6690cf241113f082f82b599293f545d5177fc148bbf76d438b",
+    "dist:api-gateway/auth/device-mtls.guard": "ab969eb6e09ebbd4c0a44a44f79e3670072b0556d97580463f1f05412cb35414",
+    "source:api-gateway/auth/iam-authorization-cache": "bb3b928a40a85811aa1c6be1a1de41aedda21bb679c1332c06b47b227e4d74b7",
+    "dist:api-gateway/auth/iam-authorization-cache": "bf486c2654b288963a32d3e98ffbe0c59db8dae3f4fa16fe55a1de19f30c241a",
+    "source:api-gateway/auth/iam-authorization-revocation-subscriber.service": "3f5fdfba99bf854f63c3406641e8d3c065e0ccd159704b3b9bf05b3b60243647",
+    "dist:api-gateway/auth/iam-authorization-revocation-subscriber.service": "3523d74959b87cb876ebe303b29a3a3662b21f6a7bd8edca2ed8c70734ed4223",
+    "source:api-gateway/auth/iam-authorization.metrics": "8724989c56322fedb320f3d3ed724d77e30165163810d2d817c2285f7e71fcee",
+    "dist:api-gateway/auth/iam-authorization.metrics": "3676cade0abffcc04fbb79470cb4662112d4f21206764462c5734e370a41ee36",
+    "source:api-gateway/auth/internal-or-service-client-media-ingest.guard": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+    "dist:api-gateway/auth/internal-or-service-client-media-ingest.guard": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+    "source:api-gateway/auth/internal-service.guard": "2d1100d104cf491fab8987d230b6ae17057f161718e3581f54bdf6fd112c7136",
+    "dist:api-gateway/auth/internal-service.guard": "be0b5c71507209b1547e01191b7d72a9e0a6462c6e993c935f55aaee7ae0368c",
+    "source:api-gateway/auth/legal-acceptance.guard": "ee785d1a4b44c8a02081f5a16b6f565518da9c75bc7446a18ff71165f5fd35d8",
+    "dist:api-gateway/auth/legal-acceptance.guard": "79427660b6477e5678c3659d2e4578e67ec2d18f85a8f9884176aef5857f86a6",
+    "source:api-gateway/auth/live-transcoder-internal.guard": "7d8c56c9190f9c144fc0570b5fa03cd0118e2582b2ef9d10fb67d06d7383a143",
+    "dist:api-gateway/auth/live-transcoder-internal.guard": "f922cb7124671141528a076ea26fbb9f78c5bb6f3e1fb59aa580ca2ab1734cd3",
+    "source:api-gateway/auth/mtls-certificate-status.service": "523f8481c56f65533a0faf46dc31439e12c7bf4a494e053fa4266e1c925b6ea4",
+    "dist:api-gateway/auth/mtls-certificate-status.service": "b45fe09987c19824a6ca1edb843f4d4fdee65dbd4660746bc17a1bb814982d0b",
+    "source:api-gateway/auth/oidc.guard": "484249643608291099283356f8cbe76ae1f88804016de62722c04df0bcd14f41",
+    "dist:api-gateway/auth/oidc.guard": "e8d3cd00528f97fbf350068c1198d6be3d2916c384cbb0ee4279da142bf54828",
+    "source:api-gateway/auth/permission-aliases": "ed77a29365b8c17db60348ee609df5ab2802866b29faf686bda5c668fb2f38ed",
+    "dist:api-gateway/auth/permission-aliases": "0db8bb4bb6625cc1a96e4e8a2b210e131d5edb17277bc2ec17d32dbf7d397f66",
+    "source:api-gateway/auth/permissions-resolver.service": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+    "dist:api-gateway/auth/permissions-resolver.service": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7",
+    "source:api-gateway/auth/permissions.decorator": "3bbfff85ddf712a468f8f84c37ef9c91a0e930b2adf2b3c6e699d16cf311f0ff",
+    "dist:api-gateway/auth/permissions.decorator": "a7a15b5850690e529733e568f68082898f085d9b853e3d69323cb85183ca1a07",
+    "source:api-gateway/auth/permissions.guard": "b83d7541d0d222196b2ce551a09a49e71f066b22a3410bae8c06949cad8ff41c",
+    "dist:api-gateway/auth/permissions.guard": "6cd2ae8caf9fc0b0fd2ad18d3ae184372e32c7df776b293554f548f332696ec4",
+    "source:api-gateway/auth/revocations-resolver.service": "4df43a0fe2021f4e2c5fe0de4130a419b6cf4ef95c5b1b8fc0f70406b0f2ec8f",
+    "dist:api-gateway/auth/revocations-resolver.service": "90f9afe03c70a2f8a56dcd84c1ca38b9dd3112a8962703595c4fe4d1ca68bfaf",
+    "source:api-gateway/auth/roles.decorator": "82ff16ce8fb2bed6968d205e407e129b81de1c0cb25560f601523a97b41115e0",
+    "dist:api-gateway/auth/roles.decorator": "e7b1cfa77a10d4eaa7f4f190cfb66f43e5a3e25ae570ec50b179ace3847ad450",
+    "source:api-gateway/auth/roles.guard": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741",
+    "dist:api-gateway/auth/roles.guard": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d",
+    "source:api-gateway/auth/service-client-mtls-identity": "c6853e0c236a81c50f9bffface2c3576fef1179d34143e31ff5e7699c76c0fad",
+    "dist:api-gateway/auth/service-client-mtls-identity": "bdeec76909a7413f5c331f53421ab6489d539ac9ab898ffe261e473967a92b1b",
+    "source:api-gateway/auth/service-client-principal.guard": "f50b67936fc60ff7c61c0004bd0ec82b91ad3a452ed327b04f54261bd4179af8",
+    "dist:api-gateway/auth/service-client-principal.guard": "494033987e96c34f2b811f9c26f16c14210dba46adb4bfd9492dd3941a760212",
+    "source:api-gateway/auth/tenant-state-ws-gate": "2311b08e3f3268636c6c4a079269f02041e2e39d3180f2c96f28791afb01da80",
+    "dist:api-gateway/auth/tenant-state-ws-gate": "70bb83fdba31476f7335a226fec660aa71cd546f86443dd2a963f490fb2152cb",
+    "source:api-gateway/auth/tenant-state": "486773d12782cb314f960002d5ca278d7c1f33d2b23953705e2b504f40cf3441",
+    "dist:api-gateway/auth/tenant-state": "ce3010c409be04f8674c3fb77790247f33cb99cb63903e9c2f4c29ea4b5ea543",
+    "source:api-gateway/auth/tenant.decorator": "9296ece7af685c446dc2bef403c3917275b494ab8b77d7dbd92c0a0bdfa4ae87",
+    "dist:api-gateway/auth/tenant.decorator": "0cd6c1c5cc10c4da535c814fea3343d7d26b22119b21fd96a0d274be436f9653",
+    "source:api-gateway/auth/types": "7854b83934173bae7db482c36fc5120886e8f68499436a9510969f3b389383c2",
+    "dist:api-gateway/auth/types": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "source:api-gateway/common/audit-redaction": "20848de4fcbcfd2432f88081ab32ec67d327fb36832ada4ef80c8bc44f717a0d",
+    "dist:api-gateway/common/audit-redaction": "2e38ab3cd833f61c08ba5f355bdfa5ce29b8ae275d986c11de4d8aa9558d2a79",
+    "source:api-gateway/common/delivery-proof-sanitization": "e889ab9cb44900072dc5b6f9cc114fad238ef46063020b4a7681c6f66f466960",
+    "dist:api-gateway/common/delivery-proof-sanitization": "0bfcc1fda7636cbea73d8581933af6bffdeb2a597cc9155543cc316cafd3815a",
+    "source:api-gateway/common/internal-fetch": "4c1499aa0d8d343a7078232103e3a49f8a2d2d84f12d8d6e92f6f3c4582b9089",
+    "dist:api-gateway/common/internal-fetch": "efa69e0ffa5a5397e94193b076718074dc0bea767d3e43ddd8062822c778876d",
+    "source:api-gateway/common/internal-payload": "a5d31e7e2ff7fe31dab6c8e1fb6ed14b27ed82c780867e1d58fe2df2a9a113a3",
+    "dist:api-gateway/common/internal-payload": "6fa00341b90b8e070a4836600a6b2758b92cc97c60e2ee64ce6a8a628230e9cc",
+    "source:api-gateway/common/internal-rpc-client": "65273a5a6d2a8aaba55befef40a10aa6aeed5169712c71dd066f9b59ae03b36a",
+    "dist:api-gateway/common/internal-rpc-client": "1e67e4fb6d41e537e1032c76d2b7189a9595350a8a6b340777542c60d9459942",
+    "source:api-gateway/common/internal-service-jwt": "ae0d7b3f7b951630ecb4760594624453a00d011cee8965eb3c01f16ff87c396f",
+    "dist:api-gateway/common/internal-service-jwt": "e1471b197928815d7c436b8b75c4fd4eb78d625c54774d97dccf986d130a71a4",
+    "source:api-gateway/common/internal-tcp-client": "3674c6ad88278002da912025990a7e6bd41eb649af322cb887ef98df5ab184ed",
+    "dist:api-gateway/common/internal-tcp-client": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+    "source:api-gateway/common/log-sanitization": "7fe322384029791644a5b7f49937ef199399057ef76ef42c155666bce4a66c61",
+    "dist:api-gateway/common/log-sanitization": "301068a069f31ee5dcf344bd63a27c35d09fcfcee25d2126c7243df3f9038e53",
+    "source:api-gateway/common/metrics-endpoint": "e601ec12b73b29a251ead254ed8b87861d8c64c05ef5510bbacd9c8397296625",
+    "dist:api-gateway/common/metrics-endpoint": "14745a195c5dfa07da29fd7eb87c6c25b2973d7b9aeb4059796dd04c4be3c949",
+    "source:api-gateway/common/metrics": "3ce4887a87e839aadf87f2537f2ae84678f172c67b9e180bad40dea37745368b",
+    "dist:api-gateway/common/metrics": "351201b3cbc66fd654cb1f244d4e998e75b657efa656c1728d611ae29c495843",
+    "source:api-gateway/common/mqtt-bridge-target-policy": "352f604907d539adfd03df77db516f8463e65c6652228d73e206eb8093c9ccfd",
+    "dist:api-gateway/common/mqtt-bridge-target-policy": "88e04f45f40308223f8875e7108e211479ce01b68313b3d1ea1d79fa6c5889a2",
+    "source:api-gateway/common/outbound-target-policy": "f406d07b04c19e098a6442f3b495ecb02367680eab1af42f4d28809641ac3aa4",
+    "dist:api-gateway/common/outbound-target-policy": "261b9ccc3f2bb0f76621605434517982fee14b621f96fd89817fe58285f6c5cc",
+    "source:api-gateway/common/owner-internal-token": "5be564af5ba1263561e18c35038daf879dcb36a9bc7bc3145401a1ff5a5ee27d",
+    "dist:api-gateway/common/owner-internal-token": "e1a4619b10b58bc3003056eccfddef311ebccfccfa26f9a813291c652bd78e3a",
+    "source:api-gateway/common/problem.filter": "32c33d7e3a85b4ee4bb093efffb2381eab2c12aff21bc3248dddfe6b36cb87e3",
+    "dist:api-gateway/common/problem.filter": "1c54a884bdf1a1f7e36b9da74e9fe08d315e829d21ba35fd2601a0fcb88285f9",
+    "source:api-gateway/common/production-observability": "d128eb29f5388e86c8c54a74b57f0c79715b75f2ede67deed4ce275ee1a5dcc2",
+    "dist:api-gateway/common/production-observability": "2675807e36f7305d23b1b2c7fa7ec413f348c2ddc5ec1f1bf1a5d157706770a4",
+    "source:api-gateway/common/provider-callback-transport": "3e242bce98fe61a3b1100e13a49678f200d5a506f3a530b45b5855bae4d1df42",
+    "dist:api-gateway/common/provider-callback-transport": "f30ae7411c92a65a621c8a0a88bcba06ae6e47185430f2f666798193ac893c0f",
+    "source:api-gateway/common/rate-limit.middleware": "aa1eb38ac1dea9dad33405ab1aae649fd5c3f4aff8c091a69f2a352388dee014",
+    "dist:api-gateway/common/rate-limit.middleware": "0af03342a651c00fb6cc601d02e4123ab746e9c34ee5ea2f41429ec7538c0d6b",
+    "source:api-gateway/common/rate-limit.service": "a52efdbe72c009a32bed9ba85f0bfe339c33815292e7a1644e172c923fc76bc8",
+    "dist:api-gateway/common/rate-limit.service": "dbddd6ae8f59f42274e9d1196d2e527af6282f362a805a44e28d9e01845a338b",
+    "source:api-gateway/common/request-audit": "cef89e169292e10b5bd4c14274d30155a21308692c6da0be0aea4334001d9f1b",
+    "dist:api-gateway/common/request-audit": "397636fd71c441966c6636f806daa75e24a3c33b6e2a1f68b308ce0f5af2531e",
+    "source:api-gateway/common/request-principal": "d48fd9232a22ea49070be731fba591ef18103d1b72c1f522ecf812069e64a837",
+    "dist:api-gateway/common/request-principal": "021856cefef5bc0cd4361567ab5fa5b0da2c2435f845e8b38edb6ae373aeab34",
+    "source:api-gateway/common/request-tracing.interceptor": "96d08bb8286513e7f441e18979dd0c2e803f31a8f1c3ec3e6147f0bbed120321",
+    "dist:api-gateway/common/request-tracing.interceptor": "cce4903ae7776ca65822fa57bbdc6b000d3f05be1815e33b9bf5a830aec76938",
+    "source:api-gateway/common/rpc-http-error": "b45e8c886e108326153bbb7297795b9d2dbc9bf51c76d6b6a37a8674738c98fc",
+    "dist:api-gateway/common/rpc-http-error": "8d92c0d296e081f6ba5db947a19e6ff2887b31d069a7a933ad4b21d7ddae8a9d",
+    "source:api-gateway/common/runtime-config-stream-policy": "0705592533c8568d9a4aee33c457d1dc3b1c493770d653226ed3560e7dea8e84",
+    "dist:api-gateway/common/runtime-config-stream-policy": "f69a4e97cce5d3a6d987a8a6a7d1572abc532aaf2c80917941a5a64e48858e78",
+    "source:api-gateway/common/sdp-body-parser": "f0d34aa0266827afe1ca0eab36984014ecd336704ee745db1af366c7cd09825d",
+    "dist:api-gateway/common/sdp-body-parser": "d4e92d63b4edfa2b7b0304f1f00994261d179700ac45e39736c2bd88482896dc",
+    "source:api-gateway/common/security-audit.interceptor": "37094cde4b9bf6d6eb344ce1975b4c107c337e15be401fa11f049b312d83a08a",
+    "dist:api-gateway/common/security-audit.interceptor": "7a7a2eda8620214300b308b8e6e11070ce169549fe23edad922bd41387816d4d",
+    "source:api-gateway/common/turn-credentials": "82e06d456325540117cd7ea79e51a9b4989ee960ff1e83b104bbbc91f314d5c5",
+    "dist:api-gateway/common/turn-credentials": "ec8ba9ed10665a37e043ddd611093f15026a6d5996191aa096c3d2add09d1b8f",
+    "source:api-gateway/common/zod.pipe": "d831afa32fa7fd065cc55a60e76d99d63d78e6dd38db4dcaab9bd2730ef65e2b",
+    "dist:api-gateway/common/zod.pipe": "f465822c8e36f9daf167489db68f09da5258faef7ee3af1266e76f850db4d816",
+    "source:api-gateway/i18n/app-i18n.service": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+    "dist:api-gateway/i18n/app-i18n.service": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+    "source:api-gateway/i18n/request-language.resolver": "1d017a76cd7853558b8abe771fcb46720e772e03fd13d70f3a1f4b0f1d878fdf",
+    "dist:api-gateway/i18n/request-language.resolver": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d"
+  },
+  "checks": [
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+    },
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+    },
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+    },
+    {
+      "name": "viewerA-own-site",
+      "passed": true
+    },
+    {
+      "name": "empty-grants-existing-site",
+      "passed": true
+    },
+    {
+      "name": "viewerA-other-site",
+      "passed": true
+    },
+    {
+      "name": "foreign-tenant-existing-A",
+      "passed": true
+    },
+    {
+      "name": "spoof-allowed-camera",
+      "passed": true
+    },
+    {
+      "name": "spoof-camera-selector",
+      "passed": true
+    },
+    {
+      "name": "spoof-query-tenant",
+      "passed": true
+    },
+    {
+      "name": "spoof-header-tenant",
+      "passed": true
+    },
+    {
+      "name": "duplicate-site-selector",
+      "passed": true
+    },
+    {
+      "name": "array-site-selector",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated",
+      "passed": true
+    },
+    {
+      "name": "wrong-role",
+      "passed": true
+    },
+    {
+      "name": "no-permission",
+      "passed": true
+    },
+    {
+      "name": "authorized-site-without-drawing",
+      "passed": true
+    },
+    {
+      "name": "internal-undefined-scope-compatibility",
+      "passed": true
+    },
+    {
+      "name": "native-cold-BSON-date-types",
+      "passed": true
+    },
+    {
+      "name": "cold-source-rows-unchanged",
+      "passed": true
+    },
+    {
+      "name": "scope-resolver-authenticated-camera-authority",
+      "passed": true
+    }
+  ],
+  "operations": [
+    {
+      "key": "A",
+      "reply": {
+        "data": {
+          "persisted": true,
+          "eventId": "direct-count-d6091768-2601-48f1-8ce0-c33e94b24eac-A",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "key": "B",
+      "reply": {
+        "data": {
+          "persisted": true,
+          "eventId": "direct-count-d6091768-2601-48f1-8ce0-c33e94b24eac-B",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "key": "C",
+      "reply": {
+        "data": {
+          "persisted": true,
+          "eventId": "direct-count-d6091768-2601-48f1-8ce0-c33e94b24eac-C",
+          "downstream": [
+            "analytics"
+          ]
+        }
+      }
+    },
+    {
+      "name": "native-IAM-loaded-fingerprints",
+      "hashes": {
+        "artifacts/workflow-recovery-20261001/execution/analytics/iam-scope-real-owner.cjs": "872f5fc2536e81597d6967a818516f86fc75db5b7e657b6e2ec96f627f3e6692",
+        "services/iam/dist/clients/topology-camera-references.client.js": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d",
+        "services/iam/dist/domain/authorization-snapshot-signer.js": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5",
+        "services/iam/dist/domain/iam.service.js": "68d6a644a33618844db967039c061da8c00fde69d21b6482c453b3df2f559167",
+        "services/iam/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+        "services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+        "services/iam/dist/models/iam-destroyed-principal.model.js": "73bee7ade1952c5e3b0880e6b13da36379fb884e027b1fba702a7f0351b9e52a",
+        "services/iam/dist/models/iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8",
+        "services/iam/dist/models/iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+        "services/iam/dist/models/iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+        "services/iam/dist/models/iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+        "services/iam/src/clients/topology-camera-references.client.ts": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+        "services/iam/src/domain/authorization-snapshot-signer.ts": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+        "services/iam/src/domain/iam.service.ts": "1bc797e324f903ccf89fcb8ff849b3b49eb3c6fc3bdf0c25837eb13859f1d315",
+        "services/iam/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+        "services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+        "services/iam/src/models/iam-destroyed-principal.model.ts": "1b397322d9dd775f929c1e105dac3c73561f24f457f2ac79ae6d74f03efa1bac",
+        "services/iam/src/models/iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+        "services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+        "services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+        "services/iam/src/models/iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e"
+      }
+    },
+    {
+      "name": "cold-native-IAM-authority-inputs",
+      "permissionRows": [
+        {
+          "_id": "6abfd394dc7de3b2ec05c7f1",
+          "key": "analytics.global_kpis.read",
+          "action": "read",
+          "createdAt": "2026-10-02T15:53:56.244Z",
+          "resource": "global_kpis",
+          "service": "analytics",
+          "updatedAt": "2026-10-02T15:53:56.244Z"
+        }
+      ],
+      "roles": [
+        {
+          "_id": "6abfd394f733c6f2545febb2",
+          "id": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "name": "owned-scope-4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "builtIn": false,
+          "status": "active",
+          "createdAt": "2026-10-02T15:53:56.349Z",
+          "updatedAt": "2026-10-02T15:53:56.349Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febc8",
+          "id": "71a2dfdb-85d7-47dc-8232-46889960e94c",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "name": "Owned C d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "builtIn": false,
+          "status": "active",
+          "createdAt": "2026-10-02T15:53:56.463Z",
+          "updatedAt": "2026-10-02T15:53:56.463Z"
+        }
+      ],
+      "rolePermissions": [
+        {
+          "_id": "6abfd394f733c6f2545febb7",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "permissionId": "analytics.global_kpis.read",
+          "createdAt": "2026-10-02T15:53:56.372Z",
+          "updatedAt": "2026-10-02T15:53:56.372Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febca",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "roleId": "71a2dfdb-85d7-47dc-8232-46889960e94c",
+          "permissionId": "analytics.global_kpis.read",
+          "createdAt": "2026-10-02T15:53:56.474Z",
+          "updatedAt": "2026-10-02T15:53:56.474Z"
+        }
+      ],
+      "bindings": [
+        {
+          "_id": "6abfd394f733c6f2545febba",
+          "id": "7fd101ef-1b3a-48b8-9e7a-cf017331718a",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "user",
+          "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+          "scope": "site",
+          "scopeId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "createdAt": "2026-10-02T15:53:56.397Z",
+          "updatedAt": "2026-10-02T15:53:56.397Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febbb",
+          "id": "aa451727-5f55-4d8f-9f32-55f0505a0cee",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "client",
+          "principalId": "c6e6d1f2-4276-4777-88fe-c308268b1b1e",
+          "scope": "site",
+          "scopeId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "createdAt": "2026-10-02T15:53:56.397Z",
+          "updatedAt": "2026-10-02T15:53:56.397Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febcc",
+          "id": "cfe3fd0c-3468-4bc4-9da4-8a80846c1d60",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "user",
+          "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+          "scope": "site",
+          "scopeId": "site-empty-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "createdAt": "2026-10-02T15:53:56.489Z",
+          "updatedAt": "2026-10-02T15:53:56.489Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febcd",
+          "id": "56bdd6fa-e395-49bb-ac2f-267066a57503",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "user",
+          "principalId": "a7efef5b-f074-4a30-9635-36311b14dec5",
+          "scope": "site",
+          "scopeId": "site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "createdAt": "2026-10-02T15:53:56.489Z",
+          "updatedAt": "2026-10-02T15:53:56.489Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febce",
+          "id": "770a8f82-59df-4c32-ba27-d89769a9134e",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "user",
+          "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+          "scope": "site",
+          "scopeId": "site-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "71a2dfdb-85d7-47dc-8232-46889960e94c",
+          "createdAt": "2026-10-02T15:53:56.489Z",
+          "updatedAt": "2026-10-02T15:53:56.489Z"
+        },
+        {
+          "_id": "6abfd394f733c6f2545febcf",
+          "id": "4143128e-9721-49f6-ac24-7440a2d99515",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "principalType": "user",
+          "principalId": "2e33f88d-530a-4862-b08d-ad97d79d69ed",
+          "scope": "site",
+          "scopeId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "constraintsHash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "roleId": "4e548c35-07cd-444d-95c4-63a6f8f3a284",
+          "createdAt": "2026-10-02T15:53:56.489Z",
+          "updatedAt": "2026-10-02T15:53:56.489Z"
+        }
+      ]
+    },
+    {
+      "name": "independent-cold-native-read",
+      "sourceRowsUnchanged": true,
+      "collections": {
+        "agents": 0,
+        "ai_rule_criteria": 0,
+        "camera_calibration_frames": 3,
+        "camera_calibration_readiness": 3,
+        "camera_calibrations": 6,
+        "cameras": 4,
+        "iam_destroyed_principals": 0,
+        "iam_principal_bindings": 6,
+        "iam_role_permissions": 2,
+        "iam_roles": 2,
+        "perimeter_events": 3,
+        "perimeters": 3,
+        "site_operator_fact_configurations": 0,
+        "sites": 5,
+        "sync_counters": 0,
+        "topology_sync_events": 8,
+        "zones": 0,
+        "iam_permissions": 1
+      },
+      "beforeHash": "e9154b2705b8ab0c1703476334f7b6bc99df7f0eef6bbe5e72c023bc01f06d05",
+      "afterHash": "e9154b2705b8ab0c1703476334f7b6bc99df7f0eef6bbe5e72c023bc01f06d05"
+    },
+    {
+      "name": "native-cold-BSON-date-types",
+      "samples": [
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "publishedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "publishedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibrations",
+          "field": "publishedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "capturedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "capturedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "capturedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_frames",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "checkedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "appliedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "receivedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "checkedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "appliedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "receivedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "checkedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "appliedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "camera_calibration_readiness",
+          "field": "receivedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "occurredAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "topology_sync_events",
+          "field": "createdAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "perimeters",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "perimeters",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "perimeters",
+          "field": "updatedAt",
+          "type": "BSON Date"
+        },
+        {
+          "collection": "perimeter_events",
+          "field": "tsDate",
+          "type": "BSON Date",
+          "required": true
+        },
+        {
+          "collection": "perimeter_events",
+          "field": "tsDate",
+          "type": "BSON Date",
+          "required": true
+        },
+        {
+          "collection": "perimeter_events",
+          "field": "tsDate",
+          "type": "BSON Date",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "name": "viewerA-own-site",
+      "who": "viewerA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 200,
+      "visible": [
+        "A"
+      ],
+      "positive": true,
+      "statusObserved": 200,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "UTC",
+          "businessDayStartsAt": "01:07",
+          "window": {
+            "businessDate": "2026-10-02",
+            "startInclusive": "2026-10-02T01:07:00.000Z",
+            "endExclusive": "2026-10-03T01:07:00.000Z",
+            "timezone": "UTC",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [
+          {
+            "responseVersion": "operator.fact.v1",
+            "contractVersion": 2,
+            "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "metric": "area_people_count",
+            "unit": "people",
+            "calculation": "direct_reading",
+            "scope": {
+              "kind": "named_area",
+              "id": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "label": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac"
+            },
+            "observedAt": "2026-10-02T15:53:30.000Z",
+            "businessDate": "2026-10-02",
+            "timezone": "UTC",
+            "timePolicyVersion": 1,
+            "quality": {
+              "state": "good"
+            },
+            "source": {
+              "perimeterOrBoundaryIds": [
+                "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+              ],
+              "methodVersion": "analytics.direct-area.geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "exactness": "direct_observation"
+            },
+            "status": "available",
+            "value": 7
+          }
+        ],
+        "boundaries": []
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "empty-grants-existing-site",
+      "who": "emptyA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "visible": [],
+      "statusObserved": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "Site access denied",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "e135abf5-95fe-416f-9020-d0f0ba158d00"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": []
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "e135abf5-95fe-416f-9020-d0f0ba158d00"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": []
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "viewerA-other-site",
+      "who": "viewerA",
+      "query": "siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "visible": [],
+      "statusObserved": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "Site access denied",
+        "instance": "/api/analytics/operator-facts?siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "foreign-tenant-existing-A",
+      "who": "viewerC",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 404,
+      "visible": [],
+      "statusObserved": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "Site not found",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "5dceba1c-d172-4f5b-9a01-85dd080e88e6"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "5dceba1c-d172-4f5b-9a01-85dd080e88e6"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "spoof-allowed-camera",
+      "who": "viewerA",
+      "query": "siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac&allowedCameraIds=registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac&allowedCameraIds=registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "visible": [],
+      "statusObserved": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "Site access denied",
+        "instance": "/api/analytics/operator-facts?siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac&allowedCameraIds=registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac&allowedCameraIds=registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "spoof-camera-selector",
+      "who": "viewerA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac&cameraId=registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 200,
+      "visible": [
+        "A"
+      ],
+      "positive": true,
+      "statusObserved": 200,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "UTC",
+          "businessDayStartsAt": "01:07",
+          "window": {
+            "businessDate": "2026-10-02",
+            "startInclusive": "2026-10-02T01:07:00.000Z",
+            "endExclusive": "2026-10-03T01:07:00.000Z",
+            "timezone": "UTC",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [
+          {
+            "responseVersion": "operator.fact.v1",
+            "contractVersion": 2,
+            "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "metric": "area_people_count",
+            "unit": "people",
+            "calculation": "direct_reading",
+            "scope": {
+              "kind": "named_area",
+              "id": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "label": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac"
+            },
+            "observedAt": "2026-10-02T15:53:30.000Z",
+            "businessDate": "2026-10-02",
+            "timezone": "UTC",
+            "timePolicyVersion": 1,
+            "quality": {
+              "state": "good"
+            },
+            "source": {
+              "perimeterOrBoundaryIds": [
+                "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+              ],
+              "methodVersion": "analytics.direct-area.geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "exactness": "direct_observation"
+            },
+            "status": "available",
+            "value": 7
+          }
+        ],
+        "boundaries": []
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "cameraId": "registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "spoof-query-tenant",
+      "who": "viewerA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac&tenantId=scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 200,
+      "visible": [
+        "A"
+      ],
+      "positive": true,
+      "statusObserved": 200,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "UTC",
+          "businessDayStartsAt": "01:07",
+          "window": {
+            "businessDate": "2026-10-02",
+            "startInclusive": "2026-10-02T01:07:00.000Z",
+            "endExclusive": "2026-10-03T01:07:00.000Z",
+            "timezone": "UTC",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [
+          {
+            "responseVersion": "operator.fact.v1",
+            "contractVersion": 2,
+            "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "metric": "area_people_count",
+            "unit": "people",
+            "calculation": "direct_reading",
+            "scope": {
+              "kind": "named_area",
+              "id": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "label": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac"
+            },
+            "observedAt": "2026-10-02T15:53:30.000Z",
+            "businessDate": "2026-10-02",
+            "timezone": "UTC",
+            "timePolicyVersion": 1,
+            "quality": {
+              "state": "good"
+            },
+            "source": {
+              "perimeterOrBoundaryIds": [
+                "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+              ],
+              "methodVersion": "analytics.direct-area.geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "exactness": "direct_observation"
+            },
+            "status": "available",
+            "value": 7
+          }
+        ],
+        "boundaries": []
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "spoof-header-tenant",
+      "who": "viewerA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "headers": {
+        "x-tenant-id": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "status": 200,
+      "visible": [
+        "A"
+      ],
+      "positive": true,
+      "statusObserved": 200,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "UTC",
+          "businessDayStartsAt": "01:07",
+          "window": {
+            "businessDate": "2026-10-02",
+            "startInclusive": "2026-10-02T01:07:00.000Z",
+            "endExclusive": "2026-10-03T01:07:00.000Z",
+            "timezone": "UTC",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [
+          {
+            "responseVersion": "operator.fact.v1",
+            "contractVersion": 2,
+            "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "metric": "area_people_count",
+            "unit": "people",
+            "calculation": "direct_reading",
+            "scope": {
+              "kind": "named_area",
+              "id": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "label": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac"
+            },
+            "observedAt": "2026-10-02T15:53:30.000Z",
+            "businessDate": "2026-10-02",
+            "timezone": "UTC",
+            "timePolicyVersion": 1,
+            "quality": {
+              "state": "good"
+            },
+            "source": {
+              "perimeterOrBoundaryIds": [
+                "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+              ],
+              "methodVersion": "analytics.direct-area.geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "exactness": "direct_observation"
+            },
+            "status": "available",
+            "value": 7
+          }
+        ],
+        "boundaries": []
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "duplicate-site-selector",
+      "who": "viewerA",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac&siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 400,
+      "visible": [],
+      "statusObserved": 400,
+      "body": {
+        "type": "https://httpstatuses.com/400",
+        "title": "Bad Request",
+        "status": 400,
+        "detail": "Invalid operator fact request",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac&siteId=site-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "array-site-selector",
+      "who": "viewerA",
+      "query": "siteId[]=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 400,
+      "visible": [],
+      "statusObserved": 400,
+      "body": {
+        "type": "https://httpstatuses.com/400",
+        "title": "Bad Request",
+        "status": 400,
+        "detail": "Invalid operator fact request",
+        "instance": "/api/analytics/operator-facts?siteId[]=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "context": {
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "unauthenticated",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 401,
+      "visible": [],
+      "statusObserved": 401,
+      "body": {
+        "type": "https://httpstatuses.com/401",
+        "title": "Unauthorized",
+        "status": 401,
+        "detail": "missing user",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [],
+      "iamRpcOutputs": [],
+      "privacyFindings": []
+    },
+    {
+      "name": "wrong-role",
+      "who": "wrongrole",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 403,
+      "visible": [],
+      "statusObserved": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "insufficient role",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [],
+      "iamRpcOutputs": [],
+      "privacyFindings": []
+    },
+    {
+      "name": "no-permission",
+      "who": "nopermission",
+      "query": "siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 403,
+      "visible": [],
+      "statusObserved": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "insufficient permission",
+        "instance": "/api/analytics/operator-facts?siteId=site-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      },
+      "scopeCalls": [],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+            "context": {
+              "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": []
+          }
+        },
+        {
+          "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+            "requiredPermissions": [
+              "analytics.global_kpis.read"
+            ],
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": []
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "authorized-site-without-drawing",
+      "who": "viewerD",
+      "query": "siteId=site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "status": 200,
+      "visible": [
+        "D"
+      ],
+      "emptyPositive": true,
+      "statusObserved": 200,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_D_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "Pacific/Auckland",
+          "businessDayStartsAt": "04:17",
+          "window": {
+            "businessDate": "2026-10-03",
+            "startInclusive": "2026-10-02T15:17:00.000Z",
+            "endExclusive": "2026-10-03T15:17:00.000Z",
+            "timezone": "Pacific/Auckland",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [],
+        "boundaries": []
+      },
+      "scopeCalls": [
+        {
+          "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "type": "user",
+          "principals": [
+            "a7efef5b-f074-4a30-9635-36311b14dec5"
+          ],
+          "permission": "analytics.global_kpis.read",
+          "ip": "127.0.0.1",
+          "allowed": [
+            "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+          ]
+        }
+      ],
+      "iamRpcOutputs": [
+        {
+          "cmd": "iam.permissions.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalId": "a7efef5b-f074-4a30-9635-36311b14dec5",
+            "context": {
+              "siteId": "site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "sourceIp": "127.0.0.1"
+            }
+          },
+          "reply": {
+            "data": [
+              "analytics.global_kpis.read"
+            ]
+          }
+        },
+        {
+          "cmd": "iam.allowed_cameras.resolve",
+          "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "body": {
+            "principalType": "user",
+            "principalIds": [
+              "a7efef5b-f074-4a30-9635-36311b14dec5"
+            ],
+            "permissionId": "analytics.global_kpis.read",
+            "sourceIp": "127.0.0.1"
+          },
+          "reply": {
+            "data": [
+              "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+            ]
+          }
+        }
+      ],
+      "privacyFindings": []
+    },
+    {
+      "name": "internal-undefined-scope-compatibility",
+      "transport": "actual_internal_tcp",
+      "statusObserved": 200,
+      "visible": [
+        "A"
+      ],
+      "positive": true,
+      "body": {
+        "responseVersion": "operator.site-facts.v1",
+        "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "reportingTime": {
+          "status": "available",
+          "ianaTimezone": "UTC",
+          "businessDayStartsAt": "01:07",
+          "window": {
+            "businessDate": "2026-10-02",
+            "startInclusive": "2026-10-02T01:07:00.000Z",
+            "endExclusive": "2026-10-03T01:07:00.000Z",
+            "timezone": "UTC",
+            "timePolicyVersion": 1
+          }
+        },
+        "areas": [
+          {
+            "responseVersion": "operator.fact.v1",
+            "contractVersion": 2,
+            "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+            "metric": "area_people_count",
+            "unit": "people",
+            "calculation": "direct_reading",
+            "scope": {
+              "kind": "named_area",
+              "id": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "label": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac"
+            },
+            "observedAt": "2026-10-02T15:53:30.000Z",
+            "businessDate": "2026-10-02",
+            "timezone": "UTC",
+            "timePolicyVersion": 1,
+            "quality": {
+              "state": "good"
+            },
+            "source": {
+              "perimeterOrBoundaryIds": [
+                "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+              ],
+              "methodVersion": "analytics.direct-area.geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+              "exactness": "direct_observation"
+            },
+            "status": "available",
+            "value": 7
+          }
+        ],
+        "boundaries": []
+      },
+      "scopeCalls": [],
+      "privacyFindings": []
+    }
+  ],
+  "scopeCalls": [
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "e135abf5-95fe-416f-9020-d0f0ba158d00"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": []
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "5dceba1c-d172-4f5b-9a01-85dd080e88e6"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    },
+    {
+      "tenant": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "type": "user",
+      "principals": [
+        "a7efef5b-f074-4a30-9635-36311b14dec5"
+      ],
+      "permission": "analytics.global_kpis.read",
+      "ip": "127.0.0.1",
+      "allowed": [
+        "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ]
+    }
+  ],
+  "policyDecisions": [
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "decision": "allow",
+      "reason": "scope_filtered_route_permission_match"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+      "decision": "deny",
+      "reason": "missing_required_permission"
+    },
+    {
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "actorId": "a7efef5b-f074-4a30-9635-36311b14dec5",
+      "decision": "allow"
+    }
+  ],
+  "iamRpcOutputs": [
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "e135abf5-95fe-416f-9020-d0f0ba158d00"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "5dceba1c-d172-4f5b-9a01-85dd080e88e6"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "cameraId": "registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "context": {
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "051bd773-092d-4ad3-bce0-0f8ba6ab558d"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+        "context": {
+          "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve_allowed_in_any_scope",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+        "requiredPermissions": [
+          "analytics.global_kpis.read"
+        ],
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": []
+      }
+    },
+    {
+      "cmd": "iam.permissions.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalId": "a7efef5b-f074-4a30-9635-36311b14dec5",
+        "context": {
+          "siteId": "site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "sourceIp": "127.0.0.1"
+        }
+      },
+      "reply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      }
+    },
+    {
+      "cmd": "iam.allowed_cameras.resolve",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "body": {
+        "principalType": "user",
+        "principalIds": [
+          "a7efef5b-f074-4a30-9635-36311b14dec5"
+        ],
+        "permissionId": "analytics.global_kpis.read",
+        "sourceIp": "127.0.0.1"
+      },
+      "reply": {
+        "data": [
+          "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      }
+    }
+  ],
+  "iamAuthority": [
+    {
+      "name": "viewerA",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "principalId": "051bd773-092d-4ad3-bce0-0f8ba6ab558d",
+      "reply": {
+        "data": [
+          "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      },
+      "permissionReply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      },
+      "expected": [
+        "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ],
+      "expectedPermissions": [
+        "analytics.global_kpis.read"
+      ]
+    },
+    {
+      "name": "emptyA",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "principalId": "e135abf5-95fe-416f-9020-d0f0ba158d00",
+      "reply": {
+        "data": []
+      },
+      "permissionReply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      },
+      "expected": [],
+      "expectedPermissions": [
+        "analytics.global_kpis.read"
+      ]
+    },
+    {
+      "name": "viewerD",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "principalId": "a7efef5b-f074-4a30-9635-36311b14dec5",
+      "reply": {
+        "data": [
+          "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      },
+      "permissionReply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      },
+      "expected": [
+        "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ],
+      "expectedPermissions": [
+        "analytics.global_kpis.read"
+      ]
+    },
+    {
+      "name": "viewerC",
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "principalId": "5dceba1c-d172-4f5b-9a01-85dd080e88e6",
+      "reply": {
+        "data": [
+          "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+          "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+        ]
+      },
+      "permissionReply": {
+        "data": [
+          "analytics.global_kpis.read"
+        ]
+      },
+      "expected": [
+        "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+        "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac"
+      ],
+      "expectedPermissions": [
+        "analytics.global_kpis.read"
+      ]
+    },
+    {
+      "name": "nopermission",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "principalId": "e29cb1b0-5b0e-4b53-9431-2d4db8dc0312",
+      "reply": {
+        "data": []
+      },
+      "permissionReply": {
+        "data": []
+      },
+      "expected": [],
+      "expectedPermissions": []
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "registry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "cameraId": "camera-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "agentId": "agent-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "siteId": "site-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "name": "Synthetic camera",
+      "enabledAiRuleIntents": [
+        "count_zone"
+      ],
+      "key": "A",
+      "value": 7,
+      "timezone": "UTC",
+      "dayStart": "01:07",
+      "siteLabel": "PRIVATE_SITE_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "areaLabel": "PRIVATE_AREA_A_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "geometryId": "geometry-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "ruleId": "rule-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "calibrationVersion": 1,
+      "topologyCursor": "2"
+    },
+    {
+      "id": "registry-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "cameraId": "camera-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "agentId": "agent-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "siteId": "site-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "name": "Synthetic camera",
+      "enabledAiRuleIntents": [
+        "count_zone"
+      ],
+      "key": "B",
+      "value": 29,
+      "timezone": "Asia/Kolkata",
+      "dayStart": "02:29",
+      "siteLabel": "PRIVATE_SITE_B_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "areaLabel": "PRIVATE_AREA_B_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "geometryId": "geometry-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "ruleId": "rule-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "calibrationVersion": 1,
+      "topologyCursor": "4"
+    },
+    {
+      "id": "registry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "tenantId": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "cameraId": "camera-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "agentId": "agent-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "siteId": "site-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "name": "Synthetic camera",
+      "enabledAiRuleIntents": [
+        "count_zone"
+      ],
+      "key": "C",
+      "value": 83,
+      "timezone": "America/New_York",
+      "dayStart": "03:43",
+      "siteLabel": "PRIVATE_SITE_C_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "areaLabel": "PRIVATE_AREA_C_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "geometryId": "geometry-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "ruleId": "rule-C-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "calibrationVersion": 1,
+      "topologyCursor": "2"
+    },
+    {
+      "id": "registry-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "tenantId": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "cameraId": "camera-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "agentId": "agent-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "siteId": "site-D-d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "name": "Synthetic camera",
+      "key": "D",
+      "enabledAiRuleIntents": [],
+      "siteLabel": "PRIVATE_SITE_D_d6091768-2601-48f1-8ce0-c33e94b24eac",
+      "timezone": "Pacific/Auckland",
+      "dayStart": "04:17"
+    }
+  ],
+  "tenants": {
+    "A": "scope-A-d6091768-2601-48f1-8ce0-c33e94b24eac",
+    "B": "scope-B-d6091768-2601-48f1-8ce0-c33e94b24eac"
+  },
+  "fixturesRetained": true,
+  "limitations": [
+    "Native Gateway HTTP guards and PermissionsResolverService -> actual IAM controller/service -> actual Topology camera references, then Analytics/Topology current facts -> retained Mongo. Human identity middleware and initial native role/binding inputs are synthetic. Policy-audit leaf records inputs locally; no OIDC/mTLS/signed cache or policy-audit persistence proof.",
+    "Three native count_zone observations and synthetic camera/frame/worker readiness inputs; owner publication/readiness/configuration and Analytics writes/readbacks are real. No inference accuracy, cache, socket, native device, Reports, provider, browser or full A08 acceptance claim.",
+    "Native Analytics direct reader requires its existing default database; two unique UUID tenants isolate all writes there. No database cleanup or other-tenant mutation. Logical tenant namespace is recorded, not mislabeled as a separate database.",
+    "Unused LPR authority routing throws if invoked. No product response fulfillment or manufactured completed rows. Request instance reflects caller selectors and is removed only from privacy scanning, while its original body remains retained."
+  ],
+  "completed": true,
+  "failures": [],
+  "sourceHashesStable": true
+}

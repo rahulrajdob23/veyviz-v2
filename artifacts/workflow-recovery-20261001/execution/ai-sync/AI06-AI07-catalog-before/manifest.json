@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-10-03T03:43:15.581Z",
+  "rows": [
+    {
+      "file": "libs/contracts/src/generated/internal-command-catalog.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-catalog-before\\libs__contracts__src__generated__internal-command-catalog.ts",
+      "sha256": "c4742fad73f6e3e0fb264c5988ef47afd1c68f089104a4517d556709739924bb"
+    },
+    {
+      "file": "tools/contracts/internal-command-source-exemptions.json",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-catalog-before\\tools__contracts__internal-command-source-exemptions.json",
+      "sha256": "946f10bbfad4d61eb74336b222709e2dacef9bd4ea6a295878bd39a24dbcf352"
+    },
+    {
+      "file": "artifacts/architecture/latest/architecture-inventory.json",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-catalog-before\\artifacts__architecture__latest__architecture-inventory.json",
+      "sha256": "5441da8a2b609ba78a7d03a2e03032092d9699b1d9149053b35acae18142b4dd"
+    },
+    {
+      "file": "artifacts/architecture/latest/architecture-inventory.md",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-catalog-before\\artifacts__architecture__latest__architecture-inventory.md",
+      "sha256": "3f6ea296662c9181d6572e25cd0da5ada72ed620ad59942742aba5dd946109ac"
+    },
+    {
+      "file": "artifacts/architecture/latest/service-database-env-reference.json",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-catalog-before\\artifacts__architecture__latest__service-database-env-reference.json",
+      "sha256": "0a356e3cb02bb3cbc45b9e2a26be77a3ad470943891fa04d4986be7e1564735f"
+    }
+  ]
+}

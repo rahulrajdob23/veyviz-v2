@@ -1,0 +1,5 @@
+[generation-delivery-browser] actual owned Topology and empty Alerts snapshot
+[generation-delivery-browser] actual scoped Gateway and cold diagnostic leaf
+[generation-delivery-browser] fresh compiled Web startup
+[generation-delivery-browser] connected native generation/refusal consumers
+{"receipt":"generation-delivery-browser-2026-10-02T15-25-42.307Z-40bdd4ed-0456-4011-903c-954c684a46ad.json","completed":false,"stage":"connected native generation/refusal consumers","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Retain actual failure; no oracle waived\n\n1 !== 0\n"}}

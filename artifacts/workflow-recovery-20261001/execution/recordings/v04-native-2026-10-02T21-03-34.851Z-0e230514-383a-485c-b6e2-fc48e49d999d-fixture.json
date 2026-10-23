@@ -1,0 +1,33 @@
+{
+  "runId": "0e230514-383a-485c-b6e2-fc48e49d999d",
+  "tenantId": "workflow-v04-0e230514-383",
+  "dbName": "workflow_v04_0e230514383a485cb6e2fc48e49d999d",
+  "recordingId": "v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d",
+  "cameraId": "v04-camera-owned",
+  "siteId": "v04-site-owned",
+  "floorId": "v04-floor-owned",
+  "zoneId": "v04-zone-owned",
+  "cases": [
+    {
+      "kind": "pending",
+      "id": "v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d"
+    },
+    {
+      "kind": "missing",
+      "id": "v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d"
+    },
+    {
+      "kind": "corrupt",
+      "id": "v04-corrupt-0e230514-383a-485c-b6e2-fc48e49d999d"
+    },
+    {
+      "kind": "network",
+      "id": "v04-network-0e230514-383a-485c-b6e2-fc48e49d999d"
+    }
+  ],
+  "controlUrl": "http://127.0.0.1:50457",
+  "tStart": 1790848800000,
+  "tEnd": 1790848860000,
+  "filterFrom": 1790848740000,
+  "filterTo": 1790848790000
+}

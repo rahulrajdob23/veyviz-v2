@@ -1,0 +1,66 @@
+{
+  "tenantId": "workflow-lpr-7d0da57c6f43",
+  "dbName": "workflow_lpr_watchlist_7d0da57c6f4340df95c963f92da011a5",
+  "siteId": "owned-site",
+  "cameraId": "owned-camera",
+  "floorId": "owned-floor",
+  "visits": [
+    {
+      "id": "owned-denied_entry",
+      "plateText": "SYNTH001",
+      "decision": "denied_entry"
+    },
+    {
+      "id": "owned-authorized_once",
+      "plateText": "SYNTH002",
+      "decision": "authorized_once"
+    },
+    {
+      "id": "owned-authorized_by_manager",
+      "plateText": "SYNTH003",
+      "decision": "authorized_by_manager"
+    },
+    {
+      "id": "owned-false_read",
+      "plateText": "SYNTH004",
+      "decision": "false_read"
+    },
+    {
+      "id": "owned-escalated",
+      "plateText": "SYNTH005",
+      "decision": "escalated"
+    },
+    {
+      "id": "owned-resolved",
+      "plateText": "SYNTH006",
+      "decision": "resolved"
+    },
+    {
+      "id": "owned-lost",
+      "plateText": "SYNTH007"
+    },
+    {
+      "id": "owned-readback",
+      "plateText": "SYNTH008"
+    },
+    {
+      "id": "owned-scope",
+      "plateText": "SYNTH009"
+    },
+    {
+      "id": "owned-concurrent",
+      "plateText": "SYNTH010"
+    },
+    {
+      "id": "owned-precommit",
+      "plateText": "SYNTH011"
+    }
+  ],
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "ownerPorts": {
+    "lpr": 64696,
+    "watchlist": 64699
+  },
+  "runId": "7d0da57c6f4340df95c963f92da011a5"
+}

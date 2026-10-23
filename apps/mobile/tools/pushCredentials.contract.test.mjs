@@ -211,7 +211,11 @@ const FORBIDDEN_NAME =
   /^(?:google-services\.json|googleservice-info\.plist|credentials\.json)$|\.(?:keystore|jks|p8|p12)$/i;
 
 function trackedFiles(cwd) {
-  return execFileSync('git', ['ls-files', '-z'], { cwd, encoding: 'utf8' })
+  return execFileSync('git', ['ls-files', '-z'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
     .split('\0')
     .filter(Boolean);
 }
@@ -287,9 +291,13 @@ test('no credential path is declared in eas.json', () => {
     false,
     'eas.json names a credential file path; credentials are managed by EAS, not committed here',
   );
-  // EAS holds the Android signing key. Switching a profile to local credentials
-  // means a keystore has to exist on disk beside this file.
+  // The first customer release uses the owner's approved key supplied out of band.
   for (const [name, profile] of Object.entries(eas.build)) {
+    if (['release-apk', 'play-internal-test', 'native-proof'].includes(name)) {
+      assert.equal(profile.android?.credentialsSource, 'local', `${name} uses the approved release key`);
+      assert.notEqual(profile.credentialsSource, 'local', 'release signing is Android only');
+      continue;
+    }
     assert.notEqual(profile.credentialsSource, 'local', `build profile "${name}"`);
     assert.notEqual(profile.android?.credentialsSource, 'local', `build profile "${name}" android`);
   }

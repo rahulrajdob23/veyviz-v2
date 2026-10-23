@@ -1,0 +1,19 @@
+The current built admission contains exactly five LPR GET route shapes, all requiring `analytics.lnpr.read` and an existing `admin` or `viewer` role. The held genuine accounts retain `viewer`. The earlier route-change proposal is resolved by the closed W06 Gateway build; this Analytics packet requests no further product edit or rebuild.
+
+- `/api/lpr/lnpr-events`
+- `/api/lpr/lnpr-stats`
+- `/api/lpr/visit-sessions`
+- `/api/lpr/visit-summary`
+- `/api/lpr/visit-sessions/:id`, one nonempty path segment only
+
+`services/api-gateway/src/api/lpr/lpr.controller.ts:75,93,111,129,147` forwards the genuine `req.user` to `LprAuthorityRoutingService`. `services/api-gateway/src/auth/permissions.guard.ts:131–151` admits a site binding only when `isScopeAwareRoute` returns true; its current GET allow-list at 316–320 includes these original LPR routes. The source and compiled guard match the closed W06 freeze. `W06-hierarchy-gateway-build-20261005.json` records actual build exit0, and the root verification records 535 current source/dist pairs. `Analytics-clause-readiness-reconciliation-20261005.json` records a fresh filesystem-only verification of those pairs. No tenant-global grant is requested.
+
+`services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts:288–340` resolves camera IDs for `analytics.lnpr.read` and separately resolves Watchlist, visitor-log annotation, alert and recording capabilities before sending the native request. The read owner receives these actual IAM-resolved camera sets. Detail at `services/lpr/src/domains/lpr-read.service.ts:399–411` combines tenant, visit ID and the permitted camera set; the filter at 645–656 uses `$in: []` for an empty set, so an owned visit cannot be found. The collection and event/stat/summary paths at 199–311 and 446–459 apply tenant, camera ACL, optional camera/agent and time filters. Events/stats/summary do not implement a site selector; the runnable tail uses the real camera ID and never manufactures a `siteId` filter.
+
+Policy inventory remains excluded. Its controller at 164–173 requires `lpr.policies.read` and does not forward a user; routing at 171–178 forwards a tenant-wide native inventory. Native policy listing at 507–531 filters tenant, mode, enabled and text only. Exclude policies, purposes, POST/PUT/DELETE, webhook, settings and media routes from this lease. The inventory cannot be accepted with these site roles.
+
+`Analytics-LPR-scoped-read-tail-20261005.cjs` executes all five genuine Web/Gateway reads for each held human. Assigned operator/viewer reads must return the independent two visits, two recognitions and one vehicle; an unknown visit is 404. The foreign account's existing empty foreign-site camera ACL must return empty lists/zero summaries and 404 for the guessed owned visit. All three policy inventory requests must remain 403. These calls preserve native serialization and separately filtered media capabilities; no response mocking or role substitution occurs. Native summary reads can maintain their own LPR projection rows; those derived local clone rows are part of the business effect request.
+
+The current foreign site has no camera rows. Therefore foreign-site and empty-ACL tests overlap in this dataset. A same-tenant nonempty denied-site matrix requires a separately reviewed business camera/visit and an existing nonempty denied-site binding; this packet does not claim that counterproof or invent a new binding. Root's Jev/Astra route disposition is advisory, and does not authorize effects or establish runtime acceptance.
+
+The five-route guard change and Gateway build are complete and remain pinned. Reuse their actual current build; no replay is needed. Full A02/A03/A07/A09 acceptance remains open. The exact executable assertions and uncovered clauses are mapped in `Analytics-executable-clause-map-20261005.md`; future three logins remain held for separate authorization and a complete reviewed scope.

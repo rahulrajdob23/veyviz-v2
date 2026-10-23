@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { directionalIconName } from '../../i18n/direction';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SvgXml } from 'react-native-svg';
 
@@ -26,9 +28,11 @@ export function Icon({
   color: string;
   testID?: string;
 }) {
-  const document = iconDocument[name as IconName];
+  const { i18n } = useTranslation();
+  const directed = directionalIconName(name, i18n.language === 'ar');
+  const document = iconDocument[directed as IconName];
   if (!document) {
-    return <MaterialIcons color={color} name={name as never} size={size} testID={testID} />;
+    return <MaterialIcons color={color} name={directed as never} size={size} testID={testID} />;
   }
   return <SvgXml color={color} height={size} testID={testID} width={size} xml={document} />;
 }

@@ -5,7 +5,7 @@ export const NOTIFICATION_DELIVERY_FAILURE_METRIC =
 
 type NotificationFailureMetricInput = {
   channel: 'email' | 'whatsapp';
-  provider: 'smtp' | 'twilio' | 'aisensy';
+  provider: 'smtp' | 'twilio' | 'aisensy' | 'meta';
   recipient?: string;
   error?: unknown;
   correlationId?: unknown;

@@ -2,7 +2,43 @@ import { expect, test } from '@playwright/test';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 import { createAccessSummary, mockForensicsApis } from '@/tests/e2e/helpers/forensics-fixtures';
 
+test.use({ serviceWorkers: 'block' });
+
 test.describe('Watchlist responsive workspace', () => {
+  test('keeps failed match evidence behind the authenticated alert proxy', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockForensicsApis(page, {
+      watchlistMatches: [
+        {
+          id: 'alert-private',
+          alertId: 'alert-private',
+          personId: 'person-1',
+          cameraId: 'site-camera-1',
+          cameraName: 'Entrance',
+          site: 'HQ',
+          ts: '2026-04-18T02:18:00.000Z',
+          similarity: 0.94,
+          snapshotUrl: 'https://private-evidence.example.test/forbidden-direct-read.jpg',
+        },
+      ],
+    });
+    const directRequests: string[] = [];
+    await page.route('https://private-evidence.example.test/**', async (route) => {
+      directRequests.push(route.request().url());
+      await route.abort();
+    });
+    await page.route('**/web-api/media/alerts/alert-private/preview', (route) =>
+      route.fulfill({ status: 403, body: '' }),
+    );
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto('/watchlist');
+    await page.getByTestId('watchlist-match-row-alert-private').click();
+    await expect(page.getByTestId('watchlist-match-context')).toBeVisible();
+    await expect(page.getByTestId('watchlist-match-evidence-image')).toHaveCount(0);
+    await expect(page.locator('a[href*="private-evidence.example.test"]')).toHaveCount(0);
+    expect(directRequests).toEqual([]);
+  });
+
   test('keeps people and recent matches as the permanent desktop focus', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockForensicsApis(page);
@@ -24,7 +60,10 @@ test.describe('Watchlist responsive workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
+    await page
+      .getByTestId('watchlist-person-row-person-1')
+      .getByRole('button', { name: 'More about Ava Sentinel' })
+      .click();
 
     await expect(page.getByTestId('watchlist-person-context')).toBeVisible();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
@@ -33,7 +72,7 @@ test.describe('Watchlist responsive workspace', () => {
     );
     await expect(page.getByTestId('watchlist-person-context')).toContainText('Ava Sentinel');
     await expect(page.getByRole('button', { name: 'View Profile' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove from watchlist' })).toBeVisible();
 
     await page.getByTestId('watchlist-person-run-forensics').click();
     await expect(page).toHaveURL(/\/forensics\?personId=person-1$/);
@@ -48,6 +87,7 @@ test.describe('Watchlist responsive workspace', () => {
       watchlistMatches: [
         {
           id: 'alert-watchlist-1',
+          alertId: 'alert-watchlist-1',
           personId: 'person-1',
           cameraId: 'cam-entrance',
           cameraName: 'Entrance Camera',
@@ -93,10 +133,9 @@ test.describe('Watchlist responsive workspace', () => {
       'src',
       '/web-api/media/alerts/alert-watchlist-1/preview',
     );
-    await expect(page.getByRole('link', { name: 'Open linked alert' })).toHaveAttribute(
-      'href',
-      /\/alerts\?alertId=alert-watchlist-1$/,
-    );
+    await expect(
+      page.getByRole('link', { name: 'Open the alert for this sighting' }),
+    ).toHaveAttribute('href', /\/alerts\?alertId=alert-watchlist-1$/);
   });
 
   test('keeps alert policy reachable when no people are configured', async ({ page }) => {
@@ -117,7 +156,7 @@ test.describe('Watchlist responsive workspace', () => {
 
     await expect(page.getByTestId('watchlist-alert-policy-entry')).toBeVisible();
     await page.getByTestId('watchlist-alert-policy-entry').click();
-    await expect(page.getByRole('heading', { name: 'Alert Policy' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Watchlist alert settings' })).toBeVisible();
   });
 
   test('saves global watchlist policy scope, schedule, alert type, and tags', async ({ page }) => {
@@ -139,8 +178,8 @@ test.describe('Watchlist responsive workspace', () => {
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
 
     await page.getByTestId('watchlist-alert-policy-entry').click();
-    await expect(page.getByRole('heading', { name: 'Alert Policy' })).toBeVisible();
-    await page.getByLabel('Alert type key').fill('watchlist_face');
+    await expect(page.getByRole('heading', { name: 'Watchlist alert settings' })).toBeVisible();
+    await page.getByLabel('Alert type').fill('watchlist_face');
     await page
       .getByTestId('watchlist-policy-scope')
       .getByRole('button', { name: 'Edit scope' })
@@ -149,21 +188,23 @@ test.describe('Watchlist responsive workspace', () => {
     await expect(scopeDialog).toBeVisible();
     await scopeDialog.getByText('HQ').click();
     await scopeDialog.getByText('Ground Floor Connector').click();
+    const entranceCamera = scopeDialog.getByRole('button', { name: /Entrance Camera/ });
+    await expect(entranceCamera.locator('input[type="checkbox"]')).toBeChecked();
     await scopeDialog.getByRole('button', { name: 'Save scope' }).click();
     await expect(page.getByTestId('watchlist-policy-scope')).toContainText('1 site');
     await expect(page.getByTestId('watchlist-policy-scope')).toContainText('1 floor');
     await expect(page.getByTestId('watchlist-policy-scope')).toContainText('1 camera');
-    await page.getByLabel('Policy timezone').fill('Asia/Kolkata');
+    await page.getByLabel('Time zone').fill('Asia/Kolkata');
     await page
       .getByTestId('watchlist-policy-days')
       .getByRole('button', { name: 'Saturday' })
       .click();
     await page.getByTestId('watchlist-policy-days').getByRole('button', { name: 'Sunday' }).click();
     await page.getByTestId('watchlist-policy-days').getByRole('button', { name: 'Monday' }).click();
-    await page.getByLabel('Active start time').fill('09:30');
-    await page.getByLabel('Active end time').fill('21:15');
-    await page.getByLabel('Alert tags').fill('VIP entrance, After hours');
-    await page.getByRole('button', { name: 'Save policy' }).click();
+    await page.getByLabel('From').fill('09:30');
+    await page.getByLabel('Until').fill('21:15');
+    await page.getByLabel('Labels to add to each alert').fill('VIP entrance, After hours');
+    await page.getByRole('button', { name: 'Save these settings' }).click();
 
     await expect.poll(() => savedPolicies.length).toBe(1);
     expect(savedPolicies[0]).toMatchObject({
@@ -218,7 +259,7 @@ test.describe('Watchlist responsive workspace', () => {
     await expect(page.getByTestId('watchlist-policy-scope')).toContainText('1 floor');
     await expect(page.getByTestId('watchlist-policy-scope')).not.toContainText('1 camera');
 
-    await page.getByRole('button', { name: 'Save policy' }).click();
+    await page.getByRole('button', { name: 'Save these settings' }).click();
 
     await expect.poll(() => savedPolicies.length).toBe(1);
     const scope = savedPolicies[0].scope as {
@@ -247,10 +288,13 @@ test.describe('Watchlist responsive workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
-    await page.getByRole('button', { name: 'Edit Profile' }).click();
+    await page
+      .getByTestId('watchlist-person-row-person-1')
+      .getByRole('button', { name: 'More about Ava Sentinel' })
+      .click();
+    await page.getByRole('button', { name: 'Edit details' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Edit watchlist person' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Edit this person' })).toBeVisible();
     await expect(page.getByText('Person alert policy')).toBeVisible();
     await expect(
       page.getByText('Use this only when one person needs different alert behavior'),
@@ -352,7 +396,10 @@ test.describe('Watchlist responsive workspace', () => {
 
     await expect(page.getByTestId('watchlist-people-section')).toBeVisible();
     await expect(page.getByTestId('watchlist-matches-section')).toBeVisible();
-    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
+    await page
+      .getByTestId('watchlist-person-row-person-1')
+      .getByRole('button', { name: 'More about Ava Sentinel' })
+      .click();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
       'data-layout',
       'bottom-sheet',
@@ -366,7 +413,10 @@ test.describe('Watchlist responsive workspace', () => {
 
     await page.goto('/watchlist', { waitUntil: 'domcontentloaded' });
 
-    await page.getByRole('button', { name: 'Ava Sentinel details' }).click();
+    await page
+      .getByTestId('watchlist-person-row-person-1')
+      .getByRole('button', { name: 'More about Ava Sentinel' })
+      .click();
     await expect(page.getByTestId('watchlist-person-context')).toHaveAttribute(
       'data-layout',
       'bottom-sheet',

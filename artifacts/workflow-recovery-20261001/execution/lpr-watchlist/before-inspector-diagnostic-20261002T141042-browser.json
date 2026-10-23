@@ -1,0 +1,279 @@
+{
+  "status": "failed",
+  "startedAt": "2026-10-02T08:34:20.068Z",
+  "checks": [
+    {
+      "id": "LP01/LP02",
+      "variant": "denied_entry: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-denied_entry",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_once: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_once",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_by_manager: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_by_manager",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "false_read: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-false_read",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "escalated: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-escalated",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "resolved: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-resolved",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:74:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:73:7)"
+      ]
+    },
+    {
+      "id": "LP02/LP03",
+      "variant": "commit before lost response, pending labels, same-key retry",
+      "status": "failed",
+      "step": "Open owned visit owned-lost",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:90:96",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:89:5)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "real save succeeds; detail read fails; savedUnavailable then details recover",
+      "status": "failed",
+      "step": "Open owned visit owned-readback",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:111:100",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:110:5)"
+      ]
+    },
+    {
+      "id": "LP03",
+      "variant": "request lost before commit; readback then same-key retry commits once",
+      "status": "failed",
+      "step": "Open owned visit owned-precommit",
+      "errorType": "Error",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:51:23)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:123:101",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:122:5)"
+      ]
+    },
+    {
+      "id": "LP05",
+      "variant": "unavailable escalation dependency leaves durable decision and pending secondary state",
+      "status": "failed",
+      "step": "LP05: unavailable escalation dependency leaves durable decision and pending secondary state",
+      "errorType": "AssertionError",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:141:14",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:17:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:139:5)"
+      ],
+      "actual": 0,
+      "expected": 1
+    },
+    {
+      "id": "LP06",
+      "variant": "concurrent authenticated principals plus unauthorized scope unchanged",
+      "status": "pass",
+      "result": {
+        "concurrentPrincipals": 2,
+        "durableActions": 2,
+        "duplicatePrincipalRetryDeduped": true,
+        "permissionRefusalStatus": 403,
+        "ownerCameraScopeRefusalStatus": 404,
+        "crashAfterEffectClaimUnrun": true
+      }
+    },
+    {
+      "id": "LP07",
+      "variant": "actual policy create/update/delete and future matching recognition",
+      "status": "pass",
+      "result": {
+        "policyId": "6abf6d9cdc7de3b2ec05c3f9",
+        "futureVisitId": "owned-future-804d4143-5b76-490e-a697-b863c653f77b",
+        "appliedPolicy": "auto_allow",
+        "historicalVisitUnchanged": true,
+        "machineHttpIdentityUnrun": true,
+        "ownerRecognitionAccepted": true
+      }
+    },
+    {
+      "id": "W01",
+      "variant": "real browser profile with owned synthetic PNG, save and cold reopen",
+      "status": "pass",
+      "result": {
+        "personId": "02eda2ca-bd19-4ef9-800c-b6aa197472e0",
+        "persistedPhotoCount": 1,
+        "coldReopen": true,
+        "workerAppliedVersionUnrun": true,
+        "tenantWideProfileScope": true
+      }
+    },
+    {
+      "id": "W02",
+      "variant": "actual post-Alert projection matched/below-threshold/indeterminate and no-match absence",
+      "status": "pass",
+      "result": {
+        "retainedDecisions": 3,
+        "qualifyingDisplayMatches": 1,
+        "noMatchUsesNoProjection": true,
+        "recognitionAndIncidentDoorUnrun": true
+      }
+    },
+    {
+      "id": "W03",
+      "variant": "duplicate projection and delayed old revision retain explicit provenance after edit",
+      "status": "pass",
+      "result": {
+        "alertId": "owned-delayed-c3539072-1b84-4f72-8eac-a63dd78af7d1",
+        "retainedOldRevision": 1790930333106,
+        "retainedEventThreshold": 0.5,
+        "currentThreshold": 0.95,
+        "duplicateRows": 1,
+        "incidentDeliveryDedupUnrun": true,
+        "historicalIdentitySnapshotUnrun": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/lpr/vehicle-policies",
+      "status": 201
+    },
+    {
+      "method": "PUT",
+      "path": "/web-api/lpr/vehicle-policies/6abf6d9cdc7de3b2ec05c3f9",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/web-api/lpr/vehicle-policies/6abf6d9cdc7de3b2ec05c3f9",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/web-api/watchlist",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "/web-api/watchlist/02eda2ca-bd19-4ef9-800c-b6aa197472e0",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [
+    {
+      "id": "W02",
+      "decision": "matched",
+      "alertId": "owned-matched-e06d26d4-6502-481d-9f7f-2fbf7c5b68cb",
+      "projectionStatus": "projected",
+      "incidentCreationProved": false
+    },
+    {
+      "id": "W02",
+      "decision": "below_threshold",
+      "alertId": "owned-below_threshold-52b0c410-5d29-4e66-83d7-62b6aa1ebeb7",
+      "projectionStatus": "below_threshold",
+      "incidentCreationProved": false
+    },
+    {
+      "id": "W02",
+      "decision": "indeterminate",
+      "alertId": "owned-indeterminate-9b53cc4b-866f-46a6-acc9-5e2940bc7415",
+      "projectionStatus": "indeterminate",
+      "incidentCreationProved": false
+    }
+  ],
+  "limitations": [
+    "This is a finite subset of each matrix family, not LP01-LP07/W01-W03 full-family acceptance."
+  ],
+  "currentStep": "W03: duplicate projection and delayed old revision retain explicit provenance after edit",
+  "ownedImage": {
+    "personId": "02eda2ca-bd19-4ef9-800c-b6aa197472e0",
+    "inputSha256": "6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec",
+    "persistedDataUrl": true,
+    "storageEnabled": false
+  },
+  "watchlistSnapshot": {
+    "ownedPersonId": "02eda2ca-bd19-4ef9-800c-b6aa197472e0",
+    "updatedAt": "2026-10-02T08:38:53.106Z",
+    "photoCount": 1,
+    "cursorPresent": true,
+    "retainedCreateChange": true,
+    "workerApplied": false,
+    "proofDoor": "actual internal owner TCP",
+    "machineHttpDoorUnrun": true,
+    "serviceClientMtlsUnrun": true
+  },
+  "finishedAt": "2026-10-02T08:38:54.711Z"
+}

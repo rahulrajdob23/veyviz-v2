@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-10-03T07:21:33.225Z",
+  "build": "root5416 closedEXIT0",
+  "pairs": {
+    "services/forensics/src/domains/forensics/forensics-evidence.ts": {
+      "sourceSha256": "2f3be1ac1bbf4f80a440f73fe3d750cd865c310733feffee52a90826eb9bd125",
+      "dist": "services/forensics/dist/domains/forensics/forensics-evidence.js",
+      "distSha256": "694b4d0e65d7ec87bed333c3e67e65f6b0ac634c61c70dbb56d2a45a4204802b"
+    },
+    "services/forensics/src/domains/forensics/forensics-owner.facade.ts": {
+      "sourceSha256": "99ee5efc68470cb8d5670f44642888f13cbe6455998ea9778fceab1ad90d131f",
+      "dist": "services/forensics/dist/domains/forensics/forensics-owner.facade.js",
+      "distSha256": "ec4ab551cf446767397709e245398ebc909854973bca9523f005307f11d13e54"
+    }
+  }
+}

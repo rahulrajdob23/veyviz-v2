@@ -1,0 +1,135 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import RecordingsPage from './page';
+import { useFiltersStore } from '@/store/filters';
+import { readRecordingDeepLink } from '@/lib/recordings-query';
+
+const nativeSizeDescriptor = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size');
+// The pinned jsdom 20 environment predates the target browser's size accessor.
+if (!('size' in URLSearchParams.prototype)) {
+  Object.defineProperty(URLSearchParams.prototype, 'size', {
+    configurable: true,
+    enumerable: true,
+    get: function (this: URLSearchParams) { return Array.from(this.entries()).length; },
+  });
+}
+
+it('matches the target browser size accessor without replacing a native implementation', () => {
+  expect(new URLSearchParams().size).toBe(0);
+  expect(new URLSearchParams('a=1&a=2&b=3').size).toBe(3);
+  if (nativeSizeDescriptor) expect(Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size')).toEqual(nativeSizeDescriptor);
+});
+
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+const mockTranslate = (key: string) => key;
+const mockRouter = { push: jest.fn(), replace: jest.fn() };
+let mockSearch = '';
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockSearch), usePathname: () => '/ar/recordings', useRouter: () => mockRouter }));
+jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate }));
+jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+jest.mock('@/components/layout/menu-route-gate', () => ({ MenuRouteGate: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { forensics: false }, forensicsFeatures: { search: false } }) }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['recording.files.read'] } }) }));
+const mockCameras = [
+  { id: 'registry-1', cameraId: 'camera-01', name: 'Camera01', site: 'site-a', agentId: 'agent-1', zoneId: 'zone-1', streamStatus: 'down' },
+  { id: 'registry-2', cameraId: 'camera-02', name: 'Camera02', site: 'site-a', agentId: 'agent-2', zoneId: 'zone-2', streamStatus: 'down' },
+];
+const mockSegment = { id: 'recording-1', cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', start: new Date(500).toISOString(), end: new Date(1500).toISOString(), tStart: 500, tEnd: 1500, hasMedia: true, label: 'owned clip', meta: {} };
+const mockUseRecordings = jest.fn();
+jest.mock('@/hooks/use-mock-data', () => ({
+  useCameras: () => ({ cameras: [] }), useInventoryCameras: () => ({ cameras: mockCameras }),
+  useZonesRegistry: () => ({ zones: [] }), useAgents: () => ({ agents: [] }),
+  useRecordings: (filters: unknown) => mockUseRecordings(filters),
+}));
+jest.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getTotalSize: () => count * 160, getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, key: index, start: index * 160, size: 160 })) }) }));
+jest.mock('@/components/ui/select', () => {
+  const R = require('react') as typeof React;
+  return {
+    Select: ({ value, onValueChange, children }: { value: string; onValueChange: (value: string) => void; children: React.ReactNode }) => R.createElement('select', { value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onValueChange(e.target.value) }, children),
+    SelectTrigger: () => null, SelectValue: () => null,
+    SelectContent: ({ children }: { children: React.ReactNode }) => children,
+    SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => R.createElement('option', { value }, children),
+  };
+});
+jest.mock('@/components/ui/drawer', () => {
+  const R = require('react') as typeof React;
+  const box = ({ children }: { children: React.ReactNode }) => R.createElement('div', null, children);
+  return { Drawer: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? children : null, DrawerContent: box, DrawerDescription: box, DrawerFooter: box, DrawerHeader: box, DrawerTitle: box };
+});
+
+describe('Recordings filter and detail navigation', () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+  let originalFetch: typeof fetch;
+  const render = async () => { await act(async () => { root.render(React.createElement(RecordingsPage)); }); };
+  const navigate = (href: string) => {
+    const url = new URL(href, window.location.origin);
+    mockSearch = url.search.slice(1);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  };
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement('div'); document.body.append(container); root = createRoot(container);
+    mockRouter.push.mockReset(); mockRouter.replace.mockReset();
+    mockRouter.push.mockImplementation(navigate); mockRouter.replace.mockImplementation(navigate);
+    mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'camera-02' ? [] : [mockSegment], loading: false, error: null, refetch: jest.fn() }));
+    originalFetch = globalThis.fetch;
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: mockSegment }) } as Response));
+    useFiltersStore.getState().setSiteId('stale-provider-site');
+  });
+  afterEach(async () => { await act(async () => { root.unmount(); }); container.remove(); globalThis.fetch = originalFetch; });
+
+  it('restores an empty originating list after off-page exact-ID details, Close and browser Back', async () => {
+    const origin = '/ar/recordings?siteId=site-a&cameraId=camera-02&floorId=agent-2&zoneId=zone-2&from=0&to=2000&opaque=keep#position';
+    navigate(origin); await render();
+    expect(useFiltersStore.getState().siteId).toBe('site-a');
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'camera-02', from: 0, to: 2000 });
+    expect(container.querySelector('[aria-label="row.openClipAria"]')).toBeNull();
+    navigate(origin.replace('#position', '&recordingId=recording-1#position')); await render();
+    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recordings/recording-1', expect.objectContaining({ cache: 'no-store' }));
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'camera-02', from: 0, to: 2000 });
+    const close = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'close');
+    expect(close).toBeDefined();
+    await act(async () => { close!.click(); }); await render();
+    expect(mockRouter.replace).toHaveBeenLastCalledWith(origin, { scroll: false });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(readRecordingDeepLink(new URLSearchParams(mockSearch))).toMatchObject({ cameraId: 'camera-02', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
+    navigate(origin.replace('#position', '&recordingId=recording-1#position')); await render();
+    navigate(origin); await render(); // ordinary Back supplies the preceding URL
+    expect(container.querySelector('[aria-label="row.openClipAria"]')).toBeNull();
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'camera-02', from: 0, to: 2000 });
+  });
+
+  it('replaces filter history, pushes row detail once and restores explicit all on cold reload', async () => {
+    navigate('/ar/recordings?siteId=all&from=0&to=2000&opaque=keep#position'); await render();
+    expect(useFiltersStore.getState().siteId).toBe('all');
+    const row = container.querySelector<HTMLButtonElement>('[aria-label="row.openClipAria"]');
+    expect(row).not.toBeNull();
+    await act(async () => { row!.click(); }); await render();
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/ar/recordings?siteId=all&from=0&to=2000&opaque=keep&recordingId=recording-1#position', { scroll: false });
+    navigate('/ar/recordings?siteId=all&from=0&to=2000&opaque=keep#position'); await render();
+    const camera = Array.from(container.querySelectorAll('select')).find(select => Array.from(select.options).some(option => option.value === 'registry-2'))!;
+    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(readRecordingDeepLink(new URLSearchParams(mockSearch))).toMatchObject({ siteId: 'all', cameraId: 'camera-02', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
+    await act(async () => { root.unmount(); }); root = createRoot(container);
+    useFiltersStore.getState().setSiteId('other-site'); await render();
+    expect(useFiltersStore.getState().siteId).toBe('all');
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: undefined, cameraId: 'camera-02', from: 0, to: 2000 });
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains originating filters when the owner denies exact-ID metadata', async () => {
+    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 403 } as Response));
+    navigate('/ar/recordings?siteId=site-a&cameraId=camera-02&floorId=agent-2&zoneId=zone-2&recordingId=denied');
+    await render();
+    expect(container.textContent).toContain('The linked recording is unavailable or you do not have access.');
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'camera-02', from: undefined, to: undefined });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+});

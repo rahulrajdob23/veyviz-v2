@@ -80,6 +80,7 @@ type WatchlistPersonEditorSheetProps = {
   /** True when the recipient list could not be loaded, so an empty list is not proof of "none configured". */
   recipientsUnavailable?: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: React.ComponentProps<typeof SheetContent>['onCloseAutoFocus'];
   onSubmit: (values: WatchlistEditorSubmitValues) => Promise<void> | void;
 };
 
@@ -108,10 +109,13 @@ export default function WatchlistPersonEditorSheet({
   recipientOptions,
   recipientsUnavailable = false,
   onOpenChange,
+  onCloseAutoFocus,
   onSubmit,
 }: WatchlistPersonEditorSheetProps) {
   const t = useTranslations('watchlist.workspace');
   const [name, setName] = React.useState('');
+  const nameInputRef = React.useRef<HTMLInputElement | null>(null);
+  const titleRef = React.useRef<HTMLHeadingElement | null>(null);
   const [riskLevel, setRiskLevel] = React.useState<WatchlistRiskLevel>('high');
   const [enabled, setEnabled] = React.useState(true);
   const [similarityThreshold, setSimilarityThreshold] = React.useState(DEFAULT_THRESHOLD);
@@ -310,7 +314,7 @@ export default function WatchlistPersonEditorSheet({
       riskLevel,
       enabled,
       similarityThreshold: thresholdMode === 'global' ? null : normalizedThreshold,
-      notes: notes.trim() || undefined,
+      notes: isEdit ? notes.trim() : notes.trim() || undefined,
       tags: submittedTags,
       alertPolicy,
       newFaces,
@@ -320,9 +324,17 @@ export default function WatchlistPersonEditorSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto sm:max-w-2xl"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (nameInputRef.current?.disabled ? titleRef.current : nameInputRef.current ?? titleRef.current)?.focus();
+        }}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <SheetHeader>
-          <SheetTitle>
+          <SheetTitle ref={titleRef} tabIndex={-1}>
             {isEdit ? t('personEditor.titleEdit') : t('personEditor.titleCreate')}
           </SheetTitle>
           <SheetDescription>{t('personEditor.description')}</SheetDescription>
@@ -334,6 +346,7 @@ export default function WatchlistPersonEditorSheet({
               <Label htmlFor="watchlist-person-name">{t('personEditor.nameLabel')}</Label>
               <Input
                 id="watchlist-person-name"
+                ref={nameInputRef}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t('personEditor.namePlaceholder')}
@@ -704,7 +717,7 @@ export default function WatchlistPersonEditorSheet({
                             </p>
                             <p className="text-muted-foreground text-xs">
                               {t('personEditor.photoAddedOn', {
-                                when: formatTimestamp(face.uploadedAt),
+                                when: formatTimestamp(face.uploadedAt, t('defaults.never')),
                               })}
                             </p>
                           </div>

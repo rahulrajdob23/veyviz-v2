@@ -36,7 +36,9 @@ export function loadServiceModule(fileName, options = {}) {
         : nodeRequire(specifier);
     }
     const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    const source = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
+    const source = [candidate, `${candidate}.ts`, `${candidate}.tsx`, path.join(candidate, 'index.ts')]
+      .find((entry) => fs.existsSync(entry) && fs.statSync(entry).isFile());
+    if (!source) throw new Error(`Contract module not found: ${specifier}`);
     return loadServiceModule(path.relative(currentDir, source), { ...options, cache });
   };
   const context = vm.createContext({

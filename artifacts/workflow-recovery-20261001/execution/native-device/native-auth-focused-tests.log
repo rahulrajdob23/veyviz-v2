@@ -1,0 +1,5 @@
+'jest' is not recognized as an internal or external command,
+operable program or batch file.
+undefined
+E:\vw\veyviz-mobile-app-v2\services\api-gateway:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/api/mobile/mobile-auth.service.spec.ts --runInBand

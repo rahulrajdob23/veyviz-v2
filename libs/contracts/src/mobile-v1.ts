@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AlertSearchTypeAliasesSchema, AlertSearchTypeAliasesHttpSchema } from './alert-search';
 
 export const MOBILE_V1_PREFIX = '/api/mobile/v1' as const;
 
@@ -61,21 +62,55 @@ const MobileAlertFilterListSchema = z
   .max(240)
   .regex(/^[A-Za-z0-9_.:-]+(?:,[A-Za-z0-9_.:-]+){0,7}$/);
 
-export const MobileV1AlertQuerySchema = MobileV1ListQuerySchema.extend({
+const MobileV1AlertQueryObjectSchema = MobileV1ListQuerySchema.extend({
   severity: MobileAlertFilterListSchema.optional(),
   status: MobileAlertFilterListSchema.optional(),
   type: MobileAlertFilterListSchema.optional(),
   category: MobileAlertFilterListSchema.optional(),
   search: z.string().trim().min(1).max(200).optional(),
+  searchTypeAliases: AlertSearchTypeAliasesSchema.optional(),
   order: z.enum(['occurredAt_desc', 'occurredAt_asc']).default('occurredAt_desc'),
-})
-  .strict()
+}).strict();
+
+export const MobileV1AlertQuerySchema = MobileV1AlertQueryObjectSchema
+  .refine(value => !value.searchTypeAliases || Boolean(value.search?.trim()), {
+    message: 'searchTypeAliases requires search', path: ['searchTypeAliases'],
+  })
   .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
     message: 'from must be less than or equal to to',
     path: ['from'],
   });
 
+export const MobileV1AlertAggregateQuerySchema = MobileV1AlertQueryObjectSchema
+  .extend({ view: z.enum(['incidents', 'detections']).optional() })
+  .refine(value => !value.searchTypeAliases || Boolean(value.search?.trim()), {
+    message: 'searchTypeAliases requires search', path: ['searchTypeAliases'],
+  })
+  .refine((value) => value.from === undefined || value.to === undefined || value.from <= value.to, {
+    message: 'from must be less than or equal to to',
+    path: ['from'],
+  })
+  // Grouped owner analytics has no implicit mobile window and does not support
+  // these raw-row filters. Refuse them rather than silently changing scope.
+  .refine((value) => value.view !== 'incidents' || (value.from !== undefined && value.to !== undefined), {
+    message: 'incidents view requires from and to',
+    path: ['view'],
+  })
+  .refine((value) => value.view !== 'incidents' || (!value.status && !value.category && !value.search), {
+    message: 'incidents view does not support status, category or search',
+    path: ['view'],
+  });
+
+// Public HTTP is a single encoded string; all internal consumers use validated arrays.
+export const MobileV1AlertQueryHttpSchema = MobileV1AlertQueryObjectSchema
+  .extend({ searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional() })
+  .pipe(MobileV1AlertQuerySchema);
+export const MobileV1AlertAggregateQueryHttpSchema = MobileV1AlertQueryObjectSchema
+  .extend({ view: z.enum(['incidents', 'detections']).optional(), searchTypeAliases: AlertSearchTypeAliasesHttpSchema.optional() })
+  .pipe(MobileV1AlertAggregateQuerySchema);
+
 export type MobileV1AlertQuery = z.infer<typeof MobileV1AlertQuerySchema>;
+export type MobileV1AlertAggregateQuery = z.infer<typeof MobileV1AlertAggregateQuerySchema>;
 
 export const MobileV1AnalyticsQuerySchema = z
   .object({
@@ -90,6 +125,7 @@ const MobileV1AnalyticsStatusSchema = z.enum(['available', 'partial', 'unavailab
 const MobileV1AnalyticsMetricSchema = z
   .object({
     key: z.string().trim().min(1).max(80),
+    label: z.string().trim().min(1).max(256).optional(),
     value: z.union([z.number().finite(), z.string().trim().min(1).max(160)]),
     unit: z.string().trim().min(1).max(40).optional(),
   })
@@ -103,6 +139,7 @@ const MobileV1AnalyticsPointSchema = z
 const MobileV1AnalyticsBucketSchema = z
   .object({
     key: z.string().trim().min(1).max(160),
+    label: z.string().trim().min(1).max(256).optional(),
     value: z.number().finite(),
     category: z.string().trim().min(1).max(80).optional(),
   })
@@ -157,7 +194,7 @@ export const MobileV1AnalyticsResponseSchema = z
 
 export type MobileV1AnalyticsResponse = z.infer<typeof MobileV1AnalyticsResponseSchema>;
 
-export const MobileV1AlertAggregateSchema = z
+export const MobileV1RawAlertAggregateSchema = z
   .object({
     total: z.number().int().nonnegative(),
     byStatus: z.array(
@@ -202,7 +239,33 @@ export const MobileV1AlertAggregateSchema = z
   })
   .strict();
 
+export const MobileV1GroupedIncidentAggregateSchema = z
+  .object({
+    total: z.number().int().nonnegative(),
+    metric: z.literal('grouped_incidents'),
+    timeBasis: z.literal('detection_event_time'),
+    detectionTotal: z.number().int().nonnegative().optional(),
+    openTotal: z.number().int().nonnegative().optional(),
+    // Keep existing typed readers compatible; the grouped projection leaves
+    // these absent unless the owner actually supplies them.
+    byStatus: MobileV1RawAlertAggregateSchema.shape.byStatus.optional(),
+    bySeverity: MobileV1RawAlertAggregateSchema.shape.bySeverity.optional(),
+    byCategory: MobileV1RawAlertAggregateSchema.shape.byCategory.optional(),
+    byType: MobileV1RawAlertAggregateSchema.shape.byType,
+    previousWindow: MobileV1RawAlertAggregateSchema.shape.previousWindow,
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    generatedAt: z.string().datetime(),
+    completeness: z.enum(['complete', 'partial', 'unavailable']),
+  })
+  .strict();
+
+export const MobileV1AlertAggregateSchema = z.union([
+  MobileV1RawAlertAggregateSchema,
+  MobileV1GroupedIncidentAggregateSchema,
+]);
 export type MobileV1AlertAggregate = z.infer<typeof MobileV1AlertAggregateSchema>;
+export type MobileV1RawAlertAggregate = z.infer<typeof MobileV1RawAlertAggregateSchema>;
 
 const MobileLprDispositionListSchema = z
   .string()
@@ -466,6 +529,8 @@ const MobileAlertNotificationSourceEventSchema = z
     floorId: z.string().trim().min(1).max(200).optional(),
     zoneId: z.string().trim().min(1).max(200).optional(),
     alertType: z.string().trim().min(1).max(160).optional(),
+    typeLabel: z.string().trim().min(1).max(256).optional(),
+    testReplay: z.boolean().optional(),
     category: z.string().trim().min(1).max(80).optional(),
     severity: z.string().trim().min(1).max(40),
     occurredAt: z.string().datetime(),

@@ -1,0 +1,1 @@
+{"file":"A06-adjacent-window-native-2026-10-03T01-20-32.224Z-9d80c9d9-20f5-46a3-8bdb-b78502780adc.json","status":"failed","checks":[],"error":{"name":"Error","message":"INTERNAL_SERVICE_CA_CERT_FILE is missing or unreadable: /run/internal-http-pki/internal-http-ca.crt"}}

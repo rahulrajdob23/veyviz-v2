@@ -1,0 +1,47 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-camera-before-lpr-src-domains-lpr-recognition-materializer.service.ts b/services/lpr/src/domains/lpr-recognition-materializer.service.ts
+index b84cfb615..ac4b61966 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-camera-before-lpr-src-domains-lpr-recognition-materializer.service.ts
++++ b/services/lpr/src/domains/lpr-recognition-materializer.service.ts
+@@ -358,30 +358,19 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
+   }
+ 
+   private async resolveCamera(tenantId: string, cameraId: string, agentId?: string) {
+-    const matches: LprDoc[] = [], seen = new Set<string>();
+-    let exhausted = false;
+-    // ponytail: same 800-camera ceiling as Reports scope; add an exact owner resolver if exceeded.
+-    for (let page = 1; page <= 4; page++) {
+-      const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
+-        tenantId, internalToken: process.env.INTERNAL_SERVICE_TOKEN,
+-        query: { page, limit: 200, ...(agentId ? { agentId } : {}) },
+-      }).pipe(timeout(2_000))) as { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
+-      if (!Array.isArray(reply?.data) || reply.data.length > 200 || reply.meta?.page !== page || reply.meta.limit !== 200) {
+-        throw new ServiceUnavailableException('Invalid bounded Topology camera reply');
+-      }
+-      for (const camera of reply.data) {
+-        const id = this.nonEmpty(camera?.id), localId = this.nonEmpty(camera?.cameraId);
+-        if (!id || !localId || !this.nonEmpty(camera.agentId) || !this.nonEmpty(camera.siteId) ||
+-          camera.tenantId !== tenantId || (agentId && camera.agentId !== agentId) || seen.has(id)) {
+-          throw new ConflictException('Foreign, duplicate or malformed Topology camera');
+-        }
+-        seen.add(id);
+-        if (id === cameraId || localId === cameraId) matches.push(camera);
+-      }
+-      if (reply.data.length < 200) { exhausted = true; break; }
++    const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
++      tenantId, internalToken: process.env.INTERNAL_SERVICE_TOKEN,
++      query: { page: 1, limit: 2, cameraRef: cameraId, ...(agentId ? { agentId } : {}) },
++    }).pipe(timeout(2_000))) as { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
++    if (!Array.isArray(reply?.data) || reply.data.length > 2 || reply.meta?.page !== 1 || reply.meta.limit !== 2) {
++      throw new ServiceUnavailableException('Invalid bounded Topology camera reply');
++    }
++    if (reply.data.length !== 1) throw new ConflictException('Recognition camera is missing or ambiguous');
++    const camera = reply.data[0], id = this.nonEmpty(camera?.id), localId = this.nonEmpty(camera?.cameraId);
++    if (!id || !localId || !this.nonEmpty(camera.agentId) || !this.nonEmpty(camera.siteId) ||
++      camera.tenantId !== tenantId || (agentId && camera.agentId !== agentId) || (id !== cameraId && localId !== cameraId)) {
++      throw new ConflictException('Foreign or malformed Topology camera');
+     }
+-    if (!exhausted || matches.length !== 1) throw new ConflictException('Recognition camera is missing, ambiguous or enumeration is truncated');
+-    const camera = matches[0];
+     return { cameraId: String(camera.id), localCameraId: String(camera.cameraId), agentId: String(camera.agentId), siteId: String(camera.siteId) };
+   }
+ 

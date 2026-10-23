@@ -62,6 +62,23 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     }
   });
 
+  it('preserves explicit new-site intent for the tenant-wide creation authorization', async () => {
+    send.mockReturnValue(of({ data: ['topology.sites.write'] }));
+    await expect(new IamAuthorizationClient().hasSiteWritePermission({
+      ...input,
+      siteUpsert: true,
+    })).resolves.toBe(true);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'iam.permissions.resolve' },
+      expect.objectContaining({
+        tenantId: input.tenantId,
+        body: expect.objectContaining({
+          context: { siteId: input.siteId, sourceIp: input.sourceIp, siteUpsert: true },
+        }),
+      }),
+    );
+  });
+
   it('denies absent permissions and re-resolves on every write', async () => {
     const client = new IamAuthorizationClient();
     send
@@ -70,6 +87,67 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     await expect(client.hasSiteWritePermission(input)).resolves.toBe(true);
     await expect(client.hasSiteWritePermission(input)).resolves.toBe(false);
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves exact zone-write grants using any principal within each canonical site and rechecks revocation', async () => {
+    const client = new IamAuthorizationClient();
+    send.mockImplementation((_command, payload) => of({ data:
+      (payload.body.context.siteId === 'site-a' && payload.body.principalId === 'admin-a') ||
+      (payload.body.context.siteId === 'site-b' && payload.body.principalId === 'group-b')
+        ? ['topology.zones.write'] : ['topology.sites.write'] }));
+    for (const siteId of ['site-a', 'site-b'])
+      await expect(client.hasZoneWritePermission({ ...input, siteId, principalIds: ['admin-a', 'group-b'] })).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(4);
+    for (const [, payload] of send.mock.calls) expect(payload.body.context).toEqual({ siteId: expect.any(String), sourceIp: input.sourceIp });
+    send.mockReturnValue(of({ data: [] }));
+    await expect(client.hasZoneWritePermission(input)).resolves.toBe(false);
+  });
+
+  it.each(['user', 'client', 'device'] as const)(
+    'resolves empty-site read for the actual %s principal and exact context',
+    async (principalType) => {
+      send.mockReturnValue(of({ data: ['topology.sites.read'] }));
+      await expect(
+        new IamAuthorizationClient().hasSiteReadPermission({
+          ...input,
+          principalType,
+          requestId: 'read-request',
+        }),
+      ).resolves.toBe(true);
+      expect(send).toHaveBeenCalledWith(
+        { cmd: 'iam.permissions.resolve' },
+        {
+          tenantId: 'tenant-a',
+          requestId: 'read-request',
+          internalToken: 'test-iam-token',
+          body: {
+            principalType,
+            principalId: 'admin-a',
+            context: { siteId: 'site-b', sourceIp: '198.51.100.20' },
+          },
+        },
+      );
+    },
+  );
+
+  it('does not substitute site-write for read and re-resolves a revoked read', async () => {
+    const client = new IamAuthorizationClient();
+    const readInput = { ...input, principalType: 'user' as const };
+    send
+      .mockReturnValueOnce(of({ data: ['topology.sites.write'] }))
+      .mockReturnValueOnce(of({ data: ['topology.sites.read'] }))
+      .mockReturnValueOnce(of({ data: [] }));
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(false);
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(true);
+    await expect(client.hasSiteReadPermission(readInput)).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('fails closed on a malformed empty-site read response', async () => {
+    send.mockReturnValue(of({ data: ['topology.sites.read', null] }));
+    await expect(
+      new IamAuthorizationClient().hasSiteReadPermission({ ...input, principalType: 'user' }),
+    ).rejects.toThrow('Invalid IAM permission response');
   });
 
   it.each([null, {}, { data: 'topology.sites.write' }, { data: ['topology.sites.write', null] }])(
@@ -110,5 +188,20 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
       'IAM_INTERNAL_SERVICE_TOKEN is required',
     );
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('uses exact camera source authority and a camera-free destination, and rechecks revocation', async () => {
+    const client = new IamAuthorizationClient();
+    send.mockReturnValue(of({ data: ['camera.registry.write'] }));
+    await expect(client.hasCameraWritePermission({ ...input, cameraId: 'stable-a', zoneId: 'zone-a' })).resolves.toBe(true);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'iam.permissions.resolve' }, expect.objectContaining({
+      body: { principalType: 'user', principalId: 'admin-a', context: {
+        siteId: 'site-b', zoneId: 'zone-a', cameraId: 'stable-a', sourceIp: input.sourceIp,
+      } },
+    }));
+    await expect(client.hasCameraWritePermission({ ...input, zoneId: 'zone-b' })).resolves.toBe(true);
+    expect(send.mock.calls.at(-1)![1].body.context).toEqual({ siteId: 'site-b', zoneId: 'zone-b', sourceIp: input.sourceIp });
+    send.mockReturnValue(of({ data: ['topology.sites.write'] }));
+    await expect(client.hasCameraWritePermission(input)).resolves.toBe(false);
   });
 });

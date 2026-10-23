@@ -4,6 +4,8 @@ import type { Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { SiteEntity } from '../models/site.model';
+import { ZoneEntity } from '../models/zone.model';
+import type { AiCameraScopeCheck } from '@veyviz/contracts';
 
 type CameraMappingReference = {
   cameraId: string;
@@ -20,7 +22,124 @@ export class TopologyReferenceValidationService {
     private readonly cameraModel: Model<CameraEntity>,
     @InjectModel(SiteEntity.name)
     private readonly siteModel: Model<SiteEntity>,
+    @InjectModel(ZoneEntity.name)
+    private readonly zoneModel: Model<ZoneEntity>,
   ) {}
+
+  async resolvePermissionContext(
+    tenantId: string,
+    context: { siteId?: string; zoneId?: string; cameraId?: string; cameraRegistration?: { agentId: string }; zoneCreation?: { floorId: string }; siteUpsert?: true },
+    principalType: 'user' | 'client' | 'device',
+  ) {
+    if (context.zoneCreation !== undefined) {
+      if (principalType !== 'user' || !context.zoneCreation || typeof context.zoneCreation !== 'object' ||
+          context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined ||
+          context.cameraRegistration !== undefined || context.siteUpsert !== undefined) return { data: null };
+      const floorId = this.requiredString(context.zoneCreation.floorId, 'floorId');
+      const floors = await this.agentModel.find({ tenantId, id: floorId }).limit(2).lean<AgentEntity[]>().exec();
+      if (floors.length !== 1 || !floors[0].siteId) return { data: null };
+      const sites = await this.siteModel.find({ tenantId, id: floors[0].siteId, status: { $ne: 'archived' } })
+        .limit(2).lean<SiteEntity[]>().exec();
+      if (sites.length !== 1) return { data: null };
+      return { data: { siteId: floors[0].siteId, cameraIds: [] as string[] } };
+    }
+    const siteId = context.siteId === undefined ? undefined : this.requiredString(context.siteId, 'siteId');
+    const zoneId = context.zoneId === undefined ? undefined : this.requiredString(context.zoneId, 'zoneId');
+    const cameraId = context.cameraId === undefined ? undefined : this.requiredString(context.cameraId, 'cameraId');
+    if (context.siteUpsert !== undefined &&
+        (context.siteUpsert !== true || principalType !== 'user' || !siteId || zoneId || cameraId || context.cameraRegistration)) return { data: null };
+    let resolvedSite = siteId;
+    let resolvedZone = zoneId;
+    let cameraIds: string[] = [];
+    let resolvedAgent: AgentEntity | undefined;
+    const registration = context.cameraRegistration;
+    if (registration !== undefined) {
+      if (principalType !== 'user' || !cameraId || !siteId || !registration || typeof registration !== 'object') return { data: null };
+      const agentId = this.requiredString(registration.agentId, 'agentId');
+      const agents = await this.agentModel.find({ tenantId, id: agentId }).limit(2).lean<AgentEntity[]>().exec();
+      if (agents.length !== 1 || agents[0].siteId !== siteId) return { data: null };
+      const sites = await this.siteModel.find({ tenantId, id: siteId, status: { $ne: 'archived' } })
+        .limit(2).lean<SiteEntity[]>().exec();
+      if (sites.length !== 1) return { data: null };
+      if (zoneId) {
+        const zones = await this.zoneModel.find({ tenantId, id: zoneId })
+          .limit(2).lean<ZoneEntity[]>().exec();
+        if (zones.length !== 1 || zones[0].floorId !== agentId) return { data: null };
+      }
+      resolvedAgent = agents[0];
+    }
+    if (cameraId) {
+      const cameras = await this.cameraModel.find({ tenantId,
+        ...(registration || principalType === 'client' ? { id: cameraId } : { $or: [{ id: cameraId }, { cameraId }] }),
+      }, { id: 1, cameraId: 1, siteId: 1, zoneId: 1, agentId: 1 }).limit(2).lean<CameraEntity[]>().exec();
+      if (cameras.length !== 1 && !(registration && cameras.length === 0)) return { data: null };
+      if (cameras.length === 1) {
+      const camera = cameras[0];
+      // Registration authorizes the stored camera here; its owner also checks any destination change.
+      if (!camera.id || !camera.siteId || !camera.agentId ||
+          (!registration && ((siteId && siteId !== camera.siteId) || (zoneId && zoneId !== camera.zoneId)))) return { data: null };
+      const agents = await this.agentModel.find({ tenantId, id: camera.agentId }).limit(2).lean<AgentEntity[]>().exec();
+      if (agents.length !== 1 || agents[0].siteId !== camera.siteId) return { data: null };
+      resolvedAgent = agents[0];
+      resolvedSite = camera.siteId;
+      resolvedZone = camera.zoneId;
+      cameraIds = this.unique([camera.id, principalType === 'client' ? undefined : camera.cameraId]);
+      }
+    }
+    if (resolvedZone) {
+      const zones = await this.zoneModel.find({ tenantId, id: resolvedZone }).limit(2).lean<ZoneEntity[]>().exec();
+      if (zones.length !== 1) return { data: null };
+      if (resolvedAgent && zones[0].floorId !== resolvedAgent.id) return { data: null };
+      if (!resolvedAgent) {
+        const agents = await this.agentModel.find({ tenantId, id: zones[0].floorId }).limit(2).lean<AgentEntity[]>().exec();
+        if (agents.length !== 1) return { data: null };
+        resolvedAgent = agents[0];
+      }
+      if (!resolvedAgent.siteId || (resolvedSite && resolvedSite !== resolvedAgent.siteId)) return { data: null };
+      resolvedSite = resolvedAgent.siteId;
+    }
+    if (!resolvedSite) return { data: null };
+    const sites = await this.siteModel.find({ tenantId, id: resolvedSite }).limit(2).lean<SiteEntity[]>().exec();
+    if (sites.length === 0 && context.siteUpsert === true)
+      return { data: { siteId: resolvedSite, zoneId: resolvedZone, cameraIds, siteUpsert: true as const } };
+    if (sites.length !== 1) return { data: null };
+    return { data: { siteId: resolvedSite, zoneId: resolvedZone, cameraIds } };
+  }
+
+  async validateAiCameraScope(tenantId: string, scope: AiCameraScopeCheck) {
+    const cameras = await this.cameraModel
+      .find(
+        {
+          tenantId,
+          agentId: scope.connectorAgentId,
+          $or: [{ id: scope.cameraRef }, { cameraId: scope.cameraRef }],
+        },
+        { id: 1, siteId: 1, zoneId: 1 },
+      )
+      .limit(2)
+      .lean()
+      .exec();
+    if (cameras.length !== 1) return { valid: false };
+    const camera = cameras[0];
+    const activeSites = await this.siteModel.find({ tenantId, id: camera.siteId, status: { $ne: 'archived' } }, { id: 1 }).limit(2).lean().exec();
+    if (activeSites.length !== 1) return { valid: false };
+    if (scope.scopeKind === 'site') {
+      if (camera.siteId !== scope.scopeRef) return { valid: false };
+      const sites = await this.siteModel
+        .find({ tenantId, id: scope.scopeRef }, { id: 1 })
+        .limit(2)
+        .lean()
+        .exec();
+      return { valid: sites.length === 1 };
+    }
+    if (camera.zoneId !== scope.scopeRef) return { valid: false };
+    const zones = await this.zoneModel
+      .find({ tenantId, id: scope.scopeRef }, { id: 1 })
+      .limit(2)
+      .lean()
+      .exec();
+    return { valid: zones.length === 1 };
+  }
 
   async validateIdentityMappings(
     tenantId: string,
@@ -43,11 +162,7 @@ export class TopologyReferenceValidationService {
       };
       if (mapping.agentId?.trim()) filter.agentId = mapping.agentId.trim();
       if (mapping.siteId?.trim()) filter.siteId = mapping.siteId.trim();
-      const matches = await this.cameraModel
-        .find(filter, { id: 1 })
-        .limit(2)
-        .lean()
-        .exec();
+      const matches = await this.cameraModel.find(filter, { id: 1 }).limit(2).lean().exec();
       if (!matches.length) {
         throw new BadRequestException(`cameraId ${cameraId} is not registered for this tenant`);
       }
@@ -65,13 +180,19 @@ export class TopologyReferenceValidationService {
     const matches = await this.cameraModel
       .find({
         tenantId,
-        $or: [{ id: cameraId }, { id: `${agentId}-${cameraId}` }, { cameraId }, { agentId, cameraId }],
+        $or: [
+          { id: cameraId },
+          { id: `${agentId}-${cameraId}` },
+          { cameraId },
+          { agentId, cameraId },
+        ],
       })
       .limit(2)
       .lean<CameraEntity[]>()
       .exec();
     const camera = matches[0];
     if (!camera) throw new BadRequestException('camera not found');
+    if (camera.siteArchived || camera.permitted === false) throw new BadRequestException('Camera is unavailable for new activity');
     return { ok: true, camera, effectiveTenantId: tenantId, targetCameraId: camera.id };
   }
 
@@ -110,6 +231,10 @@ export class TopologyReferenceValidationService {
   }
 
   private unique(values: Array<string | undefined>) {
-    return Array.from(new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value))));
+    return Array.from(
+      new Set(
+        values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)),
+      ),
+    );
   }
 }

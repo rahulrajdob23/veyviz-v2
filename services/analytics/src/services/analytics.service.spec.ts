@@ -307,6 +307,7 @@ describe('AnalyticsService tenant safety', () => {
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
     const alertModel = {
+      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
     const lnprEventModel = {
@@ -4112,6 +4113,8 @@ describe('AnalyticsService tenant safety', () => {
   });
 
   it('publishes LPR visit decisions to the durable Operations Ledger transport', async () => {
+    const previousEnabled = process.env.LPR_OPERATIONS_LEDGER_ENABLED;
+    process.env.LPR_OPERATIONS_LEDGER_ENABLED = 'true';
     const operationsLedger = {
       publishLprVisitDecision: jest.fn().mockResolvedValue({ processed: 1 }),
     };
@@ -4128,52 +4131,92 @@ describe('AnalyticsService tenant safety', () => {
       operationsLedger as never,
     );
 
-    await service.notifyLprVisitDecision({
-      tenantId: 'tenant-a',
-      decision: 'denied_entry',
-      notes: 'Guard denied entry at gate',
-      actorId: 'operator-1',
-      actorDisplayName: 'operator@example.test',
-      session: {
-        _id: 'session-1',
-        siteId: 'site-1',
-        cameraId: 'gate-cam-01',
-        cameraName: 'Gate Camera 01',
-        zoneId: 'gate-zone',
-        zoneName: 'Gate Zone',
-        plateText: 'MH12AB7777',
-        entryAt: 1_770_000_000_000,
-        confidence: 0.93,
-        entrySnapshot: {
-          tag: 'entry',
-          ts: 1_770_000_000_000,
-          imageUrl: 'https://example.test/entry.jpg',
-        },
-      },
-      actionId: 'decision-1',
-      createdAt: 1_770_000_010_000,
-    });
-
-    expect(operationsLedger.publishLprVisitDecision).toHaveBeenCalledWith(
-      expect.objectContaining({
+    try {
+      await service.notifyLprVisitDecision({
         tenantId: 'tenant-a',
         decision: 'denied_entry',
-        decisionLabel: 'Denied entry',
-        actionId: 'decision-1',
-        visitId: 'session-1',
-        plateText: 'MH12AB7777',
-        cameraId: 'gate-cam-01',
-        cameraName: 'Gate Camera 01',
-        siteId: 'site-1',
-        zoneId: 'gate-zone',
-        reason: 'Guard denied entry at gate',
+        notes: 'Guard denied entry at gate',
         actorId: 'operator-1',
         actorDisplayName: 'operator@example.test',
-        evidenceRefs: expect.objectContaining({
-          snapshotObjectId: 'https://example.test/entry.jpg',
+        session: {
+          _id: 'session-1',
+          siteId: 'site-1',
+          cameraId: 'gate-cam-01',
+          cameraName: 'Gate Camera 01',
+          zoneId: 'gate-zone',
+          zoneName: 'Gate Zone',
+          plateText: 'MH12AB7777',
+          entryAt: 1_770_000_000_000,
+          confidence: 0.93,
+          entrySnapshot: {
+            tag: 'entry',
+            ts: 1_770_000_000_000,
+            imageUrl: 'https://example.test/entry.jpg',
+          },
+        },
+        actionId: 'decision-1',
+        createdAt: 1_770_000_010_000,
+      });
+
+      expect(operationsLedger.publishLprVisitDecision).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          decision: 'denied_entry',
+          decisionLabel: 'Denied entry',
+          actionId: 'decision-1',
+          visitId: 'session-1',
+          plateText: 'MH12AB7777',
+          cameraId: 'gate-cam-01',
+          cameraName: 'Gate Camera 01',
+          siteId: 'site-1',
+          zoneId: 'gate-zone',
+          reason: 'Guard denied entry at gate',
+          actorId: 'operator-1',
+          actorDisplayName: 'operator@example.test',
+          evidenceRefs: expect.objectContaining({
+            snapshotObjectId: 'https://example.test/entry.jpg',
+          }),
         }),
-      }),
+      );
+    } finally {
+      if (previousEnabled === undefined) delete process.env.LPR_OPERATIONS_LEDGER_ENABLED;
+      else process.env.LPR_OPERATIONS_LEDGER_ENABLED = previousEnabled;
+    }
+  });
+
+  it('keeps saved LPR decisions independent of the default-off Operations Ledger side effect', async () => {
+    const previousEnabled = process.env.LPR_OPERATIONS_LEDGER_ENABLED;
+    delete process.env.LPR_OPERATIONS_LEDGER_ENABLED;
+    const operationsLedger = {
+      publishLprVisitDecision: jest.fn(),
+    };
+    const service = new AnalyticsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { broadcast: jest.fn() } as never,
+      operationsLedger as never,
     );
+
+    try {
+      await expect(
+        service.notifyLprVisitDecision({
+          tenantId: 'tenant-a',
+          decision: 'denied_entry',
+          session: { _id: 'session-1', cameraId: 'gate-cam-01', plateText: 'MH12AB7777' },
+          actionId: 'decision-1',
+        }),
+      ).resolves.toEqual({ skipped: 'operations_ledger_disabled' });
+      expect(operationsLedger.publishLprVisitDecision).not.toHaveBeenCalled();
+    } finally {
+      if (previousEnabled === undefined) delete process.env.LPR_OPERATIONS_LEDGER_ENABLED;
+      else process.env.LPR_OPERATIONS_LEDGER_ENABLED = previousEnabled;
+    }
   });
 
   it('routes authority flags through alerts.notify with taxonomy notifications', async () => {
@@ -4364,12 +4407,11 @@ describe('AnalyticsService tenant safety', () => {
       insertMany: jest.fn().mockResolvedValue([]),
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
-    (eventModel as any).findOne = jest
-      .fn()
-      .mockImplementation(() => ({
-        lean: async () => eventModel.updateOne.mock.calls[0]?.[1]?.$setOnInsert,
-      }));
+    (eventModel as any).findOne = jest.fn().mockImplementation(() => ({
+      lean: async () => eventModel.updateOne.mock.calls[0]?.[1]?.$setOnInsert,
+    }));
     const alertModel = {
+      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
     const cameraModel = {
@@ -4437,6 +4479,69 @@ describe('AnalyticsService tenant safety', () => {
       lprSend,
     };
   }
+
+  it('ingests one observation for independent queue and crowd rules with stable replay identities', async () => {
+    await withTestInternalToken(async () => {
+      const { service, alertsSend, eventModel } = makeAiRuleMeasurementHarness();
+      const event = {
+        tenantId: 'tenant-a',
+        siteId: 'site-1',
+        agentId: 'agent-1',
+        registryId: 'agent-1-cam-01',
+        cameraId: 'cam-01',
+        calibrationVersion: 12,
+        topologyCursor: 'TS-12',
+        geometryId: 'cal_poly_queue_1',
+        criteriaRevisionId: 'crit-queue-1',
+        criteriaHash: `sha256:${'b'.repeat(64)}`,
+        eventId: 'event-shared',
+        observationId: 'observation-shared',
+        occurredAt: '2026-09-29T00:00:00Z',
+        sourceStreamName: 'ai:queue',
+        sourceMessageId: 'message-shared',
+        kind: 'queue_data',
+        intent: 'queue_zone',
+        queueDepth: 12,
+        occupancy: 20,
+        subjectCount: 20,
+      };
+      // The alert owner deduplicates by tenant and explicit alert ID.
+      const stored = new Map<string, Record<string, any>>();
+      alertsSend.mockImplementation((_command, message) => {
+        const key = `${message.tenantId}:${message.body.id}`;
+        if (!stored.has(key)) stored.set(key, message.body);
+        return of({ id: stored.get(key)!.id });
+      });
+      const ingestQueue = () =>
+        service.ingestAiRuleMeasurement(
+          'tenant-a',
+          { ...event, ruleId: 'queue-rule' },
+          { queueDepthThreshold: 10 },
+        );
+      const ingestCrowd = () =>
+        service.ingestAiRuleMeasurement(
+          'tenant-a',
+          { ...event, ruleId: 'crowd-rule' },
+          { crowdThreshold: 15 },
+        );
+
+      await ingestQueue();
+      eventModel.updateOne.mockResolvedValue({ matchedCount: 1, upsertedCount: 0 });
+      await ingestCrowd();
+      await ingestQueue();
+      await ingestCrowd();
+
+      expect(alertsSend).toHaveBeenCalledTimes(4);
+      expect([...stored.values()].map((body) => body.id)).toEqual([
+        'ai-rule:observation-shared:queue-rule:ai_rule_queue_threshold',
+        'ai-rule:observation-shared:crowd-rule:crowd_threshold_exceeded',
+      ]);
+      expect([...stored.values()].map((body) => body.payload.aiRule.ruleId)).toEqual([
+        'queue-rule',
+        'crowd-rule',
+      ]);
+    });
+  });
 
   it('resolves AI-rule measurements against topology registry when analytics camera cache is stale', async () => {
     await withTestInternalToken(async () => {
@@ -4652,6 +4757,7 @@ describe('AnalyticsService tenant safety', () => {
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
     const alertModel = {
+      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
       updateOne: jest.fn().mockResolvedValue({ matchedCount: 0, upsertedCount: 1 }),
     };
     const cameraModel = {
@@ -4668,7 +4774,9 @@ describe('AnalyticsService tenant safety', () => {
         }),
       }),
     };
-    const alertsSend = jest.fn().mockReturnValue(of({ data: { id: 'alert-1' } }));
+    const alertsSend = jest
+      .fn()
+      .mockReturnValue(of({ id: 'alert-1', incidentId: 'incident-from-alerts-owner' }));
     const realtimeWs = { broadcast: jest.fn() };
     const operationsLedger = { evaluateAnalyticsEvents: jest.fn().mockResolvedValue(undefined) };
     const service = new AnalyticsService(
@@ -4778,7 +4886,7 @@ describe('AnalyticsService tenant safety', () => {
         expect.objectContaining({
           tenantId: 'tenant-a',
           body: expect.objectContaining({
-            id: 'ai-rule:evt-queue-1',
+            id: 'ai-rule:evt-queue-1:rule_queue_1:ai_rule_queue_threshold',
             type: 'ai_rule_queue_threshold',
             category: 'operational',
             severity: 'high',
@@ -4807,16 +4915,17 @@ describe('AnalyticsService tenant safety', () => {
         }),
       );
       expect(alertModel.updateOne).toHaveBeenCalledWith(
-        { tenantId: 'tenant-a', id: 'ai-rule:evt-queue-1' },
+        { tenantId: 'tenant-a', id: 'ai-rule:evt-queue-1:rule_queue_1:ai_rule_queue_threshold' },
         {
           $setOnInsert: expect.objectContaining({
             tenantId: 'tenant-a',
-            id: 'ai-rule:evt-queue-1',
+            id: 'ai-rule:evt-queue-1:rule_queue_1:ai_rule_queue_threshold',
             cameraId: 'agent-1-cam-01',
             cameraName: 'Entrance Camera',
             type: 'ai_rule_queue_threshold',
             category: 'operational',
             severity: 'high',
+            incidentId: 'incident-from-alerts-owner',
             status: 'new',
             payload: {
               aiRule: expect.objectContaining({
@@ -4907,7 +5016,7 @@ describe('AnalyticsService tenant safety', () => {
         { cmd: 'alerts.create' },
         expect.objectContaining({
           body: expect.objectContaining({
-            id: 'ai-rule:evt-dwell-1',
+            id: 'ai-rule:evt-dwell-1:rule_dwell_1:ai_rule_dwell_threshold',
             type: 'ai_rule_dwell_threshold',
             payload: {
               aiRule: expect.objectContaining({
@@ -5057,7 +5166,7 @@ describe('AnalyticsService tenant safety', () => {
         { cmd: 'alerts.create' },
         expect.objectContaining({
           body: expect.objectContaining({
-            id: 'ai-rule:evt-restricted-late',
+            id: 'ai-rule:evt-restricted-late:rule_restricted_1:ai_rule_restricted_presence',
             type: 'ai_rule_restricted_presence',
             severity: 'critical',
             payload: {
@@ -5358,7 +5467,73 @@ describe('AnalyticsService tenant safety', () => {
           downstream: ['analytics'],
         },
       });
-      expect(alertsSend).not.toHaveBeenCalled();
+      expect(alertsSend).toHaveBeenCalledWith(
+        { cmd: 'alerts.create' },
+        expect.objectContaining({
+          body: expect.objectContaining({
+            id: 'ai-rule:evt-queue-1:rule_queue_1:ai_rule_queue_threshold',
+          }),
+        }),
+      );
+      expect(realtimeWs.broadcast).not.toHaveBeenCalled();
+      expect(operationsLedger.evaluateAnalyticsEvents).not.toHaveBeenCalled();
+    });
+  });
+
+  it('alerts from an independent crowd-only geometry without duplicating Analytics or occupancy observations', async () => {
+    await withTestInternalToken(async () => {
+      const { service, eventModel, alertsSend, realtimeWs, operationsLedger } =
+        makeAiRuleMeasurementHarness();
+      alertsSend.mockReturnValue(
+        of({ id: 'alert-crowd-2', type: 'crowd_alert', severity: 'high' }),
+      );
+
+      const result = await service.ingestAiRuleMeasurement(
+        'tenant-a',
+        {
+          tenantId: 'tenant-a',
+          siteId: 'site-1',
+          agentId: 'agent-1',
+          registryId: 'agent-1-cam-01',
+          cameraId: 'cam-01',
+          calibrationVersion: 12,
+          topologyCursor: 'TS-12',
+          geometryId: 'cal_poly_queue_2',
+          ruleId: 'rule_queue_2',
+          criteriaRevisionId: 'crit-crowd-2',
+          criteriaHash: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          observationId: 'reading-shared-1',
+          eventId: 'evt-crowd-2',
+          occurredAt: '2026-05-26T10:00:00.000+05:30',
+          sourceStreamName: 'ai:queue',
+          sourceMessageId: 'msg-crowd-2',
+          kind: 'queue_data',
+          intent: 'queue_zone',
+          queueDepth: 12,
+          occupancy: 18,
+          subjectCount: 12,
+        },
+        {
+          intent: 'queue_zone',
+          severity: 'high',
+          crowdThreshold: 15,
+          alertTypeKey: 'crowd_alert',
+          contributesToAnalytics: false,
+          contributesToOccupancy: false,
+        } as any,
+      );
+
+      expect(result.data).toMatchObject({ eventId: 'evt-crowd-2' });
+      expect(eventModel.updateOne).not.toHaveBeenCalled();
+      expect(alertsSend).toHaveBeenCalledWith(
+        { cmd: 'alerts.create' },
+        expect.objectContaining({
+          body: expect.objectContaining({
+            id: 'ai-rule:reading-shared-1:rule_queue_2:crowd_threshold_exceeded',
+            alertTypeKey: 'crowd_alert',
+          }),
+        }),
+      );
       expect(realtimeWs.broadcast).not.toHaveBeenCalled();
       expect(operationsLedger.evaluateAnalyticsEvents).not.toHaveBeenCalled();
     });
@@ -5410,7 +5585,14 @@ describe('AnalyticsService tenant safety', () => {
           downstream: ['analytics'],
         },
       });
-      expect(alertsSend).not.toHaveBeenCalled();
+      expect(alertsSend).toHaveBeenCalledWith(
+        { cmd: 'alerts.create' },
+        expect.objectContaining({
+          body: expect.objectContaining({
+            id: 'ai-rule:evt-queue-1:rule_queue_1:ai_rule_queue_threshold',
+          }),
+        }),
+      );
       expect(realtimeWs.broadcast).not.toHaveBeenCalled();
       expect(operationsLedger.evaluateAnalyticsEvents).not.toHaveBeenCalled();
     });
@@ -5453,5 +5635,139 @@ describe('AnalyticsService tenant safety', () => {
     });
     expect(lprVisitSessionModel.create).not.toHaveBeenCalled();
     expect(realtimeWs.broadcast).not.toHaveBeenCalled();
+  });
+});
+
+describe('AI threshold outcomes', () => {
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  beforeEach(() => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+  });
+  afterEach(() => {
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  });
+  it('emits queue and crowd independently, preserves taxonomy and repairs retries with stable rule IDs', async () => {
+    const service = Object.create(AnalyticsService.prototype) as any;
+    const accepted = new Set<string>();
+    let failQueue = true;
+    service.alertsClient = {
+      send: jest.fn((_command, message) => {
+        if (failQueue && message.body.payload.aiRule.thresholdType === 'ai_rule_queue_threshold') {
+          return throwError(() => new Error('queue delivery unavailable'));
+        }
+        accepted.add(message.body.id);
+        return of({
+          id: message.body.id,
+          type: 'lobby_attention',
+          category: 'suspicious',
+          severity: 'high',
+        });
+      }),
+    };
+    service.alertModel = {
+      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
+      updateOne: jest.fn().mockResolvedValue({}),
+    };
+    const event = {
+      tenantId: 'tenant-a',
+      registryId: 'camera-a',
+      cameraId: 'camera-a',
+      eventId: 'event-a',
+      observationId: 'reading-a',
+      ruleId: 'rule-a',
+      intent: 'queue_zone',
+      occurredAt: '2026-09-29T00:00:00Z',
+      queueDepth: 12,
+      occupancy: 20,
+      subjectCount: 20,
+    };
+    const criteria = {
+      queueDepthThreshold: 10,
+      crowdThreshold: 15,
+      alertTypeKey: 'lobby_attention',
+    };
+    await expect(service.createAiRuleThresholdAlert(event, {}, criteria)).rejects.toThrow(
+      'queue delivery unavailable',
+    );
+    expect(accepted).toEqual(new Set(['ai-rule:reading-a:rule-a:crowd_threshold_exceeded']));
+    failQueue = false;
+    await service.createAiRuleThresholdAlert(event, {}, criteria);
+    await service.createAiRuleThresholdAlert(event, {}, criteria);
+    expect(accepted.size).toBe(2);
+    await service.createAiRuleThresholdAlert({ ...event, ruleId: 'rule-b' }, {}, criteria);
+    expect(accepted.size).toBe(4);
+    expect(service.alertsClient.send).toHaveBeenCalledWith(
+      { cmd: 'alerts.create' },
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        body: expect.objectContaining({ type: 'lobby_attention', alertTypeKey: 'lobby_attention' }),
+      }),
+    );
+    const calls = service.alertsClient.send.mock.calls.length;
+    await service.createAiRuleThresholdAlert(
+      { ...event, queueDepth: 1, occupancy: 2 },
+      {},
+      criteria,
+    );
+    await service.createAiRuleThresholdAlert(event, {}, { ...criteria, enabled: false });
+    expect(service.alertsClient.send).toHaveBeenCalledTimes(calls);
+  });
+  it('preserves a legacy queue alert while creating its missing crowd outcome', async () => {
+    const service = Object.create(AnalyticsService.prototype) as any;
+    const send = jest
+      .fn()
+      .mockReturnValue(
+        of({ id: 'created', type: 'lobby_attention', category: 'suspicious', severity: 'high' }),
+      );
+    service.alertsClient = { send };
+    service.alertModel = {
+      findOne: jest.fn((query) => ({
+        lean: jest
+          .fn()
+          .mockResolvedValue(
+            query.id === 'ai-rule:event-a' &&
+              query.type === 'ai_rule_queue_threshold' &&
+              query['payload.aiRule.ruleId'] === 'rule-a'
+              ? { id: 'ai-rule:event-a' }
+              : null,
+          ),
+      })),
+      updateOne: jest.fn().mockResolvedValue({}),
+    };
+    await service.createAiRuleThresholdAlert(
+      {
+        tenantId: 'tenant-a',
+        eventId: 'event-a',
+        ruleId: 'rule-a',
+        intent: 'queue_zone',
+        occurredAt: '2026-09-29T00:00:00Z',
+        queueDepth: 12,
+        occupancy: 20,
+        subjectCount: 20,
+      },
+      {},
+      {
+        queueDepthThreshold: 10,
+        crowdThreshold: 15,
+        alertTypeKey: 'lobby_attention',
+        severity: 'critical',
+      },
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    const body = send.mock.calls[0][1].body;
+    expect(body.id).toBe('ai-rule:event-a:rule-a:crowd_threshold_exceeded');
+    expect(body).not.toHaveProperty('severity');
+    expect(service.alertModel.updateOne).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        $setOnInsert: expect.objectContaining({
+          type: 'lobby_attention',
+          category: 'suspicious',
+          severity: 'high',
+        }),
+      }),
+      { upsert: true },
+    );
   });
 });

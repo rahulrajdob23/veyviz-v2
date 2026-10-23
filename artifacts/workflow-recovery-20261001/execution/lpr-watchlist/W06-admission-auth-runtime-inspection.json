@@ -1,0 +1,57 @@
+{
+  "capturedAt": "2026-10-04T08:16:49.9350348Z",
+  "mode": "ONE read-only local human auth inventory",
+  "containers": [
+    {
+      "image": "82a77884f3af",
+      "ports": "",
+      "name": "workflow-native-keycloak-1934270a-5619-49ec-8b69-7f88f3bd0149",
+      "status": "Exited (143) 4 hours ago",
+      "state": "exited"
+    },
+    {
+      "image": "ff02c932f024",
+      "ports": "",
+      "name": "workflow-native-keycloak-038c6600-367d-4582-8f60-204fec0769f1",
+      "status": "Exited (143) 4 hours ago",
+      "state": "exited"
+    },
+    {
+      "image": "ff02c932f024",
+      "ports": "",
+      "name": "workflow-native-keycloak-199705cf-e5b3-4f2b-85e2-331fbf106aaa",
+      "status": "Exited (143) 5 hours ago",
+      "state": "exited"
+    },
+    {
+      "image": "ff02c932f024",
+      "ports": "",
+      "name": "workflow-native-keycloak-cc82e084-a6ce-4496-b9c4-5aa0735e32cf",
+      "status": "Exited (143) 5 hours ago",
+      "state": "exited"
+    }
+  ],
+  "canonical26ImagePresent": true,
+  "imageId": "sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+  "existingEnvPresent": true,
+  "publicAuthConfig": {
+    "KEYCLOAK_BASE_URL": "https://keycloak:8443/keycloak",
+    "KEYCLOAK_PUBLIC_BASE_URL": "https://hub.localtest.me:443/keycloak",
+    "KEYCLOAK_CLIENT_ID_WEB": "hub-web",
+    "NEXTAUTH_URL": "https://hub.localtest.me:443/",
+    "KEYCLOAK_REALM": "demo",
+    "NEXT_PUBLIC_DEFAULT_TENANT": "demo"
+  },
+  "secretConfiguredBooleansOnly": {
+    "KEYCLOAK_ADMIN_PASSWORD": true,
+    "KEYCLOAK_ADMIN_PASSWORD_FILE": false,
+    "KEYCLOAK_CLIENT_SECRET_WEB": true,
+    "KEYCLOAK_CLIENT_SECRET_WEB_FILE": false,
+    "NEXTAUTH_SECRET": true,
+    "NEXTAUTH_SECRET_FILE": false
+  },
+  "proposedContainer": "workflow-w06-keycloak-26ad8a14",
+  "proposedContainerExists": false,
+  "noContainerStartOrStop": true,
+  "noAuthCallsOrAccountChanges": true
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "text": "",
+    "content-desc": "Exit fullscreen",
+    "bounds": "[26,84][109,167]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[46,103][88,147]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Connecting",
+    "bounds": "[131,84][333,136]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[146,96][173,125]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Connecting",
+    "content-desc": "",
+    "bounds": "[181,92][318,129]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Dubbing Studio",
+    "content-desc": "",
+    "bounds": "[474,84][694,127]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Alerts",
+    "bounds": "[30,1452][351,1514]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[131,1479][165,1514]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Alerts",
+    "content-desc": "",
+    "bounds": "[180,1480][249,1514]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Details",
+    "bounds": "[369,1452][690,1514]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[466,1479][500,1514]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Details",
+    "content-desc": "",
+    "bounds": "[515,1480][593,1514]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

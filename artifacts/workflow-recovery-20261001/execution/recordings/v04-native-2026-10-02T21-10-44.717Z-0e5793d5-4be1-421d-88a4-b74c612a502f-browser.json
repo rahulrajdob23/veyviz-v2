@@ -1,0 +1,611 @@
+{
+  "status": "failed",
+  "startedAt": "2026-10-02T21:10:49.018Z",
+  "variants": [
+    {
+      "kind": "pending",
+      "id": "v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f",
+      "status": "pass",
+      "network": [
+        {
+          "event": "request",
+          "requestId": "26520.98",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61437.229715
+        },
+        {
+          "event": "response",
+          "requestId": "26520.98",
+          "status": 206,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "0e1c50fe-58a1-493f-a0fd-d87c09e5126b",
+            "x-content-type-options": "nosniff",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:10:50 GMT",
+            "content-type": "video/mp4",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-disposition": "inline; filename=\"clip.mp4\"",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "Content-Range": "bytes 0-4392488/4392489",
+            "x-next-intl-locale": "en",
+            "referrer-policy": "no-referrer",
+            "accept-ranges": "bytes",
+            "Content-Length": "4392489",
+            "content-language": "en"
+          }
+        }
+      ],
+      "honestFailureVisible": true,
+      "nativeMetadataStatus": 404,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+        "currentTime": 1.023852,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f",
+          "status": 404,
+          "range": null
+        },
+        {
+          "path": "/web-api/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ],
+      "mediaEvents": [
+        {
+          "event": "before-fixture-recovery",
+          "at": 693.2000000029802
+        },
+        {
+          "event": "mounted",
+          "at": 865.2000000029802,
+          "src": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 907.3999999985099,
+          "src": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "loadedmetadata",
+          "at": 974.2000000029802,
+          "src": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 1,
+          "readyState": 1
+        },
+        {
+          "event": "canplay",
+          "at": 1023.7999999970198,
+          "src": "/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-pending-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 1,
+          "readyState": 4
+        }
+      ]
+    },
+    {
+      "kind": "missing",
+      "id": "v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f",
+      "status": "pass",
+      "network": [
+        {
+          "event": "request",
+          "requestId": "32188.84",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61439.035909
+        },
+        {
+          "event": "response",
+          "requestId": "32188.84",
+          "status": 404,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "02af004f-7ea7-4cc0-8782-2ccc2d0c0d56",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "x-next-intl-locale": "en",
+            "content-length": "188",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:10:52 GMT",
+            "content-language": "en",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-type": "application/problem+json; charset=utf-8"
+          }
+        },
+        {
+          "event": "request",
+          "requestId": "32188.103",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61439.412158
+        },
+        {
+          "event": "response",
+          "requestId": "32188.103",
+          "status": 206,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "0b129792-48ce-43c4-b24c-47cf31a9237c",
+            "x-content-type-options": "nosniff",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:10:52 GMT",
+            "content-type": "video/mp4",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-disposition": "inline; filename=\"clip.mp4\"",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "Content-Range": "bytes 0-4392488/4392489",
+            "x-next-intl-locale": "en",
+            "referrer-policy": "no-referrer",
+            "accept-ranges": "bytes",
+            "Content-Length": "4392489",
+            "content-language": "en"
+          }
+        }
+      ],
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+        "currentTime": 1.046968,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 404,
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ],
+      "mediaEvents": [
+        {
+          "event": "mounted",
+          "at": 368,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 426.90000000596046,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "error",
+          "at": 454,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "removed",
+          "at": 461.90000000596046,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "before-fixture-recovery",
+          "at": 665.2000000029802
+        },
+        {
+          "event": "mounted",
+          "at": 738,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 747.9000000059605,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "loadedmetadata",
+          "at": 775.5,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 1
+        },
+        {
+          "event": "canplay",
+          "at": 801.7000000029802,
+          "src": "/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-missing-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 1,
+          "readyState": 4
+        }
+      ]
+    },
+    {
+      "kind": "corrupt",
+      "id": "v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f",
+      "status": "failed",
+      "network": [
+        {
+          "event": "request",
+          "requestId": "19464.85",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61441.196674
+        },
+        {
+          "event": "response",
+          "requestId": "19464.85",
+          "status": 206,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "967f898e-5aed-4536-a566-57c321a2fea0",
+            "x-content-type-options": "nosniff",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:10:54 GMT",
+            "content-type": "video/mp4",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-disposition": "inline; filename=\"clip.mp4\"",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "Content-Range": "bytes 0-53/54",
+            "x-next-intl-locale": "en",
+            "referrer-policy": "no-referrer",
+            "accept-ranges": "bytes",
+            "Content-Length": "54",
+            "content-language": "en"
+          }
+        }
+      ],
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "failure": {
+        "name": "TimeoutError",
+        "message": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog', { name: /Recording segment/i }).locator('video') to be visible\u001b[22m\n"
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ],
+      "mediaEvents": [
+        {
+          "event": "mounted",
+          "at": 379,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 446.8999999985099,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "error",
+          "at": 476.8999999985099,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "removed",
+          "at": 482.29999999701977,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "before-fixture-recovery",
+          "at": 676.5
+        },
+        {
+          "event": "mounted",
+          "at": 747.1000000014901,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 755.5,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "error",
+          "at": 756.1000000014901,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "removed",
+          "at": 757.7000000029802,
+          "src": "/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-corrupt-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        }
+      ]
+    },
+    {
+      "kind": "network",
+      "id": "v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f",
+      "status": "pass",
+      "network": [
+        {
+          "event": "request",
+          "requestId": "16228.85",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61462.042756
+        },
+        {
+          "event": "response",
+          "requestId": "16228.85",
+          "status": 500,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "06fe59e4-2639-407a-8ad6-e4b3bb8f73cd",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "x-next-intl-locale": "en",
+            "content-length": "191",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:11:15 GMT",
+            "content-language": "en",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-type": "application/problem+json; charset=utf-8"
+          }
+        },
+        {
+          "event": "request",
+          "requestId": "16228.103",
+          "url": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "timestamp": 61462.327114
+        },
+        {
+          "event": "response",
+          "requestId": "16228.103",
+          "status": 206,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "headers": {
+            "x-request-id": "8cb81334-91a6-405a-8630-7ec61f84f260",
+            "x-content-type-options": "nosniff",
+            "Keep-Alive": "timeout=5",
+            "Date": "Fri, 02 Oct 2026 21:11:15 GMT",
+            "content-type": "video/mp4",
+            "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+            "content-disposition": "inline; filename=\"clip.mp4\"",
+            "x-app-locale": "en",
+            "cache-control": "private, no-store",
+            "Connection": "keep-alive",
+            "Content-Range": "bytes 0-4392488/4392489",
+            "x-next-intl-locale": "en",
+            "referrer-policy": "no-referrer",
+            "accept-ranges": "bytes",
+            "Content-Length": "4392489",
+            "content-language": "en"
+          }
+        }
+      ],
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+        "currentTime": 1.028422,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 500,
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ],
+      "mediaEvents": [
+        {
+          "event": "mounted",
+          "at": 373.1000000014901,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 414.30000000447035,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "error",
+          "at": 424.40000000596046,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "removed",
+          "at": 428,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": 4,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "before-fixture-recovery",
+          "at": 598.3000000044703
+        },
+        {
+          "event": "mounted",
+          "at": 655.2000000029802,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "",
+          "errorCode": null,
+          "networkState": 3,
+          "readyState": 0
+        },
+        {
+          "event": "loadstart",
+          "at": 667,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 0
+        },
+        {
+          "event": "loadedmetadata",
+          "at": 687.2000000029802,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 2,
+          "readyState": 1
+        },
+        {
+          "event": "canplay",
+          "at": 713.6000000014901,
+          "src": "/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "currentSrc": "http://127.0.0.1:3100/web-api/media/recordings/v04-network-0e5793d5-4be1-421d-88a4-b74c612a502f/clip",
+          "errorCode": null,
+          "networkState": 1,
+          "readyState": 4
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "finishedAt": "2026-10-02T21:11:17.030Z"
+}

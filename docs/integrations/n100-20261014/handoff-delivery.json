@@ -1,0 +1,14 @@
+{
+  "status": "DELIVERED_AND_HASH_VERIFIED",
+  "deliveredAt": "2026-10-14T21:43:59.051999+00:00",
+  "path": "/home/veyvizai/veyviz-hub-contracts/hub-mock-response-20261015",
+  "responsePath": "/home/veyvizai/veyviz-hub-contracts/hub-mock-response-20261015/contracts/product-response-and-mock-replication.md",
+  "archiveSHA256": "b153b2a0a80ec481531ed5f881c3466f405b0168bd3786a3e7f7cd615222e7e6",
+  "manifestSHA256": "7d2ef740d9835bbf148cba43dcac313baccb17de196c3df86f2afc305bc5bea0",
+  "verifiedFiles": 103,
+  "alreadyIdentical": false,
+  "runtimeConfigurationChanged": false,
+  "certificatesChanged": false,
+  "listenerActivated": false,
+  "scope": "Hub mock response and safe contracts/fixtures/evidence; real AI work and residual smoke gaps disclosed"
+}

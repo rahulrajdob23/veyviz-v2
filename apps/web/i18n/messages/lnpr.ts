@@ -1,4 +1,4 @@
-﻿export const LNPR_MESSAGES = {
+export const LNPR_MESSAGES = {
   en: {
     lnpr: {
       accessDenied: {
@@ -18,19 +18,32 @@
         filtersButton: 'Filters',
         export: 'Export',
         configurePolicy: 'Add plate policy',
+        policyInventory: {
+          count: 'Current tenant policy inventory: {count}',
+          loading: 'Loading current tenant policy inventory…',
+          unavailable: 'Current tenant policy inventory is unavailable',
+        },
         view: 'View',
         latestMonitoringAlert: 'Latest monitoring alert',
         latestMonitoringAlertDescription: '{type} at {camera} on {time}',
         metrics: {
-          totalVisits: 'Total visits',
-          monitored: 'Monitored vehicles',
-          allowed: 'Allowed vehicles',
-          restricted: 'Restricted vehicles',
+          totalVisits: 'Visits in selected time range',
+          totalVisitsScope:
+            'All matches for the selected camera (if set); excludes plate search, policy and page filters.',
+          monitored: 'Monitored visits on this page',
+          allowed: 'Allowed visits on this page',
+          restricted: 'Restricted visits on this page',
           policyActive: 'Policy active',
-          policyActiveHint: '{count} active policies in view',
-          openSessions: 'Open sessions',
-          averageDwell: 'Avg dwell',
-          exitedSummary: 'Exited {count}',
+          policyActiveHint: 'Active policies on this page: {count}',
+          openSessions: 'Open visits on this page',
+          averageDwell: 'Avg dwell in range',
+          exitedSummary: 'Exited on this page: {count}',
+          loadingSummary: 'Loading visit totals…',
+          refreshingSummary: 'Refreshing visit totals; showing values from {time}.',
+          summaryUnavailable: 'Visit summary unavailable; aggregate totals are hidden.',
+          summaryStale: 'Summary refresh failed; showing totals last updated {time}.',
+          retrySummary: 'Retry summary',
+          lastUpdated: 'Last successful update: {time}',
         },
         filters: {
           all: 'All',
@@ -49,6 +62,8 @@
         restricted: 'Evidence is restricted for your role',
         missing: 'Evidence is not available',
         processing: 'Evidence is still processing',
+        expired: 'Link expired',
+        unavailable: 'Evidence is not available',
       },
       filtersDialog: {
         title: 'LPR filters',
@@ -95,6 +110,82 @@
         flagging: 'Flagging...',
         addEntry: 'Add visit log',
         savingDecision: 'Saving...',
+        decisionLabels: {
+          denied_entry: 'Denied entry',
+          authorized_once: 'Authorized once',
+          authorized_by_manager: 'Authorized by manager',
+          false_read: 'False read',
+          escalated: 'Escalated',
+          resolved: 'Resolved',
+          none: 'No visit decision',
+        },
+        notificationStatuses: {
+          pending: 'Pending',
+          processing: 'Processing',
+        },
+        decisionDialog: {
+          title: 'Confirm visit decision',
+          description: 'Review the visit and the effect before saving this operator decision.',
+          plate: 'Plate',
+          visit: 'Visit',
+          decision: 'Decision',
+          consequence: 'What this records',
+          scope: 'Scope',
+          scopeDescription:
+            'This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate.',
+          note: 'Optional note',
+          notePlaceholder: 'Add context for the decision',
+          retryNote: 'A retry reuses this note and the original request key.',
+          cancel: 'Cancel',
+          confirm: 'Save decision',
+          retry: 'Retry same decision',
+          done: 'Done',
+          saving: 'Saving the decision...',
+          checking: 'Checking whether the decision saved...',
+          saved: 'Decision saved and read back from visit history.',
+          savedUnavailable:
+            'The LPR service accepted this decision, but the latest visit details are unavailable. Refresh to verify; retrying uses the same request key.',
+          retryAvailable:
+            'The result could not be verified. Retry this same decision; the original request key prevents a duplicate.',
+          unavailable:
+            'This visit is unavailable to the LPR decision service. Refresh visits and select a current visit before recording a decision.',
+          rejected: 'The LPR service rejected this decision. Review the visit before trying again.',
+          storageRetryUnavailable:
+            'This browser could not preserve a safe decision retry. No new request was sent. Enable session storage, then reload this page.',
+          storageRetryUpdateFailed:
+            'This browser could not update the saved retry record. The decision is recorded in history. Enable session storage, then reload this page.',
+          storageRetryClearFailed:
+            'The decision is recorded, but this browser could not clear its retry record. Refresh the visit before retrying.',
+          noNote: 'No note recorded',
+          operator: 'Operator',
+          time: 'Saved at',
+          deliveryStatus: 'Delivery',
+          delivery: 'Secondary notification status: {status}',
+          deliveryNotRequested: 'No notification delivery was requested for this decision.',
+          consequences: {
+            denied_entry: 'Adds a denied-entry decision to this visit history.',
+            authorized_once:
+              'Adds an authorized-once decision to this visit history; it does not open or control the gate.',
+            authorized_by_manager:
+              'Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate.',
+            false_read:
+              'Adds a false-read decision to this visit history; it does not delete the detection.',
+            escalated:
+              'Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate.',
+            resolved: 'Adds a resolved decision to this visit history.',
+          },
+        },
+        confirmAuthorities: 'Flag {plate} to authorities? This requests an alert and notification.',
+        refreshing: 'Refreshing visit details...',
+        stale:
+          'Visit details could not be refreshed. Showing the last available data. Refresh before making a decision.',
+        lastUpdated: 'Last available update: {time}',
+        retryDecision:
+          'The last request needs verification or retry. Retrying the same decision will not create a duplicate.',
+        refresh: 'Refresh visit',
+        escalationAccepted:
+          'Escalation accepted by Alerts; notification delivery is not yet verified.',
+        escalationPending: 'Decision saved. Escalation delivery is pending; retry Escalated.',
         decisionHistory: 'Decision history',
         noDecisionHistory: 'No visit decisions recorded yet.',
         viewLive: 'View live',
@@ -124,6 +215,12 @@
         description:
           'Entry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.',
         pageLabel: 'Page {page} of {pageCount}',
+        loading: 'Loading visit sessions…',
+        loadFailed: 'Visit sessions could not be loaded. Refresh to try again.',
+        refreshing: 'Refreshing visits; showing the last loaded results.',
+        staleResults: 'Could not refresh visits; showing the last loaded results.',
+        lastUpdated: 'Last successful update: {time}',
+        retry: 'Retry visits',
         noSessions: 'No LPR visit sessions matched the active filters.',
         rows: 'Rows',
         previous: 'Previous',
@@ -283,7 +380,7 @@
         visitRejectedDescription: 'The visit detail endpoint rejected the update.',
         visitDecisionSavedTitle: 'Visit decision saved',
         visitDecisionSavedDescription:
-          '{plate} was authorized for this visit only. Vehicle policy was not changed.',
+          '{decision} was recorded for {plate}. Vehicle policy was not changed.',
         visitDecisionFailedTitle: 'Visit decision failed',
         visitDecisionRejectedDescription: 'The visit decision endpoint rejected the update.',
         authoritiesNotifiedTitle: 'Authorities notified',
@@ -328,6 +425,11 @@
       },
       dashboard: {
         noCamerasTitle: 'لا توجد كاميرات مفعلة لـ LPR حتى الآن',
+        policyInventory: {
+          count: 'عدد سياسات المستأجر الحالية: {count}',
+          loading: 'جارٍ تحميل عدد سياسات المستأجر الحالية…',
+          unavailable: 'عدد سياسات المستأجر الحالية غير متاح',
+        },
         noCamerasDescription:
           'فعّل LPR للكاميرات في صفحة هيكل الموقع حتى تظهر هنا. تعرض هذه الصفحة فقط الكاميرات الظاهرة للمستخدم الحالي والموسومة صراحةً لاستخدام LPR.',
         searchPlaceholder: 'ابحث برقم اللوحة',
@@ -339,15 +441,23 @@
         latestMonitoringAlert: 'أحدث تنبيه مراقبة',
         latestMonitoringAlertDescription: '{type} في {camera} عند {time}',
         metrics: {
-          totalVisits: 'إجمالي الزيارات',
-          monitored: 'مركبات قيد المراقبة',
-          allowed: 'مركبات مصرح بها',
-          restricted: 'مركبات مقيدة',
+          totalVisits: 'الزيارات في النطاق الزمني المحدد',
+          totalVisitsScope:
+            'كل النتائج للكاميرا المحددة إن وُجدت؛ لا تتأثر ببحث اللوحة أو السياسة أو الصفحة.',
+          monitored: 'الزيارات المراقبة في هذه الصفحة',
+          allowed: 'الزيارات المصرح بها في هذه الصفحة',
+          restricted: 'الزيارات المقيدة في هذه الصفحة',
           policyActive: 'سياسة مفعلة',
-          policyActiveHint: '{count} سياسات مفعلة في العرض',
-          openSessions: 'الجلسات المفتوحة',
-          averageDwell: 'متوسط المكوث',
-          exitedSummary: 'غادرت {count}',
+          policyActiveHint: 'السياسات المفعلة في هذه الصفحة: {count}',
+          openSessions: 'الزيارات المفتوحة في هذه الصفحة',
+          averageDwell: 'متوسط المكوث في النطاق',
+          exitedSummary: 'الزيارات المغادرة في هذه الصفحة: {count}',
+          loadingSummary: 'جارٍ تحميل إجمالي الزيارات…',
+          refreshingSummary: 'جارٍ تحديث إجمالي الزيارات؛ تظهر القيم من {time}.',
+          summaryUnavailable: 'ملخص الزيارات غير متاح؛ تم إخفاء الإجماليات.',
+          summaryStale: 'فشل تحديث الملخص؛ تظهر الإجماليات التي حُدّثت في {time}.',
+          retrySummary: 'إعادة محاولة الملخص',
+          lastUpdated: 'آخر تحديث ناجح: {time}',
         },
         filters: {
           all: 'الكل',
@@ -368,6 +478,9 @@
         missing: '\u0627\u0644\u062f\u0644\u064a\u0644 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
         processing:
           '\u0627\u0644\u062f\u0644\u064a\u0644 \u0644\u0627 \u064a\u0632\u0627\u0644 \u0642\u064a\u062f \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629',
+        expired: 'انتهت صلاحية الرابط',
+        unavailable:
+          '\u0627\u0644\u062f\u0644\u064a\u0644 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
       },
       filtersDialog: {
         title: 'مرشحات LPR',
@@ -414,6 +527,79 @@
         flagging: 'جارٍ الإخطار...',
         addEntry: 'إضافة سجل زيارة',
         savingDecision: 'جارٍ الحفظ...',
+        decisionLabels: {
+          denied_entry: 'رفض الدخول',
+          authorized_once: 'السماح لمرة واحدة',
+          authorized_by_manager: 'السماح بقرار المدير',
+          false_read: 'قراءة خاطئة',
+          escalated: 'تم التصعيد',
+          resolved: 'تم الحل',
+          none: 'لا يوجد قرار زيارة',
+        },
+        notificationStatuses: {
+          pending: 'معلّق',
+          processing: 'قيد المعالجة',
+        },
+        decisionDialog: {
+          title: 'تأكيد قرار الزيارة',
+          description: 'راجع الزيارة وأثر القرار قبل حفظه.',
+          plate: 'لوحة المركبة',
+          visit: 'الزيارة',
+          decision: 'القرار',
+          consequence: 'ما الذي سيتم تسجيله',
+          scope: 'النطاق',
+          scopeDescription:
+            'يسجل هذا قرار LPR لهذه الزيارة فقط. لا يغير سياسة المركبة ولا يتحكم في البوابة.',
+          note: 'ملاحظة اختيارية',
+          notePlaceholder: 'أضف سياقاً للقرار',
+          retryNote: 'تعيد المحاولة استخدام الملاحظة ومفتاح الطلب الأصليين.',
+          cancel: 'إلغاء',
+          confirm: 'حفظ القرار',
+          retry: 'إعادة القرار نفسه',
+          done: 'تم',
+          saving: 'جارٍ حفظ القرار...',
+          checking: 'جارٍ التحقق مما إذا كان القرار قد حُفظ...',
+          saved: 'تم حفظ القرار وقراءته من سجل الزيارة.',
+          savedUnavailable:
+            'قبلت خدمة LPR القرار، لكن تفاصيل الزيارة الأخيرة غير متاحة. حدّث للتحقق؛ إعادة المحاولة تستخدم مفتاح الطلب نفسه.',
+          retryAvailable:
+            'تعذر التحقق من النتيجة. أعد القرار نفسه؛ يمنع مفتاح الطلب الأصلي إنشاء قرار مكرر.',
+          unavailable:
+            'هذه الزيارة غير متاحة لخدمة قرارات LPR. حدّث الزيارات واختر زيارة حالية قبل تسجيل القرار.',
+          rejected: 'رفضت خدمة LPR هذا القرار. راجع الزيارة قبل المحاولة مجدداً.',
+          storageRetryUnavailable:
+            'تعذر على هذا المتصفح حفظ إعادة محاولة آمنة للقرار. لم يُرسل طلب جديد. فعّل تخزين الجلسة ثم أعد تحميل الصفحة.',
+          storageRetryUpdateFailed:
+            'تعذر على هذا المتصفح تحديث سجل إعادة المحاولة المحفوظ. القرار مسجل في السجل. فعّل تخزين الجلسة ثم أعد تحميل الصفحة.',
+          storageRetryClearFailed:
+            'تم تسجيل القرار، لكن تعذر على هذا المتصفح مسح سجل إعادة المحاولة. حدّث الزيارة قبل إعادة المحاولة.',
+          noNote: 'لا توجد ملاحظة مسجلة',
+          operator: 'المشغّل',
+          time: 'وقت الحفظ',
+          deliveryStatus: 'التسليم',
+          delivery: 'حالة الإشعار الثانوي: {status}',
+          deliveryNotRequested: 'لم يُطلب إرسال إشعار لهذا القرار.',
+          consequences: {
+            denied_entry: 'يضيف قراراً برفض الدخول إلى سجل هذه الزيارة.',
+            authorized_once:
+              'يضيف قرار السماح لمرة واحدة إلى سجل هذه الزيارة؛ ولا يفتح البوابة أو يتحكم فيها.',
+            authorized_by_manager:
+              'يضيف قرار سماح المدير إلى سجل هذه الزيارة؛ ولا يتحقق من هوية المدير أو يتحكم في البوابة.',
+            false_read: 'يضيف قرار قراءة خاطئة إلى سجل هذه الزيارة؛ ولا يحذف عملية الكشف.',
+            escalated:
+              'يضيف قرار تصعيد ويطلب من التنبيهات إنشاء تنبيه. تسليم الإشعار عملية منفصلة.',
+            resolved: 'يضيف قرار حل إلى سجل هذه الزيارة.',
+          },
+        },
+        confirmAuthorities: 'إبلاغ السلطات عن المركبة {plate}؟ سيؤدي هذا إلى طلب تنبيه وإشعار.',
+        refreshing: 'جارٍ تحديث تفاصيل الزيارة...',
+        stale: 'تعذر تحديث تفاصيل الزيارة. تظهر آخر بيانات متاحة. حدّث قبل اتخاذ قرار.',
+        lastUpdated: 'آخر تحديث متاح: {time}',
+        retryDecision:
+          'يحتاج الطلب الأخير إلى التحقق أو إعادة المحاولة. لن تؤدي إعادة القرار نفسه إلى تكراره.',
+        refresh: 'تحديث الزيارة',
+        escalationAccepted: 'قبلت التنبيهات التصعيد؛ لم يتم التحقق من تسليم الإشعار بعد.',
+        escalationPending: 'تم حفظ القرار. إرسال التصعيد معلّق؛ أعد محاولة التصعيد.',
         decisionHistory: 'سجل القرارات',
         noDecisionHistory: 'لم يتم تسجيل أي قرارات زيارة بعد.',
         viewLive: 'عرض مباشر',
@@ -442,6 +628,12 @@
         description:
           'تظهر أدلة الدخول أولاً افتراضياً. وتبقى أدلة الخروج والتسجيلات وسجلات الركاب مرتبطة بزيارة المركبة نفسها.',
         pageLabel: 'الصفحة {page} من {pageCount}',
+        loading: 'جارٍ تحميل جلسات الزيارة…',
+        loadFailed: 'تعذر تحميل جلسات الزيارة. حدّث للمحاولة مجدداً.',
+        refreshing: 'جارٍ تحديث الزيارات؛ تظهر آخر النتائج المحمّلة.',
+        staleResults: 'تعذر تحديث الزيارات؛ تظهر آخر النتائج المحمّلة.',
+        lastUpdated: 'آخر تحديث ناجح: {time}',
+        retry: 'إعادة محاولة الزيارات',
         noSessions: 'لا توجد جلسات زيارة LPR تطابق المرشحات النشطة.',
         rows: 'الصفوف',
         previous: 'السابق',
@@ -597,8 +789,7 @@
         visitFailedTitle: 'فشل حفظ تفاصيل الزيارة',
         visitRejectedDescription: 'رفضت نقطة نهاية تفاصيل الزيارة هذا التحديث.',
         visitDecisionSavedTitle: 'تم حفظ قرار الزيارة',
-        visitDecisionSavedDescription:
-          'تم التصريح للوحة {plate} لهذه الزيارة فقط. لم تتغير سياسة المركبة.',
+        visitDecisionSavedDescription: 'تم تسجيل {decision} للوحة {plate}. لم تتغير سياسة المركبة.',
         visitDecisionFailedTitle: 'فشل قرار الزيارة',
         visitDecisionRejectedDescription: 'رفضت نقطة نهاية قرار الزيارة هذا التحديث.',
         authoritiesNotifiedTitle: 'تم إخطار الجهات',

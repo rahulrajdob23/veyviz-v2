@@ -1,0 +1,22 @@
+[WebServer] (node:24908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+[WebServer] [auth-redis] connection unavailable: 
+(node:9900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24908) Warning: `--localstorage-file` was provided without a valid path
+[WebServer] [auth-redis] connection unavailable: 
+(node:9900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] [auth-redis] connection unavailable: 
+  ok 1 [chromium] › tests\e2e\recordings-playback-retry.spec.ts:12:7 › a reader retries storage outage on the same recording without export permission (2.1s)
+[WebServer] [auth-redis] connection unavailable: 
+[WebServer] {"ts":"2026-10-02T21:51:13.776Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"cabb4a4a-2bc3-411d-86aa-aeead6cd51ee","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"topology","durationMs":1303.304,"error":{"name":"TypeError","message":"fetch failed"}}
+  ok 2 [chromium] › tests\e2e\recordings-playback-retry.spec.ts:12:7 › a reader retries corrupt media on the same recording without export permission (1.1s)
+[WebServer] {"ts":"2026-10-02T21:51:14.828Z","service":"web-bff","level":"error","event":"web_bff_proxy_error","requestId":"b33a4c61-997f-4a2a-b277-7584ca623546","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"topology","durationMs":1152.097,"error":{"name":"TypeError","message":"fetch failed"}}
+
+  2 passed (8.3s)

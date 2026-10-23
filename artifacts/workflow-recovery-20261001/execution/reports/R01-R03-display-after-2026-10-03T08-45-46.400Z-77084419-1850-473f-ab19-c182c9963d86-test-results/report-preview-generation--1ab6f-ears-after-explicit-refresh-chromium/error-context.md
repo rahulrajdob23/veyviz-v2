@@ -1,0 +1,538 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6]:
+          - paragraph [ref=e7]: Reports
+          - heading "Report preview" [level=1] [ref=e8]
+          - paragraph [ref=e9]: See exactly how this report will look before you send it or print it.
+        - generic [ref=e10]:
+          - generic [ref=e11]: "Last refreshed: 10/3/2026, 2:16:06 PM"
+          - link "Back to reports" [ref=e12] [cursor=pointer]:
+            - /url: /en/reports?windowMs=3600000&site=siteA&timezone=America%2FNew_York&idempotencyKey=0a26a842-b59a-4dfa-89a8-7f205fc411f5
+      - generic [ref=e13]:
+        - complementary [ref=e14]:
+          - generic [ref=e15]:
+            - generic [ref=e16]:
+              - heading "What this preview covers" [level=2] [ref=e17]
+              - paragraph [ref=e18]: Choose how far back to look and which site to include, then refresh the preview.
+            - generic [ref=e19]:
+              - textbox "Minutes to cover, for example 60" [ref=e20]: "60"
+              - textbox "Site name (leave empty for every site)" [ref=e21]: siteA
+              - textbox "Report timezone (IANA)" [ref=e22]:
+                - /placeholder: Service default, or America/New_York
+                - text: America/New_York
+              - generic [ref=e23]:
+                - button "Refresh preview" [ref=e24] [cursor=pointer]
+                - button "Print" [ref=e25] [cursor=pointer]
+          - generic [ref=e26]:
+            - heading "Period covered" [level=2] [ref=e27]
+            - generic [ref=e28]:
+              - generic [ref=e29]:
+                - term [ref=e30]: Site
+                - definition [ref=e31]: siteA
+              - generic [ref=e32]:
+                - term [ref=e33]: From
+                - definition [ref=e34]: 10/3/2026, 1:16:05 PM
+              - generic [ref=e35]:
+                - term [ref=e36]: To
+                - definition [ref=e37]: 10/3/2026, 2:16:05 PM
+        - main [ref=e38]:
+          - generic [ref=e39]:
+            - generic [ref=e40]:
+              - generic [ref=e41]:
+                - heading "The report as it will be sent" [level=2] [ref=e42]
+                - paragraph [ref=e43]: This is the finished report, exactly as it will look to anyone you send it to.
+              - generic [ref=e44]:
+                - tablist [ref=e45]:
+                  - tab "Report" [selected] [ref=e46] [cursor=pointer]
+                  - tab "Check the figures" [ref=e47] [cursor=pointer]
+                - button "Print" [ref=e48] [cursor=pointer]
+            - tabpanel "Report" [ref=e49]:
+              - generic [ref=e50]:
+                - generic [ref=e51]:
+                  - generic [ref=e52]: Report reference
+                  - generic [ref=e53]: RPT-reportchai-IDEM-c530a4c2e1a7941d8a045f5e
+                - generic [ref=e54]:
+                  - generic [ref=e55]: Data completeness
+                  - generic [ref=e56]: 67%
+                - generic [ref=e57]:
+                  - generic [ref=e58]: Most common alert
+                  - generic [ref=e59]: Operational
+                - generic [ref=e60]:
+                  - generic [ref=e61]: Cameras offline
+                  - generic [ref=e62]: "0"
+              - iframe [ref=e64]:
+                - generic [ref=f1e2]:
+                  - generic [ref=f1e3]:
+                    - generic [ref=f1e4]:
+                      - generic [ref=f1e5]:
+                        - generic [ref=f1e6]:
+                          - generic [ref=f1e7]: VEYVIZ INTELLIGENCE REPORT
+                          - heading "siteA Operations, Security & Infrastructure Report" [level=1] [ref=f1e8]
+                          - paragraph [ref=f1e9]: Automated Video Analytics & Security Summary
+                        - generic [ref=f1e10]:
+                          - generic [ref=f1e11]:
+                            - generic [ref=f1e12]: Reporting Window
+                            - generic [ref=f1e13]: 10/03/2026, 03:46 – 10/03/2026, 04:46 (America/New_York)
+                          - generic [ref=f1e14]:
+                            - generic [ref=f1e15]: Report ID
+                            - generic [ref=f1e16]: RPT-reportchai-IDEM-c530a4c2e1a7941d8a045f5e
+                          - generic [ref=f1e17]:
+                            - generic [ref=f1e18]: Prepared For
+                            - generic [ref=f1e19]: Mall Stakeholders
+                      - generic [ref=f1e20]:
+                        - generic [ref=f1e21]:
+                          - heading "Executive Summary" [level=2] [ref=f1e22]
+                          - paragraph [ref=f1e23]: Source coverage is partial; available counts are not complete totals. 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. 1 incident was recorded in the selected window. Reporting-day entry totals are unavailable. The people estimate is unavailable.
+                        - generic [ref=f1e24]:
+                          - heading "Data Quality Snapshot" [level=2] [ref=f1e25]
+                          - generic [ref=f1e26]:
+                            - generic [ref=f1e27]:
+                              - generic [ref=f1e28]: Camera Health
+                              - generic [ref=f1e29]: "-"
+                            - generic [ref=f1e30]:
+                              - generic [ref=f1e31]: Offline Cameras
+                              - generic [ref=f1e32]: "0"
+                            - generic [ref=f1e33]:
+                              - generic [ref=f1e34]: Floors Monitored
+                              - generic [ref=f1e35]: "-"
+                            - generic [ref=f1e36]:
+                              - generic [ref=f1e37]: Active Zones
+                              - generic [ref=f1e38]: "-"
+                    - generic [ref=f1e39]:
+                      - generic [ref=f1e40]:
+                        - generic [ref=f1e41]:
+                          - strong [ref=f1e42]: "Report Confidence: Partial"
+                          - text: Some report sections were omitted because the window had sparse data. Pre-cutover crossing history is sampled, can undercount, and is not auditable.
+                        - generic [ref=f1e43]: 67% data coverage
+                      - generic [ref=f1e45]:
+                        - generic [ref=f1e46]:
+                          - heading "Key Metrics at a Glance" [level=2] [ref=f1e47]
+                          - paragraph [ref=f1e48]: Metrics valid for the saved report window.
+                        - generic [ref=f1e49]: CONFIDENTIAL / INTERNAL
+                      - generic [ref=f1e50]:
+                        - article [ref=f1e51]:
+                          - generic [ref=f1e52]: Reporting-day entries
+                          - generic [ref=f1e53]: Unavailable
+                          - generic [ref=f1e54]: Saved entry total for the reporting day shown
+                        - article [ref=f1e55]:
+                          - generic [ref=f1e56]: Mall people estimate
+                          - generic [ref=f1e57]: Unavailable
+                          - generic [ref=f1e58]: Opening balance + entries - exits
+                        - article [ref=f1e59]:
+                          - generic [ref=f1e60]: Total Incidents
+                          - generic [ref=f1e61]: "1"
+                          - generic [ref=f1e62]: Grouped incidents with detections in the selected window
+                        - article [ref=f1e63]:
+                          - generic [ref=f1e64]: Cameras Online
+                          - generic [ref=f1e65]: 0 / 1
+                          - generic [ref=f1e66]: "Partial snapshot: 0 degraded, 0 confirmed offline, 1 unreported."
+                        - article [ref=f1e67]:
+                          - generic [ref=f1e68]: System Uptime
+                          - generic [ref=f1e69]: "-"
+                          - generic [ref=f1e70]: Unavailable without historical uptime data
+                      - generic [ref=f1e73]:
+                        - heading "Operational Highlights" [level=2] [ref=f1e74]
+                        - paragraph [ref=f1e75]: Key takeaways before the detailed tables.
+                      - generic [ref=f1e76]:
+                        - generic [ref=f1e77]:
+                          - heading "People counts" [level=3] [ref=f1e78]
+                          - paragraph [ref=f1e79]: Verified people counts are unavailable. The report does not show zero in place of missing data.
+                        - generic [ref=f1e80]:
+                          - heading "Alerts" [level=3] [ref=f1e81]
+                          - paragraph [ref=f1e82]: 1 Operational incidents were recorded in this reporting window.
+                        - generic [ref=f1e83]:
+                          - heading "Infrastructure" [level=3] [ref=f1e84]
+                          - paragraph [ref=f1e85]: Camera health evidence is unavailable.
+                      - generic [ref=f1e86]:
+                        - generic [ref=f1e88]:
+                          - heading "Verified people counts" [level=2] [ref=f1e89]
+                          - paragraph [ref=f1e90]: Current verified snapshot, separate from the selected report trend period. Direct readings, latest movement, and saved totals are labelled separately.
+                        - generic [ref=f1e91]: Verified people-count data is unavailable for this report. It has not been replaced with zero.
+                      - table [ref=f1e93]:
+                        - rowgroup [ref=f1e94]:
+                          - row "Field Value" [ref=f1e95]:
+                            - columnheader "Field" [ref=f1e96]
+                            - columnheader "Value" [ref=f1e97]
+                        - rowgroup [ref=f1e98]:
+                          - row "Alerts journal snapshot complete" [ref=f1e99]:
+                            - cell "Alerts journal snapshot" [ref=f1e100]
+                            - cell "complete" [ref=f1e101]
+                          - row "Captured at 10/03/2026, 04:46 GMT-04:00" [ref=f1e102]:
+                            - cell "Captured at" [ref=f1e103]
+                            - cell "10/03/2026, 04:46 GMT-04:00" [ref=f1e104]
+                          - row "Report timezone America/New_York" [ref=f1e105]:
+                            - cell "Report timezone" [ref=f1e106]
+                            - cell "America/New_York" [ref=f1e107]
+                          - row "Window 10/03/2026, 03:46 GMT-04:00 – 10/03/2026, 04:46 GMT-04:00" [ref=f1e108]:
+                            - cell "Window" [ref=f1e109]
+                            - cell "10/03/2026, 03:46 GMT-04:00 – 10/03/2026, 04:46 GMT-04:00" [ref=f1e110]
+                          - row "Cameras 1" [ref=f1e111]:
+                            - cell "Cameras" [ref=f1e112]
+                            - cell "1" [ref=f1e113]
+                          - row "Hourly buckets available" [ref=f1e114]:
+                            - cell "Hourly buckets" [ref=f1e115]
+                            - cell "available" [ref=f1e116]
+                          - row "Daily buckets available" [ref=f1e117]:
+                            - cell "Daily buckets" [ref=f1e118]
+                            - cell "available" [ref=f1e119]
+                          - row "Frozen revisions 1 through 1" [ref=f1e120]:
+                            - cell "Frozen revisions" [ref=f1e121]
+                            - cell "1 through 1" [ref=f1e122]
+                          - row "Legacy alert coverage complete" [ref=f1e123]:
+                            - cell "Legacy alert coverage" [ref=f1e124]
+                            - cell "complete" [ref=f1e125]
+                          - row "Projection freshness current" [ref=f1e126]:
+                            - cell "Projection freshness" [ref=f1e127]
+                            - cell "current" [ref=f1e128]
+                          - row "Checked at 10/03/2026, 04:46 GMT-04:00" [ref=f1e129]:
+                            - cell "Checked at" [ref=f1e130]
+                            - cell "10/03/2026, 04:46 GMT-04:00" [ref=f1e131]
+                          - row "Owner revision 1" [ref=f1e132]:
+                            - cell "Owner revision" [ref=f1e133]
+                            - cell "1" [ref=f1e134]
+                          - row "Recovery reason none" [ref=f1e135]:
+                            - cell "Recovery reason" [ref=f1e136]
+                            - cell "none" [ref=f1e137]
+                      - generic [ref=f1e138]:
+                        - heading "Hourly incidents and detections (America/New_York)" [level=3] [ref=f1e139]
+                        - paragraph [ref=f1e140]: Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the distinct window total.
+                        - table [ref=f1e142]:
+                          - rowgroup [ref=f1e143]:
+                            - row "Local bucket start (UTC offset) Incidents Detections" [ref=f1e144]:
+                              - columnheader "Local bucket start (UTC offset)" [ref=f1e145]
+                              - columnheader "Incidents" [ref=f1e146]
+                              - columnheader "Detections" [ref=f1e147]
+                          - rowgroup [ref=f1e148]:
+                            - row "10/03/2026, 04:00 GMT-04:00 1 1" [ref=f1e149]:
+                              - cell "10/03/2026, 04:00 GMT-04:00" [ref=f1e150]
+                              - cell "1" [ref=f1e151]
+                              - cell "1" [ref=f1e152]
+                      - generic [ref=f1e153]:
+                        - heading "Daily incidents and detections (America/New_York)" [level=3] [ref=f1e154]
+                        - paragraph [ref=f1e155]: Each incident is counted once per bucket. An incident spanning buckets appears in each; bucket totals may exceed the distinct window total.
+                        - table [ref=f1e157]:
+                          - rowgroup [ref=f1e158]:
+                            - row "Local bucket start (UTC offset) Incidents Detections" [ref=f1e159]:
+                              - columnheader "Local bucket start (UTC offset)" [ref=f1e160]
+                              - columnheader "Incidents" [ref=f1e161]
+                              - columnheader "Detections" [ref=f1e162]
+                          - rowgroup [ref=f1e163]:
+                            - row "10/03/2026, 00:00 GMT-04:00 1 1" [ref=f1e164]:
+                              - cell "10/03/2026, 00:00 GMT-04:00" [ref=f1e165]
+                              - cell "1" [ref=f1e166]
+                              - cell "1" [ref=f1e167]
+                      - generic [ref=f1e168]:
+                        - heading "Daily detection forecast" [level=3] [ref=f1e169]
+                        - paragraph [ref=f1e170]: "Forecast unavailable: complete owner history and an accepted backtest are required."
+                      - generic [ref=f1e171]:
+                        - heading "Site-wide source facts" [level=3] [ref=f1e172]
+                        - paragraph [ref=f1e173]: "Site siteA; camera inventory: 1. Window 2026-10-03T07:46:05.824Z to 2026-10-03T08:46:05.824Z. Captured 2026-10-03T08:46:06.173Z."
+                        - heading "Forensics — Unavailable" [level=3] [ref=f1e174]
+                        - paragraph [ref=f1e175]: Owner read failed or returned invalid scope or facts. Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.
+                        - heading "Lpr — Unavailable" [level=3] [ref=f1e176]
+                        - paragraph [ref=f1e177]: Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from, to).
+                        - heading "Lpr Policies — Unavailable" [level=3] [ref=f1e178]
+                        - paragraph [ref=f1e179]: Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from, to).
+                        - heading "Lpr Decisions — Unavailable" [level=3] [ref=f1e180]
+                        - paragraph [ref=f1e181]: Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from, to).
+                        - heading "Lpr Actors — Unavailable" [level=3] [ref=f1e182]
+                        - paragraph [ref=f1e183]: Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from, to).
+                        - heading "Lpr Policy Hits — Unavailable" [level=3] [ref=f1e184]
+                        - paragraph [ref=f1e185]: Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from, to).
+                        - heading "Recordings — Unavailable" [level=3] [ref=f1e186]
+                        - paragraph [ref=f1e187]: Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from, to).
+                        - heading "Recording Media — Unavailable" [level=3] [ref=f1e188]
+                        - paragraph [ref=f1e189]: Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from, to).
+                        - heading "Recording Playback — Unavailable" [level=3] [ref=f1e190]
+                        - paragraph [ref=f1e191]: Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from, to).
+                        - heading "Watchlist — Unavailable" [level=3] [ref=f1e192]
+                        - paragraph [ref=f1e193]: Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+                        - heading "Watchlist Profiles — Unavailable" [level=3] [ref=f1e194]
+                        - paragraph [ref=f1e195]: Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+                        - heading "Watchlist Profile Changes — Unavailable" [level=3] [ref=f1e196]
+                        - paragraph [ref=f1e197]: Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to).
+                        - heading "Notifications — Unavailable" [level=3] [ref=f1e198]
+                        - paragraph [ref=f1e199]: Owner read failed or returned invalid scope or facts. Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.
+                        - heading "System Health — Partial" [level=3] [ref=f1e200]
+                        - paragraph [ref=f1e201]: Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.
+                        - paragraph [ref=f1e202]: Captured 2026-10-03T08:46:06.155Z; data through not established; basis retained_live_state_observations.
+                        - table [ref=f1e204]:
+                          - rowgroup [ref=f1e205]:
+                            - row "Metric Value" [ref=f1e206]:
+                              - columnheader "Metric" [ref=f1e207]
+                              - columnheader "Value" [ref=f1e208]
+                          - rowgroup [ref=f1e209]:
+                            - row "Configured Cameras 1" [ref=f1e210]:
+                              - cell "Configured Cameras" [ref=f1e211]
+                              - cell "1" [ref=f1e212]
+                            - row "Online Cameras 0" [ref=f1e213]:
+                              - cell "Online Cameras" [ref=f1e214]
+                              - cell "0" [ref=f1e215]
+                            - row "Degraded Cameras 0" [ref=f1e216]:
+                              - cell "Degraded Cameras" [ref=f1e217]
+                              - cell "0" [ref=f1e218]
+                            - row "Confirmed Offline Cameras 0" [ref=f1e219]:
+                              - cell "Confirmed Offline Cameras" [ref=f1e220]
+                              - cell "0" [ref=f1e221]
+                            - row "Unreported Cameras 1" [ref=f1e222]:
+                              - cell "Unreported Cameras" [ref=f1e223]
+                              - cell "1" [ref=f1e224]
+                      - generic [ref=f1e225]:
+                        - heading "Report coverage" [level=3] [ref=f1e226]
+                        - table [ref=f1e228]:
+                          - rowgroup [ref=f1e229]:
+                            - row "Source Evidence status" [ref=f1e230]:
+                              - columnheader "Source" [ref=f1e231]
+                              - columnheader "Evidence status" [ref=f1e232]
+                          - rowgroup [ref=f1e233]:
+                            - row "Report scope Available" [ref=f1e234]:
+                              - cell "Report scope" [ref=f1e235]
+                              - cell "Available" [ref=f1e236]
+                            - row "Incidents Complete" [ref=f1e237]:
+                              - cell "Incidents" [ref=f1e238]
+                              - cell "Complete" [ref=f1e239]
+                            - row "Analytics Unavailable" [ref=f1e240]:
+                              - cell "Analytics" [ref=f1e241]
+                              - cell "Unavailable" [ref=f1e242]
+                            - row "Cameras Snapshot" [ref=f1e243]:
+                              - cell "Cameras" [ref=f1e244]
+                              - cell "Snapshot" [ref=f1e245]
+                            - row "Forensics Unavailable" [ref=f1e246]:
+                              - cell "Forensics" [ref=f1e247]
+                              - cell "Unavailable" [ref=f1e248]
+                            - row "LPR Unavailable" [ref=f1e249]:
+                              - cell "LPR" [ref=f1e250]
+                              - cell "Unavailable" [ref=f1e251]
+                            - row "LPR policy inventory Unavailable" [ref=f1e252]:
+                              - cell "LPR policy inventory" [ref=f1e253]
+                              - cell "Unavailable" [ref=f1e254]
+                            - row "LPR decisions Unavailable" [ref=f1e255]:
+                              - cell "LPR decisions" [ref=f1e256]
+                              - cell "Unavailable" [ref=f1e257]
+                            - row "lprActors Unavailable" [ref=f1e258]:
+                              - cell "lprActors" [ref=f1e259]
+                              - cell "Unavailable" [ref=f1e260]
+                            - row "lprPolicyHits Unavailable" [ref=f1e261]:
+                              - cell "lprPolicyHits" [ref=f1e262]
+                              - cell "Unavailable" [ref=f1e263]
+                            - row "Recordings Unavailable" [ref=f1e264]:
+                              - cell "Recordings" [ref=f1e265]
+                              - cell "Unavailable" [ref=f1e266]
+                            - row "Recording media Unavailable" [ref=f1e267]:
+                              - cell "Recording media" [ref=f1e268]
+                              - cell "Unavailable" [ref=f1e269]
+                            - row "Recording playback evidence Unavailable" [ref=f1e270]:
+                              - cell "Recording playback evidence" [ref=f1e271]
+                              - cell "Unavailable" [ref=f1e272]
+                            - row "Watchlist Unavailable" [ref=f1e273]:
+                              - cell "Watchlist" [ref=f1e274]
+                              - cell "Unavailable" [ref=f1e275]
+                            - row "Watchlist profile inventory Unavailable" [ref=f1e276]:
+                              - cell "Watchlist profile inventory" [ref=f1e277]
+                              - cell "Unavailable" [ref=f1e278]
+                            - row "watchlistProfileChanges Unavailable" [ref=f1e279]:
+                              - cell "watchlistProfileChanges" [ref=f1e280]
+                              - cell "Unavailable" [ref=f1e281]
+                            - row "Notifications Unavailable" [ref=f1e282]:
+                              - cell "Notifications" [ref=f1e283]
+                              - cell "Unavailable" [ref=f1e284]
+                            - row "System health Partial" [ref=f1e285]:
+                              - cell "System health" [ref=f1e286]
+                              - cell "Partial" [ref=f1e287]
+                            - row "Forecast Unavailable" [ref=f1e288]:
+                              - cell "Forecast" [ref=f1e289]
+                              - cell "Unavailable" [ref=f1e290]
+                      - generic [ref=f1e291]:
+                        - generic [ref=f1e292]:
+                          - heading "Top Risks & Exceptions" [level=3] [ref=f1e293]
+                          - list [ref=f1e294]:
+                            - listitem [ref=f1e295]:
+                              - strong [ref=f1e296]: "Highest alert category: Operational"
+                              - generic [ref=f1e297]: 1 operational alert were recorded.
+                        - generic [ref=f1e298]:
+                          - heading "Recommended Actions" [level=3] [ref=f1e299]
+                          - list [ref=f1e300]:
+                            - listitem [ref=f1e301]:
+                              - strong [ref=f1e302]: Review operational alerts
+                              - generic [ref=f1e303]: "Owner: Operations · Priority: Medium"
+                      - generic [ref=f1e304]:
+                        - generic [ref=f1e305]: Generated Saturday, October 3, 2026 at 4:46 AM (America/New_York) - Site siteA
+                        - generic [ref=f1e306]: RPT-reportchai-IDEM-c530a4c2e1a7941d8a045f5e
+                  - generic [ref=f1e308]:
+                    - generic [ref=f1e310]:
+                      - generic [ref=f1e311]:
+                        - heading "Alerts, Anomalies & Infrastructure" [level=2] [ref=f1e312]
+                        - paragraph [ref=f1e313]: Security and infrastructure findings for this report window.
+                      - generic [ref=f1e314]: 1 incidents in window
+                    - generic [ref=f1e315]:
+                      - generic [ref=f1e316]:
+                        - heading "Alert Breakdown" [level=3] [ref=f1e317]
+                        - generic [ref=f1e318]:
+                          - generic [ref=f1e319]:
+                            - generic [ref=f1e320]: Operational
+                            - generic [ref=f1e321]: "1"
+                          - generic [ref=f1e322]:
+                            - generic [ref=f1e323]: Suspicious
+                            - generic [ref=f1e324]: "0"
+                          - generic [ref=f1e325]:
+                            - generic [ref=f1e326]: Unclassified
+                            - generic [ref=f1e327]: "0"
+                        - table [ref=f1e330]:
+                          - rowgroup [ref=f1e331]:
+                            - row "Alert Type Count" [ref=f1e332]:
+                              - columnheader "Alert Type" [ref=f1e333]
+                              - columnheader "Count" [ref=f1e334]
+                          - rowgroup [ref=f1e335]:
+                            - row "Report Joined Crowd 1" [ref=f1e336]:
+                              - cell "Report Joined Crowd" [ref=f1e337]
+                              - cell "1" [ref=f1e338]
+                      - generic [ref=f1e339]:
+                        - heading "Priority Anomalies" [level=3] [ref=f1e340]
+                        - generic [ref=f1e341]: No priority anomalies were recorded in this report window.
+                    - generic [ref=f1e342]:
+                      - generic [ref=f1e345]:
+                        - heading "Infrastructure Health" [level=2] [ref=f1e346]
+                        - paragraph [ref=f1e347]: Captured camera availability and historical evidence.
+                      - generic [ref=f1e348]:
+                        - generic [ref=f1e349]:
+                          - heading "Camera Availability Summary" [level=3] [ref=f1e350]
+                          - generic [ref=f1e351]:
+                            - article [ref=f1e352]:
+                              - generic [ref=f1e353]: Online
+                              - generic [ref=f1e354]: 0 / 1
+                              - generic [ref=f1e355]: "Partial snapshot: 0 degraded, 0 confirmed offline, 1 unreported."
+                            - article [ref=f1e356]:
+                              - generic [ref=f1e357]: OFFLINE
+                              - generic [ref=f1e358]: "0"
+                              - generic [ref=f1e359]: Confirmed offline in the captured site snapshot
+                            - article [ref=f1e360]:
+                              - generic [ref=f1e361]: Historical uptime
+                              - generic [ref=f1e362]: "-"
+                              - generic [ref=f1e363]: Unavailable without historical uptime data
+                        - generic [ref=f1e364]:
+                          - heading "Operator Note" [level=3] [ref=f1e365]
+                          - generic [ref=f1e366]: Camera health evidence is unavailable.
+                    - generic [ref=f1e367]:
+                      - generic [ref=f1e369]:
+                        - heading "Methodology & Caveats" [level=2] [ref=f1e370]
+                        - paragraph [ref=f1e371]: Definitions used for the people-count section.
+                      - generic [ref=f1e372]:
+                        - generic [ref=f1e373]:
+                          - heading "Metric Semantics" [level=4] [ref=f1e374]
+                          - list [ref=f1e375]:
+                            - listitem [ref=f1e376]: People here now = latest valid direct reading for one named area.
+                            - listitem [ref=f1e377]: Latest movement = most recent entry and exit change at one boundary.
+                            - listitem [ref=f1e378]: Reporting-day totals = saved entries and exits for the site business day.
+                            - listitem [ref=f1e379]: Mall people estimate = opening balance + reporting-day entries - reporting-day exits.
+                        - generic [ref=f1e380]:
+                          - heading "Rendering Rules" [level=4] [ref=f1e381]
+                          - list [ref=f1e382]:
+                            - listitem [ref=f1e383]: A real zero is shown as 0.
+                            - listitem [ref=f1e384]: Missing, invalid, or inaccessible owner data is shown as unavailable.
+                            - listitem [ref=f1e385]: Changing the viewer display timezone does not change the saved reporting-day totals.
+                            - listitem [ref=f1e386]: Pre-cutover crossing history is sampled, can undercount, and is not auditable. Legacy crossing fields are excluded from verified people-count cards.
+                    - generic [ref=f1e387]:
+                      - generic [ref=f1e388]:
+                        - generic [ref=f1e389]:
+                          - heading "Evidence Appendix" [level=2] [ref=f1e390]
+                          - paragraph [ref=f1e391]: Source registry and claim ledger for high-value report statements.
+                        - generic [ref=f1e392]: 1 supported claims
+                      - table [ref=f1e394]:
+                        - rowgroup [ref=f1e395]:
+                          - row "Evidence ID Source Kind Records Supports" [ref=f1e396]:
+                            - columnheader "Evidence ID" [ref=f1e397]
+                            - columnheader "Source" [ref=f1e398]
+                            - columnheader "Kind" [ref=f1e399]
+                            - columnheader "Records" [ref=f1e400]
+                            - columnheader "Supports" [ref=f1e401]
+                        - rowgroup [ref=f1e402]:
+                          - 'row "E-001 Camera health snapshot aggregate 1 C-001: 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. C-005: Executive summary is generated from the report fact set." [ref=f1e403]':
+                            - cell "E-001" [ref=f1e404]
+                            - cell "Camera health snapshot" [ref=f1e405]
+                            - cell "aggregate" [ref=f1e406]
+                            - cell "1" [ref=f1e407]
+                            - 'cell "C-001: 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. C-005: Executive summary is generated from the report fact set." [ref=f1e408]':
+                              - text: "C-001: 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable."
+                              - text: "C-005: Executive summary is generated from the report fact set."
+                          - 'row "E-002 Grouped incident aggregate aggregate 1 C-002: 1 incident was recorded in the selected window. C-005: Executive summary is generated from the report fact set." [ref=f1e409]':
+                            - cell "E-002" [ref=f1e410]
+                            - cell "Grouped incident aggregate" [ref=f1e411]
+                            - cell "aggregate" [ref=f1e412]
+                            - cell "1" [ref=f1e413]
+                            - 'cell "C-002: 1 incident was recorded in the selected window. C-005: Executive summary is generated from the report fact set." [ref=f1e414]':
+                              - text: "C-002: 1 incident was recorded in the selected window."
+                              - text: "C-005: Executive summary is generated from the report fact set."
+                          - 'row "E-003 Analytics owner reporting-day crossings aggregate 0 C-003: Reporting-day entry totals were unavailable from the analytics owner. C-005: Executive summary is generated from the report fact set." [ref=f1e415]':
+                            - cell "E-003" [ref=f1e416]
+                            - cell "Analytics owner reporting-day crossings" [ref=f1e417]
+                            - cell "aggregate" [ref=f1e418]
+                            - cell "0" [ref=f1e419]
+                            - 'cell "C-003: Reporting-day entry totals were unavailable from the analytics owner. C-005: Executive summary is generated from the report fact set." [ref=f1e420]':
+                              - text: "C-003: Reporting-day entry totals were unavailable from the analytics owner."
+                              - text: "C-005: Executive summary is generated from the report fact set."
+                          - 'row "E-004 Analytics owner people-count facts aggregate 0 C-004: The mall people estimate was unavailable from the analytics owner. C-005: Executive summary is generated from the report fact set." [ref=f1e421]':
+                            - cell "E-004" [ref=f1e422]
+                            - cell "Analytics owner people-count facts" [ref=f1e423]
+                            - cell "aggregate" [ref=f1e424]
+                            - cell "0" [ref=f1e425]
+                            - 'cell "C-004: The mall people estimate was unavailable from the analytics owner. C-005: Executive summary is generated from the report fact set." [ref=f1e426]':
+                              - text: "C-004: The mall people estimate was unavailable from the analytics owner."
+                              - text: "C-005: Executive summary is generated from the report fact set."
+                          - 'row "E-005 Report summary facts llm-summary 1 C-005: Executive summary is generated from the report fact set." [ref=f1e427]':
+                            - cell "E-005" [ref=f1e428]
+                            - cell "Report summary facts" [ref=f1e429]
+                            - cell "llm-summary" [ref=f1e430]
+                            - cell "1" [ref=f1e431]
+                            - 'cell "C-005: Executive summary is generated from the report fact set." [ref=f1e432]'
+                      - generic [ref=f1e433]: C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source.
+                    - generic [ref=f1e434]:
+                      - generic [ref=f1e435]: Generated automatically by Veyviz Edge Analytics Engine
+                      - generic [ref=f1e436]: RPT-reportchai-IDEM-c530a4c2e1a7941d8a045f5e
+        - complementary [ref=e65]:
+          - generic [ref=e66]:
+            - generic [ref=e67]:
+              - heading "At a glance" [level=2] [ref=e68]
+              - generic [ref=e69]: 67% complete
+            - paragraph [ref=e70]: Authoritative report facts are not available for this window. Any legacy crossing values are sampled and not auditable.
+          - generic [ref=e71]:
+            - heading "Summary" [level=2] [ref=e72]
+            - paragraph [ref=e73]: Source coverage is partial; available counts are not complete totals. 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable. 1 incident was recorded in the selected window. Reporting-day entry totals are unavailable. The people estimate is unavailable.
+          - generic [ref=e74]:
+            - generic [ref=e75]:
+              - heading "What backs this up" [level=2] [ref=e76]
+              - generic [ref=e77]: 1 backed by data
+            - generic [ref=e78]:
+              - generic [ref=e79]:
+                - generic [ref=e80]:
+                  - generic [ref=e81]: C-001
+                  - generic [ref=e82]: Partly backed
+                - paragraph [ref=e83]: 0 of 1 configured cameras were confirmed offline. Retained camera status snapshot captured at 2026-10-03T08:46:06.155Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.
+              - generic [ref=e84]:
+                - generic [ref=e85]:
+                  - generic [ref=e86]: C-002
+                  - generic [ref=e87]: Backed by data
+                - paragraph [ref=e88]: 1 incident was recorded in the selected window.
+              - generic [ref=e89]:
+                - generic [ref=e90]:
+                  - generic [ref=e91]: C-003
+                  - generic [ref=e92]: No data found
+                - paragraph [ref=e93]: Reporting-day entry totals were unavailable from the analytics owner.
+              - generic [ref=e94]:
+                - generic [ref=e95]:
+                  - generic [ref=e96]: C-004
+                  - generic [ref=e97]: No data found
+                - paragraph [ref=e98]: The mall people estimate was unavailable from the analytics owner.
+              - generic [ref=e99]:
+                - generic [ref=e100]:
+                  - generic [ref=e101]: C-005
+                  - generic [ref=e102]: No data found
+                - paragraph [ref=e103]: Executive summary is generated from the report fact set.
+  - region "Notifications (F8)":
+    - list
+  - alert [ref=e104]
+```

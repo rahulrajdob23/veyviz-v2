@@ -1,0 +1,30 @@
+[1A[2K[2m[WebServer] [22m(node:27528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+Running 1 test using 1 worker
+
+[1A[2K(node:3188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:3188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2m[WebServer] [22m(node:27528) Warning: `--localstorage-file` was provided without a valid path
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[1/1] [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K  1 passed (6.3s)

@@ -1,0 +1,3 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":10664,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-06T00:09:21.7260480Z","parentPid":25572,"pid":9880,"hostFreeMiB":2267,"actualVmFreeMiB":3002,"phase":"exact_PTY_node_ACK"}
+{"passed":true,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\A07-retained-tail-main-02.monitor.json","nativeExit":0,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "stage": "owner_bootstrap_or_final_cleanup",
+  "errorName": "Error",
+  "message": "Owner incident projection is unavailable; source fallback is disabled",
+  "driverHash": "ce88c6967a0ce331c1dde011d8bb183d0c68d7ef210a163dd3577e5a5bd0bd28",
+  "anchorsHash": "b136f5217f11f8df2c067326e0931f984f7da7c2ff17545e6af7258e2f08f6f0",
+  "capturedAt": "2026-10-02T22:36:52.482Z"
+}

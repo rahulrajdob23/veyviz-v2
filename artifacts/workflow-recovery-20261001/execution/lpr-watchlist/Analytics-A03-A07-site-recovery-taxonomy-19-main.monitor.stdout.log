@@ -1,0 +1,4 @@
+{"phase":"waiting_for_explicit_PTY_request","monitorPid":13164,"mode":"business"}
+{"dockerNativeExit":0,"creationDate":"2026-10-05T23:10:36.1089290Z","parentPid":16688,"pid":20064,"hostFreeMiB":2415,"actualVmFreeMiB":3019,"phase":"exact_PTY_node_ACK"}
+{"phase":"monitor_failure","error":"You cannot call a method on a null-valued expression.","abortReason":"monitor_error"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-A03-A07-site-recovery-taxonomy-19-main.monitor.json","nativeExit":1,"abortReason":"monitor_error","phase":"final_business_monitor_receipt","closed":true}

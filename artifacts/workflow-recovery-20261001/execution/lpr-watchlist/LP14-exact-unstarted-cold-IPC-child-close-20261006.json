@@ -1,0 +1,9 @@
+﻿{
+    "coldReceivedInput":  false,
+    "creationDate":  "\/Date(1791272005965)\/",
+    "pid":  13088,
+    "reason":  "input serialization failed before delivery; original error and clean data retained",
+    "kind":  "LP14-exact-unstarted-cold-IPC-child-close",
+    "parentPid":  10592,
+    "protectedProcessesStopped":  0
+}

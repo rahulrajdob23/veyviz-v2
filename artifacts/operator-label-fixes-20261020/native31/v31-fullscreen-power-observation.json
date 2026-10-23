@@ -1,0 +1,9 @@
+{
+  "source": "Transcribed bounded actual adb dumpsys power output in this execution trace, after fullscreen frame capture and before later LIVE hierarchy",
+  "originalLines": [
+    "mWakefulness=Awake",
+    "mIsPowered=true",
+    "mScreenOffTimeoutSetting=600000"
+  ],
+  "notFreshLaterRead": true
+}

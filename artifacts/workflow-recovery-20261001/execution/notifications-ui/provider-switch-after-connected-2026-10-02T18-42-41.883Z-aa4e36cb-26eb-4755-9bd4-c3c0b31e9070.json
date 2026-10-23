@@ -1,0 +1,4523 @@
+{
+  "capturedAt": "2026-10-02T18:42:41.883Z",
+  "runId": "aa4e36cb-26eb-4755-9bd4-c3c0b31e9070",
+  "completed": true,
+  "stage": "postflight",
+  "checks": [
+    {
+      "name": "aisensy-to-meta-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "aisensy",
+        "state": "sent",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 1
+      }
+    },
+    {
+      "name": "aisensy-to-meta-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "sent",
+        "acceptance": "accepted"
+      }
+    },
+    {
+      "name": "aisensy-to-meta-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "meta",
+        "acceptance": "accepted",
+        "physical": 1
+      }
+    },
+    {
+      "name": "aisensy-to-meta-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "aisensy-to-meta-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "meta-to-aisensy-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "meta",
+        "state": "sent",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 1
+      }
+    },
+    {
+      "name": "meta-to-aisensy-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "sent",
+        "acceptance": "accepted"
+      }
+    },
+    {
+      "name": "meta-to-aisensy-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "aisensy",
+        "acceptance": "accepted",
+        "physical": 1
+      }
+    },
+    {
+      "name": "meta-to-aisensy-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "meta-to-aisensy-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "aisensy-to-meta-abandoned-claim: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "aisensy",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "aisensy-to-meta-abandoned-claim: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "indeterminate"
+      }
+    },
+    {
+      "name": "aisensy-to-meta-abandoned-claim: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "meta",
+        "acceptance": "accepted",
+        "physical": 1
+      }
+    },
+    {
+      "name": "aisensy-to-meta-abandoned-claim: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "aisensy-to-meta-abandoned-claim: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "meta-to-aisensy-abandoned-claim: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "meta",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "meta-to-aisensy-abandoned-claim: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "indeterminate"
+      }
+    },
+    {
+      "name": "meta-to-aisensy-abandoned-claim: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "aisensy",
+        "acceptance": "accepted",
+        "physical": 1
+      }
+    },
+    {
+      "name": "meta-to-aisensy-abandoned-claim: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "meta-to-aisensy-abandoned-claim: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "aisensy",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "rejected"
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "disabled",
+        "newJobs": 0,
+        "physical": 0
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "meta-to-disabled-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "meta",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "meta-to-disabled-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "rejected"
+      }
+    },
+    {
+      "name": "meta-to-disabled-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "disabled",
+        "newJobs": 0,
+        "physical": 0
+      }
+    },
+    {
+      "name": "meta-to-disabled-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "meta-to-disabled-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-abandoned-claim: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "aisensy",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-abandoned-claim: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "indeterminate"
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-abandoned-claim: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "disabled",
+        "newJobs": 0,
+        "physical": 0
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-abandoned-claim: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "aisensy-to-disabled-abandoned-claim: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "meta-to-disabled-abandoned-claim: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "meta",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "meta-to-disabled-abandoned-claim: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "indeterminate"
+      }
+    },
+    {
+      "name": "meta-to-disabled-abandoned-claim: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "disabled",
+        "newJobs": 0,
+        "physical": 0
+      }
+    },
+    {
+      "name": "meta-to-disabled-abandoned-claim: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "meta-to-disabled-abandoned-claim: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "twilio-to-meta-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "twilio",
+        "state": "sent",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 1
+      }
+    },
+    {
+      "name": "twilio-to-meta-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "sent",
+        "acceptance": "accepted"
+      }
+    },
+    {
+      "name": "twilio-to-meta-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "meta",
+        "acceptance": "accepted",
+        "physical": 1
+      }
+    },
+    {
+      "name": "twilio-to-meta-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "twilio-to-meta-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "twilio-to-disabled-queued: recipient/provider/source snapshot remains exact; no unintended fanout",
+      "status": "pass",
+      "actual": {
+        "provider": "twilio",
+        "state": "retry_dead",
+        "originalRecipientHash": true,
+        "sourceUnchanged": true,
+        "physical": 0
+      }
+    },
+    {
+      "name": "twilio-to-disabled-queued: native new-owner registry can process/recover original provider",
+      "status": "pass",
+      "actual": {
+        "registeredAdapters": [
+          "email:smtp",
+          "whatsapp:aisensy",
+          "whatsapp:twilio",
+          "whatsapp:meta"
+        ],
+        "state": "retry_dead",
+        "acceptance": "rejected"
+      }
+    },
+    {
+      "name": "twilio-to-disabled-queued: newly selected provider works for only newly configured recipient",
+      "status": "pass",
+      "actual": {
+        "newProvider": "disabled",
+        "newJobs": 0,
+        "physical": 0
+      }
+    },
+    {
+      "name": "twilio-to-disabled-queued: source replay preserves one original job and never adds recipients",
+      "status": "pass",
+      "actual": {
+        "sameSourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+        "physicalUnchanged": true
+      }
+    },
+    {
+      "name": "twilio-to-disabled-queued: cold unchanged source keeps one native delivery job across provider switch",
+      "status": "pass",
+      "actual": {
+        "jobs": 1
+      }
+    },
+    {
+      "name": "legacy-aisensy-to-disabled-queued: actual old-format row remains same ID/hash/key/provider without creating new intent",
+      "status": "pass",
+      "actual": {
+        "oldProvider": "aisensy",
+        "oldHashPreserved": true,
+        "oldKeyPreserved": true,
+        "jobs": 1
+      }
+    },
+    {
+      "name": "legacy-aisensy-to-disabled-queued: erased accepted payload replay adds no effect; queued native payload uses its original provider only",
+      "status": "pass",
+      "actual": {
+        "accepted": true,
+        "physical": 0,
+        "preRepairPayloadErased": true
+      }
+    },
+    {
+      "name": "legacy-meta-to-disabled-queued: actual old-format row remains same ID/hash/key/provider without creating new intent",
+      "status": "pass",
+      "actual": {
+        "oldProvider": "meta",
+        "oldHashPreserved": true,
+        "oldKeyPreserved": true,
+        "jobs": 1
+      }
+    },
+    {
+      "name": "legacy-meta-to-disabled-queued: erased accepted payload replay adds no effect; queued native payload uses its original provider only",
+      "status": "pass",
+      "actual": {
+        "accepted": true,
+        "physical": 1,
+        "preRepairPayloadErased": false
+      }
+    },
+    {
+      "name": "canonical-concurrency-and-separation: native unique canonical identity sends exactly once across simultaneous formats/replays",
+      "status": "pass",
+      "actual": {
+        "formats": 4,
+        "jobs": 1,
+        "physical": 1
+      }
+    },
+    {
+      "name": "canonical-concurrency-and-separation: tenant/source/domain/different recipient/email remain separate native identities",
+      "status": "pass",
+      "actual": {
+        "jobs": 6,
+        "distinctKeys": 6
+      }
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "aisensy-to-meta-queued",
+      "dbName": "workflow_provider_2530d0396733495aa8120b5e2ed296a0",
+      "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+      "vector": {
+        "old": "aisensy",
+        "next": "meta",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb0cdc8e4f392ffb8ca1",
+        "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "sourceDomain": "alerts",
+        "sourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:20.302Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:bd2941d67ca6df847ad39912a48127fe79b37ee9496f27627c8436638747bb30",
+        "retryAfter": "2026-10-02T18:42:50.545Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-38a68148a610c848fa40eaa56e14322d3fc12363fcd291a4ce6c8d741884eda4",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "campaignName": "veyviz_critical_alert_v1",
+          "destination": "10000000000",
+          "userName": "Veyviz User",
+          "source": "veyviz-alerts",
+          "templateParams": [
+            "Original site",
+            "intrusion",
+            "Original camera",
+            "Original site",
+            "Saturday, 3 October 2026 at 00:12"
+          ],
+          "tags": [
+            "Veyviz",
+            "alerts",
+            "critical",
+            "uncategorized"
+          ],
+          "attributes": {
+            "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+            "alertId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+            "provider": "aisensy",
+            "severity": "critical",
+            "category": "uncategorized"
+          }
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:20.302Z",
+        "createdAt": "2026-10-02T18:42:20.302Z",
+        "updatedAt": "2026-10-02T18:42:20.764Z",
+        "failureReason": "AiSensy request failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:20.545Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "d44e53c6e651b81f0e30c651231f17ada069571017cb9ec44658366166a66c88",
+      "sourceHashAfter": "d44e53c6e651b81f0e30c651231f17ada069571017cb9ec44658366166a66c88",
+      "original": {
+        "jobId": "6abffb0cdc8e4f392ffb8ca1",
+        "provider": "aisensy",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "6ec020d5a357acdadf22d592ed86f9b9d7af4ec90f35ad6cd2346affcf03331d",
+        "payloadSummaryHash": "77e70cf715efa2807a8b2ed08164697240e669e9f61e545feb7a61ecaeb4a062"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb0cdc8e4f392ffb8ca1",
+        "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "sourceDomain": "alerts",
+        "sourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:20.302Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:bd2941d67ca6df847ad39912a48127fe79b37ee9496f27627c8436638747bb30",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-38a68148a610c848fa40eaa56e14322d3fc12363fcd291a4ce6c8d741884eda4",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:20.302Z",
+        "createdAt": "2026-10-02T18:42:20.302Z",
+        "updatedAt": "2026-10-02T18:42:20.965Z",
+        "lastAttemptAt": "2026-10-02T18:42:20.923Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:42:20.923Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-aisensy-2"
+      },
+      "providerCalls": [
+        {
+          "caseId": "aisensy-to-meta-queued",
+          "phase": "initial-refusal",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "6ec020d5a357acdadf22d592ed86f9b9d7af4ec90f35ad6cd2346affcf03331d",
+          "template": "veyviz_critical_alert_v1"
+        },
+        {
+          "caseId": "aisensy-to-meta-queued",
+          "phase": "cold-recovery",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "6ec020d5a357acdadf22d592ed86f9b9d7af4ec90f35ad6cd2346affcf03331d",
+          "template": "veyviz_critical_alert_v1"
+        },
+        {
+          "caseId": "aisensy-to-meta-queued",
+          "phase": "new-selected-provider",
+          "provider": "meta",
+          "destination": "10000000001",
+          "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb0cdc8e4f392ffb8cb5",
+          "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "deliveryJobId": "6abffb0cdc8e4f392ffb8ca1",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-38a68148a610c848fa40eaa56e14322d3fc12363fcd291a4ce6c8d741884eda4",
+          "claimToken": "41828340-662a-46ab-b578-dd9ec157ecd8:be1f265b-5063-42e2-b6bb-990f7590c5ee",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:bd2941d67ca6df847ad39912a48127fe79b37ee9496f27627c8436638747bb30",
+          "attemptedAt": "2026-10-02T18:42:20.545Z",
+          "expiresAt": "2027-03-31T18:42:20.545Z",
+          "createdAt": "2026-10-02T18:42:20.545Z",
+          "updatedAt": "2026-10-02T18:42:20.735Z",
+          "failureReason": "AiSensy request failed status=503",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:42:50.545Z"
+        },
+        {
+          "_id": "6abffb0cdc8e4f392ffb8d0b",
+          "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "deliveryJobId": "6abffb0cdc8e4f392ffb8ca1",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "providerAcceptanceState": "accepted",
+          "providerRequestKey": "veyviz-38a68148a610c848fa40eaa56e14322d3fc12363fcd291a4ce6c8d741884eda4",
+          "claimToken": "08a9f604-ff00-4706-86c6-a70f499fb199:c72af24d-9bf7-4345-8751-1bab06740421",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:bd2941d67ca6df847ad39912a48127fe79b37ee9496f27627c8436638747bb30",
+          "attemptedAt": "2026-10-02T18:42:20.923Z",
+          "expiresAt": "2027-03-31T18:42:20.923Z",
+          "createdAt": "2026-10-02T18:42:20.923Z",
+          "updatedAt": "2026-10-02T18:42:20.954Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-2"
+        }
+      ],
+      "freshObserved": {
+        "_id": "6abffb0ddc8e4f392ffb8d24",
+        "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:21.072Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:c9aea44c01388816a7a06d142dd1ca56947adb8fa984c196004d73f27dd9aa58",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-e34f0fa50fb509e61383a2e4b926ff47bd066d72f2ce66063870f182407d29c4",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:21.072Z",
+        "createdAt": "2026-10-02T18:42:21.072Z",
+        "updatedAt": "2026-10-02T18:42:21.692Z",
+        "acceptedAt": "2026-10-02T18:42:21.510Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:21.510Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-3"
+      },
+      "fresh": {
+        "_id": "6abffb0ddc8e4f392ffb8d24",
+        "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-2530d039-6733-495a-a812-0b5e2ed296a0",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:21.072Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:c9aea44c01388816a7a06d142dd1ca56947adb8fa984c196004d73f27dd9aa58",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-e34f0fa50fb509e61383a2e4b926ff47bd066d72f2ce66063870f182407d29c4",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:21.072Z",
+        "createdAt": "2026-10-02T18:42:21.072Z",
+        "updatedAt": "2026-10-02T18:42:21.692Z",
+        "acceptedAt": "2026-10-02T18:42:21.510Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:21.510Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-3"
+      },
+      "originalSourceRows": [
+        {
+          "_id": "6abffb0cdc8e4f392ffb8ca1",
+          "tenantId": "fixture-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "sourceDomain": "alerts",
+          "sourceId": "source-2530d039-6733-495a-a812-0b5e2ed296a0",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:20.302Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:bd2941d67ca6df847ad39912a48127fe79b37ee9496f27627c8436638747bb30",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-38a68148a610c848fa40eaa56e14322d3fc12363fcd291a4ce6c8d741884eda4",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "veyviz_critical_alert_v1"
+          },
+          "expiresAt": "2027-03-31T18:42:20.302Z",
+          "createdAt": "2026-10-02T18:42:20.302Z",
+          "updatedAt": "2026-10-02T18:42:20.965Z",
+          "lastAttemptAt": "2026-10-02T18:42:20.923Z",
+          "lastProviderStatus": "accepted",
+          "acceptedAt": "2026-10-02T18:42:20.923Z",
+          "deliveryState": "accepted",
+          "providerMessageId": "fixture-aisensy-2"
+        }
+      ]
+    },
+    {
+      "caseId": "meta-to-aisensy-queued",
+      "dbName": "workflow_provider_974835ee655145e6922138d71652ea59",
+      "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+      "vector": {
+        "old": "meta",
+        "next": "aisensy",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb0edc8e4f392ffb8d9a",
+        "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+        "sourceDomain": "alerts",
+        "sourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:22.321Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:4910d8545e6fb36412d2c32e9164fe62435adc2a1e7c6b63885ef34ff3d2447d",
+        "retryAfter": "2026-10-02T18:42:52.384Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-7f5f55a5294791fe1660a181ac6a29291d462523492dae2bde25f612b7a20461",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:22.321Z",
+        "createdAt": "2026-10-02T18:42:22.321Z",
+        "updatedAt": "2026-10-02T18:42:22.456Z",
+        "failureReason": "Meta WhatsApp messages failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:22.384Z",
+        "lastProviderStatus": "failed"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "ff2b4b2e05c2d9ab2f01fabfea8c34515830081c9b0e69f6282a1128e8bd462e",
+      "sourceHashAfter": "ff2b4b2e05c2d9ab2f01fabfea8c34515830081c9b0e69f6282a1128e8bd462e",
+      "original": {
+        "jobId": "6abffb0edc8e4f392ffb8d9a",
+        "provider": "meta",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "WhatsApp recipient",
+        "payloadHash": "09f4e927da7b0caa1ea3ac7f02ea5fa280d6b5d589bee52b2934459b4092bd78",
+        "payloadSummaryHash": "e6ef4137d4e333a73fcf95ad4740d7245d4523ac6a952e5bdf11e54f2da2705d"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb0edc8e4f392ffb8d9a",
+        "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+        "sourceDomain": "alerts",
+        "sourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:22.321Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:4910d8545e6fb36412d2c32e9164fe62435adc2a1e7c6b63885ef34ff3d2447d",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-7f5f55a5294791fe1660a181ac6a29291d462523492dae2bde25f612b7a20461",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:22.321Z",
+        "createdAt": "2026-10-02T18:42:22.321Z",
+        "updatedAt": "2026-10-02T18:42:22.645Z",
+        "lastAttemptAt": "2026-10-02T18:42:22.581Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:42:22.581Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-meta-5"
+      },
+      "providerCalls": [
+        {
+          "caseId": "meta-to-aisensy-queued",
+          "phase": "initial-refusal",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+          "template": "veyviz_critical_alert_v2"
+        },
+        {
+          "caseId": "meta-to-aisensy-queued",
+          "phase": "cold-recovery",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+          "template": "veyviz_critical_alert_v2"
+        },
+        {
+          "caseId": "meta-to-aisensy-queued",
+          "phase": "new-selected-provider",
+          "provider": "aisensy",
+          "destination": "10000000001",
+          "payloadHash": "c574680342ed6f102505d781f0626104b8fa81a38128fb8f691a41c744b54d1b",
+          "template": "veyviz_critical_alert_v1"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb0edc8e4f392ffb8dae",
+          "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+          "deliveryJobId": "6abffb0edc8e4f392ffb8d9a",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-7f5f55a5294791fe1660a181ac6a29291d462523492dae2bde25f612b7a20461",
+          "claimToken": "3224f83e-4a0e-4f22-ac9d-3551c594386f:3f7359fb-b135-4d1c-961d-8a579d42e93c",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:4910d8545e6fb36412d2c32e9164fe62435adc2a1e7c6b63885ef34ff3d2447d",
+          "attemptedAt": "2026-10-02T18:42:22.384Z",
+          "expiresAt": "2027-03-31T18:42:22.384Z",
+          "createdAt": "2026-10-02T18:42:22.384Z",
+          "updatedAt": "2026-10-02T18:42:22.447Z",
+          "failureReason": "Meta WhatsApp messages failed status=503",
+          "lastProviderStatus": "failed",
+          "retryAfter": "2026-10-02T18:42:52.384Z"
+        },
+        {
+          "_id": "6abffb0edc8e4f392ffb8e0a",
+          "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+          "deliveryJobId": "6abffb0edc8e4f392ffb8d9a",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "sent",
+          "providerAcceptanceState": "accepted",
+          "providerRequestKey": "veyviz-7f5f55a5294791fe1660a181ac6a29291d462523492dae2bde25f612b7a20461",
+          "claimToken": "ef3a2327-825f-4144-b3b2-7a34681b2538:d543ab37-e9ad-44cc-86ef-992e3e8d36e9",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:4910d8545e6fb36412d2c32e9164fe62435adc2a1e7c6b63885ef34ff3d2447d",
+          "attemptedAt": "2026-10-02T18:42:22.581Z",
+          "expiresAt": "2027-03-31T18:42:22.581Z",
+          "createdAt": "2026-10-02T18:42:22.581Z",
+          "updatedAt": "2026-10-02T18:42:22.635Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-meta-5"
+        }
+      ],
+      "freshObserved": {
+        "_id": "6abffb0edc8e4f392ffb8e1e",
+        "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-974835ee-6551-45e6-9221-38d71652ea59",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:22.714Z",
+        "recipientLabel": "Replacement recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:723c7d3f13d9f755c1d487061d6229031601c8acc631e617a93f433b1444ba03",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-a4a55ef9c7dd6ac0f1526601a27791f10598f0f551b90c47fb6491877aee2325",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:22.714Z",
+        "createdAt": "2026-10-02T18:42:22.714Z",
+        "updatedAt": "2026-10-02T18:42:22.777Z",
+        "acceptedAt": "2026-10-02T18:42:22.716Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:22.716Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-aisensy-6"
+      },
+      "fresh": {
+        "_id": "6abffb0edc8e4f392ffb8e1e",
+        "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-974835ee-6551-45e6-9221-38d71652ea59",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:22.714Z",
+        "recipientLabel": "Replacement recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:723c7d3f13d9f755c1d487061d6229031601c8acc631e617a93f433b1444ba03",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-a4a55ef9c7dd6ac0f1526601a27791f10598f0f551b90c47fb6491877aee2325",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:22.714Z",
+        "createdAt": "2026-10-02T18:42:22.714Z",
+        "updatedAt": "2026-10-02T18:42:22.777Z",
+        "acceptedAt": "2026-10-02T18:42:22.716Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:22.716Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-aisensy-6"
+      },
+      "originalSourceRows": [
+        {
+          "_id": "6abffb0edc8e4f392ffb8d9a",
+          "tenantId": "fixture-974835ee-6551-45e6-9221-38d71652ea59",
+          "sourceDomain": "alerts",
+          "sourceId": "source-974835ee-6551-45e6-9221-38d71652ea59",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:22.321Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "sent",
+          "idempotencyKey": "sha256:4910d8545e6fb36412d2c32e9164fe62435adc2a1e7c6b63885ef34ff3d2447d",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-7f5f55a5294791fe1660a181ac6a29291d462523492dae2bde25f612b7a20461",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payload": {
+            "destination": "10000000000",
+            "eventType": "intrusion",
+            "cameraName": "Original camera",
+            "location": "Original site",
+            "siteName": "Original site",
+            "timestamp": "Saturday, 3 October 2026 at 00:12",
+            "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+          },
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:22.321Z",
+          "createdAt": "2026-10-02T18:42:22.321Z",
+          "updatedAt": "2026-10-02T18:42:22.645Z",
+          "lastAttemptAt": "2026-10-02T18:42:22.581Z",
+          "lastProviderStatus": "accepted",
+          "acceptedAt": "2026-10-02T18:42:22.581Z",
+          "deliveryState": "accepted",
+          "providerMessageId": "fixture-meta-5"
+        }
+      ]
+    },
+    {
+      "caseId": "aisensy-to-meta-abandoned-claim",
+      "dbName": "workflow_provider_26e4d540b1de4cc8bad11d2fba2c6d35",
+      "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+      "vector": {
+        "old": "aisensy",
+        "next": "meta",
+        "claim": true
+      },
+      "initialObserved": {
+        "_id": "6abffb0fdc8e4f392ffb8e79",
+        "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "sourceDomain": "alerts",
+        "sourceId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:23.501Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:0cad5640677d041cf211b4f285e493324693b13ca4ca0349b69eb6d46b26d181",
+        "retryAfter": "2026-10-02T18:42:53.733Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-c6c279f8c438b176e0fd6142623a005a581758348b4dc9c188d381b7356db639",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "campaignName": "veyviz_critical_alert_v1",
+          "destination": "10000000000",
+          "userName": "Veyviz User",
+          "source": "veyviz-alerts",
+          "templateParams": [
+            "Original site",
+            "intrusion",
+            "Original camera",
+            "Original site",
+            "Saturday, 3 October 2026 at 00:12"
+          ],
+          "tags": [
+            "Veyviz",
+            "alerts",
+            "critical",
+            "uncategorized"
+          ],
+          "attributes": {
+            "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+            "alertId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+            "provider": "aisensy",
+            "severity": "critical",
+            "category": "uncategorized"
+          }
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:23.501Z",
+        "createdAt": "2026-10-02T18:42:23.501Z",
+        "updatedAt": "2026-10-02T18:42:23.804Z",
+        "failureReason": "AiSensy request failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:23.733Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "0b87c63ff7272af73f3179c3d85cd663dc3865f2fb2e37534c0e9b046b54083c",
+      "sourceHashAfter": "0b87c63ff7272af73f3179c3d85cd663dc3865f2fb2e37534c0e9b046b54083c",
+      "original": {
+        "jobId": "6abffb0fdc8e4f392ffb8e79",
+        "provider": "aisensy",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "134b8991a368f01aeeff584dd20053c629da6cce05fcab3ff09fd4f739efc7bc",
+        "payloadSummaryHash": "77e70cf715efa2807a8b2ed08164697240e669e9f61e545feb7a61ecaeb4a062"
+      },
+      "claim": {
+        "jobId": "6abffb0fdc8e4f392ffb8e79",
+        "status": "sending",
+        "claimExpiresAt": "2026-10-02T18:43:23.734Z",
+        "attemptCount": 2
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb0fdc8e4f392ffb8e79",
+        "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "sourceDomain": "alerts",
+        "sourceId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:23.501Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:0cad5640677d041cf211b4f285e493324693b13ca4ca0349b69eb6d46b26d181",
+        "retryAfter": "2026-10-02T18:42:53.733Z",
+        "providerAcceptanceState": "indeterminate",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-c6c279f8c438b176e0fd6142623a005a581758348b4dc9c188d381b7356db639",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:23.501Z",
+        "createdAt": "2026-10-02T18:42:23.501Z",
+        "updatedAt": "2026-10-02T18:42:23.948Z",
+        "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+        "lastAttemptAt": "2026-10-02T18:43:23.735Z",
+        "lastProviderStatus": "indeterminate",
+        "failedAt": "2026-10-02T18:43:23.735Z"
+      },
+      "providerCalls": [
+        {
+          "caseId": "aisensy-to-meta-abandoned-claim",
+          "phase": "initial-refusal",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "134b8991a368f01aeeff584dd20053c629da6cce05fcab3ff09fd4f739efc7bc",
+          "template": "veyviz_critical_alert_v1"
+        },
+        {
+          "caseId": "aisensy-to-meta-abandoned-claim",
+          "phase": "new-selected-provider",
+          "provider": "meta",
+          "destination": "10000000001",
+          "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb0fdc8e4f392ffb8e8e",
+          "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+          "deliveryJobId": "6abffb0fdc8e4f392ffb8e79",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-c6c279f8c438b176e0fd6142623a005a581758348b4dc9c188d381b7356db639",
+          "claimToken": "2690d596-88f7-4efc-be33-a49113ccd668:df9d797f-639b-4ad0-9a1c-c24d27f9eb70",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:0cad5640677d041cf211b4f285e493324693b13ca4ca0349b69eb6d46b26d181",
+          "attemptedAt": "2026-10-02T18:42:23.733Z",
+          "expiresAt": "2027-03-31T18:42:23.733Z",
+          "createdAt": "2026-10-02T18:42:23.733Z",
+          "updatedAt": "2026-10-02T18:42:23.791Z",
+          "failureReason": "AiSensy request failed status=503",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:42:53.733Z"
+        }
+      ],
+      "freshObserved": {
+        "_id": "6abffb0fdc8e4f392ffb8eef",
+        "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:23.987Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:a46e6858d4edcf5e32b85400839f9b3fb445e38d125660715250b622763171f1",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-398b7a9de9fbd167672896584777062e6149188551cfe216be05fab9fb2604e2",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:23.987Z",
+        "createdAt": "2026-10-02T18:42:23.987Z",
+        "updatedAt": "2026-10-02T18:42:24.068Z",
+        "acceptedAt": "2026-10-02T18:42:23.988Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:23.988Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-8"
+      },
+      "fresh": {
+        "_id": "6abffb0fdc8e4f392ffb8eef",
+        "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:23.987Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:a46e6858d4edcf5e32b85400839f9b3fb445e38d125660715250b622763171f1",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-398b7a9de9fbd167672896584777062e6149188551cfe216be05fab9fb2604e2",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:23.987Z",
+        "createdAt": "2026-10-02T18:42:23.987Z",
+        "updatedAt": "2026-10-02T18:42:24.068Z",
+        "acceptedAt": "2026-10-02T18:42:23.988Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:23.988Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-8"
+      },
+      "originalSourceRows": [
+        {
+          "_id": "6abffb0fdc8e4f392ffb8e79",
+          "tenantId": "fixture-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+          "sourceDomain": "alerts",
+          "sourceId": "source-26e4d540-b1de-4cc8-bad1-1d2fba2c6d35",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:23.501Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:0cad5640677d041cf211b4f285e493324693b13ca4ca0349b69eb6d46b26d181",
+          "retryAfter": "2026-10-02T18:42:53.733Z",
+          "providerAcceptanceState": "indeterminate",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-c6c279f8c438b176e0fd6142623a005a581758348b4dc9c188d381b7356db639",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "veyviz_critical_alert_v1"
+          },
+          "expiresAt": "2027-03-31T18:42:23.501Z",
+          "createdAt": "2026-10-02T18:42:23.501Z",
+          "updatedAt": "2026-10-02T18:42:23.948Z",
+          "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+          "lastAttemptAt": "2026-10-02T18:43:23.735Z",
+          "lastProviderStatus": "indeterminate",
+          "failedAt": "2026-10-02T18:43:23.735Z"
+        }
+      ]
+    },
+    {
+      "caseId": "meta-to-aisensy-abandoned-claim",
+      "dbName": "workflow_provider_1662eed13dae45b09ce30f6723188b37",
+      "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+      "vector": {
+        "old": "meta",
+        "next": "aisensy",
+        "claim": true
+      },
+      "initialObserved": {
+        "_id": "6abffb10dc8e4f392ffb8f4b",
+        "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "sourceDomain": "alerts",
+        "sourceId": "source-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:24.950Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:4fbbfefda6b5ef8ab4c41b505b4b096785929991e874b2885a7a523d35a3b90e",
+        "retryAfter": "2026-10-02T18:42:55.029Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-106ab0ffeee1bbc65a4d9dcbeb5578620937fa90358cbfdb3e277febd0097cbd",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:24.950Z",
+        "createdAt": "2026-10-02T18:42:24.950Z",
+        "updatedAt": "2026-10-02T18:42:25.101Z",
+        "failureReason": "Meta WhatsApp messages failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:25.029Z",
+        "lastProviderStatus": "failed"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "80bf366f813f3cb91e19307691efb2888d170603a79c9ceebb483423414a8a60",
+      "sourceHashAfter": "80bf366f813f3cb91e19307691efb2888d170603a79c9ceebb483423414a8a60",
+      "original": {
+        "jobId": "6abffb10dc8e4f392ffb8f4b",
+        "provider": "meta",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "WhatsApp recipient",
+        "payloadHash": "09f4e927da7b0caa1ea3ac7f02ea5fa280d6b5d589bee52b2934459b4092bd78",
+        "payloadSummaryHash": "e6ef4137d4e333a73fcf95ad4740d7245d4523ac6a952e5bdf11e54f2da2705d"
+      },
+      "claim": {
+        "jobId": "6abffb10dc8e4f392ffb8f4b",
+        "status": "sending",
+        "claimExpiresAt": "2026-10-02T18:43:25.030Z",
+        "attemptCount": 2
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb10dc8e4f392ffb8f4b",
+        "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "sourceDomain": "alerts",
+        "sourceId": "source-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:24.950Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:4fbbfefda6b5ef8ab4c41b505b4b096785929991e874b2885a7a523d35a3b90e",
+        "retryAfter": "2026-10-02T18:42:55.029Z",
+        "providerAcceptanceState": "indeterminate",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-106ab0ffeee1bbc65a4d9dcbeb5578620937fa90358cbfdb3e277febd0097cbd",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:24.950Z",
+        "createdAt": "2026-10-02T18:42:24.950Z",
+        "updatedAt": "2026-10-02T18:42:25.296Z",
+        "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+        "lastAttemptAt": "2026-10-02T18:43:25.031Z",
+        "lastProviderStatus": "indeterminate",
+        "failedAt": "2026-10-02T18:43:25.031Z"
+      },
+      "providerCalls": [
+        {
+          "caseId": "meta-to-aisensy-abandoned-claim",
+          "phase": "initial-refusal",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+          "template": "veyviz_critical_alert_v2"
+        },
+        {
+          "caseId": "meta-to-aisensy-abandoned-claim",
+          "phase": "new-selected-provider",
+          "provider": "aisensy",
+          "destination": "10000000001",
+          "payloadHash": "c703697d39a4bb22dc6ee57d4e6e77fceb36e02afbae626b7cba967e20f1c4be",
+          "template": "veyviz_critical_alert_v1"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb11dc8e4f392ffb8f5f",
+          "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+          "deliveryJobId": "6abffb10dc8e4f392ffb8f4b",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-106ab0ffeee1bbc65a4d9dcbeb5578620937fa90358cbfdb3e277febd0097cbd",
+          "claimToken": "8a996951-ba6e-415d-a8b7-aea3ffffa357:dd97b036-47d6-4f88-a904-90da8d30d3a5",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:4fbbfefda6b5ef8ab4c41b505b4b096785929991e874b2885a7a523d35a3b90e",
+          "attemptedAt": "2026-10-02T18:42:25.029Z",
+          "expiresAt": "2027-03-31T18:42:25.029Z",
+          "createdAt": "2026-10-02T18:42:25.029Z",
+          "updatedAt": "2026-10-02T18:42:25.088Z",
+          "failureReason": "Meta WhatsApp messages failed status=503",
+          "lastProviderStatus": "failed",
+          "retryAfter": "2026-10-02T18:42:55.029Z"
+        }
+      ],
+      "freshObserved": {
+        "_id": "6abffb11dc8e4f392ffb8fc4",
+        "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:25.332Z",
+        "recipientLabel": "Replacement recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:d95a6d99a7fa0e7dc86c90a655cbed3e7aeaae177df3b990dac0244faf81b368",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-2a1d2b6f2c4ceee1a7bb6a1d816d0375d861080965ba040292a1c74e30c3a21a",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:25.332Z",
+        "createdAt": "2026-10-02T18:42:25.332Z",
+        "updatedAt": "2026-10-02T18:42:25.379Z",
+        "acceptedAt": "2026-10-02T18:42:25.333Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:25.333Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-aisensy-10"
+      },
+      "fresh": {
+        "_id": "6abffb11dc8e4f392ffb8fc4",
+        "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:25.332Z",
+        "recipientLabel": "Replacement recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:d95a6d99a7fa0e7dc86c90a655cbed3e7aeaae177df3b990dac0244faf81b368",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-2a1d2b6f2c4ceee1a7bb6a1d816d0375d861080965ba040292a1c74e30c3a21a",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:25.332Z",
+        "createdAt": "2026-10-02T18:42:25.332Z",
+        "updatedAt": "2026-10-02T18:42:25.379Z",
+        "acceptedAt": "2026-10-02T18:42:25.333Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:25.333Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-aisensy-10"
+      },
+      "originalSourceRows": [
+        {
+          "_id": "6abffb10dc8e4f392ffb8f4b",
+          "tenantId": "fixture-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+          "sourceDomain": "alerts",
+          "sourceId": "source-1662eed1-3dae-45b0-9ce3-0f6723188b37",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:24.950Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:4fbbfefda6b5ef8ab4c41b505b4b096785929991e874b2885a7a523d35a3b90e",
+          "retryAfter": "2026-10-02T18:42:55.029Z",
+          "providerAcceptanceState": "indeterminate",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-106ab0ffeee1bbc65a4d9dcbeb5578620937fa90358cbfdb3e277febd0097cbd",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:24.950Z",
+          "createdAt": "2026-10-02T18:42:24.950Z",
+          "updatedAt": "2026-10-02T18:42:25.296Z",
+          "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+          "lastAttemptAt": "2026-10-02T18:43:25.031Z",
+          "lastProviderStatus": "indeterminate",
+          "failedAt": "2026-10-02T18:43:25.031Z"
+        }
+      ]
+    },
+    {
+      "caseId": "aisensy-to-disabled-queued",
+      "dbName": "workflow_provider_1a43991c622947959d3922dd6508f185",
+      "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+      "vector": {
+        "old": "aisensy",
+        "next": "disabled",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb12dc8e4f392ffb901e",
+        "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+        "sourceDomain": "alerts",
+        "sourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:26.055Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:967b7a75f72d1534a7d4c5c7c12a603d4d26ea204226b4bd23d5bede18144934",
+        "retryAfter": "2026-10-02T18:42:56.133Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-2f83a866071b337a4fb1df921ec493e82d3e9dcab1f01afbdbebdff0a934925c",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "campaignName": "veyviz_critical_alert_v1",
+          "destination": "10000000000",
+          "userName": "Veyviz User",
+          "source": "veyviz-alerts",
+          "templateParams": [
+            "Original site",
+            "intrusion",
+            "Original camera",
+            "Original site",
+            "Saturday, 3 October 2026 at 00:12"
+          ],
+          "tags": [
+            "Veyviz",
+            "alerts",
+            "critical",
+            "uncategorized"
+          ],
+          "attributes": {
+            "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+            "alertId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+            "provider": "aisensy",
+            "severity": "critical",
+            "category": "uncategorized"
+          }
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:26.055Z",
+        "createdAt": "2026-10-02T18:42:26.055Z",
+        "updatedAt": "2026-10-02T18:42:26.184Z",
+        "failureReason": "AiSensy request failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:26.133Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "aaa069c515b535b8fccca22981a989f058601487d1ecc56793770e352fe4b90d",
+      "sourceHashAfter": "aaa069c515b535b8fccca22981a989f058601487d1ecc56793770e352fe4b90d",
+      "original": {
+        "jobId": "6abffb12dc8e4f392ffb901e",
+        "provider": "aisensy",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "d07a9505b981666e07614ec0e1a008be7d16d042b842d0cec3546245c6c221ff",
+        "payloadSummaryHash": "77e70cf715efa2807a8b2ed08164697240e669e9f61e545feb7a61ecaeb4a062"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb12dc8e4f392ffb901e",
+        "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+        "sourceDomain": "alerts",
+        "sourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:26.055Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:967b7a75f72d1534a7d4c5c7c12a603d4d26ea204226b4bd23d5bede18144934",
+        "retryAfter": "2026-10-02T18:42:26.297Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-2f83a866071b337a4fb1df921ec493e82d3e9dcab1f01afbdbebdff0a934925c",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:26.055Z",
+        "createdAt": "2026-10-02T18:42:26.055Z",
+        "updatedAt": "2026-10-02T18:42:26.342Z",
+        "lastAttemptAt": "2026-10-02T18:42:26.310Z",
+        "lastProviderStatus": "failed",
+        "failedAt": "2026-10-02T18:42:26.310Z",
+        "failureReason": "WhatsApp delivery disabled"
+      },
+      "providerCalls": [
+        {
+          "caseId": "aisensy-to-disabled-queued",
+          "phase": "initial-refusal",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "d07a9505b981666e07614ec0e1a008be7d16d042b842d0cec3546245c6c221ff",
+          "template": "veyviz_critical_alert_v1"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb12dc8e4f392ffb902e",
+          "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+          "deliveryJobId": "6abffb12dc8e4f392ffb901e",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-2f83a866071b337a4fb1df921ec493e82d3e9dcab1f01afbdbebdff0a934925c",
+          "claimToken": "262a861c-4c0f-4759-bee4-58cb6c2b711c:e6667ef3-bf9a-4225-9bca-e77abc38c7f3",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:967b7a75f72d1534a7d4c5c7c12a603d4d26ea204226b4bd23d5bede18144934",
+          "attemptedAt": "2026-10-02T18:42:26.133Z",
+          "expiresAt": "2027-03-31T18:42:26.133Z",
+          "createdAt": "2026-10-02T18:42:26.133Z",
+          "updatedAt": "2026-10-02T18:42:26.169Z",
+          "failureReason": "AiSensy request failed status=503",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:42:56.133Z"
+        },
+        {
+          "_id": "6abffb12dc8e4f392ffb907c",
+          "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+          "deliveryJobId": "6abffb12dc8e4f392ffb901e",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-2f83a866071b337a4fb1df921ec493e82d3e9dcab1f01afbdbebdff0a934925c",
+          "claimToken": "377cb605-64c1-4e89-9c49-0ffb8fb19461:0dce4ff0-5f86-4c88-9fdc-9bb2a64db650",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:967b7a75f72d1534a7d4c5c7c12a603d4d26ea204226b4bd23d5bede18144934",
+          "attemptedAt": "2026-10-02T18:42:26.310Z",
+          "expiresAt": "2027-03-31T18:42:26.310Z",
+          "createdAt": "2026-10-02T18:42:26.310Z",
+          "updatedAt": "2026-10-02T18:42:26.337Z",
+          "failureReason": "WhatsApp delivery disabled",
+          "lastProviderStatus": "failed"
+        }
+      ],
+      "fresh": null,
+      "originalSourceRows": [
+        {
+          "_id": "6abffb12dc8e4f392ffb901e",
+          "tenantId": "fixture-1a43991c-6229-4795-9d39-22dd6508f185",
+          "sourceDomain": "alerts",
+          "sourceId": "source-1a43991c-6229-4795-9d39-22dd6508f185",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:26.055Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:967b7a75f72d1534a7d4c5c7c12a603d4d26ea204226b4bd23d5bede18144934",
+          "retryAfter": "2026-10-02T18:42:26.297Z",
+          "providerAcceptanceState": "rejected",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-2f83a866071b337a4fb1df921ec493e82d3e9dcab1f01afbdbebdff0a934925c",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "veyviz_critical_alert_v1"
+          },
+          "expiresAt": "2027-03-31T18:42:26.055Z",
+          "createdAt": "2026-10-02T18:42:26.055Z",
+          "updatedAt": "2026-10-02T18:42:26.342Z",
+          "lastAttemptAt": "2026-10-02T18:42:26.310Z",
+          "lastProviderStatus": "failed",
+          "failedAt": "2026-10-02T18:42:26.310Z",
+          "failureReason": "WhatsApp delivery disabled"
+        }
+      ]
+    },
+    {
+      "caseId": "meta-to-disabled-queued",
+      "dbName": "workflow_provider_d939f016f0a64b46b43c6cc18dc3a005",
+      "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+      "vector": {
+        "old": "meta",
+        "next": "disabled",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb13dc8e4f392ffb90da",
+        "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+        "sourceDomain": "alerts",
+        "sourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:27.140Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:b2c5d897545229d21910c7e41c18a1c4a0fb023eb61468aaef05567f6e44b777",
+        "retryAfter": "2026-10-02T18:42:57.222Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-631027845efb7e009b0316a4e37478d1bd4f9a5ef788671ce6e73783df99cbdf",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:27.140Z",
+        "createdAt": "2026-10-02T18:42:27.140Z",
+        "updatedAt": "2026-10-02T18:42:27.282Z",
+        "failureReason": "Meta WhatsApp messages failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:27.222Z",
+        "lastProviderStatus": "failed"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "85260012a8b201151156bd9e0f33ae252cc15c8d14593026a07154af49671f8b",
+      "sourceHashAfter": "85260012a8b201151156bd9e0f33ae252cc15c8d14593026a07154af49671f8b",
+      "original": {
+        "jobId": "6abffb13dc8e4f392ffb90da",
+        "provider": "meta",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "WhatsApp recipient",
+        "payloadHash": "09f4e927da7b0caa1ea3ac7f02ea5fa280d6b5d589bee52b2934459b4092bd78",
+        "payloadSummaryHash": "e6ef4137d4e333a73fcf95ad4740d7245d4523ac6a952e5bdf11e54f2da2705d"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb13dc8e4f392ffb90da",
+        "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+        "sourceDomain": "alerts",
+        "sourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:27.140Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:b2c5d897545229d21910c7e41c18a1c4a0fb023eb61468aaef05567f6e44b777",
+        "retryAfter": "2026-10-02T18:42:27.363Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-631027845efb7e009b0316a4e37478d1bd4f9a5ef788671ce6e73783df99cbdf",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:27.140Z",
+        "createdAt": "2026-10-02T18:42:27.140Z",
+        "updatedAt": "2026-10-02T18:42:27.427Z",
+        "lastAttemptAt": "2026-10-02T18:42:27.375Z",
+        "lastProviderStatus": "failed",
+        "failedAt": "2026-10-02T18:42:27.375Z",
+        "failureReason": "WhatsApp delivery disabled"
+      },
+      "providerCalls": [
+        {
+          "caseId": "meta-to-disabled-queued",
+          "phase": "initial-refusal",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb13dc8e4f392ffb90ed",
+          "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "deliveryJobId": "6abffb13dc8e4f392ffb90da",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-631027845efb7e009b0316a4e37478d1bd4f9a5ef788671ce6e73783df99cbdf",
+          "claimToken": "028b1aea-0b6e-4bdf-8cc8-8378c7e4e501:9e6fcf7d-2109-44de-92d4-747cf269cb88",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:b2c5d897545229d21910c7e41c18a1c4a0fb023eb61468aaef05567f6e44b777",
+          "attemptedAt": "2026-10-02T18:42:27.222Z",
+          "expiresAt": "2027-03-31T18:42:27.222Z",
+          "createdAt": "2026-10-02T18:42:27.222Z",
+          "updatedAt": "2026-10-02T18:42:27.269Z",
+          "failureReason": "Meta WhatsApp messages failed status=503",
+          "lastProviderStatus": "failed",
+          "retryAfter": "2026-10-02T18:42:57.222Z"
+        },
+        {
+          "_id": "6abffb13dc8e4f392ffb913d",
+          "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "deliveryJobId": "6abffb13dc8e4f392ffb90da",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-631027845efb7e009b0316a4e37478d1bd4f9a5ef788671ce6e73783df99cbdf",
+          "claimToken": "4b625207-4cad-4550-8013-b9e4182f2c6d:2658b20b-ba4e-4574-bb5a-b8a3566d17cd",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:b2c5d897545229d21910c7e41c18a1c4a0fb023eb61468aaef05567f6e44b777",
+          "attemptedAt": "2026-10-02T18:42:27.375Z",
+          "expiresAt": "2027-03-31T18:42:27.375Z",
+          "createdAt": "2026-10-02T18:42:27.375Z",
+          "updatedAt": "2026-10-02T18:42:27.407Z",
+          "failureReason": "WhatsApp delivery disabled",
+          "lastProviderStatus": "failed"
+        }
+      ],
+      "fresh": null,
+      "originalSourceRows": [
+        {
+          "_id": "6abffb13dc8e4f392ffb90da",
+          "tenantId": "fixture-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "sourceDomain": "alerts",
+          "sourceId": "source-d939f016-f0a6-4b46-b43c-6cc18dc3a005",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:27.140Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:b2c5d897545229d21910c7e41c18a1c4a0fb023eb61468aaef05567f6e44b777",
+          "retryAfter": "2026-10-02T18:42:27.363Z",
+          "providerAcceptanceState": "rejected",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-631027845efb7e009b0316a4e37478d1bd4f9a5ef788671ce6e73783df99cbdf",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:27.140Z",
+          "createdAt": "2026-10-02T18:42:27.140Z",
+          "updatedAt": "2026-10-02T18:42:27.427Z",
+          "lastAttemptAt": "2026-10-02T18:42:27.375Z",
+          "lastProviderStatus": "failed",
+          "failedAt": "2026-10-02T18:42:27.375Z",
+          "failureReason": "WhatsApp delivery disabled"
+        }
+      ]
+    },
+    {
+      "caseId": "aisensy-to-disabled-abandoned-claim",
+      "dbName": "workflow_provider_aabf0aa3a6ef4d3b8e49285635862ad7",
+      "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+      "vector": {
+        "old": "aisensy",
+        "next": "disabled",
+        "claim": true
+      },
+      "initialObserved": {
+        "_id": "6abffb14dc8e4f392ffb9195",
+        "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+        "sourceDomain": "alerts",
+        "sourceId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:28.145Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:98b4cf12c156c8e960d9a4a147af1f045088423ba5d1578b5da200a1b08027dc",
+        "retryAfter": "2026-10-02T18:42:58.355Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-ab5d6f5e3d3295df135d6791de62ed2a9e9a0091814c3482cccd7162c3be2d0f",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "campaignName": "veyviz_critical_alert_v1",
+          "destination": "10000000000",
+          "userName": "Veyviz User",
+          "source": "veyviz-alerts",
+          "templateParams": [
+            "Original site",
+            "intrusion",
+            "Original camera",
+            "Original site",
+            "Saturday, 3 October 2026 at 00:12"
+          ],
+          "tags": [
+            "Veyviz",
+            "alerts",
+            "critical",
+            "uncategorized"
+          ],
+          "attributes": {
+            "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+            "alertId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+            "provider": "aisensy",
+            "severity": "critical",
+            "category": "uncategorized"
+          }
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:28.145Z",
+        "createdAt": "2026-10-02T18:42:28.145Z",
+        "updatedAt": "2026-10-02T18:42:28.392Z",
+        "failureReason": "AiSensy request failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:28.355Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "0cb64acda4e3facaaf82cc2252717b601e5f1bf47872d7126e4cd760988f9e30",
+      "sourceHashAfter": "0cb64acda4e3facaaf82cc2252717b601e5f1bf47872d7126e4cd760988f9e30",
+      "original": {
+        "jobId": "6abffb14dc8e4f392ffb9195",
+        "provider": "aisensy",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "3e2d205232229f4ad2d1768cf267a6dafd6f003aae122bc0a74ff50d2420b406",
+        "payloadSummaryHash": "77e70cf715efa2807a8b2ed08164697240e669e9f61e545feb7a61ecaeb4a062"
+      },
+      "claim": {
+        "jobId": "6abffb14dc8e4f392ffb9195",
+        "status": "sending",
+        "claimExpiresAt": "2026-10-02T18:43:28.356Z",
+        "attemptCount": 2
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb14dc8e4f392ffb9195",
+        "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+        "sourceDomain": "alerts",
+        "sourceId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:28.145Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:98b4cf12c156c8e960d9a4a147af1f045088423ba5d1578b5da200a1b08027dc",
+        "retryAfter": "2026-10-02T18:42:58.355Z",
+        "providerAcceptanceState": "indeterminate",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-ab5d6f5e3d3295df135d6791de62ed2a9e9a0091814c3482cccd7162c3be2d0f",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:42:28.145Z",
+        "createdAt": "2026-10-02T18:42:28.145Z",
+        "updatedAt": "2026-10-02T18:42:28.527Z",
+        "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+        "lastAttemptAt": "2026-10-02T18:43:28.357Z",
+        "lastProviderStatus": "indeterminate",
+        "failedAt": "2026-10-02T18:43:28.357Z"
+      },
+      "providerCalls": [
+        {
+          "caseId": "aisensy-to-disabled-abandoned-claim",
+          "phase": "initial-refusal",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "3e2d205232229f4ad2d1768cf267a6dafd6f003aae122bc0a74ff50d2420b406",
+          "template": "veyviz_critical_alert_v1"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb14dc8e4f392ffb91a9",
+          "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+          "deliveryJobId": "6abffb14dc8e4f392ffb9195",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-ab5d6f5e3d3295df135d6791de62ed2a9e9a0091814c3482cccd7162c3be2d0f",
+          "claimToken": "48045ee1-307a-4896-8177-d8209ecc5790:57816557-ae58-432c-b5e2-3a985f39b4a9",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:98b4cf12c156c8e960d9a4a147af1f045088423ba5d1578b5da200a1b08027dc",
+          "attemptedAt": "2026-10-02T18:42:28.355Z",
+          "expiresAt": "2027-03-31T18:42:28.355Z",
+          "createdAt": "2026-10-02T18:42:28.355Z",
+          "updatedAt": "2026-10-02T18:42:28.381Z",
+          "failureReason": "AiSensy request failed status=503",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:42:58.355Z"
+        }
+      ],
+      "fresh": null,
+      "originalSourceRows": [
+        {
+          "_id": "6abffb14dc8e4f392ffb9195",
+          "tenantId": "fixture-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+          "sourceDomain": "alerts",
+          "sourceId": "source-aabf0aa3-a6ef-4d3b-8e49-285635862ad7",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:28.145Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:98b4cf12c156c8e960d9a4a147af1f045088423ba5d1578b5da200a1b08027dc",
+          "retryAfter": "2026-10-02T18:42:58.355Z",
+          "providerAcceptanceState": "indeterminate",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-ab5d6f5e3d3295df135d6791de62ed2a9e9a0091814c3482cccd7162c3be2d0f",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "veyviz_critical_alert_v1"
+          },
+          "expiresAt": "2027-03-31T18:42:28.145Z",
+          "createdAt": "2026-10-02T18:42:28.145Z",
+          "updatedAt": "2026-10-02T18:42:28.527Z",
+          "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+          "lastAttemptAt": "2026-10-02T18:43:28.357Z",
+          "lastProviderStatus": "indeterminate",
+          "failedAt": "2026-10-02T18:43:28.357Z"
+        }
+      ]
+    },
+    {
+      "caseId": "meta-to-disabled-abandoned-claim",
+      "dbName": "workflow_provider_ff0082e7d2cc41b8922659951cabfa0f",
+      "tenantId": "fixture-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+      "vector": {
+        "old": "meta",
+        "next": "disabled",
+        "claim": true
+      },
+      "initialObserved": {
+        "_id": "6abffb15dc8e4f392ffb9249",
+        "tenantId": "fixture-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+        "sourceDomain": "alerts",
+        "sourceId": "source-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:29.201Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:6ee3fad0c168ec7e4876b35b8fa1f2511a3c55ad2cf046e4500dc5f2874adfff",
+        "retryAfter": "2026-10-02T18:42:59.424Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-5e8fd35ac4216a5c2e2a030cc2977c40462542875f4f993259ee41f1eb075499",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:29.201Z",
+        "createdAt": "2026-10-02T18:42:29.201Z",
+        "updatedAt": "2026-10-02T18:42:29.497Z",
+        "failureReason": "Meta WhatsApp messages failed status=503",
+        "lastAttemptAt": "2026-10-02T18:42:29.424Z",
+        "lastProviderStatus": "failed"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "4e9102544702466ea12590c70e47f19d761d26275532b1788ed586095b8b5418",
+      "sourceHashAfter": "4e9102544702466ea12590c70e47f19d761d26275532b1788ed586095b8b5418",
+      "original": {
+        "jobId": "6abffb15dc8e4f392ffb9249",
+        "provider": "meta",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "WhatsApp recipient",
+        "payloadHash": "09f4e927da7b0caa1ea3ac7f02ea5fa280d6b5d589bee52b2934459b4092bd78",
+        "payloadSummaryHash": "e6ef4137d4e333a73fcf95ad4740d7245d4523ac6a952e5bdf11e54f2da2705d"
+      },
+      "claim": {
+        "jobId": "6abffb15dc8e4f392ffb9249",
+        "status": "sending",
+        "claimExpiresAt": "2026-10-02T18:43:29.425Z",
+        "attemptCount": 2
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb15dc8e4f392ffb9249",
+        "tenantId": "fixture-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+        "sourceDomain": "alerts",
+        "sourceId": "source-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:29.201Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:6ee3fad0c168ec7e4876b35b8fa1f2511a3c55ad2cf046e4500dc5f2874adfff",
+        "retryAfter": "2026-10-02T18:42:59.424Z",
+        "providerAcceptanceState": "indeterminate",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-5e8fd35ac4216a5c2e2a030cc2977c40462542875f4f993259ee41f1eb075499",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:29.201Z",
+        "createdAt": "2026-10-02T18:42:29.201Z",
+        "updatedAt": "2026-10-02T18:42:29.619Z",
+        "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+        "lastAttemptAt": "2026-10-02T18:43:29.426Z",
+        "lastProviderStatus": "indeterminate",
+        "failedAt": "2026-10-02T18:43:29.426Z"
+      },
+      "providerCalls": [
+        {
+          "caseId": "meta-to-disabled-abandoned-claim",
+          "phase": "initial-refusal",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb15dc8e4f392ffb9262",
+          "tenantId": "fixture-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+          "deliveryJobId": "6abffb15dc8e4f392ffb9249",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-5e8fd35ac4216a5c2e2a030cc2977c40462542875f4f993259ee41f1eb075499",
+          "claimToken": "2e7c97ed-2411-4512-bdc9-dcd3f20a3344:6c0274a7-d6f7-4abd-877c-7454af24df1a",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:6ee3fad0c168ec7e4876b35b8fa1f2511a3c55ad2cf046e4500dc5f2874adfff",
+          "attemptedAt": "2026-10-02T18:42:29.424Z",
+          "expiresAt": "2027-03-31T18:42:29.424Z",
+          "createdAt": "2026-10-02T18:42:29.424Z",
+          "updatedAt": "2026-10-02T18:42:29.482Z",
+          "failureReason": "Meta WhatsApp messages failed status=503",
+          "lastProviderStatus": "failed",
+          "retryAfter": "2026-10-02T18:42:59.424Z"
+        }
+      ],
+      "fresh": null,
+      "originalSourceRows": [
+        {
+          "_id": "6abffb15dc8e4f392ffb9249",
+          "tenantId": "fixture-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+          "sourceDomain": "alerts",
+          "sourceId": "source-ff0082e7-d2cc-41b8-9226-59951cabfa0f",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:29.201Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:6ee3fad0c168ec7e4876b35b8fa1f2511a3c55ad2cf046e4500dc5f2874adfff",
+          "retryAfter": "2026-10-02T18:42:59.424Z",
+          "providerAcceptanceState": "indeterminate",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-5e8fd35ac4216a5c2e2a030cc2977c40462542875f4f993259ee41f1eb075499",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:29.201Z",
+          "createdAt": "2026-10-02T18:42:29.201Z",
+          "updatedAt": "2026-10-02T18:42:29.619Z",
+          "failureReason": "Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery",
+          "lastAttemptAt": "2026-10-02T18:43:29.426Z",
+          "lastProviderStatus": "indeterminate",
+          "failedAt": "2026-10-02T18:43:29.426Z"
+        }
+      ]
+    },
+    {
+      "caseId": "twilio-to-meta-queued",
+      "dbName": "workflow_provider_684ec917fba0434eb5fe029b9a9cb188",
+      "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+      "vector": {
+        "old": "twilio",
+        "next": "meta",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb1bdc8e4f392ffb92fe",
+        "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "sourceDomain": "alerts",
+        "sourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:35.552Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "twilio",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:795ce4a2af9516a17747c65be853dcfea2d9664765f8e57e84b202c86fedd1d0",
+        "retryAfter": "2026-10-02T18:43:05.750Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-cfa7c9365efb8184d024cfbaf0b99fa962a546ebd25308a2f643e242e4cde92a",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "from": "whatsapp:+10000000002",
+          "to": "whatsapp:+10000000000",
+          "body": "Alert: intrusion\nSeverity: CRITICAL\nCamera: Original camera\nDate & Time: Saturday, 3 October 2026 at 00:12\nInfo: Synthetic owned notification intent\nView snapshot: https://storage.googleapis.com/workflow-synthetic/snapshot.jpg",
+          "mediaUrl": [
+            "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+          ]
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": true,
+          "attachmentCount": 0,
+          "mediaUrlCount": 1,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:35.552Z",
+        "createdAt": "2026-10-02T18:42:35.552Z",
+        "updatedAt": "2026-10-02T18:42:38.529Z",
+        "failureReason": "Twilio send failed errorType=Error",
+        "lastAttemptAt": "2026-10-02T18:42:35.750Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "ff6c3edde3be0c0e607aea9fe7b521f6b1de70c1a398bbaba3aef2aa1cf2a2f2",
+      "sourceHashAfter": "ff6c3edde3be0c0e607aea9fe7b521f6b1de70c1a398bbaba3aef2aa1cf2a2f2",
+      "original": {
+        "jobId": "6abffb1bdc8e4f392ffb92fe",
+        "provider": "twilio",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "e254e917824c873030e0c16b8a1a85c25dfd44bc345d20fd2e829af35f184880",
+        "payloadSummaryHash": "d93b70fe204611f5c0e1db85ced6dff2cd306297eba189f73253154b3b5f73dc"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb1bdc8e4f392ffb92fe",
+        "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "sourceDomain": "alerts",
+        "sourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:35.552Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "twilio",
+        "status": "sent",
+        "idempotencyKey": "sha256:795ce4a2af9516a17747c65be853dcfea2d9664765f8e57e84b202c86fedd1d0",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-cfa7c9365efb8184d024cfbaf0b99fa962a546ebd25308a2f643e242e4cde92a",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": true,
+          "attachmentCount": 0,
+          "mediaUrlCount": 1,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:35.552Z",
+        "createdAt": "2026-10-02T18:42:35.552Z",
+        "updatedAt": "2026-10-02T18:42:38.702Z",
+        "lastAttemptAt": "2026-10-02T18:42:38.652Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:42:38.652Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "SM00000000000000000000000000000016"
+      },
+      "providerCalls": [
+        {
+          "caseId": "twilio-to-meta-queued",
+          "phase": "initial-refusal",
+          "provider": "twilio",
+          "destination": "10000000000",
+          "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+          "template": "native-message-body"
+        },
+        {
+          "caseId": "twilio-to-meta-queued",
+          "phase": "cold-recovery",
+          "provider": "twilio",
+          "destination": "10000000000",
+          "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+          "template": "native-message-body"
+        },
+        {
+          "caseId": "twilio-to-meta-queued",
+          "phase": "new-selected-provider",
+          "provider": "meta",
+          "destination": "10000000001",
+          "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb1bdc8e4f392ffb9313",
+          "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "deliveryJobId": "6abffb1bdc8e4f392ffb92fe",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-cfa7c9365efb8184d024cfbaf0b99fa962a546ebd25308a2f643e242e4cde92a",
+          "claimToken": "af836de3-ac83-4873-9a0d-63247fbf8995:5b35109f-3493-4a0b-b7aa-0b86e967b953",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:795ce4a2af9516a17747c65be853dcfea2d9664765f8e57e84b202c86fedd1d0",
+          "attemptedAt": "2026-10-02T18:42:35.750Z",
+          "expiresAt": "2027-03-31T18:42:35.750Z",
+          "createdAt": "2026-10-02T18:42:35.750Z",
+          "updatedAt": "2026-10-02T18:42:38.523Z",
+          "failureReason": "Twilio send failed errorType=Error",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:43:05.750Z"
+        },
+        {
+          "_id": "6abffb1edc8e4f392ffb9368",
+          "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "deliveryJobId": "6abffb1bdc8e4f392ffb92fe",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "sent",
+          "providerAcceptanceState": "accepted",
+          "providerRequestKey": "veyviz-cfa7c9365efb8184d024cfbaf0b99fa962a546ebd25308a2f643e242e4cde92a",
+          "claimToken": "c5109c85-8210-45b4-b31f-c02245a0f145:5b968591-0b5e-4a37-b424-53700c1ab9a9",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:795ce4a2af9516a17747c65be853dcfea2d9664765f8e57e84b202c86fedd1d0",
+          "attemptedAt": "2026-10-02T18:42:38.652Z",
+          "expiresAt": "2027-03-31T18:42:38.652Z",
+          "createdAt": "2026-10-02T18:42:38.652Z",
+          "updatedAt": "2026-10-02T18:42:38.692Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "SM00000000000000000000000000000016"
+        }
+      ],
+      "freshObserved": {
+        "_id": "6abffb1edc8e4f392ffb937d",
+        "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:38.766Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:74587d4baa2b887df56cc011195d7b4d976da8ee13d5f5a06ac6f4c8fdba3c73",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-87e0cd67939a7db10dbd9b1a0829a1494f8e57a4440bed6edc7f7db7f423a372",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:38.766Z",
+        "createdAt": "2026-10-02T18:42:38.766Z",
+        "updatedAt": "2026-10-02T18:42:38.850Z",
+        "acceptedAt": "2026-10-02T18:42:38.767Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:38.767Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-17"
+      },
+      "fresh": {
+        "_id": "6abffb1edc8e4f392ffb937d",
+        "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "sourceDomain": "alerts",
+        "sourceId": "fresh-684ec917-fba0-434e-b5fe-029b9a9cb188",
+        "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+        "recipientMasked": "10***0001",
+        "recipientResolvedAt": "2026-10-02T18:42:38.766Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:74587d4baa2b887df56cc011195d7b4d976da8ee13d5f5a06ac6f4c8fdba3c73",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-87e0cd67939a7db10dbd9b1a0829a1494f8e57a4440bed6edc7f7db7f423a372",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000001",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Saturday, 3 October 2026 at 00:12",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:38.766Z",
+        "createdAt": "2026-10-02T18:42:38.766Z",
+        "updatedAt": "2026-10-02T18:42:38.850Z",
+        "acceptedAt": "2026-10-02T18:42:38.767Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:38.767Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-meta-17"
+      },
+      "originalSourceRows": [
+        {
+          "_id": "6abffb1bdc8e4f392ffb92fe",
+          "tenantId": "fixture-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "sourceDomain": "alerts",
+          "sourceId": "source-684ec917-fba0-434e-b5fe-029b9a9cb188",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:35.552Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "sent",
+          "idempotencyKey": "sha256:795ce4a2af9516a17747c65be853dcfea2d9664765f8e57e84b202c86fedd1d0",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-cfa7c9365efb8184d024cfbaf0b99fa962a546ebd25308a2f643e242e4cde92a",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": true,
+            "attachmentCount": 0,
+            "mediaUrlCount": 1,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:35.552Z",
+          "createdAt": "2026-10-02T18:42:35.552Z",
+          "updatedAt": "2026-10-02T18:42:38.702Z",
+          "lastAttemptAt": "2026-10-02T18:42:38.652Z",
+          "lastProviderStatus": "accepted",
+          "acceptedAt": "2026-10-02T18:42:38.652Z",
+          "deliveryState": "accepted",
+          "providerMessageId": "SM00000000000000000000000000000016"
+        }
+      ]
+    },
+    {
+      "caseId": "twilio-to-disabled-queued",
+      "dbName": "workflow_provider_c5a86c54bbc14946a045c9f2ae56ec1a",
+      "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+      "vector": {
+        "old": "twilio",
+        "next": "disabled",
+        "claim": false
+      },
+      "initialObserved": {
+        "_id": "6abffb1fdc8e4f392ffb93da",
+        "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+        "sourceDomain": "alerts",
+        "sourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:39.739Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "twilio",
+        "status": "retry_scheduled",
+        "idempotencyKey": "sha256:4c51c640e9ccb91bb5801b3f660ff97e9d127c0cc4361369a1f0a9b742d353ea",
+        "retryAfter": "2026-10-02T18:43:09.941Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-6150259ff0cd3ccbea8b6005d5b837abbfa1a636e78aefddb4fb1fc4031a4ae9",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "from": "whatsapp:+10000000002",
+          "to": "whatsapp:+10000000000",
+          "body": "Alert: intrusion\nSeverity: CRITICAL\nCamera: Original camera\nDate & Time: Saturday, 3 October 2026 at 00:12\nInfo: Synthetic owned notification intent\nView snapshot: https://storage.googleapis.com/workflow-synthetic/snapshot.jpg",
+          "mediaUrl": [
+            "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+          ]
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": true,
+          "attachmentCount": 0,
+          "mediaUrlCount": 1,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:39.739Z",
+        "createdAt": "2026-10-02T18:42:39.739Z",
+        "updatedAt": "2026-10-02T18:42:39.986Z",
+        "failureReason": "Twilio send failed errorType=Error",
+        "lastAttemptAt": "2026-10-02T18:42:39.941Z",
+        "lastProviderStatus": "provider_error"
+      },
+      "settingsBefore": {
+        "recipients": [
+          {
+            "id": "old",
+            "label": "Original recipient",
+            "contact": "+10000000000",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "settingsAfter": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "coldSettings": {
+        "recipients": [
+          {
+            "id": "new",
+            "label": "Replacement recipient",
+            "contact": "+10000000001",
+            "channel": "whatsapp"
+          }
+        ]
+      },
+      "sourceHash": "c2235d0406ea1e62a7a670e442bdaa8ca5282ca6a408c40653c59045b8c24b3b",
+      "sourceHashAfter": "c2235d0406ea1e62a7a670e442bdaa8ca5282ca6a408c40653c59045b8c24b3b",
+      "original": {
+        "jobId": "6abffb1fdc8e4f392ffb93da",
+        "provider": "twilio",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientLabel": "Original recipient",
+        "payloadHash": "e254e917824c873030e0c16b8a1a85c25dfd44bc345d20fd2e829af35f184880",
+        "payloadSummaryHash": "d93b70fe204611f5c0e1db85ced6dff2cd306297eba189f73253154b3b5f73dc"
+      },
+      "registeredAdapters": [
+        "email:smtp",
+        "whatsapp:aisensy",
+        "whatsapp:twilio",
+        "whatsapp:meta"
+      ],
+      "recovered": {
+        "_id": "6abffb1fdc8e4f392ffb93da",
+        "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+        "sourceDomain": "alerts",
+        "sourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:39.739Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "twilio",
+        "status": "retry_dead",
+        "idempotencyKey": "sha256:4c51c640e9ccb91bb5801b3f660ff97e9d127c0cc4361369a1f0a9b742d353ea",
+        "retryAfter": "2026-10-02T18:42:40.132Z",
+        "providerAcceptanceState": "rejected",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-6150259ff0cd3ccbea8b6005d5b837abbfa1a636e78aefddb4fb1fc4031a4ae9",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": true,
+          "attachmentCount": 0,
+          "mediaUrlCount": 1,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:42:39.739Z",
+        "createdAt": "2026-10-02T18:42:39.739Z",
+        "updatedAt": "2026-10-02T18:42:40.200Z",
+        "lastAttemptAt": "2026-10-02T18:42:40.156Z",
+        "lastProviderStatus": "failed",
+        "failedAt": "2026-10-02T18:42:40.156Z",
+        "failureReason": "WhatsApp delivery disabled"
+      },
+      "providerCalls": [
+        {
+          "caseId": "twilio-to-disabled-queued",
+          "phase": "initial-refusal",
+          "provider": "twilio",
+          "destination": "10000000000",
+          "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+          "template": "native-message-body"
+        }
+      ],
+      "attempts": [
+        {
+          "_id": "6abffb1fdc8e4f392ffb93f0",
+          "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "deliveryJobId": "6abffb1fdc8e4f392ffb93da",
+          "attemptNumber": 1,
+          "sourceDomain": "alerts",
+          "sourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-6150259ff0cd3ccbea8b6005d5b837abbfa1a636e78aefddb4fb1fc4031a4ae9",
+          "claimToken": "90a14581-c0c6-40c2-acb2-5fb44650b420:b7bdbfa1-7004-483c-9c84-248284001a85",
+          "attemptCount": 1,
+          "idempotencyKey": "sha256:4c51c640e9ccb91bb5801b3f660ff97e9d127c0cc4361369a1f0a9b742d353ea",
+          "attemptedAt": "2026-10-02T18:42:39.941Z",
+          "expiresAt": "2027-03-31T18:42:39.941Z",
+          "createdAt": "2026-10-02T18:42:39.941Z",
+          "updatedAt": "2026-10-02T18:42:39.977Z",
+          "failureReason": "Twilio send failed errorType=Error",
+          "lastProviderStatus": "provider_error",
+          "retryAfter": "2026-10-02T18:43:09.941Z"
+        },
+        {
+          "_id": "6abffb20dc8e4f392ffb9444",
+          "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "deliveryJobId": "6abffb1fdc8e4f392ffb93da",
+          "attemptNumber": 2,
+          "sourceDomain": "alerts",
+          "sourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "failed",
+          "providerAcceptanceState": "rejected",
+          "providerRequestKey": "veyviz-6150259ff0cd3ccbea8b6005d5b837abbfa1a636e78aefddb4fb1fc4031a4ae9",
+          "claimToken": "78ca746e-61c2-47ef-a3b1-3f10bd5c887b:30de1a90-89fb-40df-ba5c-876b12160e7d",
+          "attemptCount": 2,
+          "idempotencyKey": "sha256:4c51c640e9ccb91bb5801b3f660ff97e9d127c0cc4361369a1f0a9b742d353ea",
+          "attemptedAt": "2026-10-02T18:42:40.156Z",
+          "expiresAt": "2027-03-31T18:42:40.156Z",
+          "createdAt": "2026-10-02T18:42:40.156Z",
+          "updatedAt": "2026-10-02T18:42:40.193Z",
+          "failureReason": "WhatsApp delivery disabled",
+          "lastProviderStatus": "failed"
+        }
+      ],
+      "fresh": null,
+      "originalSourceRows": [
+        {
+          "_id": "6abffb1fdc8e4f392ffb93da",
+          "tenantId": "fixture-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "sourceDomain": "alerts",
+          "sourceId": "source-c5a86c54-bbc1-4946-a045-c9f2ae56ec1a",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:39.739Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "twilio",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:4c51c640e9ccb91bb5801b3f660ff97e9d127c0cc4361369a1f0a9b742d353ea",
+          "retryAfter": "2026-10-02T18:42:40.132Z",
+          "providerAcceptanceState": "rejected",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-6150259ff0cd3ccbea8b6005d5b837abbfa1a636e78aefddb4fb1fc4031a4ae9",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": true,
+            "attachmentCount": 0,
+            "mediaUrlCount": 1,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:39.739Z",
+          "createdAt": "2026-10-02T18:42:39.739Z",
+          "updatedAt": "2026-10-02T18:42:40.200Z",
+          "lastAttemptAt": "2026-10-02T18:42:40.156Z",
+          "lastProviderStatus": "failed",
+          "failedAt": "2026-10-02T18:42:40.156Z",
+          "failureReason": "WhatsApp delivery disabled"
+        }
+      ]
+    },
+    {
+      "caseId": "legacy-aisensy-to-disabled-queued",
+      "dbName": "workflow_provider_9909ad66d45d47dbb2e2b667d4295733",
+      "tenantId": "fixture-9909ad66-d45d-47db-b2e2-b667d4295733",
+      "retainedNativeBeforeReceipt": "provider-switch-connected-2026-10-02T18-27-08.247Z-35fbb888-ef2e-4171-be44-edb68dee0bb3.json",
+      "original": {
+        "_id": "6abff7797b34ba97a5fa8b7c",
+        "tenantId": "fixture-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "sourceDomain": "alerts",
+        "sourceId": "source-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "recipientHash": "sha256:e62f8b65089a705bb2d8d1592b87addc9e280e8f5614723895f09d83e85c8c91",
+        "recipientMasked": "whatsapp:+1***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:05.364Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:a18eb8c597f8f1097767ccc209f06363c09f00b38ce07e53fa6a4d6918e47bbc",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-50ed28ea02afa3bf2e7b9dbd1bd56d51d1e21971a1b676ed99f44e5f49366c91",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:27:05.364Z",
+        "createdAt": "2026-10-02T18:27:05.364Z",
+        "updatedAt": "2026-10-02T18:27:05.645Z",
+        "lastAttemptAt": "2026-10-02T18:27:05.570Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:27:05.570Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-aisensy-15"
+      },
+      "result": {
+        "providerCallbackAuthenticated": false,
+        "_id": "6abff7797b34ba97a5fa8b7c",
+        "tenantId": "fixture-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "sourceDomain": "alerts",
+        "sourceId": "source-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "recipientHash": "sha256:e62f8b65089a705bb2d8d1592b87addc9e280e8f5614723895f09d83e85c8c91",
+        "recipientMasked": "whatsapp:+1***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:05.364Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:a18eb8c597f8f1097767ccc209f06363c09f00b38ce07e53fa6a4d6918e47bbc",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-50ed28ea02afa3bf2e7b9dbd1bd56d51d1e21971a1b676ed99f44e5f49366c91",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:27:05.364Z",
+        "createdAt": "2026-10-02T18:27:05.364Z",
+        "updatedAt": "2026-10-02T18:27:05.645Z",
+        "lastAttemptAt": "2026-10-02T18:27:05.570Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:27:05.570Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-aisensy-15"
+      },
+      "final": {
+        "_id": "6abff7797b34ba97a5fa8b7c",
+        "tenantId": "fixture-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "sourceDomain": "alerts",
+        "sourceId": "source-9909ad66-d45d-47db-b2e2-b667d4295733",
+        "recipientHash": "sha256:e62f8b65089a705bb2d8d1592b87addc9e280e8f5614723895f09d83e85c8c91",
+        "recipientMasked": "whatsapp:+1***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:05.364Z",
+        "recipientLabel": "Original recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:a18eb8c597f8f1097767ccc209f06363c09f00b38ce07e53fa6a4d6918e47bbc",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-50ed28ea02afa3bf2e7b9dbd1bd56d51d1e21971a1b676ed99f44e5f49366c91",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "veyviz_critical_alert_v1"
+        },
+        "expiresAt": "2027-03-31T18:27:05.364Z",
+        "createdAt": "2026-10-02T18:27:05.364Z",
+        "updatedAt": "2026-10-02T18:27:05.645Z",
+        "lastAttemptAt": "2026-10-02T18:27:05.570Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:27:05.570Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-aisensy-15"
+      },
+      "rows": [
+        {
+          "_id": "6abff7797b34ba97a5fa8b7c",
+          "tenantId": "fixture-9909ad66-d45d-47db-b2e2-b667d4295733",
+          "sourceDomain": "alerts",
+          "sourceId": "source-9909ad66-d45d-47db-b2e2-b667d4295733",
+          "recipientHash": "sha256:e62f8b65089a705bb2d8d1592b87addc9e280e8f5614723895f09d83e85c8c91",
+          "recipientMasked": "whatsapp:+1***0000",
+          "recipientResolvedAt": "2026-10-02T18:27:05.364Z",
+          "recipientLabel": "Original recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:a18eb8c597f8f1097767ccc209f06363c09f00b38ce07e53fa6a4d6918e47bbc",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-50ed28ea02afa3bf2e7b9dbd1bd56d51d1e21971a1b676ed99f44e5f49366c91",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "veyviz_critical_alert_v1"
+          },
+          "expiresAt": "2027-03-31T18:27:05.364Z",
+          "createdAt": "2026-10-02T18:27:05.364Z",
+          "updatedAt": "2026-10-02T18:27:05.645Z",
+          "lastAttemptAt": "2026-10-02T18:27:05.570Z",
+          "lastProviderStatus": "accepted",
+          "acceptedAt": "2026-10-02T18:27:05.570Z",
+          "deliveryState": "accepted",
+          "providerMessageId": "fixture-aisensy-15"
+        }
+      ],
+      "providerCalls": []
+    },
+    {
+      "caseId": "legacy-meta-to-disabled-queued",
+      "dbName": "workflow_provider_3bfa1241edc04d118538e7f21de2b3b7",
+      "tenantId": "fixture-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+      "retainedNativeBeforeReceipt": "provider-switch-connected-2026-10-02T18-27-08.247Z-35fbb888-ef2e-4171-be44-edb68dee0bb3.json",
+      "original": {
+        "_id": "6abff77a7b34ba97a5fa8c20",
+        "tenantId": "fixture-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "sourceDomain": "alerts",
+        "sourceId": "source-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:06.230Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "queued",
+        "idempotencyKey": "sha256:f54537beb4e7c432f14ae5e9e723c297d8bfc753bc54879111ca685ebdee3428",
+        "retryAfter": "2026-10-02T18:27:06.463Z",
+        "providerAcceptanceState": "not_started",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-6c10e5ed6e71022388edf3ffbc48ebc3547481ba29b2d77b32406c29408ac1f9",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Friday, 2 October 2026 at 23:57",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:27:06.230Z",
+        "createdAt": "2026-10-02T18:27:06.230Z",
+        "updatedAt": "2026-10-02T18:27:06.463Z",
+        "lastAttemptAt": "2026-10-02T18:27:06.295Z",
+        "lastProviderStatus": "failed"
+      },
+      "result": {
+        "providerCallbackAuthenticated": false,
+        "_id": "6abff77a7b34ba97a5fa8c20",
+        "tenantId": "fixture-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "sourceDomain": "alerts",
+        "sourceId": "source-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:06.230Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "queued",
+        "idempotencyKey": "sha256:f54537beb4e7c432f14ae5e9e723c297d8bfc753bc54879111ca685ebdee3428",
+        "retryAfter": "2026-10-02T18:27:06.463Z",
+        "providerAcceptanceState": "not_started",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-6c10e5ed6e71022388edf3ffbc48ebc3547481ba29b2d77b32406c29408ac1f9",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Friday, 2 October 2026 at 23:57",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:27:06.230Z",
+        "createdAt": "2026-10-02T18:27:06.230Z",
+        "updatedAt": "2026-10-02T18:27:06.463Z",
+        "lastAttemptAt": "2026-10-02T18:27:06.295Z",
+        "lastProviderStatus": "failed"
+      },
+      "final": {
+        "_id": "6abff77a7b34ba97a5fa8c20",
+        "tenantId": "fixture-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "sourceDomain": "alerts",
+        "sourceId": "source-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:27:06.230Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "meta",
+        "status": "sent",
+        "idempotencyKey": "sha256:f54537beb4e7c432f14ae5e9e723c297d8bfc753bc54879111ca685ebdee3428",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerRequestKey": "veyviz-6c10e5ed6e71022388edf3ffbc48ebc3547481ba29b2d77b32406c29408ac1f9",
+        "attemptCount": 2,
+        "maxAttempts": 5,
+        "payload": {
+          "destination": "10000000000",
+          "eventType": "intrusion",
+          "cameraName": "Original camera",
+          "location": "Original site",
+          "siteName": "Original site",
+          "timestamp": "Friday, 2 October 2026 at 23:57",
+          "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+        },
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false
+        },
+        "expiresAt": "2027-03-31T18:27:06.230Z",
+        "createdAt": "2026-10-02T18:27:06.230Z",
+        "updatedAt": "2026-10-02T18:42:40.563Z",
+        "lastAttemptAt": "2026-10-02T18:42:40.471Z",
+        "lastProviderStatus": "accepted",
+        "acceptedAt": "2026-10-02T18:42:40.471Z",
+        "deliveryState": "accepted",
+        "providerMessageId": "fixture-meta-19"
+      },
+      "rows": [
+        {
+          "_id": "6abff77a7b34ba97a5fa8c20",
+          "tenantId": "fixture-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+          "sourceDomain": "alerts",
+          "sourceId": "source-3bfa1241-edc0-4d11-8538-e7f21de2b3b7",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:27:06.230Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "meta",
+          "status": "sent",
+          "idempotencyKey": "sha256:f54537beb4e7c432f14ae5e9e723c297d8bfc753bc54879111ca685ebdee3428",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerRequestKey": "veyviz-6c10e5ed6e71022388edf3ffbc48ebc3547481ba29b2d77b32406c29408ac1f9",
+          "attemptCount": 2,
+          "maxAttempts": 5,
+          "payload": {
+            "destination": "10000000000",
+            "eventType": "intrusion",
+            "cameraName": "Original camera",
+            "location": "Original site",
+            "siteName": "Original site",
+            "timestamp": "Friday, 2 October 2026 at 23:57",
+            "snapshotUrl": "https://storage.googleapis.com/workflow-synthetic/snapshot.jpg"
+          },
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:27:06.230Z",
+          "createdAt": "2026-10-02T18:27:06.230Z",
+          "updatedAt": "2026-10-02T18:42:40.563Z",
+          "lastAttemptAt": "2026-10-02T18:42:40.471Z",
+          "lastProviderStatus": "accepted",
+          "acceptedAt": "2026-10-02T18:42:40.471Z",
+          "deliveryState": "accepted",
+          "providerMessageId": "fixture-meta-19"
+        }
+      ],
+      "providerCalls": [
+        {
+          "caseId": "legacy-meta-to-disabled-queued",
+          "phase": "legacy-original-job",
+          "provider": "meta",
+          "destination": "10000000000",
+          "payloadHash": "3eb6f51d12e39ca6bb748aae196c887b568de240223470669a6e7087c2b327fc",
+          "template": "veyviz_critical_alert_v2"
+        }
+      ]
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "dbName": "workflow_provider_94f9f0a65e3d4cabba960fb5040e23cf",
+      "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+      "first": {
+        "_id": "6abffb21dc8e4f392ffb95aa",
+        "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+        "sourceDomain": "alerts",
+        "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+        "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+        "recipientMasked": "10***0000",
+        "recipientResolvedAt": "2026-10-02T18:42:41.236Z",
+        "recipientLabel": "WhatsApp recipient",
+        "channel": "whatsapp",
+        "provider": "aisensy",
+        "status": "sent",
+        "idempotencyKey": "sha256:7c72dae9eabb734aa42f99f4191c9731ac4703e4d167c4d463762d8a61374dfb",
+        "providerAcceptanceState": "accepted",
+        "dryRun": false,
+        "providerCallbackAuthenticated": false,
+        "providerRequestKey": "veyviz-e1ae09508f8548bb4a55da9297af9e6dd199586fa323e75c33ac6ba1dd26ebef",
+        "attemptCount": 1,
+        "maxAttempts": 5,
+        "payloadSummary": {
+          "hasSubject": false,
+          "hasText": false,
+          "hasHtml": false,
+          "hasBody": false,
+          "attachmentCount": 0,
+          "mediaUrlCount": 0,
+          "hasMedia": false,
+          "hasSignedUrl": false,
+          "hasNotificationId": false,
+          "campaignName": "fixture-original"
+        },
+        "expiresAt": "2027-03-31T18:42:41.236Z",
+        "createdAt": "2026-10-02T18:42:41.236Z",
+        "updatedAt": "2026-10-02T18:42:41.312Z",
+        "acceptedAt": "2026-10-02T18:42:41.238Z",
+        "deliveryState": "accepted",
+        "lastAttemptAt": "2026-10-02T18:42:41.238Z",
+        "lastProviderStatus": "accepted",
+        "providerMessageId": "fixture-aisensy-20"
+      },
+      "rows": [
+        {
+          "_id": "6abffb21dc8e4f392ffb95aa",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.236Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:7c72dae9eabb734aa42f99f4191c9731ac4703e4d167c4d463762d8a61374dfb",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-e1ae09508f8548bb4a55da9297af9e6dd199586fa323e75c33ac6ba1dd26ebef",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.236Z",
+          "createdAt": "2026-10-02T18:42:41.236Z",
+          "updatedAt": "2026-10-02T18:42:41.312Z",
+          "acceptedAt": "2026-10-02T18:42:41.238Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.238Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-20"
+        }
+      ],
+      "separatedRows": [
+        {
+          "_id": "6abffb21dc8e4f392ffb95aa",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.236Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:7c72dae9eabb734aa42f99f4191c9731ac4703e4d167c4d463762d8a61374dfb",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-e1ae09508f8548bb4a55da9297af9e6dd199586fa323e75c33ac6ba1dd26ebef",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.236Z",
+          "createdAt": "2026-10-02T18:42:41.236Z",
+          "updatedAt": "2026-10-02T18:42:41.312Z",
+          "acceptedAt": "2026-10-02T18:42:41.238Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.238Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-20"
+        },
+        {
+          "_id": "6abffb21dc8e4f392ffb95d6",
+          "tenantId": "other-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.388Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:d38f18cdaff20eda4feb1f47f309edd2bf089568b5a10b2775d85c435968d7b3",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-f07f8fe1043189f26a7b71049f4a301fba7278fefa21f25d6cc0bfd84482bbc6",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.388Z",
+          "createdAt": "2026-10-02T18:42:41.388Z",
+          "updatedAt": "2026-10-02T18:42:41.457Z",
+          "acceptedAt": "2026-10-02T18:42:41.394Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.394Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-21"
+        },
+        {
+          "_id": "6abffb21dc8e4f392ffb95d9",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "other-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.389Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:a3835735aafccbe1c48d764cee6e55d8ac27d1babc29d4be32e852d81b316b4a",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-e807c35d116495d413abd8423b3fc806aa0b0e1b041030d6eb7c9ad4eb4316a5",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.389Z",
+          "createdAt": "2026-10-02T18:42:41.389Z",
+          "updatedAt": "2026-10-02T18:42:41.491Z",
+          "acceptedAt": "2026-10-02T18:42:41.394Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.394Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-22"
+        },
+        {
+          "_id": "6abffb21dc8e4f392ffb95db",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "reports",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.389Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:7b39c4973d78174e985ee105cbb5a95da487c7c719563c2c96506a6733fa98e2",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-a4f17652761ebaeb63e32279d3d1041bcd1bc85c7e5a2a27ce39a689753a5417",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.389Z",
+          "createdAt": "2026-10-02T18:42:41.389Z",
+          "updatedAt": "2026-10-02T18:42:41.519Z",
+          "acceptedAt": "2026-10-02T18:42:41.394Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.394Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-23"
+        },
+        {
+          "_id": "6abffb21dc8e4f392ffb95dd",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:a5f58bea9028d49143bff3ee436b2fb663291c0c6ab242f3c9dc6bf6df9f7b74",
+          "recipientMasked": "10***0001",
+          "recipientResolvedAt": "2026-10-02T18:42:41.389Z",
+          "recipientLabel": "WhatsApp recipient",
+          "channel": "whatsapp",
+          "provider": "aisensy",
+          "status": "sent",
+          "idempotencyKey": "sha256:9efd6e88263bbe1bbc2702d9b5b4275c9bcc9cf52fbd9eb1a1960babcd193e2d",
+          "providerAcceptanceState": "accepted",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-4f1386619fd45d2244322840533bb0da2c55d76380f4c081389d586bbc0a1475",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false,
+            "campaignName": "fixture-original"
+          },
+          "expiresAt": "2027-03-31T18:42:41.389Z",
+          "createdAt": "2026-10-02T18:42:41.389Z",
+          "updatedAt": "2026-10-02T18:42:41.567Z",
+          "acceptedAt": "2026-10-02T18:42:41.394Z",
+          "deliveryState": "accepted",
+          "lastAttemptAt": "2026-10-02T18:42:41.394Z",
+          "lastProviderStatus": "accepted",
+          "providerMessageId": "fixture-aisensy-24"
+        },
+        {
+          "_id": "6abffb21dc8e4f392ffb95fb",
+          "tenantId": "fixture-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "sourceDomain": "alerts",
+          "sourceId": "concurrent-94f9f0a6-5e3d-4cab-ba96-0fb5040e23cf",
+          "recipientHash": "sha256:e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
+          "recipientMasked": "10***0000",
+          "recipientResolvedAt": "2026-10-02T18:42:41.601Z",
+          "recipientLabel": "Email recipient",
+          "channel": "email",
+          "provider": "smtp",
+          "status": "retry_dead",
+          "idempotencyKey": "sha256:6a63768bad80dbbc03028b840b40622862dc69cf41fc07782b2ebb254812a16e",
+          "retryAfter": "2026-10-02T18:42:41.601Z",
+          "providerAcceptanceState": "rejected",
+          "dryRun": false,
+          "providerCallbackAuthenticated": false,
+          "providerRequestKey": "veyviz-c2cd801abab6d9c11d14b656bbcde5db5253b6ad6fbfdbe41ab1bdd4be5c3004",
+          "attemptCount": 1,
+          "maxAttempts": 5,
+          "payloadSummary": {
+            "hasSubject": false,
+            "hasText": false,
+            "hasHtml": false,
+            "hasBody": false,
+            "attachmentCount": 0,
+            "mediaUrlCount": 0,
+            "hasMedia": false,
+            "hasSignedUrl": false,
+            "hasNotificationId": false
+          },
+          "expiresAt": "2027-03-31T18:42:41.601Z",
+          "createdAt": "2026-10-02T18:42:41.601Z",
+          "updatedAt": "2026-10-02T18:42:41.644Z",
+          "failedAt": "2026-10-02T18:42:41.606Z",
+          "failureReason": "SMTP alert provider unavailable",
+          "lastAttemptAt": "2026-10-02T18:42:41.606Z",
+          "lastProviderStatus": "provider_error"
+        }
+      ],
+      "providerCalls": [
+        {
+          "caseId": "canonical-concurrency-and-separation",
+          "phase": "concurrent-new",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+          "template": "fixture-original"
+        },
+        {
+          "caseId": "canonical-concurrency-and-separation",
+          "phase": "concurrent-new",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+          "template": "fixture-original"
+        },
+        {
+          "caseId": "canonical-concurrency-and-separation",
+          "phase": "concurrent-new",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+          "template": "fixture-original"
+        },
+        {
+          "caseId": "canonical-concurrency-and-separation",
+          "phase": "concurrent-new",
+          "provider": "aisensy",
+          "destination": "10000000000",
+          "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+          "template": "fixture-original"
+        },
+        {
+          "caseId": "canonical-concurrency-and-separation",
+          "phase": "concurrent-new",
+          "provider": "aisensy",
+          "destination": "10000000001",
+          "payloadHash": "955c2d1e6d1c349f38405b2f4f3368f6e03b4be78a452445051ddc0dfdb920d0",
+          "template": "fixture-original"
+        }
+      ]
+    }
+  ],
+  "physical": [
+    {
+      "caseId": "aisensy-to-meta-queued",
+      "phase": "initial-refusal",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "6ec020d5a357acdadf22d592ed86f9b9d7af4ec90f35ad6cd2346affcf03331d",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "aisensy-to-meta-queued",
+      "phase": "cold-recovery",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "6ec020d5a357acdadf22d592ed86f9b9d7af4ec90f35ad6cd2346affcf03331d",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "aisensy-to-meta-queued",
+      "phase": "new-selected-provider",
+      "provider": "meta",
+      "destination": "10000000001",
+      "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "meta-to-aisensy-queued",
+      "phase": "initial-refusal",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "meta-to-aisensy-queued",
+      "phase": "cold-recovery",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "meta-to-aisensy-queued",
+      "phase": "new-selected-provider",
+      "provider": "aisensy",
+      "destination": "10000000001",
+      "payloadHash": "c574680342ed6f102505d781f0626104b8fa81a38128fb8f691a41c744b54d1b",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "aisensy-to-meta-abandoned-claim",
+      "phase": "initial-refusal",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "134b8991a368f01aeeff584dd20053c629da6cce05fcab3ff09fd4f739efc7bc",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "aisensy-to-meta-abandoned-claim",
+      "phase": "new-selected-provider",
+      "provider": "meta",
+      "destination": "10000000001",
+      "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "meta-to-aisensy-abandoned-claim",
+      "phase": "initial-refusal",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "meta-to-aisensy-abandoned-claim",
+      "phase": "new-selected-provider",
+      "provider": "aisensy",
+      "destination": "10000000001",
+      "payloadHash": "c703697d39a4bb22dc6ee57d4e6e77fceb36e02afbae626b7cba967e20f1c4be",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "aisensy-to-disabled-queued",
+      "phase": "initial-refusal",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "d07a9505b981666e07614ec0e1a008be7d16d042b842d0cec3546245c6c221ff",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "meta-to-disabled-queued",
+      "phase": "initial-refusal",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "aisensy-to-disabled-abandoned-claim",
+      "phase": "initial-refusal",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "3e2d205232229f4ad2d1768cf267a6dafd6f003aae122bc0a74ff50d2420b406",
+      "template": "veyviz_critical_alert_v1"
+    },
+    {
+      "caseId": "meta-to-disabled-abandoned-claim",
+      "phase": "initial-refusal",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "1c3d6cda37c466330ff652934c1b628fef8033f50219efae8d2dc0699093c6b2",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "twilio-to-meta-queued",
+      "phase": "initial-refusal",
+      "provider": "twilio",
+      "destination": "10000000000",
+      "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+      "template": "native-message-body"
+    },
+    {
+      "caseId": "twilio-to-meta-queued",
+      "phase": "cold-recovery",
+      "provider": "twilio",
+      "destination": "10000000000",
+      "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+      "template": "native-message-body"
+    },
+    {
+      "caseId": "twilio-to-meta-queued",
+      "phase": "new-selected-provider",
+      "provider": "meta",
+      "destination": "10000000001",
+      "payloadHash": "11d8de297891d931f05a6fce85042505bf178ea812cfd33d64449d42f04ac556",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "twilio-to-disabled-queued",
+      "phase": "initial-refusal",
+      "provider": "twilio",
+      "destination": "10000000000",
+      "payloadHash": "0df7c03e2e52c4105a899e21b4a10e9ccebb0477e46e534309ade99f7ebdea69",
+      "template": "native-message-body"
+    },
+    {
+      "caseId": "legacy-meta-to-disabled-queued",
+      "phase": "legacy-original-job",
+      "provider": "meta",
+      "destination": "10000000000",
+      "payloadHash": "3eb6f51d12e39ca6bb748aae196c887b568de240223470669a6e7087c2b327fc",
+      "template": "veyviz_critical_alert_v2"
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "phase": "concurrent-new",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+      "template": "fixture-original"
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "phase": "concurrent-new",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+      "template": "fixture-original"
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "phase": "concurrent-new",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+      "template": "fixture-original"
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "phase": "concurrent-new",
+      "provider": "aisensy",
+      "destination": "10000000000",
+      "payloadHash": "8c05790d275643f2b302ba2d6be29165379ccfb1186ba6a27e815420802b7e01",
+      "template": "fixture-original"
+    },
+    {
+      "caseId": "canonical-concurrency-and-separation",
+      "phase": "concurrent-new",
+      "provider": "aisensy",
+      "destination": "10000000001",
+      "payloadHash": "955c2d1e6d1c349f38405b2f4f3368f6e03b4be78a452445051ddc0dfdb920d0",
+      "template": "fixture-original"
+    }
+  ],
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/PREPARED.md": "7351e4cfc46174e7c65a7faba85a71c6631530d781d1bd6f67c6072ca61c693f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/analytics-lease-real-mongo.cjs": "b45a7a6b635bea0c0903abb0ea89b22c5fef8ad2ea627855756172eadf9a0a64",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-autonomous-real-mongo.cjs": "bffd69d3e32d0c291f8a95e1427e6ec56795935301866de1d7416fc76b316d65",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-lost-ack-real-mongo.cjs": "6b5bed7ba9fb4fe3b39cd290f6cd6e064b236a262adda94ef8d151593aa9dd82",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-real-mongo.cjs": "30087a60628930a891cbb79bdf3a4bb015c2fc223ffeadbc7592b446607da6cb",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/legacy-action-summary-real-mongo.cjs": "5361e243026e536910f2f02bd2b024c8822b543a73a1a83170bf3923e8028237",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/recovery-conflicts-real-mongo.cjs": "8afe42e3a68ac8891fe2b34569974d20337b7f3d7021d8173864cb4ae1198568",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "services/alerts/dist/domains/meta-delivery-callback.controller.js": "39ab8477e09cc41824148106cca884805a76ae023ccfe88a642c3ee2ffc0dd61",
+    "services/alerts/dist/http-rpc-exception.filter.js": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+    "services/alerts/dist/models/delivery-attempt.model.js": "f11488adb40d89b4fd81019fdd11c3e124dd91ead802b00340caa7faac77072c",
+    "services/alerts/dist/models/delivery-job.model.js": "78c5aca903f41c8085ff6fb8d78e68c4c0523c05ddd9ac641644936b9da2426a",
+    "services/alerts/dist/notification.service.js": "93fde3bde2ed5719a3fb5f4b4764b063c00d9f193a5faf7c8bf1c0706077d0eb",
+    "services/alerts/dist/services/delivery-outbox.service.js": "e672aebe9196e9e32a7358af4517d3bc225b770ee8d3319272c9cb9b3eecb062",
+    "services/alerts/src/domains/meta-delivery-callback.controller.ts": "2ab2b1a513aafcf8a3f77971ced734ee871390af7cd7a3df9a348ae8b515c228",
+    "services/alerts/src/http-rpc-exception.filter.ts": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+    "services/alerts/src/models/delivery-attempt.model.ts": "5fd48d3dcd53946d6fcd327e2aa8f6a60d8b8eb59e611c10ef87a3ee2a503968",
+    "services/alerts/src/models/delivery-job.model.ts": "5cb4ec8ed8325a1b1151d9ae0b047405861778468a99334ade0a4df6b5efac04",
+    "services/alerts/src/notification.service.ts": "25073e2abde10b5cfdc7c5ba66c8ebbf0b77e91c6c6a6e1c47107bd52531e51a",
+    "services/alerts/src/services/delivery-outbox.service.ts": "7c8f455b8c333a01ccec51087d6b450942efa031f2e1e3dd26c0f1865fb688a8",
+    "services/api-gateway/dist/api/alerts/meta-webhook.controller.js": "b294d93343e25fd792b4d160d08914ac1bc97a612fe7d7330636e602b98d50b1",
+    "services/api-gateway/dist/common/problem.filter.js": "1c54a884bdf1a1f7e36b9da74e9fe08d315e829d21ba35fd2601a0fcb88285f9",
+    "services/api-gateway/dist/i18n/app-i18n.service.js": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+    "services/api-gateway/src/api/alerts/meta-webhook.controller.ts": "7e148d09d94499099c801a57ca80355dc079b504fbe5b69fded1b7dee19e6efb",
+    "services/api-gateway/src/common/problem.filter.ts": "32c33d7e3a85b4ee4bb093efffb2381eab2c12aff21bc3248dddfe6b36cb87e3",
+    "services/api-gateway/src/i18n/app-i18n.service.ts": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+    "services/alerts/dist/models/delivery-provider.js": "770c7d9e0cf11b4d12059fed001a25452d986bbdd6b8d98ff8c553c9d4937633",
+    "services/alerts/src/models/delivery-provider.ts": "07bed24222fb46aa09dc7454ca43e41a20de780087b751c213df3060cd50f1ca",
+    "services/alerts/dist/i18n/alert-i18n.js": "6d0807092f3fb327fe22113bff32a12478f39273b29b699918b8e25f375604cf",
+    "services/alerts/src/i18n/alert-i18n.ts": "c360c400e1724b1d3557ad81406a3dd852cf136ea4bba8b15d0fab23f26e5ebf",
+    "services/alerts/dist/i18n/ar/alert.js": "e4f702d9956ed021221a438018b6e04853fbfa4c3883583aa64e2895b6d1d64e",
+    "services/alerts/src/i18n/ar/alert.ts": "2e362062d1f7950513bc7d4b2c95ec684e1bfe692703863717cf5bf4b7e9c8b5",
+    "services/alerts/dist/i18n/en/alert.js": "9bce36aa5b89697d16b4f27b3548ad130c9dac7969a964a67ed01c0df8441cbf",
+    "services/alerts/src/i18n/en/alert.ts": "33dfe91212a187e80c0876dfbdaa413662f048515bf0fb1082becbbac63c0516",
+    "services/alerts/dist/observability/alerts-log-safety.js": "92f44a1785f77d18e9569df00721ac8c8e64669580c9a10d71b461bc9bf807bf",
+    "services/alerts/src/observability/alerts-log-safety.ts": "b77bc1efaab6e45410f8107ad8220ae2b81f2902311a3d51ae3facd984514f7e",
+    "services/alerts/dist/services/notification-routing.service.js": "831c5a3a4463f6149bfecc51f1b4d05eb650e2373b739fdb59c9654cff8f1fa9",
+    "services/alerts/src/services/notification-routing.service.ts": "d933869411b7fb2d27bfbaf933d2780bfc33300ede78e4f8fdee102cb75dc6fc",
+    "services/alerts/dist/models/alert-type.model.js": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+    "services/alerts/src/models/alert-type.model.ts": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+    "services/alerts/dist/models/notification-routing.model.js": "32ca63eacc2591f54aed164f80c874d6794a0a1269463e16b167284c9644e6ba",
+    "services/alerts/src/models/notification-routing.model.ts": "2f07ad9d2002d1aa82383fd0d79607b395691dc8a8bdd38accc608dba9324b5e",
+    "services/alerts/dist/observability/notification-observability.js": "d200fe4f106ca3d88371c4c27ffcc456abfb5415cf8420e3cd6b4e778b920522",
+    "services/alerts/src/observability/notification-observability.ts": "8ac303b2c32e5f35338ae5acf399e5188f9bd2e2d606534b7eb4107f0751e52d",
+    "services/alerts/dist/domains/internal-auth.js": "2c71e6bd5bc59089d93b5783eb82eee3705fed2de2e279241528df761119af44",
+    "services/alerts/src/domains/internal-auth.ts": "c2dffdf89cdc82633e385baee5200c4633ce70961848ca0598627d1decb590cd",
+    "services/alerts/dist/services/meta-delivery-callback.js": "dff8dab33a8a71fab062f0b3db0cd0ca9adc12ea95a11d9407af00d06880f640",
+    "services/alerts/src/services/meta-delivery-callback.ts": "7da3d96ca1e7d171c9363fc19a4e3d3c8a6cbffebdd2a46ec98f264b8184d0f5",
+    "services/api-gateway/dist/common/internal-tcp-client.js": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+    "services/api-gateway/src/common/internal-tcp-client.ts": "3674c6ad88278002da912025990a7e6bd41eb649af322cb887ef98df5ab184ed",
+    "services/api-gateway/dist/common/internal-payload.js": "6fa00341b90b8e070a4836600a6b2758b92cc97c60e2ee64ce6a8a628230e9cc",
+    "services/api-gateway/src/common/internal-payload.ts": "a5d31e7e2ff7fe31dab6c8e1fb6ed14b27ed82c780867e1d58fe2df2a9a113a3",
+    "services/api-gateway/dist/common/log-sanitization.js": "301068a069f31ee5dcf344bd63a27c35d09fcfcee25d2126c7243df3f9038e53",
+    "services/api-gateway/src/common/log-sanitization.ts": "7fe322384029791644a5b7f49937ef199399057ef76ef42c155666bce4a66c61"
+  },
+  "driverSha256": "b9afdaae90548abe0d56c8c5f800c76cfe94455634abe2b5de7e2e152d65d80b",
+  "notesSha256": "b5c94f562c0563a2d6931cf9ef4c2b45ea49096d1ad043b1321b2da0fb3f94c1",
+  "sourceHashesStable": true,
+  "fixturesRetained": true,
+  "limitations": [
+    "NotificationService constructor/config/routing and durable Mongo enqueue/claim/retry/recovery are actual. AlertEvent is a synthetic notification owner input, not native Alert source creation/full N01 or human configuration auth proof.",
+    "Only external Meta/AiSensy/snapshot fetches and the genuine Twilio RequestClient axios HTTP leaf are redirected to capped loopback receivers. Native adapter payload, credential validation, public-host snapshot validation and durable provider receipt parsing are unchanged. Vendor acceptance/error JSON is fixture input, not a product reply. Actual Twilio SDK URL/form construction/error/receipt parsing is unchanged; native getter instrumentation only attaches the exact known-URL loopback transport after real client creation.",
+    "Provider selection is process configuration captured by a new native owner constructor; recipient address-book changes use actual routing.setSettings. The source event notifications and queued recipient/provider/template remain immutable; retries never substitute new contacts.",
+    "Abandoned claims are actual native claim calls followed by cold owner recreation with explicit future lease time. No physical process kill, provider call after claim, completed row seeding, manual adapter registration, external sends or full N08 acceptance."
+  ]
+}

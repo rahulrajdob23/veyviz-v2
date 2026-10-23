@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import yaml from 'js-yaml';
@@ -40,6 +42,7 @@ const CONTROLLER_OWNED_RUNTIME_CONFIGMAPS = [
 const helmRenderCache = new Map();
 
 function renderHelmChart({
+  chart = 'deploy/helm/veyviz-hub',
   production = false,
   staging = false,
   upgrade = false,
@@ -48,7 +51,7 @@ function renderHelmChart({
 } = {}) {
   assert.equal(production && staging, false, 'choose one product values profile');
   const cacheKey =
-    `${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
+    `${chart}-${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
     `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}-` +
     `${(set ?? []).join(',')}`;
   if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
@@ -56,9 +59,9 @@ function renderHelmChart({
   const args = [
     'template',
     'runtime-config-lifecycle',
-    'deploy/helm/veyviz-hub',
+    chart,
     '--namespace',
-    'veyviz-product',
+    staging ? 'veyviz-staging' : 'veyviz-product',
     '-f',
     'deploy/helm/veyviz-hub/values.yaml',
   ];
@@ -113,6 +116,57 @@ test('committed staging workloads never demand more strict zone domains than sta
   );
 });
 
+test('topology MQTT wake notices stay opt-in and reach topology plus the bridge', () => {
+  const defaults = renderHelmChart({ staging: true });
+  const enabled = renderHelmChart({
+    staging: true,
+    set: ['runtimePlaceholders.topology-sync-mqtt-enabled=true'],
+  });
+  for (const [documents, expected] of [
+    [defaults, 'false'],
+    [enabled, 'true'],
+  ]) {
+    for (const name of ['topology-service-config', 'mqtt-bridge-config']) {
+      const config = documents.find(
+        (document) => document.kind === 'ConfigMap' && document.metadata?.name === name,
+      );
+      assert.equal(config?.data?.TOPOLOGY_SYNC_MQTT_ENABLED, expected, `${name} default/override`);
+    }
+  }
+});
+
+test('topology uses the Alerts transport setting and rolls when it changes in both chart profiles', () => {
+  for (const options of [{}, { staging: true }]) {
+    const render = (enabled) => renderHelmChart({
+      ...options,
+      set: [`runtimePlaceholders.alerts-service-tls-enabled=${enabled}`],
+    });
+    const resources = (enabled) => {
+      const documents = render(enabled);
+      return {
+        config: documents.find(
+          (document) => document.kind === 'ConfigMap' && document.metadata?.name === 'topology-service-config',
+        ),
+        deployment: documents.find(
+          (document) => document.kind === 'Deployment' && document.metadata?.name === 'topology-service',
+        ),
+      };
+    };
+    const disabled = resources('false');
+    const enabled = resources('true');
+
+    assert.equal(disabled.config?.data?.ALERTS_SERVICE_TLS_ENABLED, 'false');
+    assert.equal(enabled.config?.data?.ALERTS_SERVICE_TLS_ENABLED, 'true');
+    const annotation = 'checksum.veyviz.com/alerts-service-tls-enabled';
+    assert.ok(disabled.deployment?.spec?.template?.metadata?.annotations?.[annotation]);
+    assert.notEqual(
+      disabled.deployment.spec.template.metadata.annotations[annotation],
+      enabled.deployment?.spec?.template?.metadata?.annotations?.[annotation],
+      'changing Alerts transport must change the Topology pod template',
+    );
+  }
+});
+
 test('reports can read analytics owner facts in the committed staging chart', () => {
   const documents = renderHelmChart({ staging: true });
   const reportsConfig = documents.find(
@@ -121,6 +175,7 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   );
   assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_HOST, 'analytics-service');
   assert.equal(reportsConfig?.data?.ANALYTICS_SERVICE_PORT, '7001');
+  assert.equal(reportsConfig?.data?.REPORTS_GATEWAY_BASE_URL, 'https://staging.veyviz.com');
 
   const analyticsPolicy = documents.find(
     (document) =>
@@ -134,6 +189,256 @@ test('reports can read analytics owner facts in the committed staging chart', ()
   );
   assert.equal(reportRules?.length, 1);
   assert.deepEqual(reportRules[0].ports, [{ protocol: 'TCP', port: 7001 }]);
+});
+
+test('topology reaches analytics on TCP 7001 without widening other staging ingress peers', () => {
+  const peers = [
+    'topology-service',
+    'api-gateway-core',
+    'mobile-experience-service',
+    'operations-ledger-service',
+    'reports-service',
+    'alerts-service',
+    'lpr-service',
+    'tenancy-service',
+  ];
+  for (const profile of ['default', 'cost-cell']) {
+    const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });
+    const analytics = documents.find(
+      (document) => document.kind === 'Deployment' && document.metadata?.name === 'analytics-service',
+    );
+    assert.ok(analytics, `${profile}: analytics workload must render`);
+    const policies = ingressPoliciesGuarding(documents, analytics.spec.template.metadata.labels);
+    assert.deepEqual(policies.map((policy) => policy.metadata.name), ['analytics-ingress-boundary']);
+    assert.equal(policies[0].spec.podSelector.matchExpressions, undefined);
+    const sources = [];
+    for (const rule of policies[0].spec.ingress) {
+      assert.deepEqual(rule.ports, [{ port: 7001, protocol: 'TCP' }]);
+      assert.ok(rule.from?.length, `${profile}: no unrestricted ingress rule`);
+      for (const source of rule.from) {
+        const name = source.podSelector?.matchLabels?.['app.kubernetes.io/name'];
+        assert.deepEqual(source, { podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } });
+        sources.push(name);
+      }
+    }
+    assert.deepEqual(sources.sort(), [...peers].sort());
+  }
+});
+
+test('reports owner facts have matching staging transports, scoped ingress, and mounted credentials', () => {
+  for (const profile of ['default', 'cost-cell']) {
+    const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });
+    const find = (kind, name) =>
+      documents.find((document) => document.kind === kind && document.metadata?.name === name);
+    const config = find('ConfigMap', 'reports-service-config').data;
+    assert.equal(config.REPORTS_GATEWAY_BASE_URL, 'https://staging.veyviz.com');
+    for (const owner of ['alerts', 'lpr', 'recordings', 'watchlist']) {
+      const prefix = owner.toUpperCase();
+      assert.equal(config[`${prefix}_SERVICE_HOST`], `${owner}-service`);
+      assert.equal(config[`${prefix}_SERVICE_PORT`], '7001');
+      assert.equal(config[`${prefix}_SERVICE_TLS_ENABLED`], 'false');
+      const service = find('Service', `${owner}-service`);
+      assert.ok(service.spec.ports.some((port) => port.port === 7001 && port.targetPort === 'tcp'));
+      if (owner === 'lpr') continue; // LPR currently has no ingress isolation policy or TLS listener.
+      assert.equal(
+        config[`${prefix}_SERVICE_TLS_ENABLED`],
+        find('ConfigMap', `${owner}-service-config`).data[`${prefix}_SERVICE_TLS_ENABLED`],
+      );
+      const policy = find('NetworkPolicy', `${owner}-ingress-boundary`);
+      const rules = policy.spec.ingress.filter((rule) =>
+        rule.from?.some(
+          (source) =>
+            source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'reports-service',
+        ),
+      );
+      assert.equal(rules.length, 1);
+      assert.deepEqual(rules[0].ports, [{ port: 7001, protocol: 'TCP' }]);
+      assert.ok(
+        rules[0].from.every(
+          (source) => source.podSelector && !source.namespaceSelector && !source.ipBlock,
+        ),
+      );
+    }
+    const pod = find('Deployment', 'reports-service').spec.template.spec;
+    const reports = pod.containers.find((container) => container.name === 'reports-service');
+    assert.equal(
+      reports.env.find((item) => item.name === 'INTERNAL_SERVICE_TOKEN_FILE')?.value,
+      '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+    );
+    assert.equal(
+      config.INTERNAL_SERVICE_CA_CERT_FILE,
+      '/run/internal-http-pki/internal-http-ca.crt',
+    );
+    assert.ok(
+      reports.volumeMounts.some(
+        (mount) => mount.mountPath === '/run/internal-http-pki' && mount.readOnly,
+      ),
+    );
+    assert.ok(
+      reports.volumeMounts.some(
+        (mount) => mount.mountPath === '/run/secrets/veyviz' && mount.readOnly,
+      ),
+    );
+    assert.ok(pod.volumes.some((volume) => volume.name === 'secret-manager-csi' && volume.csi));
+    const tokenProvider = find('SecretProviderClass', 'reports-service-secret-manager-placeholder');
+    assert.match(tokenProvider.spec.parameters.secrets, /api-internal-service-token\/versions\//);
+    assert.match(tokenProvider.spec.parameters.secrets, /path: "INTERNAL_SERVICE_TOKEN"/);
+  }
+});
+
+test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
+  const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true', 'internalHttpPki.enabled=false'];
+  const baseline = renderHelmChart({ staging: true, set: settings });
+  const installerBoundary = baseline.find(document => document.kind === 'NetworkPolicy' && document.metadata?.name === 'reports-profile-installer-deny-all');
+  assert.deepEqual(installerBoundary?.spec, { podSelector: {}, policyTypes: ['Ingress', 'Egress'] },
+    'installer keeps both directions isolated with the API-canonical empty-rule representation');
+  assert.deepEqual(renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=false'] }), baseline);
+  const enabled = renderHelmChart({ staging: true, set: [...settings, 'reportsPrinter.enabled=true'] });
+  const report = documents => documents.find(document => document.kind === 'Deployment' && document.metadata?.name === 'reports-service');
+  const original = report(baseline).spec.template.spec;
+  const pod = report(enabled).spec.template.spec;
+  const owner = pod.containers.find(container => container.name === 'reports-service');
+  const printer = pod.containers.find(container => container.name === 'reports-printer');
+  assert.equal(pod.containers.length, original.containers.length + 1);
+  assert.equal(pod.automountServiceAccountToken, false);
+  assert.equal(printer.image, owner.image);
+  assert.deepEqual(printer.command, ['/app/printer/launcher']);
+  assert.deepEqual(printer.env, []);
+  assert.deepEqual(printer.envFrom, []);
+  assert.equal(printer.stdin, false);
+  assert.equal(printer.tty, false);
+  assert.equal(printer.ports, undefined);
+  assert.deepEqual(printer.securityContext, {
+    runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001,
+    allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+    capabilities: { drop: ['ALL'] },
+    seccompProfile: { type: 'Localhost', localhostProfile: 'veyviz-reports/1ad39dde4ba70201a0db4ce36434adfc9d12ca47bb6c0c743150a62d6baf3044.json' },
+  });
+  assert.deepEqual(printer.securityContext.seccompProfile, owner.securityContext.seccompProfile);
+  assert.deepEqual(owner.resources, { requests: { cpu: '10m', memory: '64Mi' }, limits: { cpu: '250m', memory: '256Mi' } });
+  assert.deepEqual(printer.resources, { requests: { cpu: '15m', memory: '64Mi' }, limits: { cpu: '500m', memory: '512Mi' } });
+  for (const [group, unit, key] of [['requests', 'm', 'cpu'], ['requests', 'Mi', 'memory'], ['limits', 'm', 'cpu'], ['limits', 'Mi', 'memory']]) {
+    const quantity = container => Number(container.resources[group][key].replace(unit, ''));
+    assert.equal(quantity(owner) + quantity(printer), quantity(original.containers.find(container => container.name === 'reports-service')));
+  }
+  assert.deepEqual(printer.volumeMounts, [
+    { name: 'reports-printer-tmp', mountPath: '/tmp' },
+    { name: 'reports-printer-no-token', mountPath: '/var/run/secrets/kubernetes.io/serviceaccount', readOnly: true },
+  ]);
+  assert.deepEqual(pod.volumes.filter(volume => volume.name.startsWith('reports-printer-')), [
+    { name: 'reports-printer-tmp', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
+    { name: 'reports-printer-no-token', emptyDir: { medium: 'Memory', sizeLimit: '1Mi' } },
+  ]);
+  const restored = structuredClone(enabled);
+  const restoredPod = report(restored).spec.template.spec;
+  restoredPod.containers = restoredPod.containers.filter(container => container.name !== 'reports-printer');
+  restoredPod.containers.find(container => container.name === 'reports-service').resources = original.containers.find(container => container.name === 'reports-service').resources;
+  restoredPod.volumes = restoredPod.volumes.filter(volume => !volume.name.startsWith('reports-printer-'));
+  assert.deepEqual(restored, baseline, 'only the resource partition and private printer sibling may change');
+  assert.throws(() => renderHelmChart({ staging: true, set: ['reportsPrinter.enabled=true', 'reportsSeccomp.enabled=false'] }), /Reports printer requires qualified Reports seccomp/);
+  assert.throws(() => renderHelmChart({ staging: true, set: ['runtimeBundle.profile=default', 'reportsPrinter.enabled=true'] }), /Reports printer requires the cost-cell resource budget/);
+});
+
+test('staging Meta WhatsApp settings render and roll only the alerts service', () => {
+  const stagingDocuments = renderHelmChart({ staging: true });
+  const alertsConfig = stagingDocuments.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
+  );
+  assert.equal(alertsConfig?.data?.ALERTS_WHATSAPP_PROVIDER, 'meta');
+  assert.equal(alertsConfig?.data?.ATTACH_IMAGE, 'true');
+
+  const alertsDeployment = stagingDocuments.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+  );
+  const gatewayDeployment = stagingDocuments.find(
+    (document) =>
+      document?.kind === 'Deployment' && document?.metadata?.name === 'api-gateway-core',
+  );
+  const alertsAnnotations = alertsDeployment?.spec?.template?.metadata?.annotations;
+  const gatewayAnnotations = gatewayDeployment?.spec?.template?.metadata?.annotations;
+  assert.ok(alertsAnnotations?.['checksum.veyviz.com/alerts-runtime']);
+  assert.equal(gatewayAnnotations?.['checksum.veyviz.com/alerts-runtime'], undefined);
+  assert.equal(
+    alertsAnnotations?.['checksum.veyviz.com/runtime-placeholders'],
+    gatewayAnnotations?.['checksum.veyviz.com/runtime-placeholders'],
+  );
+
+  const defaults = renderHelmChart();
+  const defaultAlertsConfig = defaults.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'alerts-service-config',
+  );
+  assert.equal(defaultAlertsConfig?.data?.ALERTS_WHATSAPP_PROVIDER, 'disabled');
+  const defaultAlertsDeployment = defaults.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'alerts-service',
+  );
+  assert.notEqual(
+    alertsAnnotations?.['checksum.veyviz.com/alerts-runtime'],
+    defaultAlertsDeployment?.spec?.template?.metadata?.annotations?.[
+      'checksum.veyviz.com/alerts-runtime'
+    ],
+  );
+});
+
+test('Meta delivery callbacks mount secret files only when enabled and never render secret values', () => {
+  const find = (documents, kind, name) =>
+    documents.find((document) => document?.kind === kind && document?.metadata?.name === name);
+  const alerts = (documents) =>
+    find(documents, 'Deployment', 'alerts-service').spec.template.spec.containers.find(
+      (container) => container.name === 'alerts-service',
+    );
+  const provider = (documents) =>
+    find(documents, 'SecretProviderClass', 'alerts-service-secret-manager-placeholder');
+  const config = (documents) => find(documents, 'ConfigMap', 'alerts-service-config').data;
+  const secretCanaries = ['META_APP_SECRET_CANARY_VALUE', 'META_WEBHOOK_VERIFY_TOKEN_CANARY_VALUE'];
+
+  for (const profile of ['default', 'cost-cell']) {
+    const disabled = renderHelmChart({
+      staging: true,
+      set: [`runtimeBundle.profile=${profile}`],
+    });
+    const enabled = renderHelmChart({
+      staging: true,
+      set: [
+        `runtimeBundle.profile=${profile}`,
+        'runtimePlaceholders.meta-webhook-enabled=true',
+        `runtimePlaceholders.meta-app-secret=${secretCanaries[0]}`,
+        `runtimePlaceholders.meta-webhook-verify-token=${secretCanaries[1]}`,
+      ],
+    });
+
+    assert.equal(config(disabled).META_WEBHOOK_ENABLED, 'false');
+    assert.equal(config(enabled).META_WEBHOOK_ENABLED, 'true');
+    for (const [documents, present] of [
+      [disabled, false],
+      [enabled, true],
+    ]) {
+      const container = alerts(documents);
+      const fileEnv = (name) => container.env.find((entry) => entry.name === name)?.value;
+      const secretList = provider(documents).spec.parameters.secrets;
+      for (const [name, path, secretName] of [
+        ['META_APP_SECRET_FILE', 'META_APP_SECRET', 'alerts-meta-app-secret'],
+        [
+          'META_WEBHOOK_VERIFY_TOKEN_FILE',
+          'META_WEBHOOK_VERIFY_TOKEN',
+          'alerts-meta-webhook-verify-token',
+        ],
+      ]) {
+        if (present) {
+          assert.equal(fileEnv(name), `/run/secrets/veyviz/${path}`);
+          assert.match(secretList, new RegExp(`${secretName}\\/versions\\/`));
+          assert.match(secretList, new RegExp(`path: "${path}"`));
+        } else {
+          assert.equal(fileEnv(name), undefined);
+          assert.doesNotMatch(secretList, new RegExp(secretName));
+        }
+      }
+    }
+    for (const canary of secretCanaries) {
+      assert.doesNotMatch(JSON.stringify(enabled), new RegExp(canary));
+    }
+  }
 });
 
 test('production keeps strict two-zone spread because its app pool spans two zones', () => {
@@ -289,9 +594,17 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
     lnprEnabled: false,
     pushEnabled: false,
     pushProviderMode: 'no-send',
+    pushDispatchScope: '',
     alertFactConsumerEnabled: false,
     pushKeySecretEnabled: false,
+    pushKeySecretResource: '',
+    pushKeyVersion: '',
+    pushTrialPolicySecretEnabled: false,
+    pushTrialPolicySecretResource: '',
     pushRegistrationMigrationEnabled: false,
+    pushRegistrationMigrationEmptyOnly: false,
+    pushBootstrapStrategyBridgeEnabled: false,
+    pushRegistrationMigrationSourceSecretResource: '',
     pushRegistrationAuthority: 'alerts',
   });
 
@@ -623,7 +936,7 @@ test('runtime bundle gives topology ACL refresh enough time for broker reload', 
     assert.ok(topologyDeployment, `${filePath} must render topology-service deployment`);
     assert.match(
       topologyDeployment,
-      /checksum\.veyviz\.com\/configmap-topology-service-config: sha256:/,
+      /checksum\.veyviz\.com\/configmap-topology-service-config: '\{\{ if eq \(include "veyviz-hub\.runtimeFeatureEnabled" \(dict "root" \. "name" "topologyAlerts"\)\) "true" \}\}sha256:[a-f0-9]{64}\{\{ else \}\}sha256:[a-f0-9]{64}\{\{ end \}\}'/,
     );
     assert.doesNotMatch(
       topologyDeployment,
@@ -764,6 +1077,35 @@ test('watchlist permits Alerts to persist accepted match events', () => {
     assert.ok(policy.includes('protocol: TCP'));
   }
 });
+test('Alerts TCP permits only its named service callers in both generated profiles', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const rendered = fs.readFileSync(templatePath, 'utf8');
+    const start = rendered.indexOf('name: alerts-ingress-boundary');
+    assert.notEqual(start, -1);
+    const policy = rendered.slice(start, rendered.indexOf('---', start));
+    const serviceRule = policy.slice(
+      policy.indexOf('app.kubernetes.io/name: api-gateway-alerts'),
+      policy.indexOf('port: 7001'),
+    );
+    for (const name of [
+      'api-gateway-alerts',
+      'api-gateway-core',
+      'analytics-service',
+      'mobile-experience-service',
+      'reports-service',
+      'watchlist-service',
+      'lpr-service',
+    ]) {
+      assert.ok(serviceRule.includes(`app.kubernetes.io/name: ${name}`), name);
+    }
+    assert.equal((serviceRule.match(/app.kubernetes.io\/name:/g) ?? []).length, 7);
+    assert.doesNotMatch(serviceRule, /namespaceSelector|ipBlock|podSelector: \{\}/);
+  }
+});
+
 test('platform core permits only managed prometheus collectors to scrape metrics', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
@@ -1708,7 +2050,7 @@ for (const [profile, options] of [
   ['cost-cell', { staging: true }],
 ]) {
   test(`the ${profile} runtime bundle ships every measurement-V2 switch at its declared default`, () => {
-    const rendered = renderHelmChart(options);
+    const rendered = renderHelmChart({ ...options, set: ['measurementV2.ingestEnabled=false', 'measurementV2.ruleEngineMode=off', 'measurementV2.tenantAllowlist=null'] });
     const declared = measurementV2ExpectedConfigMapEntries();
 
     for (const [name, only] of Object.entries(MEASUREMENT_V2_CONFIGMAP_SCOPE)) {
@@ -5595,6 +5937,8 @@ test('integration-dispatcher can reach device-identity and topology rpc in produ
 
   const egress = named('NetworkPolicy', 'integrations-dispatcher-egress-boundary');
   assert.ok(egress, 'integrations-dispatcher-egress-boundary must render');
+  assert.deepEqual(egress.spec.policyTypes, ['Ingress', 'Egress']);
+  assert.equal(egress.spec.ingress, undefined, 'explicit Ingress with omitted rules denies inbound traffic');
   const allowedEgress = rpcTargets(egress.spec.egress, 'to');
   assert.deepEqual(allowedEgress.get('device-identity-service'), [7012]);
   assert.deepEqual(allowedEgress.get('topology-service'), [7001]);
@@ -5732,7 +6076,7 @@ test('production values stand up redis-core with a password-gated, namespace-sco
 
   const boundary = named('NetworkPolicy', 'redis-core-boundary');
   assert.deepEqual(boundary.spec.policyTypes, ['Ingress', 'Egress']);
-  assert.deepEqual(boundary.spec.egress, [], 'redis-core must originate no traffic');
+  assert.equal(boundary.spec.egress, undefined, 'explicit Egress with omitted rules means redis-core must originate no traffic');
   assert.deepEqual(
     boundary.spec.ingress[0].from,
     [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'veyviz-product' } } }],
@@ -6697,39 +7041,62 @@ test('the tenancy port is opened by a tenancy-owned policy, never by the shared 
   // from the render, so a future route-group split reddens there without anyone remembering to
   // update this literal.
   //
-  // BOTH BUNDLE PROFILES ARE CHECKED. The policy is emitted twice, once into
-  // runtime-bundle.yaml (profile `default`) and once into runtime-bundle-cost-cell.yaml
-  // (profile `cost-cell`), and the product values file selects cost-cell. Asserting only the
-  // product render left a third caller added to the default bundle green.
-  for (const profile of [{ production: true }, {}]) {
-    const dedicated = renderHelmChart({ ...profile, set: ['tenancy.enabled=true'] }).find(
-      (document) =>
-        document.kind === 'NetworkPolicy' &&
-        document.metadata?.name === 'tenancy-service-ingress-boundary',
-    );
-    const label = profile.production ? 'cost-cell bundle' : 'default bundle';
-    assert.ok(dedicated, `${label}: tenancy.enabled=true must render the dedicated ingress policy`);
-    assert.equal(
-      dedicated.spec.podSelector.matchLabels['app.kubernetes.io/name'],
-      'tenancy-service',
-      `${label}: the dedicated policy must select only tenancy pods`,
-    );
-    const [rule, ...extraRules] = dedicated.spec.ingress;
-    assert.equal(
-      extraRules.length,
-      0,
-      `${label}: exactly one ingress rule: the internal callers on 7015`,
-    );
-    assert.deepEqual(
-      rule.from.map((source) => source.podSelector?.matchLabels?.['app.kubernetes.io/name']),
-      ['api-gateway-core', 'api-gateway-alerts', 'iam-service'],
-      `${label}: only the gateway workloads and IAM may reach tenancy`,
-    );
-    assert.deepEqual(
-      rule.ports.map((port) => port.port),
-      [7015],
-      `${label}: the dedicated policy opens exactly the tenancy port`,
-    );
+  // Both bundle profiles use staging values. The mobile owner reads the same guarded catalog
+  // when its global switch is on; this permits its socket, not a tenant grant or lifecycle bypass.
+  // TCP admission reaches the whole Tenancy listener; command guards remain authoritative.
+  for (const profile of [{ staging: true }, { staging: true, set: ['runtimeBundle.profile=default'] }]) {
+    for (const mobileEnabled of [false, true]) {
+      const documents = renderHelmChart({ ...profile, set: [...(profile.set ?? []), 'tenancy.enabled=true', `mobileApi.enabled=${mobileEnabled}`] });
+      const dedicated = documents.find(
+        (document) =>
+          document.kind === 'NetworkPolicy' &&
+          document.metadata?.name === 'tenancy-service-ingress-boundary',
+      );
+      const label = `${profile.set ? 'default' : 'cost-cell'} bundle, mobile=${mobileEnabled}`;
+      assert.ok(dedicated, `${label}: tenancy.enabled=true must render the dedicated ingress policy`);
+      assert.equal(
+        dedicated.spec.podSelector.matchLabels['app.kubernetes.io/name'],
+        'tenancy-service',
+        `${label}: the dedicated policy must select only tenancy pods`,
+      );
+      const [rule, ...extraRules] = dedicated.spec.ingress;
+      assert.equal(
+        extraRules.length,
+        0,
+        `${label}: exactly one ingress rule: the internal callers on 7015`,
+      );
+      assert.deepEqual(
+        rule.from,
+        ['api-gateway-core', 'api-gateway-alerts', 'iam-service', ...(mobileEnabled ? ['mobile-experience-service'] : [])]
+          .map((name) => ({ podSelector: { matchLabels: { 'app.kubernetes.io/name': name } } })),
+        `${label}: exactly the existing callers and the enabled mobile owner may reach tenancy`,
+      );
+      assert.deepEqual(
+        rule.ports,
+        [{ port: 7015, protocol: 'TCP' }],
+        `${label}: the dedicated policy opens exactly the tenancy port`,
+      );
+      const mobile = documents.find((document) => document.kind === 'Deployment' && document.metadata?.name === 'mobile-experience-service');
+      const tenancy = documents.find((document) => document.kind === 'Deployment' && document.metadata?.name === 'tenancy-service');
+      const service = documents.find((document) => document.kind === 'Service' && document.metadata?.name === 'tenancy-service');
+      assert.ok(mobile && tenancy && service, `${label}: the graph requires both real workloads and the Tenancy Service`);
+      const mobileLabels = mobile.spec.template.metadata.labels;
+      const tenancyLabels = tenancy.spec.template.metadata.labels;
+      assert.ok(labelsMatch(service.spec.selector, tenancyLabels), `${label}: Tenancy Service must resolve the actual target workload`);
+      const podPort = resolveServicePodPort(service, 7015, tenancy, 'TENANCY_SERVICE_PORT');
+      assert.equal(podPort, 7015, `${label}: listener and policy must agree on the backend port`);
+      const guards = ingressPoliciesGuarding(documents, tenancyLabels);
+      assert.equal(podPeerAdmitsPort(guards, mobileLabels, podPort), mobileEnabled, `${label}: effective ingress must follow the mobile switch`);
+      const egressPolicies = documents.filter((document) => document.kind === 'NetworkPolicy' &&
+        (document.spec?.policyTypes ?? []).includes('Egress') && labelsMatch(document.spec?.podSelector?.matchLabels, mobileLabels));
+      assert.ok(egressPolicies.length === 0 || podPeerEgressAdmitsPort(egressPolicies, tenancyLabels, podPort), `${label}: mobile egress must reach the same Tenancy backend`);
+      const admittedNames = new Set(['api-gateway-core', 'api-gateway-alerts', 'iam-service', ...(mobileEnabled ? ['mobile-experience-service'] : [])]);
+      for (const workload of documents.filter((document) => document.kind === 'Deployment')) {
+        assert.equal(podPeerAdmitsPort(guards, workload.spec.template.metadata.labels, podPort), admittedNames.has(workload.metadata.name), `${label}: unrelated workload ${workload.metadata.name} must not gain Tenancy admission`);
+      }
+    }
+    const disabled = renderHelmChart({ ...profile, set: [...(profile.set ?? []), 'tenancy.enabled=false', 'mobileApi.enabled=true'] });
+    assert.equal(disabled.some((document) => document.kind === 'NetworkPolicy' && document.metadata?.name === 'tenancy-service-ingress-boundary'), false, 'Tenancy disabled must not render a catalog admission edge');
   }
 });
 
@@ -7557,8 +7924,8 @@ function assertIntegrationHubWiring(on, productValuesFile) {
  * way tools/deploy/audit-helm-runtime-bundle-parity.mjs reads them, because the body is a Helm
  * template and `cidr: {{ ... }}/32` is not loadable YAML.
  */
-function runtimeBundleDocuments(bundlePath) {
-  const lines = fs.readFileSync(bundlePath, 'utf8').replace(/\r\n/gu, '\n').split('\n');
+function runtimeBundleDocuments(bundlePath, source = fs.readFileSync(bundlePath, 'utf8')) {
+  const lines = source.replace(/\r\n/gu, '\n').split('\n');
   const documents = [];
   const gates = [];
   let body = [];
@@ -7577,14 +7944,24 @@ function runtimeBundleDocuments(bundlePath) {
   };
 
   for (const line of lines) {
-    const opener = /^\{\{-\s*if\s+(.+?)\s*\}\}$/u.exec(line);
-    if (opener) {
-      gates.push(opener[1]);
-      continue;
-    }
-    if (/^\{\{-\s*end\s*\}\}$/u.test(line)) {
-      assert.ok(gates.length > 0, `${bundlePath} has a {{- end }} that closes nothing`);
-      gates.pop();
+    // Validation preambles can place several balanced actions on one line.
+    if (line.startsWith('{{')) {
+      const actionPattern = /\{\{-?\s*((?:"(?:\\.|[^"\\])*"|[^{}"])+?)\s*-?\}\}/gu;
+      const actions = [...line.matchAll(actionPattern)];
+      assert.equal(line.replace(actionPattern, '').trim(), '',
+        `${bundlePath} has an unsupported top-level template line`);
+      for (const [, raw] of actions) {
+        const action = raw.trim().replace(/\s+-$/u, '');
+        const opener = /^(?:if|range|with)\s+(.+)$/u.exec(action);
+        if (opener) gates.push(opener[1]);
+        else if (action === 'end') {
+          assert.ok(gates.length > 0, `${bundlePath} has a {{- end }} that closes nothing`);
+          gates.pop();
+        } else if (/^else(?:\s|$)/u.test(action)) {
+          assert.ok(gates.length > 0, `${bundlePath} has an else outside a block`);
+          gates[gates.length - 1] = `else ${gates.at(-1)}`;
+        }
+      }
       continue;
     }
     if (/^---\s*$/u.test(line)) {
@@ -7601,6 +7978,32 @@ function runtimeBundleDocuments(bundlePath) {
   assert.equal(gates.length, 0, `${bundlePath} leaves a {{- if }} unclosed`);
   return documents;
 }
+
+test('runtime document gates balance compact validation actions without swallowing adjacent documents', () => {
+  const source = `{{- if .Values.runtimeBundle.enabled }}
+{{- range $item := list "a" -}}{{- if not $item -}}{{ fail "invalid item" }}{{- end -}}{{- end -}}
+{{- if not (regexMatch "^[a-z]{0,179}$" "a") -}}{{ fail "invalid name" }}{{- end -}}
+{{- if .Values.integrationHub.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: protected
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adjacent
+{{- end }}`;
+  const documents = runtimeBundleDocuments('compact fixture', source);
+  assert.deepEqual(documents, [
+    { key: 'ConfigMap/protected', gates: ['.Values.runtimeBundle.enabled', '.Values.integrationHub.enabled'] },
+    { key: 'ConfigMap/adjacent', gates: ['.Values.runtimeBundle.enabled'] },
+  ]);
+  assert.throws(() => runtimeBundleDocuments('unclosed fixture', source.replace(/\{\{- end \}\}$/u, '')),
+    /leaves a .* unclosed/u);
+  assert.throws(() => runtimeBundleDocuments('extra end fixture', `${source}\n{{- end }}`), /closes nothing/u);
+});
 
 /**
  * The documents the integration hub's kustomize source produces, DERIVED rather than listed.
@@ -8652,6 +9055,33 @@ function renderedContainer(options, name) {
   return container;
 }
 
+test('Topology MQTT publisher binds the existing API caller token in both chart profiles', () => {
+  for (const options of [{}, { staging: true }]) {
+    const documents = renderHelmChart(options);
+    const deployment = renderedDeployment(options, 'topology-service');
+    const container = renderedContainer(options, 'topology-service');
+    const bindings = container.env.filter(
+      (entry) => entry.name === 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+    );
+    assert.deepEqual(bindings, [{
+      name: 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+      value: '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+    }]);
+    const mount = container.volumeMounts.find(
+      (entry) => entry.mountPath === '/run/secrets/veyviz',
+    );
+    assert.ok(mount?.readOnly, 'the existing caller secret mount must remain read-only');
+    const volume = deployment.spec.template.spec.volumes.find((entry) => entry.name === mount.name);
+    const provider = documents.find(
+      (entry) => entry?.kind === 'SecretProviderClass' &&
+        entry.metadata?.name === volume?.csi?.volumeAttributes?.secretProviderClass,
+    );
+    const secrets = yaml.load(provider.spec.parameters.secrets);
+    const caller = secrets.find((entry) => entry.path === 'INTERNAL_SERVICE_TOKEN');
+    assert.match(caller.resourceName, /-api-internal-service-token\/versions\//);
+  }
+});
+
 function iamServiceContainer(options) {
   return renderedContainer(options, 'iam-service');
 }
@@ -8852,4 +9282,246 @@ test('setting platformOperator.realm rolls every pod that reads it', () => {
       );
     }
   }
+});
+
+function withDeterministicPushChart(assertRender) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-push-chart-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    const pki = path.join(chart, 'templates/internal-http-pki.yaml');
+    let fixture = fs.readFileSync(pki, 'utf8');
+    for (const [original, deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]) {
+      assert.equal(fixture.split(original).length - 1, 1);
+      fixture = fixture.replace(original, deterministic);
+    }
+    fs.writeFileSync(pki, fixture);
+    return assertRender((options) => renderHelmChart({ ...options, chart }));
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-push-chart-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function documentMultiset(documents) {
+  const canonical = (value) => Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+      : value;
+  return documents.map((document) => JSON.stringify(canonical(document))).sort();
+}
+
+test('push scope comparisons retain distinct documents sharing an identity and their multiplicity', () => {
+  const first = { kind: 'Service', metadata: { name: 'runtime-config-controller', annotations: { source: 'bundle' } } };
+  const second = { kind: 'Service', metadata: { name: 'runtime-config-controller', annotations: { source: 'controller' } } };
+  assert.deepEqual(documentMultiset([first, second]), documentMultiset([second, first]));
+  assert.notDeepEqual(documentMultiset([first, second]), documentMultiset([first, first]));
+  assert.notDeepEqual(documentMultiset([first, second]), documentMultiset([first]));
+});
+
+test('mobile push encryption key stays private and limited to its owner', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
+  const resource = 'projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7';
+  const documents = render({ staging: true, set: [
+    'mobileApi.pushKeySecretEnabled=true',
+    `mobileApi.pushKeySecretResource=${resource}`,
+    'mobileApi.pushKeyVersion=v1',
+    'mobileApi.pushTrialPolicySecretEnabled=true',
+    'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8',
+  ] });
+  const owner = documents.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const container = owner.spec.template.spec.containers[0];
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY');
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION').value, 'v1');
+  assert.equal(container.env.some((e) => e.name === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+  assert.equal(container.env.find((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(container.env.some((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY'), false);
+  assert.equal(owner.spec.template.spec.serviceAccountName, 'mobile-experience-service');
+  const mount = container.volumeMounts.find((m) => m.mountPath === '/run/secrets/veyviz');
+  assert.equal(mount.readOnly, true);
+  const volume = owner.spec.template.spec.volumes.find((v) => v.name === mount.name);
+  assert.equal(volume.csi.readOnly, true);
+  assert.equal(volume.csi.volumeAttributes.secretProviderClass, 'mobile-experience-secret-manager-placeholder');
+  const provider = documents.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === volume.csi.volumeAttributes.secretProviderClass);
+  assert.equal(provider.spec.secretObjects, undefined);
+  assert.deepEqual(yaml.load(provider.spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'),
+    { resourceName: resource, path: 'MOBILE_PUSH_TOKEN_ENCRYPTION_KEY' });
+  assert.deepEqual(yaml.load(provider.spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_TRIAL_POLICY'),
+    { resourceName: 'projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8', path: 'MOBILE_PUSH_TRIAL_POLICY' });
+  const config = documents.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'mobile-experience-service-config');
+  assert.equal(config.data.MOBILE_PUSH_ENABLED, 'false');
+  assert.equal(config.data.MOBILE_PUSH_PROVIDER_MODE, 'no-send');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_AUTHORITY, 'alerts');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'false');
+  for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+  for (const doc of defaults) assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
+  const ownerKeys = new Set(['Deployment/mobile-experience-service', 'SecretProviderClass/mobile-experience-secret-manager-placeholder']);
+  const unrelated = (docs) => docs.filter((doc) => !ownerKeys.has(`${doc.kind}/${doc.metadata?.name}`));
+  for (const doc of unrelated(documents)) {
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TOKEN_ENCRYPTION_KEY'), false);
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_TRIAL_POLICY'), false);
+  }
+  assert.deepEqual(documentMultiset(unrelated(documents)), documentMultiset(unrelated(defaults)));
+}));
+
+test('mobile push key rendering refuses missing or unpinned key configuration', () => {
+  for (const extra of [[], ['mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/7'],
+    ['mobileApi.pushKeyVersion=v1'], ['mobileApi.pushKeyVersion=v1', 'mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-key/versions/latest']]) {
+    assert.throws(() => renderHelmChart({ staging: true, set: ['mobileApi.pushKeySecretEnabled=true', ...extra] }),
+      /mobileApi.pushKey(SecretResource|Version)/);
+  }
+});
+
+test('mobile push trial policy rendering refuses missing or unpinned private configuration', () => {
+  for (const extra of [[], ['mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/latest']]) {
+    assert.throws(() => renderHelmChart({ staging: true, set: ['mobileApi.pushTrialPolicySecretEnabled=true', ...extra] }),
+      /mobileApi.pushTrialPolicySecretResource/);
+  }
+});
+
+test('mobile push dispatch scope preserves absent defaults and reuses the private policy mount', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
+  assert.deepEqual(documentMultiset(render({ staging: true, set: ['mobileApi.pushDispatchScope='] })), documentMultiset(defaults));
+  const policy = ['mobileApi.pushTrialPolicySecretEnabled=true',
+    'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-mobile-push-trial/versions/8'];
+  const legacy = render({ staging: true, set: policy });
+  const restricted = render({ staging: true, set: [...policy, 'mobileApi.pushDispatchScope=restricted-trial'] });
+  const ordinary = render({ staging: true, set: ['mobileApi.pushDispatchScope=ordinary'] });
+  const owner = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const env = (docs) => owner(docs).spec.template.spec.containers[0].env;
+  assert.equal(env(defaults).some((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE'), false);
+  assert.equal(env(legacy).find((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE').value, '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(env(restricted).find((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE').value, 'restricted-trial');
+  assert.equal(env(restricted).find((e) => e.name === 'MOBILE_PUSH_FRESH_EVENT_POLICY_FILE').value, '/run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY');
+  assert.equal(env(restricted).some((e) => e.name === 'MOBILE_PUSH_TRIAL_POLICY_FILE'), false);
+  assert.equal(env(ordinary).find((e) => e.name === 'MOBILE_PUSH_DISPATCH_SCOPE').value, 'ordinary');
+  assert.equal(env(ordinary).some((e) => /MOBILE_PUSH_(?:TRIAL|FRESH_EVENT)_POLICY_FILE/.test(e.name)), false);
+  assert.notEqual(owner(legacy).spec.template.metadata.annotations['checksum.veyviz.com/mobile-push-key'], owner(restricted).spec.template.metadata.annotations['checksum.veyviz.com/mobile-push-key']);
+  const unrelated = (docs) => docs.filter((d) => !(d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service'));
+  assert.deepEqual(documentMultiset(unrelated(restricted)), documentMultiset(unrelated(legacy)));
+  assert.deepEqual(documentMultiset(unrelated(ordinary)), documentMultiset(unrelated(defaults)));
+}));
+
+test('mobile push dispatch scope refuses unknown modes and policy conflicts', () => {
+  for (const set of [
+    ['mobileApi.pushDispatchScope=unknown'], ['mobileApi.pushDispatchScope=false'],
+    ['mobileApi.pushDispatchScope=restricted-trial'],
+    ['mobileApi.pushDispatchScope=ordinary', 'mobileApi.pushTrialPolicySecretEnabled=true',
+      'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/1'],
+    ['mobileApi.pushDispatchScope=ordinary', 'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/1'],
+  ]) assert.throws(() => renderHelmChart({ staging: true, set }), /pushDispatchScope|mobile push dispatch/);
+});
+
+test('empty-only first use mounts temporary source URI only into ME and removes it after cutover', () => withDeterministicPushChart((render) => {
+  const source = 'projects/veyviz-staging/secrets/render-only-alerts-uri/versions/3';
+  const set = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1',
+    'mobileApi.pushRegistrationMigrationEnabled=true',
+    'mobileApi.pushRegistrationAuthority=mobile-experience',
+    `mobileApi.pushRegistrationMigrationSourceSecretResource=${source}`];
+  const firstUse = render({ staging: true, set });
+  const postCutover = render({ staging: true, set: ['mobileApi.pushRegistrationAuthority=mobile-experience'] });
+  const deployment = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const provider = (docs) => docs.find((d) => d.kind === 'SecretProviderClass' && d.metadata.name === 'mobile-experience-secret-manager-placeholder');
+  const env = deployment(firstUse).spec.template.spec.containers[0].env;
+  assert.equal(deployment(firstUse).spec.replicas, 1);
+  assert.deepEqual(deployment(firstUse).spec.strategy, { type: 'Recreate', rollingUpdate: null });
+  const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
+  assert.equal(hpa(firstUse).spec.minReplicas, 1);
+  assert.equal(hpa(firstUse).spec.maxReplicas, 1);
+  const defaults = render({ staging: true });
+  assert.deepEqual(deployment(postCutover).spec.strategy, deployment(defaults).spec.strategy);
+  assert.deepEqual(deployment(postCutover).spec.replicas, deployment(defaults).spec.replicas);
+  assert.deepEqual(hpa(postCutover), hpa(defaults));
+  assert.equal(env.find((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY').value, 'true');
+  assert.equal(env.find((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE').value,
+    '/run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI');
+  assert.equal(env.some((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+  assert.deepEqual(yaml.load(provider(firstUse).spec.parameters.secrets).find((e) => e.path === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'),
+    { resourceName: source, path: 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI' });
+  assert.equal(deployment(postCutover).spec.template.spec.containers[0].env.some((e) => e.name === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE'), false);
+  assert.equal(yaml.load(provider(postCutover).spec.parameters.secrets).some((e) => e.path === 'MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+  const config = firstUse.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'mobile-experience-service-config');
+  assert.equal(config.data.MOBILE_PUSH_ENABLED, 'false');
+  assert.equal(config.data.MOBILE_PUSH_PROVIDER_MODE, 'no-send');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_AUTHORITY, 'mobile-experience');
+  assert.equal(config.data.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED, 'true');
+  const ownerKeys = new Set(['Deployment/mobile-experience-service', 'SecretProviderClass/mobile-experience-secret-manager-placeholder',
+    'ConfigMap/mobile-experience-service-config', 'HorizontalPodAutoscaler/mobile-experience-service-hpa']);
+  const unrelated = (docs) => docs.filter((doc) => !ownerKeys.has(`${doc.kind}/${doc.metadata?.name}`));
+  for (const doc of unrelated(firstUse)) {
+    assert.equal(JSON.stringify(doc).includes('MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI'), false);
+  }
+  assert.deepEqual(documentMultiset(unrelated(firstUse)), documentMultiset(unrelated(postCutover)));
+}));
+
+test('empty-only first use rejects missing source, wrong authority, migration off, sending and retained temporary source', () => {
+  const valid = ['mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1',
+    'mobileApi.pushRegistrationMigrationEnabled=true', 'mobileApi.pushRegistrationAuthority=mobile-experience',
+    'mobileApi.pushRegistrationMigrationSourceSecretResource=projects/veyviz-staging/secrets/render-only-alerts-uri/versions/3'];
+  for (const extra of ['mobileApi.pushRegistrationMigrationSourceSecretResource=',
+    'mobileApi.pushRegistrationAuthority=alerts', 'mobileApi.pushRegistrationMigrationEnabled=false',
+    'mobileApi.pushEnabled=true', 'mobileApi.pushProviderMode=expo']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /Empty-only push initialization|mobileApi.pushRegistrationMigrationSourceSecretResource/);
+  }
+  assert.throws(() => renderHelmChart({ staging: true, set: [...valid, 'mobileApi.pushRegistrationMigrationEmptyOnly=false'] }),
+    /Remove temporary push migration source resource/);
+  for (const extra of ['autoscaling.hpa.workloads.mobile-experience-service.minReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=4', 'autoscaling.hpa.enabled=false']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /existing ME Deployment HPA enabled with minReplicas=maxReplicas=1/);
+  }
+});
+
+test('migration-disabled CSA bridge changes only ME rollout fields and HPA bounds', () => withDeterministicPushChart((render) => {
+  const defaults = render({ staging: true });
+  assert.deepEqual(documentMultiset(render({ staging: true, set: ['mobileApi.pushBootstrapStrategyBridgeEnabled=false'] })), documentMultiset(defaults));
+  const bridged = render({ staging: true, set: ['mobileApi.pushBootstrapStrategyBridgeEnabled=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1'] });
+  const me = (docs) => docs.find((d) => d.kind === 'Deployment' && d.metadata.name === 'mobile-experience-service');
+  const hpa = (docs) => docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === 'mobile-experience-service-hpa');
+  const expected = structuredClone(me(defaults));
+  expected.spec.replicas = 1;
+  expected.spec.strategy = { type: 'Recreate', rollingUpdate: null }; // CSA deletion tombstone; live key must be absent.
+  assert.deepEqual(me(bridged), expected);
+  assert.deepEqual(me(bridged).spec.template, me(defaults).spec.template);
+  const expectedHpa = structuredClone(hpa(defaults));
+  expectedHpa.spec.minReplicas = expectedHpa.spec.maxReplicas = 1;
+  assert.deepEqual(hpa(bridged), expectedHpa);
+  const unaffected = (docs) => docs.filter((d) => ![me(docs), hpa(docs)].includes(d));
+  assert.deepEqual(documentMultiset(unaffected(bridged)), documentMultiset(unaffected(defaults)));
+}));
+
+test('CSA bridge refuses migration, sending, new wiring and ambiguous scaler authority', () => {
+  const valid = ['mobileApi.pushBootstrapStrategyBridgeEnabled=true',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=1',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=1'];
+  for (const extra of ['mobileApi.pushBootstrapStrategyBridgeEnabled=0',
+    'mobileApi.pushRegistrationMigrationEnabled=true', 'mobileApi.pushRegistrationMigrationEmptyOnly=true',
+    'mobileApi.pushRegistrationAuthority=mobile-experience', 'mobileApi.pushEnabled=true', 'mobileApi.pushProviderMode=expo',
+    'mobileApi.pushRegistrationMigrationSourceSecretResource=projects/veyviz-staging/secrets/render-only-uri/versions/3',
+    'autoscaling.hpa.enabled=false', 'autoscaling.hpa.workloads.mobile-experience-service.enabled=false',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.maxReplicas=2',
+    'autoscaling.hpa.workloads.mobile-experience-service.minReplicas=0',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetName=other',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetKind=StatefulSet',
+    'autoscaling.hpa.workloads.mobile-experience-service.targetApiVersion=apps/v2']) {
+    assert.throws(() => renderHelmChart({ staging: true, set: [...valid, extra] }),
+      /strategy bridge|pushBootstrapStrategyBridgeEnabled|Empty-only push initialization|Remove temporary push migration source/);
+  }
+  for (const wiring of [
+    ['mobileApi.pushKeySecretEnabled=true', 'mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-key/versions/7', 'mobileApi.pushKeyVersion=v1'],
+    ['mobileApi.pushTrialPolicySecretEnabled=true', 'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/8'],
+  ]) assert.throws(() => renderHelmChart({ staging: true, set: [...valid, ...wiring] }), /Push strategy bridge/);
 });

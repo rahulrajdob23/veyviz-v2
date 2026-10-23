@@ -1,5 +1,9 @@
 import {
   BadRequestException,
+  ConflictException,
+  NotFoundException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -8,8 +12,17 @@ import type { Storage, StorageOptions, File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
+import type { ForensicsEvidenceUploadGrant, ForensicsEvidenceObjectMetadata } from '@veyviz/contracts';
 
 type UploadResult = { url: string; key: string };
+export class MediaRangeNotSatisfiableException extends HttpException {
+  readonly contentRange?: string;
+
+  constructor(size: number) {
+    super('media byte range is not satisfiable', HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
+    if (Number.isSafeInteger(size) && size >= 0) this.contentRange = `bytes */${size}`;
+  }
+}
 type SignedUploadOptions = {
   contentType: string;
   ttlSeconds: number;
@@ -187,8 +200,10 @@ export class StorageService {
     const size =
       typeof metadata.size === 'number'
         ? metadata.size
-        : Number.parseInt(String(metadata.size ?? ''), 10);
-    const totalSize = Number.isFinite(size) && size >= 0 ? size : undefined;
+        : typeof metadata.size === 'string' && /^\d+$/.test(metadata.size)
+          ? Number(metadata.size)
+          : Number.NaN;
+    const totalSize = Number.isSafeInteger(size) && size >= 0 ? size : undefined;
     const range = this.parseRangeHeader(options.rangeHeader, totalSize);
     const stream = range
       ? file.createReadStream({ start: range.start, end: range.end })
@@ -212,6 +227,65 @@ export class StorageService {
       statusCode: range ? 206 : 200,
       headers,
     };
+  }
+
+  async createForensicsEvidenceUploadUrl(grant: ForensicsEvidenceUploadGrant) {
+    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
+    if (grant.expiresAt <= Date.now()) throw new ConflictException('Forensics upload grant expired');
+    await this.assertForensicsEvidenceRetention(grant);
+    const headers = { 'Content-Type': grant.request.contentType, 'Content-MD5': grant.request.md5,
+      'Content-Length': String(grant.request.byteLength), 'x-goog-if-generation-match': '0' };
+    const [url] = await this.storage.bucket(grant.bucket).file(grant.objectKey).getSignedUrl({
+      version: 'v4', action: 'write', expires: grant.expiresAt,
+      contentType: grant.request.contentType, contentMd5: grant.request.md5,
+      extensionHeaders: { 'Content-Length': headers['Content-Length'], 'x-goog-if-generation-match': '0' },
+    });
+    return { uploadUrl: url, method: 'PUT' as const, headers, expiresAt: grant.expiresAt };
+  }
+
+  async inspectForensicsEvidenceObject(grant: ForensicsEvidenceUploadGrant): Promise<ForensicsEvidenceObjectMetadata> {
+    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
+    await this.assertForensicsEvidenceRetention(grant);
+    let metadata;
+    try {
+      [metadata] = await this.storage.bucket(grant.bucket).file(grant.objectKey).getMetadata();
+    } catch (error) {
+      if (String((error as { code?: unknown })?.code) === '404') throw new NotFoundException('Forensics evidence upload is incomplete');
+      throw new ServiceUnavailableException('Forensics evidence storage verification unavailable');
+    }
+    const byteLength = Number(metadata.size);
+    if (!Number.isSafeInteger(byteLength) || byteLength <= 0 || !metadata.contentType || !metadata.md5Hash || !metadata.generation ||
+        !metadata.timeCreated || !Number.isFinite(Date.parse(metadata.timeCreated)))
+      throw new ConflictException('Forensics evidence object metadata is incomplete');
+    let sample: Buffer;
+    try {
+      [sample] = await this.storage.bucket(grant.bucket).file(grant.objectKey).download({ start: 0, end: 15, validation: false });
+    } catch { throw new ServiceUnavailableException('Forensics evidence format verification unavailable'); }
+    const header = sample.toString('hex');
+    const validType = metadata.contentType === 'image/jpeg' ? header.startsWith('ffd8ff') :
+      metadata.contentType === 'image/png' ? header.startsWith('89504e470d0a1a0a') :
+      metadata.contentType === 'image/webp' ? sample.toString('ascii', 0, 4) === 'RIFF' && sample.toString('ascii', 8, 12) === 'WEBP' :
+      metadata.contentType === 'video/mp4' && sample.toString('ascii', 4, 8) === 'ftyp';
+    if (!validType) throw new ConflictException('Forensics evidence bytes do not match declared content type');
+    return { byteLength, contentType: metadata.contentType, md5: metadata.md5Hash, generation: String(metadata.generation),
+      timeCreated: metadata.timeCreated, temporaryHold: metadata.temporaryHold ?? undefined, eventBasedHold: metadata.eventBasedHold ?? undefined };
+  }
+
+  private async assertForensicsEvidenceRetention(grant: ForensicsEvidenceUploadGrant) {
+    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
+    let metadata;
+    try { [metadata] = await this.storage.bucket(grant.bucket).getMetadata(); }
+    catch { throw new ServiceUnavailableException('Forensics evidence retention enforcement cannot be verified'); }
+    const prefix = `tenants/${grant.tenantId}/forensics/uploads/`;
+    const enforced = metadata.lifecycle?.rule?.some((rule) => {
+      const condition = rule.condition;
+      return rule.action?.type === 'Delete' && condition && condition.age === grant.retentionDays &&
+        condition.isLive === undefined && condition.matchesPrefix?.includes(prefix) &&
+        Object.keys(condition).every((key) => ['age', 'matchesPrefix'].includes(key));
+    });
+    const minimum = Number(metadata.retentionPolicy?.retentionPeriod ?? 0);
+    if (!enforced || minimum > grant.retentionDays * 86400)
+      throw new ServiceUnavailableException('Forensics evidence bucket does not enforce the bound tenant retention policy');
   }
 
   private inferExt(contentType: string) {
@@ -248,6 +322,7 @@ export class StorageService {
       if (!Number.isFinite(suffixLength) || suffixLength <= 0) {
         throw new BadRequestException('invalid media Range header');
       }
+      if (totalSize === 0) throw new MediaRangeNotSatisfiableException(totalSize);
       return {
         start: Math.max(totalSize - suffixLength, 0),
         end: Math.max(totalSize - 1, 0),
@@ -257,19 +332,19 @@ export class StorageService {
     const start = Number.parseInt(startText, 10);
     const end = endText
       ? Number.parseInt(endText, 10)
-      : totalSize
+        : totalSize !== undefined
         ? totalSize - 1
         : start;
     if (
       !Number.isFinite(start) ||
       !Number.isFinite(end) ||
       start < 0 ||
-      end < start
+      (Boolean(endText) && end < start)
     ) {
       throw new BadRequestException('invalid media Range header');
     }
     if (totalSize !== undefined && start >= totalSize) {
-      throw new BadRequestException('media Range starts beyond object size');
+      throw new MediaRangeNotSatisfiableException(totalSize);
     }
     return {
       start,

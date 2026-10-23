@@ -1,0 +1,35 @@
+{
+  "status": "pass",
+  "family": "R17",
+  "environment": "Local connected candidate source; not staging or human OIDC",
+  "sourceCommit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+  "indexSha256": "808a78d52cda164a4d873fa160f5a8390ddaaa69d3997824d582197917e0cd9c",
+  "inputs": {
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058.json": "a512245abb8c6fb67f22a66bbba56a0a1ef025a3d740f10edeebb78c5ef77677",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058-cold.json": "3cb840a17706e68eaff73b0e71288c0944eb9612007ffe5f4c0cf343dcce3b07",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460.json": "c2cd389629a46378cf45493f969a4a7f2653d35f62b847ccb06999fdd0453779",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-cold.json": "98162fa8c425b39a06c112211aa794fee9344b2e9562f342f55f8ee40ad2aee1",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main.json": "c1e0da5f0d96934626e063d345d76d52a346f153f1d1d280076db6e3338ad400",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold.json": "898a91233066f0e406eb4f9316c052446e66da2c8a6b0224e4541e0ce14094de",
+    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-pdf-parity.json": "c4dd0c98de824a7136db522407686984fb47aed722bf02ad32592731adf688f1",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-main-ui.json": "b750dd958347053aac390f302f1b0e1334a600c7a19b4cff9433477e0e58a7c9",
+    "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460-web-cold-ui.json": "b750dd958347053aac390f302f1b0e1334a600c7a19b4cff9433477e0e58a7c9"
+  },
+  "checks": {
+    "nativeEpochLifecycle": true,
+    "canonicalBuilds": true,
+    "seasonalNativeGeneration": true,
+    "independentCold": true,
+    "chronologicalBaselineAndTimezone": true,
+    "compiledWebMainCold": true,
+    "nativePDFParity": true,
+    "resourcesClosed": true
+  },
+  "limitations": [
+    "Controlled sensor/history Date constructors; real driver Date.now. Sensor physical accuracy and human OIDC/mTLS not proved",
+    "Local copied mock directory records and object SDK audit leaf; no cloud upload, IAM write, email or external messages",
+    "Actual Web uses the previously accepted local E2E admin/IAM/legal audit leaves. Only exact saved execution-context selection is an in-memory seam; facts/forecast/source history/rendering are native",
+    "Main legacy private read diagnostic failed because a saved-row early return had not initialized that private reader client; it is not a passing main negative. Cold normal native initialized consumer proves unknown coverage unavailable",
+    "Method/training/full quality are stored native metadata; visible forecast labels remain seven dates/ranges/source/error/caveat"
+  ]
+}

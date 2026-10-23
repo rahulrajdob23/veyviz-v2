@@ -23,6 +23,7 @@ describe('legal session recovery', () => {
       redirectTo: '/login?error=SessionExpired',
       useKeycloakLogout: true,
       skipLocalSignOutRequest: false,
+      preserveTaxonomyDraft: true,
     });
   });
 
@@ -39,6 +40,7 @@ describe('legal session recovery', () => {
       redirectTo: '/login?error=SessionExpired',
       useKeycloakLogout: false,
       skipLocalSignOutRequest: true,
+      preserveTaxonomyDraft: true,
     });
   });
 });

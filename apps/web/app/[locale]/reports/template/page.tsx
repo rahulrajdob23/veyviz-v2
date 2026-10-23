@@ -1,8 +1,10 @@
 'use client';
 
+import { displayResourceName, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import type { ReportData, ReportOperatorFactValue } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -11,13 +13,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useSites } from '@/hooks/use-mock-data';
 import { Link } from '@/i18n/navigation';
 import {
   REPORT_TEMPLATE_ACCESS,
   canFetchProtectedFrontendData,
   hasAccess,
 } from '@/lib/access-control';
-import { buildDashboardReportTemplateRequest } from '@/lib/report-run';
+import { buildDashboardReportTemplateRequest, buildReportScopeLink } from '@/lib/report-run';
 import { formatReportReviewNumber } from '@/lib/report-review-values';
 
 export const dynamic = 'force-dynamic';
@@ -25,20 +29,18 @@ export const dynamic = 'force-dynamic';
 type TemplateDataResponse =
   | {
       data?: ReportData;
+      html?: string;
     }
   | ReportData;
 
-type TemplateHtmlResponse = {
-  html?: string;
-};
 
 type Filters = {
   windowMinutes: string;
-  site: string;
+  timezone: string;
 };
 
 /** Why a preview could not be shown. Held as a copy key so no raw error text ever reaches a reader. */
-type LoadFailure = 'reportUnavailable' | 'previewUnavailable' | 'loadFailedGeneric';
+type LoadFailure = 'reportUnavailable' | 'previewUnavailable' | 'loadFailedGeneric' | 'invalidTimezone';
 
 const CLAIM_STATUS_LABEL_KEYS = {
   supported: 'claimSupported',
@@ -71,24 +73,7 @@ function testIdSegment(value: string) {
     .replace(/^-+|-+$/g, '');
 }
 
-function humanizeLabel(value?: string | null) {
-  if (!value) {
-    return null;
-  }
-  const normalized = value.replace(/\s+/g, ' ').trim();
-  if (!normalized) {
-    return null;
-  }
-  return normalized
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .split(' ')
-    .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1).toLowerCase()}` : part))
-    .join(' ');
-}
-
-function buildSummary(data: ReportData | null) {
+function buildSummary(data: ReportData | null, locale: string) {
   if (!data) {
     return null;
   }
@@ -116,15 +101,17 @@ function buildSummary(data: ReportData | null) {
 
   return {
     coveragePct,
-    topAlert: humanizeLabel(topAlert?.category) ?? '-',
-    topEntry: humanizeLabel(topEntry?.location ?? topEntry?.cameraId) ?? '-',
+    topAlert: operatorTerm(topAlert?.category, locale),
+    topEntry: displayResourceName(topEntry?.location, 'camera', locale),
     offline: data.kpis.cameraOffline ?? 0,
   };
 }
 
 function TemplateInner() {
+  const locale = useLocale();
   const t = useTranslations('reports.template');
   const tFacts = useTranslations('reports.page');
+  const tScope = useTranslations('analytics.page.incidentPeriod');
   const { status } = useSession();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
@@ -135,21 +122,31 @@ function TemplateInner() {
     matcher: REPORT_TEMPLATE_ACCESS,
   });
   const params = useSearchParams();
+  const { siteId, requestSiteId } = useGlobalSiteScope();
+  const { sites } = useSites({ enabled: canFetchTemplatePreview });
+  const selectedSite = sites.find(row => row.id === requestSiteId);
+  const scopeRef = useRef(siteId);
+  scopeRef.current = siteId;
+  const previousSite = useRef(siteId);
+  const previewAbort = useRef<AbortController>();
   const headless = useMemo(
     () => params?.get('headless') === '1' || params?.get('embed') === '1',
     [params],
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const initialKey = useRef(params?.get('idempotencyKey') ?? undefined);
+  const pendingPreview = useRef<{ scope: string; key: string }>();
 
   const [filters, setFilters] = useState<Filters>(() => ({
-    windowMinutes: '60',
-    site: buildDashboardReportTemplateRequest({ site: params?.get('site') ?? '' }).site ?? '',
+    windowMinutes: Number(params?.get('windowMs')) > 0 ? String(Number(params?.get('windowMs')) / 60_000) : '60',
+    timezone: params?.get('timezone') ?? '',
   }));
   const [data, setData] = useState<ReportData | null>(null);
   const [html, setHtml] = useState('');
   const [error, setError] = useState<LoadFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [previewKey, setPreviewKey] = useState<string>();
 
   const loadPreview = async (nextFilters = filters) => {
     if (!canFetchTemplatePreview) {
@@ -157,78 +154,94 @@ function TemplateInner() {
     }
     setLoading(true);
     setError(null);
+    previewAbort.current?.abort();
+    const controller = new AbortController();
+    previewAbort.current = controller;
+    const requestedSite = siteId;
+    const isCurrent = () => !controller.signal.aborted && scopeRef.current === requestedSite;
     try {
       const request = buildDashboardReportTemplateRequest({
         windowMinutes: nextFilters.windowMinutes,
-        site: nextFilters.site,
+        site: requestSiteId,
+        timezone: nextFilters.timezone,
       });
       const dataUrl = new URL('/web-api/reports/template-data', window.location.origin);
-      const htmlUrl = new URL('/web-api/reports/template-html', window.location.origin);
+      const scope = JSON.stringify(request);
+      const idempotencyKey = pendingPreview.current?.scope === scope
+        ? pendingPreview.current.key : initialKey.current ?? crypto.randomUUID();
+      initialKey.current = undefined;
+      pendingPreview.current = { scope, key: idempotencyKey };
+      dataUrl.searchParams.set('idempotencyKey', idempotencyKey);
+      if (request.timezone) dataUrl.searchParams.set('timezone', request.timezone);
       if (request.windowMs !== undefined) {
         dataUrl.searchParams.set('windowMs', String(request.windowMs));
-        htmlUrl.searchParams.set('windowMs', String(request.windowMs));
       }
       if (request.site) {
         dataUrl.searchParams.set('site', request.site);
-        htmlUrl.searchParams.set('site', request.site);
       }
 
-      const [dataRes, htmlRes] = await Promise.all([
-        fetch(dataUrl.toString(), {
+      const dataRes = await fetch(dataUrl.toString(), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
-        }),
-        fetch(htmlUrl.toString(), {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store',
-        }),
-      ]);
+          signal: controller.signal,
+        });
 
       const dataText = await dataRes.text();
-      const htmlText = await htmlRes.text();
       const dataJson = dataText ? (JSON.parse(dataText) as TemplateDataResponse) : null;
-      const htmlJson = htmlText ? (JSON.parse(htmlText) as TemplateHtmlResponse) : null;
       const payload =
         dataJson && (dataJson as ReportData).meta
           ? (dataJson as ReportData)
           : dataJson && 'data' in dataJson
             ? ((dataJson.data as ReportData) ?? null)
             : null;
-      const nextHtml = typeof htmlJson?.html === 'string' ? htmlJson.html : '';
+      const nextHtml = dataJson && 'html' in dataJson && typeof dataJson.html === 'string' ? dataJson.html : '';
+      if (!isCurrent()) return;
 
       if (!dataRes.ok || !payload) {
         throw new Error('reportUnavailable');
       }
-      if (!htmlRes.ok || !nextHtml) {
+      if (!nextHtml) {
         throw new Error('previewUnavailable');
       }
 
       setData(payload);
       setHtml(nextHtml);
+      setPreviewKey(idempotencyKey);
+      pendingPreview.current = undefined;
       setLastRefreshedAt(new Date().toLocaleString());
     } catch (err) {
-      const reason = err instanceof Error ? err.message : '';
+      if (!isCurrent()) return;
+      const reason = err instanceof RangeError ? 'invalidTimezone' : err instanceof Error ? err.message : '';
       setError(
-        reason === 'reportUnavailable' || reason === 'previewUnavailable'
+        reason === 'reportUnavailable' || reason === 'previewUnavailable' || reason === 'invalidTimezone'
           ? reason
           : 'loadFailedGeneric',
       );
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (previousSite.current !== siteId) {
+      previousSite.current = siteId;
+      initialKey.current = undefined;
+      pendingPreview.current = undefined;
+      setPreviewKey(undefined);
+      setData(null);
+      setHtml('');
+      setLastRefreshedAt(null);
+    }
     if (!canFetchTemplatePreview) {
       return;
     }
     void loadPreview();
+    return () => previewAbort.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canFetchTemplatePreview]);
+  }, [canFetchTemplatePreview, siteId]);
 
-  const summary = buildSummary(data);
+  const summary = buildSummary(data, locale);
   const operatorFacts = data?.operatorFacts;
 
   const formatReportFact = (fact?: ReportOperatorFactValue) => {
@@ -281,12 +294,9 @@ function TemplateInner() {
     );
   }
 
-  if (error) {
-    return <div className="p-8 text-sm text-red-600">{t(error)}</div>;
-  }
-
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 text-slate-950 md:px-6">
+      {error ? <div role="alert" className="p-8 text-sm text-red-600">{t(error)}</div> : null}
       {!headless ? (
         <header className="mx-auto mb-4 flex max-w-[1680px] flex-wrap items-center justify-between gap-3">
           <div>
@@ -310,7 +320,13 @@ function TemplateInner() {
               className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
               asChild
             >
-              <Link href="/reports">{t('backToReports')}</Link>
+              <Link href={buildReportScopeLink('/reports', {
+                windowMs: data?.meta.runContext?.from && data.meta.runContext.to
+                  ? Date.parse(data.meta.runContext.to) - Date.parse(data.meta.runContext.from) : undefined,
+                site: requestSiteId,
+                idempotencyKey: previewKey,
+                timezone: data?.meta.runContext?.timezone,
+              })}>{t('backToReports')}</Link>
             </Button>
           </div>
         </header>
@@ -333,13 +349,15 @@ function TemplateInner() {
                   placeholder={t('windowPlaceholder')}
                   className="bg-white"
                 />
+                <div className="rounded-md border px-3 py-2 text-sm" data-testid="report-global-site">
+                  {tFacts('siteLabel')}: {requestSiteId ? displayResourceName(selectedSite?.name, 'site', locale) : tScope('allSites')}
+                </div>
                 <Input
-                  value={filters.site}
-                  onChange={(event) =>
-                    setFilters((current) => ({ ...current, site: event.target.value }))
-                  }
-                  placeholder={t('sitePlaceholder')}
-                  className="bg-white"
+                  aria-label={t('timezoneLabel')}
+                  value={filters.timezone}
+                  onChange={event => setFilters(current => ({ ...current, timezone: event.target.value }))}
+                  placeholder={t('timezonePlaceholder')}
+                  className="text-foreground"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" onClick={() => void loadPreview()} disabled={loading}>

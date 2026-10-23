@@ -1,0 +1,45 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:22104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:22104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:63:5 › D12 legacy orphan is visible and cannot be saved or published; remapping to a valid owner type recovers
+[1A[2K[2/2] [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:131:5 › D13 untouched legacy mapping publishes, while clearing it from an edited rule cannot publish; count-only exemption remains separate
+[1A[2K  1) [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:131:5 › D13 untouched legacy mapping publishes, while clearing it from an edited rule cannot publish; count-only exemption remains separate 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      183 |     const evidence = { before, afterUntouched, afterEditedAttempt, responses, untouchedPublishStatus: untouchedResult.status(), editedPublishOutcome, blockedByClient, blockedByOwner, refusedUnchanged, editedDraftUnchanged, legacyCalibrationShape: 'schemaVersion-1 calibration with no drawingRuleSet; existing geometry rule mapping is retained through untouched publish', countOnlyCompanion: 'D11 separate fresh-tenant proof: empty actual taxonomy, count_net draft remained publish-enabled and cold-saved with no Alert Type mapping.' };
+      184 |     writeFileSync(`${fixture.evidencePrefix}-D13.json`, JSON.stringify(evidence, null, 2), { flag: 'wx' });
+    > 185 |     expect(blockedByClient || blockedByOwner).toBe(true);
+          |                                               ^
+      186 |     expect(refusedUnchanged).toBe(true);
+      187 |     expect(editedDraftUnchanged).toBe(true);
+      188 |   } finally {
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:185:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T04-59-58.323Z-2c92a965-f73b-4809-b7ca-56d37bdd13cb-D13-test-results\drawing-d12-d13-taxonomy-l-cc548--exemption-remains-separate-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T04-59-58.323Z-2c92a965-f73b-4809-b7ca-56d37bdd13cb-D13-test-results\drawing-d12-d13-taxonomy-l-cc548--exemption-remains-separate-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d12-d13-2026-10-03T04-59-58.323Z-2c92a965-f73b-4809-b7ca-56d37bdd13cb-D13-test-results\drawing-d12-d13-taxonomy-l-cc548--exemption-remains-separate-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d12-d13-taxonomy-lifecycle-connected-owner.spec.ts:131:5 › D13 untouched legacy mapping publishes, while clearing it from an edited rule cannot publish; count-only exemption remains separate 
+  1 skipped

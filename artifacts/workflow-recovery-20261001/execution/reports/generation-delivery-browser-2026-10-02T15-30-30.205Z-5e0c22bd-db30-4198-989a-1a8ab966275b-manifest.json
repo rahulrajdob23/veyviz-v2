@@ -1,0 +1,10 @@
+{
+  "runId": "5e0c22bd-db30-4198-989a-1a8ab966275b",
+  "tenantId": "generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b",
+  "dbName": "generation_ui_5e0c22bddb304198989a1a8ab966275b",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "leafControl": "0294289a-bdaa-4cf8-904d-5da428b20868",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\generation-delivery-browser-2026-10-02T15-30-30.205Z-5e0c22bd-db30-4198-989a-1a8ab966275b",
+  "email": "g-5e0c22bd@fixture.invalid"
+}

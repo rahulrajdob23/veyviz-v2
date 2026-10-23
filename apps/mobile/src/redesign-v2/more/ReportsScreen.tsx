@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useMemo } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import { EmptyState } from '../design-system/components/EmptyState';
 import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
 import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
+import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import { ReportRow } from './components';
 import { useNotifications } from './useNotifications';
@@ -20,6 +22,7 @@ import { useRefreshControl } from '../state/useRefreshControl';
 // nothing to call and is deliberately not drawn. The copy below therefore has
 // to name where a report is actually set up instead of implying an action here.
 export function ReportsScreen() {
+  const { t } = useTranslation('reports');
   const theme = useTheme();
   const state = useNotifications();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
@@ -49,9 +52,9 @@ export function ReportsScreen() {
   // back" rather than "Show older" because this list pages through notifications to find
   // reports, not through reports themselves.
   const lookFurtherBack = {
-    failureMessage: 'Could not look further back. The reports already here are still shown.',
+    failureMessage: t('olderFailed'),
     hasMore: state.hasMore,
-    label: 'Look further back',
+    label: t('older'),
     loading: state.refreshing,
     moreFailed: state.moreFailed,
     onPress: state.loadMore,
@@ -60,11 +63,12 @@ export function ReportsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <ResourceBoundary
-        emptyBody="Reports are set up on the Veyviz website. Ones sent to you will show up here."
-        emptyTitle="No reports yet"
+        emptyBody={t('emptyBody')}
+        emptyTitle={t('emptyTitle')}
         // "Try again" re-asks for the page that failed, so a failure while
         // looking further back does not throw away the pages already walked.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={boundaryState}
         style={{ flex: 1 }}
       >
@@ -79,11 +83,17 @@ export function ReportsScreen() {
                 <EmptyState
                   body={
                     state.hasMore
-                      ? 'None in your recent notifications. There are older ones this screen has not looked at yet.'
-                      : 'None in your notifications. Reports are set up on the Veyviz website.'
+                      ? t('emptyRecent')
+                      : t('emptyAll')
                   }
                   icon="reports"
-                  title={state.hasMore ? 'No reports found yet' : 'No reports'}
+                  title={state.hasMore ? t('notFound') : t('none')}
+                />
+                <SecondaryButton
+                  label={state.refreshing ? t('refreshing') : t('refresh')}
+                  disabled={state.refreshing}
+                  disabledHint={t('stillRefreshing')}
+                  onPress={state.reload}
                 />
                 <LoadMoreFooter {...lookFurtherBack} />
               </View>
@@ -109,7 +119,7 @@ export function ReportsScreen() {
                     marginBottom: theme.spacing.xs,
                   }}
                 >
-                  RECENT REPORTS
+                  {t('recent')}
                 </Text>
               }
               // Pulling the next page of notifications is the only way an older

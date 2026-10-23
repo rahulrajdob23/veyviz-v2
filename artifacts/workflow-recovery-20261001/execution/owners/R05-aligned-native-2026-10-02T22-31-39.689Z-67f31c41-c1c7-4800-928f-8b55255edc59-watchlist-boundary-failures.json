@@ -1,0 +1,13 @@
+[
+  {
+    "method": "reportSummary",
+    "name": "Error",
+    "message": "Foreign/duplicate camera",
+    "locations": [
+      "    at listReportSiteCameras (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:53:27)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "    at async resolveReportOwnerScope (E:\\vw\\veyviz-mobile-app-v2\\libs\\shared\\dist\\domain\\report-owner-scope.js:76:31)",
+      "    at async WatchlistDomainService.reportSummary (E:\\vw\\veyviz-mobile-app-v2\\services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js:124:26)"
+    ]
+  }
+]

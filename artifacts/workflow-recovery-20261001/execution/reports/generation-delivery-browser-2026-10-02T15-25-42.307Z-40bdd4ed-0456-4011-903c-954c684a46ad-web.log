@@ -1,0 +1,47 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 514ms
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+(node:10616) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-40bdd4ed-0456-4011-903c-954c684a46ad base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-40bdd4ed-0456-4011-903c-954c684a46ad base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T15:25:50.512Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e4779042-d842-4e82-80aa-4b5711526576","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":66.079}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:25:50.589Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"a0a348c8-1c9c-4d8a-91fe-e5cf121671c3","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":55.706}
+{"ts":"2026-10-02T15:25:50.598Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"08593a6c-2f8a-49ce-8d33-82c35ec491d0","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":44.188}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:25:50.683Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c771bb20-70c7-4c27-9140-85eda4e4f16e","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":16.369}
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471

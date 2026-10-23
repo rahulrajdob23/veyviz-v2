@@ -1,0 +1,15 @@
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=process.cwd(),dir='artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/';
+const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const audit=read(dir+'family-closure-audit.json'),main=read(dir+audit.main),cold=read(dir+audit.cold);
+assert.equal(sha(dir+audit.main),audit.custody.mainSHA);assert.equal(sha(dir+audit.cold),audit.custody.coldSHA);
+assert.equal(main.status,'pass');assert.equal(cold.status,'pass');assert.equal(cold.mainSHA,crypto.createHash('sha256').update(JSON.stringify(fs.readFileSync(dir+audit.main))).digest('hex'));
+assert.equal(main.checks.length,8);assert.equal(cold.checks.length,5);
+for(const receipt of [main,cold])for(const c of receipt.checks)assert.equal(c.passed,true,c.name);
+for(const [file,hash]of Object.entries(cold.sourceHashes))assert.equal(sha(file),hash,file);
+assert.deepEqual(cold.mongoBefore,cold.mongoAfter);assert.deepEqual(cold.pgBefore,cold.pgAfter);
+const admissionName='AI01-independent-cold-wire-tail-2026-10-03T17-13-39.848Z-406d5047-0ce7-4bcc-ba58-c3c6ac17e2c7.json',admission=read(dir+admissionName);
+assert.equal(admission.status,'pass');assert.equal(admission.checks.length,4);for(const c of admission.checks)assert.equal(c.passed,true,c.name);
+assert.equal(admission.mainGlobalStatus,'fail');
+const output={status:'pass',families:['AI01','AI02','AI03','AI04','AI09','AI11'],main:dir+audit.main,cold:dir+audit.cold,admissionCold:dir+admissionName,mainSHA:audit.custody.mainSHA,coldSHA:audit.custody.coldSHA,admissionColdSHA:sha(dir+admissionName),mainChecks:8,coldChecks:5,admissionColdChecks:4,currentSourceHashes:Object.keys(cold.sourceHashes).length,limits:['Actual local applying mock; no physical inference or deployed AI worker claim','Original admission global failures retained; strict successful admission and independent tail qualified','AI05 expired lower-retention checkpoint not accepted by this audit','AI09 declared local capability rejection/correction; no native version negotiation endpoint claim','AI11 native persisted contact/application/readiness proof; broker/inference states unknown']};
+fs.writeFileSync('artifacts/workflow-recovery-20261001/execution/baseline/AI-applying-final-independent-verification.json',JSON.stringify(output,null,2)+'\n');console.log(JSON.stringify({status:output.status,families:output.families,currentSourceHashes:output.currentSourceHashes}));

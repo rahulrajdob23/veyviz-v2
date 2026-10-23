@@ -1,0 +1,207 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "3600s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION"
+  },
+  "steps": [
+    {
+      "id": "stage-guard-fixtures",
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/reports-qualified-image-only-4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7.tar.gz#1792477223291405' /workspace/legacy-guard-fixtures.tar.gz --quiet\necho '4c81d8a11c28976ab18f3be2ce24f39b2e5997110f59b457fe21b9a5ea1204e7  /workspace/legacy-guard-fixtures.tar.gz' | sha256sum --check --strict\ntar -xzf /workspace/legacy-guard-fixtures.tar.gz -C /workspace --wildcards 'prospective-gate-policy.actual.json' 'prospective-policy-evidence/*' 'prospective-source/*'"
+      ]
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "dependencies",
+      "waitFor": [
+        "stage-guard-fixtures"
+      ],
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-ceu",
+        "if test -d .git; then test \"$$(git rev-parse HEAD)\" = \"${_SOURCE_REVISION}\"; fi\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web... --filter @veyviz/alerts... --filter @veyviz/api-gateway... --filter @veyviz/mobile-experience... --filter @veyviz/reports... --filter @veyviz/mobile... --filter @veyviz/internal-rpc... --filter @veyviz/data-authority... --filter @veyviz/iam... --filter @veyviz/recordings... --filter @veyviz/topology...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared test\npnpm --filter @veyviz/internal-rpc build\npnpm --filter @veyviz/data-authority build\npnpm --filter @veyviz/iam build\nnode --test libs/contracts/src/operator-presentation.test.mjs\n"
+      ]
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "topology",
+      "entrypoint": "bash",
+      "waitFor": [
+        "dependencies"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/topology build\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/drawing-presentation.service.spec.ts src/domains/topology/topology.service.spec.ts src/domains/topology/topology.controller.spec.ts --testNamePattern='Drawing presentation'\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/services/sites.service.spec.ts\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/topology.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "alerts",
+      "entrypoint": "bash",
+      "waitFor": [
+        "topology"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/alerts build\npnpm --filter @veyviz/alerts exec jest --runInBand --testPathPattern='notification|app.service|alerts.service|alert-types|episode|alerts-incident|incident-list'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/alerts.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "gateway",
+      "entrypoint": "bash",
+      "waitFor": [
+        "alerts"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/api-gateway build\npnpm --filter @veyviz/api-gateway exec jest --runInBand --testPathPattern='alert-diagnostics|api/alerts/alerts.service|realtime-ws|permissions.guard'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/gateway.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "mobile-experience",
+      "entrypoint": "bash",
+      "waitFor": [
+        "gateway"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/mobile-experience build\npnpm --filter @veyviz/mobile-experience exec jest --runInBand --runTestsByPath src/mobile-experience.service.spec.ts src/services/mobile-notification-inbox.service.spec.ts --testNamePattern='current scoped alert labels|legacy inbox presentation recovery|persists exact configured labels|keeps configured machine-looking labels|titles an alert notification|falls back to the generic title'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/mobile-experience.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "reports",
+      "entrypoint": "bash",
+      "waitFor": [
+        "mobile-experience"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/reports build\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-operator-labels.spec.ts --testNamePattern='^report operator presentation (keeps exact frozen custom and renamed labels in en|translates built-ins and refuses to invent a label from unknown keys|rejects foreign taxonomy and location names before enriching output|freezes one tenant taxonomy read and current names, preserving replay after rename|preserves owner-only replay facts when the raw alert mirror has no row)$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-email-renderer.spec.ts --testNamePattern='^(shows exact frozen labels and TEST REPLAY across email surfaces in en|does not use a context site identifier as an attachment email name|report-email-renderer (renders deterministic enterprise HTML and text from canonical report data|uses unavailable names for unknown keys and unnamed cameras without humanizing IDs|renders attachment-only delivery with HTML and plain-text fallback))$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-html.renderer.spec.ts --testNamePattern='^(uses frozen exact labels and replay markers in enterprise HTML/PDF input in en|report-html[.]renderer renders the enterprise template from canonical report data deterministically)$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-pdf.spec.ts --testNamePattern='^(sends frozen report labels and replay status to the isolated PDF printer in en|retains frozen labels and TEST REPLAY in the reduced PDF renderer without camera identifiers|renderReportPdf (sends assembled enterprise HTML only to the fixed isolated printer|fails closed when the printer is unavailable and permits an owner retry with unchanged HTML))$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-template.builder.spec.ts --testNamePattern='^report-template[.]builder'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-artifact-access.spec.ts --testNamePattern='^frozen report artifact access cold access reads the saved generation and old renderer binding without signing or regeneration$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-incident-facts.spec.ts --testNamePattern='^carries authoritative replay metadata through grouped facts without changing counts$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-incident-projection.service.spec.ts --testNamePattern='^preserves replay metadata from an owner snapshot through persisted detection facts$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-source-reconciliation.spec.ts --testNamePattern='^frozen incident source evidence does not change the metric comparison for additive replay presentation metadata$$'\npnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/reports.service.spec.ts --testNamePattern='builds canonical report data from the selected site and previous window metrics$$'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/reports.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "web",
+      "entrypoint": "bash",
+      "waitFor": [
+        "reports"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/web exec tsc --noEmit\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath lib/alert-taxonomy.spec.ts lib/location-label.spec.ts components/alerts/incident-summary-details.spec.tsx components/alerts/alert-replay-badge.spec.tsx hooks/use-mock-data-permissions.spec.ts --testNamePattern='^(?:alert taxonomy helpers (?:preserves code-like|maps only reserved|normalizes only explicit|uses the translated|maps watchlist_match|prefers configured|tracks whether|prefers the saved|keeps disabled|sorts banner|falls back cleanly|keeps built-in|preserves complete|keeps tenant)|configured resource names (?:preserves the configured name (?:Corridoor|cam-01|ai_rule_CUSTOM|full-screen-cinemas-ground-corridoor) exactly|uses truthful|does not assign)|incident troubleshooting disclosure (?:requires admin role and alert read access:|shows current configured rule)|sends exact registered camera scope|trusts complete registry metadata|maps owner recording milliseconds|retains archived sites|clears previous-site rows|requests site-scoped Watchlist matches|keeps permitted alert reads|requests the explicitly opted-in incident projection|opens an exact alert independently|English alert replay marker )'\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/operations-ledger/ledger-presentation.spec.ts components/redis-publishers/runtime-reason.spec.ts components/drawing/DrawingRuleSetEditor.validation.spec.ts components/drawing/VideoCanvasOverlay.errors.spec.ts components/drawing/DrawingRuleSetEditor.presentation.spec.ts lib/alerts-url-state.spec.ts 'app/[locale]/devices/device-reason.spec.ts' 'app/[locale]/settings/taxonomy-draft-recovery.spec.tsx' 'app/[locale]/settings/email-accessibility.spec.ts'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/web.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "mobile",
+      "entrypoint": "bash",
+      "waitFor": [
+        "web"
+      ],
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-cu",
+        "mkdir -p /workspace/label-checks\n( set -e\ncorepack enable pnpm\npnpm --filter @veyviz/mobile exec node --test --test-name-pattern='^(machine alert labels use|the card names the workflow state|configured labels remain exact|configured incident names remain exact|unknown custom rules use unavailable names|configured labels preserve exact tenant text|unmapped keys use unavailable labels|a breakdown that carries no facet|an unknown metric retains|configured metric and bucket labels|an older alert notification|inbox uses current configured labels|unavailable legacy replay context)' src/redesign-v2/alerts/alertProjection.contract.test.mjs src/redesign-v2/alerts/incidentProjection.contract.test.mjs src/redesign-v2/alerts/incidentClassification.contract.test.mjs src/redesign-v2/alerts/standardAlertTitles.contract.test.mjs src/redesign-v2/insights/analyticsProjection.contract.test.mjs src/redesign-v2/more/notificationProjection.contract.test.mjs\npnpm --filter @veyviz/mobile typecheck\npnpm --filter @veyviz/mobile exec jest --config jest.config.cjs --runInBand --runTestsByPath tests/render/v2/alert-card.render.test.tsx tests/render/v2/alerts-list.render.test.tsx tests/render/v2/notification-row-accessibility.render.test.tsx tests/render/v2/alerts-grouped-default.render.test.tsx --testNamePattern='shows the alert title, camera, and human location|labels severity in human words|renders a dash for an unknown severity|shows the severity summary with a bound count|never invents a severity count|speaks unread state, place, and exact time|labels separate source detections|labels a single detection|configured replay (alert|inbox) keeps an independent visible marker beside a truncated long title'\n)\nrc=$$?\nprintf '%s\\n' \"$$rc\" > /workspace/label-checks/mobile.exit\nexit \"$$rc\""
+      ],
+      "allowFailure": true
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "release-guards",
+      "entrypoint": "bash",
+      "waitFor": [
+        "mobile"
+      ],
+      "env": [
+        "BUILD_ID=$BUILD_ID",
+        "PROJECT_ID=veyviz-staging"
+      ],
+      "args": [
+        "-ceu",
+        "command -v python3 >/dev/null || { apt-get update -qq; apt-get install -y -qq python3 >/dev/null; }\npython3 tools/deploy/mobile-csa-bridge-control.test.py\nnode tools/deploy/reports-image-update.test.cjs\nnode --test apps/mobile/tools/operatorLabelCloudBuild.contract.test.mjs\n"
+      ]
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "require-checks",
+      "entrypoint": "node",
+      "waitFor": [
+        "topology",
+        "alerts",
+        "gateway",
+        "mobile-experience",
+        "reports",
+        "web",
+        "mobile",
+        "release-guards"
+      ],
+      "args": [
+        "-e",
+        "const fs=require('fs');const ids=[\"topology\",\"alerts\",\"gateway\",\"mobile-experience\",\"reports\",\"web\",\"mobile\"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);"
+      ]
+    }
+  ]
+}

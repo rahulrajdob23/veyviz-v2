@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { resolveAuthenticatedDashboardWorkspaceTitle } from '@/lib/dashboard-workspace-title';
 import {
   AlertTriangle,
   Building2,
@@ -41,7 +41,9 @@ import { performLogout } from '@/lib/logout';
 import { LOCALES, isRtlLocale, normalizeLocale } from '@/lib/i18n';
 import type { ContextPanelType } from '@/lib/shell-context';
 import { cn } from '@/lib/utils';
-import { useFiltersStore, type SiteFilterValue } from '@/store/filters';
+import { buildGlobalSiteSearch, useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useShellStore } from '@/store/shell';
 
 const decodeJwtPayload = (token?: string): Record<string, unknown> => {
@@ -71,15 +73,15 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   const searchParams = useSearchParams();
   const tBrand = useTranslations('shell.brand');
   const tTopBar = useTranslations('shell.topBar');
-  const menuConfig = useMenuConfig();
-  // Fall back to the product name ONLY if the workspace is somehow unknown, which should not happen
-  // for a signed-in session; an empty slot reads as a broken header rather than as no workspace.
-  const workspaceLabel = menuConfig.tenant?.trim() || tBrand('label');
+  const tSite = useTranslations('inventory.site');
   const { data: session } = useSession();
+  const sessionTenant = session?.tenant;
+  const { access } = useEffectiveAccess();
+  const workspaceLabel = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, sessionTenant);
   const { label, iso } = useClock(locale === 'ar' ? 'ar-EG' : 'en-GB');
   const { sidebarOpen, setSidebarOpen, contextPanelOpen, setContextPanelOpen } = useShellStore();
-  const siteId = useFiltersStore((state) => state.siteId);
-  const setSiteId = useFiltersStore((state) => state.setSiteId);
+  const { siteId } = useGlobalSiteScope();
+  const requestSiteChange = useFiltersStore((state) => state.requestSiteChange);
   const siteOptions = useFiltersStore((state) => state.sites);
   const missingSites = siteOptions.filter((option) => !option.registered);
   const isSiteSelectDisabled = siteOptions.length === 0;
@@ -262,16 +264,6 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
           </Sheet>
         </div>
 
-        {/* THE CUSTOMER'S WORKSPACE, NOT THE PRODUCT'S NAME.
-            This rendered `tBrand('label')` — the literal string "Veyviz Hub" — beside a building
-            icon, on every screen, for every customer. So a customer signed in to `kgf-studio` saw
-            our brand where their own workspace should be, and two customers' screens were
-            indistinguishable. The brand is already on the sidebar logo; repeating it here spent the
-            one place that identifies WHOSE data is on screen.
-
-            The slug is what the browser holds today. A friendlier display name lives on the tenancy
-            record and reaches the browser through no route yet; when one exists it belongs here,
-            with the slug staying as the fallback. What must never come back is the product name. */}
         <div className="hidden items-center gap-2 xl:flex">
           <Building2 className="text-primary h-4 w-4 opacity-60" />
           <span className="text-muted-foreground text-sm font-medium tracking-tight">
@@ -283,17 +275,38 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Select
               value={siteId}
-              onValueChange={(value) => setSiteId(value as SiteFilterValue)}
+              onValueChange={(value) => {
+                if (value === siteId || !requestSiteChange(value)) return;
+                const query = buildGlobalSiteSearch(searchParams?.toString() ?? '', value);
+                router.replace(`${pathname}?${query}` as Parameters<typeof router.replace>[0], {
+                  scroll: false,
+                });
+              }}
               disabled={isSiteSelectDisabled}
             >
-              <SelectTrigger className="w-full md:w-[220px]">
+              <SelectTrigger
+                aria-label={
+                  siteId === 'all'
+                    ? tTopBar('allSites')
+                    : (() => {
+                      const selected = siteOptions.find((site) => site.id === siteId);
+                      return selected ? `${selected.name}${selected.status === 'archived' ? ` (${tSite('archived')})` : ''}`
+                        : tTopBar('loadingSites');
+                    })()
+                }
+                className="w-full md:w-[220px] [&>span]:truncate"
+              >
                 <SelectValue placeholder={tTopBar('loadingSites')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{tTopBar('allSites')}</SelectItem>
+                {siteId !== 'all' && !siteOptions.some((site) => site.id === siteId) ? (
+                  <SelectItem value={siteId}>{siteId}</SelectItem>
+                ) : null}
                 {siteOptions.map((site) => (
                   <SelectItem value={site.id} key={site.id}>
                     {site.name}
+                    {site.status === 'archived' ? ` (${tSite('archived')})` : ''}
                     {!site.registered ? ` (${tTopBar('registerMe')})` : ''}
                   </SelectItem>
                 ))}

@@ -1,0 +1,89 @@
+{
+  "acceptedFamilies": 8,
+  "completedThisExecution": [
+    "R14"
+  ],
+  "sourceCloud": "170763a3-8008-4cd3-a0ae-bc27ece62487/global FAILURE",
+  "files": [
+    {
+      "file": "r14-browser.actual.json",
+      "sha256": "44b800de4d16cf9a8e6cc9b4475bd82082ce1f80f1670cb439d77e68ee381155",
+      "bytes": 803,
+      "source": "browser R14"
+    },
+    {
+      "file": "r14-safe-error.png",
+      "sha256": "4f0a184a371acd79b052325f5c28f72ce7d104f9fe76d7d1b5093a5d3d5847aa",
+      "bytes": 92341,
+      "source": "browser R14"
+    },
+    {
+      "file": "event-admission.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "event-cleanup.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "event-dependencies.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "event-mongo.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "event-remaining.status",
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "generated-text-quality.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "history-native-printer.status",
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "history-remaining.status",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "bytes": 1,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "event-remaining.jest.json",
+      "sha256": "941d4a18b8ef4bb90b36d70781c0af6d93e116586b2066dc819b36fb2568eb18",
+      "bytes": 3185,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "generated-text-quality.jest.json",
+      "sha256": "bdbb812bfd47e4254233b331a423f5f9a65d3f3ae6a54a45164adcece4c3d56a",
+      "bytes": 1370,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    },
+    {
+      "file": "history-remaining.jest.json",
+      "sha256": "709abee11641d7a4455f57b406bef02bd928569f7e296ec33bf495196b94366c",
+      "bytes": 1644,
+      "source": "Cloud170763a3-8008-4cd3-a0ae-bc27ece62487"
+    }
+  ],
+  "privateDestination": "gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/retained-remaining/retained-selected/",
+  "uploadStatus": "UPLOAD_SUCCEEDED"
+}

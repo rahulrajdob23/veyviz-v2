@@ -1,0 +1,58 @@
+{
+  "at": "2026-10-04T16:45:09.435Z",
+  "status": "PREP_FINAL_ROOT_ACTUAL_CHECK_REQUIRED",
+  "runtimeReleased": false,
+  "importTrialExecuted": false,
+  "onlyChange": "Get-W06SHA .NET SHA256 implementation",
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor-before-dotnetSHA-2026-10-04T16-41-50.366Z.ps1",
+    "sha256": "8cc81d9a032e59489d39843f6735cb3bc0b1a5d045896ffe5d77ffa6f3fcb1a1"
+  },
+  "after": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1",
+    "sha256": "ee6587f0710e4db59c20cec21362cc7da0175e4887e4d890051e8894b8197ccd"
+  },
+  "functionDiff": {
+    "before": "function Get-W06SHA([string]$Path){(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()}",
+    "after": "function Get-W06SHA([string]$Path){$taskStream=[IO.File]::OpenRead($Path);$taskSHA=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($taskSHA.ComputeHash($taskStream))).Replace('-','').ToLowerInvariant()}finally{$taskStream.Dispose();$taskSHA.Dispose()}}",
+    "allOtherBytesExact": true
+  },
+  "failurePreserved": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-root-hash-smoke-failure.json",
+    "sha256": "89ee579efc43d8c930dc263d107f5a95ed69d9a4e74468d30a4b19dc7d28ce09",
+    "authority": "root observed nativeexit1/Get-FileHash CommandNotFoundException; root receipt transcribes merged tool result, not independently captured raw streams"
+  },
+  "nativeChecks": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-monitor-dotnetSHA-check-2026-10-04T16-43-19.732Z.json",
+    "sha256": "e9b03ee3b9067144d4c7cdd2c98be4e50a04f358e1c1c77e956fdc9dd0d899fc",
+    "actualInvocation": "rtk proxy powershell -NoProfile -Command",
+    "nativeExit": 0,
+    "requiredExternalCommands": 18,
+    "allAvailable": true,
+    "actualDotNetMonitorSHA": "ee6587f0710e4db59c20cec21362cc7da0175e4887e4d890051e8894b8197ccd",
+    "parserErrors": 0,
+    "identityChecks": 3,
+    "identityNativeExit": 0,
+    "runtimeLaunched": false
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json",
+    "sha256": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+    "previous": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json",
+    "previousSHA": "5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257",
+    "sourcePins": 905,
+    "allSourcePinsPreserved": true,
+    "noMonitorSourcePin": true,
+    "metadataOnlyClone": true
+  },
+  "offline535SelectionUnchanged": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-check-2026-10-04T16-33-42.898Z.json",
+    "sha256": "72d1e581af5f810c83138d305a45e6cda204f1e16e422eb4333f11f9a3170f5f",
+    "helperSHA": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+    "noHelperEdits": true
+  },
+  "rootTrialCommand": "rtk proxy powershell -NoProfile -File artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1 -Freeze artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json -FreezeSHA256 bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+  "boundsAndOwnershipUnchanged": true,
+  "businessRuntimeHeld": true,
+  "nextAction": "Root performs actual hash/profile check and separately releases ONE instrumented import-only trial; no imports/owners/KC/rebuilds here."
+}

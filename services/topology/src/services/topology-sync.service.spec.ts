@@ -1,18 +1,19 @@
 import { TopologySyncService } from './topology-sync.service';
 
+const session = {
+  withTransaction: jest.fn(async (operation: () => unknown) => operation()),
+  endSession: jest.fn().mockResolvedValue(undefined),
+};
+const db = { startSession: jest.fn().mockResolvedValue(session) };
+
 function createSortedLeanQuery<T>(value: T) {
-  const exec = jest.fn().mockResolvedValue(value);
-  const chain = {
-    lean: jest.fn().mockReturnValue({ exec }),
-    exec,
+  return {
+    session: jest.fn().mockReturnThis(),
+    sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
   };
-  const limit = jest.fn().mockReturnValue(chain);
-  const sort = jest.fn().mockReturnValue({
-    limit,
-    lean: chain.lean,
-    exec,
-  });
-  return { sort, lean: chain.lean, exec, limit };
 }
 
 describe('TopologySyncService', () => {
@@ -102,13 +103,36 @@ describe('TopologySyncService', () => {
       seq: 1842,
     });
 
+    const criteria = {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      registryId: 'tenant-a-agent-1-cam-01',
+      cameraId: 'cam-01',
+      calibrationVersion: 2,
+      geometryId: 'queue-zone',
+      ruleId: 'queue-rule',
+      criteriaRevisionId: 'queue-r2',
+      criteriaHash: 'sha256:' + 'a'.repeat(64),
+      intent: 'queue_zone',
+      active: true,
+      enabled: true,
+      alertTypeKey: 'queue-full',
+      severity: 'medium',
+      schedule: { mode: 'always_active', timezone: 'Asia/Kolkata' },
+      queueDepthThreshold: 4,
+    };
+    const criteriaQuery = createSortedLeanQuery([
+      { ...criteria, criteria },
+      { ...criteria, calibrationVersion: 1, criteria: { ...criteria, calibrationVersion: 1 } },
+    ]);
     const service = new TopologySyncService(
-      { find: jest.fn().mockReturnValue(sites) } as any,
-      { find: jest.fn().mockReturnValue(zones) } as any,
-      { find: jest.fn().mockReturnValue(cameras) } as any,
-      { find: jest.fn().mockReturnValue(cameraCalibrations) } as any,
-      { find: jest.fn().mockReturnValue(agents) } as any,
-      { findOne: jest.fn().mockReturnValue(latestEvent) } as any,
+      { find: jest.fn().mockReturnValue(sites) } as never,
+      { find: jest.fn().mockReturnValue(zones) } as never,
+      { find: jest.fn().mockReturnValue(cameras) } as never,
+      { find: jest.fn().mockReturnValue(cameraCalibrations) } as never,
+      { find: jest.fn().mockReturnValue(agents) } as never,
+      { db, findOne: jest.fn().mockReturnValue(latestEvent) } as never,
+      { find: () => criteriaQuery } as never,
     );
 
     const result = await service.getSnapshot('tenant-a');
@@ -202,9 +226,17 @@ describe('TopologySyncService', () => {
             },
           },
         ],
+        aiRuleCriteria: [
+          expect.objectContaining({
+            criteriaRevisionId: 'queue-r2',
+            alertTypeKey: 'queue-full',
+            calibrationVersion: 2,
+          }),
+        ],
         nextCursor: '1842',
       },
     });
+    expect(criteriaQuery.session).toHaveBeenCalledWith(session);
     expect(result.data.cameras[0]).not.toHaveProperty('rtspUrl');
     expect(result.data.cameraCalibrations[0].frame).not.toHaveProperty('rawStreamUrl');
     expect(result.data.cameraCalibrations[0].frame).not.toHaveProperty('signedUrl');
@@ -238,19 +270,24 @@ describe('TopologySyncService', () => {
     ]);
 
     const service = new TopologySyncService(
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
       {
+        findOne: jest
+          .fn()
+          .mockReturnValueOnce(createSortedLeanQuery({ seq: 1 }))
+          .mockReturnValue(createSortedLeanQuery({ seq: 1843 })),
         find: jest.fn().mockReturnValue({
           sort: eventQuery.sort,
           limit: eventQuery.limit,
           lean: eventQuery.lean,
           exec: eventQuery.exec,
         }),
-      } as any,
+      } as never,
+      { find: () => createSortedLeanQuery([]) } as never,
     );
 
     const result = await service.listChanges('tenant-a', '1840', 10, ['camera']);
@@ -306,19 +343,24 @@ describe('TopologySyncService', () => {
     ]);
 
     const service = new TopologySyncService(
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
       {
+        findOne: jest
+          .fn()
+          .mockReturnValueOnce(createSortedLeanQuery({ seq: 1 }))
+          .mockReturnValue(createSortedLeanQuery({ seq: 1843 })),
         find: jest.fn().mockReturnValue({
           sort: eventQuery.sort,
           limit: eventQuery.limit,
           lean: eventQuery.lean,
           exec: eventQuery.exec,
         }),
-      } as any,
+      } as never,
+      { find: () => createSortedLeanQuery([]) } as never,
     );
 
     const result = await service.listChanges('tenant-a', '1841', 10, ['cameraCalibration']);
@@ -355,19 +397,24 @@ describe('TopologySyncService', () => {
     ]);
 
     const service = new TopologySyncService(
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
       {
+        findOne: jest
+          .fn()
+          .mockReturnValueOnce(createSortedLeanQuery({ seq: 1 }))
+          .mockReturnValue(createSortedLeanQuery({ seq: 1843 })),
         find: jest.fn().mockReturnValue({
           sort: eventQuery.sort,
           limit: eventQuery.limit,
           lean: eventQuery.lean,
           exec: eventQuery.exec,
         }),
-      } as any,
+      } as never,
+      { find: () => createSortedLeanQuery([]) } as never,
     );
 
     const result = await service.listChanges('tenant-a', '1842', 10, ['cameraCalibration']);
@@ -395,12 +442,13 @@ describe('TopologySyncService', () => {
     const latestEvent = createSortedLeanQuery(null);
 
     const service = new TopologySyncService(
-      { find: jest.fn().mockReturnValue(sites) } as any,
-      { find: jest.fn().mockReturnValue(zones) } as any,
-      { find: jest.fn().mockReturnValue(cameras) } as any,
-      { find: jest.fn().mockReturnValue(cameraCalibrations) } as any,
-      { find: jest.fn().mockReturnValue(agents) } as any,
-      { findOne: jest.fn().mockReturnValue(latestEvent) } as any,
+      { find: jest.fn().mockReturnValue(sites) } as never,
+      { find: jest.fn().mockReturnValue(zones) } as never,
+      { find: jest.fn().mockReturnValue(cameras) } as never,
+      { find: jest.fn().mockReturnValue(cameraCalibrations) } as never,
+      { find: jest.fn().mockReturnValue(agents) } as never,
+      { db, findOne: jest.fn().mockReturnValue(latestEvent) } as never,
+      { find: () => createSortedLeanQuery([]) } as never,
     );
 
     await expect(service.getSnapshot('tenant-a')).resolves.toEqual({
@@ -409,8 +457,181 @@ describe('TopologySyncService', () => {
         zones: [],
         cameras: [],
         cameraCalibrations: [],
+        aiRuleCriteria: [],
         nextCursor: '0',
       },
     });
   });
+});
+
+describe('topology cursor recovery', () => {
+  function serviceFor(first: number | null, last: number | null) {
+    const model = {
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(createSortedLeanQuery(first === null ? null : { seq: first }))
+        .mockReturnValueOnce(createSortedLeanQuery(last === null ? null : { seq: last })),
+      find: jest.fn().mockReturnValue(createSortedLeanQuery([])),
+    };
+    return {
+      model,
+      service: new TopologySyncService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        model as never,
+        {} as never,
+      ),
+    };
+  }
+  it.each(['0', '98', '102'])(
+    'requires snapshot recovery for expired or future cursor %s',
+    async (cursor) => {
+      const { service, model } = serviceFor(100, 101);
+      await expect(service.listChanges('tenant-a', cursor)).rejects.toMatchObject({
+        status: 410,
+        response: expect.objectContaining({
+          code: 'topology_cursor_expired',
+          snapshotPath: '/api/topology/snapshot',
+        }),
+      });
+      expect(model.find).not.toHaveBeenCalled();
+    },
+  );
+  it('advances an empty filtered feed to the tenant watermark', async () => {
+    const { service, model } = serviceFor(1, 100);
+    await expect(service.listChanges('tenant-a', '99', 10, ['camera'])).resolves.toEqual({
+      data: { changes: [], nextCursor: '100' },
+    });
+    expect(model.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      seq: { $gt: 99 },
+      entityType: { $in: ['camera'] },
+    });
+  });
+  it('ends the snapshot session when a read fails', async () => {
+    const failure = new Error('read failed');
+    const query = createSortedLeanQuery([]);
+    query.exec.mockRejectedValueOnce(failure);
+    const service = new TopologySyncService(
+      { find: () => query } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { db } as never,
+      { find: () => createSortedLeanQuery([]) } as never,
+    );
+    await expect(service.getSnapshot('tenant-a')).rejects.toBe(failure);
+    expect(session.endSession).toHaveBeenCalled();
+    expect(session.withTransaction).toHaveBeenCalledWith(expect.any(Function), {
+      readConcern: { level: 'snapshot' },
+    });
+    expect(query.session).toHaveBeenCalledWith(session);
+  });
+});
+
+it('streams criteria revisions and deletion tombstones without losing optional Alert Type', async () => {
+  const rows = [
+    {
+      seq: 1,
+      eventId: 'criteria-upsert',
+      type: 'topology.aiRuleCriteria.upsert',
+      entityType: 'aiRuleCriteria',
+      entityId: 'r1',
+      occurredAt: new Date(),
+      payload: { criteriaRevisionId: 'r1', alertTypeKey: 'queue-full' },
+    },
+    {
+      seq: 2,
+      eventId: 'criteria-delete',
+      type: 'topology.aiRuleCriteria.delete',
+      entityType: 'aiRuleCriteria',
+      entityId: 'r1',
+      occurredAt: new Date(),
+      tombstone: { id: 'r1', registryId: 'camera-1', calibrationVersion: 2 },
+    },
+  ];
+  const service = new TopologySyncService(
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(createSortedLeanQuery({ seq: 1 }))
+        .mockReturnValueOnce(createSortedLeanQuery({ seq: 2 })),
+      find: () => createSortedLeanQuery(rows),
+    } as never,
+    {} as never,
+  );
+  const result = await service.listChanges('tenant-a', '0', 100, ['aiRuleCriteria']);
+  expect(result.data.changes[0].payload).toMatchObject({ alertTypeKey: 'queue-full' });
+  expect(result.data.changes[1].tombstone).toMatchObject({ id: 'r1', calibrationVersion: 2 });
+  expect(result.data.nextCursor).toBe('2');
+});
+
+it('completes a publication before advancing a limited changes page', async () => {
+  const row = {
+    seq: 1,
+    correlationId: 'publication-1',
+    eventId: 'e1',
+    type: 'topology.aiRuleCriteria.upsert',
+    entityType: 'aiRuleCriteria',
+    entityId: 'rule1',
+    occurredAt: new Date(),
+  };
+  const find = jest
+    .fn()
+    .mockReturnValueOnce(createSortedLeanQuery([row]))
+    .mockReturnValueOnce(createSortedLeanQuery([{ ...row, seq: 2, eventId: 'e2' }]));
+  const service = new TopologySyncService(
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {
+      findOne: jest
+        .fn()
+        .mockReturnValueOnce(createSortedLeanQuery({ seq: 1 }))
+        .mockReturnValueOnce(createSortedLeanQuery({ seq: 2 })),
+      find,
+    } as never,
+    {} as never,
+  );
+  const result = await service.listChanges('tenant-a', '0', 1);
+  expect(result.data.changes.map((row) => row.publicationId)).toEqual([
+    'publication-1',
+    'publication-1',
+  ]);
+  expect(result.data.nextCursor).toBe('2');
+  expect(find).toHaveBeenLastCalledWith({
+    tenantId: 'tenant-a',
+    seq: { $gt: 1 },
+    correlationId: 'publication-1',
+  });
+});
+
+
+it('machine opt-in preserves the publication cursor and immutable compiled payload while legacy changes strip only the opt-in field', async () => {
+  const fixture=require('../../../../artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json');
+  const payload={...fixture.calibration,measurementConfigProjection:fixture.projection};
+  const rows=[{seq:1,eventId:'compiled-1',correlationId:'publication-compiled',type:'topology.camera.upsert',entityType:'camera',entityId:'camera-1',occurredAt:new Date(),schemaVersion:1,payload:{id:'camera-1'}},
+    {seq:2,eventId:'compiled-2',correlationId:'publication-compiled',type:'topology.cameraCalibration.upsert',entityType:'cameraCalibration',entityId:fixture.calibration.id,occurredAt:new Date(),schemaVersion:1,payload}];
+  const model={findOne:jest.fn().mockReturnValueOnce(createSortedLeanQuery({seq:1})).mockReturnValueOnce(createSortedLeanQuery({seq:2})).mockReturnValueOnce(createSortedLeanQuery({seq:1})).mockReturnValueOnce(createSortedLeanQuery({seq:2})),find:jest.fn()
+    .mockReturnValueOnce(createSortedLeanQuery([rows[0]])).mockReturnValueOnce(createSortedLeanQuery([rows[1]]))
+    .mockReturnValueOnce(createSortedLeanQuery([rows[0]])).mockReturnValueOnce(createSortedLeanQuery([rows[1]]))};
+  const service=new TopologySyncService({} as never,{} as never,{} as never,{} as never,{} as never,model as never,{} as never);
+  const legacy=await service.listChanges(fixture.calibration.tenantId,'0',1,undefined);
+  const opted=await service.listChanges(fixture.calibration.tenantId,'0',1,undefined,true);
+  expect(legacy.data.nextCursor).toBe('2');expect(opted.data.nextCursor).toBe('2');
+  expect(legacy.data.changes.map(x=>x.publicationId)).toEqual(opted.data.changes.map(x=>x.publicationId));
+  expect(legacy.data.changes[1].payload).toEqual(fixture.calibration);
+  expect(opted.data.changes[1].payload).toEqual(payload);expect(rows[1].payload).toEqual(payload);
+  expect(model.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:fixture.calibration.tenantId}));
 });

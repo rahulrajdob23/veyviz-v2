@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "stage": "owner_bootstrap_or_final_cleanup",
+  "errorName": "Error",
+  "code": "EACCES",
+  "message": "listen EACCES: permission denied 127.0.0.1:53900",
+  "driverHash": "2e7fd82c1ad566852c2ace3b9ed292758e0a9cf51264a4dda270f52a9c46973d",
+  "anchorsHash": "b136f5217f11f8df2c067326e0931f984f7da7c2ff17545e6af7258e2f08f6f0",
+  "capturedAt": "2026-10-02T22:35:31.448Z"
+}

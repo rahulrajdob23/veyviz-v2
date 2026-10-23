@@ -15,6 +15,7 @@
 
 export type NameMaps = {
   camera: ReadonlyMap<string, string>;
+  cameraInventoryAvailable?: boolean;
   site: ReadonlyMap<string, string>;
   zone: ReadonlyMap<string, string>;
 };
@@ -91,22 +92,27 @@ export function readRows(record: unknown, ...keys: string[]): unknown[] {
   return [];
 }
 
-// Built once from getCameras/listSites/listZones rows. Every id-like key on a row maps to
-// its name, so a lookup succeeds whether the caller has the `id` or the `cameraId`.
+// Registered IDs take precedence; legacy camera codes resolve only when unambiguous.
 export function buildNameMaps(input: {
   cameras: readonly unknown[];
   sites: readonly unknown[];
   zones: readonly unknown[];
+  cameraInventoryAvailable?: boolean;
 }): NameMaps {
   const camera = new Map<string, string>();
+  const cameraIds = new Set<string>();
+  const aliases = new Map<string, string | null>();
   for (const row of input.cameras) {
-    const name = readString(row, 'name', 'displayName', 'label');
-    if (!name) continue;
     const id = readString(row, 'id');
+    if (id) cameraIds.add(id);
     const cameraId = readString(row, 'cameraId');
-    if (id) camera.set(id, name);
-    if (cameraId) camera.set(cameraId, name);
+    const name = readBoolean(row, 'permitted') === false ? null : readString(row, 'name', 'displayName', 'label');
+    if (id && name) camera.set(id, name);
+    if (cameraId) aliases.set(cameraId, aliases.has(cameraId) ? null : name);
   }
+  aliases.forEach((name, alias) => {
+    if (name && !cameraIds.has(alias)) camera.set(alias, name);
+  });
 
   const site = new Map<string, string>();
   for (const row of input.sites) {
@@ -122,7 +128,7 @@ export function buildNameMaps(input: {
     if (id && name) zone.set(id, name);
   }
 
-  return { camera, site, zone };
+  return { camera, site, zone, cameraInventoryAvailable: input.cameraInventoryAvailable !== false };
 }
 
 export function resolveCameraName(names: NameMaps, cameraId: string | null): string | null {

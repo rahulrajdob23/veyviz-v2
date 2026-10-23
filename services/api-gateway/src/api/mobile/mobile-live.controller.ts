@@ -131,6 +131,7 @@ export class MobileLiveController {
   @Roles('admin', 'viewer')
   @RequirePermission('camera.streams.read')
   @Header('Cache-Control', 'private, max-age=5')
+  @Header('Vary', 'x-veyviz-camera-health-version, x-veyviz-last-frame-version')
   async cameras(
     @Query(new ZodValidationPipe(MobileLiveCamerasQuerySchema))
     query: MobileLiveCamerasQuery,
@@ -144,6 +145,7 @@ export class MobileLiveController {
         requestIp(req),
         query.siteId,
         req.headers?.['x-veyviz-camera-health-version'] === '1',
+        req.headers?.['x-veyviz-last-frame-version'] === '1',
       ),
       req,
     );

@@ -394,6 +394,45 @@ test('a copied environment sends WhatsApp for real instead of simulating it', as
   assert.doesNotMatch(helm, /IS SWITCHED OFF HERE/u);
 });
 
+test('Meta WhatsApp uses source-owned settings and mounted credentials', async () => {
+  const { files } = await renderEnvironmentProfile({
+    ...environmentInput,
+    whatsappProvider: 'meta',
+    attachImage: true,
+    enableSecretManagerRotation: true,
+  });
+  const helmText = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  const helm = yaml.load(helmText);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const tokenName = 'veyviz-staging-premium-cell-alerts-meta-whatsapp-token';
+  const phoneName = 'veyviz-staging-premium-cell-alerts-meta-phone-number-id';
+
+  assert.deepEqual(helm.alertsRuntime, { whatsappProvider: 'meta', attachImage: 'true' });
+  assert.equal(helm.runtimePlaceholders['alerts-whatsapp-provider'], 'meta');
+  assert.equal(
+    helm.runtimePlaceholders['reports-gateway-base-url'],
+    `https://${environmentInput.hubDomain}`,
+  );
+  assert.equal(helm.runtimePlaceholders['lpr-operations-ledger-enabled'], undefined);
+  assert.equal(tfvars.enable_secret_manager_rotation, true);
+  assert.ok(tfvars.secret_names.includes(tokenName));
+  assert.ok(tfvars.secret_names.includes(phoneName));
+  assert.deepEqual(tfvars.secret_access_bindings[tokenName], ['alerts-service']);
+  assert.deepEqual(tfvars.secret_access_bindings[phoneName], ['alerts-service']);
+  assert.match(helmText, /Meta Cloud API and the approved image-header template/u);
+  assert.throws(
+    () =>
+      normalizeEnvironmentInput({
+        ...environmentInput,
+        whatsappProvider: 'meta',
+        attachImage: false,
+      }),
+    /requires image attachment/u,
+  );
+});
+
 test('email stays off until the environment brings its own sender identity', async () => {
   const withoutIdentity = await renderEnvironmentProfile(environmentInput);
   const off =
@@ -613,6 +652,78 @@ test('the committed veyviz-staging profile is in sync with its input', async () 
   assert.deepEqual(result.problems, []);
 });
 
+test('native owner opt-ins are strict booleans and false preserves inherited output', async () => {
+  const baseline = await renderEnvironmentProfile(environmentInput);
+  const disabled = await renderEnvironmentProfile({
+    ...environmentInput,
+    enableReportsPrivateMediaSigning: false,
+    enableForensicsMachineInbox: false,
+  });
+  assert.deepEqual(disabled.files, baseline.files);
+  for (const key of ['enableReportsPrivateMediaSigning', 'enableForensicsMachineInbox']) {
+    for (const value of [null, 'true', 1, [], {}])
+      assert.throws(
+        () => normalizeEnvironmentInput({ ...environmentInput, [key]: value }),
+        new RegExp(`${key} must be a boolean`, 'u'),
+      );
+  }
+});
+
+test('native owner opt-ins change only the six reviewed authority and inbox fields', async () => {
+  const baseline = await renderEnvironmentProfile(environmentInput);
+  const tfvarsPath = baseline.config.outputs.tfvars,
+    helmPath = baseline.config.outputs.helm;
+  const baseTfvars = JSON.parse(baseline.files[tfvarsPath]),
+    baseHelm = yaml.load(baseline.files[helmPath]);
+  const prefix = baseline.config.secretPrefix;
+  for (const [reports, forensics] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ]) {
+    const rendered = await renderEnvironmentProfile({
+      ...environmentInput,
+      enableReportsPrivateMediaSigning: reports,
+      enableForensicsMachineInbox: forensics,
+    });
+    const expectedTfvars = structuredClone(baseTfvars),
+      expectedHelm = structuredClone(baseHelm);
+    if (reports)
+      expectedTfvars.workload_private_media_signing_service_accounts.splice(
+        expectedTfvars.workload_private_media_signing_service_accounts.indexOf(
+          'recordings-service',
+        ) + 1,
+        0,
+        'reports-service',
+      );
+    if (forensics) {
+      const secret = `${prefix}-device-identity-forensics-validation-jwt-secret`;
+      expectedTfvars.secret_names.splice(
+        expectedTfvars.secret_names.indexOf(`${prefix}-device-identity-internal-service-token`) + 1,
+        0,
+        secret,
+      );
+      expectedTfvars.secret_access_bindings[secret] = [
+        'device-identity-service',
+        'forensics-service',
+      ];
+      expectedTfvars.secret_access_bindings[`${prefix}-iam-internal-service-token`].splice(
+        1,
+        0,
+        'forensics-dependency-facade',
+      );
+      expectedHelm.runtimePlaceholders['forensics-service-tls-enabled'] = 'true';
+      expectedHelm.runtimePlaceholders['forensics-ai-inbox-enabled'] = 'true';
+    }
+    assert.deepEqual(JSON.parse(rendered.files[tfvarsPath]), expectedTfvars);
+    assert.deepEqual(yaml.load(rendered.files[helmPath]), expectedHelm);
+    assert.equal(
+      rendered.files[baseline.config.outputs.backend],
+      baseline.files[baseline.config.outputs.backend],
+    );
+  }
+});
+
 test('validation rejects bootstrap semantics even when an artifact hash is recomputed', async () => {
   await temporary(async (directory) => {
     const profile = await renderGreenfieldTargetProfile({
@@ -646,7 +757,10 @@ test('a rendered environment runs the tenancy control plane; production does not
 
   // Production stays off while the release verdict is NOT_READY; the copied
   // environment is where tenancy is actually exercised.
-  const base = await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8');
+  const base = (await readFile(resolve(repositoryRoot, BASE_FILES[1]), 'utf8')).replace(
+    /\r\n?/gu,
+    '\n',
+  );
   assert.match(base, /^tenancy:\n {2}enabled: false$/mu);
   assert.match(helm, /^tenancy:\n {2}enabled: true$/mu);
 

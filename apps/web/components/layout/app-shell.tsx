@@ -19,6 +19,8 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { BILLING_RECOVERY_ROUTE, isPayOnlyAccess, isPayOnlyExemptPath } from '@/lib/menu-config';
 import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
+import { useShellStore } from '@/store/shell';
+import { sessionRecoveryLogin } from '@/lib/auth/session-recovery';
 
 // `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
 // and top bar around them would offer navigation to screens their subscription no longer buys.
@@ -26,7 +28,6 @@ import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
 const AUTH_ROUTES = [
   '/login',
   '/register',
-  '/reports/template',
   '/legal/accept',
   '/legal/docs',
   '/billing',
@@ -69,12 +70,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     session?.authMode ?? '',
   ].join(':');
   const [expanded, setExpanded] = React.useState(false);
+  const setSidebarOpen = useShellStore((state) => state.setSidebarOpen);
   const hoverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useGlobalSiteOptionsSync({
     enabled: globalSiteOptionsEnabled,
     resetKey: globalSiteOptionsResetKey,
   });
+
+  React.useEffect(() => {
+    if (authRoute) return;
+    const target = sessionRecoveryLogin(status, session?.error, window.location.href, window.location.origin, locale);
+    if (target) router.replace(target as Parameters<typeof router.replace>[0]);
+  }, [authRoute, locale, pathname, router, session?.error, status]);
 
   React.useEffect(() => {
     if (!isAuthenticated || authRoute || legal.loading) {
@@ -240,16 +248,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {expanded ? (
-          <div
-            className="fixed inset-0 z-30 2xl:hidden"
-            onClick={() => setExpanded(false)}
-            aria-hidden
-          />
-        ) : null}
-
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar routeContext={routeContext} sidebarNavContent={<SidebarNav />} />
+          <TopBar
+            routeContext={routeContext}
+            sidebarNavContent={<SidebarNav onNavigate={() => setSidebarOpen(false)} />}
+          />
           <main className="flex-1 overflow-y-auto overflow-x-hidden">
             <div className="app-page-padding safe-px">{children}</div>
           </main>

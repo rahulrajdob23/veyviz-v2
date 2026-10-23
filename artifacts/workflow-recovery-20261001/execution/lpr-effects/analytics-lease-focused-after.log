@@ -1,0 +1,10 @@
+PASS src/domains/lpr-outbox.service.spec.ts (7.085 s)
+PASS src/domains/lpr-analytics-summary.dispatcher.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       9 passed, 9 total
+Snapshots:   0 total
+Time:        8.248 s
+Ran all test suites within paths "src/domains/lpr-outbox.service.spec.ts", "src/domains/lpr-analytics-summary.dispatcher.spec.ts".
+[Nest] 2520  - 02/10/2026, 2:50:45 pm    WARN [LprAnalyticsSummaryDispatcher] {"event":"lpr_analytics_summary_delivery_failed","tenantHash":"tenant-hash","eventId":"fact-1","reason":"Error"}
+[Nest] 2520  - 02/10/2026, 2:50:45 pm    WARN [LprAnalyticsSummaryDispatcher] {"event":"lpr_analytics_summary_delivery_failed","tenantHash":"tenant-hash","eventId":"fact-1","reason":"Error"}

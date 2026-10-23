@@ -1,0 +1,74 @@
+timeout: 3600s
+serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _EXECUTOR_COMMIT: REQUIRED_PUBLISHED_QUALIFIED_COMMIT
+  _INPUT_MANIFEST_URI: REQUIRED_PRIVATE_GCS_MANIFEST_URI
+  _INPUT_MANIFEST_SHA256: REQUIRED_SHA256
+  _SOURCE_BUNDLE_URI: REQUIRED_AUTHENTIC_GIT_BUNDLE_URI
+  _SOURCE_BUNDLE_SHA256: REQUIRED_SHA256
+  _HARD_DEADLINE_UTC: REQUIRED_EXPLICIT_AUTHORIZED_DEADLINE
+steps:
+  - id: stage-native-cloud-sdk
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        umask 077
+        mkdir -p /tools/cloud-sdk /cloud-private
+        chmod 700 /tools /cloud-private
+        apt-get update -qq
+        apt-get install -y -qq kubectl google-cloud-cli-gke-gcloud-auth-plugin
+        mkdir -p /tools/bin
+        cp "$$(command -v kubectl)" /tools/bin/kubectl
+        cp "$$(command -v gke-gcloud-auth-plugin)" /tools/bin/gke-gcloud-auth-plugin
+        cp -a /usr/lib/google-cloud-sdk/. /tools/cloud-sdk/
+        gcloud storage cp '${_INPUT_MANIFEST_URI}' /cloud-private/input.actual.json --quiet
+        printf '%s  %s\n' '${_INPUT_MANIFEST_SHA256}' /cloud-private/input.actual.json | sha256sum --check --strict
+        gcloud storage cp '${_SOURCE_BUNDLE_URI}' /cloud-private/source.bundle --quiet
+        printf '%s  %s\n' '${_SOURCE_BUNDLE_SHA256}' /cloud-private/source.bundle | sha256sum --check --strict
+    volumes:
+      - {name: toolchain, path: /tools}
+      - {name: private-input, path: /cloud-private}
+  - id: qualify-and-run-canonical-runtime
+    name: mcr.microsoft.com/powershell:7.5-ubuntu-24.04
+    entrypoint: bash
+    env:
+      - BUILD_ID=$BUILD_ID
+      - PROJECT_ID=$PROJECT_ID
+      - PATH=/tools/bin:/tools/cloud-sdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - CLOUDSDK_CORE_PROJECT=veyviz-staging
+      - CLOUDSDK_CONTAINER_USE_APPLICATION_DEFAULT_CREDENTIALS=true
+      - HARD_DEADLINE_UTC=${_HARD_DEADLINE_UTC}
+      - NODE_PATH=/tools/deps/node_modules
+    args:
+      - -ceu
+      - |
+        umask 077
+        bash tools/deploy/cloud-runtime/install-toolchain.sh
+        git clone --quiet /cloud-private/source.bundle /cloud-private/authentic-source
+        test "$$(git -C /cloud-private/authentic-source rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git -C /cloud-private/authentic-source rev-parse --is-shallow-repository)" = false
+        test -d .git && test ! -L .git
+        test "$$(git rev-parse --show-toplevel)" = /workspace
+        test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test -z "$$(git status --porcelain --untracked-files=all)"
+        printf '{"kind":"verified-native-connected-source-before-full-history","head":"%s","tree":"%s","shallow":"%s","clean":true}\n' "$$(git rev-parse HEAD)" "$$(git rev-parse HEAD^{tree})" "$$(git rev-parse --is-shallow-repository)" > /cloud-private/connected-source.before.actual.json
+        test ! -e /cloud-private/connected-source.git
+        mv .git /cloud-private/connected-source.git
+        chmod -R go-rwx /cloud-private/connected-source.git
+        cp -a /cloud-private/authentic-source/.git .git
+        git remote set-url origin https://github.com/accumenbridge/veyviz-mobile-app-v2.git
+        test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test "$$(git rev-parse --is-shallow-repository)" = false
+        test -z "$$(git status --porcelain --untracked-files=all)"
+        printf 'Verified exact clean connected source and installed authentic full Git history; original connected metadata retained privately\n'
+        pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-runtime-portability.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+        pwsh -NoProfile -File tools/deploy/cloud-runtime.ps1 -InputManifestPath /cloud-private/input.actual.json -InputManifestSha256 '${_INPUT_MANIFEST_SHA256}'
+    volumes:
+      - {name: toolchain, path: /tools}
+      - {name: private-input, path: /cloud-private}

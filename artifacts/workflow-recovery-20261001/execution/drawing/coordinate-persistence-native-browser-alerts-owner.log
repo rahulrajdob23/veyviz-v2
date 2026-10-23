@@ -1,0 +1,1 @@
+{"receipt":"coordinate-persistence-2026-10-02T16-13-05.337Z-6ac0ad0f-555f-449e-b7dc-77fdb812e87b.json","completed":false,"stage":"actual_browser","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"retain_failed_oracle\n\n1 !== 0\n"}}

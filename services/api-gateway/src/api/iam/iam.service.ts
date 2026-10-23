@@ -4,10 +4,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import {
   IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND,
   type IamDemoAccessBootstrapInput,
@@ -234,10 +235,20 @@ export class IamService {
   discoverTenantsByUserEmail(
     email: string,
     tenants: TenantDiscoveryCandidate[],
+    deadlineAt?: number,
   ) {
-    return this.sendIam('iam.users.discover-tenants-by-email', {
-      body: { email, tenants },
-    });
+    if (deadlineAt === undefined) {
+      return this.sendIam('iam.users.discover-tenants-by-email', { body: { email, tenants } });
+    }
+    const remaining = Math.min(5_000, deadlineAt - Date.now());
+    if (!Number.isSafeInteger(deadlineAt) || remaining <= 0 || tenants.length > 50) {
+      return Promise.reject(new ServiceUnavailableException('mobile tenant discovery unavailable'));
+    }
+    const payload = this.withInternalToken({ body: { email, tenants, deadlineAt } },
+      requireOwnerInternalToken('IAM', 'IAM_INTERNAL_SERVICE_TOKEN', 'IAM_INTERNAL_SERVICE_TOKEN_FILE'));
+    // The Observable includes connect as well as the reply; other IAM calls keep their policy.
+    return firstValueFrom(this.iamClient.send({ cmd: 'iam.users.discover-tenants-by-email' }, payload)
+      .pipe(timeout({ first: remaining }))).catch((error) => this.mapRpcError(error));
   }
 
   async resolveUserDisplayName(

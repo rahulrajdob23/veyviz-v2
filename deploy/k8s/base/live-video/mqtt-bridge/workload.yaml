@@ -26,6 +26,7 @@ data:
   MQTT_TLS_CLIENT_CERT_FILE: /run/secrets/veyviz/live-video/MQTT_CLIENT_CERT
   MQTT_TLS_CLIENT_KEY_FILE: /run/secrets/veyviz/live-video/MQTT_CLIENT_KEY
   MQTT_TLS_INSECURE_SKIP_VERIFY: 'false'
+  TOPOLOGY_SYNC_MQTT_ENABLED: <topology-sync-mqtt-enabled>
   FRAME_LRU_CAP: '512'
   WS_QUEUE_MAX: '5'
   MQTT_BRIDGE_FRAME_CHANNEL_PREFIX: mqtt-bridge:frames

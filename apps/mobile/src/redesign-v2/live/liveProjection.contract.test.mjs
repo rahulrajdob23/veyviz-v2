@@ -373,6 +373,29 @@ test('six-state health preserves online idle playback eligibility and rejects un
   assert.equal(records.streamingHealthLabel('streaming'), 'Streaming');
   assert.equal(records.streamingHealthLabel('stream_fault'), 'Stream fault');
   assert.equal(records.streamingHealthLabel('offline'), 'Offline');
-  assert.equal(records.streamingHealthLabel('status_unavailable'), 'Status unavailable');
+  assert.equal(records.streamingHealthLabel('status_unavailable'), 'Streaming status unavailable');
   assert.equal(records.readStreamingHealth({healthState:'invented'}), undefined);
+});
+
+test('frame receipt preserves canonical UTC independently of source health in both row shapes', () => {
+  const receipt = '2026-10-14T07:00:00.123Z';
+  for (const status of ['online', 'offline', 'degraded']) {
+    const [flat] = m.projectLiveCameras([{ ...LIVE_ROW, status, lastFrameAt: receipt }], maps);
+    const [nested] = m.projectLiveCameras([{ identity: { resourceId: 'camera-1', cameraId: 'cam-01' },
+      sourceStatus: status, lastFrameAt: receipt }], maps);
+    assert.equal(flat.lastFrameAt, receipt);
+    assert.equal(nested.lastFrameAt, receipt);
+    assert.equal(nested.resourceId, 'camera-1');
+    assert.equal(nested.cameraId, 'cam-01');
+    assert.equal(nested.health, status);
+  }
+});
+
+test('absent and malformed receipt never reuse status, metadata or generated time', () => {
+  for (const lastFrameAt of [undefined, null, '', 'invalid', 123, '2026-02-30T00:00:00.000Z',
+    '2026-10-15T07:00:00Z', '2026-10-15T08:00:00.000+01:00', '1970-01-01T00:00:00.000Z']) {
+    const [camera] = m.projectLiveCameras([{ ...LIVE_ROW, lastFrameAt,
+      updatedAt: '2026-10-15T07:01:00.000Z', freshness: { generatedAt: '2026-10-15T07:02:00.000Z' } }], maps);
+    assert.equal(camera.lastFrameAt, null);
+  }
 });

@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+(node:30992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › tests\e2e\report-connected-owner.spec.ts:32:7 › connected Reports owner UI (local identity/IAM seams) › retries a committed preview after owner change and rotates the key for a new scope (3.7s)
+  ok 2 [chromium] › tests\e2e\report-connected-owner.spec.ts:60:7 › connected Reports owner UI (local identity/IAM seams) › renders actual Arabic paired HTML at a mobile viewport without page overflow (1.2s)
+
+  2 passed (8.1s)

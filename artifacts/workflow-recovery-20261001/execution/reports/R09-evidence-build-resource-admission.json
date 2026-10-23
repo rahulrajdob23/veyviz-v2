@@ -1,0 +1,10 @@
+{
+  "sourceCorrection": "rendered evidence quantities",
+  "capturedAt": "2026-10-04T07:46:11.6423767Z",
+  "requiredHostMiB": 1536,
+  "heapMiB": 1024,
+  "serialized": true,
+  "canonicalCommand": "pnpm --filter @veyviz/reports build",
+  "admitted": true,
+  "hostAvailableMiB": 1986.0
+}

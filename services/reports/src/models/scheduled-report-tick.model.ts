@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
+import type { ReportRunContext } from '../services/report-run-context';
 
 /**
  * One row per (tenant, scheduled minute) that any replica has decided is due.
@@ -31,6 +32,15 @@ export class ScheduledReportTickEntity {
   /** cron expression | timezone | resolved local minute — the identity of one scheduled firing. */
   @Prop({ required: true })
   tickKey!: string;
+
+  @Prop()
+  scheduledAt?: Date;
+
+  @Prop({ type: Object })
+  executionContext?: ReportRunContext;
+
+  @Prop()
+  lastError?: string;
 
   @Prop()
   claimToken?: string;

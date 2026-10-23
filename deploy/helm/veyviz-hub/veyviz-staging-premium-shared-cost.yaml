@@ -28,6 +28,12 @@ runtimeBundle:
   profile: cost-cell
   sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
+measurementV2:
+  ingestEnabled: true
+  ruleEngineMode: active
+  tenantAllowlist:
+    - gated-community
+
 cleanInstall:
   enabled: true
 
@@ -106,12 +112,14 @@ mobileApi:
     - kgf-studio
     - pukalakkatt-builders
     - bhive-workspace
+    - gated-community
   nativeCredentialClientEnabled: true
   nativeCredentialLoginEnabled: true
   nativeCredentialLoginAllowedTenants:
     - kgf-studio
     - pukalakkatt-builders
     - sparemate
+    - gated-community
   streamEnabled: true
   recordingExportEnabled: true
   lnprEnabled: true
@@ -910,10 +918,11 @@ runtimePlaceholders:
   recordings-service-tls-enabled: 'false'
   reports-service-tls-enabled: 'false'
   watchlist-service-tls-enabled: 'false'
-  forensics-service-tls-enabled: 'false'
+  forensics-service-tls-enabled: 'true'
   # A clean install has no callback service-client identity yet. Enable only
   # after the service client is issued and the processor callback is proven.
   forensics-processor-enabled: 'false'
+  forensics-ai-inbox-enabled: 'true'
   forensics-processor-base-url: ''
   forensics-approved-processor-base-urls: ''
   forensics-processor-callback-base-url: https://ingest-staging.veyviz.com
@@ -933,10 +942,12 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
-  # WhatsApp is LIVE here, not dry-run: a dry-run send is recorded as a successful
-  # "simulated" submission that no provider ever accepted, so the product would report
-  # delivery and deliver nothing. It needs one Secret Manager version to work --
-  # veyviz-staging-premium-cell-alerts-aisensy-api-campaign-key -- and fails loudly without it.
+  reports-gateway-base-url: https://staging.veyviz.com
+  # WhatsApp uses Meta Cloud API and the approved image-header template.
+  # Secret Manager supplies its token and phone-number ID to alerts-service;
+  # snapshot attachment stays on because this template requires an image.
+  # veyviz-staging-premium-cell-alerts-meta-whatsapp-token and
+  # veyviz-staging-premium-cell-alerts-meta-phone-number-id must have versions.
   #
   # Email is ON and the From address below belongs to this environment. The
   # relay ACCOUNT LOGIN is deliberately absent: alerts-smtp-user renders empty
@@ -954,7 +965,7 @@ runtimePlaceholders:
   alerts-email-enabled: 'true'
   notification-delivery-retention-days: '180'
   alerts-twilio-enabled: 'false'
-  alerts-whatsapp-provider: aisensy
+  alerts-whatsapp-provider: meta
   alerts-notification-provider-mode: live
   alerts-smtp-user: ''
   alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
@@ -1005,6 +1016,12 @@ runtimePlaceholders:
   integration-dispatcher-webhook-egress-cidrs: ''
   live-video-redis-ip: TERRAFORM_OUTPUT_REQUIRED
 tenantCatalog:
+  additionalMenuConfigs:
+    gated-community:
+      topLevel:
+        forensics: true
+      forensicsFeatures:
+        search: true
   tenants:
     - realm: kgf-studio
       displayName: Full Screen Cinemas
@@ -1317,3 +1334,12 @@ workloadIdentity:
     - vernemq
     - watchlist-service
     - web
+
+# Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.
+alertsRuntime:
+  whatsappProvider: meta
+  attachImage: 'true'
+
+forensicsIntegration:
+  callbackClientIdsByTenantJson: '{"gated-community":"n100-local-ai-gated-community"}'
+  evidencePolicyBindingsJson: '{"gated-community":{"bucket":"veyviz-staging-forensics","policyId":"standard-30d","retentionDays":30,"bindingRef":"user-approved-forensics-upload-20261015"}}'

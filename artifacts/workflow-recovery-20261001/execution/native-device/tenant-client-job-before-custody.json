@@ -1,0 +1,4 @@
+{
+  "file": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+  "sha256": "367a34d8938a0721f0dbbcb089863cfc6d041398384a18ca068aa86383267732"
+}

@@ -1,0 +1,156 @@
+{
+  "composeConfigExit": 0,
+  "verifyScript": "tools/release/deploy-verify.ps1",
+  "verifyStartMode": "docker compose up -d, full configured default service set; --build unless -NoBuild",
+  "defaultServiceCount": 48,
+  "analyticsServiceDependencyClosure": [
+    {
+      "service": "analytics-service",
+      "memLimit": "201326592",
+      "image": null,
+      "dependsOn": [
+        "internal-http-pki-init",
+        "keycloak",
+        "mongo",
+        "redis"
+      ]
+    },
+    {
+      "service": "internal-http-pki-init",
+      "memLimit": null,
+      "image": "alpine:3.20",
+      "dependsOn": [
+        "webrtc-pki-init"
+      ]
+    },
+    {
+      "service": "keycloak",
+      "memLimit": "536870912",
+      "image": "quay.io/keycloak/keycloak:24.0.4",
+      "dependsOn": [
+        "internal-http-pki-init",
+        "keycloak-db"
+      ]
+    },
+    {
+      "service": "keycloak-db",
+      "memLimit": "201326592",
+      "image": "postgres:15-alpine",
+      "dependsOn": [
+        "internal-http-pki-init"
+      ]
+    },
+    {
+      "service": "mongo",
+      "memLimit": "3221225472",
+      "image": "mongo:7",
+      "dependsOn": [
+        "internal-http-pki-init"
+      ]
+    },
+    {
+      "service": "redis",
+      "memLimit": "805306368",
+      "image": "redis:7-alpine",
+      "dependsOn": [
+        "internal-http-pki-init"
+      ]
+    },
+    {
+      "service": "webrtc-pki-init",
+      "memLimit": null,
+      "image": "alpine:3.20",
+      "dependsOn": []
+    }
+  ],
+  "narrowCandidate": "docker compose ... up -d analytics-service would select analytics plus this declared dependency closure; not executed",
+  "startupExecuted": false,
+  "dependencyConditionsAndCaps": [
+    {
+      "service": "analytics-service",
+      "limitBytes": 201326592,
+      "dependsOn": [
+        {
+          "service": "internal-http-pki-init",
+          "condition": "service_completed_successfully"
+        },
+        {
+          "service": "keycloak",
+          "condition": "service_healthy"
+        },
+        {
+          "service": "mongo",
+          "condition": "service_healthy"
+        },
+        {
+          "service": "redis",
+          "condition": "service_healthy"
+        }
+      ]
+    },
+    {
+      "service": "internal-http-pki-init",
+      "limitBytes": null,
+      "dependsOn": [
+        {
+          "service": "webrtc-pki-init",
+          "condition": "service_completed_successfully"
+        }
+      ]
+    },
+    {
+      "service": "webrtc-pki-init",
+      "limitBytes": null,
+      "dependsOn": []
+    },
+    {
+      "service": "keycloak",
+      "limitBytes": 536870912,
+      "dependsOn": [
+        {
+          "service": "internal-http-pki-init",
+          "condition": "service_completed_successfully"
+        },
+        {
+          "service": "keycloak-db",
+          "condition": "service_healthy"
+        }
+      ]
+    },
+    {
+      "service": "keycloak-db",
+      "limitBytes": 201326592,
+      "dependsOn": [
+        {
+          "service": "internal-http-pki-init",
+          "condition": "service_completed_successfully"
+        }
+      ]
+    },
+    {
+      "service": "mongo",
+      "limitBytes": 3221225472,
+      "dependsOn": [
+        {
+          "service": "internal-http-pki-init",
+          "condition": "service_completed_successfully"
+        }
+      ]
+    },
+    {
+      "service": "redis",
+      "limitBytes": 805306368,
+      "dependsOn": [
+        {
+          "service": "internal-http-pki-init",
+          "condition": "service_completed_successfully"
+        }
+      ]
+    }
+  ],
+  "cappedDependencyClosureBytes": 4966055936,
+  "uncappedDependencyServices": [
+    "internal-http-pki-init",
+    "webrtc-pki-init"
+  ]
+}

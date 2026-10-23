@@ -1,12 +1,13 @@
 jest.mock('@google-cloud/storage', () => {
   const save = jest.fn().mockResolvedValue(undefined);
   const getSignedUrl = jest.fn().mockResolvedValue(['https://example.test/object']);
-  const file = jest.fn(() => ({ save, getSignedUrl }));
+  const exists = jest.fn().mockResolvedValue([true]);
+  const file = jest.fn(() => ({ save, getSignedUrl, exists }));
   const bucket = jest.fn(() => ({ file }));
 
   return {
     Storage: jest.fn(() => ({ bucket })),
-    __mocked: { save, getSignedUrl, bucket, file },
+    __mocked: { save, getSignedUrl, exists, bucket, file },
   };
 });
 
@@ -23,7 +24,7 @@ jest.mock('./upload-security', () => {
 });
 
 const { __mocked: storageMock } = jest.requireMock('@google-cloud/storage') as {
-  __mocked: { save: jest.Mock };
+  __mocked: { save: jest.Mock; exists: jest.Mock; getSignedUrl: jest.Mock };
 };
 import { scanBufferWithClamAv } from './upload-security';
 import { StorageService } from './storage.service';
@@ -79,5 +80,21 @@ describe('Watchlist StorageService', () => {
 
     expect(scanBufferWithClamAv).toHaveBeenCalledTimes(1);
     expect(storageMock.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a missing photo before issuing a signed URL', async () => {
+    storageMock.exists.mockResolvedValueOnce([false]);
+    await expect(new StorageService().signObject('watchlist-bucket', 'missing.png'))
+      .rejects.toThrow('Watchlist photo object is unavailable');
+    expect(storageMock.getSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('signs an existing photo with the requested lifetime', async () => {
+    const before = Date.now();
+    const result = await new StorageService().signObject('watchlist-bucket', 'face.png', 60);
+    expect(result.url).toBe('https://example.test/object');
+    expect(result.exp).toBeGreaterThanOrEqual(before + 60_000);
+    expect(storageMock.exists).toHaveBeenCalledTimes(1);
+    expect(storageMock.getSignedUrl).toHaveBeenCalledWith({ action: 'read', expires: result.exp });
   });
 });

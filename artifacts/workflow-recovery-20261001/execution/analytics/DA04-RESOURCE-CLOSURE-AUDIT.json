@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-10-03T01:49:58.620Z",
+  "fixtureProcessExit": 0,
+  "closedAt": "2026-10-03T01:44:31.692Z",
+  "cleanupErrors": [],
+  "resourcePorts": [
+    {
+      "port": 3443,
+      "reachable": false,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 4012,
+      "reachable": false,
+      "code": "ECONNREFUSED"
+    },
+    {
+      "port": 65123,
+      "reachable": false,
+      "code": "ECONNREFUSED"
+    }
+  ],
+  "receipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA04-current-native-2026-10-03T01-44-16.955Z-ba3d1c38-559e-42b7-af85-0199b5fed376.json",
+    "sha256": "8dc9ea4e178eefe883c061c95c1f2718bdbfc85f5f1ecad840ffbc1b9b5f0e04"
+  }
+}

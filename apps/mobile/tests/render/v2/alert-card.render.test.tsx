@@ -5,7 +5,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { StatusPill } from '../../../src/redesign-v2/design-system/components';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AlertCard } from '../../../src/redesign-v2/alerts/components/AlertCard';
-import type { ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjection';
+import { projectAlert, type ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjection';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
@@ -86,11 +86,12 @@ describe('v2 AlertCard', () => {
     expect(label).not.toMatch(/%/);
   });
 
-  it('says evidence is being prepared when there is neither a still nor a clip', () => {
+  it('reports unavailable evidence when there is neither a still nor a clip', () => {
     // The list card shows only the thumbnail icon (D1's `a.thumbIcon`) - the words
     // live in its accessibility label, same as the D3 evidence viewer's own text.
     const view = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
-    expect(view.getByLabelText('Evidence is being prepared')).toBeTruthy();
+    expect(view.getByLabelText('No evidence available')).toBeTruthy();
+    expect(view.queryByLabelText('Evidence is being prepared')).toBeNull();
   });
 
   it('offers to play video when a clip exists, and shows a still otherwise', () => {
@@ -147,4 +148,17 @@ describe('v2 AlertCard', () => {
     // Colour: third, never alone.
     expect(highPill.tone).not.toBe(criticalPill.tone);
   });
+});
+
+it('configured replay alert keeps an independent visible marker beside a truncated long title', () => {
+  const typeLabel = 'configured_zone_12 '.repeat(8).trim();
+  const alert = projectAlert({ id: 'configured-event', typeKey: 'tenant_custom', typeLabel, testReplay: true, severity: 'high', status: 'new', hasPreview: false, hasClip: false }, { camera: new Map(), site: new Map(), zone: new Map() });
+  if (!alert) throw new Error('Expected an identifiable alert');
+  const view = wrap(<AlertCard alert={alert} onPress={jest.fn()} />);
+  const marker = view.getByText('TEST REPLAY');
+  const title = view.getByText(`TEST REPLAY — ${typeLabel}`);
+  expect(marker).not.toBe(title);
+  expect(marker.props.numberOfLines).toBeUndefined();
+  expect(title.props.numberOfLines).toBe(2);
+  expect(view.getByRole('button').props.accessibilityLabel).toContain(`TEST REPLAY — ${typeLabel}`);
 });

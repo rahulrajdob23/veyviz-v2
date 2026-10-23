@@ -1,0 +1,93 @@
+{
+  "status": "pass",
+  "checks": [
+    "Exact failed main7/retry2/independent cold3 plus only remaining readonly continuation4 bound; failures stay explicit.",
+    "Actual historical legacy inclusive/exclusive membership4/1, canonical same-episode2 and delayed ordering/retry outcomes preserve declared native control semantics.",
+    "Seven supported guarded native readouts, original/clone whole cold baseline hashes,36 current pairs and released resources exact."
+  ],
+  "receipts": {
+    "main": {
+      "file": "MR05-native-tail-2026-10-04T05-02-42.805Z-d69a05a2-8504-4253-910c-59aeb5ab9e45.json",
+      "sha": "5bb3e75c07bce8e538c4ad7c6ecd90baf0a2d9f8c01f3bb4b1d8f1171b7cfba5"
+    },
+    "retry": {
+      "file": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c.json",
+      "sha": "1574d94b9a824cdf45574a555d76c5e03657f3ea2750e0a12863ee81bc5177e6"
+    },
+    "cold": {
+      "file": "MR05-missing-exact-retry-2026-10-04T05-07-35.207Z-7da67bf7-4c33-4087-9723-24296cf5221c-independent-cold.json",
+      "sha": "cb864d63c35f26d798e471470142cc7a387865e94ee40a36c56e829a081781b4"
+    },
+    "continuation": {
+      "file": "MR05-cold-readonly-continuation-2026-10-04T05-14-07.176Z-e39ec0c8-b0d6-4e08-a68c-ff6e4c08a858.json",
+      "sha": "e994f9a78f1f3966b747917233ee30cab6afc958685061189a12e03126062641"
+    },
+    "delta": {
+      "file": "MR05-failure-delta.json",
+      "sha": "522000b5efaf8fb7453185a9c1f7fe77d2cced7fbfe5c32753b7c93b7ae55a39"
+    }
+  },
+  "selectedNative": {
+    "legacy": [
+      {
+        "id": "c46f4574-a0ce-49cb-b1c6-89491a092986",
+        "status": "closed",
+        "detectionCount": 4,
+        "lastSeenAt": 1791089467838
+      },
+      {
+        "id": "bcdaf7f8-3c84-4397-bc5d-d3b38e4a79ff",
+        "status": "closed",
+        "detectionCount": 1,
+        "lastSeenAt": 1791089587839
+      }
+    ],
+    "canonical": {
+      "incidentId": "4effbc5e-c339-45f0-933c-2cd5518e6f7a",
+      "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+      "status": "active",
+      "detectionCount": 2,
+      "lastSeenAt": 1791090187684
+    },
+    "controls": {
+      "executionFence": {
+        "original": 1,
+        "current": 3
+      },
+      "stateSequences": [
+        2,
+        2
+      ],
+      "stateHistoryFences": [
+        3,
+        3
+      ],
+      "delayedOutcome": {
+        "eventId": "MR05-delayed-e4145869-3892-4eda-a39e-9d63d6ad5d6f",
+        "result": "accepted",
+        "reason": "stale_replay"
+      },
+      "inbox": 3,
+      "historyRows": 2
+    }
+  },
+  "custody": {
+    "name": "exact-source-dist-and-entire-original-failed-main-cold-retry-helper-custody",
+    "pass": true,
+    "pairs": 36,
+    "historicalChanged": [
+      "services/alerts/src/app.service.ts",
+      "services/topology/src/domains/topology/topology.service.ts",
+      "services/topology/src/services/cameras.service.ts",
+      "services/api-gateway/src/common/problem.filter.ts"
+    ],
+    "absentHistoricalPins": [
+      "services/alerts/src/common/internal-tcp-client.ts"
+    ]
+  },
+  "qualification": "Original native main7 +only missing native exactretry2 +independent cold PASS3→remaining readonly continuation4 form retained execution chain. Both original global EXIT1 receipts remain unchanged. No main/cold replay, newclone, clock replacement, inference/mTLS claim. Pre-delayed whole snapshot was not saved; no historical whole reconstruction claim. Original whole pre-clone=tail/cold/current after, exact current clone before/after equality.",
+  "limits": [
+    "No reconstructed pre-delayed whole snapshot; accepted native business identities/counts and source-order controls measured separately.",
+    "Historical input timestamps/actual arrival clock; no Date replacement, extra full replay/cold, mTLS or inference claim."
+  ]
+}

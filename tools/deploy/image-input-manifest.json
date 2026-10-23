@@ -4,14 +4,18 @@
   "globalInputPrefixes": [
     ".dockerignore",
     "cloudbuild.images.yaml",
-    "docker",
+    "docker/prune-node-runtime.sh",
+    "docker/strip-package-managers.sh",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
-    "tools/deploy",
     "tsconfig.base.json"
   ],
   "nonBuildInputPrefixes": [
+    "cloudbuild.web-preflight.yaml",
+    "cloudbuild.tailscale-derived.yaml",
+    "docker/tailscale-operator/Dockerfile",
+    "docker/tailscale-proxy/Dockerfile",
     ".agents",
     ".claude",
     ".codex",

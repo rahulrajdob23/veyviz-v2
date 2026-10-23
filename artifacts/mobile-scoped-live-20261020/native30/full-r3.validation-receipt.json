@@ -1,0 +1,41 @@
+{
+  "archiveSHA256": "5cfaa5a67f1750c0db871db3733fa98d9dea0127472a7c9388d75570b71e0e71",
+  "memberCount": 29768,
+  "sourceBytes": 770644302,
+  "archiveBytes": 361328340,
+  "baseline": "d6d1ccc2b4569783ab1146c6ce74dc4cb011a8da",
+  "changed": [
+    "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts",
+    "apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx",
+    "apps/mobile/src/redesign-v2/live/useLiveVideoSession.ts",
+    "apps/mobile/tests/render/v2/use-live-video-session.render.test.tsx"
+  ],
+  "patches": [
+    "377df8eb2",
+    "cbb67028b",
+    "2a8c63da0"
+  ],
+  "sourceRevision": "2a8c63da0485bec3da5da56f6043061c795eba28",
+  "submodules": 0,
+  "lfsPointers": 0,
+  "completeGitBaseline": true,
+  "allArchiveMemberHashesReadbackVerified": true,
+  "sameCheckNativeSource": true,
+  "source": {
+    "storageSource": {
+      "bucket": "veyviz-staging_cloudbuild",
+      "object": "source/mobile-grid-brightness-v30-full-r3-5cfaa5a67f1750c0db871db3733fa98d9dea0127472a7c9388d75570b71e0e71.tgz",
+      "generation": "1792500250438645"
+    }
+  },
+  "frozenBaselineLockAndConfigsUnchanged": true,
+  "nativeVersionCode": 30,
+  "qualificationBinding": "PENDING_ACTUAL_R3_SUCCESS_BEFORE_NATIVE_DISPATCH",
+  "helperSHA256": "bb2c00975fa1606e1a86f58fb73533e226c5757563c51f80055d796927dc6157",
+  "helperContainsLabelSourceTransforms": false,
+  "historical28GradleTaskAndABIEquivalence": true,
+  "sameSignerAndSecureActivityRequired": true,
+  "pipelinePriorAndroidSuccess": false,
+  "pipelineReusedCanceledJob": "215edacf-8f14-4a43-91e6-432970d78c1e",
+  "privateCredentialsPrinted": false
+}

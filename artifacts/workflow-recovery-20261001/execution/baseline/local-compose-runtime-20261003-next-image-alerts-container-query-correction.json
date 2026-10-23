@@ -1,0 +1,8 @@
+{
+  "capturedUtc": "2026-10-02T22:05:16Z",
+  "initialQuery": "docker ps -a --filter label=com.docker.compose.project=workflow-recovery-local --format {{.Names}}|{{.ID}}",
+  "initialResult": "No rows returned because these three pre-existing containers do not carry that project label; the resulting empty list was incorrectly treated as a mismatch.",
+  "correctedMethod": "For each exact container name from the before receipt, run docker ps -a --filter name=^/<name>$ and docker inspect --format {{.Name}}|{{.Id}}.",
+  "correctedReceipt": "local-compose-runtime-20261003-next-image-alerts-postcheck.json",
+  "verified": "All three docker ps and inspect commands exit 0; normalized full IDs match the before receipt with zero differences."
+}

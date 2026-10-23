@@ -1,5 +1,6 @@
 // apps/mobile/src/redesign-v2/design-system/components/AppShell.tsx
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useServices } from '../../state/ServicesContext';
@@ -16,6 +17,7 @@ import { TopBar } from './TopBar';
 // AppShell below so AppShell stops pinning a second copy of it.
 export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { onOpenAccount } = useServices();
   return (
     <View
@@ -31,7 +33,7 @@ export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {trailing}
         <IconButton
-          accessibilityLabel="Account and workspace"
+          accessibilityLabel={t('accountWorkspace')}
           icon="account-circle"
           onPress={onOpenAccount}
         />
@@ -42,12 +44,14 @@ export function AppShellScopeRow({ trailing }: { trailing?: React.ReactNode }) {
 
 export function AppShell({
   title,
+  titlePresentation = 'default',
   onBack,
   children,
   trailing,
   scopeRowInContent = false,
 }: {
   title: string;
+  titlePresentation?: 'default' | 'identity';
   onBack?: () => void;
   children: React.ReactNode;
   trailing?: React.ReactNode;
@@ -80,7 +84,9 @@ export function AppShell({
               one duplicated Text block. */}
           <Text
             accessibilityRole="header"
-            numberOfLines={2}
+            accessibilityLabel={title}
+            numberOfLines={titlePresentation === 'identity' ? 1 : 2}
+            ellipsizeMode={titlePresentation === 'identity' ? 'middle' : 'tail'}
             style={{
               color: theme.color.text,
               fontSize: theme.fontSize.title,
@@ -101,7 +107,7 @@ export function AppShell({
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       {/* `title` is rendered, not accepted and discarded. Fifteen screens passed a
           title into the previous version and none of them ever appeared on screen. */}
-      <TopBar title={title} onBack={onBack} trailing={trailing} />
+      <TopBar title={title} titlePresentation={titlePresentation} onBack={onBack} trailing={trailing} />
       <View style={{ flex: 1 }}>{children}</View>
     </View>
   );

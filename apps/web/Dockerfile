@@ -12,6 +12,7 @@ FROM base AS deps
 # installed). `sharp` resolves musl prebuilds, so nothing in this filter compiles from source.
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY apps/web/package.json apps/web/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/shared/package.json libs/shared/package.json
@@ -162,8 +163,8 @@ RUN find /out -name '*.nft.json' -delete
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
 RUN apk add --no-cache \
-      'libcrypto3=3.5.8-r0' \
-      'libssl3=3.5.8-r0'
+      'libcrypto3=3.5.9-r0' \
+      'libssl3=3.5.9-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

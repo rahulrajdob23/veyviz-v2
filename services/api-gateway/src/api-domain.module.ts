@@ -9,6 +9,7 @@ import { AiHdClientAccessService } from './api/cameras/ai-hd-client-access.servi
 import { RecordingsController } from './api/recordings/recordings.controller';
 import { RecordingsService } from './api/recordings/recordings.service';
 import { AlertsController } from './api/alerts/alerts.controller';
+import { MetaWebhookController } from './api/alerts/meta-webhook.controller';
 import { AlertsService } from './api/alerts/alerts.service';
 import { AlertTypesController } from './api/alert-types/alert-types.controller';
 import { AlertTypesGatewayContract } from './api/alert-types/alert-types.service-contract';
@@ -28,6 +29,7 @@ import { ZonesService } from './api/zones/zones.service';
 import { WatchlistController } from './api/watchlist/watchlist.controller';
 import { WatchlistService } from './api/watchlist/watchlist.service';
 import { ForensicsController } from './api/forensics/forensics.controller';
+import { ForensicsReportSummaryInternalController } from './api/forensics/forensics-report-summary.internal.controller';
 import { ForensicsService } from './api/forensics/forensics.service';
 import { AiJobsController } from './api/ai-jobs/ai-jobs.controller';
 import { AiJobsService } from './api/ai-jobs/ai-jobs.service';
@@ -51,6 +53,8 @@ import { DashboardController } from './api/dashboard/dashboard.controller';
 import { DashboardService } from './api/dashboard/dashboard.service';
 import { LiveStateService } from './api/live/live-state.service';
 import { RealtimeWsService } from './ws/realtime-ws.service';
+import { DashboardStatsAuthorizer } from './ws/dashboard-stats-authorizer';
+import { DashboardStatsSubscriptions } from './ws/dashboard-stats-subscriptions';
 import { AnalyticsService } from './api/analytics/analytics.service';
 import { WsTicketController } from './api/ws/ws-ticket.controller';
 import { WsTicketService } from './api/ws/ws-ticket.service';
@@ -68,6 +72,7 @@ import { ServiceClientPrincipalGuard } from './auth/service-client-principal.gua
 import { DeviceController } from './api/device/device.controller';
 import { DeviceService } from './api/device/device.service';
 import { ServiceClientsController } from './api/service-clients/service-clients.controller';
+import { ForensicsAiConfigController } from './api/service-clients/forensics-ai-config.controller';
 import { ServiceClientsService } from './api/service-clients/service-clients.service';
 import { RedisPublishersController } from './api/redis-publishers/redis-publishers.controller';
 import { RedisPublishersService } from './api/redis-publishers/redis-publishers.service';
@@ -86,6 +91,8 @@ import { DrawingRevisionsController } from './api/topology/drawing-revisions.con
 import { DrawingRevisionsService } from './api/topology/drawing-revisions.service';
 import { AiRuleMeasurementsController } from './api/topology/ai-rule-measurements.controller';
 import { AiRuleMeasurementsService } from './api/topology/ai-rule-measurements.service';
+import { AiSyncController } from './api/topology/ai-sync.controller';
+import { AiSyncService } from './api/topology/ai-sync.service';
 import { InternalAuditController } from './api/internal/audit.controller';
 import { InternalIamBootstrapController } from './api/internal/iam-bootstrap.controller';
 import { LiveTranscoderInternalController } from './api/internal/live-transcoder.controller';
@@ -164,6 +171,8 @@ const CORE_BUNDLE: RouteBundle = {
   providers: [
     DashboardService,
     RealtimeWsService,
+    DashboardStatsAuthorizer,
+    DashboardStatsSubscriptions,
     WsTicketService,
     LiveService,
     LiveControlClient,
@@ -187,6 +196,7 @@ const CORE_BUNDLE: RouteBundle = {
 
 const ALERTS_BUNDLE: RouteBundle = {
   controllers: [
+    MetaWebhookController,
     AlertsController,
     AlertTypesController,
     MediaController,
@@ -231,6 +241,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     AiRuleCriteriaController,
     DrawingRevisionsController,
     AiRuleMeasurementsController,
+    AiSyncController,
   ],
   providers: [
     AgentsService,
@@ -263,6 +274,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     // been resolved from its owner (pack-14 §2.1).
     AlertTypesService,
     AiRuleMeasurementsService,
+    AiSyncService,
     RtspAuthService,
   ],
 };
@@ -278,9 +290,18 @@ const WATCHLIST_BUNDLE: RouteBundle = {
 };
 
 const FORENSICS_BUNDLE: RouteBundle = {
-  controllers: [ForensicsController, AiJobsController],
+  controllers: [
+    MediaController,
+    ForensicsController,
+    ForensicsReportSummaryInternalController,
+    AiJobsController,
+    ForensicsAiConfigController,
+  ],
   providers: [
     ForensicsService,
+    MediaService,
+    StorageService,
+    ServiceClientsService,
     AiJobsService,
     ForensicsClientPrincipalGuard,
     RealtimeWsService,

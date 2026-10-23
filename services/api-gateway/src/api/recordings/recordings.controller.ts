@@ -97,4 +97,22 @@ export class RecordingsController {
       sourceIp,
     );
   }
+
+  @Get(':id')
+  @Roles('admin', 'viewer')
+  @RequirePermission('recording.files.read')
+  @ApiOperation({ summary: 'Read authorized recording metadata' })
+  get(
+    @Param(new ZodValidationPipe(RecordingSignedUrlParamsSchema))
+    params: RecordingSignedUrlParams,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.recordingsService.getMetadataForForensics(
+      params.id,
+      tenantId,
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
+  }
 }

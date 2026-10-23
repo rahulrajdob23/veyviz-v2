@@ -1,0 +1,60 @@
+{
+  "source": [
+    {
+      "source": "services/reports/src/services/report-metrics.ts",
+      "sourceSHA": "81b5adee0e17f12e6424f75459351798f0e0b7e483cf7dac11c17349e21ef7a4",
+      "beforeSHA": "4e3e26504af09312920a736b1b2d65a7896c867de8a91e24f2a364eea7cb57ca",
+      "CRLF": 1940,
+      "LF": 0
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.ts",
+      "sourceSHA": "fb5cb3dd1055cde8d4e97b714f2014e30c5277f3b3d7bead1183d1ded7edeeee",
+      "beforeSHA": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "CRLF": 0,
+      "LF": 105
+    },
+    {
+      "source": "services/reports/src/services/report-metrics.spec.ts",
+      "sourceSHA": "778562e3eabb40c5625b0cca481a96d364ff4308c7771f7afbeb18797d6fc45d",
+      "beforeSHA": "554f79ab86015307b97b6352b1410b41f6067f5de0bb60a39867e0a71525112d",
+      "CRLF": 702,
+      "LF": 0
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.spec.ts",
+      "sourceSHA": "cf23005d6c9802df4ac9bcdb76590215d45a08b8ef16aaca936740c48c70bf42",
+      "beforeSHA": "8f4d02c57d5ccadc9550b144200fe9656da16597ae65638779727657417f73c5",
+      "CRLF": 0,
+      "LF": 232
+    }
+  ],
+  "pairs": [
+    {
+      "source": "services/reports/src/services/report-metrics.ts",
+      "sourceSHA": "81b5adee0e17f12e6424f75459351798f0e0b7e483cf7dac11c17349e21ef7a4",
+      "dist": "services/reports/dist/services/reports/src/services/report-metrics.js",
+      "distSHA": "f7f57823cd4267d1f3aecefe04d4f3a7017dedb1f1296cdfd8c63ca2fe9acda8"
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.ts",
+      "sourceSHA": "fb5cb3dd1055cde8d4e97b714f2014e30c5277f3b3d7bead1183d1ded7edeeee",
+      "dist": "services/reports/dist/services/reports/src/services/report-snapshots.service.js",
+      "distSHA": "9b6a2cabdc311853faf1c1ac9dd8b01f1e6ca31967f97844665b32891dc972d7"
+    }
+  ],
+  "focused": {
+    "suites": 2,
+    "tests": 17,
+    "log": "R09-stale-focused-corrected-owner-schema.log",
+    "sha": "d68464fb393d49d45b12c6b0c9156692a8ec9cb72ae90d20fc11ac50a884ceb0"
+  },
+  "build": {
+    "exit": 0,
+    "closed": true,
+    "log": "R09-stale-canonical-build.log",
+    "sha": "698083672cd9ff7ebc23bf4cddf9b755b4c98c2d90a0b9b160792c3c86b990f9"
+  },
+  "originalFailure": "R09-native-main-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+  "actualReadOnlyDiagnostic": "R09-native-fact-diagnostic-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json"
+}

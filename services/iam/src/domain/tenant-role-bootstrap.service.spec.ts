@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 import { MongoError, MongoInvalidArgumentError } from 'mongodb';
-import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { CAPABILITY_PACK_CATALOG, capabilityGrantFingerprint } from '@veyviz/shared/dist/domain/capability-pack-catalog';
 import { IamService } from './iam.service';
 import { LiveReaderSecurityOutboxService } from './live-reader-security-outbox.service';
 import {
@@ -456,6 +456,24 @@ describe('iam.tenant.bootstrap-roles', () => {
     expect(roleIds()).toEqual([TENANT_BOOTSTRAP_ROLE_IDS.admin, TENANT_BOOTSTRAP_ROLE_IDS.viewer]);
     expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).toEqual(ADMIN_PERMISSIONS);
     expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.viewer)).toEqual(VIEWER_PERMISSIONS);
+  });
+
+  it('converges the old stamped Viewer at the same revision and preserves custom roles', async () => {
+    const capabilities = ['alerts', 'admin-iam', 'live-video'];
+    const { service, iam, permissionsFor, bindingWrites } = harness(async () => resolvedSnapshot({
+      entitlements: { capabilities, cameraHours: { kind: 'capped', hours: 100, window: { unit: 'month', count: 1 } } },
+    }) as never);
+    const [admin, viewer] = deriveRoleSpecs(capabilities);
+    const oldViewer = admin.permissionIds.filter((permission) => permission.endsWith('.read'));
+    await iam.ensurePermissionCatalogEntries(REALM, admin.permissionIds);
+    await iam.upsertRole({ ...viewer, permissionIds: oldViewer }, REALM, 'bootstrap', viewer.id, { entitlementRevision: REVISION });
+    const custom = { id: 'custom.viewer', name: 'Custom Viewer', permissionIds: ['iam.audit.read'] };
+    await iam.upsertRole(custom, REALM, 'human', custom.id);
+    const result = await service.bootstrapRoles(request);
+    expect(result.results).toContainEqual({ resource: `role:${viewer.id}`, outcome: 'converged' });
+    expect(permissionsFor(viewer.id)).toEqual(viewer.permissionIds);
+    expect(permissionsFor(custom.id)).toEqual(custom.permissionIds);
+    expect(bindingWrites).toEqual([]);
   });
 
   it('reports unchanged on an immediate re-run, writes nothing, and does not conflict', async () => {
@@ -1219,6 +1237,13 @@ export function namesNoUserOrPassword(source: string): boolean {
 }
 
 describe('the derivation from the entitlement snapshot', () => {
+  it('changes the repair fingerprint from the old admin-pool-only contract', () => {
+    const oldMaterial = CAPABILITY_PACK_CATALOG.filter((entry) => entry.authSurface !== 'machine')
+      .map((entry) => `${entry.id}=${[...entry.permissions].sort().join(',')}`).sort().join('|');
+    let oldHash = 0x811c9dc5;
+    for (const character of oldMaterial) oldHash = Math.imul(oldHash ^ character.charCodeAt(0), 0x01000193) >>> 0;
+    expect(capabilityGrantFingerprint()).not.toBe(oldHash.toString(16).padStart(8, '0'));
+  });
   it('maps capabilities to permissions through the capability pack catalog', () => {
     const [admin, viewer] = deriveRoleSpecs(CAPABILITIES);
 
@@ -1233,6 +1258,16 @@ describe('the derivation from the entitlement snapshot', () => {
 
     expect(admin.permissionIds).not.toContain('lpr.recognitions.ingest');
     expect(admin.permissionIds).not.toContain('media.alert_ingest.ingest');
+  });
+
+  it('excludes only management reads and grants only the entitled Live ticket exception', () => {
+    const [, viewer] = deriveRoleSpecs(['alerts', 'admin-iam', 'live-video', 'external-ingest']);
+    expect(viewer.permissionIds).toEqual([
+      'alerts.alerts.read', 'alerts.stats.read', 'camera.streams.read', 'ws.tickets.execute',
+    ]);
+    const [, withoutLive] = deriveRoleSpecs(['alerts', 'admin-iam', 'external-ingest']);
+    expect(withoutLive.permissionIds).toEqual(['alerts.alerts.read', 'alerts.stats.read']);
+    expect(viewer.permissionIds).not.toContain('camera.ptz.control');
   });
 
   it('refuses a capability it cannot map instead of silently granting less than the plan', () => {
@@ -1330,7 +1365,11 @@ describe('the derivation from the entitlement snapshot', () => {
   // both paying tiers and widening the owner's approved per-tier table to admit it.
   const ADDED_PERMISSION = 'billing.subscription.read';
   const readsOf = (permissions: readonly string[]) =>
-    permissions.filter((permission) => permission.split('.')[2] === 'read');
+    permissions.filter((permission) =>
+      (permission.split('.')[2] === 'read' && ![
+        'iam.permissions.read', 'iam.roles.read', 'iam.bindings.read',
+        'iam.revocations.read', 'iam.audit.read', 'legal.acceptances.read',
+      ].includes(permission)) || permission === 'ws.tickets.execute');
 
   /**
    * THE KEYS THE PROVISIONED-TENANT-ACCESS LANE ADDED, LISTED RATHER THAN ABSORBED.

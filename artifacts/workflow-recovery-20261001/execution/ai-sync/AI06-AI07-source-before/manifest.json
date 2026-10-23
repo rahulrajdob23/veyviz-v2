@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-10-03T03:23:16.424Z",
+  "files": {
+    "services/device-identity/src/domain/service-client-ai-assignment.ts": {
+      "sha256": "6b3ca233e605d65cf5ac5d3df68ab0bca4ecb5784e9fb941c0ac91dcc30fcf6e",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__service-client-ai-assignment.ts"
+    },
+    "services/device-identity/src/domain/service-client-ai-assignment.spec.ts": {
+      "sha256": "7ab89e344245ed0d23bb6a021a20101c9621e2345b4368ae44de28bdf092ed56",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__service-client-ai-assignment.spec.ts"
+    },
+    "services/device-identity/src/device-identity.module.ts": {
+      "sha256": "6f74994326b129bbd429139055201e320789376c6d90c51b2eedc9f4cd359348",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__device-identity.module.ts"
+    },
+    "services/device-identity/src/domain/topology-identity-dependencies.client.ts": {
+      "sha256": "b4516f1e91b49668804f79dff8ef59720c215c2e2103cbfe1d2ee5db8fa78638",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__topology-identity-dependencies.client.ts"
+    },
+    "services/device-identity/src/domain/topology-identity-dependencies.client.spec.ts": {
+      "sha256": "98e27d861a87a564b13c5411d9b98e751ad93d1b261e94cff57ed3ca1e75f487",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__device-identity__src__domain__topology-identity-dependencies.client.spec.ts"
+    },
+    "services/forensics/src/services/forensics-ai-execution-config.service.ts": {
+      "sha256": "4e5b9d0fa338d6ac8970ad7fd4ae8da28b40b0cfe5e9a82752c3c4e89aa88d71",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__forensics__src__services__forensics-ai-execution-config.service.ts"
+    },
+    "services/forensics/src/services/forensics-ai-execution-config.service.spec.ts": {
+      "sha256": "48b9ebbfaca617eeafbc58ee95298b37aa92ed433493ae50941f381d6908cd87",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__forensics__src__services__forensics-ai-execution-config.service.spec.ts"
+    },
+    "services/forensics/src/modules/forensics.module.ts": {
+      "sha256": "e92d315d6ca02108214903125edbf31187897a3b07a92f620b5df530228740ad",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI06-AI07-source-before\\services__forensics__src__modules__forensics.module.ts"
+    }
+  }
+}

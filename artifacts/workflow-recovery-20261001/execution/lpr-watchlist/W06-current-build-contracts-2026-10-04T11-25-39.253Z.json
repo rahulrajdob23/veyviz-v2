@@ -1,0 +1,17 @@
+{
+  "service": "contracts",
+  "command": "pnpm --filter @veyviz/contracts run build",
+  "heapMiB": 1024,
+  "phase": "helper_failed",
+  "nativeExit": null,
+  "sourceStable": false,
+  "completed": false,
+  "hostFreeMiB": 2407,
+  "minimumHostFreeMiB": 1536,
+  "prePostHooks": false,
+  "log": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-current-build-contracts-2026-10-04T11-25-39.253Z.log",
+  "error": {
+    "name": "Error",
+    "message": "Debug Failure. False expression: Expected fileName to be present in command line"
+  }
+}

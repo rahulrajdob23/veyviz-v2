@@ -1,0 +1,23 @@
+{
+  "static": true,
+  "original": "D01-D02-D04-D05-2026-10-03T15-02-42.056Z-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2.json",
+  "dbName": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+  "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+  "skippedWrites": [
+    "model indexes",
+    "site",
+    "agent",
+    "camera",
+    "frame",
+    "Alert Types",
+    "empty draft",
+    "A draw",
+    "A save"
+  ],
+  "ownerSeam": "Native actual .data.draft deep-equals retained original failureColdState.nativeDraft, exact SHA256 same recipe before Next/Chromium",
+  "newHelpers": [
+    "D01-D02-D04-D05-connected-resume.cjs",
+    "D01-D02-D04-D05-browser-resume.cjs"
+  ],
+  "originalUnchanged": "b17ce7f9612f15f8ba53b62966789f1ceaa741c041c3743f0a7359d49df3860e"
+}

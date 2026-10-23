@@ -10,7 +10,10 @@ import { LNPR_MESSAGES } from '@/i18n/messages/lnpr';
 import { LIVE_MESSAGES } from '@/i18n/messages/live';
 import { PLATFORM_MESSAGES } from '@/i18n/messages/platform';
 import { PWA_MESSAGES } from '@/i18n/messages/pwa';
+import { REPORTS_MESSAGES } from '@/i18n/messages/reports';
+import { ANALYTICS_MESSAGES } from '@/i18n/messages/analytics';
 import { SETTINGS_MESSAGES } from '@/i18n/messages/settings';
+import { SERVICE_CLIENT_SCOPE_MESSAGES } from '@/i18n/messages/service-client-scope';
 
 const LOCALE_HEADER_NAMES = ['x-app-locale', 'x-locale', 'x-next-intl-locale'] as const;
 
@@ -53,6 +56,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   >;
   const messages = [
     SETTINGS_MESSAGES[locale],
+    SERVICE_CLIENT_SCOPE_MESSAGES[locale],
     IAM_MESSAGES[locale],
     INVENTORY_MESSAGES[locale],
     LNPR_MESSAGES[locale],
@@ -61,6 +65,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
     DASHBOARD_MESSAGES[locale],
     PLATFORM_MESSAGES[locale],
     PWA_MESSAGES[locale],
+    REPORTS_MESSAGES[locale],
+    { analytics: { page: { incidentPeriod: ANALYTICS_MESSAGES[locale].page.incidentPeriod } } },
     LEGAL_MESSAGES[locale],
   ].reduce<Record<string, unknown>>(
     (accumulator, segment) => deepMergeMessages(accumulator, segment as Record<string, unknown>),

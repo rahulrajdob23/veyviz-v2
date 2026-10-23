@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-10-03T05:31:20.817Z",
+  "focusedTests": 46,
+  "focusedExitCode": 0,
+  "nativeBuildExitCode": 0,
+  "rows": [
+    {
+      "path": "services/topology/src/services/ai-rule-criteria.service.ts",
+      "beforeSha256": "17a2594cfc3dfd35f93d02d0d4586ebafd5471f6a698ffea5f313b56f8065ca2",
+      "afterSha256": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+      "dist": "services/topology/dist/services/ai-rule-criteria.service.js",
+      "distSha256": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024"
+    },
+    {
+      "path": "services/topology/src/services/ai-rule-criteria.service.spec.ts",
+      "beforeSha256": "76ad94f2fd8a76c39d473550c8d65d0bbbae39c341f6ddecf8b66977a9830ab0",
+      "afterSha256": "4d58283c4b9c1847188bd12895efd35055fd52ae50909179a04b101dd7ee081f"
+    }
+  ]
+}

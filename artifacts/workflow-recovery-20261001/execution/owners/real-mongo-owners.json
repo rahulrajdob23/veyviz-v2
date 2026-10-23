@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-10-01T19:30:42.604Z",
+  "status": "PASS",
+  "dbName": "workflow_owner_r2_88f680cfa4a9431b857d9a283ed408e2",
+  "fixturesRetained": true,
+  "checks": [
+    "Connected actual Topology Nest TCP cameras.list + real Mongo tenant/site filter and duplicate-name tie-breaker",
+    "LPR real policy upsert/read, separate entry-time visits/decision-time events, concurrent decision idempotency, altered-payload conflict, six decision categories and exact-to exclusion",
+    "Watchlist real current profile inventory separate from retained decisions, local/canonical camera aliases, tenant isolation, category separation, exact-to and conflicting duplicated counts",
+    "Recordings real index query, half-open clipping, per-camera union80/media50, duplicate/boundary exclusion, independent camera, unknown availability, no pointer/URL/playback inference",
+    "All three owner authenticated controller paths: canonical scope echo, empty existing site, nonexistent site, unauthorized/foreign camera and tenant/site refusal, strict interval and normalized duplicate validation"
+  ],
+  "topology": "Connected actual source Topology Nest TCP owner routes with real local Mongo; test plaintext only.",
+  "substitutions": [
+    "Storage metadata adapter returns fixture availability; no connected storage acceptance.",
+    "LPR alert effects substituted; no delivery or connected alert/ledger acceptance.",
+    "Unused owner dependencies omitted; no broad app bootstrap acceptance."
+  ],
+  "storageProbes": 4
+}

@@ -1,0 +1,25 @@
+{
+  "status": "prepared_not_executed",
+  "capturedAt": "2026-10-03T05:10:49.824Z",
+  "originalIntersections": 56,
+  "loadedPairs": 150,
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-native-report-context.cjs",
+      "sha256": "92215a4d9e14696306c15bceae786e6cb87176a16067e86e81e972f649dd5ffa"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-native-report-context-checks.cjs",
+      "sha256": "ee26fde6d7fa1efe507bd2a13e0008249055267f5ae5b26c37613e7ba3097f9c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-native-report-context-approved-pairs.json",
+      "sha256": "c182244a3aa37225777dc6a1bd35e7923f8d82e9fabbc5335833f7f617f1036a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/F06-prepare-context-guards.cjs",
+      "sha256": "45bef14bb252f8041113fc4e60ebf890a47c33967778a89111d608cfd906daa8"
+    }
+  ],
+  "limits": "Intermediate actual owner fact mapper + snapshot API proof only, not full Report generation/HTML/video/browser. Original6cold/2callback oracles retained."
+}

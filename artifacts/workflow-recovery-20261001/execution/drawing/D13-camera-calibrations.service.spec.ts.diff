@@ -1,0 +1,40 @@
+Index: services/topology/src/services/camera-calibrations.service.spec.ts
+===================================================================
+--- services/topology/src/services/camera-calibrations.service.spec.ts
++++ services/topology/src/services/camera-calibrations.service.spec.ts
+@@ -331,8 +331,35 @@
+       alertTypeKey: null,
+     });
+   });
+ 
++  it.each([null, undefined])('refuses cleared legacy mapping %s before publication writes', async (alertTypeKey) => {
++    const line = { ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line', alertTypeKey } };
++    const draft = { ...draftInput, schemaVersion: '1', entranceLines: [line], updatedAt: new Date(reviewed.expectedDraftUpdatedAt), legacyAlertRuleIds: ['legacy-alert'] };
++    const model = { findOne: jest.fn().mockReturnValueOnce(query(null)).mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)), findOneAndUpdate: jest.fn(), updateOne: jest.fn() };
++    const outbox = { withTransaction: jest.fn(async (_label, operation) => operation('session')), appendCameraCalibrationUpsert: jest.fn() };
++    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, {} as any, outbox as any, {} as any);
++    await expect(service.publishDraft('tenant-a', camera.id, {}, undefined, reviewed)).rejects.toThrow('Alert Type is required for edited alert rule legacy-alert');
++    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
++    expect(model.updateOne).not.toHaveBeenCalled();
++    expect(outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
++  });
++
++  it('retains a previously mapped legacy rule requirement across saves that omit the key', async () => {
++    const existing = { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line', alertTypeKey: 'mapped-type' } }], createdAt: new Date(0), updatedAt: new Date(0) };
++    const model = { findOne: jest.fn().mockReturnValue(query(existing)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
++    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
++    await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'legacy-alert', intent: 'entry_line' } }] });
++    expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual(['legacy-alert']);
++  });
++
++  it('keeps unmapped counting-only legacy drafts outside the alert-mapping requirement', async () => {
++    const model = { findOne: jest.fn().mockReturnValue(query(null)), findOneAndUpdate: jest.fn().mockImplementation((_filter, record) => query(record)) };
++    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, { assertFrameReference: jest.fn() } as any, {} as any, {} as any);
++    await service.saveDraft('tenant-a', camera.id, { ...draftInput, entranceLines: [{ ...draftInput.entranceLines[0], rule: { ruleId: 'count-only', intent: 'entry_line' } }] });
++    expect(model.findOneAndUpdate.mock.calls[0][1].legacyAlertRuleIds).toEqual([]);
++  });
++
+   it('publishes a draft with the next calibration version and emits a sync event', async () => {
+     const draft = {
+       id: 'agent-1-cam-01:calibration:draft',
+       tenantId: 'tenant-a',

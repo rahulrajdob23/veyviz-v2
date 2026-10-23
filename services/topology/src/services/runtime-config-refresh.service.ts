@@ -99,6 +99,11 @@ export class RuntimeConfigRefreshService {
     return this.ownerBackend.waitForAppliedGeneration(targets, generation, timeoutMs);
   }
 
+  async confirmCameraWithdrawal(tenantId: string, cameraIds: string[]) {
+    if (!this.ownerBackend.confirmCameraWithdrawal) throw new Error('Stream withdrawal authority unavailable');
+    return this.ownerBackend.confirmCameraWithdrawal(tenantId, cameraIds);
+  }
+
   private async publishTenantSnapshot(tenantIdRaw: string, sourceEventId?: string) {
     const tenantId = tenantIdRaw.trim();
     if (!tenantId) throw new Error('tenantId is required for runtime-config snapshot');
@@ -107,7 +112,7 @@ export class RuntimeConfigRefreshService {
     }
     const cameras = await this.cameraModel
       .find({ tenantId })
-      .select({ tenantId: 1, id: 1, cameraId: 1, agentId: 1, permitted: 1, streamPolicy: 1 })
+      .select({ tenantId: 1, id: 1, cameraId: 1, agentId: 1, permitted: 1, siteArchived: 1, streamPolicy: 1 })
       .sort({ id: 1 })
       .lean<CameraEntity[]>()
       .exec();
@@ -131,6 +136,7 @@ export class RuntimeConfigRefreshService {
           cameraId: camera.cameraId,
           agentId: camera.agentId,
           permitted: camera.permitted,
+          ...(camera.siteArchived ? { siteArchived: true } : {}),
           streamPolicy: camera.streamPolicy,
         })),
       },

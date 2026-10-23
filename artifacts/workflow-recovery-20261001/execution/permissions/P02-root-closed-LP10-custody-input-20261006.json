@@ -1,0 +1,30 @@
+{
+  "kind": "P02-root-closed-LP10-custody-input",
+  "authorizedBy": "root",
+  "rootReviewed": true,
+  "resourcesClosed": true,
+  "state": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+    "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.monitor.json",
+    "sha256": "2cdd298e37621198b93be0180f4225983271b51690b8e79dfac35f106169f42e"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-custody.json",
+    "sha256": "8f327b6b9129fb21fa92f0a4090b838db54e5c7ec655e8e5f88158208442a997"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006-freeze.json",
+    "sha256": "814c60133d8aa7674bf6117623170934642c3a32aa9434d18b12eceb7ea402ec"
+  },
+  "checkpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625",
+    "bytes": 25510
+  },
+  "readerCompleted": false,
+  "readerFailurePreserved": true,
+  "acceptedFamilies": 0
+}

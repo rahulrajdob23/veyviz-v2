@@ -137,12 +137,13 @@ export class StorageService {
   async createSignedUploadUrl(
     bucketName: string,
     key: string,
-    options: { contentType: string; ttlSeconds: number },
+    options: { contentType: string; expiresAt: number },
   ) {
     if (!this.storage) {
       throw new Error('Storage not configured');
     }
-    const expires = Date.now() + options.ttlSeconds * 1000;
+    const expires = options.expiresAt;
+    if (!Number.isSafeInteger(expires) || expires <= Date.now()) throw new Error('Recording upload reservation has expired');
     const [url] = await this.storage.bucket(bucketName).file(key).getSignedUrl({
       action: 'write',
       expires,
@@ -319,6 +320,17 @@ export class StorageService {
 
   async hasObject(bucketName: string, objectKey: string) {
     return this.objectExists(bucketName, objectKey);
+  }
+  async inspectObjectAvailability(bucketName: string, objectKey: string): Promise<'available' | 'missing' | 'unknown'> {
+    if (!this.storage) return 'unknown';
+    const sanitized = sanitizeObjectKey(bucketName, objectKey);
+    if (!sanitized) return 'unknown';
+    try {
+      const [metadata] = await this.storage.bucket(bucketName).file(sanitized).getMetadata();
+      return Number.isSafeInteger(Number(metadata.size)) && Number(metadata.size) > 0 ? 'available' : 'missing';
+    } catch (error) {
+      return this.errorCode(error) === '404' ? 'missing' : 'unknown';
+    }
   }
   async resolveObjectKey(bucketName: string, rawKey?: string | null) {
     if (!rawKey) {

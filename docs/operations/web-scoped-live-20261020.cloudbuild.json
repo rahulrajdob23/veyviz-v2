@@ -1,0 +1,32 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1800s",
+  "options": { "logging": "CLOUD_LOGGING_ONLY" },
+  "source": { "connectedRepository": {
+    "repository": "projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2",
+    "revision": "2f6bb937c5f060a7b943aa6de4ef48b4d356ed82"
+  } },
+  "tags": ["web-scoped-live-20261020-checks"],
+  "steps": [
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "focused-web-checks",
+      "entrypoint": "bash",
+      "env": ["CI=1", "HUSKY=0", "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1", "NODE_OPTIONS=--max-old-space-size=4096"],
+      "allowFailure": true,
+      "args": ["-cu", "mkdir -p /workspace/results\n( set -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/web...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/web exec tsc --noEmit\npnpm --filter @veyviz/web exec jest --runInBand --runTestsByPath components/sd-preview-ticket-access.spec.ts components/live/sd-playback-surface.spec.ts components/webrtc/WebRTCPlayer.spec.ts --json --outputFile=/workspace/results/web.json\nnode -e 'const fs=require(\"fs\");const r=JSON.parse(fs.readFileSync(\"/workspace/results/web.json\"));if(r.numTotalTestSuites!==3||r.numFailedTestSuites||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.success||r.numPassedTests<20)process.exit(1)'\n)\nrc=$$?\nprintf '%s' \"$$rc\" > /workspace/results/web-status\nexit \"$$rc\"" ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+      "id": "retain-focused-proof",
+      "entrypoint": "bash",
+      "args": ["-ceu", "gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/$BUILD_ID/ --project=veyviz-staging --quiet"]
+    },
+    {
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "id": "require-focused-proof",
+      "entrypoint": "bash",
+      "args": ["-ceu", "test \"$$(cat /workspace/results/web-status)\" = 0"]
+    }
+  ]
+}

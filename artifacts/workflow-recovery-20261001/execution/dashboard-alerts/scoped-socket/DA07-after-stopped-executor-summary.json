@@ -1,0 +1,231 @@
+{
+  "file": "DA07-after---run-2026-10-03T10-07-08.876Z-ca1db8388b8e4aa58942f707772219f5.json",
+  "completed": false,
+  "status": "setup-or-check-failed",
+  "failure": {
+    "name": "Error",
+    "message": "unexpected native upgrade acceptance"
+  },
+  "stage": "bounded native group invalidation and expiry",
+  "checks": [
+    "actual native IAM scope separates owned site, other site, empty scope and foreign tenant",
+    "native group-only and signed-source-IP constraint authority seam",
+    "unchanged native bootstrap creates actual app exactly once",
+    "native REST private detail and counts positive only for authorized camera/site",
+    "four real single-use tickets authenticate native raw upgrades and server membership",
+    "one actual native publisher event reaches authorized socket",
+    "real atomic native group authority reduction closes retained group socket",
+    "native ticket expires and closes its socket"
+  ],
+  "rest": [
+    {
+      "name": "authorized",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "count": 1,
+      "total": 1
+    },
+    {
+      "name": "otherSite",
+      "status": [
+        200,
+        200,
+        404
+      ],
+      "count": 0,
+      "total": 0
+    },
+    {
+      "name": "empty",
+      "status": [
+        200,
+        200,
+        404
+      ],
+      "count": 0,
+      "total": 0
+    },
+    {
+      "name": "foreign",
+      "status": [
+        200,
+        200,
+        404
+      ],
+      "count": 0,
+      "total": 0
+    }
+  ],
+  "frames": [
+    {
+      "name": "authorized",
+      "id": "alert-ca1db8388b8e4aa58942f707772219f5",
+      "cameraId": "camera-a-ca1db8388b8e4aa58942f707772219f5",
+      "sha256": "265cc969691173b0a8c00126c77bc40226cedfcad5a10dec0ecffb7ea4351632"
+    },
+    {
+      "name": "groupOnly",
+      "id": "alert-ca1db8388b8e4aa58942f707772219f5",
+      "cameraId": "camera-a-ca1db8388b8e4aa58942f707772219f5",
+      "sha256": "265cc969691173b0a8c00126c77bc40226cedfcad5a10dec0ecffb7ea4351632"
+    },
+    {
+      "name": "sourceAllowed",
+      "id": "alert-ca1db8388b8e4aa58942f707772219f5",
+      "cameraId": "camera-a-ca1db8388b8e4aa58942f707772219f5",
+      "sha256": "265cc969691173b0a8c00126c77bc40226cedfcad5a10dec0ecffb7ea4351632"
+    }
+  ],
+  "publicationCount": 1,
+  "membership": [
+    {
+      "principalSub": "63189dba-5038-45b4-a160-42c977248010",
+      "scope": "alerts",
+      "principalIds": [
+        "63189dba-5038-45b4-a160-42c977248010"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": [
+          "camera-a-ca1db8388b8e4aa58942f707772219f5",
+          "canonical-a-ca1db8388b8e4aa58942f707772219f5"
+        ]
+      }
+    },
+    {
+      "principalSub": "2a3c2afa-724d-42d2-a117-6681008e3b36",
+      "scope": "alerts",
+      "principalIds": [
+        "2a3c2afa-724d-42d2-a117-6681008e3b36"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": [
+          "camera-b-ca1db8388b8e4aa58942f707772219f5",
+          "canonical-b-ca1db8388b8e4aa58942f707772219f5"
+        ]
+      }
+    },
+    {
+      "principalSub": "e04c5a32-0936-40b8-aa41-a3a821bfd253",
+      "scope": "alerts",
+      "principalIds": [
+        "e04c5a32-0936-40b8-aa41-a3a821bfd253"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": []
+      }
+    },
+    {
+      "principalSub": "548848fc-4100-49d0-90a1-59f77f60b03b",
+      "scope": "alerts",
+      "principalIds": [
+        "548848fc-4100-49d0-90a1-59f77f60b03b"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": [
+          "camera-foreign-ca1db8388b8e4aa58942f707772219f5",
+          "canonical-foreign-ca1db8388b8e4aa58942f707772219f5"
+        ]
+      }
+    },
+    {
+      "principalSub": "b1a1aece-e3ae-440e-9937-3584ee097b36",
+      "scope": "alerts",
+      "principalIds": [
+        "b1a1aece-e3ae-440e-9937-3584ee097b36",
+        "group-ca1db8388b8e4aa58942f707772219f5"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": [
+          "camera-a-ca1db8388b8e4aa58942f707772219f5",
+          "canonical-a-ca1db8388b8e4aa58942f707772219f5"
+        ]
+      }
+    },
+    {
+      "principalSub": "21862d4a-e6f6-45e3-9780-22bd15b879fc",
+      "scope": "alerts",
+      "principalIds": [
+        "21862d4a-e6f6-45e3-9780-22bd15b879fc"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": [
+          "camera-a-ca1db8388b8e4aa58942f707772219f5",
+          "canonical-a-ca1db8388b8e4aa58942f707772219f5"
+        ]
+      }
+    },
+    {
+      "principalSub": "52f59a11-83de-40cf-9b18-5a075d0c5de3",
+      "scope": "alerts",
+      "principalIds": [
+        "52f59a11-83de-40cf-9b18-5a075d0c5de3"
+      ],
+      "permissionCameraIds": {
+        "alerts.alerts.read": []
+      }
+    }
+  ],
+  "groupClose": {
+    "code": 4003,
+    "reason": "session revoked"
+  },
+  "groupCameraIdsAfter": [],
+  "expiry": {
+    "code": 4001,
+    "reason": "ticket expired"
+  },
+  "upgradeRejections": {
+    "origin": {
+      "expected": 403,
+      "status": 403
+    },
+    "query": {
+      "expected": 400,
+      "status": 400
+    },
+    "bearer": {
+      "expected": 401,
+      "status": 401
+    },
+    "replay": {
+      "expected": 401,
+      "status": 401
+    }
+  },
+  "childExit": {
+    "code": 0,
+    "signal": null
+  },
+  "ports": [
+    {
+      "name": "http",
+      "port": 53312,
+      "closed": true
+    },
+    {
+      "name": "iam",
+      "port": 53296,
+      "closed": true
+    },
+    {
+      "name": "topology",
+      "port": 61384,
+      "closed": true
+    },
+    {
+      "name": "tenancy",
+      "port": 53305,
+      "closed": true
+    },
+    {
+      "name": "alerts",
+      "port": 53311,
+      "closed": true
+    }
+  ],
+  "cleanupErrors": [],
+  "sourceDistUnchanged": true
+}

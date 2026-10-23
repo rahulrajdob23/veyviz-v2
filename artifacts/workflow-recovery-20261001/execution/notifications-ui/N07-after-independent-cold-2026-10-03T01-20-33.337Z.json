@@ -1,0 +1,12 @@
+{
+  "sourceReceipt": "N07-evidence-after-native-2026-10-03T01-20-18.093Z-aff7d6c5-5d27-488f-9a3c-6388eac4b085.json",
+  "dbName": "n07_evidence_aff7d6c55d27488f9a3c6388eac4b085",
+  "completed": true,
+  "jobCount": 30,
+  "attemptCount": 30,
+  "wholeRawSha": "6b31854eed13aec20031d4a2c7b441e98ee3f047352d2771f3d150ce1ed4ffde",
+  "corruptJpegTextFallback": 2,
+  "current17PairsUnchanged": true,
+  "independentFreshProcess": true,
+  "capturedAt": "2026-10-03T01:20:33.337Z"
+}

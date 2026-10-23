@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-02T02:53:17.874Z",
+  "dbName": "workflow_rule_episode_b2f913df9f5a4b82a4a8081c20f08257",
+  "fixturesRetained": true,
+  "incidentId": "35ccaef1-0b5b-4659-80f7-e75a2bcb27b7",
+  "checks": [
+    "Authenticated strict request, canonical registry authority despite stale local copy, concurrent exact/key-reordered open => one incident/source/daily/journal/change and accepted+duplicate receipt",
+    "Canonical active episode survives missing evidence beyond legacy quiet period and remains in active camera counts",
+    "Observe appends one atomic source/daily/journal/change to same episode; exact retry duplicate, changed facts conflict, unknown episode refused, no observe notification",
+    "Injected journal failure rolls back source, daily, incident and change facts; retry commits exactly once",
+    "Close persists explicit reason and exact hash receipt, invalid time/unknown episode/altered duplicate refused; new observe cannot reopen; no closure notification or partial source",
+    "Restart reuses persisted close receipt; ordinary alerts retain legacy quiet lifecycle and payload cannot select canonical mode",
+    "Independent rules sharing one geometry remain separate episodes; absent override uses owner default; both schedule/configuration closures send nothing",
+    "Actual owner commit followed by response failure recovers exact persisted duplicate receipt and incident identity"
+  ],
+  "limitations": [
+    "Local actual Nest TCP with real Mongo replica-set transactions and actual Topology owner",
+    "Notification/provider, storage and business workflow adapters substituted; no external send or deployment",
+    "Analytics sender and live UI acceptance require separate connected validation"
+  ]
+}

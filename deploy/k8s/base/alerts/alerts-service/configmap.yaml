@@ -30,6 +30,7 @@ data:
   ALERTS_DELIVERY_CALLBACK_V1_ENABLED: <provider-delivery-callback-v1-enabled>
   ALERTS_DELIVERY_CALLBACK_V1_KEY_ID: <provider-delivery-callback-v1-key-id>
   ALERTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: <provider-delivery-callback-v1-max-skew-seconds>
+  META_WEBHOOK_ENABLED: <meta-webhook-enabled>
   MOBILE_PUSH_ENABLED: <mobile-push-enabled>
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: alerts-redis
@@ -42,6 +43,7 @@ data:
   ALERTS_EMAIL_ENABLED: <alerts-email-enabled>
   ALERTS_TWILIO_ENABLED: <alerts-twilio-enabled>
   ALERTS_WHATSAPP_PROVIDER: <alerts-whatsapp-provider>
+  ATTACH_IMAGE: <alerts-attach-image>
   ALERTS_NOTIFICATION_NO_SEND_ENABLED: <alerts-notification-no-send-enabled>
   ALERTS_NOTIFICATION_PROVIDER_MODE: <alerts-notification-provider-mode>
   AISENSY_API_BASE_URL: <alerts-aisensy-api-base-url>

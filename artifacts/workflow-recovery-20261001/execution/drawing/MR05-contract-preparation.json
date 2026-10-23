@@ -1,0 +1,75 @@
+{
+  "preparationOnly": true,
+  "literal": "Repeat within quiet window → at exact boundary → after quiet window; delayed/out-of-order event. Independent expected membership fixed from contract; no unexplained count growth.",
+  "sources": [
+    {
+      "file": "services/alerts/src/app.service.ts",
+      "sha": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359"
+    },
+    {
+      "file": "services/analytics/src/services/measurement-v2.service.ts",
+      "sha": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/owners/alerts-rule-episode-real-mongo.cjs",
+      "sha": "a888a0bc8611e853aea50ba949562a2da3cb0e158dec4992da185659fb7d5c69"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/MR02-native-missing-tail.cjs",
+      "sha": "68d474db6520cab7dbe207e4243e02ffce6878a024e0da6fa8cf14bcedce66d4"
+    }
+  ],
+  "oracle": {
+    "legacy": {
+      "quietMs": 120000,
+      "events": [
+        {
+          "offset": 0,
+          "incident": "old",
+          "count": 1
+        },
+        {
+          "offset": 60000,
+          "incident": "old",
+          "count": 2
+        },
+        {
+          "offset": 180000,
+          "incident": "old",
+          "count": 3
+        },
+        {
+          "offset": 300001,
+          "incident": "new",
+          "count": 1
+        },
+        {
+          "offset": 120000,
+          "arrivalAfter": 300001,
+          "incident": "old",
+          "count": 4,
+          "oldLastSeenOffset": 180000,
+          "newLastSeenOffset": 300001
+        }
+      ],
+      "sourceLines": [
+        151,
+        1472,
+        1478,
+        1890
+      ]
+    },
+    "canonical": {
+      "observeGapMs": 120001,
+      "expect": "same owned rule/episode incident; canonical matching excludes legacy quiet range"
+    },
+    "analytics": {
+      "input": "Higher sequence with older occurredAt",
+      "expect": "accepted outcome reason stale_replay; no episode evaluation/business outbox/detections. Native inbox, historyFence and history writes remain contract-allowed.",
+      "retry": "exact duplicate with whole graph unchanged"
+    }
+  },
+  "executionPlan": "NEW declared isolated clone of exact owned retained fixture; copy real indexes, original whole read-only unchanged. Native owner interfaces with local process arrival clock only; one independent cold. No existing owner mutation, browser, mTLS, inference or provider claim.",
+  "runtimeStarted": false,
+  "executionReleased": false
+}

@@ -17,6 +17,21 @@ export class AlertsDomainController {
     return this.alertsService.create(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.rule-episode.open' })
+  openRuleEpisode(@Payload() payload: AlertsControllerPayload<'openRuleEpisode'>) {
+    return this.alertsService.openRuleEpisode(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.rule-episode.observe' })
+  observeRuleEpisode(@Payload() payload: AlertsControllerPayload<'observeRuleEpisode'>) {
+    return this.alertsService.observeRuleEpisode(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.rule-episode.close' })
+  closeRuleEpisode(@Payload() payload: AlertsControllerPayload<'closeRuleEpisode'>) {
+    return this.alertsService.closeRuleEpisode(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.list' })
   list(@Payload() payload: AlertsControllerPayload<'list'>) {
     return this.alertsService.list(payload);
@@ -49,6 +64,39 @@ export class AlertsDomainController {
   @MessagePattern({ cmd: 'alerts.stats' })
   stats(@Payload() payload: AlertsControllerPayload<'stats'>) {
     return this.alertsService.stats(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.journal.page.v1' })
+  incidentJournalPage(
+    @Payload() payload: AlertsControllerPayload<'incidentJournalPage'>,
+  ) {
+    return this.alertsService.incidentJournalPage(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.changes.page.v2' })
+  incidentChangePage(
+    @Payload() payload: AlertsControllerPayload<'incidentChangePage'>,
+  ) {
+    return this.alertsService.incidentChangePage(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.changes.snapshot.v2' })
+  incidentChangeSnapshot(
+    @Payload() payload: AlertsControllerPayload<'incidentChangeSnapshot'>,
+  ) {
+    return this.alertsService.incidentChangeSnapshot(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.changes.snapshot.page.v2' })
+  incidentChangeSnapshotPage(
+    @Payload() payload: AlertsControllerPayload<'incidentChangeSnapshotPage'>,
+  ) {
+    return this.alertsService.incidentChangeSnapshotPage(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.history.daily.v1' })
+  incidentDailyHistory(@Payload() payload: AlertsControllerPayload<'incidentDailyHistory'>) {
+    return this.alertsService.incidentDailyHistory(payload);
   }
 
   @MessagePattern({ cmd: 'alerts.notify' })
@@ -85,6 +133,11 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'updateAlertType'>,
   ) {
     return this.alertsService.updateAlertType(payload);
+  }
+
+  @MessagePattern({ cmd: 'taxonomy.mutation.status' })
+  taxonomyMutationStatus(@Payload() payload: AlertsControllerPayload<'taxonomyMutationStatus'>) {
+    return this.alertsService.taxonomyMutationStatus(payload);
   }
 
   @MessagePattern({ cmd: 'alert-types.upsert-owned-policy' })
@@ -155,6 +208,14 @@ export class AlertsDomainController {
     @Payload() payload: AlertsControllerPayload<'listNotificationDeliveries'>,
   ) {
     return this.alertsService.listNotificationDeliveries(payload);
+  }
+
+  @MessagePattern({ cmd: 'notification-deliveries.summary' })
+  summarizeNotificationDeliveries(
+    @Payload()
+    payload: AlertsControllerPayload<'summarizeNotificationDeliveries'>,
+  ) {
+    return this.alertsService.summarizeNotificationDeliveries(payload);
   }
 
   @MessagePattern({ cmd: 'notification-deliveries.retry' })

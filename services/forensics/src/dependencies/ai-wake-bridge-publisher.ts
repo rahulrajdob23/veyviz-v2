@@ -1,6 +1,7 @@
 import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { AiWakeNoticeSchema, AI_WAKE_MAX_BYTES, buildAiWakeTopic } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
+import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 
 const APPROVED_BRIDGE_BASES = new Set([
   'http://mqtt-bridge:4000',
@@ -14,7 +15,7 @@ export async function publishAiWakeToBridge(
   payload: Record<string, unknown>,
   fetchImpl: typeof fetch = fetch,
 ) {
-  if (!['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''))
+  if (!forensicsAiInboxEnabled())
     throw new ServiceUnavailableException('AI wake transport is disabled');
   if (
     Object.keys(payload).some((key) => !['tenantId', 'topic', 'notice'].includes(key)) ||

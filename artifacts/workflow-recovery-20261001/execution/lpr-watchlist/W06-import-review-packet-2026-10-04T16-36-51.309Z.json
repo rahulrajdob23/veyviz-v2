@@ -1,0 +1,54 @@
+{
+  "at": "2026-10-04T16:36:51.300Z",
+  "status": "PREP_FINAL_ROOT_REVIEW_REQUIRED",
+  "trialExecuted": false,
+  "businessRuntimeHeld": true,
+  "rootCheckpoint": "ed662cb221ec1ab2c9d16592510e083486310b2c",
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json",
+    "sha256": "5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257",
+    "pins": 905,
+    "prior904SourcePinsPreserved": true,
+    "addedPinOnly": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs"
+  },
+  "helper": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs",
+    "sha256": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+    "before": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-before-instrumentation-2026-10-04T16-18-58.211Z.cjs",
+    "beforeSHA": "68ba1f196d8acee355f4b6504bf79e20bedd7455b97f10e45fa079f16657413d",
+    "diff": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-instrumentation-2026-10-04T16-33-42.898Z.diff",
+    "diffSHA": "29ee90a10a250736182be86608e891a7cf03388f467acb8e4128f9e72abd104e"
+  },
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1",
+    "sha256": "8cc81d9a032e59489d39843f6735cb3bc0b1a5d045896ffe5d77ffa6f3fcb1a1",
+    "offlineNativeExit": 0,
+    "offlineChecks": 3,
+    "actualSupervisionNotYetExecuted": true
+  },
+  "offline": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-offline-check-2026-10-04T16-33-42.898Z.json",
+    "sha256": "72d1e581af5f810c83138d305a45e6cda204f1e16e422eb4333f11f9a3170f5f",
+    "cases": 5,
+    "allActualSelectedCanonicalPairs": 535,
+    "currentReportsPairs": 76,
+    "overrideDecisions": 218,
+    "actualDirectProductImports": 0
+  },
+  "rootTrialCommand": "rtk proxy powershell -NoProfile -File artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-owned-monitor.ps1 -Freeze artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-2026-10-04T16-31-35.666Z.json -FreezeSHA256 5767f650856cb54e25e4e6c7937072fe14a258e739dfa8262a7c15d46179e257",
+  "trialBounds": {
+    "nodeHeapMiB": 512,
+    "hostAdmissionMiB": 1536,
+    "actualVmAdmissionMiB": 1536,
+    "maximumSeconds": 120,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "ownedNodeRssMaximumMiB": 850
+  },
+  "trialAdmission": "Actual helper validates explicit freeze/all905pins and selected535 build/hook mappings before requires; latest Reports15:05 selected. PID/start/parent/freeze/helper/four-stream acknowledgement required before imports; no current promotion of historical fallback.",
+  "passRequirement": "Actual integer native0 + full completed current-consumer coverage/no missing or mismatched/unresolvedconflicts + exact allowned closure; static preparation and presumed require completion are insufficient.",
+  "stop": "ONE trial only after root verification/serialization release; any refusal/failure/120timeout/pressure/identity failure stops without retry/rebuild/authchain.",
+  "priorArtifactsPreserved": true,
+  "nextAction": "Root verifies this packet and supplies exact ONE import-only execution release. No KC/auth/native owners/data/security writes."
+}

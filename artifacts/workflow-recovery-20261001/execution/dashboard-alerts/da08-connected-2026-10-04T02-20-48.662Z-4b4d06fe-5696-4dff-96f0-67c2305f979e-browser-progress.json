@@ -1,0 +1,37 @@
+{
+  "phase": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+  "checks": [
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "before"
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "failed",
+      "detail": {
+        "name": "Error",
+        "message": "expect(locator).toBeVisible() failed",
+        "frames": [
+          "",
+          "Locator: locator('[data-testid=\"alert-row-owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e\"]')",
+          "Expected: visible",
+          "Timeout: 5000ms"
+        ]
+      }
+    }
+  ],
+  "observed": {
+    "width": [],
+    "routes": [],
+    "alertResponses": [
+      {
+        "search": "?page=1&limit=50&view=incidents&cameraId=navigation-registry&siteId=navigation-site&type=navigation_owned_threshold&severity=high&category=operational&from=1791079861273&to=1791080041273",
+        "status": 200,
+        "ids": [
+          "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+        ]
+      }
+    ],
+    "recordingResponses": []
+  }
+}

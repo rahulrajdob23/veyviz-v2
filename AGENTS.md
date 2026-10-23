@@ -19,6 +19,15 @@ Generated from AGENTS.human.md. Do not edit directly.
 - Use `context/CURRENT_TASK.md` for the current next step, status, blockers, and links to long logs or artifacts.
 - Store long logs in `logs/` or `artifacts/`, then reference them from `context/CURRENT_TASK.md`.
 
+## Programme continuity and acceptance
+
+- The full human-authorized programme survives sampled checks, partial handoffs, and chat splits. Read live scope, owners, status, original family IDs and evidence links from the operational [CURRENT_TASK.md](E:/vw/veyviz-mobile-app-v2/context/CURRENT_TASK.md); this checkout's older context cannot narrow that scope.
+- Every assignment names the exact original family ID, next actual product assertion, original oracle, evidence destination, and disjoint file, runtime-effect and browser ownership. Keep one source owner and one release/effect owner across human-authorized cross-chat coordination; reuse valid evidence and avoid duplicate checks or Cloud Build jobs.
+- The root personally advances a named actual assertion or defect while productive independent workers run. Assigned, queued and completed are not running. A partial worker final does not complete its assignment or family: continue missing original assertions or immediately reassign them.
+- Award acceptance only for all original variants with current runtime, actor and scope proof against the original oracle. Builds, smoke, setup, preparation and sampled passes cannot establish family completion.
+- When repeated failure adds no evidence, stop unchanged retries; obtain bounded, unbiased Jev judgment and Astra LOW/MEDIUM alternatives, preserve the oracle, and continue unaffected families. Do not replace acceptance with another tooling, diagnostic or cleanup project.
+- Match model, reasoning and context to necessity: Sol 6.1 for suitable lighter/simple work, Astra LOW/MEDIUM for alternatives, Jev through OpenRouter for evaluation only, and Codex with Ponytail full for implementation. Instructions cannot guarantee zero tool failures or automatic model compliance.
+
 ## Caveman Startup
 
 Three separate things, often confused:
@@ -51,18 +60,10 @@ Operator-global, outside this repo:
 - When the user says `deploy`, `release`, `ship`, `roll out`, `smoke test`, or `deploy and test`, use the `deploy-test` skill at [`.agents/skills/deploy-test/SKILL.md`](./.agents/skills/deploy-test/SKILL.md).
 - Read this file first, then follow the repo's actual deployment docs and scripts instead of inventing commands.
 - Prefer the narrowest safe rollout and build only affected first-party images.
-- Production deployment and runtime mutation use Cloud Build, Terraform, and Helm only.
+- Staging deployment and runtime mutation use Cloud Build, Terraform, and Helm only.
 - Prefer explicit project, cluster, namespace, backend, and values flags so the target is unambiguous in logs and handoff notes.
 
 ## Environments
-
-### Local VM profile
-
-- Purpose: local Docker Compose validation that mirrors the hardened VM runtime.
-- Environment file: [`.env.local.vm`](./.env.local.vm)
-- Compose file: [`docker-compose.vm.yml`](./docker-compose.vm.yml)
-- Primary guide: [`docs/local-end-to-end-product-test-runbook.md`](./docs/local-end-to-end-product-test-runbook.md)
-- One-command verification: `pnpm run release:docker:verify`
 
 ### THE ONLY DEPLOYMENT TARGET: `veyviz-staging`
 
@@ -75,7 +76,7 @@ Operator-global, outside this repo:
 - Helm values: `deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml`
 - Hostnames: `staging.veyviz.com`, `ingest-staging.veyviz.com`
 - Deploy entry point: [`tools/deploy/invoke-veyviz-staging-deploy.ps1`](./tools/deploy/invoke-veyviz-staging-deploy.ps1)
-- Docker Compose and the historical GCP VM are local/legacy mirrors, not a deploy target.
+- Windows/Compose/VM product-test instructions and execution paths are retired.
 - `vevyiz-tenants`, `surveillance-demo-490508`, `veyviz-phase-3` and `veyviz-product` are **not**
   deploy targets and must not appear in a report. `veyviz-product` in particular is an unbuilt
   config file — no cluster, no service, no data, and the operator credential cannot even list it.
@@ -85,10 +86,9 @@ Operator-global, outside this repo:
 
 ## Canonical Commands
 
-### Local verification
+### Cloud and staging verification
 
-1. Run focused tests for the changed area.
-2. Run `pnpm run release:docker:verify`.
+Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
 
 ### Staging rollout
 
@@ -120,7 +120,7 @@ Required environment for staging verification:
 ## Guardrails
 
 - Human authentication (Keycloak sessions) and machine authentication (mTLS certificates at the ingest host) are separate systems. Never let a machine identity act as a user, or a user credential stand in for a device or service-client certificate.
-- Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly asking for a deployment.
+- Run verification in Cloud Build and against deployed staging services, including requests to test, validate or smoke.
 - Do not change DNS, traffic, or Secret Manager payloads unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
 - Wait for deployment convergence after Helm rollouts. If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
@@ -128,7 +128,7 @@ Required environment for staging verification:
 
 ## Done Means
 
-- The changed area passed relevant local tests.
+- The changed area passed relevant Cloud Build checks and actual staging product tests.
 - The intended target environment was deployed with the repo's canonical script path.
 - Runtime smoke passed.
 - For live rollouts, `auth-entry.spec.ts` and `prod-matrix.spec.ts` passed or any failure is explained as a known blocker.

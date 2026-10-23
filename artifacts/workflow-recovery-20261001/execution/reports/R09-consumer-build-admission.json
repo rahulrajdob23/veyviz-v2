@@ -1,0 +1,7 @@
+{
+  "requiredHostMiB": 1536,
+  "hostAvailableMiB": 2098.0,
+  "capturedAt": "2026-10-04T08:28:17.6844046Z",
+  "admitted": true,
+  "heapMiB": 1024
+}

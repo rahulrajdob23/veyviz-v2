@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { MEASUREMENT_V2_LIMITS } from '@veyviz/shared/dist/domain/measurement-v2';
 import { DrawingRevisionsService } from './drawing-revisions.service';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
 
 /**
  * Pack-14 Phase B. These tests run against an in-memory store rather than mock call-recorders,
@@ -79,6 +80,7 @@ type Store = {
   geometry: Row[];
   bindings: Row[];
   rules: Row[];
+  criteria: Row[];
   projections: Row[];
   counters: Row[];
   cameras: Row[];
@@ -90,6 +92,7 @@ function emptyStore(): Store {
     geometry: [],
     bindings: [],
     rules: [],
+    criteria: [],
     projections: [],
     counters: [],
     cameras: [],
@@ -255,6 +258,7 @@ function seedCamera(store: Store, tenantId: string) {
 }
 
 type Harness = {
+  taxonomy: TaxonomyFenceService & { resolve: jest.Mock };
   service: DrawingRevisionsService;
   store: Store;
   /** Makes the NEXT insert into that collection throw, so a fault lands mid-transaction. */
@@ -292,6 +296,7 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
   const failingUpdate = new Set<keyof Store>();
   const failingFind = new Set<keyof Store>();
   const duplicates = new Map<keyof Store, Row>();
+  const independentlyCommitted: Array<{ key: keyof Store; row: Row }> = [];
   const lastFindFilters = new Map<keyof Store, Row>();
   let sequence = 0;
   const nextId = () => {
@@ -330,7 +335,9 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
           duplicates.delete(key);
           // The winner wrote the SAME content — that is what makes the unique index refuse ours —
           // under its own revision id and author.
-          store[key].push({ _id: nextId(), ...clone(docs[0]), ...clone(winner) });
+          const committed = { _id: nextId(), ...clone(docs[0]), ...clone(winner) };
+          store[key].push(committed);
+          independentlyCommitted.push({ key, row: clone(committed) });
           throw Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
         }
         return base.create(docs);
@@ -370,6 +377,9 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
         for (const key of Object.keys(snapshot) as Array<keyof Store>) {
           store[key] = snapshot[key];
         }
+        for (const { key, row } of independentlyCommitted) {
+          if (!store[key].some((stored) => stored._id === row._id)) store[key].push(clone(row));
+        }
       };
       try {
         if (retry) {
@@ -387,20 +397,27 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     },
   };
 
+  const taxonomy = new TaxonomyFenceService({} as never, model('calibrations') as never,
+    model('rules') as never, model('criteria') as never, outbox as never) as TaxonomyFenceService & { resolve: jest.Mock };
+  taxonomy.resolve = jest.fn().mockResolvedValue({ crowd_threshold: { key: 'crowd_threshold', enabled: true } });
   const service = new DrawingRevisionsService(
     model('geometry') as never,
     model('bindings') as never,
     model('rules') as never,
+    model('criteria') as never,
     model('projections') as never,
     model('cameras') as never,
     model('calibrations') as never,
     model('counters') as never,
     outbox as never,
-  );
+    undefined,
+    taxonomy,
+   { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
   seedCamera(store, TENANT);
   return {
     service,
+    taxonomy,
     store,
     failNextCreate: (collection) => failingCreate.add(collection),
     failNextUpdate: (collection) => failingUpdate.add(collection),
@@ -1455,6 +1472,8 @@ describe('DrawingRevisionsService', () => {
 
   it('a mapped rule needs an alert type that was really resolved', async () => {
     const harness = build();
+    harness.taxonomy.resolve.mockResolvedValueOnce({}).mockResolvedValueOnce({ crowd_threshold: null })
+      .mockResolvedValueOnce({ crowd_threshold: { key: 'crowd_threshold', enabled: false } });
     await seedGeometryAndBinding(harness, 'mb-1');
     const mapped = ruleBody({ ruleId: 'rule-a', alertTypeKey: 'crowd_threshold' });
 
@@ -1514,6 +1533,7 @@ describe('DrawingRevisionsService', () => {
       { cameraIds: ['cam-99'] },
       { floorIds: ['floor-1'] },
     ]) {
+      harness.taxonomy.resolve.mockResolvedValueOnce({ crowd_threshold: { ...ENABLED_ALERT_TYPE, scope } });
       await expect(
         harness.service.activateRule(
           TENANT,
@@ -1566,6 +1586,87 @@ describe('DrawingRevisionsService', () => {
     expect(
       (await harness.service.listRulesReferencingAlertType(TENANT, 'crowd_threshold')).data,
     ).toEqual([]);
+  });
+
+  it('prevents deleting an alert type referenced by active AI criteria', async () => {
+    const harness = build();
+    harness.store.criteria.push(
+      {
+        tenantId: TENANT,
+        registryId: REGISTRY,
+        ruleId: 'ai-rule-a',
+        criteriaRevisionId: 'criteria-r1',
+        active: true,
+        criteria: { ruleName: 'Queue threshold', alertTypeKey: 'queue_threshold' },
+      },
+      {
+        tenantId: TENANT,
+        registryId: REGISTRY,
+        ruleId: 'ai-rule-off',
+        criteriaRevisionId: 'criteria-r2',
+        active: false,
+        criteria: { alertTypeKey: 'queue_threshold' },
+      },
+      {
+        tenantId: 'tenant-b',
+        registryId: REGISTRY,
+        ruleId: 'other-tenant-rule',
+        criteriaRevisionId: 'criteria-r3',
+        active: true,
+        criteria: { alertTypeKey: 'queue_threshold' },
+      },
+    );
+
+    expect(
+      (await harness.service.listRulesReferencingAlertType(TENANT, 'queue_threshold')).data,
+    ).toEqual([
+      {
+        ruleId: 'ai-rule-a',
+        ruleRevisionId: 'criteria-r1',
+        registryId: REGISTRY,
+        name: 'Queue threshold',
+      },
+    ]);
+  });
+
+  it('reports Alert Types saved with the current published Drawing rules', async () => {
+    const harness = build();
+    const active = harness.store.calibrations.find(
+      (row) => row.tenantId === TENANT && row.status === 'published',
+    )!;
+    (active.perimeterPolygons as Row[])[0].name = 'Queue at east lobby';
+    (active.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'queue-east',
+      alertTypeKey: 'queue_alert',
+    };
+    seedCalibration(harness.store, TENANT, 11);
+    const older = harness.store.calibrations.find((row) => row.calibrationVersion === 11)!;
+    (older.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'retired-queue-rule',
+      alertTypeKey: 'retired_type',
+    };
+    seedCalibration(harness.store, 'tenant-b', 12);
+    const otherTenant = harness.store.calibrations.find((row) => row.tenantId === 'tenant-b')!;
+    (otherTenant.perimeterPolygons as Row[])[0].rule = {
+      ruleId: 'other-tenant-queue',
+      alertTypeKey: 'queue_alert',
+    };
+
+    await expect(
+      harness.service.listRulesReferencingAlertType(TENANT, 'queue_alert'),
+    ).resolves.toMatchObject({
+      data: [
+        {
+          ruleId: 'queue-east',
+          registryId: REGISTRY,
+          name: 'Queue at east lobby',
+          status: 'published',
+        },
+      ],
+    });
+    await expect(
+      harness.service.listRulesReferencingAlertType(TENANT, 'retired_type'),
+    ).resolves.toMatchObject({ data: [] });
   });
 
   // --- count_zone, the owner ruling -----------------------------------------

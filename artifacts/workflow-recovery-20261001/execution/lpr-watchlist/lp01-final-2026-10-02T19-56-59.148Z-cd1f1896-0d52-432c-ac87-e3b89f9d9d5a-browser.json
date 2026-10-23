@@ -1,0 +1,407 @@
+{
+  "status": "passed-lp01-six-actions",
+  "startedAt": "2026-10-02T19:57:04.514Z",
+  "checks": [
+    {
+      "id": "LP01/LP02",
+      "variant": "denied_entry: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-denied_entry",
+        "actionId": "dfbd4ccf-b7fb-4b12-8917-f638ef149ead",
+        "exactDecision": "denied_entry",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_once: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-authorized_once",
+        "actionId": "575a8f00-b4b4-4acf-95fc-40136aeb3492",
+        "exactDecision": "authorized_once",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_by_manager: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-authorized_by_manager",
+        "actionId": "f0ac288f-60df-40d1-a649-5b207d7ceb64",
+        "exactDecision": "authorized_by_manager",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "false_read: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-false_read",
+        "actionId": "230bca4a-40df-4937-b63b-abd0642149b6",
+        "exactDecision": "false_read",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "escalated: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-escalated",
+        "actionId": "e79c4760-c67b-4b2a-b519-79115bdd560e",
+        "exactDecision": "escalated",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "resolved: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-resolved",
+        "actionId": "b5b609ec-fd76-4133-9b27-5daf417fd7d1",
+        "exactDecision": "resolved",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "Six exact LP01 actions only; native local JWE/controlled IAM identity leaves, no Keycloak, external delivery or physical gate proof."
+  ],
+  "currentStep": "Open owned visit owned-resolved",
+  "confirmations": [
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    }
+  ],
+  "finishedAt": "2026-10-02T19:57:22.360Z"
+}

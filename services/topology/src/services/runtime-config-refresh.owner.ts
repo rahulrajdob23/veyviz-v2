@@ -83,6 +83,19 @@ export class RuntimeConfigRefreshOwnerBackend implements RuntimeConfigRefreshBac
     return this.toSnapshot(response.request, response.status);
   }
 
+  async confirmCameraWithdrawal(tenantId: string, cameraIds: string[]) {
+    const response = await this.fetchJson<{ ok?: boolean; result?: Array<{ cameraRecordId?: string; sdEnabled?: boolean; aiHdEnabled?: boolean; publication?: { status?: string } }> }>(
+      '/runtime-config/camera-stream-policies/query', {
+        method: 'POST', body: JSON.stringify({ tenantId }), headers: { 'content-type': 'application/json' },
+      },
+    );
+    if (!response.ok || !Array.isArray(response.result)) throw new ServiceUnavailableException('Stream withdrawal receipt unavailable');
+    return cameraIds.every((id) => {
+      const matches = response.result!.filter((row) => row.cameraRecordId === id);
+      return matches.length === 1 && matches[0].sdEnabled === false && matches[0].aiHdEnabled === false && matches[0].publication?.status === 'published';
+    });
+  }
+
   async publishTopologySnapshot(input: RuntimeConfigTopologySnapshotEnvelope) {
     const response = await this.fetchJson<{
       ok?: boolean;

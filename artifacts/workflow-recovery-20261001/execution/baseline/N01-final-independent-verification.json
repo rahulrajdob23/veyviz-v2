@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "family": "N01",
+  "nativePairs": 319,
+  "uiObservations": 6,
+  "wholeCollections": 26,
+  "providerRequests": {
+    "snapshots": 1,
+    "media": 1,
+    "messages": 1
+  },
+  "ownerReceiptSha256": "ced66e860dce231dad9c498886ab7b0cdc0b5733c7e3454a5cb94967b149da2e",
+  "coldReceiptSha256": "bea074d8690d850fc809493f814ff9e5b8dd9b9370548b310bb1661f2c685a45",
+  "sameIdentity": {
+    "sourceId": "mapped-alert-c29d92fc06a148be81e38e45e58762ac",
+    "jobId": "6ac0bcb3b3dbc4238c5be30f",
+    "providerMessageId": "n01-owned-message-c29d92fc06a148be81e38e45e58762ac",
+    "callbackState": "read",
+    "authenticatedCallback": true
+  },
+  "limits": [
+    "One synthetic registered camera/site, mapped enabled taxonomy and synthetic recipient. Actual Alert admission/NotificationService/Outbox/Mongo/template/Meta signature/Gateway/IAM/BFF/Web.",
+    "External graph/snapshot fetch is redirected to capped loopback only. No external WhatsApp/email, handset/inbox, deployment, or OIDC claim."
+  ]
+}

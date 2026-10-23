@@ -303,7 +303,13 @@ export class KeycloakAdminService {
     }
   }
 
-  async discoverTenantsByUserEmail(email: string, tenants: TenantDiscoveryCandidate[]) {
+  async discoverTenantsByUserEmail(email: string, tenants: TenantDiscoveryCandidate[], deadlineAt?: number) {
+    if (deadlineAt !== undefined) {
+      if (!Number.isSafeInteger(deadlineAt) || deadlineAt <= Date.now()) {
+        return { status: 'none' as const, degraded: true, reason: 'keycloak_discovery_deadline_exceeded' };
+      }
+      deadlineAt = Math.min(deadlineAt, Date.now() + 5_000);
+    }
     const normalizedEmail = this.normalizeDiscoveryEmail(email);
     const candidates = this.normalizeTenantCandidates(tenants);
     if (!normalizedEmail || candidates.length === 0) return { status: 'none' as const };
@@ -318,25 +324,36 @@ export class KeycloakAdminService {
     }
 
     try {
-      const token = await this.getAccessToken(config);
+      const token = await this.getAccessToken(config, deadlineAt);
       const matches: TenantDiscoveryMatch[] = [];
       // A realm Keycloak refused to answer for is unknown, not a non-match. Saying
       // "none" there would cache a wrong answer, so the whole result is degraded.
       let unanswered = false;
       for (const tenant of candidates) {
-        const user = await this.findEnabledUserByEmail(
-          config,
-          token,
-          tenant.realm,
-          normalizedEmail,
-        );
+        if (deadlineAt !== undefined && Date.now() >= deadlineAt) { unanswered = true; break; }
+        let user;
+        try {
+          user = await this.findEnabledUserByEmail(config, token, tenant.realm, normalizedEmail, deadlineAt);
+        } catch (error) {
+          if (deadlineAt === undefined) throw error;
+          unanswered = true;
+          break;
+        }
         if (user === 'unavailable') {
           unanswered = true;
           continue;
         }
         if (!user) continue;
-        const role = await this.soleProductRealmRole(config, token, tenant.realm, user.id);
-        matches.push({ ...tenant, ...(role ? { role } : {}) });
+        if (deadlineAt !== undefined && Date.now() >= deadlineAt) {
+          matches.push(tenant); unanswered = true; break;
+        }
+        try {
+          const role = await this.soleProductRealmRole(config, token, tenant.realm, user.id, deadlineAt);
+          matches.push({ ...tenant, ...(role ? { role } : {}) });
+        } catch (error) {
+          if (deadlineAt === undefined) throw error;
+          matches.push(tenant); unanswered = true; break;
+        }
       }
       const outage = unanswered
         ? { degraded: true, reason: 'keycloak_user_lookup_unanswered' }
@@ -925,6 +942,7 @@ export class KeycloakAdminService {
     token: string,
     tenantId: string,
     email: string,
+    deadlineAt?: number,
   ) {
     const url = this.adminUrl(config, tenantId, 'users');
     url.searchParams.set('briefRepresentation', 'true');
@@ -934,10 +952,10 @@ export class KeycloakAdminService {
     const response = await this.request(config, url, {
       method: 'GET',
       headers: this.authHeaders(token),
-    });
+    }, { deadlineAt });
     if (!response.ok) return 'unavailable' as const;
     const users = (await response.json()) as KeycloakUser[];
-    if (!Array.isArray(users)) return [];
+    if (!Array.isArray(users)) return deadlineAt === undefined ? [] : 'unavailable' as const;
     return users.filter((user) => user?.email?.trim().toLowerCase() === email);
   }
 
@@ -946,8 +964,9 @@ export class KeycloakAdminService {
     token: string,
     tenantId: string,
     email: string,
+    deadlineAt?: number,
   ) {
-    const users = await this.findUsersByEmail(config, token, tenantId, email);
+    const users = await this.findUsersByEmail(config, token, tenantId, email, deadlineAt);
     if (users === 'unavailable') return 'unavailable' as const;
     return users.find((user) => user?.enabled !== false) ?? null;
   }
@@ -963,6 +982,7 @@ export class KeycloakAdminService {
     token: string,
     tenantId: string,
     userId?: string,
+    deadlineAt?: number,
   ) {
     if (!userId?.trim()) return undefined;
     const response = await this.request(
@@ -973,6 +993,7 @@ export class KeycloakAdminService {
         `users/${encodeURIComponent(userId.trim())}/role-mappings/realm`,
       ),
       { method: 'GET', headers: this.authHeaders(token) },
+      { deadlineAt },
     );
     if (!response.ok) return undefined;
     const roles = (await response.json()) as Array<{ name?: unknown }>;
@@ -1008,7 +1029,7 @@ export class KeycloakAdminService {
     return (await response.json()) as Record<string, unknown>;
   }
 
-  private async getAccessToken(config: KeycloakAdminConfig) {
+  private async getAccessToken(config: KeycloakAdminConfig, deadlineAt?: number) {
     const key = `${config.baseUrl}|${config.adminRealm}|${config.adminUser}`;
     if (this.held && this.held.key === key && this.held.expiresAt > Date.now()) {
       return this.held.token;
@@ -1026,7 +1047,7 @@ export class KeycloakAdminService {
         username: config.adminUser,
         password: config.adminPassword,
       }).toString(),
-    });
+    }, { deadlineAt });
     if (!response.ok) throw new Error(`keycloak_token_request_failed_${response.status}`);
     const body = (await response.json()) as { access_token?: string; expires_in?: unknown };
     if (!body.access_token?.trim()) throw new Error('keycloak_admin_token_missing');
@@ -1046,22 +1067,24 @@ export class KeycloakAdminService {
     config: KeycloakAdminConfig,
     url: URL,
     init: RequestInit,
-    options: { retry?: boolean } = {},
+    options: { retry?: boolean; deadlineAt?: number } = {},
   ) {
     this.assertSameBase(config, url);
     const method = (init.method ?? 'GET').toUpperCase();
-    const retries = options.retry === false || !RETRYABLE_METHODS.has(method) ? 0 : config.retries;
+    const retries = options.deadlineAt !== undefined || options.retry === false || !RETRYABLE_METHODS.has(method) ? 0 : config.retries;
     let lastError: unknown;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       // Back off before a repeat, never before the first attempt: retrying a struggling
       // Keycloak immediately is how a blip becomes an outage.
       if (attempt > 0) await delay(RETRY_BACKOFF_BASE_MS * 2 ** (attempt - 1));
+      const remaining = options.deadlineAt === undefined ? config.timeoutMs : options.deadlineAt - Date.now();
+      if (remaining <= 0) throw new Error('keycloak_discovery_deadline_exceeded');
       const controller = new AbortController();
       // Armed until the BODY has been read, not until the headers arrive. Clearing it on
       // response used to mean a `200` followed by a stalled or never-finished body hung for
       // as long as the peer held the socket, with no timeout left to cut it. `unref` keeps a
       // timer that is still armed after a normal read from holding the process open.
-      const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+      const timeout = setTimeout(() => controller.abort(), Math.min(config.timeoutMs, remaining));
       timeout.unref?.();
       try {
         const response = await fetch(url, {

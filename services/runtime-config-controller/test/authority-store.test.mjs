@@ -4,6 +4,51 @@ import { MongoRuntimeConfigAuthorityStore, planRuntimeConfigRender } from '../di
 import { MemoryDb } from './memory-mongo.mjs';
 import { RUNTIME_CONFIG_OWNED_COLLECTIONS } from './owned-collections.mjs';
 
+test('archived topology withdraws an existing enabled policy, queues the real stop and refuses later operator or demand enable', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  const camera = { tenantId: 'tenant-a', id: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', permitted: true,
+    streamPolicy: { sdEnabled: true, aiHdEnabled: true, sdMode: 'on_demand', version: 7 } };
+  const publish = (version, row) => store.publishSnapshot({ tenantId: 'tenant-a', version, sourceEventId: `archive-${version}`, snapshot: { cameras: [row] } });
+  await publish(1, camera);
+  await store.setCameraStreamPolicy({ tenantId: 'tenant-a', cameraId: 'camera-a', actorId: 'admin-a', aiHdEnabled: true });
+  const old = (await store.listCameraStreamPolicies('tenant-a'))[0];
+  await publish(2, { ...camera, permitted: false, siteArchived: true });
+  const stopped = (await store.listCameraStreamPolicies('tenant-a'))[0];
+  assert.equal(stopped.sdEnabled, false);
+  assert.equal(stopped.sdCloudEnabled, false);
+  assert.equal(stopped.aiHdEnabled, false);
+  assert.equal(stopped.version, old.version + 1);
+  assert.equal(stopped.publication.status, 'pending');
+  const pending = await store.listPendingStreamPolicies();
+  const stop = pending.find((row) => row.cameraRecordId === 'camera-a' && row.version === stopped.version);
+  assert.ok(stop);
+  assert.equal(stop.aiHdEnabled, false);
+  assert.equal(stop.sdEnabled, false);
+  await assert.rejects(store.setCameraStreamPolicy({ tenantId: 'tenant-a', cameraId: 'camera-a', actorId: 'admin-a', aiHdEnabled: true }), /activity_disabled/);
+  await assert.rejects(store.setCameraSdEnabled({ tenantId: 'tenant-a', cameraId: 'camera-a', actorId: 'demand', sdEnabled: true }), /activity_disabled/);
+  // A stale topology producer cannot clear the durable archive fence by sending an old active row.
+  await publish(3, camera);
+  await assert.rejects(store.setCameraStreamPolicy({ tenantId: 'tenant-a', cameraId: 'camera-a', actorId: 'admin-a', aiHdEnabled: true }), /activity_disabled/);
+  assert.equal((await store.listCameraStreamPolicies('tenant-a'))[0].aiHdEnabled, false);
+});
+
+test('retry repairs missing stop outbox custody without another version bump', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  const input = { tenantId: 'tenant-a', version: 1, sourceEventId: 'archive-repair', snapshot: { cameras: [{ tenantId: 'tenant-a', id: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', permitted: false, siteArchived: true }] } };
+  await store.publishSnapshot(input);
+  const before = (await store.listCameraStreamPolicies('tenant-a'))[0];
+  for (const [name, collection] of db.collections) if (name.includes('outbox')) await collection.deleteMany({});
+  await store.publishSnapshot(input);
+  const after = (await store.listCameraStreamPolicies('tenant-a'))[0];
+  assert.equal(after.version, before.version);
+  assert.equal(after.publication.status, 'pending');
+  assert.ok((await store.listPendingStreamPolicies()).some((row) => row.cameraRecordId === 'camera-a' && row.version === before.version));
+});
+
 test('AI association lifecycle persists current revision, clears full-device omission and preserves camera-only refresh', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
   await store.initialize();

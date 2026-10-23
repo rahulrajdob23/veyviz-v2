@@ -1,0 +1,44 @@
+{
+  "status": "pass",
+  "checks": [
+    "Same owned enabled profile resumed without another create; main2 and ONE separate enabled-state cold3 passed and close resources.",
+    "Fresh HTTPS full enabled snapshot matches durable applied profile/revision/cursor/site/ownedPNG exactly; only seven source-proven optional null/absence transport comparisons qualified.",
+    "Enabled native graph/original six collections/old W04 index preserved; all82 exact current native pairs match."
+  ],
+  "main": {
+    "file": "W01-W04-enabled-main-2026-10-04T05-33-22.192Z-cea97c77-9966-4be9-a636-997dbfc9d8fa.json",
+    "sha256": "45591b46ec2fbec6db361eb0ab5357a67aa22fc37298afbdfb8551a7a953aa5b"
+  },
+  "cold": {
+    "file": "W01-W04-enabled-cold-2026-10-04T05-33-43.915Z-ba10c32b-bc48-4da8-9d0b-fb7673a66687.json",
+    "sha256": "72f5f5cbc0965017aa3901fa4a3208b358c86d91e2fdc83105326e1f607f9ef2"
+  },
+  "enabledRevision": {
+    "cursor": "1791091664926-0",
+    "profileRevision": 1791091664884,
+    "profileSha": "37c0b3358316544912022f6f24ecce81c8a3182687a2202604c226892ed66d46",
+    "imageSha": "9f201b9fd87990511950c9f2833b67c04c8d45e81025276172ecab3e345eb96f",
+    "imageBytes": 68,
+    "siteId": "f4114927-da97-4b55-a4c1-f9ff828a08b1"
+  },
+  "serializationQualification": {
+    "snapshotSha": "37c0b3358316544912022f6f24ecce81c8a3182687a2202604c226892ed66d46",
+    "deltaSha": "1999693ccbd28405a7898ff7a6b2f80af58b9c69ed3f45194b6238281937fa14",
+    "optionalMongoNullVsStreamAbsent": [
+      "person.tags",
+      "person.lastSeenAt",
+      "person.notes",
+      "person.attachments.0.storage",
+      "person.attachments.0.meta.storageKey",
+      "person.attachments.0.meta.storageBucket",
+      "person.attachments.0.meta.embeddingId"
+    ],
+    "appliedSnapshotUnmodified": true,
+    "diagnostic": "W01-W04-enabled-shape-diagnostic.json"
+  },
+  "limits": [
+    "Only missing W01 enabled-profile cold proof; same tenant/Mongo/PG/native persisted certificate; new owned person and enabled index only.",
+    "Controlled owned inline PNG fetched through actual verified native HTTPS and current certificate purpose. No matching callback, recognition accuracy, broker/MQTT, deployment, phone UI, external storage or messaging claim.",
+    "Exact native profile version is updatedAt/createdAt milliseconds plus canonical fetched profile hash and native stream cursor. Scope is native alertPolicy.scope persistence, not camera/site existence or policy enforcement."
+  ]
+}

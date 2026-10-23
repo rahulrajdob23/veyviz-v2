@@ -1,0 +1,30 @@
+{
+  "at": "2026-10-03T04:08:17.368Z",
+  "files": [
+    {
+      "file": "DA05-media-scoped-owner.cjs",
+      "sha256": "7f1305dad4ceb9f6daf0cdf0ef252133da667032f90508e8dc850076585b49f5"
+    },
+    {
+      "file": "DA05-media-scoped-support.cjs",
+      "sha256": "ee9487c0e6a8d236f13f50af5a662634c0ef9550deb464768c6a7cd0c5e426d9"
+    },
+    {
+      "file": "DA05-media-scoped-browser.cjs",
+      "sha256": "819448100f457bc62ca4f15dc4aff1742fbee8821880b1ed02af9e8fb29e5a65"
+    },
+    {
+      "file": "DA05-media-scoped-fault-support.cjs",
+      "sha256": "a3c85132cb6d1bb5e3dafd624dc97a746a0b13f25a0bc1c866febf605205ea87"
+    },
+    {
+      "file": "DA05-media-AI-compatible-native-pins.json",
+      "sha256": "9b560aa3db80a2fcf092ffabb3dabc760bf32423da3efd360b2fe7a9095109f1"
+    },
+    {
+      "file": "DA05-detail-after-Web-pins.json",
+      "sha256": "e7ddff9321f5729f1a4963bf02c7f06f6f98732be240b890b480dede44190a57"
+    }
+  ],
+  "fixtureCorrections": "Native seven distinct incidents; source link camera scope; owner site retained and scoped-site failure left open separately; event projection incidentId absence diagnosed; CRC-valid explicit initial PNG."
+}

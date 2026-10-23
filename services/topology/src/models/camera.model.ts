@@ -73,6 +73,9 @@ export class CameraEntity {
   permitted!: boolean;
 
   @Prop()
+  siteArchived?: boolean;
+
+  @Prop()
   floorLabel?: string;
 
   @Prop()

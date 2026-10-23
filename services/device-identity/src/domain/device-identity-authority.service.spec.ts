@@ -45,6 +45,105 @@ test('device enrollment atomically schedules the tenant runtime projection', asy
   assert.deepEqual(iamCalls, [['tenant-a', 'device-a', true]]);
 });
 
+test('service-client registry returns its server-owned topology-sync association version', async () => {
+  const service = new DeviceIdentityAuthorityService(
+    {
+      requireServiceClient: async () => ({
+        tenantId: 'tenant-a',
+        clientId: 'sync-client-a',
+        requestedPurposes: ['topology_sync'],
+        adminStatus: 'active',
+        topologySyncAssociationVersion: 12,
+      }),
+      getActiveCertificate: async () => null,
+      listCertificates: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+    { isWatchlistSyncEnabled: async () => false } as never,
+    {} as never,
+  );
+
+  const result = await service.serviceClientGet('tenant-a', 'sync-client-a');
+  const data = result.data as Record<string, unknown>;
+  assert.deepEqual(data.topologySyncAssociation, {
+    tenantId: 'tenant-a',
+    serviceClientId: 'sync-client-a',
+    associationVersion: 12,
+    enabled: true,
+  });
+  assert.equal('topologySyncAssociationVersion' in data, false);
+});
+
+test('service-client creation initializes its topology-sync association revision', async () => {
+  let saved: Record<string, unknown> | undefined;
+  const service = new DeviceIdentityAuthorityService(
+    {
+      createServiceClient: async (
+        _tenantId: string,
+        _clientId: string,
+        document: Record<string, unknown>,
+      ) => {
+        saved = document;
+        return document;
+      },
+      requireServiceClient: async () => saved,
+      getActiveCertificate: async () => null,
+      listCertificates: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+    { isWatchlistSyncEnabled: async () => false } as never,
+    {} as never,
+  );
+
+  const result = await service.serviceClientCreate(
+    'tenant-a',
+    {
+      clientId: 'sync-client-a',
+      displayName: 'Topology worker',
+      requestedPurposes: ['topology_sync'],
+    },
+    'admin-a',
+  );
+
+  assert.equal(saved?.topologySyncAssociationVersion, 1);
+  assert.deepEqual((result.data as Record<string, unknown>).topologySyncAssociation, {
+    tenantId: 'tenant-a',
+    serviceClientId: 'sync-client-a',
+    associationVersion: 1,
+    enabled: true,
+  });
+});
+
+test('service-client sync association is disabled when access is inactive', async () => {
+  const service = new DeviceIdentityAuthorityService(
+    {
+      requireServiceClient: async () => ({
+        tenantId: 'tenant-a',
+        clientId: 'sync-client-a',
+        requestedPurposes: ['topology_sync'],
+        adminStatus: 'bootstrap_blocked',
+        topologySyncAssociationVersion: 4,
+      }),
+      getActiveCertificate: async () => null,
+      listCertificates: async () => [],
+    } as never,
+    {} as never,
+    {} as never,
+    { isWatchlistSyncEnabled: async () => false } as never,
+    {} as never,
+  );
+
+  const result = await service.serviceClientGet('tenant-a', 'sync-client-a');
+  assert.deepEqual((result.data as Record<string, unknown>).topologySyncAssociation, {
+    tenantId: 'tenant-a',
+    serviceClientId: 'sync-client-a',
+    associationVersion: 4,
+    enabled: false,
+  });
+});
+
 test('mapping replacement validates topology then atomically schedules the tenant projection', async () => {
   const calls: unknown[][] = [];
   const mappedDevice = {

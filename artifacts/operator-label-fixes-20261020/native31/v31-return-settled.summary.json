@@ -1,0 +1,410 @@
+[
+  {
+    "text": "Live",
+    "content-desc": "Live",
+    "bounds": "[30,73][108,126]",
+    "class": "android.view.View",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Change scope. Currently ⁨All sites⁩",
+    "bounds": "[30,134][186,216]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "All sites",
+    "content-desc": "",
+    "bounds": "[30,154][141,197]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Account and workspace",
+    "bounds": "[608,134][691,216]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[628,153][670,197]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Gated Community · 5 of 5 online",
+    "content-desc": "",
+    "bounds": "[30,256][690,293]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "Search cameras or sites",
+    "content-desc": "",
+    "bounds": "[30,315][495,352]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Search cameras or sites",
+    "bounds": "[54,362][471,453]",
+    "class": "android.widget.EditText",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Insights",
+    "bounds": "[510,343][593,426]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "",
+    "bounds": "[530,362][572,406]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Filter cameras",
+    "bounds": "[608,343][690,426]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Show favourite cameras only",
+    "bounds": "[30,477][690,559]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆ Show favourites",
+    "content-desc": "",
+    "bounds": "[30,500][690,537]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Other cameras. 5 cameras · all online.",
+    "bounds": "[30,582][690,699]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Other cameras",
+    "content-desc": "",
+    "bounds": "[197,606][666,645]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "5 cameras · all online",
+    "content-desc": "",
+    "bounds": "[197,645][666,676]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Dubbing Studio. Live. Streaming.",
+    "bounds": "[71,709][358,870]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Dubbing Studio",
+    "bounds": "[71,870][276,953]",
+    "class": "android.view.ViewGroup",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Dubbing Studio",
+    "content-desc": "",
+    "bounds": "[86,878][276,912]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Dubbing Studio. Add to favourites",
+    "bounds": "[275,870][357,953]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆",
+    "content-desc": "",
+    "bounds": "[300,888][333,935]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Floor Entrance. Live. Streaming.",
+    "bounds": "[377,709][664,870]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Floor Entrance",
+    "bounds": "[377,870][581,953]",
+    "class": "android.view.ViewGroup",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Floor Entrance",
+    "content-desc": "",
+    "bounds": "[392,878][581,912]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Floor Entrance. Add to favourites",
+    "bounds": "[581,870][664,953]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆",
+    "content-desc": "",
+    "bounds": "[606,888][639,935]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Gate Camera. Live. Streaming.",
+    "bounds": "[71,964][358,1125]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Gate Camera",
+    "bounds": "[71,1125][276,1208]",
+    "class": "android.view.ViewGroup",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Gate Camera",
+    "content-desc": "",
+    "bounds": "[86,1133][276,1167]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Gate Camera. Add to favourites",
+    "bounds": "[275,1125][357,1208]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆",
+    "content-desc": "",
+    "bounds": "[300,1143][333,1190]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Reception. Live. Streaming.",
+    "bounds": "[377,964][664,1125]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Reception",
+    "bounds": "[377,1125][581,1208]",
+    "class": "android.view.ViewGroup",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Reception",
+    "content-desc": "",
+    "bounds": "[392,1133][581,1167]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Reception. Add to favourites",
+    "bounds": "[581,1125][664,1208]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆",
+    "content-desc": "",
+    "bounds": "[606,1143][639,1190]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Refresh Area. Live. Streaming.",
+    "bounds": "[71,1219][358,1380]",
+    "class": "android.widget.Button",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Refresh Area",
+    "bounds": "[71,1380][276,1460]",
+    "class": "android.view.ViewGroup",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Refresh Area",
+    "content-desc": "",
+    "bounds": "[86,1388][276,1422]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Refresh Area. Add to favourites",
+    "bounds": "[275,1380][357,1460]",
+    "class": "android.widget.CheckBox",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "☆",
+    "content-desc": "",
+    "bounds": "[300,1398][333,1445]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Home",
+    "bounds": "[0,1461][144,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Home",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Live",
+    "bounds": "[144,1461][288,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Live",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Alerts",
+    "bounds": "[288,1461][432,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Alerts",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "Plates",
+    "bounds": "[432,1461][576,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "Plates",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  },
+  {
+    "text": "",
+    "content-desc": "More",
+    "bounds": "[576,1461][720,1514]",
+    "class": "android.view.View",
+    "clickable": "true",
+    "password": "false"
+  },
+  {
+    "text": "More",
+    "content-desc": "",
+    "bounds": "[0,0][0,0]",
+    "class": "android.widget.TextView",
+    "clickable": "false",
+    "password": "false"
+  }
+]

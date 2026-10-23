@@ -1,0 +1,1 @@
+{"status":"failed","checks":3,"receipt":"artifacts\\workflow-recovery-20261001\\execution\\reports\\R04-core-camera-capacity-2026-10-03T00-10-17.180Z-07194862-b36b-4869-b5d2-afa41c130d47.json","failure":{"name":"Error","message":"Reproduced ingestion capacity defect: unrelated camera inventory prevents exact valid recognition resolution"}}

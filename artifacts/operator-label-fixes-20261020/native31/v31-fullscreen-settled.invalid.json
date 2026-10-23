@@ -1,0 +1,6 @@
+{
+  "attempt": "v31-fullscreen-settled",
+  "accepted": false,
+  "reason": "uiautomator could not get idle state; no stale hierarchy accepted",
+  "validAlternative": "v31-fullscreen-after-window.xml plus original renderer lines"
+}

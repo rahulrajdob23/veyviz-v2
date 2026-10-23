@@ -27,6 +27,14 @@ import type { Connection } from 'mongoose';
 import { OPERATOR_FACT_SITE_READER } from '../operator-facts/operator-fact.controller';
 import { TopologyOperatorFactConfigurationOwner } from '../operator-facts/topology-operator-fact-configuration.owner';
 import { buildTopologyBackedOperatorFactReader } from '../operator-facts/topology-operator-fact-runtime';
+import { DashboardChangeRelay } from '../dashboard-stream/dashboard-change-relay';
+import { DashboardHistoryReader } from '../dashboard-stream/dashboard-history-reader';
+import { SITE_ESTIMATE_HISTORY_READER } from '../dashboard-stream/dashboard-stream.controller';
+import { buildSiteEstimateHistoryReader } from '../operator-facts/topology-operator-fact-runtime';
+import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
+import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
+import { MeasurementV2Service } from '../services/measurement-v2.service';
+import {MeasurementV2OutboxService} from '../services/measurement-v2-outbox.service';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -40,6 +48,11 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   OperationsLedgerService,
   PublishTicketWatchService,
   TenantIndexMaintenanceService,
+  DashboardChangeRelay,
+  DashboardHistoryReader,
+  MeasurementConfigProjectionService,
+  MeasurementV2Service,
+  MeasurementV2OutboxService,
 ];
 
 const OPERATOR_FACT_READER_PROVIDER = {
@@ -49,12 +62,21 @@ const OPERATOR_FACT_READER_PROVIDER = {
     buildTopologyBackedOperatorFactReader(owner, connection),
 };
 
+const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
+  provide: SITE_ESTIMATE_HISTORY_READER,
+  inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
+  useFactory: (owner: TopologyOperatorFactConfigurationOwner, connection: Connection) =>
+    buildSiteEstimateHistoryReader(owner, connection),
+};
+
 @Module({
   // The episode collection is registered here rather than in the shared domain
   // list because only this module reads it, matching the LprModule pattern.
   imports: [
     ...DOMAIN_BASE_IMPORTS,
     MongooseModule.forFeature([
+      { name: MeasurementConfigProjectionEntity.name, schema: MeasurementConfigProjectionSchema },
+      ...MEASUREMENT_V2_DURABLE_MODELS,
       { name: CameraOfflineEpisodeEntity.name, schema: CameraOfflineEpisodeSchema },
       { name: PublishTicketStateEntity.name, schema: PublishTicketStateSchema },
       // Same schema, second collection. The episode shape — when it started,
@@ -73,7 +95,12 @@ const OPERATOR_FACT_READER_PROVIDER = {
     ...ANALYTICS_RUNTIME_PROVIDERS,
     TopologyOperatorFactConfigurationOwner,
     OPERATOR_FACT_READER_PROVIDER,
+    SITE_ESTIMATE_HISTORY_READER_PROVIDER,
   ],
-  exports: [...ANALYTICS_RUNTIME_PROVIDERS, OPERATOR_FACT_SITE_READER],
+  exports: [
+    ...ANALYTICS_RUNTIME_PROVIDERS,
+    OPERATOR_FACT_SITE_READER,
+    SITE_ESTIMATE_HISTORY_READER,
+  ],
 })
 export class AnalyticsRuntimeModule {}

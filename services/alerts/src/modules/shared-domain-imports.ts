@@ -1,4 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
+import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
@@ -6,6 +7,18 @@ import {
   AlertIncidentEntity,
   AlertIncidentSchema,
 } from '../models/alert-incident.model';
+import {
+  AlertsIncidentJournalCursorEntity,
+  AlertsIncidentJournalCursorSchema,
+  AlertsIncidentJournalEntity,
+  AlertsIncidentJournalSchema,
+} from '../models/alerts-incident-journal.model';
+import {
+  AlertsIncidentChangeCursorEntity,
+  AlertsIncidentChangeCursorSchema,
+  AlertsIncidentChangeEntity,
+  AlertsIncidentChangeSchema,
+} from '../models/alerts-incident-change.model';
 import {
   AlertsOutboxEventEntity,
   AlertsOutboxEventSchema,
@@ -32,8 +45,22 @@ import {
 } from '../workflow/alerts-outbox.store';
 
 const MODEL_DEFINITIONS = [
+  { name: TaxonomyOperationEntity.name, schema: TaxonomyOperationSchema },
   { name: AlertEntity.name, schema: AlertSchema },
   { name: AlertIncidentEntity.name, schema: AlertIncidentSchema },
+  {
+    name: AlertsIncidentJournalEntity.name,
+    schema: AlertsIncidentJournalSchema,
+  },
+  {
+    name: AlertsIncidentJournalCursorEntity.name,
+    schema: AlertsIncidentJournalCursorSchema,
+  },
+  { name: AlertsIncidentChangeEntity.name, schema: AlertsIncidentChangeSchema },
+  {
+    name: AlertsIncidentChangeCursorEntity.name,
+    schema: AlertsIncidentChangeCursorSchema,
+  },
   { name: AlertsOutboxEventEntity.name, schema: AlertsOutboxEventSchema },
   { name: CameraEntity.name, schema: CameraSchema },
   { name: ZoneEntity.name, schema: ZoneSchema },

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -9,7 +10,7 @@ export function ErrorState({
   title,
   body,
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel,
   // A press here used to look like nothing happened: the button gave no busy
   // state, so an owner who was not sure the tap landed pressed it again and
   // the second request threw away whatever the first one was about to return.
@@ -26,6 +27,7 @@ export function ErrorState({
   retrying?: boolean;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   return (
     // Spoken the moment it replaces whatever was on screen - without the live
     // region a screen reader stayed completely silent when a tab failed to
@@ -62,8 +64,8 @@ export function ErrorState({
       {onRetry ? (
         <SecondaryButton
           disabled={retrying}
-          disabledHint="Already retrying"
-          label={retryLabel}
+          disabledHint={t('alreadyRetrying')}
+          label={retryLabel ?? t('tryAgain')}
           onPress={onRetry}
         />
       ) : null}

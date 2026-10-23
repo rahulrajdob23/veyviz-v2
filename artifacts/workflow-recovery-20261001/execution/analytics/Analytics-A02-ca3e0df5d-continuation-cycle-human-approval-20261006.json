@@ -1,0 +1,17 @@
+{
+  "kind": "direct-human-approval",
+  "recordedAt": "2026-10-05T18:46:21.148Z",
+  "source": "Latest user message",
+  "userMessage": "approved . pls complete bastard. everything is approved from here on",
+  "reviewSHA256": "1745ee1eb1948e628b2358601de786c7f8f59dde40f610f2a2f2d8e2728571bf",
+  "scope": {
+    "additionalReadApplyCycles": 1,
+    "readAdditions": 42,
+    "restoreCycles": 1,
+    "additionalCodeFlowAuthorization": 0,
+    "keyRenewals": 0,
+    "newBusinessIds": 0,
+    "externalMessages": 0
+  },
+  "standingTaskAuthorization": "Necessary isolated local tests and repairs within acceptance task; preserve originals and architecture. Staging deployment and real messages kept separately gated."
+}

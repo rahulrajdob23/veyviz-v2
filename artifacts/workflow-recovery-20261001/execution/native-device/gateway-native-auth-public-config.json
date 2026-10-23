@@ -1,0 +1,6 @@
+{
+  "MOBILE_OIDC_CLIENT_ID": "hub-mobile",
+  "MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS": "kgf-studio,pukalakkatt-builders,sparemate",
+  "MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED": "true",
+  "MOBILE_OIDC_NATIVE_CLIENT_ID": "hub-mobile-native-direct"
+}

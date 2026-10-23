@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const base='artifacts/workflow-recovery-20261001/execution/',d=base+'drawing/';
+const read=p=>JSON.parse(fs.readFileSync(p)),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const coldPath=d+'D16-independent-cold-2026-10-03T16-58-37.065Z-808a9716-9779-4d56-8df2-a8db0281986a.json',cold=read(coldPath),q=cold.qualification;
+assert.equal(cold.status,'cold_checks_pass');assert.equal(cold.checks.length,4);assert(cold.checks.every(c=>c.passed));
+assert.equal(sha(q.successfulD16Receipt),q.successfulD16ReceiptSha256);assert.equal(sha(q.sourceHandoff),q.sourceHandoffSha256);
+const main=read(q.successfulD16Receipt),tail=main.D16Postcommit;
+assert.equal(main.completed,true);assert.equal(tail.completed,true);assert.equal(tail.actualHttp.status,200);
+assert.equal(main.reconstructedRequest.originalWireBodyCaptured,false);assert.equal(tail.after.activeCount,1);
+assert.equal(tail.after.auditUpdatedAt,main.reconstructedRequest.postcommitOwnerAudit);assert.equal(tail.after.publishedVersion,4);
+assert.equal(tail.rawDelta.allOtherCollectionsAndRowsEqual,true);assert.equal(tail.rawDelta.allowedValidationFenceRevisionDeltas.length,2);assert(tail.rawDelta.allowedValidationFenceRevisionDeltas.every(row=>row.delta===1));
+for(const k of ['topologySource','topologyDist'])assert.equal(sha(cold.sourceCustody[k].file),cold.sourceCustody[k].sha256);
+for(const[p,h]of Object.entries(cold.sourceCustody.webFiles))assert.equal(sha('apps/web/'+p),h);
+assert.equal(fs.readFileSync('apps/web/.next/BUILD_ID','utf8').trim(),cold.sourceCustody.webBuildId);
+const result={status:'passed',family:'D16',mainReceipt:q.successfulD16Receipt,mainSha:q.successfulD16ReceiptSha256,independentCold:coldPath,coldSha:sha(coldPath),nativeColdChecks:4,buildId:cold.sourceCustody.webBuildId,qualification:'Original actual UI precommit loss/retry and postcommit loss/owner commit retained once. Corrected native BFF retry uses explicitly reconstructed normalized committed-content DTO with actual previous acknowledgment token, not captured wire bytes. Real200/reload preserves audit, IDs, active count and publishedv4; only two existing taxonomy validation fence revisions advance+1. Focused28/canonicalTopologybuild pass; changed-content conflict guards retained. One standalone cold, failed originals preserved. No deployment/external sends.'};
+fs.writeFileSync(base+'baseline/D16-final-independent-verification.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({family:result.family,status:result.status,nativeColdChecks:4}));

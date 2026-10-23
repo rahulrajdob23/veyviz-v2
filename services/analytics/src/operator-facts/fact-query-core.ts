@@ -34,6 +34,7 @@ type ExactRangeResult =
   | { status: 'unavailable'; reason: string; state: Quality };
 // One site reporting window can require a second slice on a DST fall-back day.
 const MAX_REPORTING_WINDOW_SLICES = 2;
+const MAX_CURRENT_CROSSING_LAG_MS = 5 * 60 * 1_000;
 // A read can safely bootstrap a short missing checkpoint chain. Routine day rollover advances
 // one checkpoint, while older retained chains resume from their latest durable checkpoint.
 // This is an application-work bound, not a supplier throughput or retention promise.
@@ -117,6 +118,9 @@ export type FactQueryPorts = {
     read(
       range: CrossingRange & { siteId: string; timePolicyVersion: number },
     ): Promise<CrossingEvidence | null>;
+    latest?(
+      range: CrossingRange & { siteId: string; timePolicyVersion: number },
+    ): Promise<string | null>;
   };
 };
 export type FactQueryLimits = {
@@ -534,6 +538,26 @@ export class FactQueryCore {
       return unavailable('business_window_unavailable');
     }
     const approved = approval === null ? null : this.approval(approval, owner, set, window);
+    let asOf = now;
+    if (this.ports.coverage.latest) {
+      try {
+        const cutoff = await this.ports.coverage.latest({
+          tenantId: owner.tenantId,
+          siteId: owner.siteId,
+          timePolicyVersion: window.timePolicyVersion,
+          assignments: set.assignments.map((assignment) => ({ ...assignment })),
+          fromInclusive: window.startInclusive,
+          toExclusive: now,
+        });
+        if (!cutoff || instant(cutoff) <= instant(window.startInclusive) || instant(cutoff) > this.now())
+          return unavailable('crossing_coverage_missing');
+        if (this.now() - instant(cutoff) > MAX_CURRENT_CROSSING_LAG_MS)
+          return unavailable('crossing_coverage_stale', 'stale');
+        asOf = cutoff;
+      } catch {
+        return unavailable('crossing_coverage_store_unavailable');
+      }
+    }
     if (now === window.startInclusive) {
       const source: Source = {
         perimeterOrBoundaryIds: set.assignments.map((assignment) => assignment.boundaryId),
@@ -617,7 +641,7 @@ export class FactQueryCore {
       tenantId: owner.tenantId,
       assignments: set.assignments.map((assignment) => ({ ...assignment })),
       fromInclusive: window.startInclusive,
-      toExclusive: now,
+      toExclusive: asOf,
     };
     const exact = await this.exactTotals(
       owner,
@@ -626,7 +650,38 @@ export class FactQueryCore {
       window.timePolicyVersion,
       'crossing_coverage_time_invalid',
     );
-    if (exact.status === 'unavailable') return unavailable(exact.reason, exact.state);
+    if (exact.status === 'unavailable') {
+      const partial = unavailable(exact.reason, exact.state);
+      const baseline = approved?.openingBaseline;
+      if (this.estimateReason(approved) || !baseline ||
+        instant(baseline.asOf) < instant(window.startInclusive) ||
+        instant(baseline.asOf) >= instant(asOf)) return partial;
+      const estimate = await this.exactTotals(
+        owner, set, { ...range, fromInclusive: baseline.asOf },
+        window.timePolicyVersion, 'crossing_coverage_time_invalid',
+      );
+      if (estimate.status === 'unavailable') return partial;
+      const balance = calculateApprovedMallBalance({
+        openingBalance: baseline.value,
+        exteriorCoverageConfirmed: true,
+        approvedBoundaryIds: [set.id],
+        boundaries: [{ boundaryId: set.id,
+          entries: estimate.totals.entryCrossings, exits: estimate.totals.exitCrossings }],
+      });
+      return {
+        ...partial,
+        mallEstimate: this.fact(
+          owner, mallScope, 'mall_occupancy_estimate',
+          balance.status === 'available' ? balance.value : null,
+          balance.status === 'available' ? null : balance.reason,
+          balance.status === 'available' ? 'good' : 'unknown',
+          asOf, window,
+          { perimeterOrBoundaryIds: set.assignments.map((assignment) => assignment.boundaryId),
+            methodVersion: 'operator-facts.confirmed-exterior-balance.v1',
+            exactness: 'exact_post_cutover' },
+        ),
+      };
+    }
     const totals = exact.totals;
     const source: Source = {
       perimeterOrBoundaryIds: set.assignments.map((assignment) => assignment.boundaryId),
@@ -738,6 +793,9 @@ export class FactQueryCore {
           null,
         );
     let reason = this.estimateReason(approved);
+    if (!reason && approved?.openingBaseline &&
+      instant(approved.openingBaseline.asOf) > instant(asOf))
+      reason = 'opening_baseline_after_read';
     let estimateState: Quality = 'unknown';
     let balance: number | null = null;
     if (!reason && approved?.openingBaseline) {

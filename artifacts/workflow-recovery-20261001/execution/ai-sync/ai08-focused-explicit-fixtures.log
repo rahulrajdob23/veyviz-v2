@@ -1,0 +1,9 @@
+PASS services/topology/src/services/camera-calibration-acceptance.service.spec.ts
+PASS services/topology/src/services/drawing-publication-journey.spec.ts
+PASS services/topology/src/services/camera-calibration-readiness.service.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       21 passed, 21 total
+Snapshots:   0 total
+Time:        5.709 s, estimated 12 s
+Ran all test suites within paths "services/topology/src/services/camera-calibration-readiness.service.spec.ts", "services/topology/src/services/drawing-publication-journey.spec.ts", "services/topology/src/services/camera-calibration-acceptance.service.spec.ts".

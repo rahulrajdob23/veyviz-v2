@@ -1,0 +1,39 @@
+PASS src/domains/lpr-read.service.spec.ts (9.516 s)
+  LprReadService
+    √ persists a tenant-scoped visit summary projection after deriving the read model (6 ms)
+    √ rejects blank tenant ids before querying native LPR read models (91 ms)
+    √ paginates 0 LNPR rows with immutable occurredAt/id ordering (2 ms)
+    √ paginates 49 LNPR rows with immutable occurredAt/id ordering (21 ms)
+    √ paginates 50 LNPR rows with immutable occurredAt/id ordering (2 ms)
+    √ paginates 51 LNPR rows with immutable occurredAt/id ordering (1 ms)
+    √ paginates 101 LNPR rows with immutable occurredAt/id ordering (2 ms)
+    √ fails closed when a tenant-filtered list returns a missing or cross-tenant row (1 ms)
+    √ returns tenant-scoped privacy-safe visit history and opaque relation references (2 ms)
+    √ returns watchlist labels only with the tenant-camera watchlist capability (1 ms)
+    √ resolves a legacy evidence-only snapshot through Alerts with tenant-camera enforcement (2 ms)
+    √ inherits a visit alert reference into snapshots and resolves only the authenticated owner proxy reference (1 ms)
+    √ marks media available only after the owning services confirm tenant and camera scope (1 ms)
+    √ does not convert owner denial or missing media into an available state (1 ms)
+    √ returns authoritative visit pages and complete aggregates for 0 rows (2 ms)
+    √ returns authoritative visit pages and complete aggregates for 49 rows (2 ms)
+    √ returns authoritative visit pages and complete aggregates for 50 rows (1 ms)
+    √ returns authoritative visit pages and complete aggregates for 51 rows (2 ms)
+    √ returns authoritative visit pages and complete aggregates for 101 rows (3 ms)
+    √ applies combined scope, sensitive body search, disposition, date, and order before pagination (1 ms)
+    visit snapshot media metadata
+      √ resolves a stored object into storage coordinates without returning the URL (1 ms)
+      √ queries only the tenant rows the caller may see (1 ms)
+      √ reports a vendor https snapshot as absent rather than handing it over (1 ms)
+      √ refuses a row that answers with another tenant
+      √ reports a stored-object snapshot as available evidence on the visit read
+  LPR report actor evidence
+    √ returns only counts for retained decision principals (3 events) (11 ms)
+    √ returns only counts for retained decision principals (1 events) (4 ms)
+  LPR retained policy observation evidence
+    √ keeps source occurrence selection separate from first-processing bounds and exposes only reconciled counts (3 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       28 passed, 28 total
+Snapshots:   0 total
+Time:        10.016 s
+Ran all test suites matching /src\\domains\\lpr-read.service.spec.ts/i.

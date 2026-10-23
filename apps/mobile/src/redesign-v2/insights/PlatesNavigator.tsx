@@ -4,9 +4,13 @@
 // written and tested with nothing mounting them, because the build shipped an
 // Insights tab in the slot the design gives to Plates
 // (Veyviz Mobile v2.dc.html line 1315). This file is that connection.
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { MobileAnalyticsSection } from '../../services/veyvizPorts';
 
 import { scopeLabel, useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
@@ -16,15 +20,17 @@ import {
   projectPlateSummary,
   resolveAnalyticsSite,
   windowLabel,
-  type ProjectedPlateSummary,
 } from './analyticsProjection';
 import { LnprListScreen } from './LnprListScreen';
+import { usePagedVisits } from './usePagedVisits';
 import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
+import { VehicleVisitEvidenceScreen } from './VehicleVisitEvidenceScreen';
 
 export type PlatesStackParamList = {
   PlatesList: undefined;
   VehicleVisitDetail: { visitId: string };
+  VehicleVisitEvidence: { visitId: string };
 };
 
 const Stack = createNativeStackNavigator<PlatesStackParamList>();
@@ -43,32 +49,22 @@ function useVehicleVisits(search: string) {
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
 
-  const loader = useCallback(async (): Promise<LoaderResult<ProjectedVehicleVisit[]>> => {
+  const fetchPage = useCallback(async (page: number) => {
     const result = await services.api.getLnprVisits(
       services.session,
       siteId,
-      1,
+      page,
       search ? { plateText: search } : undefined,
     );
-    if (!result.ok) return { ok: false, error: result.error };
+    if (!result.ok) return result;
     const visits = projectLnprVisits(result.data, services.names);
-    return {
-      ok: true,
-      data: visits,
-      // One page is a floor, not a total. The banner has to say so, or the
-      // search box quietly lies about what it is searching.
-      truncation:
-        result.data.length >= PAGE_LIMIT ? { shown: visits.length, capped: true } : undefined,
-    };
+    return { ...result, data: visits };
   }, [services, siteId, search]);
 
   // Keyed on the site and the search together: a new search term is a new
   // question, not a retry of the old one, so a failed search must not show
   // stale rows an earlier, different query happened to answer.
-  return useResource<ProjectedVehicleVisit[]>(loader, {
-    isEmpty: (rows) => rows.length === 0,
-    key: `${siteId ?? ''}|${search}`,
-  });
+  return usePagedVisits(JSON.stringify([siteId, search]), fetchPage);
 }
 
 // The design's Plates header carries a total and a watchlist count above the
@@ -79,10 +75,12 @@ function useVehicleVisits(search: string) {
 // A failure here leaves the card off; the list below is unaffected, and a
 // missing card is honest where a zero would not be.
 function usePlateSummary(siteId: string | null) {
+  const { t: tx } = useTranslation('insights');
+  const { language } = useAppLanguage();
   const services = useServices();
 
   const loader = useCallback(
-    async (signal: AbortSignal): Promise<LoaderResult<ProjectedPlateSummary | null>> => {
+    async (signal: AbortSignal): Promise<LoaderResult<MobileAnalyticsSection | null>> => {
       if (!siteId) return { ok: true, data: null };
       const result = await services.api.getAnalytics(
         services.session,
@@ -91,12 +89,17 @@ function usePlateSummary(siteId: string | null) {
         signal,
       );
       if (!result.ok) return { ok: false, error: result.error };
-      return { ok: true, data: projectPlateSummary(result.data.sections.lpr) };
+      return { ok: true, data: result.data.sections.lpr };
     },
     [services, siteId],
   );
 
-  return useResource<ProjectedPlateSummary | null>(loader);
+  const resource = useResource<MobileAnalyticsSection | null>(loader);
+  const data = useMemo(
+    () => resource.data ? projectPlateSummary(resource.data, tx, language) : null,
+    [resource.data, tx, language],
+  );
+  return { ...resource, data };
 }
 
 // Alerts owns AlertDetail, not this stack, and cross-tab param lists are
@@ -113,7 +116,23 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
   });
 }
 
+function VehicleVisitDetailRoute({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) {
+  const services = useServices();
+  const focused = useIsFocused();
+  return (
+    <VehicleVisitDetailScreen
+      onBack={() => navigation.goBack()}
+      onOpenEvidence={(visitId) => navigation.navigate('VehicleVisitEvidence', { visitId })}
+      onOpenRelatedAlert={(alertRef) => openRelatedAlert(navigation, alertRef)}
+      onReauthenticate={services.onRequestReauth}
+      photoActive={focused}
+      visitId={route.params.visitId}
+    />
+  );
+}
+
 export default function PlatesNavigator() {
+  const { t: tx } = useTranslation('insights');
   const services = useServices();
   // `scopeNotice` is how the owner learns the app chose this scope rather than them -
   // their saved site could not be found, or could not be checked against a full list.
@@ -172,7 +191,7 @@ export default function PlatesNavigator() {
   // card and the list already agree.
   const summaryScope =
     site && !site.chosenByOwner
-      ? `Showing ${site.siteName} — plate counts cover one site at a time`
+      ? tx('scope.plates', { site: site.siteName })
       : null;
 
   return (
@@ -185,6 +204,8 @@ export default function PlatesNavigator() {
             }
             onReauthenticate={services.onRequestReauth}
             onRetry={reload}
+            onLoadMore={state.loadMore}
+            hasMore={state.hasMore}
             onSearchChange={setSearch}
             /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
                The acronym is off-limits and no tenant display name is on the
@@ -195,25 +216,15 @@ export default function PlatesNavigator() {
             state={listState}
             summary={summary.data ?? null}
             summaryScope={summaryScope}
-            summaryWindow={windowLabel(DEFAULT_ANALYTICS_WINDOW)}
+            summaryWindow={windowLabel(DEFAULT_ANALYTICS_WINDOW, tx)}
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="VehicleVisitDetail">
-        {({
-          navigation,
-          route,
-        }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitDetail'>) => (
-          <VehicleVisitDetailScreen
+      <Stack.Screen name="VehicleVisitDetail" component={VehicleVisitDetailRoute} />
+      <Stack.Screen name="VehicleVisitEvidence">
+        {({ navigation, route }: NativeStackScreenProps<PlatesStackParamList, 'VehicleVisitEvidence'>) => (
+          <VehicleVisitEvidenceScreen
             onBack={() => navigation.goBack()}
-            // The evidence viewer belongs to the Alerts stack and takes an
-            // alertId, not a visitId - there is no registered screen a visit's
-            // own evidence opens in. Rather than navigate somewhere that does
-            // not exist, the related alert is the only honest destination, so
-            // evidence stays where the plan that builds it will put it.
-            onOpenEvidence={() => undefined}
-            onOpenRelatedAlert={(alertRef: string) => openRelatedAlert(navigation, alertRef)}
-            onReauthenticate={services.onRequestReauth}
             visitId={route.params.visitId}
           />
         )}

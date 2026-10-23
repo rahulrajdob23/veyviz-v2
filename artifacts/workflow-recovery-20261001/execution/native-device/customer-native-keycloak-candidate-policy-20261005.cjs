@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const target='C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2/cloudbuild.sign-image.yaml';
+const vendor=JSON.parse(fs.readFileSync(path.join(__dirname,'customer-native-keycloak-2675-quay-scan-20261005.raw.json'),'utf8').replace(/^\uFEFF/,''));
+assert.equal(vendor.status,'scanned');
+assert(vendor.data.Layer.Features.some(row=>row.Name==='io.netty:netty-handler'&&row.Version==='4.1.138.Final'));
+assert(vendor.data.Layer.Features.some(row=>row.Name==='bcprov'&&row.Version==='1.86'));
+const before=fs.readFileSync(target,'utf8'),match=before.match(/const ACCEPTED = \[([\s\S]*?)\n\s*\];/);assert(match);
+const remaining=process.argv.includes('--remaining-expired'),images=remaining?['redis-publisher-gateway','tailscale-operator','tailscale-proxy']:['keycloak'];
+const rows=JSON.parse('['+match[1]+']'),removed=rows.filter(row=>images.includes(row.image));assert.equal(removed.length,remaining?9:7);
+if(remaining)assert(removed.every(row=>row.expires==='2026-10-03'));
+const body=match[1].split('\n').filter(line=>!images.some(image=>line.includes('"image":"'+image+'"'))).join('\n').replace(/,\s*$/,'');
+assert.deepEqual(JSON.parse('['+body+']'),rows.filter(row=>!images.includes(row.image)));
+const after=before.replace(match[1],body);
+assert.equal(after.replace(body,match[1]),before,'all_other_policy_bytes_preserved');
+fs.writeFileSync(target,after);
+console.log(JSON.stringify({completed:true,filesChanged:1,removedExceptions:removed.length,images,otherPoliciesExact:true,thresholdsAndOnlyFixedUnchanged:true,qualification:'Local configuration preparation only. Actual fixable Critical Tailscale findings remain blocking the fresh scan until remediated. No signing, build or rollout.'}));

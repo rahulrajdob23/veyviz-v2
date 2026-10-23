@@ -1,0 +1,37 @@
+{
+  "status": "pass",
+  "checks": [
+    "Actual native main5/ONE independent readonly cold3 passed and exact current certificate/receipt/resources bind.",
+    "Exact owned PNG/profile revision persisted; edit refusesold, disable removes active membership/retains history1, delete/reconnect purges projection0 and old matching callbacks stop.",
+    "Every original/owned collection count/hash retained; all82 current native pairs and helper/index files exact."
+  ],
+  "main": {
+    "file": "W01-W04-main-2026-10-04T05-15-49.130Z-713ef69d-3371-45d5-9a4a-0f9e15c3c082.json",
+    "sha256": "eef417e800c36bed11b93407ea9573edf98cafbeabfdb87418713fb144ce9e27"
+  },
+  "cold": {
+    "file": "W01-W04-independent-cold-2026-10-04T05-17-47.354Z-eb4012f9-4307-4bc1-86f7-972b9d25b012.json",
+    "sha256": "35b17374eccb01997834c314511704253f36f65a6ab085f86ebff4fbf41ecac7"
+  },
+  "initialRevision": {
+    "cursor": "1791090970975-0",
+    "profileRevision": 1791090970896,
+    "profileSha": "cb5c7c14d79bf7945b0e8de18c41e300caa2343d7d4cdd56467a333bfbc958d8",
+    "imageSha": "9f201b9fd87990511950c9f2833b67c04c8d45e81025276172ecab3e345eb96f",
+    "imageBytes": 68
+  },
+  "finalState": {
+    "cursor": "1791090971596-0",
+    "indexSha": "f1b3bc819429376818c23209ec63216e7d15f6605fa176e1a56677406d95c3d7",
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-state-7b0b8c06-9b0d-4122-969d-021f2f6bc841/watchlist-index.json",
+    "sha": "2a3de84b2946e1b4f4b45ae0cf10e851453d1a900a72b4fe16c6f9640a26d798"
+  },
+  "limits": [
+    "Retained native create/owned-image/save/reopen/browser prefix is reused; this missing-tail fixture creates one new owned enabled profile because the retained original is withdrawn.",
+    "Local controlled AI index; actual verified HTTPS fetch and current native certificate-purpose authority. No worker endpoint, Hub Watchlist APPLIED route, broker/MQTT transport, recognition accuracy, phone UI, deployment or external messaging claim.",
+    "Image storage leaf is the owned valid inline PNG returned by native Watchlist HTTPS, not external storage. Profile version uses exact native updatedAt/createdAt milliseconds plus canonical fetched profile hash and native stream cursor.",
+    "Watchlist site scope is alertPolicy.scope; sync remains tenant-wide under registered certificate identity. No camera/site existence or policy enforcement claim.",
+    "Disable retains native Watchlist historical match projection; delete purges that projection. Local applied-revision metadata remains in receipt; withdrawn image bytes and active membership are removed. No Alerts-history claim."
+  ],
+  "qualification": "Actual native create/update/disable/delete and verified certificate HTTPS snapshot/delta plus controlled external applying worker. No inference accuracy, broker/MQTT, Hub APPLIED endpoint, physicalsite/policy enforcement or Alerts-history claim. Retained setup faults qualified; same fixture recovered without new database loop."
+}

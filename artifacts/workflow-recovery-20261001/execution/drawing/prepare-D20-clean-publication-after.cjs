@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const base='artifacts/workflow-recovery-20261001/execution/drawing/';
+const previous='apps/web/tests/e2e/drawing-valid-publication-inputs-connected-owner.spec.ts';let spec=fs.readFileSync(previous,'utf8');
+const wait="  const put=fresh.waitForResponse(r=>new URL(r.url()).pathname===api&&r.request().method()==='PUT');\n";assert(spec.includes(wait));spec=spec.replace(wait,'');
+const saved="  const savedForPublish=await put;expect(savedForPublish.status()).toBe(200);const reviewed=(await savedForPublish.json()).data;\n";assert(spec.includes(saved));spec=spec.replace(saved,"  const reviewed=review.draft; // Clean publication uses the existing saved draft, as the native handler specifies.\n");
+spec=spec.replace("expect(reads).toEqual(['publication-request']);expect(writes).toHaveLength(8);","expect(reads).toEqual(['publication-request']);expect(writes).toHaveLength(7);");
+spec=spec.replace('publicationStatus:201,saveStatus:200,reviewed','publicationStatus:201,previousSaveStatus:200,cleanPublicationWrites:0,reviewed');
+spec=spec.replace('await narrow?.close();if(firstContext.browser())','await narrow?.close().catch(()=>{});if(firstContext.browser())');
+const next='apps/web/tests/e2e/drawing-clean-publication-inputs-connected-owner.spec.ts';fs.writeFileSync(next,spec,{flag:'wx'});
+const oldRunner=base+'D20-valid-publication-inputs-connected-browser.cjs';const runner=fs.readFileSync(oldRunner,'utf8').replaceAll('drawing-valid-publication-inputs-connected-owner.spec.ts','drawing-clean-publication-inputs-connected-owner.spec.ts').replaceAll('drawing-valid-publication-inputs-','drawing-clean-publication-inputs-');
+const nextRunner=base+'D20-clean-publication-inputs-connected-browser.cjs';fs.writeFileSync(nextRunner,runner,{flag:'wx'});
+const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+fs.writeFileSync(base+'D20-clean-publication-preparation.json',JSON.stringify({beforeSpec:{path:previous,sha:sha(previous)},beforeRunner:{path:oldRunner,sha:sha(oldRunner)},afterSpec:{path:next,sha:sha(next)},afterRunner:{path:nextRunner,sha:sha(nextRunner)},retainedFailure:'drawing-valid-publication-inputs-2026-10-02T22-58-30.312Z-e68bb222-d5f7-441a-a3be-1739da70a80b.json',reason:'Native handler saves before publish only when dirty or no draft. Actual primary publication committed v1 and cold read retained exact two lines, but fixture erroneously awaited another PUT for a clean saved draft. New test requires POST201 with original reviewed draft token/all fields, zero extra save, exact seven prior saves and one publication; input/publication oracles unchanged.'},null,2)+'\n',{flag:'wx'});
+console.log('Prepared exact clean-publication contract test; timeout/committed owner evidence retained.');

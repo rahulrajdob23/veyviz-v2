@@ -15,11 +15,26 @@ data:
   REPORTS_HOST: '0.0.0.0'
   REPORTS_PORT: '7001'
   REPORTS_SERVICE_TLS_ENABLED: <reports-service-tls-enabled>
+  REPORTS_GATEWAY_BASE_URL: <reports-gateway-base-url>
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: <analytics-service-tls-enabled>
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: <alerts-service-tls-enabled>
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  # LPR's native TCP listener currently has no TLS transport option.
+  LPR_SERVICE_TLS_ENABLED: 'false'
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: <watchlist-service-tls-enabled>
   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
   MONGO_ENDPOINT_REF: reports-mongodb
   MONGO_HOST: <reports-mongodb-host>

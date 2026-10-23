@@ -117,10 +117,14 @@ function findOneByCriteria<T extends Record<string, unknown>>(
   return (
     rows.find((row) => {
       return Object.entries(criteria).every(([key, expected]) => {
+        const actual = key.split('.').reduce((value, field) => value?.[field], row as any);
         if (expected && typeof expected === 'object' && '$exists' in expected) {
-          return expected.$exists ? row[key] !== undefined : row[key] === undefined;
+          return expected.$exists ? actual !== undefined : actual === undefined;
         }
-        return row[key] === expected;
+        if (expected && typeof expected === 'object' && '$ne' in expected) {
+          return actual !== expected.$ne;
+        }
+        return actual === expected;
       });
     }) ?? null
   );
@@ -132,13 +136,17 @@ function filterByCriteria<T extends Record<string, unknown>>(
 ) {
   return rows.filter((row) => {
     return Object.entries(criteria).every(([key, expected]) => {
+      const actual = key.split('.').reduce((value, field) => value?.[field], row as any);
+      if (expected && typeof expected === 'object' && '$exists' in expected) {
+        return expected.$exists ? actual !== undefined : actual === undefined;
+      }
       if (expected && typeof expected === 'object' && '$gt' in expected) {
-        return Number(row[key]) > Number(expected.$gt);
+        return Number(actual) > Number(expected.$gt);
       }
       if (expected && typeof expected === 'object' && '$in' in expected) {
-        return expected.$in.includes(row[key]);
+        return expected.$in.includes(actual);
       }
-      return row[key] === expected;
+      return actual === expected;
     });
   });
 }
@@ -157,16 +165,16 @@ describe('camera calibration end-to-end acceptance harness', () => {
       updateMany: jest.fn(() => query({ modifiedCount: 0 })),
       create: jest.fn(async (record) => {
         const saved = {
-          ...record,
+          ...record[0],
           createdAt: new Date('2026-04-27T10:36:00.000Z'),
         };
         frames.push(saved);
-        return saved;
+        return [saved];
       }),
       findOne: jest.fn((criteria) => query(findOneByCriteria(frames, criteria))),
     };
 
-    const frameService = new CameraCalibrationFramesService(frameModel as any, cameraModel as any);
+    const frameService = new CameraCalibrationFramesService(frameModel as any, cameraModel as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
     const createdFrame = await frameService.create(
       tenantId,
       registryId,
@@ -196,6 +204,11 @@ describe('camera calibration end-to-end acceptance harness', () => {
         ),
       ),
       findOneAndUpdate: jest.fn((criteria, update) => {
+        if (update.$set) {
+          const stored = findOneByCriteria(calibrations, criteria);
+          if (stored) Object.assign(stored, update.$set);
+          return query(stored);
+        }
         const next = { ...update };
         const index = calibrations.findIndex(
           (row) => row.tenantId === criteria.tenantId && row.id === criteria.id,
@@ -231,7 +244,11 @@ describe('camera calibration end-to-end acceptance harness', () => {
       cameraModel as any,
       frameService,
       outbox as any,
-    );
+      {
+        rebindForPublishedCalibration: jest.fn().mockResolvedValue(undefined),
+        deactivateForCalibration: jest.fn().mockResolvedValue(undefined),
+      } as any,
+     undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     const draft = await calibrationService.saveDraft(
       tenantId,
@@ -246,9 +263,18 @@ describe('camera calibration end-to-end acceptance harness', () => {
       },
       { actorId: 'operator-1' },
     );
-    const published = await calibrationService.publishDraft(tenantId, registryId, {
-      actorId: 'operator-1',
-    });
+    const published = await calibrationService.publishDraft(
+      tenantId,
+      registryId,
+      {
+        actorId: 'operator-1',
+      },
+      undefined,
+      {
+        expectedDraftUpdatedAt: draft.data.audit.updatedAt,
+        publishRequestId: 'acceptance-publication-1',
+      },
+    );
 
     expect(draft.data.status).toBe('draft');
     expect(published.data.status).toBe('published');
@@ -285,9 +311,16 @@ describe('camera calibration end-to-end acceptance harness', () => {
         find: jest.fn(() => query([{ id: agentId, tenantId, siteId, name: 'Ground floor' }])),
       } as any,
       {
+        db: {
+          startSession: async () => ({
+            withTransaction: async (operation: () => unknown) => operation(),
+            endSession: async () => {},
+          }),
+        },
         findOne: jest.fn(() => query(topologyEvents[topologyEvents.length - 1] ?? null)),
         find: jest.fn((criteria) => query(filterByCriteria(topologyEvents, criteria))),
       } as any,
+      { find: () => query([]) } as any,
     );
     const snapshot = await topologySync.getSnapshot(tenantId);
     const changes = await topologySync.listChanges(tenantId, '1841', 10, ['cameraCalibration']);
@@ -330,10 +363,13 @@ describe('camera calibration end-to-end acceptance harness', () => {
       }),
       find: jest.fn((criteria) => query(filterByCriteria(readinessRows, criteria))),
     };
+    const readinessCriteriaModel = { find: jest.fn(() => query([])) };
     const readinessService = new CameraCalibrationReadinessService(
       readinessModel as any,
       cameraModel as any,
       calibrationModel as any,
+      {} as any,
+      readinessCriteriaModel as any,
     );
     const ready = await readinessService.ingest(tenantId, {
       siteId,
@@ -354,6 +390,7 @@ describe('camera calibration end-to-end acceptance harness', () => {
     const readiness = await readinessService.getForCamera(tenantId, registryId);
 
     expect(ready.data.status).toBe('ready');
+    expect(readinessCriteriaModel.find).not.toHaveBeenCalled();
     expect(readiness.data.latestForPublished).toEqual(
       expect.objectContaining({
         registryId,

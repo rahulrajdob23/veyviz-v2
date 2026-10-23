@@ -1,0 +1,10 @@
+✔ preview identity survives internal parsing and invalid keys are rejected (4.1632ms)
+✔ chosen timezone survives paired preview and generation; invalid timezone never becomes a default (19.1ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74.1028

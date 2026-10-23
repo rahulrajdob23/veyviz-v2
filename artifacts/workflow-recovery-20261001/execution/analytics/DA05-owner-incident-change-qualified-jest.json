@@ -1,0 +1,27 @@
+{
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "rootDir": "E:\\vw\\veyviz-mobile-app-v2/services/alerts/src",
+  "testRegex": ".*\\.spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "E:\\vw\\veyviz-mobile-app-v2\\node_modules\\ts-jest\\dist\\index.js",
+      {
+        "tsconfig": "E:\\vw\\veyviz-mobile-app-v2/services/alerts/tsconfig.json",
+        "diagnostics": {
+          "ignoreCodes": [
+            2493
+          ]
+        }
+      }
+    ]
+  },
+  "collectCoverageFrom": [
+    "**/*.(t|j)s"
+  ],
+  "coverageDirectory": "../coverage",
+  "testEnvironment": "node"
+}

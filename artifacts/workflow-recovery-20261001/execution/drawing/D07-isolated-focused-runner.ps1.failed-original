@@ -1,0 +1,7 @@
+param([ValidateSet('camera','utils','domain')][string]$Suite='camera')
+$ErrorActionPreference = 'Stop'
+$env:NODE_OPTIONS = '--max-old-space-size=512'
+Set-Location 'E:/vw/veyviz-mobile-app-v2'
+$taskSuites = @{ camera = 'src/services/camera-calibrations.service.spec.ts'; utils = 'src/services/topology-sync.utils.spec.ts'; domain = 'src/domains/topology/topology.service.spec.ts' }
+pnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath $taskSuites[$Suite] *> (Join-Path $PSScriptRoot ('D07-isolated-' + $Suite + '.log'))
+exit $LASTEXITCODE

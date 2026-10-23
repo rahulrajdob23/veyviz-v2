@@ -1,0 +1,47 @@
+{
+  "family": "V05",
+  "capturedAt": "2026-10-05T07:23:29.392Z",
+  "status": "readiness-only-open",
+  "v05ExecutionOccurred": false,
+  "runtimeStarted": false,
+  "securityChanges": 0,
+  "credentialLogins": 0,
+  "databaseWrites": 0,
+  "sourcePins": {
+    "services/recordings/src/domains/recordings/recordings.service.ts": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+    "services/recordings/src/services/recordings.service.ts": "0fd9f3f41b748728b701d872d69f65de700debb541e1782582a6e0d6b411e42e",
+    "services/recordings/src/services/storage.service.ts": "59fe848a7e3cf659a14ee39d63a99a0ffefc4b2af49db289b6d9be8adac9e12b",
+    "services/api-gateway/src/api/recordings/recordings.controller.ts": "c83b0b0ae63d484643304610888578e51b8349b03eb504adffa281d57dbe026f",
+    "services/api-gateway/src/api/media/media.service.ts": "53a749cde3031abc4ab4b1ecdb9cd0925545f8b6a1f7d5b50d3845cb6ef316b1",
+    "services/api-gateway/src/api/mobile/mobile-media.controller.ts": "defd8d1e65cd74b994efe823bb48ee9f4081360575e885a387ad732cd54f2b5c",
+    "apps/web/lib/media-proxy-url.ts": "66f2a76fe0973e31bbc534fce78426beae6eba72ff64a33e3061061926fe8be9",
+    "apps/mobile/src/services/mobileRecordingPlaybackRuntime.ts": "f050e2406dd12551a75c3b7c0461062c270dfbbccdb5e15e2fa884432c8c39ac",
+    "apps/mobile/src/services/mobileRecordingMediaRuntime.ts": "7caf686823ca2cbadc193be072ec37c22a392e9d0d86dc9e72eb5d0919876847"
+  },
+  "artifactPins": {
+    "artifacts/workflow-recovery-20261001/execution/recordings/V05-readiness-20261005.md": "145088de388d4c3ac5011b645c22e5c8a6fa22a5a98f3238dd7018f9310449aa",
+    "artifacts/workflow-recovery-20261001/execution/recordings/V05-readiness-jev-20261005.json": "6a53c60ca5c94bd6450ccdd07c45691136c2d06c06f604c95e394d5e3b7bb874"
+  },
+  "checks": [
+    {
+      "name": "Jev report valid JSON",
+      "exitCode": 0
+    },
+    {
+      "name": "Scoped secret/signed-query scan no matches",
+      "exitCode": 1,
+      "interpretation": "ripgrep no-match success"
+    },
+    {
+      "name": "Scoped diff whitespace check",
+      "exitCode": 0
+    }
+  ],
+  "remaining": [
+    "Identify intended real human expiry/refresh caller under private proxy architecture",
+    "Actual before-open and mid-play fetch/Range expiry plus supported owner refresh",
+    "Approved actual existing-scope permission-reduction transition and cached/new URL refusal",
+    "UI/log/export raw-storage absence and independent cold verification"
+  ],
+  "qualification": "Source/retained-evidence inspection only; no native/browser V05 receipt and no acceptance claim"
+}

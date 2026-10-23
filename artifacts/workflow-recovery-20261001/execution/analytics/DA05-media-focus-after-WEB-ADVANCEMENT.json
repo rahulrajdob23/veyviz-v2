@@ -1,0 +1,29 @@
+{
+  "beforeId": "C9H9MInrt-TtOjrJOv1Ux",
+  "afterId": "pCxnj8Nk44S3W8REsh72h",
+  "delta": [
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "beforeSha256": "000c2df9fab7d489893de61ab20f657c6cdf7f930408f1cf41d3ba50efb7c47c",
+      "afterSha256": "5ced724e8a8efd482c1cbf5e46535eee4debb4ec852d5ff11eb3a2a19120cdef"
+    },
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "beforeSha256": "0884450e62cdbc27a54f4c5508fb21bd370f35303e1f0040fed0a3d2140a5fb3",
+      "afterSha256": "de6dac1654b7c2229332c281ab62066b29da0944b4c386bb7a5a6197e86048d1"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "beforeSha256": "db90d955afcf20ea087c4dd1e6a5417bf406679590a3a6ea13da5f9e7b826e20",
+      "afterSha256": "956444ecb22c7061203a2455511ff60c3b644a02dee862761c0d7b4c16621ea9"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "beforeSha256": "2ce80f67a0196b5f0d389f25e8e31d47a38a0a218cca99bc78dff0ef1619c402",
+      "afterSha256": "5d920631dcaca997f1c02a604bb515ba385f48332d3761e73f4d50786a8c8243"
+    }
+  ],
+  "remainingOriginalRecordsUnchanged": 26,
+  "sourceBefore": "DA05-MEDIA-FOCUS-SOURCE-BEFORE.json",
+  "freeze": "DA05-MEDIA-FOCUS-SOURCE-FROZEN.json"
+}

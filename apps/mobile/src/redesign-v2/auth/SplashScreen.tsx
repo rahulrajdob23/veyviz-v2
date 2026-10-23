@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import { logoMark } from '../design-system/brand';
 import { useTheme } from '../design-system/theme';
 
 export function SplashScreen() {
+  const { t } = useTranslation('auth');
   const theme = useTheme();
   return (
     <View
@@ -29,9 +31,9 @@ export function SplashScreen() {
           fontFamily: theme.fontFamily.bold,
         }}
       >
-        Starting Veyviz
+        {t('starting')}
       </Text>
-      <ActivityIndicator accessibilityLabel={'Starting Veyviz'} color={theme.color.primary} />
+      <ActivityIndicator accessibilityLabel={t('starting')} color={theme.color.primary} />
     </View>
   );
 }

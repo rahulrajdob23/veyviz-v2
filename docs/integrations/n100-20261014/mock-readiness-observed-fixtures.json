@@ -1,0 +1,2370 @@
+{
+  "status": "ACTUAL_MOCK_INTERFACE_FIXTURES_NOT_REAL_AI_READINESS",
+  "refreshBeforeReplay": true,
+  "sourceReceipts": [
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-readiness.actual.json",
+      "sha256": "58e882b800954cb308c5aa0b213e376e98085aa4f39ec43bdaa0a66da79610a5"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-stale-association.actual.json",
+      "sha256": "08a7c8e2f4eb49ded33000cd5bd8cbeeac8bd8507dea9cb4fb4df444e6cd5263"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/readiness-restored.actual.json",
+      "sha256": "e8332d04515bfd48c0b0d72bc485d53088cf62fa79ee2ebf9f08d3a51da6b561"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-count.actual.json",
+      "sha256": "92fb8262f0a0def4aa22f12d862fc253a409774c44e5d020f082b0421c6b2fcc"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/positive-canonical.actual.json",
+      "sha256": "4129c0ab20e94c7bbc3b0529cdd9348afb2598d01e9e131f2e55b49423941693"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/same-id-retry.actual.json",
+      "sha256": "27fc500c13d84e3a6295c9a83f4cff5590a3c9dfbc27d94cf0956b236a26b7c0"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/profile-disabled.actual.json",
+      "sha256": "8892e3705bd3984de43c10f497bf2a39857a4fb286092dca2140984db50adfa9"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/private-preview.actual.json",
+      "sha256": "2b994d8d4aab9062d8812b0750b6fda9bc80fc49a72f920280a24ebfae01c5b5"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/ui-positive.actual.json",
+      "sha256": "78bbe43dc6bf52293e49afbeead8f409ff7953f3a372ae7d880c283156e26560"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/global-policy-error.actual.json",
+      "sha256": "14528f443d434492096cef7c961df1ae353f861e0bdc56c1787f13a45d7009b1"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/removed-profile.actual.json",
+      "sha256": "2f179f5abbaffe27e9156134281d50007edfa9513c14b31b683eab343171f692"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/below-threshold.actual.json",
+      "sha256": "f011e2e930d04baa68addd258c0ecf0f88ead65778f9b43b1208857de25aeb4b"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/negative-cold-ui.actual.json",
+      "sha256": "b5839cd5c4d3e9ea4685087d61f1acf1136db2a8ebde97bf78129799dc0291d0"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/foreign-preview.actual.json",
+      "sha256": "a50ee3711a7a4f67c2520edfe62152f28b2c0aa42ab018334ec327aee91c0b95"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-count-final.actual.json",
+      "sha256": "b3bb7fbdf82ee347aece25b849eb45a034fe4e33804eb0c95adf55471ed446d3"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-forensics/closure.actual.json",
+      "sha256": "649f4508fe3c009923a63bf8704c3a625d6d26993a8c068f454592d42411567c"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-forensics/expiry-reconciled.actual.json",
+      "sha256": "e3c1c45b68d1e93344a251b3ad6c4284bdc768dd2ede8c10d76823a548122902"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-forensics/private-preview.actual.json",
+      "sha256": "09e65676421c050afa3252c323c72fa467763bcd7a218cf12ae5177329aad583"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-forensics/cloud-read/admissions.actual.json",
+      "sha256": "a479c49ab3f742ef2e59a67ea405a426790b838929bb22fb4335d7110aaf355a"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/picker-ui-final.actual.json",
+      "sha256": "0cf78abd33ae94531ecf88883d43249e21cd39ec563b71c8f2f16697771b4aca"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/global-final.actual.json",
+      "sha256": "adefc9cde6c410af1d9e5b8c92cfb69fd4b7e4c78ae3bc7361ee193171241ab8"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/mqtt-notice-final.actual.json",
+      "sha256": "d46f020c2ba82905ae55b5922c3fd14b457fad91dd1ea5d2efbf96675a62347b"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/wake-trigger-final.actual.json",
+      "sha256": "ea8226837914172d052cf4a4fbad5296dfa9f8b5ae37575ea60d4c1e23ea39c6"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/closure.actual.json",
+      "sha256": "679d968b9a838e08b9579d3c2a1b556763b1a8ac3a442c47e4aadb8512ea9050"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/final-snapshot.actual.json",
+      "sha256": "befc7874c10f3bb8976f0b2a14f8d009a760407efb2755ad62352e4e217c1b7e"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-watchlist/final-cold-ui.actual.json",
+      "sha256": "b723fb0a219b7e842056bbe2e8dacfecd05523bd02c20aa11413629cc21a2d06"
+    },
+    {
+      "path": "artifacts/n100-client-release-20261014/hub-mock-forensics/post-cleanup-ui.actual.json",
+      "sha256": "5353b82d099b4c964cfd3a1eabc715b262e58589872d6c8d70b1dbc927537ce2"
+    }
+  ],
+  "cases": [
+    {
+      "case": "assignment-ready-mock",
+      "request": {
+        "association": {
+          "tenantId": "gated-community",
+          "serviceClientId": "n100-local-ai-gated-community",
+          "connectorAgentId": "n100-edge",
+          "associationVersion": 4,
+          "enabled": true
+        },
+        "connector": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "mqttSubscription": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "localRelay": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "aiWorker": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "cameraInput": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "appliedConfiguration": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "result": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "evidence": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "pendingJobs": 0,
+        "effectiveMode": "mqtt_wakeup"
+      },
+      "status": 201,
+      "response": {
+        "accepted": true,
+        "idempotent": false
+      }
+    },
+    {
+      "case": "assignment-blocked",
+      "request": {
+        "association": {
+          "tenantId": "gated-community",
+          "serviceClientId": "n100-local-ai-gated-community",
+          "connectorAgentId": "n100-edge",
+          "associationVersion": 4,
+          "enabled": true
+        },
+        "connector": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "mqttSubscription": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "localRelay": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "aiWorker": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335190+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "cameraInput": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335219+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "appliedConfiguration": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "result": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335226+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "evidence": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335231+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "pendingJobs": 0,
+        "effectiveMode": "unavailable"
+      },
+      "status": 201,
+      "response": {
+        "accepted": true,
+        "idempotent": false
+      }
+    },
+    {
+      "case": "assignment-stale-version",
+      "request": {
+        "association": {
+          "tenantId": "gated-community",
+          "serviceClientId": "n100-local-ai-gated-community",
+          "connectorAgentId": "n100-edge",
+          "associationVersion": 0,
+          "enabled": true
+        },
+        "connector": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "mqttSubscription": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "localRelay": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "aiWorker": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335190+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "cameraInput": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335219+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "appliedConfiguration": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "result": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335226+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "evidence": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335231+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "pendingJobs": 0,
+        "effectiveMode": "unavailable"
+      },
+      "status": 400,
+      "response": {
+        "type": "https://zalando.github.io/problem/constraint-violation",
+        "title": "Invalid request payload",
+        "status": 400,
+        "detail": "One or more validations failed.",
+        "instance": "/api/topology/ai-sync/readiness",
+        "errors": [
+          {
+            "path": [
+              "association",
+              "associationVersion"
+            ],
+            "code": "too_small",
+            "message": "Must be at least 0."
+          }
+        ]
+      }
+    },
+    {
+      "case": "camera-count-ready-mock",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "agentId": "n100-edge",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "status": "ready",
+        "calibrationVersion": 1,
+        "topologyCursor": "131",
+        "streamVariant": "sd",
+        "checkedAt": "2026-10-14T20:00:08.843435+00:00",
+        "errors": [],
+        "warnings": [
+          {
+            "code": "controlled_mock_ai",
+            "message": "User-authorized Hub interface test only; real detector qualification is not asserted."
+          }
+        ],
+        "ruleReadiness": [
+          {
+            "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+            "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+            "intent": "count_zone",
+            "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+            "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+            "status": "ready",
+            "supportedMetricKinds": [
+              "count"
+            ],
+            "checkedAt": "2026-10-14T20:00:08.843454+00:00",
+            "errors": [],
+            "warnings": []
+          }
+        ],
+        "workerId": "n100-local-ai-gated-community",
+        "sourceSystem": "hub-mock-ai",
+        "modelVersion": "hub-interface-test"
+      },
+      "status": 201,
+      "response": {
+        "data": {
+          "tenantId": "gated-community",
+          "siteId": "aluva-ekm",
+          "agentId": "n100-edge",
+          "cameraId": "replay-package",
+          "registryId": "n100-edge-replay-package",
+          "status": "ready",
+          "calibrationVersion": 1,
+          "topologyCursor": "131",
+          "streamVariant": "sd",
+          "checkedAt": "2026-10-14T20:00:08.843Z",
+          "receivedAt": "2026-10-14T20:00:10.073Z",
+          "errors": [],
+          "warnings": [
+            {
+              "code": "controlled_mock_ai",
+              "message": "User-authorized Hub interface test only; real detector qualification is not asserted."
+            }
+          ],
+          "ruleReadiness": [
+            {
+              "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+              "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+              "intent": "count_zone",
+              "status": "ready",
+              "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+              "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+              "supportedMetricKinds": [
+                "count"
+              ],
+              "checkedAt": "2026-10-14T20:00:08.843454+00:00",
+              "errors": [],
+              "warnings": []
+            }
+          ],
+          "workerId": "n100-local-ai-gated-community",
+          "sourceSystem": "hub-mock-ai",
+          "modelVersion": "hub-interface-test"
+        }
+      }
+    },
+    {
+      "case": "camera-blocked-restored",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "agentId": "n100-edge",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "status": "blocked",
+        "calibrationVersion": 1,
+        "topologyCursor": "131",
+        "streamVariant": "sd",
+        "checkedAt": "2026-10-14T20:00:09.102392+00:00",
+        "errors": [
+          {
+            "code": "product_measurement_delivery_not_qualified",
+            "message": "Published rules require end-to-end measurement acceptance before ready status."
+          }
+        ],
+        "warnings": [],
+        "ruleReadiness": [
+          {
+            "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+            "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+            "intent": "count_zone",
+            "status": "blocked",
+            "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+            "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+            "supportedMetricKinds": [],
+            "checkedAt": "2026-10-14T20:00:09.102392+00:00",
+            "errors": [
+              {
+                "code": "measurement_contract_unverified",
+                "message": "This rule is not admitted for automatic Product measurement delivery."
+              }
+            ],
+            "warnings": []
+          }
+        ],
+        "workerId": "n100-local-ai-gated-community",
+        "sourceSystem": "veyviz-ai",
+        "modelVersion": "n100-contract-20261014"
+      },
+      "status": 201,
+      "response": {
+        "data": {
+          "tenantId": "gated-community",
+          "siteId": "aluva-ekm",
+          "agentId": "n100-edge",
+          "cameraId": "replay-package",
+          "registryId": "n100-edge-replay-package",
+          "status": "blocked",
+          "calibrationVersion": 1,
+          "topologyCursor": "131",
+          "streamVariant": "sd",
+          "checkedAt": "2026-10-14T20:00:09.102Z",
+          "receivedAt": "2026-10-14T20:00:10.347Z",
+          "errors": [
+            {
+              "code": "product_measurement_delivery_not_qualified",
+              "message": "Published rules require end-to-end measurement acceptance before ready status."
+            }
+          ],
+          "warnings": [],
+          "ruleReadiness": [
+            {
+              "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+              "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+              "intent": "count_zone",
+              "status": "blocked",
+              "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+              "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+              "supportedMetricKinds": [],
+              "checkedAt": "2026-10-14T20:00:09.102392+00:00",
+              "errors": [
+                {
+                  "code": "measurement_contract_unverified",
+                  "message": "This rule is not admitted for automatic Product measurement delivery."
+                }
+              ],
+              "warnings": []
+            }
+          ],
+          "workerId": "n100-local-ai-gated-community",
+          "sourceSystem": "veyviz-ai",
+          "modelVersion": "n100-contract-20261014"
+        }
+      }
+    },
+    {
+      "case": "assignment-stale-positive-version",
+      "request": {
+        "association": {
+          "tenantId": "gated-community",
+          "serviceClientId": "n100-local-ai-gated-community",
+          "connectorAgentId": "n100-edge",
+          "associationVersion": 3,
+          "enabled": true
+        },
+        "connector": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "mqttSubscription": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "localRelay": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "aiWorker": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335190+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "cameraInput": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335219+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "appliedConfiguration": {
+          "state": "ready",
+          "observedAt": "2026-10-14T20:00:08.067062+00:00",
+          "staleAfterMs": 1000,
+          "reason": "controlled_mock_ai"
+        },
+        "result": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335226+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "evidence": {
+          "state": "unavailable",
+          "observedAt": "2026-10-14T20:00:08.335231+00:00",
+          "staleAfterMs": 1000,
+          "reason": "mock_completed_real_ai_not_qualified"
+        },
+        "pendingJobs": 0,
+        "effectiveMode": "unavailable"
+      },
+      "status": 403,
+      "response": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "AI synchronization report does not match the current service-client association",
+        "instance": "/api/topology/ai-sync/readiness"
+      }
+    }
+  ],
+  "independentHumanReadAfterRestoration": {
+    "tenantId": "gated-community",
+    "siteId": "aluva-ekm",
+    "agentId": "n100-edge",
+    "cameraId": "replay-package",
+    "registryId": "n100-edge-replay-package",
+    "status": "blocked",
+    "calibrationVersion": 1,
+    "topologyCursor": "131",
+    "streamVariant": "sd",
+    "checkedAt": "2026-10-14T20:00:09.102Z",
+    "receivedAt": "2026-10-14T20:00:10.347Z",
+    "errors": [
+      {
+        "code": "product_measurement_delivery_not_qualified",
+        "message": "Published rules require end-to-end measurement acceptance before ready status."
+      }
+    ],
+    "warnings": [],
+    "ruleReadiness": [
+      {
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "intent": "count_zone",
+        "status": "blocked",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "supportedMetricKinds": [],
+        "checkedAt": "2026-10-14T20:00:09.102392+00:00",
+        "errors": [
+          {
+            "code": "measurement_contract_unverified",
+            "message": "This rule is not admitted for automatic Product measurement delivery."
+          }
+        ],
+        "warnings": []
+      }
+    ],
+    "workerId": "n100-local-ai-gated-community",
+    "sourceSystem": "veyviz-ai",
+    "modelVersion": "n100-contract-20261014"
+  },
+  "countCasesPost173": [
+    {
+      "case": "nonzero",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+          "downstream": {
+            "persisted": true,
+            "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    },
+    {
+      "case": "identical-replay",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+          "downstream": {
+            "persisted": false,
+            "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    },
+    {
+      "case": "conflicting-replay",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 3,
+        "subjectCount": 3,
+        "objectClass": "person"
+      },
+      "status": 500,
+      "body": {
+        "type": "https://httpstatuses.com/500",
+        "title": "Error",
+        "status": 500,
+        "detail": "Internal server error.",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 409,
+      "statusPassed": false
+    },
+    {
+      "case": "stale-criteria",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:ff236ec0a0c5a12f94cccad1079e3e9b0cfa44cf8bd8a4dc8a9475aae1e4d2d1",
+        "criteriaRevisionId": "criteria_mqtt_inverse_701532da-5521-4219-ab43-98fe4b47e060",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-stale",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "active AI rule criteria not found for measurement",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "stale-calibration",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 999999,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-calibration",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "published camera calibration not found",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "wrong-tenant",
+      "request": {
+        "tenantId": "n100-unassigned-contract-tenant",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-tenant",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "AI measurement tenantId does not match authenticated tenant",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 403,
+      "statusPassed": true
+    },
+    {
+      "case": "wrong-camera",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "n100-unassigned-contract-camera",
+        "registryId": "n100-unassigned-contract-camera",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-camera",
+        "occurredAt": "2026-10-14T20:15:33.530248+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "camera not found",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "zero",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-zero",
+        "occurredAt": "2026-10-14T20:15:36.225157+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-zero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 0,
+        "subjectCount": 0,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-zero",
+          "downstream": {
+            "persisted": true,
+            "eventId": "hub-mock-count-9ed0c369-8a50-4011-be6a-49524d3537bd-zero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    }
+  ],
+  "watchlistCasesPost173": [
+    {
+      "case": "positive",
+      "request": {
+        "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-positive",
+        "type": "watchlist_match",
+        "severity": "high",
+        "category": "suspicious",
+        "timestamp": 1792008584923,
+        "camera": {
+          "id": "n100-edge-replay-watchlist"
+        },
+        "floor": {
+          "id": "n100-edge"
+        },
+        "zone": {
+          "id": "n100-edge-watchlist-entrance"
+        },
+        "snapshot": {
+          "bucket": "veyviz-staging-alerts",
+          "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+          "sizeBytes": 4476
+        },
+        "watchlistPerson": {
+          "id": "d1e00470-54fd-4f98-8d3b-b56497c89917"
+        },
+        "metadata": {
+          "watchlistPersonId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "similarity": 0.9,
+          "watchlistThresholdApplied": 0.45,
+          "watchlistThresholdSource": "global",
+          "source": "controlled_mock_ai",
+          "testEvent": true,
+          "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+          "accuracyClaim": false,
+          "license": "CC BY 3.0",
+          "attribution": "(CC) Blender Foundation | mango.blender.org"
+        }
+      },
+      "status": 201,
+      "body": {
+        "id": "n100-hub-mock-watchlist-20261015-section5-r02-positive",
+        "incidentId": "d360c1fa-a37c-403a-ae45-0009257c5389"
+      },
+      "scope": "Hub controlled mock AI; not camera detector acceptance"
+    },
+    {
+      "case": "same-id-retry",
+      "request": {
+        "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-positive",
+        "type": "watchlist_match",
+        "severity": "high",
+        "category": "suspicious",
+        "timestamp": 1792008584923,
+        "camera": {
+          "id": "n100-edge-replay-watchlist"
+        },
+        "floor": {
+          "id": "n100-edge"
+        },
+        "zone": {
+          "id": "n100-edge-watchlist-entrance"
+        },
+        "snapshot": {
+          "bucket": "veyviz-staging-alerts",
+          "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+          "sizeBytes": 4476
+        },
+        "watchlistPerson": {
+          "id": "d1e00470-54fd-4f98-8d3b-b56497c89917"
+        },
+        "metadata": {
+          "watchlistPersonId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "similarity": 0.9,
+          "watchlistThresholdApplied": 0.45,
+          "watchlistThresholdSource": "global",
+          "source": "controlled_mock_ai",
+          "testEvent": true,
+          "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+          "accuracyClaim": false,
+          "license": "CC BY 3.0",
+          "attribution": "(CC) Blender Foundation | mango.blender.org"
+        }
+      },
+      "status": 201,
+      "body": {
+        "id": "n100-hub-mock-watchlist-20261015-section5-r02-positive",
+        "incidentId": "d360c1fa-a37c-403a-ae45-0009257c5389"
+      },
+      "scope": "Hub controlled mock AI; not camera detector acceptance"
+    },
+    {
+      "case": "profile-disabled",
+      "request": {
+        "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-profile-disabled",
+        "type": "watchlist_match",
+        "severity": "high",
+        "category": "suspicious",
+        "timestamp": 1792008727751,
+        "camera": {
+          "id": "n100-edge-replay-watchlist"
+        },
+        "floor": {
+          "id": "n100-edge"
+        },
+        "zone": {
+          "id": "n100-edge-watchlist-entrance"
+        },
+        "snapshot": {
+          "bucket": "veyviz-staging-alerts",
+          "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+          "sizeBytes": 4476
+        },
+        "watchlistPerson": {
+          "id": "d1e00470-54fd-4f98-8d3b-b56497c89917"
+        },
+        "metadata": {
+          "watchlistPersonId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "similarity": 0.9,
+          "watchlistThresholdApplied": 0.45,
+          "watchlistThresholdSource": "global",
+          "source": "controlled_mock_ai",
+          "testEvent": true,
+          "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+          "accuracyClaim": false,
+          "license": "CC BY 3.0",
+          "attribution": "(CC) Blender Foundation | mango.blender.org",
+          "mockCase": "profile-disabled"
+        }
+      },
+      "status": 201,
+      "body": {
+        "id": "n100-hub-mock-watchlist-20261015-section5-r02-profile-disabled",
+        "suppressed": true,
+        "reason": "watchlist_person_disabled"
+      },
+      "scope": "Hub controlled mock AI; not camera detector acceptance"
+    },
+    {
+      "case": "removed-profile",
+      "request": {
+        "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-removed-profile",
+        "type": "watchlist_match",
+        "severity": "high",
+        "category": "suspicious",
+        "timestamp": 1792009344891,
+        "camera": {
+          "id": "n100-edge-replay-watchlist"
+        },
+        "floor": {
+          "id": "n100-edge"
+        },
+        "zone": {
+          "id": "n100-edge-watchlist-entrance"
+        },
+        "snapshot": {
+          "bucket": "veyviz-staging-alerts",
+          "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+          "sizeBytes": 4476
+        },
+        "watchlistPerson": {
+          "id": "4f081438-37e0-461e-ad93-2b20b2024c25"
+        },
+        "metadata": {
+          "watchlistPersonId": "4f081438-37e0-461e-ad93-2b20b2024c25",
+          "similarity": 0.9,
+          "watchlistThresholdApplied": 0.45,
+          "watchlistThresholdSource": "global",
+          "source": "controlled_mock_ai",
+          "testEvent": true,
+          "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+          "accuracyClaim": false,
+          "license": "CC BY 3.0",
+          "attribution": "(CC) Blender Foundation | mango.blender.org",
+          "mockCase": "removed-profile"
+        }
+      },
+      "status": 201,
+      "body": {
+        "id": "n100-hub-mock-watchlist-20261015-section5-r02-removed-profile",
+        "suppressed": true,
+        "reason": "watchlist_person_not_found_or_wrong_tenant"
+      },
+      "scope": "Hub controlled mock AI; not camera detector acceptance"
+    },
+    {
+      "case": "below-threshold",
+      "request": {
+        "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-below-threshold",
+        "type": "watchlist_match",
+        "severity": "high",
+        "category": "suspicious",
+        "timestamp": 1792009446679,
+        "camera": {
+          "id": "n100-edge-replay-watchlist"
+        },
+        "floor": {
+          "id": "n100-edge"
+        },
+        "zone": {
+          "id": "n100-edge-watchlist-entrance"
+        },
+        "snapshot": {
+          "bucket": "veyviz-staging-alerts",
+          "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+          "sizeBytes": 4476
+        },
+        "watchlistPerson": {
+          "id": "d1e00470-54fd-4f98-8d3b-b56497c89917"
+        },
+        "metadata": {
+          "watchlistPersonId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "similarity": 0.1,
+          "watchlistThresholdApplied": 0.45,
+          "watchlistThresholdSource": "global",
+          "source": "controlled_mock_ai",
+          "testEvent": true,
+          "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+          "accuracyClaim": false,
+          "license": "CC BY 3.0",
+          "attribution": "(CC) Blender Foundation | mango.blender.org",
+          "mockCase": "below-threshold"
+        }
+      },
+      "status": 201,
+      "body": {
+        "id": "n100-hub-mock-watchlist-20261015-section5-r02-below-threshold",
+        "suppressed": true,
+        "reason": "watchlist_match_below_threshold"
+      },
+      "scope": "Hub controlled mock AI; not camera detector acceptance"
+    }
+  ],
+  "watchlistHumanRead": [
+    {
+      "anonymousStatusWithoutRedirects": 307,
+      "anonymousContentType": null,
+      "anonymousImageBytesExposed": false,
+      "adminStatus": 200,
+      "adminImageMatchesFixture": true
+    },
+    {
+      "actor": "genuine gated-community Admin",
+      "page": "https://staging.veyviz.com/en/watchlist",
+      "sightingsDisplayed": 1,
+      "similarityDisplayed": "90%",
+      "thresholdDisplayed": "45%",
+      "privatePhotoLoaded": true,
+      "photoWidth": 140,
+      "photoHeight": 150,
+      "afterIdenticalRetry": true,
+      "scope": "controlled mock AI"
+    }
+  ],
+  "watchlistPolicyUpdateFailure": {
+    "putDisableStatus": 500,
+    "putDisableBody": "{\"type\":\"https://httpstatuses.com/500\",\"title\":\"Error\",\"status\":500,\"detail\":\"Internal server error.\",\"instance\":\"/api/watchlist/alert-policy\"}",
+    "restoreStatus": 500,
+    "restoreBody": "{\"type\":\"https://httpstatuses.com/500\",\"title\":\"Error\",\"status\":500,\"detail\":\"Internal server error.\",\"instance\":\"/api/watchlist/alert-policy\"}",
+    "coldGetStatus": 200,
+    "policyUnchanged": true
+  },
+  "watchlistNegativeColdRead": {
+    "url": "https://staging.veyviz.com/en/watchlist",
+    "afterCases": [
+      "same-id-retry",
+      "profile-disabled",
+      "removed-profile",
+      "below-threshold"
+    ],
+    "recentSightings": 1,
+    "people": 3,
+    "positivePerson": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+    "visibleScore": "90%"
+  },
+  "watchlistForeignViewer": {
+    "actorTenant": "test-an",
+    "targetTenant": "gated-community",
+    "status": 404,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodySHA256": "cbaf78de0ef4003f6077ab67b5faf9a3d3294e645f89285e57830f91b5219414",
+    "isImage": false,
+    "body": "{\"type\":\"https://httpstatuses.com/404\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Alert not found\",\"instance\":\"/api/media/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/preview\"}",
+    "visibleWorkspace": null,
+    "sessionTenant": "test-an"
+  },
+  "countCasesFinal174": [
+    {
+      "case": "nonzero",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+          "downstream": {
+            "persisted": true,
+            "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    },
+    {
+      "case": "identical-replay",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+          "downstream": {
+            "persisted": false,
+            "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    },
+    {
+      "case": "conflicting-replay",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 3,
+        "subjectCount": 3,
+        "objectClass": "person"
+      },
+      "status": 409,
+      "body": {
+        "type": "https://httpstatuses.com/409",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "AI measurement replay conflicts with the original observation",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 409,
+      "statusPassed": true
+    },
+    {
+      "case": "stale-criteria",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:ff236ec0a0c5a12f94cccad1079e3e9b0cfa44cf8bd8a4dc8a9475aae1e4d2d1",
+        "criteriaRevisionId": "criteria_mqtt_inverse_701532da-5521-4219-ab43-98fe4b47e060",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-stale",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "active AI rule criteria not found for measurement",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "stale-calibration",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 999999,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-calibration",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "published camera calibration not found",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "wrong-tenant",
+      "request": {
+        "tenantId": "n100-unassigned-contract-tenant",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-tenant",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 403,
+      "body": {
+        "type": "https://httpstatuses.com/403",
+        "title": "Forbidden",
+        "status": 403,
+        "detail": "AI measurement tenantId does not match authenticated tenant",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 403,
+      "statusPassed": true
+    },
+    {
+      "case": "wrong-camera",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "n100-unassigned-contract-camera",
+        "registryId": "n100-unassigned-contract-camera",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-camera",
+        "occurredAt": "2026-10-14T21:07:03.129286+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-nonzero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 2,
+        "subjectCount": 2,
+        "objectClass": "person"
+      },
+      "status": 404,
+      "body": {
+        "type": "https://httpstatuses.com/404",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "camera not found",
+        "instance": "/api/topology/ai-rule-measurements"
+      },
+      "expectedStatus": 404,
+      "statusPassed": true
+    },
+    {
+      "case": "zero",
+      "request": {
+        "tenantId": "gated-community",
+        "siteId": "aluva-ekm",
+        "cameraId": "replay-package",
+        "registryId": "n100-edge-replay-package",
+        "calibrationVersion": 1,
+        "ruleId": "rule_d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "geometryId": "d72c31b4-a13c-4437-b164-f8e6019359dc",
+        "criteriaHash": "sha256:4fc1c2617af847d93123e617199e3c9bd5fa78616b51b8914d1fe2568ab424ce",
+        "criteriaRevisionId": "criteria_n100_contract_2047a3e5-a4ca-4a4e-bee2-c1a4380be5ea",
+        "agentId": "n100-edge",
+        "topologyCursor": "131",
+        "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-zero",
+        "occurredAt": "2026-10-14T21:07:05.349778+00:00",
+        "sourceStreamName": "n100-contract-synthetic",
+        "sourceMessageId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-zero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 0,
+        "subjectCount": 0,
+        "objectClass": "person"
+      },
+      "status": 201,
+      "body": {
+        "data": {
+          "accepted": true,
+          "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-zero",
+          "downstream": {
+            "persisted": true,
+            "eventId": "hub-mock-count-e0aa71e5-c104-4136-9371-f455d4d49801-zero",
+            "downstream": [
+              "analytics"
+            ]
+          }
+        }
+      },
+      "expectedStatus": 201,
+      "statusPassed": true
+    }
+  ],
+  "forensicsMockFinal": {
+    "closure": {
+      "status": "CONTROLLED_HUB_MOCK_ROUND_TRIP_VERIFIED",
+      "runId": "n100-hub-forensics-mock-20261015-r01",
+      "recordedAt": "2026-10-14T21:21:19.867351+00:00",
+      "tenantId": "gated-community",
+      "scope": "Actual supported UI searches, internal authenticated mock dispatch and real N100 machine callbacks/private upload; no AI inference claim",
+      "admissionBuildId": "a69938fc-0eb0-438b-b063-1c02aaebe413",
+      "admissions": [
+        {
+          "tenantId": "gated-community",
+          "searchId": "fccca875-17d9-4a6a-9de6-96087d6b5b18",
+          "taskId": "4434c932-3d02-43a0-b4de-f1719c3387a1",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-8da2fd16cc32eb2433f21ad0",
+          "dispatchSHA256": "e6e6f12dc2d613d5dc42728cc1ab00082ecee9dab948c9a6c933a1509ecea7aa",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        },
+        {
+          "tenantId": "gated-community",
+          "searchId": "ea5cd48e-493c-4a8f-b792-dc6d71a895ec",
+          "taskId": "fecae9ff-1edd-4cc9-95c6-064e8203983d",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-2d73023191494ff12e0bada8",
+          "dispatchSHA256": "0611b1df1c3db5a30d62cc39d55f0a38c8e1bc29bceb77f0e14e6034de2383a1",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        },
+        {
+          "tenantId": "gated-community",
+          "searchId": "7f6cdfcd-3b81-43e5-b9ca-aa0771c2d074",
+          "taskId": "81fb36a7-5eac-4a8d-957d-1524a72bfba9",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-a12f736f51d5ca6b522d37f8",
+          "dispatchSHA256": "e6a022cc373b3fb3febdd2affa06e825502d16a8792b2ecf18c34c2c564ed14a",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        }
+      ],
+      "phaseStatuses": {
+        "evidence": [
+          {
+            "case": "reserve",
+            "status": 201
+          },
+          {
+            "case": "incomplete",
+            "status": 404
+          },
+          {
+            "case": "reservation-conflict",
+            "status": 409
+          },
+          {
+            "case": "unsupported-type",
+            "status": 400
+          },
+          {
+            "case": "oversize-frame",
+            "status": 400
+          },
+          {
+            "case": "corrupt-write",
+            "status": 400
+          },
+          {
+            "case": "actual-private-write",
+            "status": 200
+          },
+          {
+            "case": "complete",
+            "status": 201
+          },
+          {
+            "case": "complete-replay",
+            "status": 201
+          }
+        ],
+        "positive": [
+          {
+            "case": "running",
+            "status": 201
+          },
+          {
+            "case": "positive",
+            "status": 201
+          },
+          {
+            "case": "identical-callback-replay",
+            "status": 201
+          },
+          {
+            "case": "conflicting-person",
+            "status": 400
+          },
+          {
+            "case": "wrong-body-tenant",
+            "status": 400
+          }
+        ],
+        "empty": [
+          {
+            "case": "empty-final",
+            "status": 201
+          }
+        ],
+        "cancelled": [
+          {
+            "case": "cancelled-final-refused",
+            "status": 409
+          },
+          {
+            "case": "cancelled-new-upload-refused",
+            "status": 409
+          }
+        ]
+      },
+      "positive": {
+        "searchId": "fccca875-17d9-4a6a-9de6-96087d6b5b18",
+        "status": "done",
+        "resultCount": 1,
+        "confidence": 0.93,
+        "callbackHistoryTotal": 2,
+        "identicalCallbackResponse": true,
+        "ownerIntervalPreserved": {
+          "from": "2026-10-14T04:03:48.351Z",
+          "to": "2026-10-14T04:04:04.818Z",
+          "basis": "recordings_owner"
+        }
+      },
+      "privateViewing": {
+        "ownerStatus": 200,
+        "imageSHA256": "1e732f93e89df4e27f2a958189b7d2c8ecaff530f410141e17bae1fc4f8725d1",
+        "loadedSize": {
+          "width": 140,
+          "height": 150
+        },
+        "anonymousStatus": 307,
+        "foreignTenant": "test-an",
+        "foreignStatus": 403,
+        "foreignImageReturned": false
+      },
+      "empty": {
+        "doneEmptyCallback": 201,
+        "uiResults": 0
+      },
+      "cancelled": {
+        "ownerInternalStatus": "cancelled",
+        "uiResults": 0,
+        "finalCallbackStatus": 409,
+        "newUploadStatus": 409
+      },
+      "expiry": {
+        "reconciledReceipt": "expiry-reconciled.actual.json",
+        "expiredWrite": "400 ExpiredToken",
+        "oldRequests": 409,
+        "freshRequest": 201
+      },
+      "limits": [
+        "External N100 HTTPS listener deployment, worker restart safety, inference and accuracy are not established by this internal mock.",
+        "Runtime identical/conflicting full-body dispatch was not replayed; three qualified receiver unit tests establish that bounded contract.",
+        "Thirty-day deletion, held-object release and independent same-tenant wrong-site actor denial are not observed here.",
+        "Mock Helm fixture cleanup is root-owned and remains separate from removal of the expired private URL state."
+      ],
+      "evidence": [
+        {
+          "path": "cloud/qualification.actual.json",
+          "sha256": "d25573081981a8c45a1267b3b2fd776a10d8b70307b3a93ff75a724ca56d2fb6"
+        },
+        {
+          "path": "cloud-read/admissions.actual.json",
+          "sha256": "a479c49ab3f742ef2e59a67ea405a426790b838929bb22fb4335d7110aaf355a"
+        },
+        {
+          "path": "positive-created.actual.json",
+          "sha256": "a930fbe205606b9bc3d1b4eee78d2eb1e7c83f462bb73f5d67bc00d5d42e5dad"
+        },
+        {
+          "path": "empty-created.actual.json",
+          "sha256": "ea28c8d85d050a4deedfa53aba4abe2e32f868ede5a8b6b0a70dda125371285e"
+        },
+        {
+          "path": "cancelled-created.actual.json",
+          "sha256": "729f0b2c912ded6ceb916ef5b5f3c849efa0c4146704bb798f1fdc1e506b4454"
+        },
+        {
+          "path": "run-evidence.actual.json",
+          "sha256": "cbff5c997b9d8eb7b6ae89d2f06548dc5ceb92565b71d9784abf785d35cae33d"
+        },
+        {
+          "path": "run-positive.actual.json",
+          "sha256": "361d8cc1767f93eabcd291cb6734dc831f5f53676e3870460d6c062eece02b87"
+        },
+        {
+          "path": "positive-final.actual.json",
+          "sha256": "58c6d825195f9844495359d5632839c28f80835a4fcbe216618814835de298b0"
+        },
+        {
+          "path": "run-empty.actual.json",
+          "sha256": "61bbb72a1fcd56d7973810ab3fb4d895b46fd1c15afb7888e6f79d6ad713fe14"
+        },
+        {
+          "path": "empty-ui.actual.json",
+          "sha256": "fa1a00c5fe42568cca2d26f84f341524c9a285604dd58934d4df1ffc0881b596"
+        },
+        {
+          "path": "run-cancelled.actual.json",
+          "sha256": "a360bbd5aba0dba7791e79cb1764942ba4eba1d5abe610246aea4627f5ad98f3"
+        },
+        {
+          "path": "cancelled-ui-action.actual.json",
+          "sha256": "19ce7045e2b29b9344c961a2ecf7502a279fe166ea8d705b3f22a653a99fb552"
+        },
+        {
+          "path": "cancelled-ui.actual.json",
+          "sha256": "7e0b03e62b19e7b3bbc1e5fd0cc81a54228735b2de334bae8cabe67456db35b6"
+        },
+        {
+          "path": "private-preview.actual.json",
+          "sha256": "09e65676421c050afa3252c323c72fa467763bcd7a218cf12ae5177329aad583"
+        },
+        {
+          "path": "expiry-reconciled.actual.json",
+          "sha256": "e3c1c45b68d1e93344a251b3ad6c4284bdc768dd2ede8c10d76823a548122902"
+        }
+      ]
+    },
+    "expiry": {
+      "status": "ACTUAL_EXPIRY_REFUSAL_AND_FRESH_RESERVATION_VERIFIED",
+      "runId": "n100-hub-forensics-mock-20261015-r01",
+      "originalReceiptPreserved": {
+        "path": "run-expiry-finish.actual.json",
+        "sha256": "060220300f4d2c91beb67b16c0ca219b0c895c8af18d9ffe833f7cdeaac3fbee"
+      },
+      "diagnostic": {
+        "path": "diagnose-expired-put.actual.json",
+        "sha256": "3c91200ca8bf5d295e48255b5a6dcb1427587851fb0434a0c0de63be5c75d429"
+      },
+      "reconciliation": "Initial HTTP403-only expectation was incorrect. Same retained grant returned400 ExpiredToken with identical response hash; explicit provider code proves expiry refusal.",
+      "expiredWrite": {
+        "httpStatus": 400,
+        "providerErrorCode": "ExpiredToken",
+        "responseSHA256": "7de9a389f3855ff9a2074a11f209d0dd6c6a84fbee89278c63c267f6f3e6301d",
+        "expiresAt": 1792012577514
+      },
+      "oldReservationStatus": 409,
+      "oldCompletionStatus": 409,
+      "freshRequestStatus": 201,
+      "sameResultId": true,
+      "inPlaceRenewalAPI": false,
+      "privateStateCleanup": {
+        "path": "cleanup-expired-state.actual.json",
+        "sha256": "6bdcb7bc9e11eb817c5312f269c44369a134b5e6f3485f83955cd368e8842e66"
+      }
+    },
+    "privateViewing": {
+      "ownerStatus": 200,
+      "ownerImageSHA256": "1e732f93e89df4e27f2a958189b7d2c8ecaff530f410141e17bae1fc4f8725d1",
+      "anonymousStatus": 307,
+      "foreignStatus": 403,
+      "foreignActor": {
+        "tenant": "test-an",
+        "roles": [
+          "offline_access",
+          "admin",
+          "default-roles-test-an",
+          "uma_authorization"
+        ]
+      },
+      "foreignImageReturned": false,
+      "ownerImageLoaded": {
+        "width": 140,
+        "height": 150
+      },
+      "resultCount": 1,
+      "confidence": 0.93
+    },
+    "admissions": {
+      "status": "ACTUAL_THREE_SEARCH_ADMISSIONS_VERIFIED",
+      "observedAt": "2026-10-14T21:14:17.169874+00:00",
+      "buildId": "a69938fc-0eb0-438b-b063-1c02aaebe413",
+      "tenantId": "gated-community",
+      "runtimeEvidenceRef": "artifacts/n100-client-release-20261014/release/mock-completion/forward-de244/public/runtime-proof.json",
+      "actorEvidenceRef": "artifacts\\n100-client-release-20261014\\hub-mock-forensics\\positive-created.actual.json",
+      "fixtureSHA256": "8aec2e08ca031f0a75a10eab786559e97f0234f0bd66e8e29119b9a3823bc730",
+      "deployments": [
+        {
+          "name": "n100-hub-mock-forensics",
+          "generation": 1,
+          "images": [
+            "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/n100-forensics-controlled-mock@sha256:91d3bf5b9e0a05ade18cc05ad2c6eaa4c4598eca4a03d3bd87cab547ba66b0eb"
+          ]
+        },
+        {
+          "name": "forensics-service",
+          "generation": 55,
+          "images": [
+            "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/forensics-service@sha256:3e2eb339d6fbcb6ff98adeb4ba932695fe71b88aa248e2561831e44a2175a265"
+          ]
+        }
+      ],
+      "pod": "n100-hub-mock-forensics-689f77b6d8-gtzcq",
+      "admissions": [
+        {
+          "tenantId": "gated-community",
+          "searchId": "fccca875-17d9-4a6a-9de6-96087d6b5b18",
+          "taskId": "4434c932-3d02-43a0-b4de-f1719c3387a1",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-8da2fd16cc32eb2433f21ad0",
+          "dispatchSHA256": "e6e6f12dc2d613d5dc42728cc1ab00082ecee9dab948c9a6c933a1509ecea7aa",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        },
+        {
+          "tenantId": "gated-community",
+          "searchId": "ea5cd48e-493c-4a8f-b792-dc6d71a895ec",
+          "taskId": "fecae9ff-1edd-4cc9-95c6-064e8203983d",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-2d73023191494ff12e0bada8",
+          "dispatchSHA256": "0611b1df1c3db5a30d62cc39d55f0a38c8e1bc29bceb77f0e14e6034de2383a1",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        },
+        {
+          "tenantId": "gated-community",
+          "searchId": "7f6cdfcd-3b81-43e5-b9ca-aa0771c2d074",
+          "taskId": "81fb36a7-5eac-4a8d-957d-1524a72bfba9",
+          "personId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+          "recordingId": "v01-current-1791950618310",
+          "cameraId": "stg133-20261010-r01-a1-camera01",
+          "jobId": "hub-mock-a12f736f51d5ca6b522d37f8",
+          "dispatchSHA256": "e6a022cc373b3fb3febdd2affa06e825502d16a8792b2ecf18c34c2c564ed14a",
+          "recordingInterval": {
+            "basis": "recordings_owner",
+            "from": "2026-10-14T04:03:48.351Z",
+            "to": "2026-10-14T04:04:04.818Z"
+          }
+        }
+      ],
+      "scope": "Read-only real forward dispatch admission; no runtime HTTP replay/conflict claim"
+    }
+  },
+  "pickerUIFinal": {
+    "status": 200,
+    "requestCameraIds": [
+      "n100-edge-replay-watchlist"
+    ],
+    "coldCameraIds": [
+      "n100-edge-replay-watchlist"
+    ],
+    "policyUnchanged": true
+  },
+  "watchlistFinal": {
+    "globalPolicy": {
+      "startedAt": "2026-10-14T21:36:39.254263+00:00",
+      "observations": [
+        {
+          "enabled": false,
+          "projection": {
+            "status": "applied",
+            "revision": 4,
+            "appliedRevision": 4,
+            "attemptCount": 1,
+            "requestedAt": "2026-10-14T21:36:39.477Z"
+          }
+        },
+        {
+          "enabled": true,
+          "projection": {
+            "status": "applied",
+            "revision": 5,
+            "appliedRevision": 5,
+            "attemptCount": 1,
+            "requestedAt": "2026-10-14T21:36:43.885Z"
+          }
+        }
+      ],
+      "disableStatus": 200,
+      "disabledApplied": {
+        "data": {
+          "key": "watchlist_match",
+          "alertTypeKey": "watchlist_match",
+          "label": "Watchlist match",
+          "category": "suspicious",
+          "enabled": false,
+          "defaultSeverity": "high",
+          "severity": "high",
+          "description": "Face match with a configured watchlist entry.",
+          "thresholds": null,
+          "notifications": {
+            "whatsapp": [],
+            "email": []
+          },
+          "scope": null,
+          "schedule": null,
+          "alertTags": null,
+          "legacyWhatsappSubscribers": []
+        },
+        "projection": {
+          "status": "applied",
+          "revision": 4,
+          "appliedRevision": 4,
+          "attemptCount": 1,
+          "requestedAt": "2026-10-14T21:36:39.477Z"
+        },
+        "recipientReferences": {
+          "missing": []
+        }
+      },
+      "machine": {
+        "scope": "Hub controlled mock AI; not camera detector acceptance",
+        "runId": "n100-hub-mock-watchlist-20261015-section5-r02",
+        "case": "global-disabled",
+        "request": {
+          "alertId": "n100-hub-mock-watchlist-20261015-section5-r02-global-disabled-final",
+          "type": "watchlist_match",
+          "severity": "high",
+          "category": "suspicious",
+          "timestamp": 1792013803003,
+          "camera": {
+            "id": "n100-edge-replay-watchlist"
+          },
+          "floor": {
+            "id": "n100-edge"
+          },
+          "zone": {
+            "id": "n100-edge-watchlist-entrance"
+          },
+          "snapshot": {
+            "bucket": "veyviz-staging-alerts",
+            "objectKey": "tenants/gated-community/alerts/n100-hub-mock-watchlist-20261015-section5-r02-positive/snapshot-licensed-character-A.jpg",
+            "sizeBytes": 4476
+          },
+          "watchlistPerson": {
+            "id": "d1e00470-54fd-4f98-8d3b-b56497c89917"
+          },
+          "metadata": {
+            "watchlistPersonId": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+            "similarity": 0.9,
+            "watchlistThresholdApplied": 0.45,
+            "watchlistThresholdSource": "global",
+            "source": "controlled_mock_ai",
+            "testEvent": true,
+            "mockRunId": "n100-hub-mock-watchlist-20261015-section5-r02",
+            "accuracyClaim": false,
+            "license": "CC BY 3.0",
+            "attribution": "(CC) Blender Foundation | mango.blender.org",
+            "mockCase": "global-disabled"
+          }
+        },
+        "status": 201,
+        "body": {
+          "id": "n100-hub-mock-watchlist-20261015-section5-r02-global-disabled-final",
+          "suppressed": true,
+          "reason": "watchlist_alert_type_scope_miss_or_disabled"
+        },
+        "signedURLPrinted": false,
+        "rootColdReadRequired": true
+      },
+      "suppressionPassed": true,
+      "restoreStatus": 200,
+      "restoredApplied": {
+        "data": {
+          "key": "watchlist_match",
+          "alertTypeKey": "watchlist_match",
+          "label": "Watchlist match",
+          "category": "suspicious",
+          "enabled": true,
+          "defaultSeverity": "high",
+          "severity": "high",
+          "description": "Face match with a configured watchlist entry.",
+          "thresholds": null,
+          "notifications": {
+            "whatsapp": [],
+            "email": []
+          },
+          "scope": null,
+          "schedule": null,
+          "alertTags": null,
+          "legacyWhatsappSubscribers": []
+        },
+        "projection": {
+          "status": "applied",
+          "revision": 5,
+          "appliedRevision": 5,
+          "attemptCount": 1,
+          "requestedAt": "2026-10-14T21:36:43.885Z"
+        },
+        "recipientReferences": {
+          "missing": []
+        }
+      },
+      "policySemanticsRestored": true
+    },
+    "notice": {
+      "startedAt": "2026-10-14T21:37:06.175Z",
+      "subscribedAt": "2026-10-14T21:37:06.455Z",
+      "finishedAt": "2026-10-14T21:38:01.240Z",
+      "connected": true,
+      "subscribed": true,
+      "topic": "tenants/gated-community/agents/n100-edge/ai-notices/n100-local-ai-gated-community",
+      "messages": [
+        {
+          "receivedAt": "2026-10-14T21:37:31.251Z",
+          "topic": "tenants/gated-community/agents/n100-edge/ai-notices/n100-local-ai-gated-community",
+          "bytes": 344,
+          "qos": 1,
+          "retain": false,
+          "notice": {
+            "schemaVersion": "veyviz.ai-wake.v1",
+            "noticeId": "13255863-077b-45dc-b864-55e3ee07d363",
+            "tenantId": "gated-community",
+            "connectorAgentId": "n100-edge",
+            "serviceClientId": "n100-local-ai-gated-community",
+            "associationVersion": 4,
+            "createdAt": "2026-10-14T21:37:31.225Z",
+            "expiresAt": "2026-10-14T21:38:31.225Z",
+            "kind": "ai.sync.changed",
+            "family": "watchlist"
+          }
+        }
+      ],
+      "errors": []
+    },
+    "genuineTrigger": {
+      "startedAt": "2026-10-14T21:37:27.542275+00:00",
+      "disableStatus": 200,
+      "restoreStatus": 200,
+      "restored": true,
+      "policyUnchanged": true,
+      "finishedAt": "2026-10-14T21:37:28.561174+00:00"
+    }
+  },
+  "current175Closure": {
+    "watchlist": {
+      "status": "CONTROLLED_HUB_MOCK_INTERFACE_VERIFIED",
+      "recordedAt": "2026-10-14T21:40:11.551112+00:00",
+      "finalHelmRevision": 175,
+      "scope": "Actual N100 mTLS mock AI results against staging Hub, genuine Admin UI and real MQTT wake; no detector accuracy claim",
+      "positiveIncidentId": "d360c1fa-a37c-403a-ae45-0009257c5389",
+      "sameIdReplaySameIncident": true,
+      "suppressionCases": [
+        "below-threshold",
+        "profile-disabled",
+        "removed-profile",
+        "global-policy-disabled"
+      ],
+      "globalPolicyRestored": true,
+      "snapshotCatchup200": true,
+      "mqttWakeObserved": true,
+      "finalSightings": 2,
+      "historicalFailurePreserved": "Second sighting is distinct failed global-disable test before transport repair; final fresh global-disabled event suppressed. Same-ID replay did not add an incident.",
+      "evidence": [
+        {
+          "file": "positive-canonical.actual.json",
+          "sha256": "4129c0ab20e94c7bbc3b0529cdd9348afb2598d01e9e131f2e55b49423941693"
+        },
+        {
+          "file": "same-id-retry.actual.json",
+          "sha256": "27fc500c13d84e3a6295c9a83f4cff5590a3c9dfbc27d94cf0956b236a26b7c0"
+        },
+        {
+          "file": "below-threshold.actual.json",
+          "sha256": "f011e2e930d04baa68addd258c0ecf0f88ead65778f9b43b1208857de25aeb4b"
+        },
+        {
+          "file": "profile-disabled.actual.json",
+          "sha256": "8892e3705bd3984de43c10f497bf2a39857a4fb286092dca2140984db50adfa9"
+        },
+        {
+          "file": "removed-profile.actual.json",
+          "sha256": "2f179f5abbaffe27e9156134281d50007edfa9513c14b31b683eab343171f692"
+        },
+        {
+          "file": "global-final.actual.json",
+          "sha256": "adefc9cde6c410af1d9e5b8c92cfb69fd4b7e4c78ae3bc7361ee193171241ab8"
+        },
+        {
+          "file": "mqtt-notice-final.actual.json",
+          "sha256": "d46f020c2ba82905ae55b5922c3fd14b457fad91dd1ea5d2efbf96675a62347b"
+        },
+        {
+          "file": "wake-trigger-final.actual.json",
+          "sha256": "ea8226837914172d052cf4a4fbad5296dfa9f8b5ae37575ea60d4c1e23ea39c6"
+        },
+        {
+          "file": "final-snapshot.actual.json",
+          "sha256": "befc7874c10f3bb8976f0b2a14f8d009a760407efb2755ad62352e4e217c1b7e"
+        },
+        {
+          "file": "final-cold-ui.actual.json",
+          "sha256": "b723fb0a219b7e842056bbe2e8dacfecd05523bd02c20aa11413629cc21a2d06"
+        },
+        {
+          "file": "private-preview.actual.json",
+          "sha256": "2b994d8d4aab9062d8812b0750b6fda9bc80fc49a72f920280a24ebfae01c5b5"
+        },
+        {
+          "file": "foreign-preview.actual.json",
+          "sha256": "a50ee3711a7a4f67c2520edfe62152f28b2c0aa42ab018334ec327aee91c0b95"
+        },
+        {
+          "file": "picker-ui-final.actual.json",
+          "sha256": "0cf78abd33ae94531ecf88883d43249e21cd39ec563b71c8f2f16697771b4aca"
+        }
+      ],
+      "notClaimed": [
+        "Real N100 running camera-worker matching",
+        "Detector precision/recall",
+        "Installed AI worker processing this Watchlist wake"
+      ]
+    },
+    "authenticatedCatchup": {
+      "observedAt": "2026-10-14T21:39:16.629345+00:00",
+      "scope": "actual authenticated N100 HTTPS catch-up after observed MQTT wake; not installed worker execution proof",
+      "snapshot": {
+        "status": 200,
+        "body": {
+          "data": {
+            "people": [
+              {
+                "id": "d1e00470-54fd-4f98-8d3b-b56497c89917",
+                "name": "N100 integration test - Character A",
+                "riskLevel": "low",
+                "enabled": true,
+                "tags": [
+                  "n100-contract-20261015",
+                  "film-fixture"
+                ],
+                "createdAt": "2026-10-14T19:04:24.401Z",
+                "updatedAt": "2026-10-14T21:37:28.171Z",
+                "lastSeenAt": "2026-10-14T21:10:14.234Z",
+                "notes": "Integration fixture only; no identity or accuracy claim. (CC) Blender Foundation | mango.blender.org. Tears of Steel, CC BY3.0. Enrollment28s; positive26-30s; negative80-84s.",
+                "similarityThreshold": 0.45,
+                "similarityThresholdSource": "global",
+                "photoCount": 1,
+                "attachments": [
+                  {
+                    "id": "4696ee7f-0f12-4a79-9ade-4b9e3293bb72",
+                    "url": "[ephemeral signed URL omitted; obtain fresh through authenticated endpoint]",
+                    "label": "enrollment character A",
+                    "uploadedAt": "2026-10-14T19:04:24.401Z",
+                    "uploadedBy": "inventory",
+                    "storage": {
+                      "provider": "gcs",
+                      "bucket": "veyviz-staging-watchlist",
+                      "objectKey": "tenant/gated-community/watchlist/d1e00470-54fd-4f98-8d3b-b56497c89917/enrollment character A.jpg",
+                      "uri": "gs://veyviz-staging-watchlist/tenant/gated-community/watchlist/d1e00470-54fd-4f98-8d3b-b56497c89917/enrollment character A.jpg"
+                    },
+                    "meta": {
+                      "storageKey": "tenant/gated-community/watchlist/d1e00470-54fd-4f98-8d3b-b56497c89917/enrollment character A.jpg",
+                      "storageBucket": "veyviz-staging-watchlist",
+                      "embeddingId": null
+                    }
+                  }
+                ],
+                "alertPolicy": {
+                  "enabled": true,
+                  "recipientMode": "mute",
+                  "alertTypeKey": "watchlist_match",
+                  "severity": "high",
+                  "scope": {
+                    "siteIds": [
+                      "aluva-ekm"
+                    ],
+                    "agentIds": [
+                      "n100-edge"
+                    ],
+                    "cameraIds": [
+                      "n100-edge-replay-watchlist"
+                    ]
+                  },
+                  "schedule": {
+                    "timezone": "UTC",
+                    "windows": [
+                      {
+                        "days": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          0
+                        ],
+                        "start": "00:00",
+                        "end": "23:59"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "40d48f05-633a-46d3-a3d4-9d66c9f02721",
+                "name": "Acceptance stg133-20261010-r01 Watchlist",
+                "riskLevel": "low",
+                "enabled": true,
+                "tags": [
+                  "stg133-20261010-r01"
+                ],
+                "createdAt": "2026-10-09T21:22:00.396Z",
+                "updatedAt": "2026-10-09T21:22:00.396Z",
+                "lastSeenAt": null,
+                "notes": "Run-owned acceptance fixture stg133-20261010-r01",
+                "similarityThreshold": 0.45,
+                "similarityThresholdSource": "global",
+                "photoCount": 1,
+                "attachments": [
+                  {
+                    "id": "40d48f05-633a-46d3-a3d4-9d66c9f02721-face-1",
+                    "url": "[ephemeral signed URL omitted; obtain fresh through authenticated endpoint]",
+                    "label": "Acceptance PNG test image",
+                    "uploadedAt": "2026-10-09T21:22:00.396Z",
+                    "uploadedBy": "inventory",
+                    "storage": {
+                      "provider": "gcs",
+                      "bucket": "veyviz-staging-watchlist",
+                      "objectKey": "tenant/gated-community/watchlist/40d48f05-633a-46d3-a3d4-9d66c9f02721/Acceptance PNG test image.png",
+                      "uri": "gs://veyviz-staging-watchlist/tenant/gated-community/watchlist/40d48f05-633a-46d3-a3d4-9d66c9f02721/Acceptance PNG test image.png"
+                    },
+                    "meta": {
+                      "storageKey": "tenant/gated-community/watchlist/40d48f05-633a-46d3-a3d4-9d66c9f02721/Acceptance PNG test image.png",
+                      "storageBucket": "veyviz-staging-watchlist",
+                      "embeddingId": null
+                    }
+                  }
+                ],
+                "alertPolicy": {
+                  "enabled": false,
+                  "recipientMode": "mute"
+                }
+              },
+              {
+                "id": "workflow-face-20261002-b2923808-person",
+                "name": "workflow-face-20261002-b2923808 synthetic person",
+                "riskLevel": "low",
+                "enabled": true,
+                "tags": [
+                  "workflow-recovery-synthetic"
+                ],
+                "createdAt": "2026-10-02T02:15:41.572Z",
+                "updatedAt": "2026-10-02T02:15:41.572Z",
+                "lastSeenAt": null,
+                "notes": "Isolated generated test graphic; alerts muted; no biometric accuracy claim.",
+                "similarityThreshold": 0.85,
+                "similarityThresholdSource": "person",
+                "photoCount": 1,
+                "attachments": [
+                  {
+                    "id": "workflow-face-20261002-b2923808-face",
+                    "url": "[ephemeral signed URL omitted; obtain fresh through authenticated endpoint]",
+                    "label": "Synthetic QA graphic",
+                    "uploadedAt": "2026-10-02T02:15:41.572Z",
+                    "uploadedBy": "inventory",
+                    "storage": {
+                      "provider": "gcs",
+                      "bucket": "veyviz-staging-watchlist",
+                      "objectKey": "tenant/gated-community/watchlist/workflow-face-20261002-b2923808-person/Synthetic QA graphic.jpg",
+                      "uri": "gs://veyviz-staging-watchlist/tenant/gated-community/watchlist/workflow-face-20261002-b2923808-person/Synthetic QA graphic.jpg"
+                    },
+                    "meta": {
+                      "storageKey": "tenant/gated-community/watchlist/workflow-face-20261002-b2923808-person/Synthetic QA graphic.jpg",
+                      "storageBucket": "veyviz-staging-watchlist",
+                      "embeddingId": null
+                    }
+                  }
+                ],
+                "alertPolicy": {
+                  "enabled": false,
+                  "recipientMode": "mute"
+                }
+              }
+            ],
+            "policy": {
+              "key": "watchlist_match",
+              "alertTypeKey": "watchlist_match",
+              "label": "Watchlist match",
+              "category": "suspicious",
+              "enabled": true,
+              "defaultSeverity": "high",
+              "severity": "high",
+              "description": "Face match with a configured watchlist entry.",
+              "thresholds": null,
+              "scope": null,
+              "schedule": null,
+              "alertTags": null
+            },
+            "nextCursor": "1792013848179-0"
+          }
+        }
+      },
+      "changes": {
+        "status": 200,
+        "body": {
+          "data": {
+            "changes": [],
+            "nextCursor": "1792013848179-0"
+          }
+        }
+      },
+      "association": {
+        "status": 200,
+        "body": {
+          "tenantId": "gated-community",
+          "serviceClientId": "n100-local-ai-gated-community",
+          "connectorAgentId": "n100-edge",
+          "associationVersion": 4,
+          "enabled": true
+        }
+      }
+    },
+    "watchlistColdUI": {
+      "observedAt": "2026-10-14T21:38:45.762566+00:00",
+      "url": "https://staging.veyviz.com/en/watchlist",
+      "helmRevision": 175,
+      "actor": "gated-community genuine Admin",
+      "sightingsDisplayed": 2,
+      "newSuppressedEventDidNotAddSighting": true,
+      "retainedSightings": [
+        "d360c1fa-a37c-403a-ae45-0009257c5389",
+        "c853e31a-1d7e-4cc7-a04a-b86e4cd4e674"
+      ],
+      "secondSighting": "retained evidence of failed global-disable test before repair; not duplicate replay"
+    },
+    "forensicsPostCleanupUI": {
+      "observedAt": "2026-10-14T21:39:40.686856+00:00",
+      "helmRevision": 175,
+      "url": "https://staging.veyviz.com/en/forensics?searchId=fccca875-17d9-4a6a-9de6-96087d6b5b18",
+      "actor": "gated-community genuine Admin",
+      "resultCount": 1,
+      "confidence": 0.93,
+      "resultImage": {
+        "width": 140,
+        "height": 150
+      },
+      "imageStatus": 200,
+      "imageSHA256": "1e732f93e89df4e27f2a958189b7d2c8ecaff530f410141e17bae1fc4f8725d1",
+      "persistsAfterTemporaryReceiverRemoval": true,
+      "knownDisplayLimitations": [
+        "Enrollment image in task inspector did not load; returned result image loaded",
+        "Result card shows Zone/Site Not available despite source owner context displaying their IDs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "kind": "C01-C02-root-Windows-finite-launch-ready4",
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-descriptor4-20261006.json",
+    "sha256": "ebf483b9a4641e3d0571a7f347582f647d5983378beb82092c9a7f01d1210163"
+  },
+  "sourcePins": 1245,
+  "previousReady": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-ready2-20261006.json",
+    "sha256": "8f8d3fcb30033a6b74d14150e91c8cbb2a5a2cb97846666228ef976e23942002"
+  },
+  "previousSourceFreeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-freeze2-20261006.json",
+    "sha256": "fd8f06b87929772e961c6372464262126f495313d9dc2df823776013d9d8436a"
+  },
+  "command": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-launch4-20261006.command.ps1",
+    "sha256": "ac35b1a2be23910e140f81625e8a4a5c7d58653fab53566ef45db58f319db883"
+  },
+  "staticCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-launch-check4-20261006.json",
+    "sha256": "2915b69b9e0b2294a4ffe4bb0b4990025d994a9fffb92fb0c135ee9593321a93"
+  },
+  "windowsCheck": {
+    "path": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-Windows-check4-20261006.json",
+    "sha256": "cc46b01b640c351fc0a6e4f120b4dfc708733f6ee21c1ef0175d9b4fceb585ed"
+  },
+  "exactExecution": {
+    "executable": "powershell.exe",
+    "arguments": [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-root-launch4-20261006.command.ps1"
+    ],
+    "actualPTYRequired": true,
+    "rootExclusiveSharedRuntimeLeaseRequired": true
+  },
+  "runtimeDescriptor": {
+    "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\cross-feature\\C01-C02-root-actual03",
+    "wrapper": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-wrapper3-20261006.cjs",
+    "main": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-full-main3-20261006.cjs",
+    "monitor": "artifacts/workflow-recovery-20261001/execution/cross-feature/C01-C02-root-owned-monitor3-20261006.ps1",
+    "startupWaitSeconds": 180,
+    "pureBootstrapBeforeImports": true,
+    "actualPTY": true,
+    "containerReservationMiB": 448,
+    "vernemqMemoryMiB": 384,
+    "redisMemoryMiB": 64,
+    "containerAccounting": "Always charge maximum384+64 reservation against1536 aggregate, independent of Docker readiness; existing per-Node850 remains"
+  },
+  "bounds": {
+    "heapMiB": 512,
+    "coldHeapMiB": 128,
+    "hostMinimumMiB": 1800,
+    "vmMinimumMiB": 1536,
+    "maximumSeconds": 600,
+    "sampleSeconds": 2,
+    "hostAbortMiB": 512,
+    "hostConsecutiveSamples": 2,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536
+  },
+  "containerAccounting": "384MiB broker+64MiB Redis reserved from ACK onward: aggregate Node RSS +448 must stay <=1536. Existing per-Node850, native512/cold128, host512twice and600 remain; fresh host1800/VM1536; two-second monitor samples include reservation.",
+  "scope": "Root launches once after LP/P02/shared readers close. Launcher4 starts one hidden copied W06 monitor and actual PTY Node512; built-in-only bootstrap requests/validates ACK before DA06 imports or native graphs. ExactWindows argv14, singleton prefix03, descriptor SHA and full1245 byte pins verified. First native failure and state retained; no family claim.",
+  "cleanup": "Existing W06 exactPID/parent/start identity and descendants cleanup; native main reverse business inverses and cold child cleanup unchanged. Monitor force-abort leaves retained state and needs original root recovery protocol; it does not claim business inverses completed on forced termination.",
+  "oracleUnchanged": true,
+  "requiredAlertMediaObservationBeforeAssertionUnchanged": true,
+  "sourcePredictedAlertMediaGapOnly": true,
+  "runtimeLaunches": 0,
+  "graphImports": 0,
+  "authFlows": 0,
+  "ownerWrites": 0,
+  "familyAccepted": false
+}

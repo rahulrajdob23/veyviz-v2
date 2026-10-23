@@ -92,7 +92,7 @@ function wrap(services: unknown) {
       <ServicesProvider value={services as never}>
         <CapabilityProvider granted={['live']}>
           <ScopeProvider>
-            <NavigationContainer>
+            <NavigationContainer initialState={{ routes: [{ name: 'AlertsList', params: { view: 'events' } }] } as never}>
               <AlertsNavigator />
             </NavigationContainer>
           </ScopeProvider>

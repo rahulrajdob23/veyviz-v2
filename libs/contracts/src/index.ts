@@ -18,6 +18,7 @@ export * from './live-readiness';
 // tools/contracts/internal-rpc-source.test.mjs.
 export * from './private-media';
 export * from './mobile-v1';
+export * from './alert-search';
 export * from './mobile-v1-p0';
 export * from './customer-stabilization-v1-3';
 export * from './media-endpoints-v3';
@@ -26,3 +27,9 @@ export * from './billing-commands';
 export * from './measurement-v2-commands';
 export * from './operator-facts';
 export * from './ai-wakeup-v1';
+export * from './ai-service-deployment-mode';
+export * from './ai-assignment-resolution-v1';
+export * from './ai-scope-v1';
+export * from './report-owner-summary';
+export * from './report-artifact-access';
+export * from './forensics-evidence-upload';

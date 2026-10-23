@@ -1,0 +1,88 @@
+{
+  "inventory": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-controller-provider-inventory-2026-10-04T17-24-09.769Z.json",
+  "inventorySHA": "dddcce358cba85e89f68254984e5663f93ab826fdc25c71a6848c4a677d5f5b5",
+  "acceptedCurrentCanonicalCount": 535,
+  "fourHistoricalFallbacks": [
+    {
+      "source": "services/policy-audit/src/policy-audit.controller.ts",
+      "dist": "services/policy-audit/dist/policy-audit.controller.js",
+      "sourceSHA": "d99c8fb0fd22d4511b2366a8f1f02a23074210831a0d016db8b7fb6d72b109a8",
+      "distSHA": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448",
+      "custody": "historical_W06_setup_saved_pair",
+      "authorityKind": "historical_saved_inventory",
+      "qualification": "exact already accepted historical427 fallback, not promoted to new canonical535"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "sourceSHA": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSHA": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+      "custody": "historical_R09_final_saved_pair",
+      "authorityKind": "historical_saved_inventory",
+      "qualification": "exact already accepted historical427 fallback, not promoted to new canonical535"
+    },
+    {
+      "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "dist": "services/analytics/dist/domains/analytics-core/analytics-core.controller.js",
+      "sourceSHA": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "distSHA": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+      "custody": "historical_R09_final_saved_pair",
+      "authorityKind": "historical_saved_inventory",
+      "qualification": "exact already accepted historical427 fallback, not promoted to new canonical535"
+    },
+    {
+      "source": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "dist": "services/analytics/dist/operator-facts/operator-fact.controller.js",
+      "sourceSHA": "3511305e17b3cb797f7f76f8ad9015855780d723ec2bdb8d5d9cf352a6258023",
+      "distSHA": "83dcb4385470120182112b0f796235b2f20b2a4cf833a26ca01c8d97d169af23",
+      "custody": "historical_R09_final_saved_pair",
+      "authorityKind": "historical_saved_inventory",
+      "qualification": "exact already accepted historical427 fallback, not promoted to new canonical535"
+    }
+  ],
+  "lineageGaps": [],
+  "importsRepeated": false,
+  "productImports": false,
+  "registeredRepair": {
+    "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-reports.cjs",
+    "addedProvider": "ReportsTenantPurgeService",
+    "constructor": "new ReportsTenantPurgeService(settings,connection)",
+    "purgeInvoked": false,
+    "postRepairRequiredGaps": [],
+    "optionalOmissions": [
+      {
+        "class": "AnalyticsCoreController",
+        "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "name": "measurementConfiguration",
+        "token": "MeasurementConfigProjectionService"
+      },
+      {
+        "class": "AnalyticsCoreController",
+        "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "name": "measurementV2",
+        "token": "MeasurementV2Service"
+      },
+      {
+        "class": "MediaService",
+        "file": "services/api-gateway/src/api/media/media.service.ts",
+        "name": "forensicsService",
+        "token": "ForensicsService"
+      },
+      {
+        "class": "LprAuthorityRoutingService",
+        "file": "services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts",
+        "name": "nativeClient",
+        "token": "LPR_NATIVE_CLIENT"
+      }
+    ]
+  },
+  "DPAPIProposal": {
+    "primitive": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/issued-credentials.cjs",
+    "primitiveSHA": "30c8cea1cc74f42a7a67f34790a7e06f61951ae851d9a47dd44a1d3de729848b",
+    "mechanism": "Same bounded protect/Unprotect CurrentUser private stdin primitive copied verbatim into existing W06 recovery, distinct human schema; machine credentials() never called and original helper unchanged",
+    "newRecover": "All three candidate password values encrypted and fresh-process checked before ANY newly approved PUT reset; each204 has retained cipher checkpoint/public journal; failed/ambiguous reset stops, partial state cannot reuse",
+    "reuse": "Explicit mode, scope+complete+journal validation, zero reset branch, no reset fallback; native live client/subject/config checks before any business owners",
+    "credentialGap": "Original three resets already consumed; no current ciphertext from failed earlier main. Additional explicitly approved≤3 resets required before actual recover-new execution."
+  },
+  "runtime": "HELD"
+}

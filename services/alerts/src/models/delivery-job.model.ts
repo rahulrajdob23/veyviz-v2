@@ -6,13 +6,15 @@ import type { HydratedDocument } from 'mongoose';
 import {
   DELIVERY_CHANNELS,
   DELIVERY_JOB_STATUSES,
-  DELIVERY_PROVIDERS,
   DELIVERY_SOURCE_DOMAINS,
   type DeliveryChannel,
   type DeliveryJobStatus,
-  type DeliveryProvider,
   type DeliverySourceDomain,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
+import {
+  ALERT_DELIVERY_PROVIDERS,
+  type AlertDeliveryProvider,
+} from './delivery-provider';
 
 @Schema({
   collection: 'notification_delivery_jobs',
@@ -44,8 +46,8 @@ export class DeliveryJobEntity {
   @Prop({ required: true, enum: DELIVERY_CHANNELS, index: true })
   channel!: DeliveryChannel;
 
-  @Prop({ required: true, enum: DELIVERY_PROVIDERS, index: true })
-  provider!: DeliveryProvider;
+  @Prop({ required: true, enum: ALERT_DELIVERY_PROVIDERS, index: true })
+  provider!: AlertDeliveryProvider;
 
   @Prop({
     required: true,
@@ -112,8 +114,11 @@ export class DeliveryJobEntity {
   @Prop({ default: false })
   providerCallbackAuthenticated?: boolean;
 
-  @Prop({ enum: ['delivered', 'read'], index: true })
-  providerCallbackState?: 'delivered' | 'read';
+  @Prop({ enum: ['accepted', 'failed', 'delivered', 'read'], index: true })
+  providerCallbackState?: 'accepted' | 'failed' | 'delivered' | 'read';
+
+  @Prop()
+  providerCallbackAt?: Date;
 
   @Prop()
   providerCallbackKeyId?: string;

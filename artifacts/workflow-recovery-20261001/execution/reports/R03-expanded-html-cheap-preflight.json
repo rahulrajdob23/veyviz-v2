@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "fixtureCorrection": "Expanded enterprise HTML date interval versus abbreviated PDF/meta interval; SAME frozen endpoints/timezone, no product change.",
+  "actual": "10/03/2026, 03:46 – 10/03/2026, 04:46 (America/New_York)",
+  "expected": "10/03/2026, 03:46 – 10/03/2026, 04:46 (America/New_York)",
+  "originalFailedReceipt": "R01-R03-display-after-2026-10-03T08-45-46.400Z-77084419-1850-473f-ab19-c182c9963d86.json"
+}

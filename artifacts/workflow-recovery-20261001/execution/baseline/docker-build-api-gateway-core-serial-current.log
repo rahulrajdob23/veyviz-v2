@@ -1,0 +1,118 @@
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-api-gateway-core Building 
+ Image workflow-recovery-local-watchlist-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-signaling Building 
+ Image workflow-recovery-local-forensics-service Building 
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-lpr-service Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-reports-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 9.80kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.84kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.0s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [builder  1/16] FROM docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#7 resolve docker.io/library/node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 0.1s done
+#7 DONE 0.1s
+
+#8 [internal] load build context
+#8 transferring context: 38.29kB 0.1s done
+#8 DONE 0.1s
+
+#9 [builder 13/16] COPY libs/shared ./libs/shared
+#9 CACHED
+
+#10 [builder 15/16] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/internal-rpc build   && pnpm --filter @veyviz/shared build   && pnpm --filter @veyviz/api-gateway build
+#10 CACHED
+
+#11 [builder  8/16] COPY libs/shared/package.json libs/shared/package.json
+#11 CACHED
+
+#12 [builder  7/16] COPY libs/internal-rpc/package.json libs/internal-rpc/package.json
+#12 CACHED
+
+#13 [builder 14/16] COPY services/api-gateway ./services/api-gateway
+#13 CACHED
+
+#14 [builder 10/16] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile     --filter @veyviz/contracts...     --filter @veyviz/internal-rpc...     --filter @veyviz/shared...     --filter @veyviz/api-gateway...
+#14 CACHED
+
+#15 [runner 4/5] COPY --from=builder /out ./
+#15 CACHED
+
+#16 [builder  9/16] COPY tsconfig.base.json ./tsconfig.base.json
+#16 CACHED
+
+#17 [builder  6/16] COPY libs/contracts/package.json libs/contracts/package.json
+#17 CACHED
+
+#18 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#18 CACHED
+
+#19 [builder 12/16] COPY libs/internal-rpc ./libs/internal-rpc
+#19 CACHED
+
+#20 [builder  2/16] RUN corepack enable pnpm
+#20 CACHED
+
+#21 [builder  4/16] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#21 CACHED
+
+#22 [builder  3/16] WORKDIR /app
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [builder 11/16] COPY libs/contracts ./libs/contracts
+#24 CACHED
+
+#25 [builder 16/16] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/api-gateway deploy --prod /out   && sh /prune-node-runtime.sh /out
+#25 CACHED
+
+#26 [builder  5/16] COPY services/api-gateway/package.json services/api-gateway/package.json
+#26 CACHED
+
+#27 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#27 CACHED
+
+#28 exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:339319d8af05860f9e194498cf61d2e4343e2ff4da809a8dc29206cc9852b402 0.0s done
+#28 exporting config sha256:10d473f2e0ca6c4a61dcc2e23fe8d7fe12c2944dd045f9ac7f61125d5f966cd4 0.0s done
+#28 exporting attestation manifest sha256:b150d76249c81a776c342774c91135bf9ebe0d6d685e22657a940d5b635c59b8 0.0s done
+#28 exporting manifest list sha256:f2ade8a9ca76299d5d7d0d21ce2e13a149fe924a061c561a7dbfafa9e0cb544d 0.0s done
+#28 naming to docker.io/library/workflow-recovery-local-api-gateway-core:latest
+#28 naming to docker.io/library/workflow-recovery-local-api-gateway-core:latest done
+#28 unpacking to docker.io/library/workflow-recovery-local-api-gateway-core:latest 0.0s done
+#28 DONE 0.2s
+
+#29 resolving provenance for metadata file
+#29 DONE 0.0s
+ Image workflow-recovery-local-api-gateway-core Built 

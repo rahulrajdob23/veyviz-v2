@@ -1,0 +1,40 @@
+{
+  "kind": "D21-native-Signaling-source-compiled-custody",
+  "at": "2026-10-06T00:02:07.202Z",
+  "pins": {
+    "live-control-http": {
+      "source": "3cbe5fbac0f72394a0dc24a2d925d5d13c8af0b4567bcb3abccab22c1ce027df",
+      "compiled": "03653d125fefc3f2297693bc597253b4b0623e2782db3dcc6a02e42811b8c174",
+      "actualCompilerOutputExact": true
+    },
+    "live-control-service": {
+      "source": "9da1685f6522510281dd42fe6ddb7edf1390b62cf309469a75da45d284f2a195",
+      "compiled": "08997cb1e0e7e3e8464471e4637cc7bc94b457ab38c5c43ee86acf8c56ed3f91",
+      "actualCompilerOutputExact": true
+    },
+    "live-control-store": {
+      "source": "6b1379efaf02d7d7d26c22685ff05ea980b6e1fb47eea93641c22f7f10920c1f",
+      "compiled": "f591e7283f986ea7ae78bc1d4a4d43aeebcc6598d4c15736fab929bdfe7862a2",
+      "actualCompilerOutputExact": true
+    },
+    "live-projection": {
+      "source": "f084224dd7e4abae62e55f839a21e36d43182d3d8b5750de3313334f2cfda0f4",
+      "compiled": "dfd66b2591fe8284221f5334d64022841dc6098f74df8513e8f18ec82a718893",
+      "actualCompilerOutputExact": true
+    },
+    "media-readiness": {
+      "source": "cebe3d32fb4d8a78264551810404ce360d73abf6278ee6c4b71aa80f3a368440",
+      "compiled": "c870e62daf606e29cf6d7d7c9fb80914695e4fedfcf7a97b09dda69aa26520d2",
+      "actualCompilerOutputExact": true
+    },
+    "sd-demand-notifier": {
+      "source": "915d859caf95041a3439e5f22e2a405ac5c8659fdbdd1b75fdf980846f547bc3",
+      "compiled": "2b540111714886a8d4e3aad60cf2c55d4bda22697dc75fcbf56ac2433cfaf94d",
+      "actualCompilerOutputExact": true
+    }
+  },
+  "listeners": 0,
+  "ownerWrites": 0,
+  "authenticationFlows": 0,
+  "actualSourceCompiledExact": true
+}

@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:6344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:6344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] artifacts\workflow-recovery-20261001\execution\reports\R08-web-parity.spec.ts:8:5 › native retained report warnings reach actual Web iframe unchanged
+[1A[2K  1) artifacts\workflow-recovery-20261001\execution\reports\R08-web-parity.spec.ts:8:5 › native retained report warnings reach actual Web iframe unchanged 
+
+    [31mTest timeout of 90000ms exceeded.[39m
+
+    Error: page.waitForResponse: Test timeout of 90000ms exceeded.
+
+      12 |   await seedLocalSession(page.context(),'viewer');
+      13 |   expect((await page.request.get('/api/auth/session')).status()).toBe(200);
+    > 14 |   const responsePromise=page.waitForResponse(r=>new URL(r.url()).pathname==='/web-api/reports/template-data');
+         |                              ^
+      15 |   await page.goto('/en/reports/template?'+new URLSearchParams({site:fixture.site,windowMs:String(fixture.windowMs),timezone:'UTC'}),{waitUntil:'domcontentloaded'});
+      16 |   const response=await responsePromise;expect(response.status()).toBe(200);const native=await response.json();
+      17 |   expect(native.data.meta.reportId).toBe(fixture.reportRunId);
+        at E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\reports\R08-web-parity.spec.ts:14:30
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    artifacts\workflow-recovery-20261001\execution\reports\R08-native-web-PDF-parity-20261005-final-source-main-missing_owner-test-results\R08-web-parity-native-reta-36111-actual-Web-iframe-unchanged\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: artifacts\workflow-recovery-20261001\execution\reports\R08-native-web-PDF-parity-20261005-final-source-main-missing_owner-test-results\R08-web-parity-native-reta-36111-actual-Web-iframe-unchanged\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    artifacts\workflow-recovery-20261001\execution\reports\R08-native-web-PDF-parity-20261005-final-source-main-missing_owner-test-results\R08-web-parity-native-reta-36111-actual-Web-iframe-unchanged\trace.zip
+    Usage:
+
+        npx playwright show-trace artifacts\workflow-recovery-20261001\execution\reports\R08-native-web-PDF-parity-20261005-final-source-main-missing_owner-test-results\R08-web-parity-native-reta-36111-actual-Web-iframe-unchanged\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    artifacts\workflow-recovery-20261001\execution\reports\R08-web-parity.spec.ts:8:5 › native retained report warnings reach actual Web iframe unchanged 

@@ -1,5 +1,6 @@
 import { resolveWatchlistPolicy, type RecipientMode } from './watchlist-match-decision';
 import {
+  ConflictException,
   GoneException,
   Injectable,
   Logger,
@@ -10,12 +11,18 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import Redis from 'ioredis';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import type { ClientProxy } from '@nestjs/microservices';
+import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+import { loadWatchlistSyncAssociations, publishWatchlistSyncNotice } from './watchlist-sync-notice';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
 // Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
 // rather than inline `type` bindings: that stays erased even if `verbatimModuleSyntax` is enabled.
 import type {
@@ -33,7 +40,7 @@ import type {
 import type { WatchlistCreateInput, WatchlistUpdateInput } from '../dto/watchlist.dto';
 import { isAlertsDomainEnabled } from '../domains/runtime-domain';
 import { WatchlistMatchEntity } from '../models/watchlist-match.model';
-import { WatchlistPersonEntity } from '../models/watchlist-person.model';
+import { WatchlistPersonEntity, type WatchlistWithdrawal } from '../models/watchlist-person.model';
 import { WatchlistPolicyEntity } from '../models/watchlist-policy.model';
 import { WatchlistSubscriberEntity } from '../models/watchlist-subscriber.model';
 import { WatchlistSyncConfigEntity } from '../models/watchlist-sync-config.model';
@@ -110,12 +117,84 @@ return 0
 `;
 const SUBSCRIBER_KEY = 'watchlist:subscribers';
 const SYNC_CLIENT_INDEX_KEY = 'watchlist:sync:clients';
+const SYNC_NOTICE_PENDING_KEY = 'watchlist:sync:notice:pending';
+const ACK_SYNC_NOTICE_LUA = `
+if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+  return redis.call('HDEL', KEYS[1], ARGV[1])
+end
+return 0
+`;
+
+// Validate types before any writes: Redis scripts do not roll back earlier writes on an error.
+const PERSON_PROJECTION_TYPES_LUA = `
+local expected = {'string', 'string', 'list', 'zset', 'stream', 'hash'}
+for i = 1, #KEYS do
+  local t = redis.call('TYPE', KEYS[i]).ok
+  if t ~= 'none' and t ~= expected[i] then return redis.error_reply('watchlist projection key type invalid') end
+end
+`;
+const UPSERT_PERSON_LUA = PERSON_PROJECTION_TYPES_LUA + `
+if redis.call('EXISTS', KEYS[1]) == 1 then return redis.error_reply('watchlist person withdrawn') end
+local faces = cjson.decode(ARGV[2])
+redis.call('SET', KEYS[2], ARGV[1])
+redis.call('DEL', KEYS[3])
+for _, face in ipairs(faces) do redis.call('RPUSH', KEYS[3], face) end
+redis.call('ZADD', KEYS[4], ARGV[3], ARGV[4])
+local cursor = redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[5], '*', unpack(ARGV, 6, #ARGV - 1))
+redis.call('HSET', KEYS[6], ARGV[#ARGV], cursor)
+return cursor
+`;
+const WITHDRAW_PERSON_LUA = PERSON_PROJECTION_TYPES_LUA + `
+local prior = redis.call('GET', KEYS[1])
+local cursor = nil
+if prior then
+  local fence = cjson.decode(prior)
+  if fence.eventId ~= ARGV[1] then return redis.error_reply('watchlist withdrawal identity conflict') end
+  local rows = redis.call('XRANGE', KEYS[5], fence.cursor, fence.cursor, 'COUNT', 1)
+  if #rows > 0 then cursor = fence.cursor end
+end
+if not cursor then
+  cursor = redis.call('XADD', KEYS[5], 'MAXLEN', '~', ARGV[3], '*', unpack(ARGV, 4, #ARGV - 1))
+  redis.call('HSET', KEYS[6], ARGV[#ARGV], cursor)
+end
+redis.call('SET', KEYS[1], cjson.encode({eventId = ARGV[1], cursor = cursor}))
+redis.call('DEL', KEYS[2], KEYS[3])
+redis.call('ZREM', KEYS[4], ARGV[2])
+return cursor
+`;
+const LAST_SEEN_LUA = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+local raw = redis.call('GET', KEYS[2])
+if not raw then return 0 end
+local person = cjson.decode(raw)
+person.lastSeenAt = ARGV[1]
+redis.call('SET', KEYS[2], cjson.encode(person))
+return 1
+`;
+const UPSERT_POLICY_LUA = `
+local expected = {'string', 'stream', 'hash'}
+for i = 1, #KEYS do
+  local t = redis.call('TYPE', KEYS[i]).ok
+  if t ~= 'none' and t ~= expected[i] then return redis.error_reply('watchlist policy key type invalid') end
+end
+redis.call('SET', KEYS[1], ARGV[1])
+local cursor = redis.call('XADD', KEYS[2], 'MAXLEN', '~', ARGV[2], '*', unpack(ARGV, 4))
+redis.call('HSET', KEYS[3], ARGV[3], cursor)
+return cursor
+`;
 
 @Injectable()
 export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WatchlistStore.name);
   private redis: Redis | null = null;
   private ready = false;
+  private withdrawalPoller?: AdaptivePoller;
+  private syncNoticePoller?: AdaptivePoller;
+  private syncNoticeClient?: ClientProxy;
+  private syncNoticeScanCursor = '0';
+  private drainingSyncNotices = false;
+  private readonly aiDeploymentMode = resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE);
+  private projectingWithdrawals = false;
   private readonly defaultThreshold = this.readDefaultThreshold();
   private readonly durableAuthority = (process.env.WATCHLIST_DURABLE_AUTHORITY ?? '')
     .trim()
@@ -158,6 +237,18 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
       this.ready = true;
+      if (this.aiDeploymentMode === 'on_premise') {
+        this.syncNoticePoller = startAdaptivePoller(
+          { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
+          () => this.drainSyncNotices(),
+        );
+      }
+      if (this.personModel) {
+        this.withdrawalPoller = startAdaptivePoller(
+          { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
+          () => this.projectPendingWithdrawals(),
+        );
+      }
       this.logger.log(`Watchlist Redis connected (${this.redisUrl})`);
     } catch (error) {
       this.logger.error(
@@ -169,6 +260,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    this.syncNoticePoller?.stop();
+    await this.syncNoticeClient?.close();
+    this.withdrawalPoller?.stop();
+    this.withdrawalPoller = undefined;
     await this.redis?.quit();
     this.ready = false;
   }
@@ -229,7 +324,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         WatchlistPersonEntity.name,
       );
       const rows = await personModel
-        .find({ tenantId })
+        .find({ tenantId, withdrawal: { $exists: false } })
         .sort({ updatedAt: -1, createdAt: -1 })
         .lean()
         .exec();
@@ -255,7 +350,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     return people;
   }
 
-  async listMatches(tenantId: string, limit = 100): Promise<WatchlistMatch[]> {
+  async listMatches(tenantId: string, limit = 100, cameraKeys?: string[]): Promise<WatchlistMatch[]> {
+    if (Array.isArray(cameraKeys) && cameraKeys.length === 0) return [];
     if (this.matchModel || this.requiresMongoAuthority()) {
       const matchModel = this.requireMongoModel(
         this.matchModel,
@@ -266,7 +362,14 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       const rows = await matchModel
         .find({
           tenantId,
-          $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }],
+          $and: [
+            { $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }] },
+            ...(Array.isArray(cameraKeys) ? [{ $or: [
+              { 'match.cameraResourceId': { $in: cameraKeys } },
+              { $and: [{ $or: [{ 'match.cameraResourceId': { $exists: false } }, { 'match.cameraResourceId': null }, { 'match.cameraResourceId': '' }] },
+                { 'match.cameraId': { $in: cameraKeys } }] },
+            ] }] : []),
+          ],
         })
         .sort({ occurredAt: -1, createdAt: -1 })
         .limit(safeLimit)
@@ -278,10 +381,12 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     }
 
     const redis = this.requireRedis('listMatches');
-    const entries = await redis.lrange(this.matchListKey(tenantId), 0, limit - 1);
+    const entries = await redis.lrange(this.matchListKey(tenantId), 0, Array.isArray(cameraKeys) ? -1 : limit - 1);
     return entries
       .map((entry) => this.safeParse<WatchlistMatch>(entry))
-      .filter((item): item is WatchlistMatch => Boolean(item));
+      .filter((item): item is WatchlistMatch => Boolean(item))
+      .filter((item) => !Array.isArray(cameraKeys) || cameraKeys.includes(item.cameraResourceId || item.cameraId || ''))
+      .slice(0, limit);
   }
   async listProjectedAlertIds(tenantId: string, limit = 500): Promise<string[]> {
     const safeLimit = Math.max(1, Math.min(500, Math.trunc(limit) || 500));
@@ -303,6 +408,149 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     const redis = this.requireRedis('listProjectedAlertIds');
     const ids = await redis.smembers(this.matchProjectionIdsKey(tenantId));
     return ids.slice(0, safeLimit);
+  }
+
+  async summarizeReportScope(
+    tenantId: string,
+    scope: { siteId: string; cameraIds: string[]; from: number; to: number; cameraKeys?: string[] },
+  ) {
+    const cameraIds = [...new Set(scope.cameraIds)].sort();
+    const counts = { matched: 0, belowThreshold: 0, indeterminate: 0, unknownDecision: 0 };
+    const reportScope = { tenantId, siteId: scope.siteId, from: scope.from, to: scope.to, cameraIds };
+    const capturedAt = new Date().toISOString();
+    const profiles = { capturedAt, dataThrough: null, completeness: 'unavailable' as 'complete' | 'unavailable',
+      basis: 'current_tenant_profile_inventory', reason: 'Profile inventory authority unavailable.' as string | null,
+      attribution: 'tenant_wide' as const, total: 0 };
+    if (this.personModel) {
+      profiles.total = await this.personModel.countDocuments({ tenantId, withdrawal: { $exists: false } }).maxTimeMS(2_000).exec();
+      profiles.completeness = 'complete'; profiles.reason = null;
+    }
+    const profileChanges = await this.summarizeProfileChanges(tenantId, scope.from, scope.to, capturedAt);
+    const result = () => ({ scope: reportScope, coverage: 'retained_owner_records' as const, counts, profiles, profileChanges,
+      matches: { capturedAt, dataThrough: null, completeness: cameraIds.length ? 'partial' as const : 'complete' as const,
+        basis: 'retained_owner_records', reason: cameraIds.length ? 'Retained matches lack a completeness watermark; profile deletion and retention may remove history.' : null, counts } });
+    if (cameraIds.length === 0) {
+      return result();
+    }
+
+    const model = this.requireMongoModel(
+      this.matchModel,
+      'summarizeReportScope',
+      WatchlistMatchEntity.name,
+    );
+    const rows = await model
+      .aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            tenantId,
+            occurredAt: { $gte: new Date(scope.from), $lt: new Date(scope.to) },
+            $or: [
+              { 'match.cameraResourceId': { $in: scope.cameraKeys ?? cameraIds } },
+              { 'match.cameraId': { $in: scope.cameraKeys ?? cameraIds } },
+            ],
+          },
+        },
+        {
+          $group: {
+            _id: '$matchId',
+            decision: { $first: { $ifNull: ['$match.decision', 'unknown'] } },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $switch: {
+                branches: [
+                  { case: { $eq: ['$decision', 'matched'] }, then: 'matched' },
+                  { case: { $eq: ['$decision', 'below_threshold'] }, then: 'belowThreshold' },
+                  { case: { $eq: ['$decision', 'indeterminate'] }, then: 'indeterminate' },
+                ],
+                default: 'unknownDecision',
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+      .option({ maxTimeMS: 2_000 })
+      .exec();
+    for (const row of rows) {
+      if (row._id in counts) counts[row._id as keyof typeof counts] = row.count;
+    }
+    return result();
+  }
+
+  private async summarizeProfileChanges(tenantId: string, from: number, to: number, capturedAt: string) {
+    const evidence = { capturedAt, dataThrough: null, attribution: 'tenant_wide' as const,
+      basis: 'retained_profile_sync_events' };
+    let reason = 'Retained profile synchronization stream unavailable.';
+    const fail = (message: string): never => { reason = message; throw new Error(message); };
+    const deadline = Date.now() + 1_000;
+    const read = async <T>(operation: () => Promise<T>): Promise<T> => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) fail('Retained profile synchronization read budget exceeded.');
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try { return await Promise.race([operation(), new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { reason = 'Retained profile synchronization read budget exceeded.'; reject(new Error(reason)); }, remaining);
+      })]); } finally { if (timer) clearTimeout(timer); }
+    };
+    const validCursor = (value: unknown): value is string => typeof value === 'string' && /^\d+-\d+$/.test(value) &&
+      value.split('-').every(part => Number.isSafeInteger(Number(part)) && Number(part) >= 0);
+    try {
+      const redis = this.requireRedis('summarizeProfileChanges'), key = this.changeStreamKeyFor(tenantId);
+      const first = (await read(() => redis.xrange(key, '-', '+', 'COUNT', 1)))[0]?.[0];
+      const upper = await read(() => this.getLatestChangeCursor(tenantId));
+      if ((first && !validCursor(first)) || (upper && !validCursor(upper)) || Boolean(first) !== Boolean(upper))
+        fail('Retained profile synchronization bounds invalid or changed.');
+      const seen = new Map<string, string>(), counts = { upserted: 0, deleted: 0 };
+      let after: string | undefined;
+      // ponytail: cap retained scans at50,000 rows/1second; complete mutation history needs an authoritative journal.
+      for (let page = 0; upper && after !== upper; page++) {
+        if (page >= 100) fail('Retained profile synchronization scan budget exceeded.');
+        const rows = await read(() => redis.xrange(key, after ? '(' + after : '-', upper, 'COUNT', 500));
+        if (!rows.length || rows.length > 500) fail('Retained profile synchronization history changed during read.');
+        for (const [cursor, fields] of rows) {
+          if (!validCursor(cursor) || (after && this.compareStreamIds(cursor, after) <= 0) || this.compareStreamIds(cursor, upper) > 0)
+            fail('Retained profile synchronization cursor invalid.');
+          if (fields.length % 2 !== 0) fail('Retained profile synchronization event invalid.');
+          const entry: Record<string, string> = Object.create(null);
+          for (let i = 0; i < fields.length; i += 2) {
+            if (Object.prototype.hasOwnProperty.call(entry, fields[i])) fail('Retained profile synchronization event fields conflict.');
+            entry[fields[i]] = fields[i + 1];
+          }
+          if (entry.schemaVersion !== '1' || !entry.eventId?.trim() ||
+              !z.string().datetime({ offset: true }).safeParse(entry.occurredAt).success ||
+              (entry.tenantId !== undefined && entry.tenantId !== tenantId))
+            fail('Retained profile synchronization event identity, tenant or time invalid.');
+          const occurredAt = Date.parse(entry.occurredAt);
+          if (!Number.isFinite(occurredAt)) fail('Retained profile synchronization event time invalid.');
+          if (entry.type === 'watchlist.policy.upsert') {
+            const policy = this.safeParse<WatchlistAlertPolicy>(entry.policy);
+            if (!policy || typeof policy !== 'object' || Array.isArray(policy)) fail('Retained synchronization policy event invalid.');
+          } else if (entry.type === 'watchlist.person.upsert' || entry.type === 'watchlist.person.delete') {
+            const entity = this.safeParse<{ id?: string; personId?: string }>(entry.type === 'watchlist.person.upsert' ? entry.person : entry.tombstone);
+            const entityId = entry.personId;
+            if (!entityId?.trim() || (entry.type === 'watchlist.person.upsert' ? entity?.id : entity?.personId) !== entityId)
+              fail('Retained profile synchronization entity invalid.');
+          } else fail('Unknown retained synchronization event type.');
+          const identity = createHash('sha256').update(JSON.stringify(Object.entries(entry).sort(([a], [b]) => a.localeCompare(b)))).digest('hex');
+          const prior = seen.get(entry.eventId);
+          if (prior !== undefined && prior !== identity) fail('Retained profile synchronization event identity conflicts.');
+          if (prior === undefined && occurredAt >= from && occurredAt < to) {
+            if (entry.type === 'watchlist.person.upsert') counts.upserted++;
+            else if (entry.type === 'watchlist.person.delete') counts.deleted++;
+          }
+          seen.set(entry.eventId, identity);
+          after = cursor;
+        }
+      }
+      const retainedFirst = (await read(() => redis.xrange(key, '-', '+', 'COUNT', 1)))[0]?.[0];
+      if (retainedFirst !== first) fail('Retained profile synchronization retention changed during read.');
+      return { ...evidence, ...counts, total: counts.upserted + counts.deleted, completeness: 'partial' as const,
+        reason: 'Retained tenant-wide synchronization events only; stream trimming and projection gaps prevent complete profile mutation history. Upserts combine creates and updates.' };
+    } catch {
+      return { ...evidence, completeness: 'unavailable' as const, reason };
+    }
   }
 
   async createPerson(
@@ -359,26 +607,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       person,
     });
 
-    await this.persistPersonAuthority(tenantId, person, faces);
+    await this.persistPersonAuthority(tenantId, person, faces, true);
     await this.persistCreateSubscribers(tenantId, input.subscribers);
 
-    const redis = this.requireRedis('createPerson');
-    const pipeline = redis.multi();
-    pipeline.set(this.personKey(tenantId, id), JSON.stringify(person));
-    pipeline.zadd(this.personsIndexKey(tenantId), Date.now(), id);
-    const faceKey = this.facesKey(tenantId, id);
-    pipeline.del(faceKey);
-    faces.forEach((face) => pipeline.rpush(faceKey, JSON.stringify(face)));
-    pipeline.xadd(
-      this.changeStreamKeyFor(tenantId),
-      'MAXLEN',
-      '~',
-      String(this.changeStreamMaxLen),
-      '*',
-      ...streamEntry.fields,
-    );
-    const execResult = await pipeline.exec();
-    const cursor = this.extractStreamCursor(execResult?.[execResult.length - 1]?.[1]);
+    const cursor = await this.projectPerson(tenantId, person, faces, streamEntry.fields);
 
     return {
       person,
@@ -482,25 +714,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       person,
     });
 
-    await this.persistPersonAuthority(tenantId, person, faces);
-
-    const updatePipeline = redis.multi();
-    updatePipeline.set(this.personKey(tenantId, id), JSON.stringify(person));
-    updatePipeline.zadd(this.personsIndexKey(tenantId), Date.now(), id);
-    updatePipeline.del(faceKey);
-    if (faces.length) {
-      updatePipeline.rpush(faceKey, ...faces.map((face) => JSON.stringify(face)));
-    }
-    updatePipeline.xadd(
-      this.changeStreamKeyFor(tenantId),
-      'MAXLEN',
-      '~',
-      String(this.changeStreamMaxLen),
-      '*',
-      ...streamEntry.fields,
-    );
-    const execResult = await updatePipeline.exec();
-    const cursor = this.extractStreamCursor(execResult?.[execResult.length - 1]?.[1]);
+    if (!(await this.persistPersonAuthority(tenantId, person, faces))) return null;
+    const cursor = await this.projectPerson(tenantId, person, faces, streamEntry.fields);
 
     return {
       person,
@@ -522,7 +737,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         'getPerson',
         WatchlistPersonEntity.name,
       );
-      const row = await personModel.findOne({ tenantId, personId: id }).lean().exec();
+      const row = await personModel.findOne({ tenantId, personId: id, withdrawal: { $exists: false } }).lean().exec();
       return this.personFromAuthority(row);
     }
 
@@ -532,6 +747,13 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async deletePerson(tenantId: string, id: string): Promise<WatchlistSyncChange | null> {
+    if (this.personModel || this.requiresMongoAuthority()) {
+      const withdrawal = await this.deletePersonAuthority(tenantId, id);
+      if (!withdrawal) return null;
+      const cursor = await this.projectWithdrawal(tenantId, withdrawal);
+      return { cursor, eventId: withdrawal.eventId, type: 'watchlist.person.delete', personId: id,
+        occurredAt: withdrawal.occurredAt, tombstone: { personId: id } };
+    }
     const existing = await this.getPerson(tenantId, id);
     if (!existing) {
       return null;
@@ -543,24 +765,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       tombstone: { personId: id },
     });
 
-    const redis = this.requireRedis('deletePerson');
-    await this.deletePersonAuthority(tenantId, id);
-    const execResult = await redis
-      .multi()
-      .del(this.personKey(tenantId, id))
-      .del(this.facesKey(tenantId, id))
-      .zrem(this.personsIndexKey(tenantId), id)
-      .xadd(
-        this.changeStreamKeyFor(tenantId),
-        'MAXLEN',
-        '~',
-        String(this.changeStreamMaxLen),
-        '*',
-        ...streamEntry.fields,
-      )
-      .exec();
-    await this.pruneRedisMatches(tenantId, id);
-    const cursor = this.extractStreamCursor(execResult?.[execResult.length - 1]?.[1]);
+    const cursor = await this.projectWithdrawal(tenantId, { personId: id, eventId: streamEntry.eventId,
+      occurredAt: streamEntry.occurredAt, status: 'pending', attemptCount: 0, nextAttemptAt: new Date() });
     return {
       cursor,
       eventId: streamEntry.eventId,
@@ -818,11 +1024,13 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async getSnapshot(tenantId: string): Promise<WatchlistSyncSnapshot> {
+    await this.restoreWithdrawalFences(tenantId);
+    const nextCursor = await this.getLatestChangeCursor(tenantId);
     const policy = await this.getPolicy(tenantId);
     return {
       people: (await this.listPeople(tenantId)).map((person) => this.redactPersonForSync(person)),
       policy: policy ? this.redactPolicyForSync(policy) : undefined,
-      nextCursor: await this.getLatestChangeCursor(tenantId),
+      nextCursor,
     };
   }
 
@@ -858,19 +1066,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     });
     const revision = await this.persistPolicyAuthority(tenantId, policy);
     const redis = this.requireRedis('upsertPolicy');
-    const execResult = await redis
-      .multi()
-      .set(this.policyKey(tenantId), JSON.stringify(safePolicy))
-      .xadd(
-        this.changeStreamKeyFor(tenantId),
-        'MAXLEN',
-        '~',
-        String(this.changeStreamMaxLen),
-        '*',
-        ...streamEntry.fields,
-      )
-      .exec();
-    const cursor = this.extractStreamCursor(execResult?.[execResult.length - 1]?.[1]);
+    const execResult = await redis.multi().eval(UPSERT_POLICY_LUA, 3,
+      this.policyKey(tenantId), this.changeStreamKeyFor(tenantId), SYNC_NOTICE_PENDING_KEY,
+      JSON.stringify(safePolicy), String(this.changeStreamMaxLen), tenantId, ...streamEntry.fields).exec();
+    const cursor = this.requireProjectionCursor(this.checkedProjectionResult(execResult));
     return {
       cursor,
       eventId: streamEntry.eventId,
@@ -1040,9 +1239,14 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     after?: string,
     limit = 100,
   ): Promise<WatchlistSyncChangesResponse> {
+    await this.restoreWithdrawalFences(tenantId);
     const redis = this.requireRedis('listChanges');
     const normalizedAfter = after?.trim();
     if (normalizedAfter) {
+      const latest = await this.getLatestChangeCursor(tenantId);
+      if (normalizedAfter !== '0-0' && (!latest || this.compareStreamIds(normalizedAfter, latest) > 0)) {
+        throw new GoneException('watchlist change cursor is unavailable or ahead of stream; recover with snapshot');
+      }
       const earliestEntries = (await redis.xrange(
         this.changeStreamKeyFor(tenantId),
         '-',
@@ -1051,7 +1255,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         1,
       )) as Array<[string, string[]]>;
       const earliestCursor = earliestEntries[0]?.[0];
-      if (earliestCursor && this.compareStreamIds(normalizedAfter, earliestCursor) < 0) {
+      if (normalizedAfter !== '0-0' && earliestCursor && this.compareStreamIds(normalizedAfter, earliestCursor) < 0) {
         throw new GoneException(
           'watchlist change cursor is older than retained stream history; recover with snapshot',
         );
@@ -1188,7 +1392,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       this.requireMongoModel(this.personModel, 'updateLastSeen', WatchlistPersonEntity.name);
       const existing = await this.getPerson(tenantId, personId);
       if (existing) {
-        await this.persistPersonAuthority(
+        const persisted = await this.persistPersonAuthority(
           tenantId,
           {
             ...existing,
@@ -1197,15 +1401,15 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
           },
           this.storedFacesFromPerson(existing),
         );
+        if (!persisted) return;
+      } else {
+        return;
       }
     }
+    await this.restorePersonWithdrawalFence(tenantId, personId);
     const redis = this.requireRedis('updateLastSeen');
-    const key = this.personKey(tenantId, personId);
-    const raw = await redis.get(key);
-    const parsed = this.parsePerson(raw, personId);
-    if (!parsed) return;
-    parsed.lastSeenAt = tsIso;
-    await redis.set(key, JSON.stringify(parsed));
+    await redis.eval(LAST_SEEN_LUA, 2, this.withdrawalFenceKey(tenantId, personId),
+      this.personKey(tenantId, personId), tsIso);
   }
 
   private async pruneRedisMatches(tenantId: string, personId: string) {
@@ -1233,6 +1437,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   private personKey(tenantId: string, id: string) {
     return this.tenantKey(tenantId, `watchlist:person:${id}`);
+  }
+
+  private withdrawalFenceKey(tenantId: string, id: string) {
+    return this.tenantKey(tenantId, `watchlist:person:${id}:withdrawn`);
   }
 
   private facesKey(tenantId: string, id: string) {
@@ -1317,8 +1525,9 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   private personFromAuthority(
-    row?: { personId?: string; person?: unknown } | null,
+    row?: { personId?: string; person?: unknown; withdrawal?: unknown } | null,
   ): WatchlistPerson | null {
+    if (row?.withdrawal) return null;
     const parsed = this.safeObject<WatchlistPerson>(row?.person);
     if (!parsed) {
       return null;
@@ -1334,18 +1543,20 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     tenantId: string,
     person: WatchlistPerson,
     faces: StoredFace[],
+    create = false,
   ) {
     if (!this.personModel && !this.requiresMongoAuthority()) {
-      return;
+      return true;
     }
     const personModel = this.requireMongoModel(
       this.personModel,
       'persistPersonAuthority',
       WatchlistPersonEntity.name,
     );
-    await personModel
+    try {
+      const result = await personModel
       .updateOne(
-        { tenantId, personId: person.id },
+        { tenantId, personId: person.id, withdrawal: { $exists: false } },
         {
           $set: {
             tenantId,
@@ -1354,34 +1565,149 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
             faces,
           },
         },
-        { upsert: true },
+        { upsert: create },
       )
       .exec();
+      return create || result.matchedCount > 0;
+    } catch (error) {
+      if (create && (error as { code?: number }).code === 11000) {
+        throw new ConflictException('Watchlist person identity is withdrawn; enroll with a new person id');
+      }
+      throw error;
+    }
   }
 
   private async deletePersonAuthority(tenantId: string, personId: string) {
-    if (this.requiresMongoAuthority()) {
-      const personModel = this.requireMongoModel(
-        this.personModel,
-        'deletePersonAuthority',
-        WatchlistPersonEntity.name,
-      );
-      const matchModel = this.requireMongoModel(
-        this.matchModel,
-        'deletePersonAuthority',
-        WatchlistMatchEntity.name,
-      );
-      await Promise.all([
-        personModel.deleteOne({ tenantId, personId }).exec(),
-        matchModel.deleteMany({ tenantId, personId }).exec(),
-      ]);
-      return;
-    }
+    const model = this.requireMongoModel(this.personModel, 'deletePersonAuthority', WatchlistPersonEntity.name);
+    const withdrawal: WatchlistWithdrawal = { personId, eventId: randomUUID(), occurredAt: new Date().toISOString(),
+      status: 'pending', attemptCount: 0, nextAttemptAt: new Date() };
+    const changed = await model.findOneAndUpdate(
+      { tenantId, personId, withdrawal: { $exists: false } },
+      { $set: { withdrawal }, $unset: { person: '', faces: '' } }, { new: true },
+    ).lean().exec();
+    const row = changed ?? await model.findOne({ tenantId, personId }).lean().exec();
+    return row?.withdrawal ?? null;
+  }
 
-    await Promise.all([
-      this.personModel?.deleteOne({ tenantId, personId }).exec(),
-      this.matchModel?.deleteMany({ tenantId, personId }).exec(),
-    ]);
+  private projectionKeys(tenantId: string, personId: string) {
+    return [this.withdrawalFenceKey(tenantId, personId), this.personKey(tenantId, personId),
+      this.facesKey(tenantId, personId), this.personsIndexKey(tenantId), this.changeStreamKeyFor(tenantId), SYNC_NOTICE_PENDING_KEY];
+  }
+
+  private checkedProjectionResult(result: Array<[Error | null, unknown]> | null) {
+    if (!result?.length) throw new Error('Watchlist Redis projection acknowledgement missing');
+    for (const [error] of result) if (error) throw error;
+    return result[result.length - 1][1];
+  }
+
+  private async projectPerson(tenantId: string, person: WatchlistPerson, faces: StoredFace[], fields: string[]) {
+    await this.restorePersonWithdrawalFence(tenantId, person.id);
+    const redis = this.requireRedis('projectPerson');
+    const result = await redis.multi().eval(UPSERT_PERSON_LUA, 6, ...this.projectionKeys(tenantId, person.id),
+      JSON.stringify(person), JSON.stringify(faces.map(face => JSON.stringify(face))), String(Date.now()),
+      person.id, String(this.changeStreamMaxLen), ...fields, tenantId).exec();
+    return this.requireProjectionCursor(this.checkedProjectionResult(result));
+  }
+
+  private requireProjectionCursor(value: unknown) {
+    if (typeof value !== 'string' || !/^\d+-\d+$/.test(value)) throw new Error('Watchlist Redis projection cursor invalid');
+    return value;
+  }
+
+  private async projectWithdrawal(tenantId: string, withdrawal: WatchlistWithdrawal, claimed = false) {
+    const filter = { tenantId, personId: withdrawal.personId, 'withdrawal.eventId': withdrawal.eventId,
+      ...(claimed ? { 'withdrawal.status': 'projecting', 'withdrawal.attemptCount': withdrawal.attemptCount,
+        'withdrawal.leaseUntil': withdrawal.leaseUntil } : {}) };
+    try {
+      const fields = ['eventId', withdrawal.eventId, 'schemaVersion', '1', 'type', 'watchlist.person.delete',
+        'occurredAt', withdrawal.occurredAt, 'name', '', 'photos', '0', 'personId', withdrawal.personId,
+        'tombstone', JSON.stringify({ personId: withdrawal.personId })];
+      const redis = this.requireRedis('projectWithdrawal');
+      const result = await redis.multi().eval(WITHDRAW_PERSON_LUA, 6, ...this.projectionKeys(tenantId, withdrawal.personId),
+        withdrawal.eventId, withdrawal.personId, String(this.changeStreamMaxLen), ...fields, tenantId).exec();
+      const cursor = this.requireProjectionCursor(this.checkedProjectionResult(result));
+      await this.pruneRedisMatches(tenantId, withdrawal.personId);
+      if (withdrawal.status !== 'projected' || withdrawal.cursor !== cursor) {
+        await this.personModel?.updateOne(filter, { $set: { 'withdrawal.status': 'projected', 'withdrawal.cursor': cursor },
+          $unset: { 'withdrawal.leaseUntil': '' } }).exec();
+      }
+      return cursor;
+    } catch (error) {
+      await this.personModel?.updateOne({ ...filter, ...(!claimed ? { 'withdrawal.status': { $nin: ['projecting', 'projected'] } } : {}) },
+        { $set: { 'withdrawal.status': 'pending', 'withdrawal.nextAttemptAt': new Date(Date.now() + 5_000) },
+          $unset: { 'withdrawal.leaseUntil': '' } }).exec();
+      throw error;
+    }
+  }
+
+  private async restorePersonWithdrawalFence(tenantId: string, personId: string) {
+    if (!this.personModel) return;
+    const row = await this.personModel.findOne({ tenantId, personId, withdrawal: { $exists: true } }).lean().exec();
+    if (row?.withdrawal) await this.projectWithdrawal(tenantId, row.withdrawal);
+  }
+
+  private async restoreWithdrawalFences(tenantId: string) {
+    if (!this.personModel) return;
+    let after: unknown;
+    const deadline = Date.now() + 5_000;
+    do {
+      if (Date.now() > deadline) throw new Error('Watchlist withdrawal recovery is incomplete; retry sync');
+      const rows = await this.personModel.find({ tenantId, withdrawal: { $exists: true },
+        ...(after ? { _id: { $gt: after } } : {}) }).sort({ _id: 1 }).limit(200).maxTimeMS(2_000).lean().exec();
+      for (const row of rows) if (row.withdrawal) await this.projectWithdrawal(tenantId, row.withdrawal);
+      if (rows.length < 200) return;
+      after = rows[rows.length - 1]._id;
+    } while (true);
+  }
+
+  async projectPendingWithdrawals() {
+    if (!this.personModel || this.projectingWithdrawals || !this.ready) return false;
+    this.projectingWithdrawals = true;
+    let worked = false;
+    try {
+      for (let i = 0; i < 20; i++) {
+        const now = new Date();
+        const row = await this.personModel.findOneAndUpdate({ 'withdrawal.status': { $in: ['pending', 'projecting'] },
+          'withdrawal.nextAttemptAt': { $lte: now }, $or: [{ 'withdrawal.leaseUntil': { $exists: false } },
+            { 'withdrawal.leaseUntil': { $lte: now } }] },
+          { $set: { 'withdrawal.status': 'projecting', 'withdrawal.leaseUntil': new Date(now.getTime() + 30_000) },
+            $inc: { 'withdrawal.attemptCount': 1 } }, { new: true, sort: { 'withdrawal.nextAttemptAt': 1 } }).lean().exec();
+        if (!row?.withdrawal) break;
+        worked = true;
+        try { await this.projectWithdrawal(row.tenantId, row.withdrawal, true); }
+        catch { /* Durable nextAttemptAt backs off failed rows without blocking other claims. */ }
+      }
+      return worked;
+    } finally { this.projectingWithdrawals = false; }
+  }
+
+  async drainSyncNotices() {
+    if (this.aiDeploymentMode !== 'on_premise' || this.drainingSyncNotices || !this.ready) return false;
+    this.drainingSyncNotices = true;
+    try {
+      const redis = this.requireRedis('drainSyncNotices');
+      const [cursor, rows] = await redis.hscan(SYNC_NOTICE_PENDING_KEY, this.syncNoticeScanCursor, 'COUNT', 20);
+      this.syncNoticeScanCursor = cursor;
+      // HSCAN COUNT is advisory; untouched markers are retried on the next scan cycle.
+      for (let i = 0; i < Math.min(rows.length, 40); i += 2) {
+        const tenantId = rows[i], committedCursor = rows[i + 1];
+        try {
+          this.syncNoticeClient ??= createInternalTcpClient({
+            hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST'], portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT'],
+            defaultHost: 'device-identity-service', defaultPort: 7012,
+            tlsEnabledEnvKeys: ['DEVICE_IDENTITY_SERVICE_TLS_ENABLED'],
+          });
+          const associations = await loadWatchlistSyncAssociations(tenantId, this.syncNoticeClient);
+          if (!associations.length) continue;
+          for (const association of associations) await publishWatchlistSyncNotice(tenantId, association);
+          // A later journal commit must survive an acknowledgement of this earlier wake.
+          await redis.eval(ACK_SYNC_NOTICE_LUA, 1, SYNC_NOTICE_PENDING_KEY, tenantId, committedCursor);
+        } catch {
+          this.logger.warn('Watchlist AI wake remains pending for retry.');
+        }
+      }
+      return rows.length > 0;
+    } finally { this.drainingSyncNotices = false; }
   }
 
   private async persistMatchAuthority(tenantId: string, match: WatchlistMatch) {

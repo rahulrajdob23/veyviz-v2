@@ -1,0 +1,45 @@
+{
+  "at": "2026-10-03T04:40:38.906Z",
+  "buildId": "C9H9MInrt-TtOjrJOv1Ux",
+  "baseline": "DA05-detail-after-Web-pins.json",
+  "changed": [
+    {
+      "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "before": "d155cb36063f2f992e8a07009a972a52e9ff8de592e26fec3bf74084864380c6",
+      "after": "000c2df9fab7d489893de61ab20f657c6cdf7f930408f1cf41d3ba50efb7c47c"
+    },
+    {
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "before": "9f83ce55be07ab5cda4329855f47ae5fd75a92b42e30bb1ca1760744d4738ed7",
+      "after": "0884450e62cdbc27a54f4c5508fb21bd370f35303e1f0040fed0a3d2140a5fb3"
+    },
+    {
+      "path": "apps/web/.next/BUILD_ID",
+      "before": "e919acbc375d4cd94741a23a3a37f7ce77a2dc4566751d2427c914acb3b52151",
+      "after": "db90d955afcf20ea087c4dd1e6a5417bf406679590a3a6ea13da5f9e7b826e20"
+    },
+    {
+      "path": "apps/web/.next/server/app-paths-manifest.json",
+      "before": "fded1c23f15957aa9a6abe4f1450fdc79f130f9b20f45cac7c5bb9bbc0243b62",
+      "after": "2ce80f67a0196b5f0d389f25e8e31d47a38a0a218cca99bc78dff0ef1619c402"
+    },
+    {
+      "path": "apps/web/i18n/messages/dashboard.ts",
+      "before": "aa152e165e600215481cc3fef3cfd3bdad5efbee25170d86a67c7fdfaf1d7e83",
+      "after": "7025b2ffaaa534c5b508ce254431f63abcbd51550832e48471046a098e56d965"
+    }
+  ],
+  "additions": [
+    {
+      "path": "apps/web/i18n/messages/en.json",
+      "sha256": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f"
+    },
+    {
+      "path": "apps/web/i18n/messages/ar.json",
+      "sha256": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71"
+    }
+  ],
+  "remainingOriginal23Unchanged": true,
+  "localeBeforeCustody": "../owners/F05-Web-source-before",
+  "rootCanonicalBuildExit": 0
+}

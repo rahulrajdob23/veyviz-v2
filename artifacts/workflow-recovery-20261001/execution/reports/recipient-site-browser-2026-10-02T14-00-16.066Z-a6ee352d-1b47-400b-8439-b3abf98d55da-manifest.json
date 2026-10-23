@@ -1,0 +1,24 @@
+{
+  "runId": "a6ee352d-1b47-400b-8439-b3abf98d55da",
+  "tenantId": "recipient-ui-a6ee352d-1b47-400b-8439-b3abf98d55da",
+  "dbName": "recipient_ui_a6ee352d1b47400b8439b3abf98d55da",
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "email": "a-a6ee352d@fixture.invalid",
+  "unassignedEmail": "u-a6ee352d@fixture.invalid",
+  "newEmail": "n-a6ee352d@fixture.invalid",
+  "siteRows": [
+    {
+      "tenantId": "recipient-ui-a6ee352d-1b47-400b-8439-b3abf98d55da",
+      "id": "siteA",
+      "name": "Synthetic Site A"
+    },
+    {
+      "tenantId": "recipient-ui-a6ee352d-1b47-400b-8439-b3abf98d55da",
+      "id": "siteB",
+      "name": "Synthetic Site B"
+    }
+  ],
+  "leafControl": "6702b539-44d0-45b2-b0a8-741594ddffcf",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\recipient-site-browser-2026-10-02T14-00-16.066Z-a6ee352d-1b47-400b-8439-b3abf98d55da"
+}

@@ -1,0 +1,907 @@
+{
+  "at": "2026-10-05T11:08:54.225Z",
+  "mode": "cold",
+  "packetSHA256": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+  "completed": true,
+  "fullR08Accepted": false,
+  "contractDecision": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-existing-contracts-human-decision-20261005.json",
+    "sha256": "323259234caaf760502847aa11bda2f0f3c4170a886396d3283778ebee295ec2",
+    "questionItemId": "call_Ol6o8DH7lfw8EqaB6OKVZBcf",
+    "questionIndex": 0,
+    "directHumanReply": "Yes—test both existing contracts"
+  },
+  "authentication": "existing Reports local E2E audit seam; not human OIDC",
+  "humanCodeFlows": 0,
+  "newIamGrants": 0,
+  "newSecurityIdentities": 0,
+  "outputs": [
+    {
+      "state": "missing_owner",
+      "reportRunId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+      "nativeRenderInputSHA256": "c28b91c35abf8ba9733dbff7b99fcd0fa79c7787c9720e4de9e5aa9edaf948ed",
+      "persistedNativeSnapshot": true,
+      "warnings": [
+        "C-003 has no usable evidence source.",
+        "C-004 has no usable evidence source.",
+        "C-005 has no usable evidence source."
+      ],
+      "uiReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-missing_owner-ui.json",
+      "iframeTextSHA256": "f663adf89f7f236f923ba358f64e9ee55d856262f1572d4a51f505af315c0af0",
+      "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-missing_owner.pdf",
+      "pdfSHA256": "4c2aad418edc72fb7ed1e0a39a1e2a34b8f57e5ac165eadc780cad0afda4a9fd",
+      "pdfTextSHA256": "8e93a89fca7ed16e0f4306333ddb747580d2990e42bb9e3ec6ade18065b87fff",
+      "unknownMetricHttpRejections": [
+        {
+          "metric": "unrecognized_metric",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=1800000&timezone=UTC&metric=unrecognized_metric\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        },
+        {
+          "metric": "daily_detection_count",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=1800000&timezone=UTC&metric=daily_detection_count\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        }
+      ],
+      "warningParity": true
+    },
+    {
+      "state": "valid_zero",
+      "reportRunId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+      "nativeRenderInputSHA256": "132716ae402c533234e3a389608abc4d9e2dc142a02d251489498c1194bc42d4",
+      "persistedNativeSnapshot": true,
+      "warnings": [
+        "C-003 has no usable evidence source.",
+        "C-004 has no usable evidence source.",
+        "C-005 has no usable evidence source."
+      ],
+      "uiReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-valid_zero-ui.json",
+      "iframeTextSHA256": "f527b7018410cf2ec81ce5ee7c108d0a416201eb70bc1ac2ac70b16edfb3ad96",
+      "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-valid_zero.pdf",
+      "pdfSHA256": "39f2ae6b7c3cf519cec0beb93fecb7ead13cac41fc671202c231396025e7cfbf",
+      "pdfTextSHA256": "6fd073c8ff2e19163ea14b54e9f9d601c04212510911b6adf111441255370972",
+      "unknownMetricHttpRejections": [
+        {
+          "metric": "unrecognized_metric",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=3600000&timezone=UTC&metric=unrecognized_metric\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        },
+        {
+          "metric": "daily_detection_count",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=3600000&timezone=UTC&metric=daily_detection_count\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        }
+      ],
+      "warningParity": true
+    },
+    {
+      "state": "stale_owner",
+      "reportRunId": "RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson",
+      "nativeRenderInputSHA256": "d1c7d7a7b7e66bb57e9fdf22f7b79a8ed2b77cd25b6fd4bab9721f43ecab76cc",
+      "persistedNativeSnapshot": true,
+      "warnings": [
+        "C-003 has no usable evidence source.",
+        "C-004 has no usable evidence source.",
+        "C-005 has no usable evidence source.",
+        "Stale"
+      ],
+      "uiReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-stale_owner-ui.json",
+      "iframeTextSHA256": "cfdb5c193e0b2a5b9112e6c91a8663c56f80ecb1d3eaf2bcceae4ff4182988e0",
+      "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-stale_owner.pdf",
+      "pdfSHA256": "45a2a2c8ba2e845493e8bc46afcc5afa2110c77099cd522a06435d03b0c8216a",
+      "pdfTextSHA256": "faead62d30c61312c3c5470ff02d0798a9891d17fe74e8c673c8bfb114a53adf",
+      "unknownMetricHttpRejections": [
+        {
+          "metric": "unrecognized_metric",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=3600000&timezone=UTC&metric=unrecognized_metric\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        },
+        {
+          "metric": "daily_detection_count",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=3600000&timezone=UTC&metric=daily_detection_count\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        }
+      ],
+      "warningParity": true
+    },
+    {
+      "state": "partial_retained_history",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "nativeRenderInputSHA256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176",
+      "persistedNativeSnapshot": true,
+      "warnings": [
+        "C-003 has no usable evidence source.",
+        "C-004 has no usable evidence source.",
+        "C-005 has no usable evidence source.",
+        "Counts distinct Watchlist owner records by camera and [from, to). Only explicit matched decisions count as confirmed; below-threshold, indeterminate, and legacy or unknown decisions remain separate. Retained matches lack a completeness watermark; profile deletion and retention may remove history."
+      ],
+      "uiReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-partial_retained_history-ui.json",
+      "iframeTextSHA256": "2cc58090483604aed709a6f3afa2614037ed6b6e8e7016705fd8204978e59d1d",
+      "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-partial_retained_history.pdf",
+      "pdfSHA256": "a6bc9eb36f827a4bd7a6f40082966cc0ec18b5db2c29787a9c26184f652a3bc7",
+      "pdfTextSHA256": "bd9250fa59ee2c5d0ff821acce883ab87ec0797ac551568fb896bc11d6affd83",
+      "unknownMetricHttpRejections": [
+        {
+          "metric": "unrecognized_metric",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=17050&timezone=UTC&metric=unrecognized_metric\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        },
+        {
+          "metric": "daily_detection_count",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=17050&timezone=UTC&metric=daily_detection_count\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        }
+      ],
+      "warningParity": true
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "nativeRenderInputSHA256": "f9eaa07140eba2238fd3595ec16480278cf5f33626dbcc47739fcf2aba17dfe5",
+      "persistedNativeSnapshot": false,
+      "warnings": [
+        "C-003 has no usable evidence source.",
+        "C-004 has no usable evidence source.",
+        "C-005 has no usable evidence source.",
+        "No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits."
+      ],
+      "uiReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-historical_lpr_unavailable-ui.json",
+      "iframeTextSHA256": "493dd7f44a057122f797082f5af83592c828a7f29ce3846b678c8bae1844855b",
+      "pdf": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold-historical_lpr_unavailable.pdf",
+      "pdfSHA256": "f13ebbddcbb82dd54112d53fa6a5b0f5473d156cb84717242cc9c8de419fd324",
+      "pdfTextSHA256": "3afb6e5439657821bebf421d275ae18e483d435c7aa5a9da8d5628d1193bc7b8",
+      "unknownMetricHttpRejections": [
+        {
+          "metric": "unrecognized_metric",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=17050&timezone=UTC&metric=unrecognized_metric\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        },
+        {
+          "metric": "daily_detection_count",
+          "status": 400,
+          "body": "{\"type\":\"https://zalando.github.io/problem/constraint-violation\",\"title\":\"Invalid request payload\",\"status\":400,\"detail\":\"One or more validations failed.\",\"instance\":\"/api/reports/template-data?site=site-a&windowMs=17050&timezone=UTC&metric=daily_detection_count\",\"errors\":[{\"path\":[],\"code\":\"unrecognized_keys\",\"message\":\"Contains unsupported fields.\"}]}"
+        }
+      ],
+      "warningParity": true
+    }
+  ],
+  "resources": [
+    {
+      "kind": "nativeTCP",
+      "port": 54803
+    },
+    {
+      "kind": "nativeTCP",
+      "port": 54804
+    },
+    {
+      "kind": "nativeTCP",
+      "port": 54807
+    },
+    {
+      "kind": "nativeGateway",
+      "port": 3001
+    },
+    {
+      "kind": "Web512",
+      "pid": 9020,
+      "port": 54808
+    },
+    {
+      "kind": "Playwright",
+      "pid": 13272
+    },
+    {
+      "kind": "Web512",
+      "pid": 33200,
+      "port": 50778
+    },
+    {
+      "kind": "Playwright",
+      "pid": 6060
+    },
+    {
+      "kind": "Web512",
+      "pid": 20572,
+      "port": 50951
+    },
+    {
+      "kind": "Playwright",
+      "pid": 31372
+    },
+    {
+      "kind": "Web512",
+      "pid": 10116,
+      "port": 50502
+    },
+    {
+      "kind": "Playwright",
+      "pid": 27888
+    },
+    {
+      "kind": "Web512",
+      "pid": 500,
+      "port": 49406
+    },
+    {
+      "kind": "Playwright",
+      "pid": 24984
+    }
+  ],
+  "stage": "complete_parity_contract_tail",
+  "supervision": {
+    "request": {
+      "mode": "business",
+      "pid": 2796,
+      "parentPid": 25744,
+      "nonce": "fcb97171-140a-4e85-b9c2-549f194ddf1c",
+      "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+      "freezeSHA": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+      "wrapperSHA": "a1d394205a050855607d4e4bf69e7144bb6debc08c8ad6f59c8e612d6e4f7c69",
+      "stdinTTY": true,
+      "streams": {
+        "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.runner.stdout.log",
+        "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.runner.stderr.log"
+      }
+    },
+    "ack": {
+      "creationDate": "2026-10-05T11:08:53.3022810Z",
+      "fourStreamsEstablished": true,
+      "parentPid": 25744,
+      "admitted": true,
+      "mode": "business",
+      "wrapperSHA": "a1d394205a050855607d4e4bf69e7144bb6debc08c8ad6f59c8e612d6e4f7c69",
+      "actualVmFreeMiB": null,
+      "bounds": {
+        "hostMinimumMiB": 1536,
+        "vmMinimumMiB": null,
+        "aggregateNodeRssMaximumMiB": 1536,
+        "maximumSeconds": 600,
+        "hostConsecutiveSamples": 2,
+        "sampleSeconds": 2,
+        "eachNodeRssMaximumMiB": 850,
+        "heapMiB": 512,
+        "coldHeapMiB": 128,
+        "hostAbortMiB": 512
+      },
+      "dependencyProfile": "R08_host_only",
+      "argvVerified": true,
+      "actualPty": true,
+      "pid": 2796,
+      "freezeSHA": "67dcd0c26d1c0436a71b335809e7171c49eac5b76957380b3e09f37ccacd1a3c",
+      "hostFreeMiB": 1739,
+      "nonce": "fcb97171-140a-4e85-b9c2-549f194ddf1c"
+    }
+  },
+  "nativeContractCheck": {
+    "nativeExit": 0,
+    "namedExports": [
+      {
+        "service": "reports",
+        "file": "services/report-snapshots.service",
+        "name": "ReportSnapshotsService",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/reports.service",
+        "name": "ReportsService",
+        "arity": 18
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/reports.controller",
+        "name": "ReportsDomainController",
+        "arity": 2
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/reports.service",
+        "name": "ReportsDomainService",
+        "arity": 3
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/tenant-purge.service",
+        "name": "ReportsTenantPurgeService",
+        "arity": 2
+      },
+      {
+        "service": "topology",
+        "file": "domains/topology/topology.service",
+        "name": "TopologyDomainService",
+        "arity": 17
+      },
+      {
+        "service": "topology",
+        "file": "domains/topology/topology.controller",
+        "name": "TopologyDomainController",
+        "arity": 1
+      },
+      {
+        "service": "topology",
+        "file": "services/cameras.service",
+        "name": "CamerasService",
+        "arity": 5
+      },
+      {
+        "service": "topology",
+        "file": "services/sites.service",
+        "name": "SitesService",
+        "arity": 5
+      },
+      {
+        "service": "lpr",
+        "file": "domains/lpr-read.service",
+        "name": "LprReadService",
+        "arity": 8
+      },
+      {
+        "service": "lpr",
+        "file": "domains/lpr-read.controller",
+        "name": "LprReadController",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "api/reports/reports.controller",
+        "name": "ReportsController",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "services/reports.service",
+        "name": "ReportsService",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "services/report-settings.service",
+        "name": "ReportSettingsService",
+        "arity": 0
+      },
+      {
+        "service": "api-gateway",
+        "file": "i18n/app-i18n.service",
+        "name": "AppI18nService",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "i18n/request-language.resolver",
+        "name": "RequestLanguageResolver",
+        "arity": 0
+      },
+      {
+        "service": "api-gateway",
+        "file": "auth/roles.guard",
+        "name": "RolesGuard",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "auth/permissions.guard",
+        "name": "PermissionsGuard",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "common/problem.filter",
+        "name": "ProblemDetailsFilter",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/report-site-facts",
+        "name": "readSiteReportFacts",
+        "arity": 3
+      },
+      {
+        "service": "reports",
+        "file": "services/report-pdf.renderer",
+        "name": "renderReportPdf",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/report-pdf.renderer",
+        "name": "resolveReportRendererMode",
+        "arity": 0
+      }
+    ],
+    "schemaAndMethodShapeChecks": 6,
+    "actualRetainedLprAdapterShape": true,
+    "ownerCalls": 0,
+    "ownersStarted": 0,
+    "dbWrites": 0,
+    "auth": 0,
+    "browserStarts": 0,
+    "qualification": "Export presence/arity and native pure adapter result from retained genuine LPR response; runtime owners still independently verified during admitted main."
+  },
+  "gatewayPortAdmission": {
+    "port": 3001,
+    "host": "127.0.0.1",
+    "free": true
+  },
+  "originalGraphBefore": {
+    "agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alert_types": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "count": 3,
+      "sha256": "843832c524c3cdf4318d3437338c5ab38927ec8a6a3fcf47b687831c230e031f"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_principal_bindings": {
+      "count": 1,
+      "sha256": "80361d2949f93906def5064b21b014d983251ce65024e379997d52a3566aa0b6"
+    },
+    "iam_role_permissions": {
+      "count": 4,
+      "sha256": "fd59fa7ce6ef75b4f77790b3bc31ea43a60f8af60c3fde7e8dd5db773e5b6d00"
+    },
+    "iam_roles": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeters": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "recordings": {
+      "count": 3,
+      "sha256": "052eb63e7138febdfc21a3672406a4d72351148840facd58970901bf214efa12"
+    },
+    "report_agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "count": 1,
+      "sha256": "d6fe852e8f1424b1fa36f68000f13e04621696f27155d16255b95fc70710e39f"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 3,
+      "sha256": "03fe0ce4b1533bf356ab63d30f825594f2578d659c23e5a77cdcb034d83cc2aa"
+    },
+    "watchlist_matches": {
+      "count": 7,
+      "sha256": "ddc3d271f18f25442b1ff517b7458e340c137e9b236814694b46dd981a13ec62"
+    },
+    "watchlist_people": {
+      "count": 4,
+      "sha256": "4a0a8041a920c43f175baabd720012e213ef93898cb7aa9214cb239becd073ab"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "nativeLprResponse": {
+    "scope": {
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790981320274,
+      "to": 1790981337324
+    },
+    "policies": {
+      "capturedAt": "2026-10-05T11:08:55.717Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_policy_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 0,
+      "byMode": {
+        "log_only": 0,
+        "monitor": 0,
+        "restrict": 0,
+        "auto_allow": 0,
+        "unknown": 0
+      }
+    },
+    "visits": {
+      "capturedAt": "2026-10-05T11:08:55.717Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "entry_time_retained_visits",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "total": 0
+    },
+    "decisions": {
+      "capturedAt": "2026-10-05T11:08:55.717Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_operator_actions",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctVisits": 0,
+      "byDecision": {
+        "denied_entry": 0,
+        "authorized_once": 0,
+        "authorized_by_manager": 0,
+        "false_read": 0,
+        "escalated": 0,
+        "resolved": 0,
+        "unknown": 0
+      }
+    },
+    "actors": {
+      "capturedAt": "2026-10-05T11:08:55.717Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_principals",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctActors": 0,
+      "unknownActorEvents": 0
+    },
+    "policyHits": {
+      "capturedAt": "2026-10-05T11:08:55.717Z",
+      "dataThrough": null,
+      "completeness": "unavailable",
+      "basis": "historical_policy_evaluations_not_retained",
+      "reason": "No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits."
+    }
+  },
+  "historicalRenderInput": {
+    "basis": "explicit_owner_backed_in_memory_render_audit_fixture",
+    "baseNativeSnapshotSHA256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176",
+    "nativeLprResponseSHA256": "01bbd57901a6e8b1e0182899584cfe61798e356cc58435ed7a49e9f5cf619f67",
+    "changes": [
+      "siteFacts.sources.lpr*"
+    ],
+    "persisted": false,
+    "immutableNativeSnapshotClaim": false,
+    "noNewObservations": true,
+    "sha256": "f9eaa07140eba2238fd3595ec16480278cf5f33626dbcc47739fcf2aba17dfe5"
+  },
+  "buildTemplateDataSeam": "Admitted retained native facts selection only; native renderFrozenSnapshot, Web iframe and PDF renderer. Not full live owner-facts generation proof.",
+  "preWebStateOracles": [
+    {
+      "state": "missing_owner",
+      "reportRunId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+      "snapshotSHA256": "c28b91c35abf8ba9733dbff7b99fcd0fa79c7787c9720e4de9e5aa9edaf948ed"
+    },
+    {
+      "state": "valid_zero",
+      "reportRunId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+      "snapshotSHA256": "132716ae402c533234e3a389608abc4d9e2dc142a02d251489498c1194bc42d4"
+    },
+    {
+      "state": "stale_owner",
+      "reportRunId": "RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson",
+      "snapshotSHA256": "d1c7d7a7b7e66bb57e9fdf22f7b79a8ed2b77cd25b6fd4bab9721f43ecab76cc"
+    },
+    {
+      "state": "partial_retained_history",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "snapshotSHA256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176"
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "snapshotSHA256": "f9eaa07140eba2238fd3595ec16480278cf5f33626dbcc47739fcf2aba17dfe5"
+    }
+  ],
+  "nativeHttpResponses": [
+    {
+      "state": "missing_owner",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "missing_owner",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "missing_owner",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "unrecognized_metric"
+    },
+    {
+      "state": "missing_owner",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "daily_detection_count"
+    },
+    {
+      "state": "valid_zero",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "valid_zero",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "valid_zero",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "unrecognized_metric"
+    },
+    {
+      "state": "valid_zero",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "daily_detection_count"
+    },
+    {
+      "state": "stale_owner",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "stale_owner",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "stale_owner",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "unrecognized_metric"
+    },
+    {
+      "state": "stale_owner",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "daily_detection_count"
+    },
+    {
+      "state": "partial_retained_history",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "partial_retained_history",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "partial_retained_history",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "unrecognized_metric"
+    },
+    {
+      "state": "partial_retained_history",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "daily_detection_count"
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "path": "/api/reports/template-data",
+      "status": 200,
+      "metric": null
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "unrecognized_metric"
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "path": "/api/reports/template-data",
+      "status": 400,
+      "metric": "daily_detection_count"
+    }
+  ],
+  "originalGraphAfter": {
+    "agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alert_types": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "count": 3,
+      "sha256": "843832c524c3cdf4318d3437338c5ab38927ec8a6a3fcf47b687831c230e031f"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_principal_bindings": {
+      "count": 1,
+      "sha256": "80361d2949f93906def5064b21b014d983251ce65024e379997d52a3566aa0b6"
+    },
+    "iam_role_permissions": {
+      "count": 4,
+      "sha256": "fd59fa7ce6ef75b4f77790b3bc31ea43a60f8af60c3fde7e8dd5db773e5b6d00"
+    },
+    "iam_roles": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeters": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "recordings": {
+      "count": 3,
+      "sha256": "052eb63e7138febdfc21a3672406a4d72351148840facd58970901bf214efa12"
+    },
+    "report_agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "count": 1,
+      "sha256": "d6fe852e8f1424b1fa36f68000f13e04621696f27155d16255b95fc70710e39f"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 3,
+      "sha256": "03fe0ce4b1533bf356ab63d30f825594f2578d659c23e5a77cdcb034d83cc2aa"
+    },
+    "watchlist_matches": {
+      "count": 7,
+      "sha256": "ddc3d271f18f25442b1ff517b7458e340c137e9b236814694b46dd981a13ec62"
+    },
+    "watchlist_people": {
+      "count": 4,
+      "sha256": "4a0a8041a920c43f175baabd720012e213ef93898cb7aa9214cb239becd073ab"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "closedResources": [
+    "GatewaySettingsRPC",
+    "GatewayReportRPC",
+    "Gateway",
+    "TCP:54807",
+    "RPC:54804",
+    "TCP:54804",
+    "RPC:54803",
+    "TCP:54803",
+    "Mongo"
+  ],
+  "resourcesClosed": true,
+  "nativeExit": 0
+}

@@ -1,0 +1,28 @@
+{
+  "timeout": "600s",
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "options": { "logging": "CLOUD_LOGGING_ONLY" },
+  "steps": [
+    {
+      "id": "admit-bounded-printer-source",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "entrypoint": "sh",
+      "env": ["PROJECT_ID=$PROJECT_ID", "BUILD_ID=$BUILD_ID"],
+      "args": ["-ceu", "selected_python=$$(gcloud info --format='value(basic.python_location)'); test -x \"$$selected_python\"; \"$$selected_python\" qualification-admit.py > /workspace/admission.actual.json"]
+    },
+    {
+      "id": "compile-and-qualify-native-printer",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "env": ["BUILD_ID=$BUILD_ID"],
+      "timeout": "360s",
+      "args": ["-c", "mkdir -p /workspace/printer-proof; bash -n qualification.sh && timeout --kill-after=5s 320s bash qualification.sh > /workspace/printer-proof/qualification.actual.log 2>&1; result=$$?; printf '{\"qualificationExit\":%s,\"stagingBoundaryQualified\":false,\"familyAward\":false}\\n' \"$$result\" > /workspace/printer-proof/wrapper.actual.json"]
+    },
+    {
+      "id": "retain-qualification-result",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "entrypoint": "sh",
+      "args": ["-ceu", "gcloud storage cp --if-generation-match=0 /workspace/admission.actual.json /workspace/printer-proof/*.json /workspace/printer-proof/*.log /workspace/printer-proof/*.txt gs://veyviz-staging-release-evidence/release-evidence/stg133-20261011-r01/reports-isolated-printer/$BUILD_ID/ --quiet; selected_python=$$(gcloud info --format='value(basic.python_location)'); \"$$selected_python\" -c 'import json; assert json.load(open(\"/workspace/printer-proof/wrapper.actual.json\"))[\"qualificationExit\"] == 0'" ]
+    }
+  ]
+}

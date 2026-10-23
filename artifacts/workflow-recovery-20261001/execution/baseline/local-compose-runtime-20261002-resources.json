@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-10-02T17:46:13.5615557Z",
+  "composeValidationPass": true,
+  "serviceCount": 52,
+  "activeServiceCount": 48,
+  "activeMemoryLimitMiB": 16160,
+  "messageSendersDisabled": true,
+  "internalHub": true,
+  "activeBindsPresent": true,
+  "docker": {
+    "arch": "x86_64",
+    "memoryBytes": 8126664704,
+    "root": "/var/lib/docker",
+    "os": "linux",
+    "cpuCount": 16
+  },
+  "diskSummary": "10/02/2026 05:03:12",
+  "hostFreeGB": [
+    {
+      "Name": "C",
+      "FreeGB": 4.2
+    },
+    {
+      "Name": "E",
+      "FreeGB": 34.1
+    }
+  ],
+  "composeProjectContainers": [],
+  "dockerImages": 27,
+  "composeParallelLimit": "1",
+  "envHelperLoaded": true,
+  "buildExcluded": [
+    "iam-service",
+    "watchlist-service"
+  ]
+}

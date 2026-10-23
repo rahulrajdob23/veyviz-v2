@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"route\":{\"type\":\"choice\",\"choice\":\"final_native\",\"probabilities\":{\"final_native\":0.92,\"need_source\":0.08,\"none\":0,\"rebuild_all\":0},\"confidence\":0.88}},\"usage\":{\"input_tokens\":699,\"output_tokens\":50,\"cost\":0.000029358},\"id\":\"gen-dec-1791101504-3wHtXFQH0BYXkKMARISS\",\"provider\":\"TypeSafe\"}"
+    }
+  ]
+}

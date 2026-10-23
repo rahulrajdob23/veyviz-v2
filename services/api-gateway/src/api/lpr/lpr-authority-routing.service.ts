@@ -32,6 +32,7 @@ type NativeLprPayload = Record<string, unknown> & {
  * the bridge between them.
  */
 type StringifiedLprVisitSessionsQuery = {
+  siteId?: string;
   cameraId?: string;
   agentId?: string;
   plateText?: string;
@@ -42,6 +43,7 @@ type StringifiedLprVisitSessionsQuery = {
 };
 
 type LprScopedReadQuery = {
+  siteId?: string;
   cameraId?: string;
   agentId?: string;
   from?: string;

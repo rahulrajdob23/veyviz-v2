@@ -381,3 +381,17 @@ export function mergeDiscoveryCandidates(
     complete: !dropped && requested.length <= MAX_DISCOVERY_CANDIDATES,
   };
 }
+
+/** Mobile alone scans the full trusted roster in bounded owner batches. */
+export function mergeMobileDiscoveryCandidates(
+  configured: readonly TenantDiscoveryCandidate[],
+  published: readonly TenantDiscoveryCandidate[] | undefined,
+): { tenants: TenantDiscoveryCandidate[]; complete: boolean } {
+  const seen = new Set<string>();
+  const tenants = [...configured, ...(published ?? [])].filter((candidate) => {
+    if (seen.has(candidate.realm)) return false;
+    seen.add(candidate.realm);
+    return true;
+  });
+  return { tenants, complete: published !== undefined };
+}

@@ -1,0 +1,74 @@
+{
+  "scope": "W06 closed failed native run, verified preparation and native-source readiness; credential/ciphertext/runtime database files excluded; no W06 acceptance",
+  "accepted": 96,
+  "fullR08": false,
+  "secretScan": "pass for selected paths; held paths excluded",
+  "held": [],
+  "rows": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/MATRIX-EXECUTION-STATUS.md",
+      "sha256": "3c5b22580e768ac7ed57f3d95a98ac37d5283fa2ab3a11d61770c78458620e94",
+      "bytes": 2235
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/LOCAL-ACCEPTANCE-AUDIT.md",
+      "sha256": "24f1825220823de85369ad138e2934e677af31fa096a6388401dc0fc255fdcc6",
+      "bytes": 39149
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.cjs",
+      "sha256": "e2794b7c7d0a6cb83a28b63d159c0041dee23ad71caac911d3dc9244a3f4ad91",
+      "bytes": 10654
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/W06-final-independent-verification.json",
+      "sha256": "91a32ecb8655382bd3ea834f3a5c34812b778392fd26a4b3890341c737f30736",
+      "bytes": 3803
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/checkpoint-r08-followup.cjs",
+      "sha256": "5b18f0450251813f0b3c8208ce94b6495554be4e6849c554f7b08a2ff2d5e627",
+      "bytes": 8815
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/current-task-before-W06-close-20261005.md",
+      "sha256": "e6ae24002e3b1cd50b0f9487cf26f81defd90e25a496a95321a4674a9870c67f",
+      "bytes": 9191
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/original-dirty-preservation-latest.json",
+      "sha256": "3839e3222c359e862718a6e3263cedf83a3f1994fbd17980d4538dd138816a0f",
+      "bytes": 1880
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/baseline/update-runtime-checkpoint.cjs",
+      "sha256": "ff8bd46046b23e87ac74d6df8dd842f705071a8f4adcec7047553597345cee06",
+      "bytes": 269384
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+      "sha256": "bb6e3f0d7de9bb8cc7209f4087023ee05d6ef7c73649e5e4ab852e9c247cb752",
+      "bytes": 669440
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-cold-2026-10-05T08-55-31.208Z.json",
+      "sha256": "18eddeec5f2e7806c29e1e9ae5e98a3c9899d0d409abba204446ef8ed5ded9bb",
+      "bytes": 20828
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-2026-10-05T08-55-33.262Z.json",
+      "sha256": "9496b3f3dd35ed49a2cfa7c08041cb40559681e757a7a9535f6beb0dd02ff514",
+      "bytes": 580898
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-main-cold-human-approval-20261005.json",
+      "sha256": "ae611fa939b4c9d5fb1058eef7ff3a3f8316281e4c4dac11b4bba22b958290fb",
+      "bytes": 713
+    },
+    {
+      "path": "context/CURRENT_TASK.md",
+      "sha256": "351dbcb7b41718615d4498c79d18266db9f0788d5f7f63d24178036386362270",
+      "bytes": 6686
+    }
+  ]
+}

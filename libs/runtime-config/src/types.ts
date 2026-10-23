@@ -35,6 +35,7 @@ export interface RuntimeConfigCamera {
   cameraId?: string | null;
   agentId?: string | null;
   permitted?: boolean | null;
+  siteArchived?: boolean;
   sdPath?: string | null;
   streamPolicy?: {
     sdEnabled?: boolean | null;
@@ -56,6 +57,7 @@ export interface RuntimeConfigTopologySnapshot {
 
 /** Structural projection from the current Device Identity authority, with no secrets or job data. */
 export interface RuntimeConfigAiWakeAssociation {
+  family?: 'topology' | 'watchlist';
   tenantId: string;
   connectorDeviceId: string;
   connectorAgentId: string;

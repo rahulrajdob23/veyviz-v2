@@ -11,14 +11,17 @@
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import type { Request } from 'express';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
+import { resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-scope';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
+import { tenantState } from '../../auth/tenant-state';
 import type { RequestUser } from '../../auth/types';
-import { getRequestAuditMetadata } from '../../common/request-audit';
+import { getRequestAuditMetadata, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   BindingUpsertInput,
@@ -39,6 +42,13 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'analytics.perimeters.read',
   'analytics.history.read',
   'analytics.lnpr.read',
+  'lpr.visits.annotate',
+  'lpr.policies.read',
+  'lpr.policies.write',
+  'lpr.purposes.read',
+  'lpr.purposes.write',
+  'lpr.settings.configure',
+  'lpr.authorities.notify',
   'analytics.kpis.read',
   'analytics.global_kpis.read',
   'analytics.tree_grid.read',
@@ -49,6 +59,12 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'analytics.hot_cold_zones.read',
   'analytics.conversion.read',
   'analytics.directory.read',
+  'camera.registry.read',
+  'topology.agents.read',
+  'topology.sites.read',
+  'topology.sites.write',
+  'topology.ai_rule_criteria.read',
+  'topology.ai_rule_criteria.write',
   'camera.streams.read',
   'camera.ptz.control',
   'dashboard.snapshots.read',
@@ -64,6 +80,10 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'operations.context.read',
   'operations.camera_capability.read',
   'operations.reports.run',
+  'report.jobs.execute',
+  'report.summary.read',
+  'report.template_data.read',
+  'report.uploads.write',
 ] as const;
 
 @ApiTags('iam')
@@ -78,8 +98,10 @@ export class IamController {
   async currentAccess(
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(z.object({ cameraId: z.string().trim().min(1).max(128).optional() }))) query: { cameraId?: string } = {},
   ) {
     const user = req.user;
+    const cameraId = query.cameraId;
     if (!user) {
       // This used to return a 200 with empty roles/permissions. Every consumer
       // reads that as "this operator is allowed nothing" and hides every screen,
@@ -139,12 +161,38 @@ export class IamController {
       .filter((permission) => !permissions.includes(permission))
       .sort((left, right) => left.localeCompare(right));
 
+    const sdTicket = cameraId
+      ? {
+          cameraId,
+          allowed: expandPermissionAliases([
+            ...(user.permissions ?? []),
+            ...(await Promise.all(principalIds.map((principalId) =>
+              this.permissionsResolver.resolvePermissions(
+                tenantId, principalType, principalId,
+                { cameraId, sourceIp: resolveRequestSourceIp(req, 'auth') }, requestId,
+              ),
+            ))).flat(),
+          ]).has('ws.tickets.execute'),
+        }
+      : undefined;
+
+    // Branding comes from the selected authenticated tenant, not email discovery.
+    // A catalogue outage must not turn a valid permission response into a failure.
+    const tenantDisplayName = await tenantState.catalogDiscoveryTenants()
+      .then((tenants) => tenants?.find((tenant) => tenant.realm === tenantId)?.displayName?.trim())
+      .catch(() => undefined);
+
     return {
+      tenant: { realm: tenantId, displayName: tenantDisplayName || tenantId },
       principalType,
       principalIds,
       roles: user.roles ?? [],
       permissions,
       scopedPermissions,
+      runtimeCapabilities: {
+        dashboardStatsSiteId: resolveDashboardStatsTrialSite(tenantId),
+        ...(sdTicket ? { sdTicket } : {}),
+      },
     };
   }
 

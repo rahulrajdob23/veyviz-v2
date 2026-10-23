@@ -1,3 +1,4 @@
+import { liveText } from './copy';
 // The reader rules that are the Live tree's own. Everything else this tab reads
 // rows with - readString, buildNameMaps, resolveCameraName, resolveLocation,
 // NameMaps, CameraHealth - now lives in `state/records.ts`, which is where the
@@ -62,11 +63,11 @@ export function readStreamingHealth(row: unknown): CameraStreamingHealth | undef
 }
 export function streamingHealthLabel(health: CameraStreamingHealth): string {
   return {
-    idle: 'Online · Idle',
-    starting: 'Starting',
-    streaming: 'Streaming',
-    stream_fault: 'Stream fault',
-    offline: 'Offline',
-    status_unavailable: 'Status unavailable',
+    idle: liveText('onlineIdle'),
+    starting: liveText('starting'),
+    streaming: liveText('streaming'),
+    stream_fault: liveText('streamFault'),
+    offline: liveText('offline'),
+    status_unavailable: liveText('streamingUnavailable'),
   }[health];
 }

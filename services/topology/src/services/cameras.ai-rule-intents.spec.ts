@@ -67,7 +67,7 @@ describe('CamerasService AI rule intent assignment', () => {
       runtimeConfigRefresh as unknown as ConstructorParameters<typeof CamerasService>[2],
       policyAudit as unknown as ConstructorParameters<typeof CamerasService>[3],
       topologySyncOutbox as unknown as ConstructorParameters<typeof CamerasService>[4],
-    );
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
     await service.upsert(
       {
@@ -92,17 +92,20 @@ describe('CamerasService AI rule intent assignment', () => {
 
     expect(cameraModel.findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'demo', id: 'agent-01-cam-01' },
-      expect.objectContaining({
-        enabledAiRuleIntents: ['queue_zone', 'restricted_zone'],
-        aiRuleIntentsConfig: {
-          intents: ['queue_zone', 'restricted_zone'],
-          updatedAt: 1_717_171_717_000,
-          updatedBy: 'admin@example.com',
-          updatedBySubject: 'admin-user',
-        },
-      }),
+      {
+        $set: expect.objectContaining({
+          enabledAiRuleIntents: ['queue_zone', 'restricted_zone'],
+          aiRuleIntentsConfig: {
+            intents: ['queue_zone', 'restricted_zone'],
+            updatedAt: 1_717_171_717_000,
+            updatedBy: 'admin@example.com',
+            updatedBySubject: 'admin-user',
+          },
+        }),
+      },
       expect.objectContaining({ upsert: true, new: true, setDefaultsOnInsert: true }),
     );
+    expect(cameraModel.findOneAndUpdate.mock.calls[0][1]).not.toHaveProperty('$unset');
     expect(policyAudit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         tenantId: 'demo',

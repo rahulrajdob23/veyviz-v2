@@ -1,0 +1,328 @@
+===================================================================
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml	before-lease
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml	after-validator-wiring
+@@ -1113,6 +1113,10 @@
+   DEVICE_IDENTITY_HOST: 0.0.0.0
+   DEVICE_IDENTITY_PORT: '7012'
+   DEVICE_IDENTITY_SERVICE_PORT: '7012'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_SERVICE_HOST: forensics-service
++  FORENSICS_SERVICE_PORT: '7001'
++  FORENSICS_SERVICE_TLS_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") }}'
+   DEVICE_MTLS_BEHAVIOR_CHANGED: 'false'
+   FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
+   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
+@@ -1209,6 +1213,8 @@
+   FORENSICS_SERVICE_JWT_SUBJECT: api-gateway
+   FORENSICS_SERVICE_JWT_TTL_SEC: '120'
+   FORENSICS_SERVICE_PORT: '7001'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_AI_INBOX_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") }}'
+   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
+   FORENSICS_TASK_AUTHORITY: cloud-sql-postgresql
+   FORENSICS_TASK_TIMEOUT_MS: '900000'
+@@ -11390,6 +11396,13 @@
+     - from:
+         - podSelector:
+             matchLabels:
++              app.kubernetes.io/name: device-identity-service
++      ports:
++        - port: 7001
++          protocol: TCP
++    - from:
++        - podSelector:
++            matchLabels:
+               app.kubernetes.io/name: api-gateway-core
+       ports:
+         - port: 7001
+@@ -13160,6 +13173,8 @@
+         path: "DEVICE_IDENTITY_DB_URL"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "DEVICE_IDENTITY_DB_PASSWORD"
++      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "INTERNAL_SERVICE_TOKEN"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+@@ -13203,6 +13218,8 @@
+     secrets: |
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "FORENSICS_DB_PASSWORD"
++      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-ca-cert/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "FORENSICS_DB_CA_CERT"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-service-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+===================================================================
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml	before-lease
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml	after-validator-wiring
+@@ -1145,6 +1145,10 @@
+   DEVICE_IDENTITY_HOST: 0.0.0.0
+   DEVICE_IDENTITY_PORT: '7012'
+   DEVICE_IDENTITY_SERVICE_PORT: '7012'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_SERVICE_HOST: forensics-service
++  FORENSICS_SERVICE_PORT: '7001'
++  FORENSICS_SERVICE_TLS_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") }}'
+   DEVICE_MTLS_BEHAVIOR_CHANGED: 'false'
+   FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
+   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
+@@ -1242,6 +1246,8 @@
+   FORENSICS_SERVICE_JWT_SUBJECT: api-gateway
+   FORENSICS_SERVICE_JWT_TTL_SEC: '120'
+   FORENSICS_SERVICE_PORT: '7001'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_AI_INBOX_ENABLED: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") }}'
+   FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
+   FORENSICS_TASK_AUTHORITY: cloud-sql-postgresql
+   FORENSICS_TASK_TIMEOUT_MS: '900000'
+@@ -11507,6 +11513,13 @@
+     - from:
+         - podSelector:
+             matchLabels:
++              app.kubernetes.io/name: device-identity-service
++      ports:
++        - port: 7001
++          protocol: TCP
++    - from:
++        - podSelector:
++            matchLabels:
+               app.kubernetes.io/name: api-gateway-core
+       ports:
+         - port: 7001
+@@ -13304,6 +13317,8 @@
+         path: "DEVICE_IDENTITY_DB_URL"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "DEVICE_IDENTITY_DB_PASSWORD"
++      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "INTERNAL_SERVICE_TOKEN"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+@@ -13348,6 +13363,8 @@
+     secrets: |
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "FORENSICS_DB_PASSWORD"
++      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-ca-cert/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+         path: "FORENSICS_DB_CA_CERT"
+       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-service-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+===================================================================
+--- a/deploy/terraform/modules/tenant-cell/main.tf	before-lease
++++ b/deploy/terraform/modules/tenant-cell/main.tf	after-validator-wiring
+@@ -199,6 +199,7 @@
+     "${local.secret_prefix}-api-metrics-internal-token",
+     "${local.secret_prefix}-api-ws-ticket-secret",
+     "${local.secret_prefix}-device-identity-internal-service-token",
++    "${local.secret_prefix}-device-identity-forensics-validation-jwt-secret",
+     "${local.secret_prefix}-forensics-dependency-jwt-secret",
+     "${local.secret_prefix}-forensics-service-jwt-secret",
+     "${local.secret_prefix}-integrations-webhook-signing-secret",
+===================================================================
+--- a/deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json	before-lease
++++ b/deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json	after-validator-wiring
+@@ -205,6 +205,7 @@
+     "veyviz-staging-premium-cell-device-identity-db-password",
+     "veyviz-staging-premium-cell-device-identity-db-url",
+     "veyviz-staging-premium-cell-device-identity-internal-service-token",
++    "veyviz-staging-premium-cell-device-identity-forensics-validation-jwt-secret",
+     "veyviz-staging-premium-cell-forensics-db-ca-cert",
+     "veyviz-staging-premium-cell-forensics-db-password",
+     "veyviz-staging-premium-cell-forensics-dependency-jwt-secret",
+@@ -390,6 +391,10 @@
+       "forensics-service",
+       "secret-materializer-forensics"
+     ],
++    "veyviz-staging-premium-cell-device-identity-forensics-validation-jwt-secret": [
++      "device-identity-service",
++      "forensics-service"
++    ],
+     "veyviz-staging-premium-cell-forensics-dependency-jwt-secret": [
+       "forensics-service",
+       "forensics-dependency-facade"
+===================================================================
+--- a/deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml	before-lease
++++ b/deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml	after-validator-wiring
+@@ -910,10 +910,11 @@
+   recordings-service-tls-enabled: 'false'
+   reports-service-tls-enabled: 'false'
+   watchlist-service-tls-enabled: 'false'
+-  forensics-service-tls-enabled: 'false'
++  forensics-service-tls-enabled: 'true'
+   # A clean install has no callback service-client identity yet. Enable only
+   # after the service client is issued and the processor callback is proven.
+   forensics-processor-enabled: 'false'
++  forensics-ai-inbox-enabled: 'true'
+   forensics-processor-base-url: ''
+   forensics-approved-processor-base-urls: ''
+   forensics-processor-callback-base-url: https://ingest-staging.veyviz.com
+===================================================================
+--- a/deploy/helm/veyviz-hub/values.yaml	before-lease
++++ b/deploy/helm/veyviz-hub/values.yaml	after-validator-wiring
+@@ -1328,6 +1328,7 @@
+   forensics-postgres-sslmode: disable
+   forensics-postgres-search-retention-ms: '2592000000'
+   forensics-processor-enabled: 'false'
++  forensics-ai-inbox-enabled: 'false'
+   forensics-processor-base-url: https://forensics-processor.disabled.invalid/api
+   forensics-approved-processor-base-urls: https://forensics-processor.disabled.invalid/api
+   forensics-processor-callback-base-url: https://hubingest.veyviz.com
+===================================================================
+--- a/tools/deploy/forensics-owner-runtime-helm.test.mjs	before-lease
++++ b/tools/deploy/forensics-owner-runtime-helm.test.mjs	after-validator-wiring
+@@ -1,5 +1,6 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
++import { execFileSync } from 'node:child_process';
+ import test from 'node:test';
+ import yaml from 'js-yaml';
+ 
+@@ -8,6 +9,52 @@
+   'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+ ];
+ 
++test('dedicated assignment validator credential is generated and granted only to its two owners', () => {
++  const suffix = 'device-identity-forensics-validation-jwt-secret';
++  const terraform = fs.readFileSync('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
++  assert.ok(terraform.includes(`"\${local.secret_prefix}-${suffix}"`));
++  assert.match(terraform, /resource "random_password" "runtime_secret"[\s\S]*?length\s*=\s*48[\s\S]*?special\s*=\s*false/);
++  const inputs = JSON.parse(fs.readFileSync('deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json', 'utf8'));
++  const name = `veyviz-staging-premium-cell-${suffix}`;
++  assert.ok(inputs.secret_names.includes(name));
++  assert.deepEqual(inputs.secret_access_bindings[name], ['device-identity-service', 'forensics-service']);
++  const defaults = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
++  const staging = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', 'utf8'));
++  assert.equal(defaults.runtimePlaceholders['forensics-ai-inbox-enabled'], 'false');
++  assert.equal(staging.runtimePlaceholders['forensics-ai-inbox-enabled'], 'true');
++  assert.equal(staging.runtimePlaceholders['forensics-service-tls-enabled'], 'true');
++});
++
++test('both native Helm profiles render verified DI assignment validation without credential fanout', () => {
++  const key = 'DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET';
++  for (const profile of ['default', 'cost-cell']) {
++    const rendered = execFileSync('helm', ['template', 'validator-proof', 'deploy/helm/veyviz-hub', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '--set', `runtimeBundle.profile=${profile}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
++    const documents = yaml.loadAll(rendered).filter(Boolean);
++    const named = (kind, name) => documents.find(document => document.kind === kind && document.metadata?.name === name);
++    const identity = named('ConfigMap', 'device-identity-config'), forensics = named('ConfigMap', 'forensics-service-config');
++    assert.ok(identity && forensics, profile);
++    assert.equal(identity.data.FORENSICS_SERVICE_HOST, 'forensics-service');
++    assert.equal(identity.data.FORENSICS_SERVICE_PORT, '7001');
++    assert.equal(identity.data.FORENSICS_SERVICE_TLS_ENABLED, 'true');
++    assert.equal(forensics.data.FORENSICS_SERVICE_TLS_ENABLED, 'true');
++    assert.equal(forensics.data.FORENSICS_AI_INBOX_ENABLED, 'true');
++    for (const config of [identity, forensics]) {
++      assert.equal(config.data[`${key}_FILE`], `/run/secrets/veyviz/${key}`);
++      assert.equal(config.data[key], undefined);
++    }
++    const holders = documents.filter(document => document.kind === 'SecretProviderClass' && (yaml.load(document.spec.parameters?.secrets ?? '[]') ?? []).some(object => object.path === key));
++    assert.deepEqual(holders.map(holder => holder.metadata.name).sort(), ['device-identity-service-secret-manager-owner-v2', 'forensics-service-secret-manager-placeholder']);
++    const references = holders.map(holder => yaml.load(holder.spec.parameters.secrets).find(object => object.path === key).resourceName);
++    assert.equal(references[0], references[1]);
++    assert.match(references[0], /-device-identity-forensics-validation-jwt-secret\/versions\//);
++    for (const holder of holders) assert.ok(!(holder.spec.secretObjects ?? []).some(secret => secret.data?.some(object => object.objectName === key)), 'validator remains CSI-file-only');
++    const ingress = named('NetworkPolicy', 'forensics-ingress-boundary');
++    const allowed = ingress.spec.ingress.filter(rule => rule.from?.some(source => source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'device-identity-service'));
++    assert.equal(allowed.length, 1);
++    assert.deepEqual(allowed[0].ports, [{ port: 7001, protocol: 'TCP' }]);
++  }
++});
++
+ function documentNamed(source, kind, name) {
+   return source
+     .split(/\r?\n---\r?\n/)
+===================================================================
+--- a/deploy/k8s/base/platform-core/device-identity/configmap.yaml	before-lease
++++ b/deploy/k8s/base/platform-core/device-identity/configmap.yaml	after-validator-wiring
+@@ -11,6 +11,10 @@
+   DEVICE_IDENTITY_HOST: '0.0.0.0'
+   DEVICE_IDENTITY_PORT: '7012'
+   DEVICE_IDENTITY_SERVICE_PORT: '7012'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_SERVICE_HOST: forensics-service
++  FORENSICS_SERVICE_PORT: '7001'
++  FORENSICS_SERVICE_TLS_ENABLED: <forensics-service-tls-enabled>
+   IAM_SERVICE_HOST: iam-service
+   IAM_SERVICE_PORT: '7013'
+   IAM_SERVICE_TLS_ENABLED: 'true'
+===================================================================
+--- a/deploy/k8s/base/security/secret-delivery/secret-provider-class-placeholders.yaml	before-lease
++++ b/deploy/k8s/base/security/secret-delivery/secret-provider-class-placeholders.yaml	after-validator-wiring
+@@ -275,6 +275,8 @@
+         path: "DEVICE_IDENTITY_DB_URL"
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-device-identity-db-password/versions/<version>"
+         path: "DEVICE_IDENTITY_DB_PASSWORD"
++      - resourceName: "projects/<project-id>/secrets/<secret-prefix>-device-identity-forensics-validation-jwt-secret/versions/<version>"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-api-internal-service-token/versions/<version>"
+         path: "INTERNAL_SERVICE_TOKEN"
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-iam-internal-service-token/versions/<version>"
+===================================================================
+--- a/deploy/k8s/base/forensics/forensics-service/configmap.yaml	before-lease
++++ b/deploy/k8s/base/forensics/forensics-service/configmap.yaml	after-validator-wiring
+@@ -14,6 +14,8 @@
+   FORENSICS_HOST: '0.0.0.0'
+   FORENSICS_PORT: '7001'
+   FORENSICS_SERVICE_PORT: '7001'
++  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++  FORENSICS_AI_INBOX_ENABLED: <forensics-ai-inbox-enabled>
+   FORENSICS_SERVICE_TLS_ENABLED: <forensics-service-tls-enabled>
+   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
+   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
+===================================================================
+--- a/deploy/k8s/base/forensics/secret-provider-class-placeholders.yaml	before-lease
++++ b/deploy/k8s/base/forensics/secret-provider-class-placeholders.yaml	after-validator-wiring
+@@ -32,6 +32,8 @@
+     secrets: |
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-forensics-db-password/versions/<version>"
+         path: "FORENSICS_DB_PASSWORD"
++      - resourceName: "projects/<project-id>/secrets/<secret-prefix>-device-identity-forensics-validation-jwt-secret/versions/<version>"
++        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-forensics-db-ca-cert/versions/<version>"
+         path: "FORENSICS_DB_CA_CERT"
+       - resourceName: "projects/<project-id>/secrets/<secret-prefix>-forensics-service-jwt-secret/versions/<version>"
+===================================================================
+--- a/deploy/k8s/base/forensics/network-policy.yaml	before-lease
++++ b/deploy/k8s/base/forensics/network-policy.yaml	after-validator-wiring
+@@ -25,6 +25,13 @@
+     - from:
+         - podSelector:
+             matchLabels:
++              app.kubernetes.io/name: device-identity-service
++      ports:
++        - protocol: TCP
++          port: 7001
++    - from:
++        - podSelector:
++            matchLabels:
+               app.kubernetes.io/name: api-gateway-core
+       ports:
+         - protocol: TCP
+===================================================================
+--- a/deploy/k8s/base/platform-core/config-secret-bindings.yaml	before-lease
++++ b/deploy/k8s/base/platform-core/config-secret-bindings.yaml	after-validator-wiring
+@@ -489,6 +489,10 @@
+       mountPath: /run/secrets/veyviz
+       resourceNameTemplate: projects/<project-id>/secrets/<secret-prefix>-device-identity-<name>/versions/<version>
+       files:
++        - key: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++          fileName: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++          fileEnv: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE
++          secretManagerNameTemplate: <secret-prefix>-device-identity-forensics-validation-jwt-secret
+         - key: DEVICE_IDENTITY_DB_URL
+           fileName: DEVICE_IDENTITY_DB_URL
+           fileEnv: DEVICE_IDENTITY_DB_URL_FILE
+===================================================================
+--- a/deploy/k8s/base/forensics/config-secret-bindings.yaml	before-lease
++++ b/deploy/k8s/base/forensics/config-secret-bindings.yaml	after-validator-wiring
+@@ -167,6 +167,10 @@
+       mountPath: /run/secrets/veyviz
+       resourceNameTemplate: projects/<project-id>/secrets/<secret-prefix>-forensics-<name>/versions/<version>
+       files:
++        - key: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++          fileName: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
++          fileEnv: DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE
++          secretManagerNameTemplate: <secret-prefix>-device-identity-forensics-validation-jwt-secret
+         - key: FORENSICS_DB_PASSWORD
+           fileName: FORENSICS_DB_PASSWORD
+           env: FORENSICS_DB_PASSWORD

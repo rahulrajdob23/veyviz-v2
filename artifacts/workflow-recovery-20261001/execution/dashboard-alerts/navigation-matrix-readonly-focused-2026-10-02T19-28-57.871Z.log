@@ -1,0 +1,114 @@
+[1A[2K[2m[WebServer] [22m(node:9512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+Running 6 tests using 1 worker
+
+[1A[2K(node:26304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:26304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K[2m[WebServer] [22m[auth-redis] connection unavailable: 
+
+[1A[2K  1) [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant 
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: page.goto: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/login", waiting until "domcontentloaded"[22m
+
+
+      193 |   const rememberedUrlKey = `veyviz:alerts:last-url:${encodeURIComponent(user.tenant.trim().toLowerCase())}`;
+      194 |   await mockAlertsApis(page);
+    > 195 |   await page.goto('/en/login', { waitUntil: 'domcontentloaded' });
+          |              ^
+      196 |   await page.evaluate(({ key }) => localStorage.setItem(key, 'siteId=site-old&severity=high'), {
+      197 |     key: rememberedUrlKey,
+      198 |   });
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:195:14
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-28-57.871Z.log-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-28-57.871Z.log-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-28-57.871Z.log-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:11720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:11720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:222:5 › local site scope survives cold unknown scope and browser history without changing global context
+[1A[2K[3/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:249:5 › explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters
+[1A[2K[2m[WebServer] [22m ⨯ Error: core api upstream host "127.0.0.1" is not in the allowlist
+[2m[WebServer] [22m    at e [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2107[90m)[39m
+[2m[WebServer] [22m    at f [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2545[90m)[39m
+[2m[WebServer] [22m    at 12643 [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:3231[90m)[39m
+[2m[WebServer] [22m    at c [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:143[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19388[90m)[39m
+[2m[WebServer] [22m    at c.X [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:1285[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19349[90m)[39m
+[2m[WebServer] [22m    at Object.<anonymous> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19420[90m)[39m
+
+[1A[2K[2m[WebServer] [22m ⨯ Error: core api upstream host "127.0.0.1" is not in the allowlist
+[2m[WebServer] [22m    at e [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2107[90m)[39m
+[2m[WebServer] [22m    at f [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2545[90m)[39m
+[2m[WebServer] [22m    at 12643 [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:3231[90m)[39m
+[2m[WebServer] [22m    at c [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:143[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19388[90m)[39m
+[2m[WebServer] [22m    at c.X [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:1285[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19349[90m)[39m
+[2m[WebServer] [22m    at Object.<anonymous> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19420[90m)[39m
+
+[1A[2K[2m[WebServer] [22m ⨯ Error: core api upstream host "127.0.0.1" is not in the allowlist
+[2m[WebServer] [22m    at e [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2107[90m)[39m
+[2m[WebServer] [22m    at f [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2545[90m)[39m
+[2m[WebServer] [22m    at 12643 [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:3231[90m)[39m
+[2m[WebServer] [22m    at c [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:143[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19388[90m)[39m
+[2m[WebServer] [22m    at c.X [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:1285[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19349[90m)[39m
+[2m[WebServer] [22m    at Object.<anonymous> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19420[90m)[39m
+
+[1A[2K[2m[WebServer] [22m ⨯ Error: core api upstream host "127.0.0.1" is not in the allowlist
+[2m[WebServer] [22m    at e [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2107[90m)[39m
+[2m[WebServer] [22m    at f [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\api\legal\public\current\route.js:1:2545[90m)[39m
+[2m[WebServer] [22m    at 12643 [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:3231[90m)[39m
+[2m[WebServer] [22m    at c [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:143[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19388[90m)[39m
+[2m[WebServer] [22m    at c.X [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\webpack-runtime.js:1:1285[90m)[39m
+[2m[WebServer] [22m    at <unknown> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19349[90m)[39m
+[2m[WebServer] [22m    at Object.<anonymous> [90m(E:\vw\veyviz-mobile-app-v2\[39mapps\web\.next\server\app\web-api\[...path]\route.js:1:19420[90m)[39m
+
+[1A[2K[4/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:285:5 › an unavailable camera scope stays selected and reports an error
+[1A[2K[5/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:298:5 › direct Alerts links and browser history restore filters, sort and pagination
+[1A[2K[6/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:352:5 › alert actions keep filter context and link to the exact event recording window
+[1A[2K  1 failed
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant 
+  5 passed (1.3m)

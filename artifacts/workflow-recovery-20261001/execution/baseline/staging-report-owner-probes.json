@@ -1,0 +1,42 @@
+[
+  {
+    "owner": "alerts",
+    "cmd": "alerts.incidents.changes.snapshot.v2",
+    "tls": false,
+    "elapsedMs": 7041,
+    "ok": false,
+    "errorName": "TimeoutError"
+  },
+  {
+    "owner": "alerts",
+    "cmd": "alerts.incidents.changes.page.v2",
+    "tls": false,
+    "elapsedMs": 1415,
+    "ok": true,
+    "keys": [
+      "events",
+      "afterRevision",
+      "nextCursor",
+      "highWatermark",
+      "retainedFromRevision",
+      "hasMore",
+      "resetRequired"
+    ]
+  },
+  {
+    "owner": "analytics",
+    "cmd": "analytics.operator_facts.current",
+    "tls": false,
+    "elapsedMs": 24,
+    "ok": true,
+    "keys": [
+      "responseVersion",
+      "tenantId",
+      "siteId",
+      "siteLabel",
+      "reportingTime",
+      "areas",
+      "boundaries"
+    ]
+  }
+]

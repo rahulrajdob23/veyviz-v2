@@ -1,0 +1,110 @@
+{
+  "mode": "post_closed_import_only_readback",
+  "at": "2026-10-04T16:52:12.880Z",
+  "passed": true,
+  "monitor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.json",
+    "sha256": "b710c18090cf33520f5a175aab4ccb4ede2db167d840feb394bf8b8812883590",
+    "nativeExit": 0,
+    "signal": null,
+    "abortReason": null,
+    "closed": true,
+    "remainingOwnedPids": [],
+    "killedOwned": [],
+    "identityEstablished": true,
+    "owned": [
+      {
+        "pid": 28832,
+        "parentPid": 3996,
+        "creationDate": "/Date(1791132458428)/",
+        "name": "conhost.exe"
+      },
+      {
+        "pid": 3996,
+        "parentPid": 7648,
+        "creationDate": "/Date(1791132458419)/",
+        "name": "node.exe"
+      }
+    ],
+    "sampleCount": 23,
+    "lastElapsedSeconds": 67.37,
+    "minimumSampledHostMiB": 1861,
+    "peakOwnedNodeRssMiB": 176
+  },
+  "consumer": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission-2026-10-04T16-48-43.897Z.json",
+    "sha256": "627ac70c078e20bce90f3e6c14d69e8da293cdadf08ca54c450f61c54627547d",
+    "type": "w06_import_final",
+    "receipt": "W06-consumer-admission-2026-10-04T16-48-43.897Z.json",
+    "nativeExit": 0,
+    "completed": true,
+    "preparationOnly": false,
+    "authoritySelectionCompleted": true,
+    "authoritySelectionCount": 535,
+    "consumedCount": 427,
+    "coveredCount": 427,
+    "missingCount": 0,
+    "mismatchedCount": 0,
+    "unresolvedConflicts": 0,
+    "failedPhase": null,
+    "lastAttemptedImport": "services/api-gateway/dist/api/zones/zones.service.js",
+    "runtimeExecution": false,
+    "instantiatedOwners": 0,
+    "resolvedHistoricalConflicts": 16,
+    "authorityOverrides": 218,
+    "selectedReports76": 76
+  },
+  "supervision": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-import-trial-2026-10-04T16-47-36.881Z.supervision.json",
+    "sha256": "10988b8703ae7c817c17585dfc8d54d7976ca0076d46d549d7598358cf844b34",
+    "parentPid": 7648,
+    "freezeSHA": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+    "hostFreeMiB": 1985,
+    "admitted": true,
+    "actualVmFreeMiB": 3101,
+    "fourStreamsEstablished": true,
+    "argv": "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-consumer-admission.cjs\" --current-freeze \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json\" --freeze-sha256 bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff --progress \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.phase.json\" --supervision \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.supervision.json\" ",
+    "creationDate": "2026-10-04T16:47:38.4197450Z",
+    "pid": 3996,
+    "helperSHA": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+    "admissionCompletedSequence": 37,
+    "firstImportSequence": 38,
+    "firstImportPhase": "reflect_metadata_import"
+  },
+  "streams": [
+    {
+      "kind": "runnerStdout",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.runner.stdout.log",
+      "bytes": 112214,
+      "sha256": "7b56ce3d5bc0def42ffd2cfe2e3486663aa4fdbb1cdbe337662846a8f215cd34"
+    },
+    {
+      "kind": "runnerStderr",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.runner.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "monitorStdout",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.monitor.stdout.log",
+      "bytes": 514,
+      "sha256": "b74507a0327439af73d937b99a2cad855b404406058efb65adeb6d1c3d08d37c"
+    },
+    {
+      "kind": "monitorStderr",
+      "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-import-trial-2026-10-04T16-47-36.881Z.monitor.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "freeze": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-2026-10-04T16-45-09.435Z.json",
+    "sha256": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff",
+    "expectedSHA": "bd44c1bb2dda754d88da3fc12907f005a4d17737621d064a60449722050387ff"
+  },
+  "custody": {
+    "helperSHA": "47974ec6f854f1372956bcd49b3a9a8bcbd2c124177bd6dbf0fbe0bcee3644bc",
+    "monitorSHA": "ee6587f0710e4db59c20cec21362cc7da0175e4887e4d890051e8894b8197ccd"
+  },
+  "runtime": "human chain held; no auth/KC/business/security writes authorized"
+}

@@ -1,0 +1,12 @@
+[Nest] 25888  - 04/10/2026, 10:25:35 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:37 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:38 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:39 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:39 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:40 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:40 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:41 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:42 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:43 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 25888  - 04/10/2026, 10:25:43 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+{"receipt":"MR04-independent-cold-2026-10-04T04-54-58.715Z-305d91cb-409a-4c15-9f68-b65a5a899f9a.json","completed":true,"databases":11,"caseChecks":33,"custodyChecks":1}

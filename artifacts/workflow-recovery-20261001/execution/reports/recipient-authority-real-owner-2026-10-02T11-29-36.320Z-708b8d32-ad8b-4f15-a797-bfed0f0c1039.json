@@ -1,0 +1,316 @@
+{
+  "status": "observed_gaps_or_blockers",
+  "runNamespace": "708b8d32-ad8b-4f15-a797-bfed0f0c1039",
+  "dbName": "workflow_reports_recipient_708b8d32ad8b4f15a797bfed0f0c1039",
+  "capturedAt": "2026-10-02T11:29:34.230Z",
+  "fixturesRetained": true,
+  "cases": [
+    {
+      "name": "revoked-queued",
+      "tenantId": "recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9",
+      "status": "reproduced_gap",
+      "queued": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 1,
+          "attempts": 0,
+          "effects": 0,
+          "lifecycleEvents": 0
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "68fb34565ec581142b6ba305622cd977c6020b5efcc07534f7c66a1c2262fc27",
+            "frozenWindow": {
+              "from": "2026-10-02T10:29:35.414Z",
+              "to": "2026-10-02T11:29:35.414Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T11:29:35.442Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790936975414,
+                    "to": 1790940575414,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-recipient-708b8d32-ad8b-4f15-a797-bfed0f0c1039",
+              "objectKey": "reports/ed92e5536e44134839e5ebcd5615575145d37f2d4e2b213c5c404d5395560f99/43c306ee3345a19d07732e11c8fd3447504d2ecf51dbe1ce5e90df1552ebd7e4.pdf",
+              "generation": "6309a485-6fe3-4075-bf43-213d6ba77e31",
+              "sha256": "9dcd89cbaa063bc6efae86b08e4cc3e6b0df0c1b6f558b8009ad487ac8af08a6",
+              "sizeBytes": 4289,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd.pdf",
+              "createdAt": "2026-10-02T11:29:35.707Z",
+              "reportBinding": "8280c8db45968ccc0a2eb49d352be2580c7bc9e86c21749e7521916ffa0328aa",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [
+          {
+            "id": "6abf959ffdcf404d60b12e6a",
+            "sourceId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+            "status": "queued",
+            "attemptCount": 0,
+            "provider": "smtp",
+            "channel": "email",
+            "recipientHash": "sha256:1bccc53901019d569e2296d73d7f64386b392987abaf327947eb1bda2054f9a7",
+            "recipientResolvedAt": "2026-10-02T11:29:35.734Z",
+            "queuedDestination": "old-recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9@fixture.invalid",
+            "payloadSha256": "0ca2376a90a68235e4be82385260fd64bd373e5e4ec4a2706ad02e7b08f493fd",
+            "retryAfter": "2026-10-02T11:29:35.734Z",
+            "providerAcceptanceState": "not_started"
+          }
+        ],
+        "effects": []
+      },
+      "denial": {
+        "name": "ForbiddenException",
+        "status": 403,
+        "message": "Ad hoc report recipients must already be configured for this tenant"
+      },
+      "currentSettings": {
+        "emails": [],
+        "delivery": {
+          "email": {
+            "enabled": false,
+            "recipients": [],
+            "useConfiguredRecipients": true
+          }
+        },
+        "locale": "en",
+        "timezone": "UTC",
+        "schedule": {
+          "enabled": false
+        }
+      },
+      "facts": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 0,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "68fb34565ec581142b6ba305622cd977c6020b5efcc07534f7c66a1c2262fc27",
+            "frozenWindow": {
+              "from": "2026-10-02T10:29:35.414Z",
+              "to": "2026-10-02T11:29:35.414Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T11:29:35.442Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790936975414,
+                    "to": 1790940575414,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-recipient-708b8d32-ad8b-4f15-a797-bfed0f0c1039",
+              "objectKey": "reports/ed92e5536e44134839e5ebcd5615575145d37f2d4e2b213c5c404d5395560f99/43c306ee3345a19d07732e11c8fd3447504d2ecf51dbe1ce5e90df1552ebd7e4.pdf",
+              "generation": "6309a485-6fe3-4075-bf43-213d6ba77e31",
+              "sha256": "9dcd89cbaa063bc6efae86b08e4cc3e6b0df0c1b6f558b8009ad487ac8af08a6",
+              "sizeBytes": 4289,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd.pdf",
+              "createdAt": "2026-10-02T11:29:35.707Z",
+              "reportBinding": "8280c8db45968ccc0a2eb49d352be2580c7bc9e86c21749e7521916ffa0328aa",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [],
+        "jobs": [
+          {
+            "id": "6abf959ffdcf404d60b12e6a",
+            "sourceId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+            "status": "sent",
+            "attemptCount": 1,
+            "provider": "smtp",
+            "channel": "email",
+            "recipientHash": "sha256:1bccc53901019d569e2296d73d7f64386b392987abaf327947eb1bda2054f9a7",
+            "recipientResolvedAt": "2026-10-02T11:29:35.734Z",
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "<18e2791c-fbd0-7f96-498d-cb8d0d1ebd2e@fixture.invalid>"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+            "pdfSha256": "9dcd89cbaa063bc6efae86b08e4cc3e6b0df0c1b6f558b8009ad487ac8af08a6",
+            "providerMessageId": "<18e2791c-fbd0-7f96-498d-cb8d0d1ebd2e@fixture.invalid>",
+            "destination": "old-recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9@fixture.invalid",
+            "mimeSha256": "8f9775f6893b1fb8505a2cac26b432fffca56e1057a7cec347a0f7d79302e3a1"
+          }
+        ]
+      },
+      "expected": "Actual cold dispatcher rechecks recipient authority before provider submission; original destination stays fixed and replacement receives nothing."
+    }
+  ],
+  "stages": [
+    {
+      "stage": "capped loopback SMTP startup",
+      "at": "2026-10-02T11:29:34.230Z"
+    },
+    {
+      "stage": "revoked-queued",
+      "at": "2026-10-02T11:29:34.412Z"
+    }
+  ],
+  "sourceHashes": {
+    "services/reports/src/domains/reports/reports.service.ts": "5a17ad5fac4d3a78a34b4d51a51a0c1583bbf85b639c258c861e7fb5cc99a7c2",
+    "services/reports/src/services/reports.service.ts": "5c4269b38f0abb13e3c7bb2057c5bab446173cfe5065fa1e303ee4d31c96ab2b",
+    "services/reports/src/services/delivery-outbox.service.ts": "99ebaa0fffd597ca03fb6c3c14cdf3d036b6ebf5e8e76ea5fd74768551afc914",
+    "services/reports/src/services/report-settings.service.ts": "7cdfbb0511fcb11de942dcec61ae546d7f28c7a57635b58825c58e407d6b26ec",
+    "services/reports/src/models/report-settings.model.ts": "22fb38c023e90c70e171df47617e91f2909b78e54f80dbcc197e8b35bb56ee9d",
+    "services/reports/src/models/delivery-job.model.ts": "5b79b7ac5b1548e16cd86eacb07faaed3bbd994d0018b2401284446cf016af18",
+    "services/reports/src/services/report-snapshots.service.ts": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+    "services/reports/src/services/report-artifact.ts": "c1f36eecedc2ef00dac2f9fe9de5778dfec4bb9f502c08f94aec7c392470983f",
+    "services/reports/dist/services/reports/src/domains/reports/reports.service.js": "d37ec068ee1868a142847d1a176f69c2c497450aa4f548b82781b114493768a4",
+    "services/reports/dist/services/reports/src/services/reports.service.js": "5b503d4f7d508e1fe1acce41c8630d7821ddb72593e7770ca926c5ef5cf2ecf2",
+    "services/reports/dist/services/reports/src/services/delivery-outbox.service.js": "4c4c31bc95d4a8609c4c872432699dda25a0b8db99c03371dbc33cd1ab17cad8",
+    "services/reports/dist/services/reports/src/services/report-settings.service.js": "8707106f9d2c1fff5a60701f4ceaf17ba895dda20c2963ee4d46ab1a3f284c8d"
+  },
+  "limitations": [
+    "Owner functions and auth validators execute in process; Gateway/browser/TCP admission is outside this proof.",
+    "Fresh UUID tenants have genuinely empty Alerts journal and local input models; partial scope/Analytics/history stays explicit.",
+    "PDFKit is the actual supported reduced-fidelity renderer; enterprise Chromium layout is outside this proof.",
+    "The local Mongo conditional object leaf stores actual rendered PDF bytes; GCS generation/signing/network behavior is not proven.",
+    "The capped loopback SMTP sink proves fixture provider acceptance only, never email/WhatsApp delivery.",
+    "Restart seams recreate owners and Mongo connections; no physical process termination is claimed.",
+    "Site-specific recipient assignment has no supported owner schema and remains a contract blocker."
+  ],
+  "harnessSha256": "bdb609eea80a1ea8d2729a147ecc247d3f45438e70fcec1490d1d123b333b6c6",
+  "reusedFixtureSource": {
+    "file": "scheduler-recovery-real-mongo.cjs",
+    "sha256": "da579d464deaa4844574021ea9d8136dfc7dbe0457f82f7120ff092f6bb5432c",
+    "copiedOwnerSetupOnly": true,
+    "completedRowsCopied": false
+  },
+  "smtp": {
+    "connections": 1,
+    "messages": 1,
+    "accepted": 1,
+    "rejected": 0,
+    "cap": 16,
+    "submissions": [
+      {
+        "destination": "old-recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9@fixture.invalid",
+        "tenantId": "recipient-a2fc2db0-2e5e-40b7-91bb-d418980e90f9",
+        "sourceId": "RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd",
+        "pdfSha256": "9dcd89cbaa063bc6efae86b08e4cc3e6b0df0c1b6f558b8009ad487ac8af08a6"
+      }
+    ],
+    "failures": []
+  },
+  "finishedAt": "2026-10-02T11:29:36.320Z"
+}

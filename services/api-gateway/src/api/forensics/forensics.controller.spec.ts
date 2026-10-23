@@ -6,6 +6,12 @@ import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ForensicsController } from './forensics.controller';
 
 describe('ForensicsController', () => {
+  it('protects both upload endpoints with callback machine authority', () => {
+    for (const handler of [ForensicsController.prototype.createEvidenceUpload, ForensicsController.prototype.completeEvidenceUpload]) {
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual(['forensics.callbacks.write']);
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.POST);
+    }
+  });
   it('delegates search start once and returns the owner response unchanged', async () => {
     const ownerResponse = { id: 'search-1', status: 'queued' };
     const forensicsService = {
@@ -62,7 +68,53 @@ describe('ForensicsController', () => {
     ).toBe(RequestMethod.GET);
   });
 
+  it.each([
+    ['cancelSearch', 'searches/:id/cancel', {}],
+    ['retrySearch', 'searches/:id/retry', { retryKey: 'stable-key' }],
+  ] as const)(
+    'requires execution permission and delegates %s to the owner',
+    async (method, path, body) => {
+      const projection = { id: 'search-1', status: 'error' };
+      const adapter = { [method]: jest.fn().mockResolvedValue(projection) };
+      const controller = new ForensicsController(adapter as never);
+      expect(
+        Reflect.getMetadata(
+          PATH_METADATA,
+          ForensicsController.prototype[method],
+        ),
+      ).toBe(path);
+      expect(
+        Reflect.getMetadata(
+          METHOD_METADATA,
+          ForensicsController.prototype[method],
+        ),
+      ).toBe(RequestMethod.POST);
+      expect(
+        Reflect.getMetadata(
+          PERMISSIONS_KEY,
+          ForensicsController.prototype[method],
+        ),
+      ).toEqual(['forensics.searches.execute']);
+      const user = { sub: 'user-1', principalType: 'user' };
+      expect(
+        await controller[method]({ id: 'search-1' }, body as never, 'tenant-a', {
+          user,
+          ip: '127.0.0.1',
+        } as never),
+      ).toBe(projection);
+      expect(adapter[method]).toHaveBeenCalledWith(
+        'search-1',
+        body,
+        'tenant-a',
+        user,
+        '127.0.0.1',
+      );
+    },
+  );
+
   it('keeps canonical and legacy callback routes mapped through the same callback flow', async () => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     const ownerResponse = { id: 'search-1' };
     const forensicsService = {
       startSearch: jest.fn(),
@@ -132,6 +184,20 @@ describe('ForensicsController', () => {
       undefined,
       '10.0.0.10',
     );
+    if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
+  });
+
+  it.each([undefined, 'invalid'])('fails closed on processor callbacks for mode %s', async mode => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    if (mode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = mode;
+    const service = { handleCallback: jest.fn() };
+    const controller = new ForensicsController(service as never);
+    await expect(controller.handleWebhook({} as never, 'tenant-a', {} as never)).rejects.toMatchObject({ status: 503 });
+    expect(service.handleCallback).not.toHaveBeenCalled();
+    if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
   });
 
   it('keeps realtime event publication exclusively in the Forensics owner', () => {

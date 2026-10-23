@@ -1,0 +1,17 @@
+E:\vw\veyviz-mobile-app-v2\services\api-gateway\dist\ws\ws-ticket-store.js:36
+    throw new Error('WS_TICKET_SECRET is required for websocket ticket signing.');
+    ^
+
+Error: WS_TICKET_SECRET is required for websocket ticket signing.
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\api-gateway\dist\ws\ws-ticket-store.js:36:11)
+    at Module._compile (node:internal/modules/cjs/loader:1829:14)
+    at Object..js (node:internal/modules/cjs/loader:1969:10)
+    at Module.load (node:internal/modules/cjs/loader:1552:32)
+    at Module._load (node:internal/modules/cjs/loader:1354:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.require (node:internal/modules/cjs/loader:1575:12)
+    at require (node:internal/modules/helpers:191:16)
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\services\api-gateway\dist\api\ws\ws-ticket.service.js:19:27)
+    at Module._compile (node:internal/modules/cjs/loader:1829:14)
+
+Node.js v25.9.0

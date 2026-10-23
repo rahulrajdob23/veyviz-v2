@@ -1,0 +1,20 @@
+FAIL lib/calibration/drawing-rule-set-editor.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module './drawing-rule-set-editor' from 'lib/calibration/drawing-rule-set-editor.spec.ts'
+
+      1 | import { CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
+    > 2 | import { addDrawingRule, duplicateDrawingGeometry, deleteDrawingGeometry, deleteDrawingRule, createDrawingRuleSet, validateDrawingRuleSet } from './drawing-rule-set-editor';
+        | ^
+      3 | import type { CalibrationRoi } from './camera-calibration-mapper';
+      4 |
+      5 | describe('whole Drawing draft authoring', () => {
+
+      at Resolver._throwModNotFoundError (../../node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.<anonymous> (lib/calibration/drawing-rule-set-editor.spec.ts:2:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.98 s
+Ran all test suites matching /lib\\calibration\\drawing-rule-set-editor.spec.ts/i.

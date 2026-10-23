@@ -7,6 +7,13 @@
    stays on for every non-fixture file in this service. */
 import { ReportsService } from '../reports.service';
 import { of, throwError } from 'rxjs';
+import {
+  deriveReportIncidentFacts,
+  materializeReportIncidentFacts,
+  reportIncidentIdentityEvidence,
+} from '../report-incident-facts';
+import type { ReportIncidentProjectionService } from '../report-incident-projection.service';
+import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 
 type AnyDoc = Record<string, any>;
 
@@ -273,6 +280,7 @@ export type ReportsServiceFixtureOptions = {
   tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
   operatorFacts?: unknown | ((request: AnyDoc) => unknown);
   operatorFactsError?: Error;
+  enableOwnerReads?: boolean;
 };
 
 function operatorFact(tenantId: string, metric: string, value: number, scope: AnyDoc) {
@@ -491,6 +499,9 @@ export function createScheduledTickStore() {
         if ('$lte' in condition) {
           return doc[field] !== undefined && doc[field] <= condition.$lte;
         }
+        if ('$gt' in condition) {
+          return doc[field] !== undefined && doc[field] > condition.$gt;
+        }
       }
       return doc[field] === condition;
     });
@@ -505,6 +516,40 @@ export function createScheduledTickStore() {
     docs,
     createIndexes: jest.fn(async () => {
       indexBuilt = true;
+    }),
+    find: jest.fn((filter: AnyDoc) => {
+      let order: AnyDoc = {},
+        limit = Number.MAX_SAFE_INTEGER;
+      type TickQuery = {
+        sort: (value: AnyDoc) => TickQuery;
+        limit: (value: number) => TickQuery;
+        lean: () => TickQuery;
+        exec: () => Promise<AnyDoc[]>;
+      };
+      const chain: TickQuery = {
+        sort: jest.fn((value) => {
+          order = value;
+          return chain;
+        }),
+        limit: jest.fn((value) => {
+          limit = value;
+          return chain;
+        }),
+        lean: () => chain,
+        exec: async () =>
+          Array.from(docs.values())
+            .filter((doc) => matchesTick(doc, filter))
+            .sort((left, right) => {
+              for (const [field, direction] of Object.entries(order)) {
+                if (left[field] < right[field]) return -Number(direction);
+                if (left[field] > right[field]) return Number(direction);
+              }
+              return 0;
+            })
+            .slice(0, limit)
+            .map((doc) => ({ ...doc })),
+      };
+      return chain;
     }),
     findOneAndUpdate: jest.fn((filter: AnyDoc, update: AnyDoc, options?: AnyDoc) => {
       const key = keyOf(filter);
@@ -622,7 +667,69 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   };
 
   const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
+  const snapshots = new Map<string, AnyDoc>();
+  const reportSnapshots = {
+    readRun: jest.fn(async (tenantId: string, reportRunId: string) =>
+      snapshots.get(`${tenantId}:${reportRunId}`),
+    ),
+    read: jest.fn(async (tenantId: string, reportRunId: string, scope: string) => {
+      const row = snapshots.get(`${tenantId}:${reportRunId}`);
+      if (row && row.scope !== scope)
+        throw new Error('Report retry key belongs to a different report scope');
+      return row ?? null;
+    }),
+    freeze: jest.fn(
+      async (tenantId: string, reportRunId: string, scope: string, snapshot: AnyDoc) => {
+        const key = `${tenantId}:${reportRunId}`;
+        if (!snapshots.has(key))
+          snapshots.set(key, { tenantId, reportRunId, scope, snapshot: structuredClone(snapshot) });
+        return snapshots.get(key);
+      },
+    ),
+    saveSummary: jest.fn(async (tenantId: string, reportRunId: string, summary: string) => {
+      const row = snapshots.get(`${tenantId}:${reportRunId}`)!;
+      row.summary ??= summary;
+      return row;
+    }),
+  };
 
+  // Synthetic owner projection for service tests; the product still fails closed if it is absent.
+  const incidentProjection = {
+    readFacts: jest.fn(
+      async (
+        scope: Parameters<ReportIncidentProjectionService['readFacts']>[0],
+        generatedAt: string,
+      ) => {
+        const journalCursor = {
+          fromRevision: 0,
+          throughRevision: revisionsByTenant.get(scope.tenantId) ?? 0,
+          baselineComplete: true,
+        };
+        const source = 'alerts.incidents.changes.page.v2';
+        return materializeReportIncidentFacts(
+          deriveReportIncidentFacts({
+            events: incidentJournalEvents,
+            scope,
+            generatedAt,
+            journalCursor,
+          }),
+          scope,
+          {
+            source,
+            schemaVersion: 'reports.incident-summary.v2',
+            sourceContractVersion: source,
+            capturedAt: generatedAt,
+            identityEvidence: reportIncidentIdentityEvidence(
+              incidentJournalEvents,
+              scope,
+              source,
+              journalCursor,
+            ),
+          },
+        );
+      },
+    ),
+  };
   const service = new ReportsService(
     occupancy.model as any,
     alerts.model as any,
@@ -636,10 +743,28 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     {} as any,
     {} as any,
     reportSummaryLlm as any,
+    reportSnapshots as any,
     undefined,
     undefined,
     options.tenantCatalog as any,
+    incidentProjection as any,
   );
+  (
+    service as unknown as {
+      resolveAuthoritativeCameras: (site: string, tenantId: string) => Promise<unknown>;
+    }
+  ).resolveAuthoritativeCameras = jest.fn(async (site, tenantId) => {
+    const selected = cameraDocs.filter(
+      (camera) => camera.tenantId === tenantId && (site === 'all' || camera.siteId === site),
+    );
+    return {
+      // Explicit configured name, intentionally code-like; it is not an ID fallback.
+      siteName: site,
+      aliases: new Map(selected.map((camera) => [camera.cameraId, camera.cameraId])),
+      keys: new Map(selected.map((camera) => [camera.cameraId, [camera.cameraId]])),
+      cameras: new Map(selected.map((camera) => [camera.cameraId, {name: camera.name, agentId: camera.agentId, zoneId: camera.zoneId}])),
+    };
+  });
   const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
     if (options.operatorFactsError) {
       return throwError(() => options.operatorFactsError);
@@ -650,8 +775,69 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
         : (options.operatorFacts ?? defaultOperatorFacts(request));
     return of(response);
   });
+  if (!options.enableOwnerReads) {
+    (service as unknown as { readSiteOwner: unknown }).readSiteOwner = jest.fn(async (_owner: string, command: string, request: AnyDoc) => {
+      if (command === 'alert-types.list') return [];
+      if (command === 'agents.list') return {data: agentDocs.filter(agent => agent.tenantId === request.tenantId && agent.siteId === request.query.siteId), meta: {page: 1, limit: 200}};
+      if (command === 'zones.list') return alertDocs.filter(alert => alert.tenantId === request.tenantId && alert.zoneId && alert.floorId)
+        .filter((alert, index, all) => all.findIndex(row => row.zoneId === alert.zoneId) === index)
+        .map(alert => ({id: alert.zoneId, floorId: alert.floorId, name: alert.zoneName}));
+      throw new Error('Site owner facts unavailable in this fixture');
+    });
+  }
   (service as unknown as { analyticsFactsClient: unknown }).analyticsFactsClient = {
     send: operatorFactsSend,
+    close: jest.fn(),
+  };
+  const revisionsByTenant = new Map<string, number>();
+  const incidentJournalEvents = alertDocs.map((row, index) => {
+    const revision = (revisionsByTenant.get(row.tenantId) ?? 0) + 1;
+    revisionsByTenant.set(row.tenantId, revision);
+    return {
+      tenantId: row.tenantId,
+      revision,
+      sourceEventId: row.id ?? `fixture-alert-${index + 1}`,
+      incidentId: row.incidentId ?? `fixture-incident-${index + 1}`,
+      occurredAt: row.ts,
+      cameraId: row.cameraId,
+      ...(row.siteId ? { siteId: row.siteId } : {}),
+      ...(row.floorId ? { floorId: row.floorId } : {}),
+      ...(row.floorName ? { floorName: row.floorName } : {}),
+      ...(row.zoneId ? { zoneId: row.zoneId } : {}),
+      ...(row.zoneName ? { zoneName: row.zoneName } : {}),
+      type: row.type,
+      ...(row.category ? { category: row.category } : {}),
+      severity: row.severity,
+      ...(isTestReplay(row) ? {testReplay: true} : {}),
+    };
+  });
+  const incidentFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
+    const afterRevision = Number(request.afterRevision ?? 0);
+    const tenantEvents = incidentJournalEvents.filter(
+      (event) => event.tenantId === request.tenantId,
+    );
+    const highWatermark = Number(
+      request.throughRevision ?? revisionsByTenant.get(request.tenantId) ?? 0,
+    );
+    const rows = tenantEvents
+      .filter((event) => event.revision > afterRevision && event.revision <= highWatermark)
+      .sort((left, right) => left.revision - right.revision);
+    const limit = Number(request.limit ?? 100);
+    const pageEvents = rows.slice(0, limit);
+    const nextCursor = pageEvents.at(-1)?.revision ?? afterRevision;
+    return of({
+      events: pageEvents,
+      afterRevision,
+      nextCursor,
+      highWatermark,
+      retainedFromRevision: highWatermark > 0 ? 1 : 0,
+      hasMore: rows.length > limit,
+      resetRequired: false,
+      ...(afterRevision === 0 ? { baselineComplete: true } : {}),
+    });
+  });
+  (service as unknown as { alertsFactsClient: unknown }).alertsFactsClient = {
+    send: incidentFactsSend,
     close: jest.fn(),
   };
 
@@ -660,7 +846,10 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     service,
     scheduledTicks,
     reportSummaryLlm,
+    reportSnapshots,
     operatorFactsSend,
+    incidentFactsSend,
+    incidentProjection,
     occupancy,
     alerts,
     liveStates,

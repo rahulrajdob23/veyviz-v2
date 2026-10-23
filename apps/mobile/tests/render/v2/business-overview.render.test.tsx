@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/business-overview.render.test.tsx
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -65,6 +66,56 @@ const wrap = (node: React.ReactElement, servicesOverride = services) =>
   );
 
 describe('BusinessOverviewScreen', () => {
+  it('opens the online camera scope and separate today incident views', () => {
+    const onOpenCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const view = wrap(<BusinessOverviewScreen {...props} onOpenCameras={onOpenCameras} onOpenIncidents={onOpenIncidents} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null,
+    }, error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText('Cameras online: 40 of 42'));
+    fireEvent.press(view.getByLabelText('Incidents today: 217'));
+    fireEvent.press(view.getByLabelText('Open incidents today: Unavailable'));
+    expect(onOpenCameras).toHaveBeenCalledTimes(1);
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+  });
+  it.each([[393, 1, 2], [720, 1, 4], [720, 1.5, 1]])(
+    'readable metric cells use %sdp at font %s with %s columns',
+    (width, fontScale, columns) => {
+      const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 851, scale: 3, fontScale } as never);
+      try {
+        const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+          ...model, incidentsToday: 217, openIncidentsToday: 3,
+        }, error: null, truncated: null }} />);
+        const cellWidths = [0, 1, 2, 3].map((index) => StyleSheet.flatten(view.getByTestId(`business-metric-${index}`).props.style).width as number);
+        expect(new Set(cellWidths).size).toBe(1);
+        // Four 82dp columns on a compact phone caused the observed multi-line labels.
+        if (width === 393) expect(cellWidths[0]).toBeGreaterThan(150);
+        const themeGap = 8;
+        expect(cellWidths[0] * columns + themeGap * (columns - 1)).toBeCloseTo(width - 32);
+        expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+        expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+        view.unmount();
+      } finally { dimensions.mockRestore(); }
+    },
+  );
+
+  it('keeps unavailable open incident state distinct from the total and from raw urgency', () => {
+    const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null, openAlerts: 54884, urgentCount: 3553,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. Unavailable')).toBeTruthy();
+    expect(view.queryByText('Urgent')).toBeNull();
+  });
+
+  it('preserves the useful known online subset in the business summary', () => {
+    const view = wrap(<BusinessOverviewScreen {...props} state={{ status: 'ready', data: {
+      ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(view.queryByText('Cameras online')).toBeNull();
+  });
+
   it('names the business and shows how many sites need attention', () => {
     const view = wrap(
       <BusinessOverviewScreen
@@ -115,11 +166,11 @@ describe('BusinessOverviewScreen', () => {
       />,
     );
     expect(view.getByText('Cameras online')).toBeTruthy();
-    // Exactly one dash: the value's own. A second dash next to it would mean
+    // One unavailable value; the unknown-total caption must stay omitted. A dash would mean
     // the caption rendered anyway ("of —") instead of being omitted - and the
     // two site cards below always say "... cameras online" with real counts,
     // so a broader "no text ends in online" check would fail on those too.
-    expect(view.getAllByText('—').length).toBe(1);
+    expect(view.getAllByText('Unavailable').length).toBe(1);
   });
 
   it('marks a camera total taken off a capped page as a floor', () => {

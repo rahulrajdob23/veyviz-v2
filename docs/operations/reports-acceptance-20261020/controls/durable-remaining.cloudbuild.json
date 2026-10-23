@@ -1,0 +1,69 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "1500s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "ROOT_FROZEN_SOURCE_REQUIRED"
+  },
+  "steps": [
+    {
+      "id": "durable-remaining-shared-libraries",
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "mkdir -p /workspace/results\nset +e\n(\nset -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --ignore-scripts --filter @veyviz/reports...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/data-authority build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/reports exec node -p \"require.resolve('jest/bin/jest')\" > /workspace/results/durable-jest-entry.txt\n) > /workspace/results/shared-libraries.log 2>&1\nprintf '%s' \"$$?\" > /workspace/results/shared-libraries.status\nexit 0"
+      ],
+      "env": [
+        "HUSKY=0",
+        "NODE_OPTIONS=--max-old-space-size=1536",
+        "BUILD_ID=${BUILD_ID}"
+      ]
+    },
+    {
+      "id": "root-existing-temporary-mongo-printer-bootstrap",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-c",
+        "mkdir -p /workspace/results/durable-remaining; printf 1 > /workspace/results/durable-bootstrap.status; timeout --kill-after=5s 180s bash /workspace/durable-inputs/bootstrap-native.sh > /workspace/results/durable-bootstrap.log 2>&1; printf \"%s\" \"$$?\" > /workspace/results/durable-bootstrap.status; exit 0"
+      ],
+      "env": [
+        "BUILD_ID=${BUILD_ID}"
+      ]
+    },
+    {
+      "id": "actual-durable-remaining-owner-cases",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-c",
+        "bash docs/operations/reports-acceptance-20261020/controls/durable-remaining.cloud.sh"
+      ],
+      "env": [
+        "BUILD_ID=${BUILD_ID}",
+        "DURABLE_SOURCE_REVISION=${_SOURCE_REVISION}"
+      ]
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "id": "retain-durable-remaining-before-final-gate",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "gcloud storage cp --if-generation-match=0 --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/reports-acceptance-20261020/durable-remaining/$BUILD_ID/ --project=veyviz-staging"
+      ]
+    },
+    {
+      "id": "require-ten-real-durable-cases-and-cleanup",
+      "name": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "entrypoint": "sh",
+      "args": [
+        "-ceu",
+        "test \"$$(cat /workspace/results/shared-libraries.status)\" = 0\ntest \"$$(cat /workspace/results/durable-bootstrap.status)\" = 0\ntest \"$$(cat /workspace/results/durable-remaining.status)\" = 0\ntest \"$$(cat /workspace/results/durable-cleanup.status)\" = 0\nnode - <<'JS'\nconst assert=require('node:assert/strict'),fs=require('node:fs');const r=JSON.parse(fs.readFileSync('/workspace/results/durable-remaining.jest.json'));assert.equal(r.numTotalTestSuites,1);assert.equal(r.numPassedTests,10);assert.equal(r.numFailedTests,0);assert.equal(r.numPendingTests,0);const e=JSON.parse(fs.readFileSync('/workspace/results/durable-remaining/summary.json'));assert.equal(e.evidence.length,10);assert.equal(e.familyAward,false);\nJS"
+      ]
+    }
+  ]
+}

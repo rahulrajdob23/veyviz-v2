@@ -25,6 +25,8 @@ import type {
   ReportTimeSegment,
   ReportZoneFlowEntry,
 } from './report-contract';
+import { displayResourceName, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
+import { reportAlertTypeLabel } from './report-operator-labels';
 
 export type ReportTemplateBuildInput = {
   meta: ReportTemplateMeta;
@@ -50,8 +52,8 @@ export function buildReportTemplateData(input: ReportTemplateBuildInput): Report
   const occupancyCurveHasData = input.analytics.occupancyCurve.length > 0;
   const anomaliesHasData = input.analytics.anomalies.length > 0;
   const offlineCamerasHasData = (input.analytics.offlineCameras?.length ?? 0) > 0;
-  const topAlertCategory = buildTopAlertCategory(input.alerts);
-  const topEntryLocation = buildTopEntryLocation(input.analytics.footfall.entries);
+  const topAlertCategory = buildTopAlertCategory(input.alerts, input.meta.locale);
+  const topEntryLocation = buildTopEntryLocation(input.analytics.footfall.entries, input.meta.locale);
   const alertTotals = buildAlertTotals(input.alerts);
   const cameraHealthBreakdown = buildCameraHealthBreakdown(input.kpis);
   const dataQuality = buildDataQuality({
@@ -106,7 +108,7 @@ export function buildReportTemplateData(input: ReportTemplateBuildInput): Report
     alerts: {
       ...input.alerts,
       byCategory: input.alerts.byCategory.map((entry) => ({ ...entry })),
-      byType: input.alerts.byType.map((entry) => ({ ...entry })),
+      byType: input.alerts.byType.map((entry) => ({ ...entry, label: reportAlertTypeLabel(entry, input.meta.locale) })),
       byZone: input.alerts.byZone.map((entry) => ({ ...entry })),
       byFloor: input.alerts.byFloor?.map((entry) => ({ ...entry })),
       queueBreaches: input.alerts.queueBreaches?.map((entry) => ({ ...entry })),
@@ -214,11 +216,11 @@ function buildDataQuality(input: {
   };
 }
 
-function buildTopAlertCategory(alerts: ReportAlerts): ReportTemplateNamedCount | undefined {
+function buildTopAlertCategory(alerts: ReportAlerts, locale: string): ReportTemplateNamedCount | undefined {
   const category = [...alerts.byCategory].sort((left, right) => {
     return (
       right.count - left.count ||
-      humanizeLabel(left.category).localeCompare(humanizeLabel(right.category), 'en-US', {
+      operatorTerm(left.category, locale).localeCompare(operatorTerm(right.category, locale), locale, {
         numeric: true,
         sensitivity: 'base',
       })
@@ -227,7 +229,7 @@ function buildTopAlertCategory(alerts: ReportAlerts): ReportTemplateNamedCount |
 
   if (category && category.count > 0) {
     return {
-      name: humanizeLabel(category.category),
+      name: operatorTerm(category.category, locale),
       count: category.count,
     };
   }
@@ -235,11 +237,11 @@ function buildTopAlertCategory(alerts: ReportAlerts): ReportTemplateNamedCount |
   return undefined;
 }
 
-function buildTopEntryLocation(entries: ReportFootfallEntry[]): ReportTopEntryLocation | undefined {
+function buildTopEntryLocation(entries: ReportFootfallEntry[], locale: string): ReportTopEntryLocation | undefined {
   const entry = [...entries].sort((left, right) => {
     return (
       right.totalIn - left.totalIn ||
-      humanizeLabel(left.location).localeCompare(humanizeLabel(right.location), 'en-US', {
+      displayResourceName(left.location, 'location', locale).localeCompare(displayResourceName(right.location, 'location', locale), locale, {
         numeric: true,
         sensitivity: 'base',
       })
@@ -248,7 +250,7 @@ function buildTopEntryLocation(entries: ReportFootfallEntry[]): ReportTopEntryLo
 
   if (entry && entry.totalIn > 0) {
     return {
-      name: humanizeLabel(entry.location),
+      name: displayResourceName(entry.location, 'location', locale),
       totalIn: entry.totalIn,
     };
   }
@@ -288,7 +290,7 @@ function buildTopRisks(
   const anomaly = normalizeFirst(input.analytics.anomalies);
   if (anomaly) {
     risks.push({
-      title: `Priority anomaly: ${humanizeLabel(anomaly.severity)}`,
+      title: `Priority anomaly: ${operatorTerm(anomaly.severity, input.meta.locale)}`,
       detail: `${anomaly.time} - ${anomaly.message}`,
     });
   }
@@ -298,9 +300,7 @@ function buildTopRisks(
     const offlineCount = input.analytics.offlineCameras?.length ?? 0;
     risks.push({
       title: `${offlineCount} offline camera${offlineCount === 1 ? '' : 's'}`,
-      detail: offlineCamera.location
-        ? `${offlineCamera.cameraId} at ${offlineCamera.location}`
-        : offlineCamera.cameraId,
+      detail: displayResourceName(offlineCamera.location, 'camera', input.meta.locale),
     });
   }
 
@@ -333,7 +333,7 @@ function buildRecommendedActions(
     actions.push({
       action: `Review ${topAlertCategory.name.toLowerCase()} alerts`,
       owner: 'Operations',
-      priority: topAlertCategory.name.toLowerCase() === 'suspicious' ? 'High' : 'Medium',
+      priority: input.alerts.byCategory.find(entry => operatorTerm(entry.category, input.meta.locale) === topAlertCategory.name)?.category === 'suspicious' ? 'High' : 'Medium',
     });
   }
 
@@ -441,7 +441,7 @@ function buildZonePerformanceRows(
   return input.analytics.perimeters
     .map((entry) => {
       const zoneKey = normalizeKey(entry.zone);
-      const zoneName = humanizeLabel(entry.zone);
+      const zoneName = displayResourceName(entry.zone, 'zone', input.meta.locale);
       const hot = hotMap.get(zoneKey);
       const cold = coldMap.get(zoneKey);
       const flow = Math.max(
@@ -580,25 +580,6 @@ function normalizeText(value: unknown) {
 function normalizeKey(value: unknown) {
   const normalized = normalizeText(value);
   return normalized ? normalized.toLowerCase() : '';
-}
-
-function humanizeLabel(value: string | undefined) {
-  const normalized = normalizeText(value);
-  if (!normalized) {
-    return 'Unknown';
-  }
-  return normalized
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .split(' ')
-    .map((part) => {
-      if (!part) {
-        return part;
-      }
-      return part[0].toUpperCase() + part.slice(1).toLowerCase();
-    })
-    .join(' ');
 }
 
 function normalizeFirst<T>(items: ReadonlyArray<T>) {

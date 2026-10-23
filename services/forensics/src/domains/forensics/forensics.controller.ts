@@ -22,6 +22,16 @@ export class ForensicsDomainController {
     return this.forensicsService.getSearch(payload);
   }
 
+  @MessagePattern({ cmd: 'forensics.searches.cancel' })
+  cancel(@Payload() payload: Parameters<ForensicsDomainService['cancelSearch']>[0]) {
+    return this.forensicsService.cancelSearch(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.searches.retry' })
+  retry(@Payload() payload: Parameters<ForensicsDomainService['retrySearch']>[0]) {
+    return this.forensicsService.retrySearch(payload);
+  }
+
   @MessagePattern({ cmd: 'forensics.callbacks.ingest' })
   ingestCallback(
     @Payload() payload: Parameters<ForensicsDomainService['ingestCallback']>[0],
@@ -29,10 +39,53 @@ export class ForensicsDomainController {
     return this.forensicsService.ingestCallback(payload);
   }
 
+  @MessagePattern({ cmd: 'forensics.evidence-upload.reserve' })
+  reserveEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'reserve');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.lookup' })
+  lookupEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'lookup');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.complete' })
+  completeEvidence(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'complete');
+  }
+
   @MessagePattern({ cmd: 'forensics.tenant.purge' })
   purgeTenant(
     @Payload() payload: Parameters<ForensicsDomainService['purgeTenant']>[0],
   ): Promise<TenantPurgeResult> {
     return this.forensicsService.purgeTenant(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.current.get' })
+  getAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['getAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.getAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.revise' })
+  reviseAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['reviseAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.reviseAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.execution-config.revoke' })
+  revokeAiExecutionConfig(
+    @Payload() payload: Parameters<ForensicsDomainService['revokeAiExecutionConfig']>[0],
+  ) {
+    return this.forensicsService.revokeAiExecutionConfig(payload);
+  }
+
+  @MessagePattern({ cmd: 'forensics.report.site-summary' })
+  reportSiteSummary(
+    @Payload() payload: Parameters<ForensicsDomainService['reportSiteSummary']>[0],
+  ) {
+    return this.forensicsService.reportSiteSummary(payload);
   }
 }

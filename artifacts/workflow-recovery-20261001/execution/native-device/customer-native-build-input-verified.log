@@ -1,0 +1,28 @@
+alerts-service                     REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+analytics-service                  REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+api-gateway                        REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+cloud-processor                    REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+device-identity-service            REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+forensics-service                  REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+integration-dispatcher             REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+iam-service                        BUILT   inputs changed since b275164d7d41117ce8c6681eca31cb682ec16dee
+keycloak                           REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+lpr-service                        REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+legal-service                      REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+policy-audit-service               REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+live-transcoder                    REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+mqtt-bridge                        REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+operations-ledger-service          REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+mobile-experience-service          REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+recordings-service                 REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+redis-publisher-bridge             REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+redis-publisher-lifecycle-service  REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+reports-service                    REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+runtime-config-controller          REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+signaling                          REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+tenancy-service                    BUILT   inputs changed since b275164d7d41117ce8c6681eca31cb682ec16dee
+topology-service                   REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+vernemq                            REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+watchlist-service                  REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+web                                REUSED  no input changed between b275164d7d41117ce8c6681eca31cb682ec16dee and 9cba1d0b156bc61de4ac41c641f19fac3eb3b5b9
+OK image build set: 2 to build, 25 reused

@@ -1,0 +1,21 @@
+{
+  "createdAt": "2026-10-03T15:51:15.271Z",
+  "records": [
+    {
+      "file": "apps/web/components/drawing/VideoCanvasOverlay.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-before/VideoCanvasOverlay.tsx",
+      "sha256": "374b9c3eb822cc8e2eb29a944de1542526c31c5701741aa9d1ff15e8efbfef31",
+      "bytes": 221635,
+      "crlf": 0,
+      "lf": 5618
+    },
+    {
+      "file": "apps/web/tests/e2e/drawing-ai-rules.spec.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-before/drawing-ai-rules.spec.ts",
+      "sha256": "c8f8e44e601b621a94492ca31b869b0ac11e6b3281b960fd1d946fb8d89b9532",
+      "bytes": 86154,
+      "crlf": 0,
+      "lf": 2049
+    }
+  ]
+}

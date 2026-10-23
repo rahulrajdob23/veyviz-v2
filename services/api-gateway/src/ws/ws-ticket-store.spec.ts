@@ -89,4 +89,68 @@ describe('ws ticket replay guard', () => {
     expect(await consumeWsTicket(issued.ticket, SCOPE)).not.toBeNull();
     expect(await consumeWsTicket(issued.ticket, SCOPE)).toBeNull();
   });
+
+  it('cannot consume an Analytics ticket as a dashboard ticket', async () => {
+    const issued = await issueWsTicket(user(), 'analytics');
+    expect(await consumeWsTicket(issued.ticket, 'dashboard')).toBeNull();
+  });
+
+  it.each<WsTicketScope>(['alerts', 'dashboard', 'analytics', 'lnpr', 'dashboard-stats', 'forensics'])(
+    'retains signed group principals and issuance source IP for %s',
+    async (scope) => {
+      const issued = await issueWsTicket(
+        { ...user(), principalIds: ['user-1', 'group-a'] },
+        scope,
+        60_000,
+        ' 192.0.2.17 ',
+      );
+      expect(await consumeWsTicket(issued.ticket, scope)).toMatchObject({
+        sub: 'user-1',
+        principalIds: ['user-1', 'group-a'],
+        sourceIp: '192.0.2.17',
+        sid: 'sid-1',
+        jti: 'session-jti-1',
+      });
+      expect(await consumeWsTicket(issued.ticket, scope)).toBeNull();
+    },
+  );
+
+  it('bounds and normalizes signed authority inputs without inventing missing metadata', async () => {
+    const issued = await issueWsTicket(
+      {
+        ...user(),
+        principalIds: [
+          ' group-a ',
+          '',
+          '   ',
+          'group-a',
+          'x'.repeat(129),
+          7,
+        ] as any,
+      },
+      SCOPE,
+      60_000,
+      'x'.repeat(129),
+    );
+    expect(await consumeWsTicket(issued.ticket, SCOPE)).toMatchObject({
+      principalIds: ['group-a'],
+      sourceIp: undefined,
+    });
+    const missing = await issueWsTicket(user(), SCOPE);
+    expect(await consumeWsTicket(missing.ticket, SCOPE)).toMatchObject({
+      principalIds: [],
+      sourceIp: undefined,
+    });
+  });
+
+  it.each<WsTicketScope>(['alerts', 'analytics', 'forensics'])('rejects %s ticket consumed after its expiry', async (scope) => {
+    jest.useFakeTimers();
+    try {
+      const issued = await issueWsTicket(user(), scope, 5_000);
+      jest.setSystemTime(Date.now() + 6_000);
+      expect(await consumeWsTicket(issued.ticket, scope)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

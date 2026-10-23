@@ -1,0 +1,20 @@
+{
+  "stage": "first_failure",
+  "completed": false,
+  "fullW06Accepted": false,
+  "authCalls": 0,
+  "codeFlows": 0,
+  "credentialRecoveries": 0,
+  "keycloakStarts": 0,
+  "browserStarts": 0,
+  "reportGenerations": 0,
+  "newFixtures": 0,
+  "pid": 35240,
+  "failedStage": "supervised_admission",
+  "error": {
+    "name": "TypeError",
+    "code": null,
+    "message": "require(...).supervision is not a function"
+  },
+  "cleanupPending": true
+}

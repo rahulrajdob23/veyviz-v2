@@ -42,31 +42,36 @@ const GIT_REVISION = /^[a-f0-9]{40,64}$/u;
 // monorepo file. They are the build's own inputs rather than any one image's: the lock
 // file and workspace definition every `pnpm install` resolves against, the base tsconfig
 // every compile extends, the two shell helpers every Node runner bind-mounts, the
-// .dockerignore that decides what each context even contains, the Cloud Build config that
-// carries the builder digest and the step arguments, and this decision machinery itself.
+// .dockerignore that decides what each context even contains, and the Cloud Build config
+// that carries the builder digest and the step arguments. Deployment tooling and tests are
+// not copied into application images; their own checks gate release behavior.
 // Entries carry no trailing slash: `matchesPrefix` appends the separator itself, so
 // `docker/` would only ever match the literal path `docker//...`.
 export const GLOBAL_INPUT_PREFIXES = [
   '.dockerignore',
   'cloudbuild.images.yaml',
-  'docker',
+  'docker/prune-node-runtime.sh',
+  'docker/strip-package-managers.sh',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'tools/deploy',
   'tsconfig.base.json',
 ];
 
 // Default-deny needs an escape list or nothing is ever reused: a docs commit would rebuild
-// all 27. These trees are declared to affect no image, and the declaration is safe against
-// overlap because the classifier checks globals first, then image inputs, and only then
-// this list - so `keycloak/themes` (a real input under an ignored `keycloak/`) and
-// `tools/deploy` (a global under an ignored `tools/`) both still win.
+// all 27. Image inputs are checked before this list, so a future Dockerfile that copies a
+// file from one of these trees still invalidates that image.
 //
 // Anything outside all three lists forces a full rebuild. That default-deny is the second
 // net; the first is `manifestDrift`, which refuses to reuse anything at all when the
 // committed manifest no longer matches the working tree's Dockerfiles.
 export const NON_BUILD_INPUT_PREFIXES = [
+  // Compile-only deployment preflight; application COPY inputs still take precedence.
+  'cloudbuild.web-preflight.yaml',
+  // These are inputs to the separately selected derived-support build, never first-party images.
+  'cloudbuild.tailscale-derived.yaml',
+  'docker/tailscale-operator/Dockerfile',
+  'docker/tailscale-proxy/Dockerfile',
   '.agents',
   '.claude',
   '.codex',
@@ -260,8 +265,12 @@ function runGit(args, { git = defaultGit } = {}) {
   return git(args);
 }
 
-function defaultGit(args) {
-  const result = spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8' });
+export function defaultGit(args, launch = spawnSync) {
+  // Retained release comparisons exceed spawnSync's 1 MiB default name-list buffer.
+  const result = launch('git', ['-C', repoRoot, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
   // An unreadable tree, a missing object and a bad revision all print nothing on stdout.
   // Without the status check that is indistinguishable from "nothing changed", which is
   // exactly the shape that makes a wrong skip silent.

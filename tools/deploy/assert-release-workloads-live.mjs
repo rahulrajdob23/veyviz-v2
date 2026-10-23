@@ -143,6 +143,8 @@ const containerKey = (pod, container) => `${pod.name}/${container.name}`;
 function readContainer(status, init) {
   return {
     name: String(status?.name ?? '<unnamed>'),
+    image: status?.image ?? null,
+    imageID: status?.imageID ?? null,
     init,
     ready: status?.ready === true,
     restartCount: Number(status?.restartCount ?? 0),
@@ -189,6 +191,8 @@ function readPod(pod) {
   const status = pod?.status ?? {};
   return {
     name: String(pod?.metadata?.name ?? '<unnamed>'),
+    uid: pod?.metadata?.uid ?? null,
+    deletionTimestamp: pod?.metadata?.deletionTimestamp ?? null,
     phase: String(status.phase ?? 'Unknown'),
     owner: readOwner(pod?.metadata),
     containers: [
@@ -222,6 +226,8 @@ function readController(item) {
     kind,
     name: String(item?.metadata?.name ?? '<unnamed>'),
     uid: uid === undefined || uid === null ? null : String(uid),
+    generation: item?.metadata?.generation ?? null,
+    observedGeneration: status.observedGeneration ?? null,
     oneShot,
     // Replica counters, and ONLY for kinds that have them. A Job's `completions` and
     // `succeeded` look like `desired`/`ready` and are not: an in-flight Job reads 0 of 1,
@@ -612,6 +618,23 @@ export async function collectSamples(
   return [first, take()];
 }
 
+export function endpointHealthReport(
+  first,
+  second,
+  { namespace, release, observationSeconds, startedAt, observedAt },
+) {
+  return {
+    schemaVersion: 1,
+    ...evaluateSamples(first, second),
+    namespace,
+    release,
+    observationSeconds,
+    startedAt,
+    observedAt,
+    nativeEndpoints: { first, second },
+  };
+}
+
 export function formatReport(report) {
   // "namespace <ns>", not "release <r>". The scope really is the namespace (see the
   // header comment), so a line that read `FAIL <release>` would send an operator looking
@@ -659,15 +682,15 @@ async function main() {
     );
   }
 
+  const startedAt = new Date().toISOString();
   const [first, second] = await collectSamples({ namespace, observationSeconds });
-  const report = {
-    schemaVersion: 1,
-    ...evaluateSamples(first, second),
+  const report = endpointHealthReport(first, second, {
     namespace,
     release,
     observationSeconds,
+    startedAt,
     observedAt: new Date().toISOString(),
-  };
+  });
 
   if (args.out) writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
   process.stdout.write(args.json ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report));

@@ -1,0 +1,78 @@
+{
+  "capturedAt": "2026-10-03T07:53:48.348Z",
+  "files": [
+    {
+      "path": "services/api-gateway/src/api/reports/reports.controller.ts",
+      "sha256": "3c2d207073c3b74f272aa3aa8093b0998339b65aa1f7213ca9a3a1f3da0be20f",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/services/api-gateway/src/api/reports/reports.controller.ts",
+      "afterSha256": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b"
+    },
+    {
+      "path": "services/api-gateway/src/api/reports/reports.controller.spec.ts",
+      "sha256": "5c11d267915dbc8df991cebf1a29885a9104a066cb9610ed66743ffc85b0f05f",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/services/api-gateway/src/api/reports/reports.controller.spec.ts",
+      "afterSha256": "db61a74ce1bf91ed545169620d9f6b56c39d5a7fe6defb2dce57ef606a220bb8"
+    },
+    {
+      "path": "services/api-gateway/src/services/reports.service.ts",
+      "sha256": "69902fb0ac5cb23026388b07d6c4bee11ac780aae8bc909f3ad441420ed36066",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/services/api-gateway/src/services/reports.service.ts",
+      "afterSha256": "c0a3cdff42adb3d6c1c5f493089557797c87a7a52dc01bdada724e77c699387f"
+    },
+    {
+      "path": "services/api-gateway/src/services/reports.service.spec.ts",
+      "sha256": "f7b62aeec80d36931b4e40bb2068539e908c27568f29ca7e745127a3d47e4ffd",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/services/api-gateway/src/services/reports.service.spec.ts",
+      "afterSha256": "b7d407e4a33b6bb4b1968d51d2374cd68049fd6a91f0fc6f2021d9dd3f1cd532"
+    },
+    {
+      "path": "libs/contracts/src/api-gateway-commands.ts",
+      "sha256": "fa74fda2a95a363c206797927aa730afb2d0fcb2f471c8353b65d2873d137ef7",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/libs/contracts/src/api-gateway-commands.ts",
+      "afterSha256": "e6d5fe3ae987b86233d8d30ec94acb321025ffdcb49cada81959273826717ae3"
+    },
+    {
+      "path": "libs/contracts/src/report-run-identity.contract.test.mjs",
+      "sha256": "47db5511e0e67110b0c58268f616404dc5136cf7f583c38c4c184e5cbde60292",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/libs/contracts/src/report-run-identity.contract.test.mjs",
+      "afterSha256": "621ea26f8b78845be0de553919425f3d127e1dcfa63892ec4e746f33bb2bf7de"
+    },
+    {
+      "path": "apps/web/app/[locale]/reports/template/page.tsx",
+      "sha256": "0afc43a18837c1c97317014e6ecdddaba7c923fe68eea0efc6f688576230b394",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/apps/web/app/[locale]/reports/template/page.tsx",
+      "afterSha256": "4de0277fffb4df492002e5764dedd4d0639d1e5774568a1b008d84846ebfe854"
+    },
+    {
+      "path": "apps/web/app/[locale]/reports/page.tsx",
+      "sha256": "34a7189526cf73b4924fab5ffb33fd41a67881530cee3b48a43431d6c18b9903",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/apps/web/app/[locale]/reports/page.tsx",
+      "afterSha256": "f602ef415bf8779d87c2f8d813d95766865fce62cfc818b2ba1d6ee239acc40a"
+    },
+    {
+      "path": "apps/web/lib/report-run.ts",
+      "sha256": "04a93a86ff5c8c1410c81c185debc03a3ad0283a216a9d874f48dd4b9d2fc52f",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/apps/web/lib/report-run.ts",
+      "afterSha256": "d5fc71aecc0472c2b59d6051f00987d8ba0eec77a094fc833d21f5e544d9b1bb"
+    },
+    {
+      "path": "apps/web/lib/report-run.spec.ts",
+      "sha256": "d4ed1096e8070963aa68daee0a32f506398a4b45ebbbcfa0e6bd75e159e5335b",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/apps/web/lib/report-run.spec.ts",
+      "afterSha256": "e61dd260c818b7154a80317999d1ea1b2237d239880da420923975bb5f6bcf63"
+    },
+    {
+      "path": "apps/web/i18n/messages/reports.ts",
+      "sha256": "232e7e80697372d4342c4d7369e8ad8997ca537a4aef9ef097f67c03959521f0",
+      "copy": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-timezone-source-before/apps/web/i18n/messages/reports.ts",
+      "afterSha256": "1dea0468710677540953839b74664730b4fd21171ac6e2645ab07ebe487a69ca"
+    }
+  ],
+  "checks": {
+    "gatewayController": 16,
+    "gatewayProxy": 10,
+    "contract": 2,
+    "webHelper": 8
+  },
+  "beforeReceipt": "R01-timezone-public-before-2026-10-03T07-45-42.203Z-89e9f6a3-8eaa-4d37-8657-6754e6da495f.json"
+}

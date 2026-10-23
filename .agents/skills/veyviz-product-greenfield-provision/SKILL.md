@@ -3,6 +3,11 @@ name: veyviz-product-greenfield-provision
 description: Provision, resume, validate, or troubleshoot a clean Veyviz production cell in a new GCP project using only Terraform, Cloud Build, and Helm. Use for greenfield GCP setup, project migration, reproducible environment creation, operator secret intake, right-sizing, image build/sign/attest, staged Mongo and Runtime Config bootstrap, DNS handoff, deployment proof, rollback, or recurrence prevention.
 ---
 
+## Required execution location
+
+Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+
+
 # Veyviz Product Greenfield Provision
 
 Provision from repository source of truth. Treat an existing healthy environment as comparison evidence, never as an installation prerequisite.

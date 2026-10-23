@@ -1,0 +1,2259 @@
+{
+  "kind": "LP09-LP10-independent-native-cold",
+  "familyAccepted": false,
+  "codeFlows": 0,
+  "productResponseMocks": 0,
+  "startedAt": "2026-10-06T07:47:39.915Z",
+  "adminResume": {
+    "auth": {
+      "human": "lp10-admin",
+      "sub": "4e826af2-9a52-4cd8-b3cd-c170f967cdc7",
+      "realm": "f06-8c48a3cf",
+      "signedAdmin": true,
+      "actualJwksVerified": true,
+      "sessionFromNativeCallback": true,
+      "codeFlows": 0,
+      "exchangePaths": [
+        {
+          "path": "/keycloak/realms/f06-8c48a3cf/protocol/openid-connect/auth",
+          "status": 200
+        },
+        {
+          "path": "/api/auth/callback/keycloak",
+          "status": 302
+        }
+      ],
+      "reusedGenuineAuth": true
+    }
+  },
+  "lpNativeLegalReads": [
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/legal/me",
+      "status": 200,
+      "method": "GET"
+    }
+  ],
+  "cameraRegistryDiagnostics": [
+    {
+      "startedAt": "2026-10-06T07:47:41.501Z",
+      "requests": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "query": {}
+        }
+      ],
+      "responses": [
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        },
+        {
+          "url": "http://127.0.0.1:54275/web-api/cameras/registry",
+          "status": 200,
+          "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+          "bytes": 1856,
+          "topLevelKeys": [
+            "tenantId",
+            "items"
+          ],
+          "cameraRows": [
+            {
+              "id": "owned-camera",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "controlled-local-camera",
+              "agentId": "controlled-agent",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": true,
+              "enabledAiRuleIntents": []
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-disabled",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-disabled",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": false,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-one",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-one",
+              "agentId": "analytics-golden-26ad8a14-floor-one",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            },
+            {
+              "id": "analytics-golden-26ad8a14-camera-two",
+              "tenantId": "f06-8c48a3cf",
+              "cameraId": "analytics-golden-26ad8a14-video-two",
+              "agentId": "analytics-golden-26ad8a14-floor-two",
+              "site": "owned-site",
+              "permitted": true,
+              "lnprEnabled": false,
+              "enabledAiRuleIntents": [
+                "count_zone",
+                "dwell_zone",
+                "queue_zone",
+                "restricted_zone"
+              ]
+            }
+          ]
+        }
+      ],
+      "failures": [],
+      "user": "genuine_native_admin",
+      "productResponseMocks": 0,
+      "sameGenuineContextPositiveHTTP": {
+        "status": 200,
+        "bodySHA256": "d1b10070552ff566aeaf3212cb9235eb58fb7a892b3d2b332bb1b7d40fce6368",
+        "bytes": 1856,
+        "ownedCamera": {
+          "id": "owned-camera",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "controlled-local-camera",
+          "agentId": "controlled-agent",
+          "site": "owned-site",
+          "permitted": true,
+          "lnprEnabled": true,
+          "enabledAiRuleIntents": []
+        }
+      }
+    }
+  ],
+  "auth": [
+    {
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "accessExpiresAt": "2026-10-06T08:02:29.000Z",
+      "human": "operator",
+      "realm": "f06-8c48a3cf",
+      "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    },
+    {
+      "algorithm": "RS256",
+      "kid": "v6p9csXmT8-dhp9I0ZPlsqy2c46FzUExeLvsAq5IgMk",
+      "accessExpiresAt": "2026-10-06T08:02:32.000Z",
+      "human": "viewer",
+      "realm": "f06-8c48a3cf",
+      "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/f06-8c48a3cf",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    },
+    {
+      "algorithm": "RS256",
+      "kid": "jxZoC7ELsiYhJtu6I8rnMemgHCgEQSHLGZ1hYb-Dshs",
+      "accessExpiresAt": "2026-10-06T08:02:32.000Z",
+      "human": "foreign",
+      "realm": "w06-foreign-26ad8a14",
+      "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b",
+      "issuer": "http://127.0.0.1:55415/keycloak/realms/w06-foreign-26ad8a14",
+      "audience": [
+        "hub-api",
+        "account"
+      ],
+      "authMode": "oidc",
+      "signedViewerRole": true,
+      "sessionFromNativeCallback": true,
+      "reusedGenuineAuth": true,
+      "codeFlows": 0,
+      "exchangePaths": [],
+      "callbackProofSource": "actual main native callback; live context storageState via private stdin"
+    }
+  ],
+  "nativeRefreshRequests": [
+    {
+      "human": "operator",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    },
+    {
+      "human": "viewer",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    },
+    {
+      "human": "foreign",
+      "route": "legal/me",
+      "status": 200,
+      "codeFlows": 0
+    }
+  ],
+  "legalResponses": [
+    {
+      "human": "operator",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "viewer",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    },
+    {
+      "human": "foreign",
+      "method": "GET",
+      "route": "legal/me",
+      "status": 200
+    }
+  ],
+  "lp10": {
+    "http": [
+      {
+        "method": "GET",
+        "route": "visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "status": 200,
+        "bytes": 1818,
+        "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c"
+      }
+    ],
+    "grants": [],
+    "ui": [
+      {
+        "label": "independent_cold_desktop_keyboard_cancel",
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "decision": "Resolved",
+        "save": false,
+        "viewportWidth": 1366,
+        "focusContained": true,
+        "tabChecks": 6,
+        "observedNativePOST": [],
+        "accepted": false,
+        "immediateFocus": {
+          "triggerFocused": false,
+          "ownInspectorFocused": false,
+          "passed": false
+        },
+        "restoredFocus": {
+          "triggerFocused": true,
+          "ownInspectorFocused": false,
+          "passed": true
+        },
+        "focusRestored": true,
+        "completed": true
+      },
+      {
+        "label": "independent_cold_responsive_web_keyboard_cancel",
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "decision": "Resolved",
+        "save": false,
+        "viewportWidth": 390,
+        "focusContained": true,
+        "tabChecks": 6,
+        "observedNativePOST": [],
+        "accepted": false,
+        "immediateFocus": {
+          "triggerFocused": false,
+          "ownInspectorFocused": false,
+          "passed": false
+        },
+        "restoredFocus": {
+          "triggerFocused": true,
+          "ownInspectorFocused": false,
+          "passed": true
+        },
+        "focusRestored": true,
+        "completed": true
+      }
+    ],
+    "independentMongoConnection": true,
+    "newCodeFlows": 0,
+    "rawVisit": {
+      "fields": {
+        "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "tenantId": "f06-8c48a3cf",
+        "cameraId": "owned-camera",
+        "agentId": "controlled-agent",
+        "siteId": "owned-site",
+        "entryAt": 1791272854785,
+        "plateText": "LP43F92BD1AF57",
+        "normalizedPlateText": "LP43F92BD1AF57",
+        "sourceEventId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit"
+      },
+      "modelKeys": [
+        "_id",
+        "agentId",
+        "alertOnDetection",
+        "automateGateAccess",
+        "cameraId",
+        "confidence",
+        "detectionCount",
+        "direction",
+        "disposition",
+        "entryAt",
+        "firstDetectionAt",
+        "id",
+        "latestDetectionAt",
+        "normalizedPlateText",
+        "operatorActions",
+        "plateText",
+        "policyStatus",
+        "registryId",
+        "restrictEntry",
+        "siteId",
+        "snapshots",
+        "sourceEventId",
+        "status",
+        "tenantId",
+        "vehicleClass",
+        "visitorLog",
+        "watchlistStatus"
+      ],
+      "rawSHA256": "bbb5f3cd34d3d4a0e48c12f2bec572596672e095bac77cf7addd2c704a83809b"
+    },
+    "nativeDecisionWireReadback": {
+      "status": 200,
+      "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+      "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+      "wireKeys": [
+        "agentId",
+        "alertOnDetection",
+        "automateGateAccess",
+        "cameraId",
+        "confidence",
+        "detectionCount",
+        "direction",
+        "entryAt",
+        "firstDetectionAt",
+        "id",
+        "latestDetectionAt",
+        "normalizedPlateText",
+        "occurredAt",
+        "operatorActions",
+        "plateText",
+        "policyStatus",
+        "recording",
+        "relationRefs",
+        "restrictEntry",
+        "siteId",
+        "snapshots",
+        "sourceEventId",
+        "status",
+        "tenantId",
+        "vehicleClass",
+        "visitorLog"
+      ],
+      "operatorActions": [
+        {
+          "tenantId": "f06-8c48a3cf",
+          "id": "1e678546-c480-4cee-b51b-d45f5e9e3e66",
+          "action": "visit_decision",
+          "decision": "false_read",
+          "approvalNote": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57",
+          "idempotencyKey": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-tail-cold-false_read",
+          "occurredAt": "2026-10-06T07:47:36.037Z",
+          "createdAt": "2026-10-06T07:47:36.037Z",
+          "createdBy": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57@workflow.invalid",
+          "createdBySubject": "4e826af2-9a52-4cd8-b3cd-c170f967cdc7"
+        },
+        {
+          "tenantId": "f06-8c48a3cf",
+          "id": "0a648a03-1cc1-40ce-b43e-986253d2e117",
+          "action": "visit_decision",
+          "decision": "resolved",
+          "approvalNote": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-responsive",
+          "idempotencyKey": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-tail-cold-resolved",
+          "occurredAt": "2026-10-06T07:47:36.223Z",
+          "createdAt": "2026-10-06T07:47:36.223Z",
+          "createdBy": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57@workflow.invalid",
+          "createdBySubject": "4e826af2-9a52-4cd8-b3cd-c170f967cdc7"
+        }
+      ],
+      "capturedBeforeWireAssertion": true
+    },
+    "actorTimeNoteAndNativeRetry": true,
+    "retainedLP06NativeProof": {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006.state.json",
+      "sha256": "d30ced5e523f8c4e6825d4d68aee623f8d01c839365f0496eb11181158744727",
+      "policyCreate201": true,
+      "threeGenuineHumanDenials": true,
+      "exactAnnotationAndPolicyWriteRevocation403": true,
+      "nativeRowsUnchanged": true,
+      "resourcesClosed": true,
+      "originalIAMRawExact": true,
+      "originalSourceRawExact": true,
+      "replayed": false,
+      "priorFixtureRemoved": true
+    },
+    "ledgerDiagnostics": [
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "plateText": "LP43F92BD1AF57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668063095",
+              "to": "1791272863095"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "4764cb04fa15be9b398c61b14a4b233f9f8c3abc38c832ed1970b118f525d6ca",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+            "bytes": 1818,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1791186420000",
+              "to": "1791272863095"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "90cb16a6d35078d83646a5e020758382006dc6fb618f0ed77ef94e5be58f2c94",
+            "bytes": 6354,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1791186420000",
+              "to": "1791359220000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "13eb77df15f79df309cc66cd656a706ecc33a191ee5f7f9dd4f1a3b68ffdd9d9",
+            "bytes": 6354,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP43F92BD1AF57",
+              "from": "1791186420000",
+              "to": "1791359220000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "53ed6eaf394a0e2e199fcd4b025b97d51565e7321b691ec636dca4a827fe2615",
+            "bytes": 2014,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+            "bytes": 1818,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+          "bytes": 1818
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "818b51e057cd381cd09b43a09a0638afddaabea365e5f5eb096a5d519c9f52bf",
+          "domBytes": 18833,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP43F92BD1AF57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 6, 2026, 1:17 PM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Resolved</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 da",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272864293-282ee69c-b794-43b5-ae2a-56495f02fb11.png",
+            "sha256": "e9689db8cea5cd008cd70364ec58dc513e8e71e19c1fb2f4fcdd18098dc89623",
+            "bytes": 177573
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "53ed6eaf394a0e2e199fcd4b025b97d51565e7321b691ec636dca4a827fe2615",
+          "inspectorSHA256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+          "normalizedPlateQuery": "LP43F92BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-05",
+          "2026-10-07"
+        ]
+      },
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "plateText": "LP43F92BD1AF57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668065093",
+              "to": "1791272865093"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "1418d57ee4c89900ca86395b1a5b5e842f8dc5b631506fe371659190f10a8125",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1791186420000",
+              "to": "1791272865093"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "0becbbc6c973b54181221f9cc7a7f5bc7bd6ed10368bd46ee748a3a573c0c644",
+            "bytes": 6354,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1791186420000",
+              "to": "1791359220000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "f16a20ac2f8ecdcab8acaba43ddc4261dd21dc1d8dea32dab14897039dca7d30",
+            "bytes": 6354,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP43F92BD1AF57",
+              "from": "1791186420000",
+              "to": "1791359220000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "c529150f9e8485073130c4fa0fe33ca4e5812907d8d5d4e0c353eab4e62ebe62",
+            "bytes": 2014,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+            "bytes": 1818,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+                "plateText": "LP43F92BD1AF57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-06T07:47:34.785Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+          "bytes": 1818
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "818b51e057cd381cd09b43a09a0638afddaabea365e5f5eb096a5d519c9f52bf",
+          "domBytes": 18833,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP43F92BD1AF57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 6, 2026, 1:17 PM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Resolved</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 da",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272865998-fbf5a9a8-fce3-45d0-aef2-5372a02f2dcd.png",
+            "sha256": "2ccfc6c6046099579cbce18b0bbf4026c7881f5eb5cbc024d4c640cec87e578e",
+            "bytes": 87865
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "c529150f9e8485073130c4fa0fe33ca4e5812907d8d5d4e0c353eab4e62ebe62",
+          "inspectorSHA256": "3a871f8b66a9a1ac091571d7b35a0c5a235ed7be6a6b2282bda2c665103baf7c",
+          "normalizedPlateQuery": "LP43F92BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+          "plateText": "LP43F92BD1AF57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-06T07:47:34.785Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-05",
+          "2026-10-07"
+        ]
+      }
+    ],
+    "confirmationDiagnostics": [
+      {
+        "label": "independent_cold_desktop_keyboard_cancel",
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "plateText": "LP43F92BD1AF57",
+        "confirmationBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "676089013c6f5e7d871f51a7be36733c7d97433228fafbfd522bc210e14c42e1",
+          "domBytes": 3657,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_a_\" aria-describedby=\"radix-_r_c_\" aria-labelledby=\"radix-_r_b_\" data-state=\"open\" class=\"border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border p-6 shadow-lg duration-200 max-w-lg\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"flex flex-col space-y-1.5 text-center sm:text-left\"><h2 id=\"radix-_r_b_\" class=\"text-lg font-semibold leading-none tracking-tight\">Confirm visit decision</h2><p id=\"radix-_r_c_\" class=\"text-muted-foreground text-sm\">Review the visit and the effect before saving this operator decision.</p></div><dl class=\"grid gap-3 rounded-xl border p-3 text-sm sm:grid-cols-2\"><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Plate</dt><dd class=\"break-all font-mono\">LP43F92BD1AF57</dd></div><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Visit</dt><dd class=\"break-all\">lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit</dd></div><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Decision</dt><dd>Resolved</dd></div><div class=\"min-w-0 sm:col-span-2\"><dt class=\"text-muted-foreground dark:text-slate-500\">What this records</dt><dd>Adds a resolved decision to this visit history.</dd></div><div class=\"min-w-0 sm:col-span-2\"><dt class=\"text-muted-foreground dark:text-slate-500\">Scope</dt><dd>This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate.</dd></div></dl><div class=\"space-y-2\"><label class=\"text-sm font-medium leading-none\" for=\"lpr-visit-decision-note\">Optional note</label><textarea class=\"border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50\" id=\"lpr-visit-decision-note\" placeholder=\"Add context for the decision\" maxlength=\"1000\" rows=\"3\"></textarea></div><div class=\"flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2\" type=\"button\">Cancel</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-10 px-4 py-2\" type=\"button\">Save decision</button></div><button type=\"button\" class=\"text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring absolute right-4 top-4 rounded-full p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x h-4 w-4\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg><span class=\"sr-only\">Close</span></button></div>",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-confirmation-1791272864607-13ba95df-8a02-491c-9698-8ebd9b295b11.png",
+            "sha256": "c604495b4c8efeb44eac0d976e94275e67120cc3fce5a03c9dfbb64653a15d10",
+            "bytes": 234856
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        }
+      },
+      {
+        "label": "independent_cold_responsive_web_keyboard_cancel",
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit",
+        "plateText": "LP43F92BD1AF57",
+        "confirmationBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "676089013c6f5e7d871f51a7be36733c7d97433228fafbfd522bc210e14c42e1",
+          "domBytes": 3657,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_a_\" aria-describedby=\"radix-_r_c_\" aria-labelledby=\"radix-_r_b_\" data-state=\"open\" class=\"border-border bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border p-6 shadow-lg duration-200 max-w-lg\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"flex flex-col space-y-1.5 text-center sm:text-left\"><h2 id=\"radix-_r_b_\" class=\"text-lg font-semibold leading-none tracking-tight\">Confirm visit decision</h2><p id=\"radix-_r_c_\" class=\"text-muted-foreground text-sm\">Review the visit and the effect before saving this operator decision.</p></div><dl class=\"grid gap-3 rounded-xl border p-3 text-sm sm:grid-cols-2\"><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Plate</dt><dd class=\"break-all font-mono\">LP43F92BD1AF57</dd></div><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Visit</dt><dd class=\"break-all\">lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-visit</dd></div><div class=\"min-w-0\"><dt class=\"text-muted-foreground dark:text-slate-500\">Decision</dt><dd>Resolved</dd></div><div class=\"min-w-0 sm:col-span-2\"><dt class=\"text-muted-foreground dark:text-slate-500\">What this records</dt><dd>Adds a resolved decision to this visit history.</dd></div><div class=\"min-w-0 sm:col-span-2\"><dt class=\"text-muted-foreground dark:text-slate-500\">Scope</dt><dd>This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate.</dd></div></dl><div class=\"space-y-2\"><label class=\"text-sm font-medium leading-none\" for=\"lpr-visit-decision-note\">Optional note</label><textarea class=\"border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50\" id=\"lpr-visit-decision-note\" placeholder=\"Add context for the decision\" maxlength=\"1000\" rows=\"3\"></textarea></div><div class=\"flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2\" type=\"button\">Cancel</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-10 px-4 py-2\" type=\"button\">Save decision</button></div><button type=\"button\" class=\"text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring absolute right-4 top-4 rounded-full p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x h-4 w-4\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg><span class=\"sr-only\">Close</span></button></div>",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-confirmation-1791272866104-c8e1fbc3-7622-42f4-8aca-b4c7d3c87829.png",
+            "sha256": "2a4a75e19f7309bdc34460b2bed71c98785cfdb768e929dd674426cdeac57b03",
+            "bytes": 99726
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        }
+      }
+    ],
+    "physicalNativeConsumer": false,
+    "completed": true
+  },
+  "a09NativeIncidentReadHTTP": [
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "pathname": "/web-api/alerts",
+      "status": 200,
+      "method": "GET"
+    }
+  ],
+  "lp09": {
+    "cold": true,
+    "states": [
+      {
+        "name": "None",
+        "passed": true,
+        "actualNoReference": true
+      },
+      {
+        "name": "Processing",
+        "passed": true,
+        "actualTransportFailure": true,
+        "productResponseMocks": 0
+      },
+      {
+        "name": "Available",
+        "passed": true,
+        "actualProxyBytesAndBrowserDecoded": true
+      },
+      {
+        "name": "Expired",
+        "passed": true,
+        "meaning": "independent actual expired/revoked consumer context",
+        "oldContextProxyStatus": 401,
+        "newCodeFlows": 0
+      }
+    ],
+    "http": [
+      {
+        "route": "lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+        "status": 200,
+        "recording": {
+          "state": "missing",
+          "reason": "no_recording_reference"
+        },
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+        "cameraId": "owned-camera",
+        "entryAt": "2026-10-02T00:00:05.000Z"
+      },
+      {
+        "route": "lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "status": 200,
+        "recording": {
+          "state": "processing",
+          "owner": "recordings",
+          "ref": "owned-recording",
+          "reason": "owner_temporarily_unavailable"
+        },
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "cameraId": "owned-camera",
+        "entryAt": "2026-10-02T00:00:05.000Z"
+      },
+      {
+        "route": "lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "status": 200,
+        "recording": {
+          "state": "available",
+          "owner": "recordings",
+          "ref": "owned-recording"
+        },
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "cameraId": "owned-camera",
+        "entryAt": "2026-10-02T00:00:05.000Z"
+      }
+    ],
+    "decoded": [
+      {
+        "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+        "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+        "recordingId": "owned-recording",
+        "tenantId": "f06-8c48a3cf",
+        "cameraId": "owned-camera",
+        "recordingFrom": 1790899200000,
+        "recordingTo": 1790899216470,
+        "visitAt": 1790899205000,
+        "currentTime": 5.073981,
+        "playedActualMedia": true,
+        "width": 1280,
+        "height": 720,
+        "readyState": 4,
+        "pixelBytes": 3686400,
+        "clipOffsetMatchesVisit": true
+      },
+      {
+        "clipSha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+        "exactOwnerPath": "/web-api/media/recordings/owned-recording/clip",
+        "recordingId": "owned-recording",
+        "tenantId": "f06-8c48a3cf",
+        "cameraId": "owned-camera",
+        "recordingFrom": 1790899200000,
+        "recordingTo": 1790899216470,
+        "visitAt": 1790899205000,
+        "currentTime": 5.051514,
+        "playedActualMedia": true,
+        "width": 1280,
+        "height": 720,
+        "readyState": 4,
+        "pixelBytes": 3686400,
+        "clipOffsetMatchesVisit": true
+      }
+    ],
+    "accepted": false,
+    "physicalNativeConsumer": false,
+    "rawVisits": [
+      {
+        "fields": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "entryAt": 1790899205000,
+          "plateText": "LP09NONE2bd1af57",
+          "normalizedPlateText": "LP09NONE2BD1AF57",
+          "sourceEventId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none"
+        },
+        "modelKeys": [
+          "_id",
+          "agentId",
+          "alertOnDetection",
+          "automateGateAccess",
+          "cameraId",
+          "confidence",
+          "detectionCount",
+          "direction",
+          "entryAt",
+          "firstDetectionAt",
+          "id",
+          "latestDetectionAt",
+          "normalizedPlateText",
+          "operatorActions",
+          "plateText",
+          "policyStatus",
+          "registryId",
+          "restrictEntry",
+          "siteId",
+          "snapshots",
+          "sourceEventId",
+          "status",
+          "tenantId",
+          "vehicleClass",
+          "visitorLog",
+          "watchlistStatus"
+        ],
+        "rawSHA256": "211a1b9000f35f5ab92ab77258a6fad09f1220224bd32d092c4de9a1109d9651"
+      },
+      {
+        "fields": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "entryAt": 1790899205000,
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "normalizedPlateText": "LP09AVAILABLE2BD1AF57",
+          "sourceEventId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "recordingId": "owned-recording"
+        },
+        "modelKeys": [
+          "_id",
+          "agentId",
+          "alertOnDetection",
+          "automateGateAccess",
+          "cameraId",
+          "confidence",
+          "detectionCount",
+          "direction",
+          "entryAt",
+          "firstDetectionAt",
+          "id",
+          "latestDetectionAt",
+          "normalizedPlateText",
+          "operatorActions",
+          "plateText",
+          "policyStatus",
+          "recordingId",
+          "registryId",
+          "restrictEntry",
+          "siteId",
+          "snapshots",
+          "sourceEventId",
+          "status",
+          "tenantId",
+          "vehicleClass",
+          "visitorLog",
+          "watchlistStatus"
+        ],
+        "rawSHA256": "0364309ffe9d86d28fb3aa099e42569cf86d6893e6872ee729f6613823185a27"
+      },
+      {
+        "fields": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "entryAt": 1790899205000,
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "normalizedPlateText": "LP09AVAILABLE2BD1AF57",
+          "sourceEventId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "recordingId": "owned-recording"
+        },
+        "modelKeys": [
+          "_id",
+          "agentId",
+          "alertOnDetection",
+          "automateGateAccess",
+          "cameraId",
+          "confidence",
+          "detectionCount",
+          "direction",
+          "entryAt",
+          "firstDetectionAt",
+          "id",
+          "latestDetectionAt",
+          "normalizedPlateText",
+          "operatorActions",
+          "plateText",
+          "policyStatus",
+          "recordingId",
+          "registryId",
+          "restrictEntry",
+          "siteId",
+          "snapshots",
+          "sourceEventId",
+          "status",
+          "tenantId",
+          "vehicleClass",
+          "visitorLog",
+          "watchlistStatus"
+        ],
+        "rawSHA256": "0364309ffe9d86d28fb3aa099e42569cf86d6893e6872ee729f6613823185a27"
+      },
+      {
+        "fields": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "tenantId": "f06-8c48a3cf",
+          "cameraId": "owned-camera",
+          "agentId": "controlled-agent",
+          "siteId": "owned-site",
+          "entryAt": 1790899205000,
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "normalizedPlateText": "LP09AVAILABLE2BD1AF57",
+          "sourceEventId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "recordingId": "owned-recording"
+        },
+        "modelKeys": [
+          "_id",
+          "agentId",
+          "alertOnDetection",
+          "automateGateAccess",
+          "cameraId",
+          "confidence",
+          "detectionCount",
+          "direction",
+          "entryAt",
+          "firstDetectionAt",
+          "id",
+          "latestDetectionAt",
+          "normalizedPlateText",
+          "operatorActions",
+          "plateText",
+          "policyStatus",
+          "recordingId",
+          "registryId",
+          "restrictEntry",
+          "siteId",
+          "snapshots",
+          "sourceEventId",
+          "status",
+          "tenantId",
+          "vehicleClass",
+          "visitorLog",
+          "watchlistStatus"
+        ],
+        "rawSHA256": "0364309ffe9d86d28fb3aa099e42569cf86d6893e6872ee729f6613823185a27"
+      }
+    ],
+    "ledgerDiagnostics": [
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+        "plateText": "LP09NONE2bd1af57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668066481",
+              "to": "1791272866481"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "0b3a7b8bdba4ac1974985cd5bc73cb252e5984fe0571b7dc063c2297f47f67b9",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+                "plateText": "LP09NONE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791272866481"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "d7146c4dad543c54b7a10df594cc68ea28512757d20af02611287074b85def9a",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+                "plateText": "LP09NONE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "2fc8237c7ffd7f280da8778f5c2debddd0105a8603b91335c1507e210eebbab8",
+            "bytes": 4299,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+                "plateText": "LP09NONE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP09NONE2BD1AF57",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "26d4c58dbfb237763fd705340e334e6a73368f889a349217ecd51457f8ba4348",
+            "bytes": 1080,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+                "plateText": "LP09NONE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "eb546a7f02dc5818567096e14154547797be90e4898c641281e4742a63f9a76a",
+            "bytes": 882,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+                "plateText": "LP09NONE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "eb546a7f02dc5818567096e14154547797be90e4898c641281e4742a63f9a76a",
+          "bytes": 882
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+          "plateText": "LP09NONE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "536810f93aeca6ae16bbcf147bb843d89c8c6d4fc46596e011e1bbaa5cee00e2",
+          "domBytes": 17923,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP09NONE2bd1af57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 2, 2026, 5:30 AM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit decision</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-s",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272867485-59c68282-1c5a-4ded-a8b8-e86ec14b984d.png",
+            "sha256": "9e8e055996b1b8e2702bf70d36d5d52c085a4738439b3cc4bbd43d3bf62b1213",
+            "bytes": 179688
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "26d4c58dbfb237763fd705340e334e6a73368f889a349217ecd51457f8ba4348",
+          "inspectorSHA256": "eb546a7f02dc5818567096e14154547797be90e4898c641281e4742a63f9a76a",
+          "normalizedPlateQuery": "LP09NONE2BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+          "plateText": "LP09NONE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-none",
+          "plateText": "LP09NONE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-01",
+          "2026-10-03"
+        ]
+      },
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "plateText": "LP09AVAILABLE2bd1af57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668067711",
+              "to": "1791272867711"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "0f27437e5d03d1ae480d24d55328efad5d57554767fa3ef7c1a8346508bf6e85",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791272867711"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "e037f55b4d1def76de9e429c031a37ab3ad6ed4c4a0f94800afc507ae1ed732e",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "47ff248daa3c60b93f7a3407142b96f9048c22e61a73159b3cd0ccbb9442ed5f",
+            "bytes": 4299,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP09AVAILABLE2BD1AF57",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "42034eb96de5115fbba4049bc912c21639325e80b8cdb45b5c65fc3b3a7833ce",
+            "bytes": 1189,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "ea229361bfde0cc4d68bb692e56bd10d2f8de4e4fa844b072123ee8209c17982",
+            "bytes": 995,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "ea229361bfde0cc4d68bb692e56bd10d2f8de4e4fa844b072123ee8209c17982",
+          "bytes": 995
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "6c8f36e49ec8612324b32379e8a0064c4014d7d885cc00c58510394332c1809e",
+          "domBytes": 17911,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP09AVAILABLE2bd1af57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 2, 2026, 5:30 AM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence is still processing</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit decision</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dar",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272868695-9b5802e4-8343-4ae1-9b03-1740709c534e.png",
+            "sha256": "a114a9e09590485421aa17d33bd5cbda81eea3d41eb3e3d453fea8e017cf8ba9",
+            "bytes": 180732
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "42034eb96de5115fbba4049bc912c21639325e80b8cdb45b5c65fc3b3a7833ce",
+          "inspectorSHA256": "ea229361bfde0cc4d68bb692e56bd10d2f8de4e4fa844b072123ee8209c17982",
+          "normalizedPlateQuery": "LP09AVAILABLE2BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-01",
+          "2026-10-03"
+        ]
+      },
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "plateText": "LP09AVAILABLE2bd1af57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668069093",
+              "to": "1791272869093"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "8ebc85c5e72277d1799ba3a8b33c2ab8357655abefbc3292138db202b2f0ebdc",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791272869093"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "b74636ef8a66b16eb719535d893f48111a33860cd6a07668efca439577c94a2a",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "cb3b8f866ce5b02d0e15be99c8b61429b1f246c246b2ef9a0373ab854dcc4a6b",
+            "bytes": 4299,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP09AVAILABLE2BD1AF57",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "3d9502f518477f9056ab4d1f97f32c4a610c73dc8f06569afea6db42fcdd26b7",
+            "bytes": 1189,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+            "bytes": 953,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+          "bytes": 953
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "e19a3e756a3b001f2c39c43f5602926cf68ce1593e730de47624a06974f9ca50",
+          "domBytes": 19000,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP09AVAILABLE2bd1af57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 2, 2026, 5:30 AM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit decision</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-sla",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272870149-84f02082-b5fc-4487-ac36-645240b31729.png",
+            "sha256": "490a2468c43fbd1e953940481f29bb14ee4c050352359e3b6b18af09c7ec7300",
+            "bytes": 177996
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "3d9502f518477f9056ab4d1f97f32c4a610c73dc8f06569afea6db42fcdd26b7",
+          "inspectorSHA256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+          "normalizedPlateQuery": "LP09AVAILABLE2BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-01",
+          "2026-10-03"
+        ]
+      },
+      {
+        "visitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+        "plateText": "LP09AVAILABLE2bd1af57",
+        "actualUI": true,
+        "physicalNativeConsumer": false,
+        "traffic": [
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790668071089",
+              "to": "1791272871089"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "8faa29602aa619cf85000e33da69dbcbfcf6d26a208838442fd4a2801e828c3f",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791272871089"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "c0a867b1b4e2339845bb109a9b73514f2d788700065aa6c38bb32aa8c54f41a6",
+            "bytes": 10456,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "cd22e97c4a2299e1fa2d79eb8d9ede158e60a3152dc241f1c1c5c44720ef5e2b",
+            "bytes": 4299,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/analytics/lpr-visit-sessions",
+            "query": {
+              "page": "1",
+              "limit": "20",
+              "plateText": "LP09AVAILABLE2BD1AF57",
+              "from": "1790840820000",
+              "to": "1791013620000"
+            },
+            "status": 200,
+            "kind": "ledger",
+            "retryAfter": null,
+            "sha256": "8ec8c420bde41dc4b661869d10f776ae429f2884300efec25c38b06f9bd248bf",
+            "bytes": 1189,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          },
+          {
+            "pathname": "/web-api/lpr/visit-sessions/lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+            "query": {},
+            "status": 200,
+            "kind": "inspector",
+            "retryAfter": null,
+            "sha256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+            "bytes": 953,
+            "identities": [
+              {
+                "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+                "plateText": "LP09AVAILABLE2bd1af57",
+                "cameraId": "owned-camera",
+                "entryAt": "2026-10-02T00:00:05.000Z"
+              }
+            ]
+          }
+        ],
+        "nativeRead": {
+          "status": 200,
+          "sha256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+          "bytes": 953
+        },
+        "nativeIdentity": {
+          "tenantId": "f06-8c48a3cf",
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "inspectorBeforeAssertions": {
+          "count": 1,
+          "domSHA256": "e19a3e756a3b001f2c39c43f5602926cf68ce1593e730de47624a06974f9ca50",
+          "domBytes": 19000,
+          "dom": "<div role=\"dialog\" id=\"radix-_r_7_\" aria-describedby=\"radix-_r_9_\" aria-labelledby=\"radix-_r_8_\" data-state=\"open\" class=\"data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex max-h-[100dvh] flex-col overscroll-contain shadow-lg transition-transform duration-300 inset-y-0 right-0 h-full border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right border-border bg-background text-foreground w-full overflow-y-auto p-0 sm:max-w-xl dark:border-[#1e2d3e] dark:bg-[#0d1117] dark:text-slate-100\" tabindex=\"-1\" style=\"pointer-events: auto;\"><div class=\"min-w-0 space-y-4 break-words p-4 sm:p-5\"><div class=\"mb-4 flex flex-col space-y-1 text-start\"><h2 id=\"radix-_r_8_\" class=\"tracking-tight text-foreground text-lg font-semibold dark:text-slate-100\">Visit inspector</h2><p id=\"radix-_r_9_\" class=\"text-sm text-muted-foreground dark:text-slate-400\">Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.</p></div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full\" type=\"button\">Refresh visit</button><div class=\"border-border bg-card rounded-2xl border p-4 dark:border-[#1e2d3e] dark:bg-[#111820]\"><div class=\"flex flex-col items-start justify-between gap-3 sm:flex-row\"><div class=\"min-w-0 max-w-full\"><div class=\"inline-flex max-w-full break-all rounded border px-3 py-1 font-mono text-xl font-semibold tracking-[0.16em] border-border bg-muted/60 text-foreground dark:border-[#2a3f56] dark:bg-[#1a2435] dark:text-slate-100\">LP09AVAILABLE2bd1af57</div><div class=\"mt-2 text-sm text-muted-foreground dark:text-slate-400\">owned-camera</div></div><div class=\"flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Evidence is restricted for your role</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-slate-500/30 bg-slate-500/10 text-slate-300\">Unconfigured</span><span class=\"inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm border border-sky-500/30 bg-sky-500/10 text-sky-300\">Open</span></div></div><div class=\"mt-4 grid grid-cols-2 gap-3\"><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Session state</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Open</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Entry</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Oct 2, 2026, 5:30 AM</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Exit</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">--</div></div><div class=\"rounded-xl border p-3 border-border bg-muted/40 dark:border-[#1e2d3e] dark:bg-[#151d28]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Duration</div><div class=\"text-foreground mt-2 text-sm font-medium dark:text-slate-100\">Unavailable</div></div></div><div class=\"mt-4 rounded-xl border border-dashed p-3 dark:border-[#1e2d3e]\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Evidence trail</div><div class=\"mt-2 flex flex-wrap gap-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Entry snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Exit snapshot: Evidence is not available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">Recording: Evidence available</span><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit logs</span></div></div><div class=\"mt-4 space-y-4\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Actions</div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Vehicle policy</div><div class=\"flex flex-wrap gap-2\"><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Alert on Detection</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Allow Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Restrict Entry</button><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Configure policy</button></div></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Escalation</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm hover:text-accent-foreground h-10 px-4 py-2 border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300\" type=\"button\" disabled=\"\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield-alert h-4 w-4 mr-2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"M12 8v4\"></path><path d=\"M12 16h.01\"></path></svg>Flag to authorities</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit record</div><button class=\"inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm h-10 px-4 py-2 border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60\" type=\"button\">Add visit log</button></div><div class=\"space-y-2\"><div class=\"text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground dark:text-slate-500\">Visit decision</div><div class=\"grid grid-cols-1 gap-2 sm:grid-cols-2\"><span class=\"inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground border-border bg-muted/60 dark:border-[#2a3f56] dark:bg-[#151d28]\">No visit decision</span><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Denied entry</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opacity-60 h-auto min-h-11 whitespace-normal px-3 py-2\" type=\"button\" aria-busy=\"false\">Authorized once</button><button class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-sla",
+          "screenshot": {
+            "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-oracle03-inspector-1791272872217-8df798ee-ec05-4437-a028-2859ea2d728a.png",
+            "sha256": "490a2468c43fbd1e953940481f29bb14ee4c050352359e3b6b18af09c7ec7300",
+            "bytes": 177996
+          },
+          "capturedBeforeIdentityDisplayAssertion": true
+        },
+        "observedIdentityPair": {
+          "ledgerSHA256": "8ec8c420bde41dc4b661869d10f776ae429f2884300efec25c38b06f9bd248bf",
+          "inspectorSHA256": "58bae7a4b498dfcb2b42c054d0f21a8257597087a46d3cb642efa65d367659f2",
+          "normalizedPlateQuery": "LP09AVAILABLE2BD1AF57",
+          "bothRequiredResponsesObserved": true
+        },
+        "browserInspectorIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "browserLedgerIdentity": {
+          "id": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+          "plateText": "LP09AVAILABLE2bd1af57",
+          "cameraId": "owned-camera",
+          "entryAt": "2026-10-02T00:00:05.000Z"
+        },
+        "actualInspectorIdentity": true,
+        "enclosingDates": [
+          "2026-10-01",
+          "2026-10-03"
+        ]
+      }
+    ],
+    "actualOwnerRefresh": {
+      "sameVisitId": "lp10-9b01bce3-bae9-40f8-b2c8-43f92bd1af57-lp09-available",
+      "recordingId": "owned-recording",
+      "processingToAvailable": true,
+      "nativeState": "available",
+      "authenticatedPrivateProxy": true
+    }
+  },
+  "error": {
+    "message": "invalid internal token for iam service"
+  },
+  "completed": false,
+  "privateSessionCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "eb5f1e5d59ef215a2692aabcf6ef2811eca20bc72f869611f4b29ba206a8b7dd",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "cleanupErrors": [],
+  "resourcesClosed": true,
+  "endedAt": "2026-10-06T07:47:55.455Z"
+}

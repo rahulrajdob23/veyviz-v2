@@ -1,5 +1,16 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import {
+  ForensicsCancelRequestSchema,
+  ForensicsRetryRequestSchema,
+} from '@veyviz/contracts';
+export { ForensicsCancelRequestSchema, ForensicsRetryRequestSchema };
+export type ForensicsCancelRequestInput = z.infer<
+  typeof ForensicsCancelRequestSchema
+>;
+export type ForensicsRetryRequestInput = z.infer<
+  typeof ForensicsRetryRequestSchema
+>;
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -32,6 +43,17 @@ const ForensicsSearchSourceApprovedUrlSchema = z
 
 export const ForensicsSearchSourceSchema = z.union([
   ForensicsSearchSourceRecordingSchema,
+  ForensicsSearchSourceApprovedUrlSchema,
+]);
+
+const ForensicsPublicSourceSchema = z.union([
+  ForensicsSearchSourceRecordingSchema.extend({
+    recordingInterval: z.object({
+      from: z.string().datetime(),
+      to: z.string().datetime(),
+      basis: z.literal('recordings_owner'),
+    }).strict().refine(value => Date.parse(value.from) < Date.parse(value.to), 'Recording interval must be positive').optional(),
+  }),
   ForensicsSearchSourceApprovedUrlSchema,
 ]);
 
@@ -274,7 +296,18 @@ export const ForensicsSearchStatusSchema = z
     updatedAt: z.string().min(1).optional(),
     requestId: z.string().min(1).optional(),
     completedAt: z.string().min(1).optional(),
-    source: ForensicsSearchSourceSchema,
+    cancellation: z
+      .object({
+        code: z.literal('user_cancelled'),
+        cancelledAt: z.string().datetime(),
+        cancelledBy: z.string().min(1),
+        reason: z.string().min(1).max(500).optional(),
+        cancelledTaskCount: z.number().int().nonnegative(),
+      })
+      .strict()
+      .optional(),
+    predecessorSearchId: z.string().min(1).optional(),
+    source: ForensicsPublicSourceSchema,
     requestedBy: ForensicsRequestedBySchema.optional(),
     people: z.array(ForensicsPersonSummarySchema).optional(),
     taskCounts: ForensicsTaskCountsSchema.optional(),

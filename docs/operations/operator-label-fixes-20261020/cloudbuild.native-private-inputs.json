@@ -1,0 +1,18 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "600s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "steps": [
+    {
+      "id": "prepare-private-native-input-bucket",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "exec \"$$(gcloud info --format='value(basic.python_location)')\" - <<'PY'\nimport json,subprocess\nfrom pathlib import Path\nbucket='gs://veyviz-staging-native-private-labels-20261020'\naccount='serviceAccount:staging-admin-55@veyviz-staging.iam.gserviceaccount.com'\ndef cli(*args):\n    return subprocess.check_output(['gcloud','storage',*args,'--project=veyviz-staging','--quiet'],text=True)\ncli('buckets','create',bucket,'--location=asia-south1','--uniform-bucket-level-access','--public-access-prevention')\npolicy={'version':3,'bindings':[{'role':'roles/storage.admin','members':[account]}]}\nPath('/workspace/private-native-iam.json').write_text(json.dumps(policy))\nPath('/workspace/private-native-lifecycle.json').write_text(json.dumps({'rule':[{'action':{'type':'Delete'},'condition':{'age':1}}]}))\ncli('buckets','set-iam-policy',bucket,'/workspace/private-native-iam.json')\ncli('buckets','update',bucket,'--lifecycle-file=/workspace/private-native-lifecycle.json')\nactual=json.loads(cli('buckets','get-iam-policy',bucket,'--format=json'))\nassert actual['bindings']==policy['bindings'],'PRIVATE_BUCKET_IAM_MISMATCH'\nmetadata=json.loads(cli('buckets','describe',bucket,'--format=json'))\nassert metadata['uniform_bucket_level_access'] is True\nassert metadata['public_access_prevention']=='enforced'\nprint(json.dumps({'bucket':bucket,'privateIamVerified':True,'uniformAccess':True,'publicAccessPrevention':'enforced','lifecycleDeleteAgeDays':1,'appDeployments':0,'providerRequests':0}))\n\nPY"
+      ]
+    }
+  ]
+}

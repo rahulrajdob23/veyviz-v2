@@ -174,7 +174,7 @@ describe('MobileExperienceClient', () => {
       generatedAt: '2026-07-30T00:00:00.000Z',
       completeness: 'complete',
     };
-    send.mockReturnValue(of({ rows: [], meta: { total: 0, aggregate } }));
+    send.mockReturnValue(of(aggregate));
     const client = new MobileExperienceClient(permissionsResolver as never);
 
     await expect(
@@ -186,26 +186,70 @@ describe('MobileExperienceClient', () => {
         'request-aggregate',
       ),
     ).resolves.toEqual(aggregate);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a', 'user', ['user-a', 'group-a'], 'alerts.alerts.read',
+      '127.0.0.1', 'request-aggregate',
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate },
+      expect.objectContaining({
+        tenantId: 'tenant-a', sourceIp: '127.0.0.1', requestId: 'request-aggregate',
+        query: { page: 1, limit: 20, order: 'occurredAt_desc' },
+        principal: expect.objectContaining({ sub: 'user-a', tenantId: 'tenant-a', allowedCameraIds: ['camera-a'] }),
+      }),
+    );
+  });
+
+  it.each(['complete', 'partial', 'unavailable'] as const)(
+    'accepts only the typed grouped aggregate with %s completeness', async (completeness) => {
+      const aggregate = { total: completeness === 'unavailable' ? 0 : 2,
+        metric: 'grouped_incidents', timeBasis: 'detection_event_time', from: 1000, to: 3000,
+        generatedAt: '2026-10-13T10:00:00.000Z', completeness };
+      send.mockReturnValue(of(aggregate));
+      const client = new MobileExperienceClient(permissionsResolver as never);
+      const query = { page: 1, limit: 20, view: 'incidents' as const, from: 1000, to: 3000,
+        severity: 'high,critical', order: 'occurredAt_desc' as const };
+      await expect(client.alertAggregate('tenant-a', query, user)).resolves.toEqual(aggregate);
+      expect(send).toHaveBeenCalledWith({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate },
+        expect.objectContaining({ query, principal: expect.objectContaining({ allowedCameraIds: ['camera-a'] }) }));
+    },
+  );
+
+  it.each([
+    { metric: 'raw_detections' }, { timeBasis: 'latest_alert_time' }, { from: 999 }, { to: 3001 },
+  ])('rejects a grouped response for the wrong metric or requested window: %j', async (patch) => {
+    send.mockReturnValue(of({ total: 2, metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+      from: 1000, to: 3000, generatedAt: '2026-10-13T10:00:00.000Z', completeness: 'complete', ...patch }));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    await expect(client.alertAggregate('tenant-a', { page: 1, limit: 20, view: 'incidents',
+      from: 1000, to: 3000, order: 'occurredAt_desc' }, user)).rejects.toThrow();
+  });
+
+  it('retains explicit detections filters through the scoped aggregate command', async () => {
+    const aggregate = { total: 5, byStatus: [], bySeverity: [{ severity: 'critical', count: 5 }], byCategory: [],
+      from: 0, to: 3000, generatedAt: '2026-10-13T10:00:00.000Z', completeness: 'complete' };
+    send.mockReturnValue(of(aggregate));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    const query = { page: 1, limit: 20, view: 'detections' as const, severity: 'high,critical',
+      status: 'new,ack', from: 0, to: 3000, order: 'occurredAt_desc' as const };
+    await expect(client.alertAggregate('tenant-a', query, user)).resolves.toEqual(aggregate);
+    expect(send).toHaveBeenCalledWith({ cmd: MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate },
+      expect.objectContaining({ query }));
   });
 
   it('rejects an aggregate field the mobile contract does not carry', async () => {
     send.mockReturnValue(
       of({
-        rows: [],
-        meta: {
-          total: 0,
-          aggregate: {
-            total: 0,
-            byStatus: [],
-            bySeverity: [],
-            byCategory: [],
-            byLunarPhase: [],
-            from: 2000,
-            to: 3000,
-            generatedAt: '2026-07-30T00:00:00.000Z',
-            completeness: 'complete',
-          },
-        },
+        total: 0,
+        byStatus: [],
+        bySeverity: [],
+        byCategory: [],
+        byLunarPhase: [],
+        from: 2000,
+        to: 3000,
+        generatedAt: '2026-07-30T00:00:00.000Z',
+        completeness: 'complete',
       }),
     );
     const client = new MobileExperienceClient(permissionsResolver as never);
@@ -219,6 +263,17 @@ describe('MobileExperienceClient', () => {
         'request-aggregate-unknown',
       ),
     ).rejects.toThrow();
+  });
+
+  it.each([
+    { rows: [], meta: { aggregate: { total: 71658 } } },
+    { total: -1, byStatus: [], bySeverity: [], byCategory: [], from: 0, to: 3000,
+      generatedAt: '2026-07-30T00:00:00.000Z', completeness: 'complete' },
+    null,
+  ])('rejects malformed stats-only responses: %j', async (response) => {
+    send.mockReturnValue(of(response));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    await expect(client.alertAggregate('tenant-a', { page: 1, limit: 20, order: 'occurredAt_desc' }, user)).rejects.toThrow();
   });
 
   it('builds an IAM-authoritative access revision from every mobile permission scope', async () => {

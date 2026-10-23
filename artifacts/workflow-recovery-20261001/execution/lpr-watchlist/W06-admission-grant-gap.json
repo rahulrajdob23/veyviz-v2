@@ -1,0 +1,108 @@
+{
+  "row": "W06",
+  "decision": "NO existing F06 principal has all required grants",
+  "proof": "W06-admission-existing-grants-2026-10-04T07-57-46.457Z.json",
+  "completed": true,
+  "executionAdmitted": false,
+  "tenantId": "f06-8c48a3cf",
+  "mediaScope": {
+    "cameraId": "owned-camera",
+    "localCameraId": "controlled-local-camera",
+    "siteId": "owned-site"
+  },
+  "evaluations": [
+    {
+      "principalId": "d1081267-5296-4638-b1b1-a6b3af6328d2",
+      "principalType": "user",
+      "tenantId": "f06-8c48a3cf",
+      "permissions": {
+        "watchlist.people.read": [],
+        "watchlist.matches.read": [],
+        "watchlist.people.write": [],
+        "alerts.alerts.read": [
+          "owned-camera"
+        ],
+        "recording.files.read": [
+          "owned-camera"
+        ],
+        "analytics.infrastructure.read": [],
+        "report.summary.read": []
+      },
+      "hasAllOnExactMediaScope": false
+    },
+    {
+      "principalId": "30ce7573-8c08-45a6-ae39-e8ff4f62840b",
+      "principalType": "client",
+      "tenantId": "f06-8c48a3cf",
+      "permissions": {
+        "watchlist.people.read": [],
+        "watchlist.matches.read": [],
+        "watchlist.people.write": [],
+        "alerts.alerts.read": [
+          "owned-camera"
+        ],
+        "recording.files.read": [
+          "owned-camera"
+        ],
+        "analytics.infrastructure.read": [],
+        "report.summary.read": []
+      },
+      "hasAllOnExactMediaScope": false
+    }
+  ],
+  "existingRoleIds": [
+    {
+      "id": "8fa8ce38-5904-4542-b927-11e07faa95c6",
+      "tenantId": "f06-8c48a3cf",
+      "builtIn": false,
+      "viewerNamed": false
+    }
+  ],
+  "existingBindings": [
+    {
+      "id": "95e3dd4f-7f1f-4598-9056-1b04bd0ce6a9",
+      "tenantId": "f06-8c48a3cf",
+      "principalType": "user",
+      "principalId": "d1081267-5296-4638-b1b1-a6b3af6328d2",
+      "roleId": "8fa8ce38-5904-4542-b927-11e07faa95c6",
+      "scope": "site",
+      "scopeId": "owned-site"
+    },
+    {
+      "id": "0cb6cf30-5df0-47a2-aa5c-cd9eb0b13532",
+      "tenantId": "f06-8c48a3cf",
+      "principalType": "client",
+      "principalId": "30ce7573-8c08-45a6-ae39-e8ff4f62840b",
+      "roleId": "8fa8ce38-5904-4542-b927-11e07faa95c6",
+      "scope": "site",
+      "scopeId": "owned-site"
+    }
+  ],
+  "missingActionKeys": [
+    "watchlist.people.read",
+    "watchlist.matches.read",
+    "watchlist.people.write",
+    "analytics.infrastructure.read",
+    "report.summary.read"
+  ],
+  "positiveCounterevidence": [
+    "alerts.alerts.read",
+    "recording.files.read"
+  ],
+  "nativeMethod": "IamService.resolveAllowedCameraIdsForPermission against existing role/binding records and actual retained camera/site",
+  "gateway403Claim": false,
+  "viewerDenialClaim": false,
+  "secondTenantDenialClaim": false,
+  "viewerPrincipalAvailable": false,
+  "foreignTenantPrincipalCount": 0,
+  "preservation": {
+    "all26CollectionsExact": true,
+    "identityOrFixtureWrites": 0,
+    "current25LoadedSourceDistHelperPinsExact": true,
+    "newSessionsOrTokens": 0,
+    "initHooksOrBrowser": 0
+  },
+  "sourceSha": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+  "distSha": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a",
+  "nextRequired": "Specific isolated IAM grant/membership authorization required before W06 owner/browser execution; no broad source/fixture lease requested."
+}

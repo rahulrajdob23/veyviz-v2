@@ -350,6 +350,41 @@ FORENSICS_DB_MIGRATIONS.push({
   ],
 });
 
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261001_forensics_ai_execution_config_v1',
+  statements: [
+    `CREATE TABLE IF NOT EXISTS forensics_ai_execution_configurations (
+      tenant_id TEXT NOT NULL,
+      service_client_id TEXT NOT NULL,
+      revision BIGINT NOT NULL CHECK (revision > 0),
+      state TEXT NOT NULL CHECK (state IN ('active','disabled','revoked')),
+      mode TEXT NOT NULL CHECK (mode IN ('live','mock')),
+      recipe_ref TEXT NOT NULL,
+      provider_ref TEXT NOT NULL,
+      model_ref TEXT NOT NULL,
+      actor_sub TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id, service_client_id, revision)
+    )`,
+  ],
+});
+
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261002_forensics_retry_receipts_v1',
+  statements: [
+    `ALTER TABLE forensics_searches ADD COLUMN IF NOT EXISTS predecessor_search_id TEXT`,
+    `CREATE TABLE IF NOT EXISTS forensics_retry_receipts (
+      tenant_id TEXT NOT NULL,
+      predecessor_search_id TEXT NOT NULL REFERENCES forensics_searches(search_id) ON DELETE CASCADE,
+      retry_key TEXT NOT NULL,
+      actor_sub TEXT NOT NULL,
+      search_id TEXT NOT NULL REFERENCES forensics_searches(search_id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id, predecessor_search_id, retry_key)
+    )`,
+  ],
+});
+
 export const FORENSICS_MIGRATIONS = FORENSICS_DB_MIGRATIONS.map((migration) => ({
   id: migration.id,
   name: migration.id,

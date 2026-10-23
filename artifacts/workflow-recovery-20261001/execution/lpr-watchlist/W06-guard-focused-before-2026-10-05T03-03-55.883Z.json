@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-05T03:03:55.898Z",
+  "rows": [
+    {
+      "file": "services/api-gateway/src/auth/permissions.guard.ts",
+      "sha256": "bf0eccff211dbddeaa919969e6bf747f4806511c8f4982b2ca49c9a0d933f53e",
+      "bytes": 20162,
+      "snapshot": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-focused-before-permissions.guard.ts-2026-10-05T03-03-55.883Z"
+    },
+    {
+      "file": "services/api-gateway/src/auth/permissions.guard.spec.ts",
+      "sha256": "e84051e1050a72ba170840b3e227d579ef8c5fa080275e1a6de118ea2b312f50",
+      "bytes": 42959,
+      "snapshot": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-focused-before-permissions.guard.spec.ts-2026-10-05T03-03-55.883Z"
+    }
+  ],
+  "lease": "baseline/astra-W06-guard-disposition-20261005.json"
+}

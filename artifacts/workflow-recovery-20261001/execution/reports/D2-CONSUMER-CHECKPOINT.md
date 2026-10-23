@@ -1,0 +1,15 @@
+# Actual Analytics V2 owner checkpoint
+
+Reports R1/R2/R5 evidence remains in EVIDENCE.md. No deployment or external message occurred.
+
+The real runtime now registers an authenticated strict submit door and capability read, durable configuration CAS, per-binding inbox/current/history/counter control, canonical scalar episode evaluator, and ordered durable Alerts outbox. Six actual collections plus configuration are registered and tenant-purged. Legacy AiRuleMeasurementEvent remains unchanged. Capability claims are queue_depth/occupancy_count with queue_depth/occupancy, not individual dwell, rolling counts or native LPR policy evidence.
+
+`v2-all-final.log`: five focused suites, 60 PASS. Actual Mongo includes concurrent duplicate/conflict, explicit sibling rules, display/history flag independence, repeated true observe, stale replay, restart, evidence loss beyond grace without closure, source pin and explicit newer-projection handover, configuration withdrawal and tenant purge. Pure schedule checks use start inclusive/end exclusive, overnight start weekday, timezone, equal endpoints empty, overlapping union and missed end across restart. `v2-analytics-build.log` passed at that checkpoint.
+
+`v2-alerts-connected-after.log` and `v2-alerts-connected.json`: actual Analytics ingestion/outbox -> authenticated Alerts Nest TCP -> actual Topology authority and real owner Mongo. Lost acknowledgement occurs after actual owner commit, and restarted default TCP sender gets duplicate exact receipt without duplicate source/incident/journal. Repeated true increments the same incident once; fresh false explicit close reaches the owner. Notification/provider/storage/workflow adapters are controlled; no external send. Retained owner UUID database is named in JSON.
+
+The owner close updates incident lifecycle and its receipt without generating a source detection, daily row, detection journal or change row. That is an explicit lifecycle-feed gap for R3; no fabricated detection added.
+
+After that passing checkpoint, two narrow checks were added: actual outbox failure must roll frame/config transactions back, and both display flags off must still retain counter control with same-epoch regression rejection/new-epoch discontinuity. Also added safe-integer acquisition bounds, emittedAt future skew validation and timezone validation. These latest checks are **pending execution**, not accepted: Windows PowerShell CLR startup failed 8007000e and the single Node runner failed reading dependency files during confirmed host memory exhaustion. Root requested serialization and no further suite launch. Source release is reviewable but latest narrow deltas need the deferred focused check/build before final acceptance.
+
+Internal sender ordering uses operationSequence and predecessorEpisodeId within existing episode/outbox collections. Open/observe/close receipts must match every owner identity; lost/invalid acknowledgement leaves durable pending intent. Grace expiry never closes an episode; missing evidence resets sustained false clearing. A newer schedule may reopen only with fresh evidence after cooldown and old predecessor delivery.

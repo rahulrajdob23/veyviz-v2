@@ -1,0 +1,8 @@
+PASS src/domains/lpr-write.controller.spec.ts (8.109 s)
+PASS src/domains/lpr-outbox.service.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       25 passed, 25 total
+Snapshots:   0 total
+Time:        9.08 s
+Ran all test suites within paths "src/domains/lpr-write.controller.spec.ts", "src/domains/lpr-outbox.service.spec.ts".

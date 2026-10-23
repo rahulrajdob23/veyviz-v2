@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-10-03T02:42:43.304Z",
+  "scope": "Exact six-file conditional root lease. Full current dirty bytes retained; no source edit yet.",
+  "files": [
+    {
+      "source": "apps/web/components/alerts/incident-event-history.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_alerts_incident-event-history.tsx",
+      "sha256": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d"
+    },
+    {
+      "source": "apps/web/components/alerts/incident-summary-details.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_alerts_incident-summary-details.tsx",
+      "sha256": "ec8ab21dfaaf7b641a1fe9590e2e729657c60a34c12c92aad39b5bb847903860"
+    },
+    {
+      "source": "apps/web/app/[locale]/alerts/page.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_app_locale_alerts_page.tsx",
+      "sha256": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17"
+    },
+    {
+      "source": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_dashboard_hub-dashboard.tsx",
+      "sha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f"
+    },
+    {
+      "source": "apps/web/i18n/messages/dashboard.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_i18n_messages_dashboard.ts",
+      "sha256": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b"
+    },
+    {
+      "source": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_tests_e2e_alerts-media-dialog.spec.ts",
+      "sha256": "0cb963dad46927290f3cc65a1539a22459aab5a2bfd910c376278759fef39641"
+    }
+  ]
+}

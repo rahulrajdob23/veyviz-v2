@@ -50,6 +50,8 @@ import { performLogout } from '@/lib/logout';
 import { cn } from '@/lib/utils';
 import { brandAssetUrl, getBrandSurfaceAssets } from '@/lib/brand-assets';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { buildGlobalSiteHref } from '@/store/filters';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 
 export interface NavItem {
@@ -241,10 +243,11 @@ function NavLink({
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const label = tNav(item.labelKey);
+  const { siteId } = useGlobalSiteScope();
 
   return (
     <Link
-      href={item.href as Route}
+      href={buildGlobalSiteHref(item.href, siteId) as Route}
       onClick={onNavigate}
       title={!expanded ? label : undefined}
       aria-label={label}
@@ -362,6 +365,7 @@ interface SidebarProps {
 
 export function Sidebar({ expanded, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const { siteId } = useGlobalSiteScope();
   const normalizedPathname = stripLocaleFromPathname(pathname);
   const tNav = useTranslations('navigation');
   const menuConfig = useMenuConfig();
@@ -429,7 +433,7 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
   return (
     <nav className="flex h-full flex-col overflow-hidden" aria-label={tNav('sections.main')}>
       <Link
-        href={'/' as Route}
+        href={buildGlobalSiteHref('/', siteId) as Route}
         aria-label={tNav('items.dashboard.label')}
         className={cn(
           'flex flex-shrink-0 items-center overflow-hidden py-3',

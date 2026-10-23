@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "recipe": "sha256(JSON.stringify(native public draft and publication))",
+  "draftDigest": "ad874abdf1195517157770fe5307ae700e9de7500a00384be0d72a1428e6aee2",
+  "publishedDigest": "d70176fb0c785d706cb64a65f6f7187fb95fa5335b2c0719b1b622079a9b2959",
+  "publishedVersion": 4,
+  "retainedReceipt": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D06-selected-copy-resume-2026-10-03T16-16-40.168Z-0427f92c-2628-472e-a6dd-0df00703409e.json",
+  "retainedReceiptSha": "915738392cf02e502cbcc15da0e417b215ff2001b4ac6a0523cddf30474c64d5",
+  "selectedRuleId": "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+  "copyGeometryId": "55931d18-b0dc-4cc1-8162-7c8541595a42"
+}

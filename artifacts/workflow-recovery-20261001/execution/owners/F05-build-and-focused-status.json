@@ -1,0 +1,9 @@
+{
+  "qualification": "Local verification only; focused checks do not prove full acceptance. No deployment or external sends.",
+  "contractsBuild": {"command":"pnpm --filter @veyviz/contracts build","exitCode":0},
+  "forensicsFocused": {"command":"node ../../node_modules/jest/bin/jest.js --runInBand src/domains/forensics/forensics-evidence.spec.ts src/domains/forensics/forensics-owner.facade.spec.ts","exitCode":0,"suites":2,"tests":8},
+  "gatewayFocused": {"log":"F05-gateway-focused.log","exitCode":0,"suites":3,"tests":50},
+  "forensicsRuntimeBuild": {"log":"F05-forensics-runtime-build.log","exitCode":0,"compiler":"Installed TypeScript 5.9.3 with service tsconfig.build.json; not Nest CLI"},
+  "gatewayRuntimeBuild": {"log":"F05-gateway-runtime-build.log","exitCode":0,"compiler":"Installed TypeScript 5.9.3 with service tsconfig.build.json; not Nest CLI"},
+  "firstShimFailuresRetained": ["pnpm exec jest unavailable; ran installed root Jest with Node instead"]
+}

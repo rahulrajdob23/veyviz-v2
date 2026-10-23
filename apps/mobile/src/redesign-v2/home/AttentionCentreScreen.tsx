@@ -1,3 +1,6 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
+import { sourceUnavailable } from './copy';
 // apps/mobile/src/redesign-v2/home/AttentionCentreScreen.tsx
 //
 // The whole attention feed, as one list. This is where "See everything needing
@@ -43,6 +46,8 @@ export function AttentionCentreScreen({
   onBack: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   // Pulling down is the one gesture an owner tries without being taught, and on this
   // screen it did nothing at all - which reads as the app having frozen.
@@ -59,11 +64,11 @@ export function AttentionCentreScreen({
   );
 
   return (
-    <AppShell title="Needs your attention" onBack={onBack}>
+    <AppShell title={t('needsYourAttention')} onBack={onBack}>
       <ResourceBoundary
         state={state}
-        emptyTitle="Everything looks normal."
-        emptyBody="Nothing needs your attention right now."
+        emptyTitle={t('normal')}
+        emptyBody={t('nothingNeedsAttention')}
         onRetry={onRetry}
         // ResourceBoundary's ready-state box is only as tall as its content unless it
         // is told otherwise, and a FlatList inside a box like that believes it already
@@ -85,11 +90,12 @@ export function AttentionCentreScreen({
           // Only said when there is at least one card: with an empty list the screen is
           // already claiming "everything looks normal", and a line underneath naming a
           // pile of open alerts would contradict it on the same screen.
+          const activeTotal = model.activeIncidentTotal === undefined ? model.openAlerts : model.activeIncidentTotal;
           const withheldAlerts =
-            model.openAlerts !== null &&
-            model.openAlerts > listedAlerts &&
+            activeTotal !== null &&
+            activeTotal > listedAlerts &&
             model.attention.length > 0;
-          const withheldCopy = `Showing ${listedAlerts} of ${model.openAlerts} open alerts. Open the Alerts tab for the rest.`;
+          const withheldCopy = t(model.activeIncidentTotal === undefined ? 'remainingAlerts' : 'remainingIncidents', { shown: new Intl.NumberFormat(locale).format(listedAlerts), total: new Intl.NumberFormat(locale).format(activeTotal ?? 0) });
           const withheldStyle = {
             color: theme.color.text2,
             fontSize: theme.fontSize.label,
@@ -113,8 +119,8 @@ export function AttentionCentreScreen({
                 model.unavailable.length === 0 ? (
                   <EmptyState
                     icon="check-circle"
-                    title="Everything looks normal."
-                    body="Nothing needs your attention right now."
+                    title={t('normal')}
+                    body={t('nothingNeedsAttention')}
                   />
                 ) : null
               }
@@ -146,7 +152,7 @@ export function AttentionCentreScreen({
                           fontFamily: theme.fontFamily.regular,
                         }}
                       >
-                        {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                        {sourceUnavailable(source, t)}
                       </Text>
                     ))}
                   </View>

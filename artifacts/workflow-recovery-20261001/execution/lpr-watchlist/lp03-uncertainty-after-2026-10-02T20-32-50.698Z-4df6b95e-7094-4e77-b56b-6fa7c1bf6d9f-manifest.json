@@ -1,0 +1,87 @@
+{
+  "tenantId": "workflow-lpr-7374b23f61bc",
+  "dbName": "workflow_lpr_watchlist_7374b23f61bc4ab1b3e0b2ce150847e7",
+  "siteId": "owned-site",
+  "cameraId": "owned-camera",
+  "floorId": "owned-floor",
+  "visits": [
+    {
+      "id": "owned-precommit-denied_entry",
+      "plateText": "SYNTH001",
+      "decision": "denied_entry",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-precommit-authorized_once",
+      "plateText": "SYNTH002",
+      "decision": "authorized_once",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-precommit-authorized_by_manager",
+      "plateText": "SYNTH003",
+      "decision": "authorized_by_manager",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-precommit-false_read",
+      "plateText": "SYNTH004",
+      "decision": "false_read",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-precommit-escalated",
+      "plateText": "SYNTH005",
+      "decision": "escalated",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-precommit-resolved",
+      "plateText": "SYNTH006",
+      "decision": "resolved",
+      "scenario": "precommit"
+    },
+    {
+      "id": "owned-lost-after-commit-denied_entry",
+      "plateText": "SYNTH007",
+      "decision": "denied_entry",
+      "scenario": "lost-after-commit"
+    },
+    {
+      "id": "owned-lost-after-commit-authorized_once",
+      "plateText": "SYNTH008",
+      "decision": "authorized_once",
+      "scenario": "lost-after-commit"
+    },
+    {
+      "id": "owned-lost-after-commit-authorized_by_manager",
+      "plateText": "SYNTH009",
+      "decision": "authorized_by_manager",
+      "scenario": "lost-after-commit"
+    },
+    {
+      "id": "owned-lost-after-commit-false_read",
+      "plateText": "SYNTH010",
+      "decision": "false_read",
+      "scenario": "lost-after-commit"
+    },
+    {
+      "id": "owned-lost-after-commit-escalated",
+      "plateText": "SYNTH011",
+      "decision": "escalated",
+      "scenario": "lost-after-commit"
+    },
+    {
+      "id": "owned-lost-after-commit-resolved",
+      "plateText": "SYNTH012",
+      "decision": "resolved",
+      "scenario": "lost-after-commit"
+    }
+  ],
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100",
+  "ownerPorts": {
+    "lpr": 59374
+  },
+  "runId": "7374b23f61bc4ab1b3e0b2ce150847e7"
+}

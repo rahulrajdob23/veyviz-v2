@@ -1,0 +1,11 @@
+{
+  "command": "node ../../node_modules/next/dist/bin/next build",
+  "cwd": "apps/web",
+  "NODE_OPTIONS": "--max-old-space-size=1536",
+  "CIRCLE_NODE_TOTAL": "2",
+  "previousBuildId": "r2qb0KaG5SACGNsuie7qg",
+  "startedAt": "2026-10-03T19:01:00.6707084Z",
+  "finishedAt": "2026-10-03T19:02:20.6745226Z",
+  "exitCode": 0,
+  "buildId": "PHv4HRyfDblV6aSF3A27o"
+}

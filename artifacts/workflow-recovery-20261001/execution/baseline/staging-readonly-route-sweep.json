@@ -1,0 +1,1901 @@
+{
+  "baseURL": "https://staging.veyviz.com",
+  "tenant": "gated-community",
+  "legalState": "allowed",
+  "routesChecked": 11,
+  "results": [
+    {
+      "discipline": "Dashboard",
+      "requestedPath": "/",
+      "status": 200,
+      "finalPath": "/en",
+      "mainVisible": false,
+      "loadingVisible": false,
+      "headingCount": 4,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/zones",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/taxonomy",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/dashboard/snapshot",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/stats",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/stats",
+          "discipline": "Dashboard",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/stats",
+          "discipline": "Dashboard",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Alerts",
+      "requestedPath": "/alerts",
+      "status": 200,
+      "finalPath": "/en/alerts",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 1,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/taxonomy",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/zones",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/media/alerts/:id/preview",
+          "discipline": "Alerts",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "LPR",
+      "requestedPath": "/lnpr",
+      "status": 200,
+      "finalPath": "/en/lnpr",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 0,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/lpr/vehicle-policies",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/lpr/purposes",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/taxonomy",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/zones",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/lpr-visit-summary",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/lpr-visit-sessions",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/lpr/visit-sessions/:id",
+          "discipline": "LPR",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts",
+          "discipline": "LPR",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Drawing",
+      "requestedPath": "/admin/tools/drawing",
+      "status": 200,
+      "finalPath": "/en/admin/tools/drawing",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 8,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alert-types",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/zones",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Drawing",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Drawing",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "AI sync",
+      "requestedPath": "/devices",
+      "status": 200,
+      "finalPath": "/en/devices",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 12,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/device",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/device/mappings/violations",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/device/pi-box/mappings",
+          "discipline": "AI sync",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "AI sync",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Notifications",
+      "requestedPath": "/settings",
+      "status": 200,
+      "finalPath": "/en/settings",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 6,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/notification-routing",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/lpr/purposes",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/reports/recipients",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alert-types",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Notifications",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alert-types",
+          "discipline": "Notifications",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Watchlist",
+      "requestedPath": "/watchlist",
+      "status": 200,
+      "finalPath": "/en/watchlist",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 3,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/alerts/notification-routing",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/watchlist",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Watchlist",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/watchlist/alert-policy",
+          "discipline": "Watchlist",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Recordings",
+      "requestedPath": "/recordings",
+      "status": 200,
+      "finalPath": "/en/recordings",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 1,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/zones",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Recordings",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/recordings",
+          "discipline": "Recordings",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Face Search",
+      "requestedPath": "/forensics",
+      "status": 200,
+      "finalPath": "/en/forensics",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 5,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/watchlist",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/recordings",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Face Search",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Face Search",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Analytics",
+      "requestedPath": "/analytics",
+      "status": 200,
+      "finalPath": "/en/analytics",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 13,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/lnpr-stats",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/trends",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/global-kpis",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/infrastructure",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/directory",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/leaderboards",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/agents",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/hot-cold-zones",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/lpr-visit-summary",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/analytics/queue-breaches",
+          "discipline": "Analytics",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Analytics",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    },
+    {
+      "discipline": "Reports",
+      "requestedPath": "/reports",
+      "status": 200,
+      "finalPath": "/en/reports",
+      "mainVisible": true,
+      "loadingVisible": false,
+      "headingCount": 1,
+      "apiResponses": [
+        {
+          "status": 200,
+          "path": "/web-api/iam/me",
+          "discipline": "Reports",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/legal/me",
+          "discipline": "Reports",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/reports/recipients",
+          "discipline": "Reports",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/sites",
+          "discipline": "Reports",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/cameras/registry",
+          "discipline": "Reports",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "path": "/web-api/live/cameras",
+          "discipline": "Reports",
+          "method": "GET"
+        }
+      ],
+      "visibleErrorLabels": [],
+      "navigationError": null
+    }
+  ],
+  "apiResponses": [
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": null,
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/zones",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/taxonomy",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/dashboard/snapshot",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/stats",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/media/alerts/:id/preview",
+      "discipline": "Dashboard",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/taxonomy",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/zones",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/media/alerts/:id/preview",
+      "discipline": "Alerts",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/lpr/vehicle-policies",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/lpr/purposes",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/taxonomy",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/zones",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/lpr-visit-sessions",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/lpr/visit-sessions/:id",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts",
+      "discipline": "LPR",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alert-types",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/zones",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Drawing",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/device",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/device/mappings/violations",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/device/pi-box/mappings",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "AI sync",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/notification-routing",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/lpr/purposes",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/reports/recipients",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alert-types",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Notifications",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/alerts/notification-routing",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/watchlist",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/watchlist/alert-policy",
+      "discipline": "Watchlist",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/zones",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/recordings",
+      "discipline": "Recordings",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/watchlist",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/recordings",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Face Search",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/lnpr-stats",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/trends",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/global-kpis",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/infrastructure",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/directory",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/leaderboards",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/agents",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/hot-cold-zones",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/lpr-visit-summary",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/analytics/queue-breaches",
+      "discipline": "Analytics",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/iam/me",
+      "discipline": "Reports",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/legal/me",
+      "discipline": "Reports",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/reports/recipients",
+      "discipline": "Reports",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/sites",
+      "discipline": "Reports",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/cameras/registry",
+      "discipline": "Reports",
+      "method": "GET"
+    },
+    {
+      "status": 200,
+      "path": "/web-api/live/cameras",
+      "discipline": "Reports",
+      "method": "GET"
+    }
+  ],
+  "failedResponses": [],
+  "mutationsBlocked": 19
+}

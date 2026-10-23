@@ -1,4 +1,4 @@
-﻿# Alerts Microservice (`services/alerts`)
+# Alerts Microservice (`services/alerts`)
 
 Everything you need to understand, run, and edit the alert-processing worker.
 
@@ -91,3 +91,50 @@ The Dockerfile accepts `HUSKY=0` and installs production dependencies only.
 - [pnpm filtering](https://pnpm.io/filtering) for workspace commands
 
 After edits, run `docker compose -f docker-compose.dev.yml up --build alerts api-gateway` to verify end-to-end messaging.
+
+# Frozen report runs
+
+Reports saves the selected figures and the exact summary-model input in its owned
+`reportRuns` collection before requesting an explanation. The unique
+`(tenantId, reportRunId)` index and insert-only snapshot update make concurrent
+retries use the same figures. Reusing a run key with a different site, window
+length, absolute time interval, or locale returns a conflict. The explanation
+is persisted once too.
+The existing tenant-purge handler includes this collection.
+
+Incident metrics consume `alerts.incidents.changes.page.v2`. Alerts appends each
+create, correction, reassignment or deletion with full before/after detection facts
+in the same Mongo transaction as the source mutation. Reports persists an owner
+revision cursor, deduplication receipts and the current detection projection in its
+own transaction. A cursor gap triggers a consistent owner snapshot; snapshot
+recovery is bounded to 5,000 tenant alerts and fails closed above that limit.
+Unlinked legacy alerts keep coverage partial. Hourly and daily UTC summaries are
+cached by report scope and owner revision, and every incident mutation invalidates
+the tenant's cached summaries. Each run freezes the derived counts, buckets,
+watermark and coverage status in `reportRuns`. A spanning incident counts once in
+each bucket, so bucket totals are not additive across the report window.
+
+LPR, Watchlist, notification and historical system-health report facts still need
+owner aggregation contracts. These sources appear as unavailable in report
+coverage. Camera and recording data remain existing report snapshots. Camera
+state is not represented as historical uptime. No forecasting is enabled.
+
+### Additional site facts and coverage
+
+Each immutable run captures its tenant, site, registered camera IDs, exact window and capture
+time alongside source status, semantics and aggregate facts. `lpr.visit_summary` provides visit
+counts for entries in the window. `recordings.list` provides the owner total of segments
+overlapping the window for those cameras; this does not prove continuous media coverage.
+
+Watchlist figures are a lower bound: the existing owner API returns at most 500 tenant
+projection IDs, which Reports intersects with alert IDs in the selected scope and window.
+Notification figures are current owner delivery states for at most 100 linked alert IDs,
+read eight at a time. They are labelled partial, exclude report emails, and distinguish
+provider submission, authenticated delivery/read, retries, failures and test-only jobs.
+Recipients, plates and watchlist identities are never stored in these aggregate facts.
+Missing or invalid owner answers remain unavailable, rather than becoming zero.
+
+Site system health and historical uptime remain unavailable: existing global readiness
+probes do not establish either. Complete Watchlist and notification totals require scoped
+owner aggregate APIs. Additional facts and their caveats are frozen before any LLM summary;
+retries reuse the saved facts and saved text. Forecasts remain disabled.

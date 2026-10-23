@@ -1,0 +1,12 @@
+{
+  "state": "W06 business command rejected before CreateProcess; direct human authorization pending. Only after monitor closure, verify24 remaining carried digests read-only. No rerouting or synthesized acceptance.",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"digests\",\"probabilities\":{\"none\":0.29,\"digests\":0.69,\"watchlist_retry\":0,\"report_fixture\":0.02},\"confidence\":0.58}},\"usage\":{\"input_tokens\":646,\"output_tokens\":51,\"cost\":0.000027132},\"id\":\"gen-dec-1791134161-kEfSvTs3daRLmQXCn8vJ\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  },
+  "qualification": "Choice guidance only, not permission or acceptance proof."
+}

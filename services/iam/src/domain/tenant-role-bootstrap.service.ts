@@ -14,6 +14,7 @@ import { entitlementResolutionSchema, type EntitlementResolution } from '@veyviz
 import {
   CAPABILITY_PACK_CATALOG_BY_ID,
   isHumanCapabilityPack,
+  isViewerCapabilityPermission,
 } from '@veyviz/shared/dist/domain/capability-pack-catalog';
 import { IamService } from './iam.service';
 import type {
@@ -198,11 +199,6 @@ type RoleSpec = {
   description: string;
   permissionIds: string[];
 };
-
-/** A canonical permission key is `service.resource.action`; the read-only subset is `*.*.read`. */
-function isReadAction(permissionId: string): boolean {
-  return permissionId.split('.')[2] === 'read';
-}
 
 // `isHumanPack` used to be defined here. It is now `isHumanCapabilityPack` in
 // `libs/shared/src/domain/capability-pack-catalog.ts`, imported above, because
@@ -486,17 +482,21 @@ export class TenantRoleBootstrapService {
  */
 export function deriveRoleSpecs(capabilities: readonly string[]): RoleSpec[] {
   const pool = new Set<string>();
+  const viewerPool = new Set<string>();
   for (const capability of capabilities) {
     const entry = CAPABILITY_PACK_CATALOG_BY_ID[capability];
     // Unknown means IAM cannot say what the tenant paid for. Skipping it would silently grant LESS
     // than the plan and report success — the same class of lie as granting more.
     if (!entry) throw new BadRequestException(TENANT_ROLE_BOOTSTRAP_REASONS.capabilityUnknown);
     if (!isHumanCapabilityPack(entry)) continue;
-    for (const permission of entry.permissions) pool.add(permission);
+    for (const permission of entry.permissions) {
+      pool.add(permission);
+      if (isViewerCapabilityPermission(permission, entry.id)) viewerPool.add(permission);
+    }
   }
 
   const adminPermissionIds = [...pool].sort();
-  const viewerPermissionIds = adminPermissionIds.filter(isReadAction);
+  const viewerPermissionIds = [...viewerPool].sort();
   // Two empty roles reported as a successful bootstrap is an operator being told the tenant is
   // ready when nobody in it can do anything. Refuse and name it.
   if (!adminPermissionIds.length || !viewerPermissionIds.length) {

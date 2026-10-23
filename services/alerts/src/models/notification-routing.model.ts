@@ -6,6 +6,7 @@ export type NotificationRoutingRecipient = {
   label: string;
   contact: string;
   channel: 'email' | 'whatsapp';
+  locale?: 'en' | 'ar';
 };
 
 @Schema({

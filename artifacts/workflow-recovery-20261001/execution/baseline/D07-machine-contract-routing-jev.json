@@ -1,0 +1,12 @@
+{
+  "routingOnly": true,
+  "acceptanceProof": false,
+  "receipt": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"existing_optin\",\"probabilities\":{\"draft_only\":0,\"none\":0,\"new_endpoint\":0,\"existing_optin\":1},\"confidence\":0.99}},\"usage\":{\"input_tokens\":691,\"output_tokens\":51,\"cost\":0.000029022},\"id\":\"gen-dec-1791106672-KVlIzvVAOMFv0FayHQZd\",\"provider\":\"TypeSafe\"}"
+      }
+    ]
+  }
+}

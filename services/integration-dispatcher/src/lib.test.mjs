@@ -15,6 +15,7 @@ import {
   parseWatchlistChange,
   probeState,
   processSubscription,
+  resolveAiServiceDeploymentMode,
   reportDeliveryState,
   resolveSigningSecret,
   retryScheduleMs,
@@ -25,8 +26,23 @@ import {
 const ORIGINAL_ENV = { ...process.env };
 
 function restoreEnv() {
-  process.env = { ...ORIGINAL_ENV };
+  process.env = { ...ORIGINAL_ENV, AI_SERVICE_DEPLOYMENT_MODE: 'cloud' };
 }
+
+test('AI deployment mode defaults to on-premise and fails on invalid configuration', () => {
+  for (const raw of [undefined, '', ' ', 'on_premise']) assert.equal(resolveAiServiceDeploymentMode(raw), 'on_premise');
+  assert.equal(resolveAiServiceDeploymentMode('cloud'), 'cloud');
+  for (const raw of ['onprem', 'CLOUD', 'false']) assert.throws(() => resolveAiServiceDeploymentMode(raw), /AI_SERVICE_DEPLOYMENT_MODE/);
+});
+
+test('on-premise configuration sync never reads full events or sends HTTP webhooks', async () => {
+  for (const domain of ['watchlist', 'topology']) {
+    const forbidden = () => { throw new Error('configuration transport must not be called'); };
+    await processSubscription({ collection: forbidden }, { xrange: forbidden }, { domain }, {
+      aiDeploymentMode: '', fetchImpl: forbidden, topologySyncChanges: forbidden,
+    });
+  }
+});
 
 function stateKey({ tenantId, clientId, domain }) {
   return `${tenantId}|${clientId}|${domain}`;
@@ -625,6 +641,37 @@ test('processSubscription pulls topology changes over rpc, delivers, and advance
   assert.equal(reports[0].state.lastAckedCursor, '42');
   assert.equal(reports[0].state.consecutiveFailures, 0);
   assert.equal(reports[0].state.deadLetteredAt, null);
+});
+
+test('cached topology webhook is suppressed when the current owner transport no longer authorizes it', async () => {
+  restoreEnv();
+  const db = createFakeDb({ deliveryState: { tenantId: 'kgf-studio', clientId: 'kgf-ai-service',
+    domain: 'topology', lastAckedCursor: '41' } });
+  let reads = 0;
+  await processSubscription(db, createFakeRedis(), TOPOLOGY_SUBSCRIPTION, {
+    topologySyncChanges: topologyPullStub(TOPOLOGY_CHANGES).pull,
+    acquireTopologyWebhookDelivery: async () => { reads++; return null; },
+    fetchImpl: async () => { throw new Error('inactive transport must not deliver'); },
+  });
+  assert.equal(reads, 1);
+  assert.equal(db.updates.some((entry) => entry.update.$set?.lastAckedCursor), false);
+});
+
+test('acknowledged topology delivery commits its cursor even when releasing the transport lease fails', async () => {
+  restoreEnv();
+  process.env.TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS = 'https://kgfaiservices.veyviz.com';
+  process.env.TOPOLOGY_SECRET = 'topology-shared-secret';
+  const db = createFakeDb({ deliveryState: { tenantId: 'kgf-studio', clientId: 'kgf-ai-service', domain: 'topology', lastAckedCursor: '41' } });
+  const status = {};
+  await processSubscription(db, createFakeRedis(), TOPOLOGY_SUBSCRIPTION, {
+    topologySyncChanges: topologyPullStub(TOPOLOGY_CHANGES).pull,
+    acquireTopologyWebhookDelivery: async () => ({ expiresAt: new Date(Date.now() + 120000).toISOString(),
+      release: async () => { throw new Error('release RPC unavailable'); } }),
+    fetchImpl: async () => ({ ok: true, status: 202 }),
+    status,
+  });
+  assert.ok(db.updates.some((entry) => entry.update.$set?.lastAckedCursor === '42'));
+  assert.equal(status.topologyLeaseReleaseFailed, true);
 });
 
 test('processSubscription delivers watchlist changes from the tenant stream and advances its own cursor', async () => {

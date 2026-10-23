@@ -1,0 +1,262 @@
+{
+  "mode": "business",
+  "nativeExit": 1,
+  "signal": null,
+  "abortReason": null,
+  "error": null,
+  "identityEstablished": true,
+  "rootIdentity": {
+    "pid": 1008,
+    "parentPid": 16260,
+    "argv": "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-parity-tail-root-admission-20261005.json main 49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main",
+    "creationDate": "2026-10-05T10:16:20.2219720Z",
+    "name": "node.exe"
+  },
+  "owned": [
+    {
+      "pid": 1008,
+      "parentPid": 16260,
+      "argv": "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-parity-tail-root-admission-20261005.json main 49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main",
+      "creationDate": "2026-10-05T10:16:20.2219720Z",
+      "name": "node.exe"
+    }
+  ],
+  "samples": [
+    {
+      "hostFreeMiB": 1877.0,
+      "at": "2026-10-05T10:16:21.7204080Z",
+      "aggregateNodeMiB": 70.06,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 70.06,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 0.66
+    },
+    {
+      "hostFreeMiB": 1864.0,
+      "at": "2026-10-05T10:16:24.2928567Z",
+      "aggregateNodeMiB": 83.26,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 83.26,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 3.25
+    },
+    {
+      "hostFreeMiB": 1853.0,
+      "at": "2026-10-05T10:16:26.9867289Z",
+      "aggregateNodeMiB": 83.44,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 83.44,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 5.95
+    },
+    {
+      "hostFreeMiB": 1884.0,
+      "at": "2026-10-05T10:16:29.5989426Z",
+      "aggregateNodeMiB": 83.75,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 83.75,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 8.56
+    },
+    {
+      "hostFreeMiB": 1877.0,
+      "at": "2026-10-05T10:16:32.2027957Z",
+      "aggregateNodeMiB": 92.52,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 92.52,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 11.16
+    },
+    {
+      "hostFreeMiB": 1875.0,
+      "at": "2026-10-05T10:16:34.8359806Z",
+      "aggregateNodeMiB": 93.07,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 93.07,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 13.8
+    },
+    {
+      "hostFreeMiB": 1875.0,
+      "at": "2026-10-05T10:16:37.4775733Z",
+      "aggregateNodeMiB": 95.41,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 95.41,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 16.44
+    },
+    {
+      "hostFreeMiB": 1871.0,
+      "at": "2026-10-05T10:16:40.1378407Z",
+      "aggregateNodeMiB": 99.0,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 99.0,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 19.09
+    },
+    {
+      "hostFreeMiB": 1886.0,
+      "at": "2026-10-05T10:16:42.7086871Z",
+      "aggregateNodeMiB": 105.36,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 105.36,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 21.67
+    },
+    {
+      "hostFreeMiB": 1882.0,
+      "at": "2026-10-05T10:16:45.3684319Z",
+      "aggregateNodeMiB": 112.39,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 112.39,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 24.33
+    },
+    {
+      "hostFreeMiB": 1853.0,
+      "at": "2026-10-05T10:16:48.0448660Z",
+      "aggregateNodeMiB": 121.81,
+      "nodes": [
+        {
+          "pid": 1008,
+          "workingSetMiB": 121.81,
+          "name": "node.exe"
+        }
+      ],
+      "liveOwnedPids": [
+        1008
+      ],
+      "elapsedSeconds": 27.01
+    },
+    {
+      "hostFreeMiB": 1974.0,
+      "at": "2026-10-05T10:16:50.6694190Z",
+      "aggregateNodeMiB": 0,
+      "nodes": [],
+      "liveOwnedPids": [
+        null
+      ],
+      "elapsedSeconds": 29.63
+    }
+  ],
+  "killedOwned": [],
+  "remainingOwnedPids": [],
+  "closed": true,
+  "peakNodeRssMiB": 122,
+  "peakAggregateNodeRssMiB": 122,
+  "freeze": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+  "freezeSHA": "49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221",
+  "wrapperSHA": "e266ec5122e8b73d1581f4169427fc1844a2645fa0f75036ce6d0b736e95fd7c",
+  "monitorSHA": "44b8f92fdf2bf083d7dcbde6a2f316e6bf6ee8bb27858575e859d4eba5ad111d",
+  "request": {
+    "mode": "business",
+    "pid": 1008,
+    "parentPid": 16260,
+    "nonce": "4f52be25-fef8-4119-b742-6dc8efc901a9",
+    "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+    "freezeSHA": "49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221",
+    "wrapperSHA": "e266ec5122e8b73d1581f4169427fc1844a2645fa0f75036ce6d0b736e95fd7c",
+    "stdinTTY": true,
+    "streams": {
+      "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.runner.stdout.log",
+      "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.runner.stderr.log"
+    }
+  },
+  "runnerSummary": {
+    "type": "r08_native_parity_final",
+    "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.json",
+    "completed": false,
+    "nativeExit": 1,
+    "stage": "native_LPR_scope_history",
+    "resourcesClosed": true,
+    "outputs": 0,
+    "fullR08Accepted": false,
+    "humanCodeFlows": 0,
+    "nativeDbWrites": 0
+  },
+  "monitorStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.monitor.stdout.log",
+  "monitorStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.monitor.stderr.log",
+  "bounds": {
+    "coldHeapMiB": 128,
+    "vmMinimumMiB": null,
+    "sampleSeconds": 2,
+    "hostConsecutiveSamples": 2,
+    "maximumSeconds": 600,
+    "eachNodeRssMaximumMiB": 850,
+    "aggregateNodeRssMaximumMiB": 1536,
+    "heapMiB": 512,
+    "hostAbortMiB": 512,
+    "hostMinimumMiB": 1536
+  },
+  "passed": false
+}

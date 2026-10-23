@@ -1,0 +1,84 @@
+{"ts":"2026-10-02T16:09:41.948Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.962,"rolePermissionQueryMs":2.158,"candidateFilterMs":0.033,"cameraLoopMs":0.173,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":5.324}
+{"ts":"2026-10-02T16:09:30.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"1e3db265-e517-4ae7-ac6d-50264c682eac","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":2.975,"bindingFilterMs":0.075,"rolePermissionQueryMs":2.426,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":6.261}
+{"ts":"2026-10-02T16:09:30.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"1e3db265-e517-4ae7-ac6d-50264c682eac","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":12.669}
+{"ts":"2026-10-02T16:09:30.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.426,"rolePermissionQueryMs":2.676,"candidateFilterMs":0.015,"cameraLoopMs":0.04,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":5.408}
+{"ts":"2026-10-02T16:09:30.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":12.261}
+{"ts":"2026-10-02T16:09:30.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"28a26373-c445-4cbe-aec8-a61ea756296d","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":3.49,"bindingFilterMs":0.013,"rolePermissionQueryMs":3.252,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":6.926}
+{"ts":"2026-10-02T16:09:30.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"28a26373-c445-4cbe-aec8-a61ea756296d","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.111}
+{"ts":"2026-10-02T16:09:30.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.669,"rolePermissionQueryMs":1.593,"candidateFilterMs":0.008,"cameraLoopMs":0.032,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":3.57}
+{"ts":"2026-10-02T16:09:30.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":10.499}
+{"ts":"2026-10-02T16:09:32.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"f57748af-8561-476f-9869-1688d4ebfde8","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":2.564,"bindingFilterMs":0.009,"rolePermissionQueryMs":2.56,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.311}
+{"ts":"2026-10-02T16:09:32.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"f57748af-8561-476f-9869-1688d4ebfde8","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":7.008}
+{"ts":"2026-10-02T16:09:32.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.651,"rolePermissionQueryMs":2.945,"candidateFilterMs":0.007,"cameraLoopMs":0.03,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":5.797}
+{"ts":"2026-10-02T16:09:32.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":11.478}
+{"ts":"2026-10-02T16:09:33.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"4a085e8b-dbb2-4330-ae88-251bbb63514e","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":2.947,"bindingFilterMs":0.009,"rolePermissionQueryMs":2.755,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.889}
+{"ts":"2026-10-02T16:09:33.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"4a085e8b-dbb2-4330-ae88-251bbb63514e","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":8.284}
+{"ts":"2026-10-02T16:09:33.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.24,"rolePermissionQueryMs":2.176,"candidateFilterMs":0.007,"cameraLoopMs":0.032,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":4.658}
+{"ts":"2026-10-02T16:09:33.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":10.039}
+{"ts":"2026-10-02T16:09:34.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"54072653-6cc1-4f97-91a4-22d9f065786b","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":2.065,"bindingFilterMs":0.009,"rolePermissionQueryMs":2.422,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.718}
+{"ts":"2026-10-02T16:09:34.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"54072653-6cc1-4f97-91a4-22d9f065786b","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.116}
+{"ts":"2026-10-02T16:09:34.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.628,"rolePermissionQueryMs":2.203,"candidateFilterMs":0.007,"cameraLoopMs":0.053,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":5.041}
+{"ts":"2026-10-02T16:09:34.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":11.065}
+{"ts":"2026-10-02T16:09:35.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"2960738a-c47c-47da-bc2d-0b72f730b27a","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":4.707,"bindingFilterMs":0.016,"rolePermissionQueryMs":2.593,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":7.518}
+{"ts":"2026-10-02T16:09:35.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"2960738a-c47c-47da-bc2d-0b72f730b27a","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":13.118}
+{"ts":"2026-10-02T16:09:35.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.342,"rolePermissionQueryMs":2.653,"candidateFilterMs":0.008,"cameraLoopMs":0.092,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":6.291}
+{"ts":"2026-10-02T16:09:35.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":14.495}
+{"ts":"2026-10-02T16:09:36.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"0f84062d-b662-40db-b696-8fa29376d4fe","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":2.216,"bindingFilterMs":0.015,"rolePermissionQueryMs":1.845,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.217}
+{"ts":"2026-10-02T16:09:36.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"0f84062d-b662-40db-b696-8fa29376d4fe","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":5.364}
+{"ts":"2026-10-02T16:09:36.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.943,"rolePermissionQueryMs":1.825,"candidateFilterMs":0.008,"cameraLoopMs":0.032,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":3.961}
+{"ts":"2026-10-02T16:09:36.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":8.24}
+{"ts":"2026-10-02T16:09:37.000Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"597c930b-117b-4103-9d5a-022b0957e7c2","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","bindingsQueryMs":3.115,"bindingFilterMs":0.011,"rolePermissionQueryMs":2.373,"bindingCount":1,"roleCount":1,"permissionCount":2,"hasSiteScope":true,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.61}
+{"ts":"2026-10-02T16:09:37.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"597c930b-117b-4103-9d5a-022b0957e7c2","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":7.034}
+{"ts":"2026-10-02T16:09:37.000Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":1.987,"rolePermissionQueryMs":1.77,"candidateFilterMs":0.008,"cameraLoopMs":0.008,"bindingCount":1,"roleCount":1,"cameraCount":2,"allowedCameraCount":2,"durationMs":3.91}
+{"ts":"2026-10-02T16:09:37.000Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","tenantId":"workflow-occupancy-correction-03a33971-7e43-4757-a80d-911f426f4f46","targetService":"iam-service","command":"iam.allowed_cameras.resolve","durationMs":8.727}
+{
+  "artifact": "occupancy-correction-connected-owner-2026-10-02T16-09-44.478Z-03a33971-7e43-4757-a80d-911f426f4f46.json",
+  "completed": true,
+  "stage": "complete",
+  "checks": [
+    {
+      "name": "native entrance publication/readiness derives exact site boundary",
+      "passed": true
+    },
+    {
+      "name": "context revision0 with native configuration hash",
+      "passed": true
+    },
+    {
+      "name": "verified-empty accepted revision1 immutable audit",
+      "passed": true
+    },
+    {
+      "name": "identical lost-response replay exact original public and raw row",
+      "passed": true
+    },
+    {
+      "name": "same correction ID changed value conflicts without row",
+      "passed": true
+    },
+    {
+      "name": "new ID stale revision conflicts without row",
+      "passed": true
+    },
+    {
+      "name": "cold recreated owner context same revision1",
+      "passed": true
+    },
+    {
+      "name": "cold recreated owner replay unchanged exactly one raw correction",
+      "passed": true
+    },
+    {
+      "name": "no crossing coverage remains unavailable never invented available zero",
+      "passed": true
+    },
+    {
+      "name": "native source and authority rows unchanged by correction",
+      "passed": true
+    },
+    {
+      "name": "actual IAM scopes authorize every native owner correction camera",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "humanApproved": true,
+  "directHumanReply": "Approve three additional sign-ins",
+  "questionItemId": "[\"request_user_input_async\",\"call_j6IJJOL1mtkq3uUHg0hq5swx\",0]",
+  "packetSHA256": "1dfc5a5f6177a468e7345decabdc16024d3150ff9fcf42b8fbcdc68038bc4801",
+  "freezeSHA256": "ae38175d6dd6393ae0e2ed24d663e0561a578387c03d20897dd01598e51569dd",
+  "consumedBefore": 19,
+  "additionalCodeFlows": 3,
+  "approvedMaximum": 22,
+  "main": 3,
+  "cold": 0,
+  "furtherPasswordResets": 0,
+  "at": "2026-10-05T08:51:45.237Z",
+  "scope": "Same three humans, six unchanged bindings, retained clone and records. No resets, new identities, grants, fixtures, reports, staging changes or real messages. V05 effects excluded."
+}

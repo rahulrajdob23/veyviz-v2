@@ -1,0 +1,7 @@
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +549 ++++++++++++++++++++++++++++++++
+Progress: resolved 549, reused 448, downloaded 0, added 0
+Progress: resolved 549, reused 492, downloaded 0, added 0
+Progress: resolved 549, reused 494, downloaded 0, added 0
+ ERR_PNPM_EBUSY  EBUSY: resource busy or locked, symlink 'E:\vw\veyviz-mobile-app-v2\node_modules\.pnpm\@react-naviga_gmkhc6iy57srzsn2so624kruoy\node_modules\@react-navigation\bottom-tabs' -> 'E:\vw\veyviz-mobile-app-v2\node_modules\.pnpm\expo-router@6_6snbgasaucl2jcygzbukpvmftq\node_modules\@react-navigation\bottom-tabs'

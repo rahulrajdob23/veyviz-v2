@@ -31,6 +31,45 @@ it('prepares then confirms connector authorization before issuing admission', as
   expect(result).toMatchObject({ renewAfterSec: 60, admission: { token: 'admission' } });
 });
 
+it.each(['canonical', 'cam'])('uses the device alias after authorizing %s', async (cameraId) => {
+  const { service, owner, rtsp, apply } = setup();
+  await service.manageAiSession('create', 'tenant', user, undefined, { agentId: 'agent', cameraId, idempotencyKey: 'id' });
+  expect(service.authorizeStreamAccess).toHaveBeenCalledWith('tenant', user, undefined, { agentId: 'agent', cameraId });
+  expect(owner.aiSession).toHaveBeenNthCalledWith(1, 'prepare', expect.objectContaining({ cameraId: 'cam', resourceId: 'canonical' }));
+  expect(rtsp.issueAiSessionLease).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'cam', resourceId: 'canonical', path: 'tenants/tenant/agents/agent/cam/hd_ai' }));
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'cam' }), 'lease');
+  expect(rtsp.issueReadTicket).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'cam', path: 'tenants/tenant/agents/agent/cam/hd_ai' }));
+});
+
+it('requires a fresh session rather than rebinding a legacy renewal', async () => {
+  const { service, owner, rtsp, apply } = setup();
+  owner.aiSession.mockResolvedValue({ ...session, cameraId: 'canonical' });
+  await expect(service.manageAiSession('renew', 'tenant', user, undefined, { sessionId: 'id' })).rejects.toThrow('fresh idempotency key');
+  expect(owner.aiSession.mock.calls.map(call => call[0])).toEqual(['get']);
+  expect(rtsp.issueAiSessionLease).not.toHaveBeenCalled();
+  expect(apply).not.toHaveBeenCalled();
+});
+
+it('closes a legacy session using its stored wire binding', async () => {
+  const { service, owner, rtsp, apply } = setup();
+  owner.aiSession.mockResolvedValue({ ...session, cameraId: 'canonical', state: 'closed' });
+  await service.manageAiSession('close', 'tenant', user, undefined, { sessionId: 'id' });
+  expect(service.authorizeStreamAccess).not.toHaveBeenCalled();
+  expect(rtsp.issueAiSessionLease).toHaveBeenCalledWith(expect.objectContaining({ sessionAction: 'close', cameraId: 'canonical', path: 'tenants/tenant/agents/agent/canonical/hd_ai' }));
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'canonical' }), 'lease');
+  expect(owner.aiSession.mock.calls.map(call => call[0])).toEqual(['get', 'close']);
+  expect(rtsp.issueReadTicket).not.toHaveBeenCalled();
+});
+
+it('explains cloud delivery only after confirming the client permission', async () => {
+  const { service, owner } = setup();
+  jest.mocked(service.listAuthoritativeStreamPolicies).mockResolvedValue([{ id: 'canonical', streamPolicy: { aiHdEnabled: true, aiHdDelivery: 'cloud', aiHdAllowedClients: ['ai'] } }]);
+  await expect(service.manageAiSession('create', 'tenant', user, undefined, { agentId: 'agent', cameraId: 'canonical' })).rejects.toThrow('/api/live/rtsp-access');
+  jest.mocked(service.listAuthoritativeStreamPolicies).mockResolvedValue([{ id: 'canonical', streamPolicy: { aiHdEnabled: true, aiHdDelivery: 'cloud', aiHdAllowedClients: [] } }]);
+  await expect(service.manageAiSession('create', 'tenant', user, undefined, { agentId: 'agent', cameraId: 'canonical' })).rejects.toThrow('permission denied');
+  expect(owner.aiSession).not.toHaveBeenCalled();
+});
+
 it('renewal does not issue another RTSP admission', async () => {
   const { service, rtsp, owner } = setup();
   await service.manageAiSession('renew', 'tenant', user, undefined, { sessionId: 'id' });

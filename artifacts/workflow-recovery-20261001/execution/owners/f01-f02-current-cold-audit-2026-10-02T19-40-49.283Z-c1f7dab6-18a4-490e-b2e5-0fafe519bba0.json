@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "sourceReceipt": "f01-f02-current-native-2026-10-02T19-37-06.089Z-f3ba7d87-a384-47c3-8808-2d08a8f8a53d.json",
+  "sourceReceiptHash": "4b06ff1196b3c668d3e0970b0b5f7be3631506b3d8a0d3313020a9c8b112bfe8",
+  "checks": [
+    "Independent current native owner reader retains exact completed-empty and failed-with-original-worker-message outcomes",
+    "Two raw result rows have two distinct identities; denied hidden recording and missing owned face create no retained job/task rows"
+  ],
+  "limits": [
+    "Read-only independent retained native PostgreSQL/ForensicsStore audit; synthetic inference/edge/storage input limits remain original"
+  ],
+  "terminal": {
+    "searchId": "1fb45dc0-4d77-43cc-80fd-2e0c3fff2bb2",
+    "status": "done",
+    "empty": {
+      "taskId": "0b931cc7-8b35-4117-8c7d-bd46c4b61f0c",
+      "status": "done",
+      "results": 0
+    },
+    "failed": {
+      "taskId": "28ec3d93-6ae9-49b5-a4a4-fb976ffdc0d3",
+      "status": "error",
+      "error": "Controlled synthetic worker failure"
+    },
+    "rawResults": {
+      "total": 2,
+      "identities": 2
+    },
+    "denied": {
+      "hidden_recording_jobs": 0,
+      "missing_face_tasks": 0
+    }
+  },
+  "capturedAt": "2026-10-02T19:40:49.283Z"
+}

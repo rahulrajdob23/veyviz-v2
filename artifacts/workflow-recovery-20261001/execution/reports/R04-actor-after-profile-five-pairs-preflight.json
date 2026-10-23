@@ -1,0 +1,46 @@
+{
+  "createdAt": "2026-10-02T23:19:44.477Z",
+  "rows": [
+    {
+      "source": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "a0617adf6817b843f1800a99479e5efb44f872b8503ea8b4cffdaaf6cb6f5f32",
+      "dist": "services/lpr/dist/domains/lpr-read.service.js",
+      "distSha256": "f320d6ff348d817cc91cebb6beea3fd5d620f224b4dea144479d86eafd2f6835",
+      "sourceModified": "2026-10-02T22:52:25.041Z",
+      "distModified": "2026-10-02T23:15:10.316Z"
+    },
+    {
+      "source": "libs/contracts/src/report-owner-summary.ts",
+      "sha256": "46ed56dc4eddd6511040ebf3e40c88658ece1f98892c9b480ec9da06ed6e0f92",
+      "dist": "libs/contracts/dist/report-owner-summary.js",
+      "distSha256": "8c4fd7fb3042fe433192ba9832efefcad0ffa087d3ea5e7df84e135ba2c003ab",
+      "sourceModified": "2026-10-02T23:09:46.803Z",
+      "distModified": "2026-10-02T23:15:05.186Z"
+    },
+    {
+      "source": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "70387db96b0c1ddfd8c32595b75eef3518b3f76b90a9187683bd171f06d177b7",
+      "dist": "services/reports/dist/services/reports/src/services/report-site-facts.js",
+      "distSha256": "30843875cae7f260bdb9450cb1d63e8ccd8442b4cb091d8dbe419bca4a14bc0a",
+      "sourceModified": "2026-10-02T23:09:47.045Z",
+      "distModified": "2026-10-02T23:17:01.165Z"
+    },
+    {
+      "source": "services/reports/src/services/report-summary-facts.ts",
+      "sha256": "f1790ba5b3c062a3a89caa1f0050d6c53074344720984a83815df84ef15c4b01",
+      "dist": "services/reports/dist/services/reports/src/services/report-summary-facts.js",
+      "distSha256": "73f1c0c848e0da6d77d5dd7997e13f7405bbf9dfe69a0441703784d70927b72d",
+      "sourceModified": "2026-10-02T23:03:42.655Z",
+      "distModified": "2026-10-02T23:17:01.674Z"
+    },
+    {
+      "source": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "b5d38a8971fab1d9d4db8fd0488871890797c83bede01561429cdd89663a8b5a",
+      "dist": "services/reports/dist/services/reports/src/services/report-enterprise-html.renderer.js",
+      "distSha256": "bc38c884acbd87c1188357da3a633c6438fcb0bd8396c248f4faf522369d7165",
+      "sourceModified": "2026-10-02T23:03:42.840Z",
+      "distModified": "2026-10-02T23:17:01.590Z"
+    }
+  ],
+  "runnerSha256": "8bb5261935aefd22d472d1d230211f89068de6a1e8e1cc5737201b63987f7f1f"
+}

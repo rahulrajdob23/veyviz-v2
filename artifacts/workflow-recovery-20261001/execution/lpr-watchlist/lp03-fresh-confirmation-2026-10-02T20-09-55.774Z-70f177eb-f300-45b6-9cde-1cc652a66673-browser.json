@@ -1,0 +1,486 @@
+{
+  "status": "failed",
+  "startedAt": "2026-10-02T20:10:02.286Z",
+  "checks": [
+    {
+      "id": "LP03",
+      "variant": "denied_entry: Fresh confirmation after committed cold reload",
+      "status": "failed",
+      "step": "Open owned visit owned-denied_entry",
+      "errorType": "TimeoutError",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Denied entry', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" aria-busy=\"false\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opaci…>Denied entry</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not enabled\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    57 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+      "frames": [
+        "    at confirmation (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:74:79)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:110:31",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP03",
+      "variant": "authorized_once: Fresh confirmation after committed cold reload",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_once",
+      "errorType": "TimeoutError",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Authorized once', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" aria-busy=\"false\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opaci…>Authorized once</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    57 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+      "frames": [
+        "    at confirmation (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:74:79)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:110:31",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP03",
+      "variant": "authorized_by_manager: Fresh confirmation after committed cold reload",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_by_manager",
+      "errorType": "TimeoutError",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Authorized by manager', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" aria-busy=\"false\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opaci…>Authorized by manager</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    57 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+      "frames": [
+        "    at confirmation (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:74:79)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:110:31",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP03",
+      "variant": "false_read: Fresh confirmation after committed cold reload",
+      "status": "failed",
+      "step": "Open owned visit owned-false_read",
+      "errorType": "TimeoutError",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'False read', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" aria-busy=\"false\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opaci…>False read</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not enabled\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    57 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+      "frames": [
+        "    at confirmation (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:74:79)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:110:31",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP03",
+      "variant": "escalated: Fresh confirmation after committed cold reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-escalated",
+        "pendingSecondary": true,
+        "newConfirmationDeferredUntilEffectTerminal": true,
+        "durableActions": 1
+      }
+    },
+    {
+      "id": "LP03",
+      "variant": "resolved: Fresh confirmation after committed cold reload",
+      "status": "failed",
+      "step": "Open owned visit owned-resolved",
+      "errorType": "TimeoutError",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Resolved', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" aria-busy=\"false\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none border shadow-sm border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-[#151d28] disabled:cursor-not-allowed disabled:opaci…>Resolved</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    57 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+      "frames": [
+        "    at confirmation (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:74:79)",
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:110:31",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp03-fresh-confirmation-browser.cjs:89:7)"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [
+    {
+      "path": "/api/auth/_log",
+      "method": "POST"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "LP03 newly confirmed identical decision reproduction; five terminal actions and separate pending escalation replay only; native local JWE/controlled IAM identity leaves, no Keycloak, external delivery or physical gate proof."
+  ],
+  "currentStep": "Open owned visit owned-resolved",
+  "confirmations": [
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    }
+  ],
+  "failureUi": {
+    "bodyText": "Watchlist\nLive Feed\nLPR\nSite Topology\nSystem Settings\nSign out\nDashboard\nAll sites\nEnglish\nE\nVISITS IN SELECTED TIME RANGE\n12\nAll matches for the selected camera (if set); excludes plate search, policy and page filters.\nMONITORED VISITS ON THIS PAGE\n0\nALLOWED VISITS ON THIS PAGE\n0\nRESTRICTED VISITS ON THIS PAGE\n0\nActive policies on this page: 12\nOPEN VISITS ON THIS PAGE\n0\nExited on this page: 0 • Avg dwell in range 0m\nAll\nMonitored\nAllowed\nRestricted\nNo special policy\nRefresh\nFilters\nExport\nAdd plate policy\nView\nLPR visit ledger\n\nEntry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.\n\nPage 1 of 1\n#\tEVIDENCE\t\nPlate\n\t\nStatus\n\t\nCamera\n\t\nEntry\n\t\nExit\n\t\nDuration\n\tPASSENGERS\tACTIONS\n1\t\nNo image\n\t\nSYNTH003\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n2\t\nNo image\n\t\nSYNTH002\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n3\t\nNo image\n\t\nSYNTH010\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n4\t\nNo image\n\t\nSYNTH001\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n5\t\nNo image\n\t\nSYNTH012\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n6\t\nNo image\n\t\nSYNTH005\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n7\t\nNo image\n\t\nSYNTH004\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n8\t\nNo image\n\t\nSYNTH007\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n9\t\nNo image\n\t\nSYNTH011\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n10\t\nNo image\n\t\nSYNTH008\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n11\t\nNo image\n\t\nSYNTH006\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n12\t\nNo image\n\t\nSYNTH009\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 1:38 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\nROWS\n20\nPrevious\nNext\nVisit inspector\n\nReview evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.\n\nSYNTH006\nowned-camera\nUnknown\nLog only\nInside site\nSESSION STATE\nInside site\nENTRY\nOct 3, 2026, 1:38 AM\nEXIT\n--\nDURATION\nUnavailable\nEVIDENCE TRAIL\nEntry snapshot: Evidence is restricted for your role\nExit snapshot: Evidence is restricted for your role\nRecording: Evidence is restricted for your role\nNo visit logs\nACTIONS\nVEHICLE POLICY\nAlert on Detection\nAllow Entry\nRestrict Entry\nConfigure policy\nESCALATION\nFlag to authorities\nVISIT RECORD\nAdd visit log\nVISIT DECISION\nResolved\nDenied entry\nAuthorized once\nAuthorized by manager\nFalse read\nEscalated\nResolved\nDECISION HISTORY\nResolved\nOwned resolved note\nOct 3, 2026, 1:42 AM\ne2e-admin\nView live\nSNAPSHOTS\nNo snapshots were attached to this visit session yet.\nRECORDINGS\nYou are not authorized to open or download recordings.\nPASSENGER AND VISIT DETAILS\nAdd visit log\nNo passenger or visit details have been recorded for this vehicle visit yet.\nClose",
+    "buttons": [
+      {
+        "label": "Alert on Detection",
+        "disabled": false
+      },
+      {
+        "label": "Allow Entry",
+        "disabled": false
+      },
+      {
+        "label": "Restrict Entry",
+        "disabled": false
+      },
+      {
+        "label": "Configure policy",
+        "disabled": false
+      },
+      {
+        "label": "Flag to authorities",
+        "disabled": true
+      },
+      {
+        "label": "Add visit log",
+        "disabled": false
+      },
+      {
+        "label": "Denied entry",
+        "disabled": false
+      },
+      {
+        "label": "Authorized once",
+        "disabled": false
+      },
+      {
+        "label": "Authorized by manager",
+        "disabled": false
+      },
+      {
+        "label": "False read",
+        "disabled": false
+      },
+      {
+        "label": "Escalated",
+        "disabled": false
+      },
+      {
+        "label": "Resolved",
+        "disabled": true
+      },
+      {
+        "label": "View live",
+        "disabled": false
+      },
+      {
+        "label": "Add visit log",
+        "disabled": false
+      },
+      {
+        "label": "Close",
+        "disabled": false
+      }
+    ]
+  },
+  "finishedAt": "2026-10-02T20:12:50.862Z"
+}

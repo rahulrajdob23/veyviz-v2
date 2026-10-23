@@ -1,0 +1,25 @@
+{
+  "status": "PREPARE_NARROW_REPAIR_AND_SAME_FIXTURE_TAIL_NO_ACCEPTANCE",
+  "review": "Astra medium read-only source/evidence disposition; no source changes, runtime launch, auth, grants or fixture replay",
+  "evidence": "lpr-watchlist/W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+  "cause": "Global permission resolution omits the existing site binding; exact owner-checked GET routes are absent from PermissionsGuard.isScopeAwareRoute.",
+  "repair": {
+    "sourceLease": ["services/api-gateway/src/auth/permissions.guard.ts", "services/api-gateway/src/auth/permissions.guard.spec.ts", "one focused existing-style guard-to-owner integration check"],
+    "getPatterns": ["^/api/alerts/incidents/[^/]+$", "^/api/media/alerts/[^/]+/(?:preview|download|clip)$"],
+    "siblingEvidence": "MediaController preview/download/clip all require alerts.alerts.read and call streamAlertMedia, which resolves allowedCameraIds, sends owner metadata request and checks camera membership before bytes.",
+    "preserve": "Required permission, principal/tenant/IP scope, resolved-scope exceptions, native incident camera filtering, media owner and camera/object checks; no blanket prefix or write admission, new grants or spoofed selector.",
+    "build": "Only canonical affected gateway compilation/output; capture before/after hashes, rebuild packet pins after checks, preserve every existing change. No full-repo build or runtime replay for preparation."
+  },
+  "focusedIntegratedCheck": "One parameterized guard-to-real-handler/service-to-native-owner check: matching site permission succeeds; same-tenant wrong-site permission passes coarse hasAnyScopedPermission but owner denies target camera with zero media bytes; no permission fails guard and never calls owner. Include foreign tenant and empty camera ACL denial; all four bounded GETs and guard-only wrong method/suffix controls. Mock transport/storage only as required, never replace downstream ACL decision with a predetermined denial. Reuse existing test patterns.",
+  "sessions": {
+    "approvedTotal": 9,
+    "consumed": 6,
+    "remaining": 3,
+    "mainClosedResources": 43,
+    "reusableMainSessionProven": false,
+    "decision": "Sealed password reuse is not session reuse. Closed main private/browser resources provide no supported reusable sessions. Three remaining logins cover one cold only and cannot fund new main plus independent cold.",
+    "concreteApprovalAfterPreparation": "Three additional genuine code logins, cumulative maximum twelve: three fresh main-tail and three independent cold; same existing three users/clone/six bindings, zero resets, no new users/grants, no fixture recreation, one retained profile/match/incident. Cold only after successful finite main tail; no automatic retry."
+  },
+  "acceptance": "Main PTY0 is boundary closure only; monitor1 and completed:false remain failed. Complete missing chain/report/denial tail and independent cold, typed exits/all streams, cleanup and unchanged-source/data proofs before counting W06. Current actual acceptance remains94/133.",
+  "jev": "Root reports direct Jev bounded-route repair choice .99; guidance only, neither authorization nor completion evidence. Exact canonical incident prefix verified from source after abbreviated parent description."
+}

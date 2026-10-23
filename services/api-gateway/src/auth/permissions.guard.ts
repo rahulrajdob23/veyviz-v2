@@ -130,6 +130,10 @@ export class PermissionsGuard implements CanActivate {
     let allowedByAnyScopedBinding = false;
     if (
       !hasRequiredPermission &&
+      !permissionContext?.siteId &&
+      !permissionContext?.zoneId &&
+      !permissionContext?.cameraId &&
+      !permissionContext?.zoneCreation &&
       !this.requiresResolvedScopedPermission(path) &&
       this.isScopeAwareRoute(path, requestAudit.method) &&
       principalIds.size > 0
@@ -283,6 +287,7 @@ export class PermissionsGuard implements CanActivate {
 
   private isScopeAwareRoute(path: string, method?: string): boolean {
     const normalizedMethod = (method ?? 'GET').toUpperCase();
+    if (this.isOpaqueOwnerCheckedRoute(path, normalizedMethod)) return true;
     const isMobileOwnerRoute =
       path.startsWith('/api/mobile/v1/') &&
       !path.startsWith('/api/mobile/v1/auth/');
@@ -306,12 +311,22 @@ export class PermissionsGuard implements CanActivate {
         path === '/api/alerts' ||
         path === '/api/alerts/stats' ||
         path === '/api/alerts/taxonomy' ||
+        /^\/api\/alerts\/incidents\/[^/]+$/.test(path) ||
+        /^\/api\/alerts\/[^/]+\/deliveries$/.test(path) ||
+        /^\/api\/media\/alerts\/[^/]+\/(?:preview|download|clip)$/.test(path) ||
+        /^\/api\/media\/recordings\/[^/]+\/(?:clip|thumbnail)$/.test(path) ||
         path === '/api/recordings' ||
         path.startsWith('/api/recordings/') ||
         path === '/api/forensics/searches' ||
         path.startsWith('/api/forensics/searches/') ||
+        /^\/api\/media\/forensics\/[^/]+\/evidence$/.test(path) ||
         path === '/api/operations-ledger' ||
         path.startsWith('/api/operations-ledger/') ||
+        path === '/api/lpr/lnpr-events' ||
+        path === '/api/lpr/lnpr-stats' ||
+        path === '/api/lpr/visit-sessions' ||
+        path === '/api/lpr/visit-summary' ||
+        /^\/api\/lpr\/visit-sessions\/[^/]+$/.test(path) ||
         path.startsWith('/api/analytics/')
       );
     }
@@ -320,6 +335,7 @@ export class PermissionsGuard implements CanActivate {
       normalizedMethod === 'POST' &&
       (isMobileOwnerRoute ||
         path === '/api/ws/ticket' ||
+        /^\/api\/lpr\/visit-sessions\/[^/]+\/(?:decision|visitor-log|authority-flag)$/.test(path) ||
         path === '/api/forensics/searches' ||
         path.startsWith('/api/operations-ledger/') ||
         path === '/api/live/hd' ||
@@ -332,6 +348,15 @@ export class PermissionsGuard implements CanActivate {
         path === '/api/live/sd-demand-leases' ||
         path === '/api/live/sd-h264-leases' ||
         path === '/api/live/ptz')
+    ) {
+      return true;
+    }
+
+    // Live owners resolve the lease/path and recheck the caller's camera access.
+    if (
+      (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE') &&
+      (/^\/api\/mobile\/v1\/live\/(?:sd-demand-leases|compatibility-leases)\/[A-Za-z0-9_-]{1,160}$/.test(path) ||
+        path.startsWith('/api/mobile/v1/live/whep/'))
     ) {
       return true;
     }
@@ -356,6 +381,92 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    if (path.replace(/\/$/, '') === '/api/zones' && req.method === 'POST') {
+      const floorId = this.firstNonEmptyString(req.body?.floorId);
+      if (!floorId) throw new ForbiddenException('zone parent floor is required');
+      const source = this.asObject(req.body?.source);
+      for (const selectors of [req.query, req.body, source, this.asObject(req.body?.context)]) {
+        if (selectors && ['siteId', 'zoneId', 'cameraId'].some((key) => selectors[key] !== undefined))
+          throw new ForbiddenException('zone parent scope mismatch');
+        if (selectors?.floorId !== undefined &&
+            (typeof selectors.floorId !== 'string' || selectors.floorId.trim() !== floorId))
+          throw new ForbiddenException('zone parent scope mismatch');
+      }
+      return { zoneCreation: { floorId }, sourceIp: this.resolveSourceIp(req) };
+    }
+    if (this.isOpaqueOwnerCheckedRoute(path, req.method)) {
+      // Only the owner can resolve these IDs; caller selectors are not authority.
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
+    if (
+      path.replace(/\/$/, '').toLowerCase() === '/api/cameras/register' &&
+      req.method === 'POST'
+    ) {
+      // Resolve exactly the ID and parent graph consumed by the owner upsert.
+      // A new target can be authorized through its existing parent site; an
+      // existing target must still pass the owner's current-camera validation.
+      const agentId = this.firstNonEmptyString(req.body?.agentId);
+      const cameraRef = this.firstNonEmptyString(req.body?.cameraId);
+      const siteId = this.firstNonEmptyString(req.body?.siteId);
+      if (!agentId || !cameraRef || !siteId)
+        throw new ForbiddenException('camera registration parent scope is required');
+      const cameraId = this.firstNonEmptyString(req.body?.id) ??
+        `${agentId}-${cameraRef}`.replace(/\s+/g, '');
+      const zoneId = this.firstNonEmptyString(req.body?.zoneId);
+      const sourceIp = this.resolveSourceIp(req);
+      return { siteId, zoneId, cameraId, sourceIp, cameraRegistration: { agentId } };
+    }
+    if (this.isTenantWideWatchlistRoute(path)) {
+      // Watchlist owner routes are tenant-wide. Ignore site selectors here so a
+      // site-scoped binding cannot turn a tenant-wide response into an allow.
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
+    if (this.isTenantWideReportRoute(path, req.method)) {
+      const sourceIp = this.resolveSourceIp(req);
+      return sourceIp ? { sourceIp } : undefined;
+    }
+    const reportSelector = this.reportSiteSelector(path, req.method);
+    if (reportSelector) {
+      const body = this.asObject(req.body);
+      const query = this.asObject(req.query);
+      const context = this.asObject(body?.context);
+      const canonicalSelector =
+        reportSelector === 'query' ? query?.site : body?.site;
+      // Only the selector consumed by the handler can create site scope. An absent
+      // selector or the explicit `all` value remains tenant-wide even if an ignored
+      // siteId points at a site the caller can access.
+      if (canonicalSelector === undefined) {
+        const sourceIp = this.resolveSourceIp(req);
+        return sourceIp ? { sourceIp } : undefined;
+      }
+      if (typeof canonicalSelector !== 'string' || !canonicalSelector.trim()) {
+        throw new ForbiddenException('report site scope mismatch');
+      }
+      const siteId = canonicalSelector.trim();
+      if (siteId.toLowerCase() === 'all') {
+        const sourceIp = this.resolveSourceIp(req);
+        return sourceIp ? { sourceIp } : undefined;
+      }
+
+      const competingSiteIds =
+        reportSelector === 'query'
+          ? [query?.siteId]
+          : [body?.siteId, context?.siteId, query?.siteId];
+      for (const selector of competingSiteIds) {
+        if (selector === undefined) continue;
+        if (
+          typeof selector !== 'string' ||
+          !selector.trim() ||
+          selector.trim() !== siteId
+        ) {
+          throw new ForbiddenException('report site scope mismatch');
+        }
+      }
+      const sourceIp = this.resolveSourceIp(req);
+      return { siteId, sourceIp };
+    }
     const isSiteTarget = /^\/api\/sites\/[^/]+\/?$/i.test(path);
     if (
       isSiteTarget ||
@@ -387,7 +498,10 @@ export class PermissionsGuard implements CanActivate {
       if (isSiteTarget && !siteId)
         throw new ForbiddenException('site target is required');
       const sourceIp = this.resolveSourceIp(req);
-      return siteId || sourceIp ? { siteId, sourceIp } : undefined;
+      return siteId || sourceIp ? {
+        siteId, sourceIp,
+        ...(!isSiteTarget && req.method === 'POST' ? { siteUpsert: true as const } : {}),
+      } : undefined;
     }
     const topologyPathCameraId = path.startsWith('/api/topology/cameras/')
       ? (this.firstNonEmptyString(req.params?.registryId) ??
@@ -450,6 +564,66 @@ export class PermissionsGuard implements CanActivate {
       cameraId: resolvedCameraId,
       sourceIp,
     };
+  }
+
+  private isTenantWideWatchlistRoute(path: string): boolean {
+    const normalized = path.replace(/\/$/, '').toLowerCase();
+    return (
+      normalized === '/api/watchlist' ||
+      normalized.startsWith('/api/watchlist/')
+    );
+  }
+
+  private isOpaqueOwnerCheckedRoute(path: string, method?: string): boolean {
+    const normalized = path.replace(/\/$/, '');
+    const verb = method?.toUpperCase();
+    if (verb === 'POST') return (
+      /^\/api\/forensics\/searches\/[^/]+\/(?:cancel|retry)$/.test(normalized) ||
+      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized)
+    );
+    if (verb === 'DELETE') return /^\/api\/recordings\/[^/]+$/.test(normalized);
+    return verb === 'GET' && (
+      /^\/api\/media\/lpr\/visits\/[^/]+\/snapshot$/.test(normalized) ||
+      normalized === '/api/reports/history' ||
+      /^\/api\/reports\/[^/]+\/artifact$/.test(normalized)
+    );
+  }
+
+  private reportSiteSelector(
+    path: string,
+    method?: string,
+  ): 'body' | 'query' | undefined {
+    const normalizedPath = path.replace(/\/$/, '').toLowerCase();
+    const normalizedMethod = method?.toUpperCase();
+    if (normalizedPath === '/api/reports/run') {
+      return normalizedMethod === 'POST' ? 'body' : undefined;
+    }
+    if (
+      normalizedPath === '/api/reports/upload' ||
+      normalizedPath === '/api/reports/summary'
+    ) {
+      return normalizedMethod === 'POST' ? 'body' : undefined;
+    }
+    if (
+      normalizedPath === '/api/reports/template-data' ||
+      normalizedPath === '/api/reports/template-html'
+    ) {
+      if (normalizedMethod === 'GET') return 'query';
+      if (normalizedMethod === 'POST') return 'body';
+    }
+    return undefined;
+  }
+
+  private isTenantWideReportRoute(path: string, method?: string): boolean {
+    const normalizedPath = path.replace(/\/$/, '').toLowerCase();
+    const normalizedMethod = method?.toUpperCase();
+    if (normalizedPath === '/api/reports/recipients') {
+      return normalizedMethod === 'GET' || normalizedMethod === 'PUT';
+    }
+    return (
+      /^\/api\/reports\/[^/]+\/deliveries(?:\/retry)?$/.test(normalizedPath) &&
+      (normalizedMethod === 'GET' || normalizedMethod === 'POST')
+    );
   }
 
   private resolveSourceIp(req: PermissionRequest): string | undefined {

@@ -1,0 +1,68 @@
+{
+  "completed": true,
+  "acceptedFamily": false,
+  "input": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-seasonal-86749803-505f-447e-9374-66f431a4d909-resumed-1791204083460.json",
+  "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
+  "checkpointId": "742032cc-e8b2-4cc2-aec3-65249d1b5d20",
+  "checks": [
+    "Fresh actual native Alerts authenticated TCP + real registered Reports history provider recompute identical stored forecast",
+    "Actual legacy current revision reads coverage unavailable",
+    "Actual frozen ReportsService consumer preserves exact row/HTML/PDF hashes and authorized native artifact bytes"
+  ],
+  "custody": {
+    "sourceCount": 715,
+    "sourceSha256": "82c62331c2541ce64c3d2c7fadd205730b5096b8d684e7a89f390ef4a20a8c1e",
+    "rowSha256": "b27910a108e215ed5479d6a89f7fc3d15d5b9e9956302418ee138f6b6087a2b4",
+    "pdfSha256": "9f0286b0d85498894d912d12153e2f2be0134b2b696fc2b823fb6d154085e455",
+    "htmlSha256": "19be77d36b6322848a4f0a5179a81e26d3038b624bd1d1856b3867141bb476b7"
+  },
+  "legacyForecast": {
+    "status": "unavailable",
+    "method": {
+      "version": "daily-detection-weekday-mean-v1",
+      "candidate": "weekday_past_mean",
+      "baselines": [
+        "lag7",
+        "trailing7_mean"
+      ],
+      "historyDays": 84,
+      "trainingDays": 56,
+      "heldOutOrigins": [
+        56,
+        63,
+        70,
+        77
+      ],
+      "horizonDays": 7,
+      "intervalMethod": "training_empirical_absolute_error",
+      "intervalLevel": 0.9,
+      "intervalLabel": "Empirical range; coverage is not guaranteed",
+      "minimumCalibrationErrors": 20
+    },
+    "scope": {
+      "metric": "daily_detection_count",
+      "unit": "detections",
+      "siteId": "site-a",
+      "timezone": "UTC",
+      "sourceRevision": "alerts.incidents.changes.page.v2@171",
+      "watermark": "171",
+      "capturedAt": "2026-09-23T00:00:00.000Z"
+    },
+    "calibration": [],
+    "quality": {
+      "accepted": false,
+      "candidateMae": null,
+      "signedBias": null,
+      "lag7Mae": null,
+      "trailing7MeanMae": null,
+      "demonstratedGain": false,
+      "perHorizon": []
+    },
+    "heldOutCoverage": [],
+    "forecast": [],
+    "reason": "history_coverage_unavailable"
+  },
+  "limitations": [
+    "Protected Web Reports user route remains unadmitted; renderer browser does not establish that acceptance"
+  ]
+}

@@ -1,0 +1,244 @@
+import { createHash } from 'node:crypto';
+import { mongo, type Connection } from 'mongoose';
+import {
+  ExactCrossingLedger,
+  type CrossingInput,
+  type CrossingLedgerLimits,
+  type CrossingWriterAccess,
+} from '../operator-first/exact-crossing-ledger';
+
+export const CROSSING_PROGRESS_COLLECTION = 'operator_first_crossing_progress';
+export const CROSSING_PROGRESS_VERSION = 'veyviz.crossing-progress.v1';
+
+export type CrossingProgressInput = {
+  observationSequence: number;
+  progress: {
+    processedFrom: string;
+    completeThrough: string;
+    unknownIntervals: { fromInclusive: string; toExclusive: string }[];
+  };
+};
+type ProgressRow = CrossingInput & CrossingProgressInput & {
+  _id: string;
+  siteId: string;
+  format: typeof CROSSING_PROGRESS_VERSION;
+  digest: string;
+  acceptedAt: Date;
+};
+
+const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const instant = (value: unknown): number | null => {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value))
+    return null;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString() === value ? time : null;
+};
+
+/** One immutable receipt per publisher generation, camera, boundary and observation sequence. */
+export class MongoCrossingProgressStore {
+  constructor(
+    private readonly collection: mongo.Collection<ProgressRow>,
+    private readonly ledger: ExactCrossingLedger,
+    private readonly limits: CrossingLedgerLimits,
+  ) {}
+
+  static fromConnection(
+    connection: Connection,
+    databaseName: string,
+    ledger: ExactCrossingLedger,
+    limits: CrossingLedgerLimits,
+  ) {
+    if (!connection.db || connection.db.databaseName !== databaseName)
+      throw new Error('Crossing progress owner unavailable');
+    return new MongoCrossingProgressStore(
+      connection.db.collection<ProgressRow>(CROSSING_PROGRESS_COLLECTION),
+      ledger,
+      limits,
+    );
+  }
+
+  async verifyReadiness(): Promise<void> {
+    const indexes = await this.collection.listIndexes({ maxTimeMS: this.limits.queryTimeoutMs }).toArray();
+    if (!indexes.some((index) => index.name === '_id_' &&
+      JSON.stringify(index.key) === '{"_id":1}') ||
+      indexes.some((index) => index.expireAfterSeconds !== undefined))
+      throw new Error('Crossing progress index unavailable');
+  }
+
+  private prefix(access: CrossingWriterAccess) {
+    return hash([
+      access.tenantId,
+      access.publisherId,
+      access.activeProducerGeneration,
+      access.cameraId,
+      access.boundaryId,
+    ]);
+  }
+
+  private scope(access: CrossingWriterAccess) {
+    const prefix = this.prefix(access);
+    return { _id: { $gte: `${prefix}:`, $lt: `${prefix};` } };
+  }
+
+  async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
+    const [first] = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: 1 }).limit(1).toArray();
+    const [last] = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: -1 }).limit(1).toArray();
+    if (!first || !last || first.progress.processedFrom === last.progress.completeThrough)
+      return null;
+    const verified = await this.read(access, {
+      fromInclusive: first.progress.processedFrom,
+      toExclusive: last.progress.completeThrough,
+    }, siteId);
+    return verified?.completeThrough ?? null;
+  }
+
+  async times(
+    access: CrossingWriterAccess,
+    siteId: string,
+    range: { fromInclusive: string; toExclusive: string },
+  ): Promise<string[]> {
+    const rows = await this.collection.find(this.scope(access), {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    if (rows.length > this.limits.maxAggregateEvents) throw new Error('Crossing history limit');
+    if (rows.some((row) => row.siteId !== siteId)) throw new Error('Crossing history scope');
+    return rows.map((row) => row.progress.completeThrough)
+      .filter((time) => time >= range.fromInclusive && time <= range.toExclusive);
+  }
+
+  validate(event: CrossingInput, input: CrossingProgressInput) {
+    const { observationSequence, progress } = input;
+    const start = instant(progress?.processedFrom);
+    const through = instant(progress?.completeThrough);
+    const observed = instant(event.observedAt);
+    if (
+      !Number.isSafeInteger(observationSequence) || observationSequence < 1 ||
+      start === null || through === null || observed === null ||
+      start > observed || observed >= through ||
+      !Array.isArray(progress.unknownIntervals) ||
+      progress.unknownIntervals.length > this.limits.maxAssignments ||
+      progress.unknownIntervals.some((gap) => {
+        const from = instant(gap?.fromInclusive), to = instant(gap?.toExclusive);
+        return from === null || to === null || from < start || to > through || from >= to;
+      })
+    ) throw new Error('Invalid crossing progress');
+  }
+
+  async accept(
+    access: CrossingWriterAccess,
+    event: CrossingInput,
+    input: CrossingProgressInput,
+    session: mongo.ClientSession,
+    siteId: string,
+  ) {
+    this.validate(event, input);
+    if (!siteId || siteId !== siteId.trim()) throw new Error('Invalid crossing progress site');
+    const { observationSequence } = input;
+    const _id = `${this.prefix(access)}:${String(observationSequence).padStart(16, '0')}`;
+    const content = { format: CROSSING_PROGRESS_VERSION, ...event, siteId, ...input };
+    const row: ProgressRow = {
+      _id, ...content, format: CROSSING_PROGRESS_VERSION,
+      digest: hash(content), acceptedAt: new Date(),
+    };
+    const prior = await this.collection.findOne(
+      { _id }, { session, maxTimeMS: this.limits.queryTimeoutMs },
+    );
+    if (prior) {
+      if (prior.digest !== row.digest) throw new Error('Conflicting crossing progress');
+      return;
+    }
+    // Every sequence in this publisher scope writes one common transactional fence. Without
+    // it, concurrent adjacent inserts could each miss the other and admit an invalid order.
+    await this.collection.updateOne(
+      { _id: `${this.prefix(access)}!fence` }, { $inc: { version: 1 } },
+      { upsert: true, session, maxTimeMS: this.limits.queryTimeoutMs },
+    );
+    const prefix = this.prefix(access);
+    const neighbors = async (direction: 1 | -1) => {
+      const bound = direction === -1 ? { $gte: `${prefix}:`, $lt: _id } :
+        { $gt: _id, $lt: `${prefix};` };
+      const [found] = await this.collection.find({ _id: bound },
+        { session, maxTimeMS: this.limits.queryTimeoutMs },
+      ).sort({ _id: direction }).limit(1).toArray();
+      return found;
+    };
+    const predecessor = await neighbors(-1);
+    const successor = await neighbors(1);
+    if (
+      (observationSequence === 1 && predecessor) ||
+      (predecessor && (
+        predecessor.siteId !== siteId ||
+        predecessor.progress.processedFrom !== input.progress.processedFrom ||
+        predecessor.progress.completeThrough > event.observedAt ||
+        predecessor.progress.completeThrough > input.progress.completeThrough
+      )) ||
+      (successor && (
+        successor.siteId !== siteId ||
+        successor.progress.processedFrom !== input.progress.processedFrom ||
+        input.progress.completeThrough > successor.observedAt ||
+        input.progress.completeThrough > successor.progress.completeThrough
+      ))
+    ) throw new Error('Crossing progress sequence or time gap');
+    await this.collection.insertOne(row, { session, maxTimeMS: this.limits.queryTimeoutMs });
+  }
+
+  /** Null means missing, gapped, unknown, over limit, or ledger receipts that cannot be verified. */
+  async read(
+    access: CrossingWriterAccess,
+    range: { fromInclusive: string; toExclusive: string },
+    siteId: string,
+  ): Promise<{ completeThrough: string; observationSequence: number } | null> {
+    const from = instant(range.fromInclusive), to = instant(range.toExclusive);
+    if (from === null || to === null || from >= to) return null;
+    // ponytail: bounded generation scan; add a transactional contiguous checkpoint when
+    // a generation exceeds maxAggregateEvents observations.
+    const rows = await this.collection.find(
+      this.scope(access),
+      { readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs },
+    ).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+    let through = -Infinity;
+    let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      if (
+        row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
+        row.observationSequence !== index + 1 ||
+        row.progress.unknownIntervals.length ||
+        (index === 0 && instant(row.progress.processedFrom)! > from) ||
+        (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
+        instant(row.progress.completeThrough)! < through ||
+        instant(row.observedAt)! < through
+      ) return null;
+      through = instant(row.progress.completeThrough)!;
+      const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
+      if (digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) return null;
+      if (event.entryDelta || event.exitDelta) {
+        if (!await this.ledger.readReceipt(access, event)) return null;
+        const at = instant(event.observedAt)!;
+        if (at >= from && at < to) {
+          acceptedEvents++;
+          entryCrossings += event.entryDelta;
+          exitCrossings += event.exitDelta;
+        }
+      } else {
+        await this.ledger.assertNoCrossing(access, event);
+      }
+    }
+    if (through < to) return null;
+    const totals = await this.ledger.totals(
+      { tenantId: access.tenantId, allowedAssignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }] },
+      { tenantId: access.tenantId, assignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }], ...range },
+    );
+    if (totals.acceptedEvents !== acceptedEvents || totals.entryCrossings !== entryCrossings || totals.exitCrossings !== exitCrossings)
+      return null;
+    return {
+      completeThrough: new Date(through).toISOString(),
+      observationSequence: rows.length,
+    };
+  }
+}

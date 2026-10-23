@@ -750,23 +750,38 @@ export default function WebRTCPlayer({
           signal: AbortSignal.timeout(3000),
         },
       );
-      if (!response.ok) throw new Error('SD demand authorization unavailable');
+      if (!response.ok)
+        throw Object.assign(new Error('SD demand authorization unavailable'), {
+          status: response.status,
+        });
       return response.status === 204 ? {} : response.json();
     };
     const renewDemand = async () => {
       if (cancelled || !demandLeaseId) return;
       try {
         await demandRequest('PATCH');
-        if (!cancelled) demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
-      } catch {
         if (!cancelled) {
-          cancelled = true;
+          startupReconnectCountRef.current = 0;
+          demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          startupAbortController.abort();
           connectorController.abort();
           cloudController.abort();
           clearTimeout(cloudTimer);
+          clearTimeout(connectorTimer);
+          stopFallbackTimer();
+          stopStaleCheck();
           cleanupPeer();
           setStatus('failed');
           setReason('auth_failed');
+          const httpStatus = (error as { status?: number })?.status;
+          // Stop media first. A transient outage may retry only by acquiring a
+          // fresh authorized lease; denied/revoked access stays stopped.
+          if (httpStatus == null || httpStatus === 429 || httpStatus >= 500)
+            scheduleStartupReconnect();
+          else cancelled = true;
         }
       }
     };
@@ -846,7 +861,12 @@ export default function WebRTCPlayer({
     }
 
     function scheduleStartupReconnect() {
-      if (cancelled || startupReconnectCountRef.current >= STARTUP_RECONNECT_LIMIT) return;
+      if (
+        cancelled ||
+        startupReconnectTimer ||
+        startupReconnectCountRef.current >= STARTUP_RECONNECT_LIMIT
+      )
+        return;
       const attempt = startupReconnectCountRef.current++;
       const delayMs = Math.min(6_000, WHEP_RETRY_INTERVAL_MS * 2 ** attempt);
       startupReconnectTimer = setTimeout(() => {

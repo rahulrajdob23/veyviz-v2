@@ -1,0 +1,39 @@
+{
+  "at": "2026-10-05T08:40:32.168Z",
+  "completed": true,
+  "nativeExit": 0,
+  "postCheckpointVerification": true,
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-main-cold-launch-packet-20261005.json",
+    "sha256": "1dfc5a5f6177a468e7345decabdc16024d3150ff9fcf42b8fbcdc68038bc4801"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-resume-current-freeze-hierarchy-main-cold-20261005.json",
+    "sha256": "ae38175d6dd6393ae0e2ed24d663e0561a578387c03d20897dd01598e51569dd",
+    "pins": 1409
+  },
+  "allPinsVerified": 1409,
+  "unchangedParentPins": 1404,
+  "onlyChangedParentPin": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs",
+  "actualCanonicalBuildsZero": 3,
+  "selectedCurrentPairs": 535,
+  "nativeOwnerTests": 230,
+  "nativeTopologyIamCases": 13,
+  "commandReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-hierarchy-main-cold-command-review-20261005.json",
+    "sha256": "0efd5a10fe6dc8a2535402ae92a24dec946edef66470e4b09030cdb676164446",
+    "nativeExit": 0
+  },
+  "humanApprovalPending": true,
+  "approvedMaximum": 19,
+  "consumed": 19,
+  "additionalRequested": 3,
+  "requestedMaximum": 22,
+  "main": 3,
+  "cold": 0,
+  "runtimeLaunches": 0,
+  "ownerImports": 0,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "fullW06Accepted": false
+}

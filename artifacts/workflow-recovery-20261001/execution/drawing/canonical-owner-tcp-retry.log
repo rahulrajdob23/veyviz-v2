@@ -1,0 +1,36 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\models\measurement-v2.model.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\measurement-config-projection.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\domains\analytics-core\analytics-core.controller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\services\analytics\dist\services\analytics-queries.service.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+FAIL src/services/measurement-workflow.mongo.spec.ts (18.202 s)
+  ● canonical complete publication with real Mongo › atomically publishes two rules on one geometry with a durable projection and exact receipt
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      47 | const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
+      48 | (uri ? describe : describe.skip)('canonical complete publication with real Mongo', () => {
+    > 49 |   it('atomically publishes two rules on one geometry with a durable projection and exact receipt', async () => {
+         |   ^
+      50 |     const connection = await createConnection(uri!, {
+      51 |       dbName: `drawing_v2_${randomUUID().replaceAll('-', '')}`,
+      52 |     }).asPromise();
+
+      at services/measurement-workflow.mongo.spec.ts:49:3
+      at Object.<anonymous> (services/measurement-workflow.mongo.spec.ts:48:33)
+
+PASS src/services/measurement-config-delivery.service.spec.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 6 passed, 7 total
+Snapshots:   0 total
+Time:        18.914 s
+Ran all test suites matching /src\\services\\measurement-workflow.mongo.spec.ts|src\\services\\measurement-config-delivery.service.spec.ts/i.

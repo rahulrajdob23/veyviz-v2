@@ -13,6 +13,7 @@ import {
 } from '../../dto/delivery-query.dto';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AlertsService } from './alerts.service';
+import { getRequestAuditMetadata } from '../../common/request-audit';
 import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -29,6 +30,7 @@ const NotificationRoutingSchema = z.object({
         label: z.string().trim().min(1).max(160),
         contact: z.string().trim().min(1).max(320),
         channel: z.enum(['email', 'whatsapp']),
+        locale: z.enum(['en', 'ar']).optional(),
       }),
     )
     .max(100),
@@ -58,7 +60,9 @@ export class AlertsController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.alertsService.list(query, tenantId, req.user, sourceIp);
+    const auditRequestId = getRequestAuditMetadata(req).requestId;
+    const requestId = /^[a-zA-Z0-9._:-]{1,128}$/.test(auditRequestId) ? auditRequestId : undefined;
+    return this.alertsService.list(query, tenantId, req.user, sourceIp, requestId);
   }
 
   @Get('taxonomy')
@@ -95,6 +99,9 @@ export class AlertsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('severity') severity?: string,
+    @Query('siteId') siteId?: string,
+    @Query('view') view?: string,
+    @Query('includeBuckets') includeBuckets?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.alertsService.stats({
@@ -102,6 +109,9 @@ export class AlertsController {
       from,
       to,
       severity,
+      siteId,
+      view: z.enum(['incidents', 'detections']).optional().parse(view),
+      includeBuckets: includeBuckets === 'true',
       user: req.user,
       sourceIp,
     });
@@ -131,13 +141,19 @@ export class AlertsController {
     @Query(new ZodValidationPipe(DeliveryQuerySchema))
     query: DeliveryQueryInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.alertsService.listDeliveries(tenantId, {
-      sourceId: alertId,
-      channel: query.channel,
-      provider: query.provider,
-      status: query.status,
-    });
+    return this.alertsService.listDeliveries(
+      tenantId,
+      {
+        sourceId: alertId,
+        channel: query.channel,
+        provider: query.provider,
+        status: query.status,
+      },
+      req.user,
+      req.ip ?? req.socket?.remoteAddress,
+    );
   }
 
   @Post()

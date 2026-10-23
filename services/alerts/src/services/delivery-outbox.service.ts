@@ -1,14 +1,16 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -18,11 +20,13 @@ import {
   deliveryExpiresAt,
   deliveryFailureReason,
   deliveryRetryAfter,
+  DeliveryProviderError,
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
   summarizeDeliveryPayload,
   toCustomerDeliveryState,
+  type CustomerDeliveryState,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -30,7 +34,6 @@ import {
   type DeliveryJobStatus,
   type DeliveryMessagePayload,
   type DeliveryProvider,
-  type DeliveryProviderAdapter,
   type DeliverySourceDomain,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
 import {
@@ -41,7 +44,12 @@ import {
 // browser and re-exporting a module that reaches Node `crypto` drags the polyfill in with it.
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
+import type { MetaDeliveryStatus } from './meta-delivery-callback';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
+import {
+  type AlertDeliveryProvider,
+  type AlertDeliveryProviderAdapter,
+} from '../models/delivery-provider';
 
 export type EnqueueDeliveryJobInput = {
   tenantId: string;
@@ -50,7 +58,7 @@ export type EnqueueDeliveryJobInput = {
   recipient: string;
   recipientLabel?: string;
   channel: DeliveryChannel;
-  provider: DeliveryProvider;
+  provider: AlertDeliveryProvider;
   idempotencyKey: string;
   payload: Record<string, unknown> | DeliveryMessagePayload;
   maxAttempts?: number;
@@ -71,7 +79,7 @@ export type ListDeliveryJobsInput = {
   deliveryJobId?: string;
   status?: DeliveryJobStatus;
   channel?: DeliveryChannel;
-  provider?: DeliveryProvider;
+  provider?: AlertDeliveryProvider;
 };
 
 export type AuthenticatedProviderDeliveryCallbackInput = {
@@ -89,7 +97,7 @@ export type ResendDeliveryJobInput = {
 
 type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
 
-type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+type DurableAdapter = AlertDeliveryProviderAdapter<Record<string, unknown>> & {
   supportsProviderIdempotency?: boolean;
   sendWithIdempotencyKey?: (
     payload: Record<string, unknown>,
@@ -165,15 +173,15 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   registerAdapter<TPayload extends Record<string, unknown>>(
-    adapter: DeliveryProviderAdapter<TPayload>,
+    adapter: AlertDeliveryProviderAdapter<TPayload>,
     options: {
       supportsProviderIdempotency?: boolean;
     } = {},
   ) {
     const durable = adapter as DurableAdapter;
     const supportsProviderIdempotency = Boolean(
-      options.supportsProviderIdempotency ??
-        (durable.supportsProviderIdempotency && durable.sendWithIdempotencyKey),
+      (options.supportsProviderIdempotency ?? durable.supportsProviderIdempotency) &&
+      typeof durable.sendWithIdempotencyKey === 'function',
     );
     this.adapters.set(this.adapterKey(adapter.channel, adapter.provider), {
       adapter: durable,
@@ -184,7 +192,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
   async enqueueAndSend(
     input: EnqueueDeliveryJobInput,
-    adapter: DeliveryProviderAdapter,
+    adapter: AlertDeliveryProviderAdapter,
     now = new Date(),
   ): Promise<DeliveryJobRecord> {
     this.registerAdapter(adapter);
@@ -217,6 +225,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         $unset: {
           failureReason: '',
           providerMessageId: '',
+          providerCallbackAt: '',
+          providerCallbackState: '',
+          providerCallbackAuthenticated: '',
+          providerCallbackKeyId: '',
+          providerDeliveredAt: '',
+          providerReadAt: '',
+          deliveryState: '',
           failedAt: '',
           claimToken: '',
           claimedAt: '',
@@ -243,9 +258,60 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       : [];
   }
 
+  async summarizeForSources(input: {
+    tenantId: string;
+    sourceDomain: DeliverySourceDomain;
+    sourceIds: string[];
+  }) {
+    const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
+    const sourceIds = [
+      ...new Set(
+        input.sourceIds.map((sourceId) => sourceId.trim()).filter(Boolean),
+      ),
+    ];
+    const byChannel = {
+      email: this.emptyDeliveryStateCounts(),
+      whatsapp: this.emptyDeliveryStateCounts(),
+    };
+    const counts = this.emptyDeliveryStateCounts();
+    let deliveryJobs = 0;
+    for (let start = 0; start < sourceIds.length; start += 500) {
+      const query = this.jobModel
+        .find({
+          tenantId,
+          sourceDomain: input.sourceDomain,
+          sourceId: { $in: sourceIds.slice(start, start + 500) },
+        })
+        .select({
+          channel: 1,
+          status: 1,
+          deliveryState: 1,
+          dryRun: 1,
+          providerMessageId: 1,
+          providerAcceptanceState: 1,
+          providerDeliveredAt: 1,
+          providerReadAt: 1,
+          providerCallbackAuthenticated: 1,
+          providerCallbackState: 1,
+        })
+        .lean();
+      const records = await query.exec();
+      for (const raw of records) {
+        const record = this.toPlain(raw);
+        const state = toCustomerDeliveryState(record);
+        counts[state]++;
+        deliveryJobs++;
+        if (record.channel === 'email' || record.channel === 'whatsapp') {
+          byChannel[record.channel][state]++;
+        }
+      }
+    }
+    return { deliveryJobs, counts, byChannel };
+  }
+
   async resendForTenant(
     input: ResendDeliveryJobInput,
-    adapter: DeliveryProviderAdapter,
+    adapter: AlertDeliveryProviderAdapter,
     now = new Date(),
   ) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
@@ -259,6 +325,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         _id: deliveryJobId,
         tenantId,
         status: { $in: [...DELIVERY_RESEND_STATUSES] },
+        providerAcceptanceState: { $ne: 'indeterminate' },
         payload: { $exists: true },
       }),
     );
@@ -267,29 +334,81 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         'delivery job not found for tenant or retry payload expired',
       );
     }
-    await this.exec(
-      this.jobModel.updateOne(
-        { _id: deliveryJobId, tenantId },
-        {
-          $set: {
-            status: 'queued',
-            retryAfter: now,
-            providerAcceptanceState: 'not_started',
-            updatedAt: now,
-          },
-          $unset: {
-            failureReason: '',
-            providerMessageId: '',
-            failedAt: '',
-            claimToken: '',
-            claimedAt: '',
-            claimExpiresAt: '',
-          },
+    const snapshot = this.toPlain(record) as unknown as Record<string, unknown>;
+    const callbackFields = [
+      'providerCallbackAt',
+      'providerCallbackState',
+      'providerCallbackAuthenticated',
+      'providerCallbackKeyId',
+    ] as const;
+    const retryFilter: Record<string, unknown> = {
+      _id: deliveryJobId,
+      tenantId,
+      status: snapshot.status,
+      providerAcceptanceState: { $ne: 'indeterminate' },
+      updatedAt: snapshot.updatedAt,
+      payload: { $exists: true },
+    };
+    for (const field of callbackFields) {
+      retryFilter[field] =
+        snapshot[field] === undefined ? { $exists: false } : snapshot[field];
+    }
+    const updated = (await this.exec(
+      this.jobModel.updateOne(retryFilter, {
+        $set: {
+          status: 'queued',
+          retryAfter: now,
+          providerAcceptanceState: 'not_started',
+          updatedAt: now,
         },
-      ),
-    );
+        $unset: {
+          failureReason: '',
+          providerMessageId: '',
+          providerCallbackAt: '',
+          providerCallbackState: '',
+          providerCallbackAuthenticated: '',
+          providerCallbackKeyId: '',
+          providerDeliveredAt: '',
+          providerReadAt: '',
+          deliveryState: '',
+          failedAt: '',
+          claimToken: '',
+          claimedAt: '',
+          claimExpiresAt: '',
+        },
+      }),
+    )) as { matchedCount?: number } | null;
+    if (updated?.matchedCount !== 1) {
+      throw new ConflictException(
+        'delivery state changed; refresh before retrying',
+      );
+    }
     this.requestDrain();
-    return { ...this.toPlain(record), status: 'queued' as DeliveryJobStatus };
+    const result = { ...snapshot };
+    for (const field of [
+      'failureReason',
+      'providerMessageId',
+      'providerCallbackAt',
+      'providerCallbackState',
+      'providerCallbackAuthenticated',
+      'providerCallbackKeyId',
+      'providerDeliveredAt',
+      'providerReadAt',
+      'deliveryState',
+      'failedAt',
+      'claimToken',
+      'claimedAt',
+      'claimExpiresAt',
+    ]) {
+      delete result[field];
+    }
+    return {
+      ...result,
+      status: 'queued' as DeliveryJobStatus,
+      retryAfter: now,
+      providerAcceptanceState: 'not_started',
+      updatedAt: now,
+    };
   }
 
   async recordAuthenticatedProviderCallback(
@@ -313,6 +432,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const set: Record<string, unknown> = {
       deliveryState: input.state,
       providerCallbackState: input.state,
+      providerCallbackAt: input.occurredAt,
       providerCallbackAuthenticated: true,
       providerCallbackKeyId: callbackKeyId,
       lastProviderStatus: input.state,
@@ -357,7 +477,15 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           ...(input.state === 'delivered'
             ? { providerCallbackState: { $ne: 'read' } }
             : {}),
-          ...freshnessFilter,
+          $and: [
+            freshnessFilter,
+            {
+              $or: [
+                { providerCallbackAt: { $exists: false } },
+                { providerCallbackAt: { $lte: input.occurredAt } },
+              ],
+            },
+          ],
         },
         { $set: set },
         { new: true },
@@ -381,6 +509,114 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       );
     }
     return this.toDeliveryProof(this.toPlain(updated));
+  }
+
+  async recordMetaProviderCallbacks(inputs: MetaDeliveryStatus[]) {
+    if (inputs.length < 2) {
+      for (const input of inputs) await this.recordMetaProviderCallback(input);
+      return;
+    }
+    let session: ClientSession | undefined;
+    try {
+      session = await this.jobModel.db.startSession();
+      await session.withTransaction(async () => {
+        for (const input of inputs)
+          await this.recordMetaProviderCallback(input, session);
+      });
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException(
+        'Meta delivery callback transaction is unavailable; retry callback',
+      );
+    } finally {
+      await session?.endSession();
+    }
+  }
+
+  async recordMetaProviderCallback(input: MetaDeliveryStatus, session?: ClientSession) {
+    const rank = { accepted: 0, failed: 1, delivered: 2, read: 3 };
+    const lookup = {
+      provider: 'meta',
+      channel: 'whatsapp',
+      providerMessageId: input.providerMessageId,
+      recipientHash: hashDeliveryRecipient(input.recipientId),
+      dryRun: { $ne: true },
+    };
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const query = this.jobModel.find(lookup);
+      if (session) query.session(session);
+      const rows = await this.exec(query);
+      // A callback can race the sender's acceptance write. A 503 makes Meta retry;
+      // acknowledging an unmatched status would silently lose recipient delivery proof.
+      // ponytail: relies on Meta's retry retention; add a durable callback inbox for longer outages.
+      if (!Array.isArray(rows) || rows.length !== 1)
+        throw new ServiceUnavailableException(
+          'Meta delivery association is not ready',
+        );
+      const job = this.toPlain(rows[0]);
+      const previousState = job.providerCallbackState;
+      const previousAt =
+        job.providerCallbackAt ?? job.providerReadAt ?? job.providerDeliveredAt;
+      if (
+        previousAt &&
+        (input.occurredAt < previousAt ||
+          (input.occurredAt.getTime() === previousAt.getTime() &&
+            rank[input.state] <= rank[previousState ?? 'accepted']))
+      )
+        return { applied: false };
+      if (previousState && rank[input.state] < rank[previousState])
+        return { applied: false };
+      if (!['sent', 'failed'].includes(job.status))
+        throw new ServiceUnavailableException(
+          'Meta delivery acceptance is not ready',
+        );
+      const set: Record<string, unknown> = {
+        providerCallbackAuthenticated: true,
+        providerCallbackKeyId: 'meta-app-secret',
+        providerCallbackAt: input.occurredAt,
+        providerCallbackState: input.state,
+        deliveryState: input.state,
+        lastProviderStatus: input.state,
+        updatedAt: new Date(),
+        status: input.state === 'failed' ? 'failed' : 'sent',
+      };
+      if (input.state === 'failed') {
+        set.failedAt = input.occurredAt;
+        set.failureReason =
+          input.errorCode === undefined
+            ? 'Meta reported delivery failure'
+            : `Meta delivery failed (code ${input.errorCode})`;
+      }
+      if (input.state === 'delivered')
+        set.providerDeliveredAt = job.providerDeliveredAt ?? input.occurredAt;
+      if (input.state === 'read') {
+        set.providerDeliveredAt = job.providerDeliveredAt ?? input.occurredAt;
+        set.providerReadAt = input.occurredAt;
+      }
+      const updated = await this.exec(
+        this.jobModel.findOneAndUpdate(
+          {
+            ...lookup,
+            _id: job._id,
+            tenantId: job.tenantId,
+            status: job.status,
+            providerCallbackAt: job.providerCallbackAt ?? { $exists: false },
+            providerCallbackState: previousState ?? { $exists: false },
+          },
+          {
+            $set: set,
+            ...(input.state === 'delivered' || input.state === 'read'
+              ? { $unset: { payload: '', failureReason: '', failedAt: '' } }
+              : {}),
+          },
+          { new: true, ...(session ? { session } : {}) },
+        ),
+      );
+      if (updated) return { applied: true };
+    }
+    throw new ServiceUnavailableException(
+      'Meta delivery status changed concurrently; retry callback',
+    );
   }
 
   async processDueJobs(now = new Date()) {
@@ -458,9 +694,22 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ inserted: boolean; record: DeliveryJobRecord }> {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const sourceId = this.requireNonEmpty(input.sourceId, 'sourceId');
-    const recipient = this.requireNonEmpty(input.recipient, 'recipient');
+    const suppliedRecipient = this.requireNonEmpty(input.recipient, 'recipient');
+    const recipient =
+      input.channel === 'whatsapp'
+        ? suppliedRecipient.replace(/^whatsapp:/i, '').replace(/^\+/, '')
+        : suppliedRecipient;
+    if (input.channel === 'whatsapp' && !/^[1-9]\d{6,14}$/.test(recipient)) {
+      throw new BadRequestException('WhatsApp recipient invalid');
+    }
     this.requireNonEmpty(input.idempotencyKey, 'idempotencyKey');
     const recipientHash = hashDeliveryRecipient(recipient);
+    // Match retained legacy hashes without rewriting their provider, key or payload.
+    const recipientHashes =
+      input.channel === 'whatsapp'
+        ? [recipient, `+${recipient}`, `whatsapp:+${recipient}`, `whatsapp:${recipient}`]
+            .map(hashDeliveryRecipient)
+        : [recipientHash];
     const idempotencyKey = this.storageIdempotencyKey({
       tenantId,
       sourceDomain: input.sourceDomain,
@@ -474,7 +723,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         sourceDomain: input.sourceDomain,
         sourceId,
         channel: input.channel,
-        recipientHash,
+        recipientHash:
+          input.channel === 'whatsapp' ? { $in: recipientHashes } : recipientHash,
       }),
     );
     if (existing) {
@@ -567,7 +817,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       job.providerRequestKey ?? this.providerRequestKey(job.idempotencyKey);
     const attempt = {
       ...buildDeliveryAttemptRecord({
-        job,
+        // Meta is registered only for the alerts service; the shared serializer copies this string unchanged.
+        job: { ...job, provider: job.provider as DeliveryProvider },
         attemptNumber,
         status: 'sending',
         expiresAt: deliveryExpiresAt(now),
@@ -612,6 +863,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         claimToken,
         error,
         now,
+        registration.supportsProviderIdempotency,
       );
       return;
     }
@@ -652,7 +904,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             $unset: {
               failureReason: '',
               retryAfter: '',
-              payload: '',
+              ...(job.provider === 'meta' ? {} : { payload: '' }),
               claimToken: '',
               claimedAt: '',
               claimExpiresAt: '',
@@ -718,10 +970,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     claimToken: string,
     error: unknown,
     now: Date,
+    supportsProviderIdempotency: boolean,
   ) {
     const failureReason = deliveryFailureReason(error);
     const lastProviderStatus = classifyDeliveryProviderStatus(error);
-    const retryable = isRetryableDeliveryError(error);
+    const indeterminate = error instanceof DeliveryProviderError && error.acceptanceIndeterminate;
+    const acceptance = indeterminate ? 'indeterminate' : 'rejected';
+    const retryable = isRetryableDeliveryError(error) && (!indeterminate || supportsProviderIdempotency);
     const maxAttempts = Number(job.maxAttempts ?? 5);
     const status: DeliveryJobStatus =
       retryable && attemptNumber < maxAttempts
@@ -742,7 +997,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             failureReason,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState: acceptance,
             updatedAt: now,
           },
         },
@@ -763,7 +1018,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             lastAttemptAt: now,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState: acceptance,
             ...(terminal
               ? {
                   failedAt: now,
@@ -868,7 +1123,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private adapterKey(channel: DeliveryChannel, provider: DeliveryProvider) {
+  private adapterKey(
+    channel: DeliveryChannel,
+    provider: AlertDeliveryProvider,
+  ) {
     return `${channel}:${provider}`;
   }
 
@@ -917,6 +1175,20 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         typeof error === 'object' &&
         (error as { code?: number }).code === 11000,
     );
+  }
+
+  private emptyDeliveryStateCounts(): Record<CustomerDeliveryState, number> {
+    return {
+      test_only: 0,
+      queued: 0,
+      sending: 0,
+      submitted: 0,
+      delivered: 0,
+      read: 0,
+      retrying: 0,
+      failed: 0,
+      unknown: 0,
+    };
   }
 
   private toPlain(record: unknown): DeliveryJobRecord {
@@ -970,7 +1242,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             tenantId: record.tenantId,
             deliveryId: String(record._id ?? ''),
             occurredAt: (
-              record.providerReadAt ?? record.providerDeliveredAt
+              record.providerCallbackAt ??
+              record.providerReadAt ??
+              record.providerDeliveredAt
             )?.toISOString?.(),
             dryRun: false,
             providerMessageId: record.providerMessageId,

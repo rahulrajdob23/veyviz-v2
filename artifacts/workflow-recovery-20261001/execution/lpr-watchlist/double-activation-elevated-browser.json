@@ -1,0 +1,37 @@
+{
+  "status": "passed-lp02-only",
+  "startedAt": "2026-10-02T17:05:24.863Z",
+  "buildId": "RAX1GXwFvUTxF7ODyxvNJ",
+  "tenantId": "workflow-lpr-9160cea345d7",
+  "visitId": "owned-double-activation",
+  "checks": [
+    {
+      "id": "LP02",
+      "status": "passed",
+      "result": {
+        "actualDecisionRequests": 1,
+        "nativeActivationAttempts": 3,
+        "selectedRemainedSavingDuringGate": true,
+        "conflictingActionDisabledAndUnchanged": true,
+        "exactColdDecisionRows": 1,
+        "decision": "authorized_once",
+        "disposition": "authorized_once",
+        "notificationEffect": null,
+        "idempotencyKey": "lnpr-visit-decision:7cccfa07-c6a8-42ce-8b59-04020b227ecf"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "body": "{\"decision\":\"authorized_once\",\"approvalNote\":\"Owned rapid activation note\"}",
+      "idempotencyKey": "lnpr-visit-decision:7cccfa07-c6a8-42ce-8b59-04020b227ecf"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "LP02 only; controlled local human session/IAM leaves, not Keycloak or mTLS. Watchlist Redis is unavailable and the unrelated Watchlist owner was omitted."
+  ],
+  "currentStep": "Cold authenticated browser context and native Mongo decision/effect read",
+  "finishedAt": "2026-10-02T17:05:29.051Z"
+}

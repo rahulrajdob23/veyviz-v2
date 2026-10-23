@@ -1,0 +1,311 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in E:/vw/wf-r17/services/alerts/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Skipped snapshot signing for alert alert-1: object key is outside tenant scope
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert kgf-cam03-test-0001 (operational/crowd_threshold_exceeded/medium) for tenant kgf-studio
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert kgf-canonical-cam03-test-0001 (operational/crowd_threshold_exceeded/medium) for tenant kgf-studio
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert kgf-live-registry-shape-cam03-test-0001 (operational/crowd_threshold_exceeded/medium) for tenant kgf-studio
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert ai-rule-event-1 (operational/ai_rule_queue_threshold/high) for tenant tenant-a
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert ai-rule-event-bootstrap (operational/ai_rule_queue_threshold/medium) for tenant tenant-a
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Suppressed alert tenant=tenant-a type=watchlist_match camera=cam-entry-1 reason=watchlist_person_not_found_or_wrong_tenant
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 11156  - 05/10/2026, 7:15:43 pm     LOG [AppService] Received alert ai-rule-event-1 (operational/ai_rule_queue_threshold/medium) for tenant tenant-a
+[Nest] 11156  - 05/10/2026, 7:15:43 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+FAIL src/alert-idempotency.spec.ts
+  Alert idempotency key
+    √ uses tenant-aware explicit id key when id is provided (6 ms)
+    √ generates deterministic hash key for same payload tuple (2 ms)
+    √ heals notification and watchlist workflow rows for an already persisted alert (8 ms)
+    √ signs snapshot media only when the object key is tenant-scoped (3 ms)
+    √ persists a missing watchlist score as null and indeterminate (2 ms)
+    √ does not return a snapshot URL when tenant-scoped media is unreadable (2 ms)
+    √ keeps alert list media visible through the private proxy when signed reads are unavailable (4 ms)
+    √ omits alert list media from legacy buckets outside the current read allowlist (2 ms)
+    √ refuses to sign snapshot media outside the alert tenant scope (2 ms)
+    √ resolves registered cameras case-insensitively for ingest lookups (2 ms)
+    √ resolves vendor short camera ids from tenant topology when the alerts camera cache is stale (9 ms)
+    √ resolves vendor canonical camera ids from tenant topology when the alerts camera cache is stale (2 ms)
+    √ resolves tenant-scoped topology registry items that omit per-camera tenant id (2 ms)
+    √ does not resolve vendor short camera ids from another tenant topology record (75 ms)
+    √ does not resolve a bare vendor short camera id from the local camera cache without floor context (2 ms)
+    √ routes AI rule threshold alerts through taxonomy notifications (3 ms)
+    √ bootstraps missing AI rule alert defaults after camera scope validation (2 ms)
+    × preserves exact Watchlist ID from dto through admission and projections while bootstrapping taxonomy (8 ms)
+    × preserves exact Watchlist ID from dto fallback through admission and projections while bootstrapping taxonomy (2 ms)
+    × preserves exact Watchlist ID from payload.watchlistPersonId through admission and projections while bootstrapping taxonomy (2 ms)
+    × preserves exact Watchlist ID from payload.personId through admission and projections while bootstrapping taxonomy (1 ms)
+    × preserves exact Watchlist ID from payload.matchedPersonId through admission and projections while bootstrapping taxonomy (1 ms)
+    × preserves exact Watchlist ID from payload.watchlist.personId through admission and projections while bootstrapping taxonomy (1 ms)
+    × preserves exact Watchlist ID from payload.watchlist.id through admission and projections while bootstrapping taxonomy (1 ms)
+    × preserves exact Watchlist ID from payload.watchlistPerson.id through admission and projections while bootstrapping taxonomy (2 ms)
+    × preserves exact Watchlist ID from payload.matchedPerson.id through admission and projections while bootstrapping taxonomy (2 ms)
+    √ refuses an unknown Watchlist tag identity before alert persistence or projection (2 ms)
+    √ resolves AI rule alert cameras from topology when the alerts camera cache is stale (3 ms)
+    √ rejects AI rule topology camera fallback records that do not carry tenant ownership (1 ms)
+
+  ● Alert idempotency key › preserves exact Watchlist ID from dto through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from dto fallback through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.watchlistPersonId through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.personId through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.matchedPersonId through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.watchlist.personId through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.watchlist.id through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.watchlistPerson.id through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+  ● Alert idempotency key › preserves exact Watchlist ID from payload.matchedPerson.id through admission and projections while bootstrapping taxonomy
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+    - ObjectContaining {
+    -   "reason": "watchlist_match_below_threshold",
+    + Object {
+    +   "id": "watchlist-match-bootstrap",
+    +   "reason": "watchlist_person_not_found_or_wrong_tenant",
+        "suppressed": true,
+      }
+
+      1230 |     };
+      1231 |     expect(await service.create({ ...intake, payload: { ...intake.payload, score: 0.44 } }, 'tenant-a'))
+    > 1232 |       .toEqual(expect.objectContaining({ suppressed: true, reason: 'watchlist_match_below_threshold' }));
+           |        ^
+      1233 |     expect(savedDocs).toHaveLength(0);
+      1234 |     expect(outbox.ensureEnqueued).not.toHaveBeenCalled();
+      1235 |     expect(notifier.notify).not.toHaveBeenCalled();
+
+      at alert-idempotency.spec.ts:1232:8
+
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 20 passed, 29 total
+Snapshots:   0 total
+Time:        2.731 s
+Ran all test suites matching /src\\alert-idempotency.spec.ts/i.

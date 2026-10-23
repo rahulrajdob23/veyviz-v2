@@ -1,0 +1,11 @@
+{
+  "layer": "actual NotificationService HTTP adapter + DeliveryOutboxService + real Mongo; loopback receiver only",
+  "dbName": "workflow_notification_75068c8b510246c285be1da3bf9df4d2",
+  "physicalRequests": 2,
+  "jobs": 1,
+  "attempts": 2,
+  "firstStatus": "retry_scheduled",
+  "firstAcceptance": "rejected",
+  "finalStatus": "sent",
+  "finalAcceptance": "accepted"
+}

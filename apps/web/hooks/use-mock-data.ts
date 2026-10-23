@@ -24,6 +24,8 @@ import { dashboardConfig } from '@/lib/config/dashboard-config';
 import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
 import type { LiveCamera } from '@/lib/live-camera';
+import { useLocale } from 'next-intl';
+import { isTestReplay, unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
 import { buildRecordingsQueryString } from '@/lib/recordings-query';
 import {
@@ -34,15 +36,18 @@ import {
 } from '@/lib/alert-taxonomy';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
-import { DASHBOARD_NAV_ACCESS, hasDirectAccess } from '@/lib/access-control';
+import { hasAccess, hasDirectAccess } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useAlertsStream } from '@/store/alertsStream';
 
 type FetchState<T> = {
   data: T;
   loading: boolean;
   error: string | null;
   refetch: () => void;
+  updatedAt: number | null;
+  stale: boolean;
 };
 
 const OCCUPANCY_WS_URL = resolveWebSocketUrl(
@@ -58,6 +63,7 @@ type FetchError = Error & { status?: number };
 type DataLoaderOptions<T> = {
   allowCachedFallback?: (error: unknown) => boolean;
   cacheKey?: string;
+  refreshKey?: number;
   offlineError?: string;
   staleError?: string;
   transformForCache?: (payload: T) => T;
@@ -87,38 +93,32 @@ function normalizeCameraDisplayName<T extends { name?: string; cameraId?: string
   camera: T,
   context?: { siteName?: string | null; floorName?: string | null; zoneName?: string | null },
 ) {
-  return humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, context);
+  return humanizeCameraLabel(camera.name, context, '');
 }
 
 function normalizeLiveCamera(camera: LiveCamera): LiveCamera {
-  const zoneName = humanizeLocationLabel(camera.zoneId, '');
-  const floorName = humanizeLocationLabel(camera.agentId, '');
-  const siteName = humanizeLocationLabel(camera.site, '');
   return {
     ...camera,
-    name: normalizeCameraDisplayName(camera, { siteName, floorName, zoneName }),
+    name: normalizeCameraDisplayName(camera),
   };
 }
 
-function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot): MallOccupancySnapshot {
+function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot, locale: string): MallOccupancySnapshot {
   return {
     ...snapshot,
-    workspaceName: humanizeLocationLabel(snapshot.workspaceName, dashboardConfig.mallName),
-    mallName: humanizeLocationLabel(snapshot.mallName, dashboardConfig.mallName),
+    workspaceName: humanizeLocationLabel(snapshot.workspaceName, unavailableLabel('site', locale)),
+    mallName: humanizeLocationLabel(snapshot.mallName, unavailableLabel('site', locale)),
     floors: snapshot.floors.map((floor) => ({
       ...floor,
-      name: humanizeLocationLabel(floor.name ?? floor.floorId, 'Floor'),
+      name: humanizeLocationLabel(floor.name, unavailableLabel('floor', locale)),
       zones: floor.zones.map((zone) => {
-        const zoneName = humanizeLocationLabel(zone.name ?? zone.zoneId, 'Zone');
+        const zoneName = humanizeLocationLabel(zone.name, unavailableLabel('zone', locale));
         return {
           ...zone,
           name: zoneName,
           cameras: zone.cameras?.map((camera) => ({
             ...camera,
-            name: humanizeCameraLabel(camera.name ?? camera.cameraId, {
-              floorName: floor.name ?? floor.floorId,
-              zoneName,
-            }),
+            name: humanizeCameraLabel(camera.name, undefined, unavailableLabel('camera', locale)),
           })),
         };
       }),
@@ -129,8 +129,8 @@ function normalizeOccupancySnapshot(snapshot: MallOccupancySnapshot): MallOccupa
 function buildSnapshotFallback(): MallOccupancySnapshot {
   return {
     ts: Date.now(),
-    workspaceName: dashboardConfig.mallName,
-    mallName: dashboardConfig.mallName,
+    workspaceName: '',
+    mallName: '',
     mallCapacity: dashboardConfig.mallCapacity,
     peopleCount: 0,
     camerasOnline: 0,
@@ -241,11 +241,25 @@ function useDataLoader<T>(
     [options?.cacheKey, scope],
   );
   const initialCachedData = React.useMemo(() => readMemoryCache<T>(cacheKey), [cacheKey]);
-  const [state, setState] = React.useState<FetchState<T>>({
+  const scopedFallbackRef = React.useRef({ key: cacheKey, data: fallback });
+  if (scopedFallbackRef.current.key !== cacheKey) {
+    scopedFallbackRef.current = { key: cacheKey, data: fallback };
+  }
+  const refreshKey = options?.refreshKey;
+  const [lastRead, setLastRead] = React.useState<{
+    key: string | null;
+    revision?: number;
+    updatedAt: number;
+  } | null>(null);
+  const [refreshing, setRefreshing] = React.useState(true);
+  const [state, setState] = React.useState<FetchState<T> & { dataKey: string | null }>({
+    dataKey: cacheKey,
     data: initialCachedData ?? fallback,
     loading: initialCachedData === null,
     error: null,
     refetch: () => {},
+    updatedAt: null,
+    stale: true,
   });
   const requestIdRef = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -256,6 +270,8 @@ function useDataLoader<T>(
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setRefreshing(true);
+    const inflightKey = refreshKey === undefined ? cacheKey : `${cacheKey}:${refreshKey}`;
     let cachedPayload: T | null = readMemoryCache<T>(cacheKey);
 
     if (cacheKey) {
@@ -272,6 +288,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error: null,
           loading: false,
         }));
@@ -283,6 +300,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error: offlineErrorRef.current ?? 'Offline. Showing the last synchronized data.',
           loading: false,
         }));
@@ -293,6 +311,7 @@ function useDataLoader<T>(
           loading: false,
         }));
       }
+      setRefreshing(false);
       return;
     }
 
@@ -304,10 +323,10 @@ function useDataLoader<T>(
       }));
       let pendingRequest: Promise<T>;
       if (cacheKey) {
-        const existing = INFLIGHT_READS.get(cacheKey) as Promise<T> | undefined;
+        const existing = INFLIGHT_READS.get(inflightKey!) as Promise<T> | undefined;
         pendingRequest = existing ?? request(new AbortController().signal);
         if (!existing) {
-          INFLIGHT_READS.set(cacheKey, pendingRequest);
+          INFLIGHT_READS.set(inflightKey!, pendingRequest);
         }
       } else {
         pendingRequest = request(controller.signal);
@@ -322,9 +341,11 @@ function useDataLoader<T>(
           ? transformForCacheRef.current(payload)
           : payload;
         await setKv(cacheKey, cacheValue);
+        if (controller.signal.aborted || requestId !== requestIdRef.current) return;
         MEMORY_READ_CACHE.set(cacheKey, cacheValue);
       }
-      setState((prev) => ({ ...prev, data: payload, error: null, loading: false }));
+      setState((prev) => ({ ...prev, data: payload, dataKey: cacheKey, error: null, loading: false }));
+      setLastRead({ key: cacheKey, revision: refreshKey, updatedAt: Date.now() });
     } catch (error) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) {
         return;
@@ -340,6 +361,7 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
+          dataKey: cacheKey,
           error:
             staleErrorRef.current ??
             'Showing the last synchronized data while the live API is unavailable.',
@@ -350,10 +372,11 @@ function useDataLoader<T>(
       setState((prev) => ({ ...prev, error: message, loading: false }));
     } finally {
       if (cacheKey) {
-        INFLIGHT_READS.delete(cacheKey);
+        INFLIGHT_READS.delete(inflightKey!);
       }
+      if (!controller.signal.aborted && requestId === requestIdRef.current) setRefreshing(false);
     }
-  }, [cacheKey, request]);
+  }, [cacheKey, request, refreshKey]);
 
   React.useEffect(() => {
     void fetchData();
@@ -365,12 +388,20 @@ function useDataLoader<T>(
 
   return React.useMemo(
     () => ({
-      data: state.data,
+      data: state.dataKey === cacheKey ? state.data : initialCachedData ?? scopedFallbackRef.current.data,
       loading: state.loading,
       error: state.error,
       refetch: fetchData,
+      updatedAt: lastRead?.key === cacheKey ? lastRead.updatedAt : null,
+      stale:
+        refreshing ||
+        state.error !== null ||
+        !lastRead ||
+        lastRead.key !== cacheKey ||
+        lastRead.revision !== refreshKey,
     }),
-    [state.data, state.loading, state.error, fetchData],
+    [state.data, state.dataKey, state.loading, state.error, fetchData, lastRead, cacheKey, refreshKey, refreshing,
+      initialCachedData],
   );
 }
 
@@ -380,9 +411,9 @@ export function useCameras(options?: {
   useGlobalSiteFilter?: boolean;
 }) {
   const enabled = options?.enabled ?? true;
-  const globalSiteId = useFiltersStore((state) => state.siteId);
+  const { siteId: globalSiteId } = useGlobalSiteScope();
   const selectedSiteId =
-    options?.siteId ?? (options?.useGlobalSiteFilter === false ? 'all' : globalSiteId);
+    options?.useGlobalSiteFilter === false ? options.siteId ?? 'all' : globalSiteId;
   const queryString = React.useMemo(() => {
     if (!selectedSiteId || selectedSiteId === 'all') {
       return '';
@@ -414,7 +445,9 @@ export function useCameras(options?: {
 export type AlertsFilter = {
   page?: number;
   limit?: number;
+  alertId?: string;
   cameraId?: string;
+  siteId?: string;
   type?: string;
   severity?: string;
   category?: string;
@@ -425,6 +458,8 @@ export type AlertsFilter = {
   from?: number;
   to?: number;
   view?: 'events' | 'incidents';
+  projection?: 'summary';
+  timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
 type IncidentFields = {
@@ -446,12 +481,29 @@ type IncidentFields = {
 export type IncidentAwareAlertListItem = AlertListItem & IncidentFields;
 
 export type AlertsStatsFilter = {
+  view?: 'incidents' | 'detections';
   from?: number;
   to?: number;
   severity?: string[];
+  siteId?: string;
+  includeBuckets?: boolean;
 };
 
-export function useAlerts(filters?: AlertsFilter) {
+export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
+  const { requestSiteId } = useGlobalSiteScope();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const canUseRealtimeAlerts = !accessLoading && hasDirectAccess(access, {
+    any: ['ws.tickets.execute'],
+  });
+  const connectionRevision = useAlertsStream((state) => state.connectionRevision);
+  const connect = useAlertsStream((state) => state.connect);
+  const disconnect = useAlertsStream((state) => state.disconnect);
+  React.useEffect(() => {
+    if (!canUseRealtimeAlerts) return;
+    connect();
+    return disconnect;
+  }, [canUseRealtimeAlerts, connect, disconnect]);
   const shouldIncludeAlertFilter = (value?: string) => {
     if (!value) return false;
     const normalized = value.trim().toLowerCase();
@@ -459,9 +511,11 @@ export function useAlerts(filters?: AlertsFilter) {
   };
 
   type ApiAlert = {
+    presentation?: AlertListItem['presentation'];
     id: string;
     cameraId: string;
     cameraName?: string;
+    siteId?: string;
     floorId?: string;
     floorName?: string;
     zoneId?: string;
@@ -502,15 +556,27 @@ export function useAlerts(filters?: AlertsFilter) {
     };
   };
 
-  const limit = filters?.limit ?? 200;
-  const filterPage = filters?.page ?? 1;
+  const exactAlertId = filters?.alertId?.trim();
+  const limit = exactAlertId ? 1 : filters?.limit ?? 200;
+  const filterPage = exactAlertId ? 1 : filters?.page ?? 1;
 
   const queryString = React.useMemo(() => {
     const params = new URLSearchParams();
     params.set('page', String(filterPage));
     params.set('limit', String(limit));
+    // Notification targets are authorized by the API, independently of saved list filters.
+    if (exactAlertId) {
+      params.set('alertId', exactAlertId);
+      params.set('view', 'events');
+      return params.toString();
+    }
     if (filters?.view) params.set('view', filters.view);
+    if (filters?.view === 'incidents' && filters.projection === 'summary') {
+      params.set('projection', filters.projection);
+    }
+    if (filters?.timeBasis) params.set('timeBasis', filters.timeBasis);
     if (shouldIncludeAlertFilter(filters?.cameraId)) params.set('cameraId', filters!.cameraId!);
+    if (requestSiteId) params.set('siteId', requestSiteId);
     if (shouldIncludeAlertFilter(filters?.type)) params.set('type', filters!.type!);
     if (shouldIncludeAlertFilter(filters?.severity)) params.set('severity', filters!.severity!);
     if (shouldIncludeAlertFilter(filters?.category)) params.set('category', filters!.category!);
@@ -521,7 +587,7 @@ export function useAlerts(filters?: AlertsFilter) {
     if (filters?.from) params.set('from', String(filters.from));
     if (filters?.to) params.set('to', String(filters.to));
     return params.toString();
-  }, [filterPage, limit, filters]);
+  }, [filterPage, limit, exactAlertId, filters, requestSiteId]);
 
   type AlertsResult = {
     source: 'api';
@@ -534,15 +600,17 @@ export function useAlerts(filters?: AlertsFilter) {
   };
 
   const request = React.useCallback(async (): Promise<AlertsResult> => {
+    if (!enabled) return { source: 'api', payload: { data: [], meta: { page: filterPage, limit, total: 0 } } };
     const payload = await fetchJson<ApiAlertResponse>(resolveApiUrl(`/api/alerts?${queryString}`), {
       cache: 'no-store',
     });
 
     return { source: 'api', payload };
-  }, [queryString]);
+  }, [queryString, enabled, filterPage, limit]);
 
   const { data, ...rest } = useDataLoader<AlertsResult>(request, fallback, {
-    cacheKey: `alerts:${queryString || 'default'}`,
+    cacheKey: enabled ? `alerts:${queryString || 'default'}` : undefined,
+    refreshKey: connectionRevision,
     offlineError: 'Offline. Showing the last synchronized alert list.',
     staleError: 'Showing the last synchronized alert list while the API is unavailable.',
     transformForCache: (payload) => ({
@@ -558,7 +626,8 @@ export function useAlerts(filters?: AlertsFilter) {
     }),
   });
 
-  const apiPayload = data.payload;
+  const apiPayload = enabled && (!exactAlertId || (!rest.stale && !rest.error))
+    ? data.payload : fallback.payload;
   const alerts: IncidentAwareAlertListItem[] = apiPayload.data.map((alert) => {
     const tsDate = typeof alert.ts === 'number' ? new Date(alert.ts) : new Date(alert.ts);
     const severity = (alert.severity?.toLowerCase() ?? 'low') as AlertListItem['severity'];
@@ -581,14 +650,12 @@ export function useAlerts(filters?: AlertsFilter) {
       id: alert.id,
       ts: tsDate.toISOString(),
       cameraId: normalizedCameraId,
-      cameraName: humanizeCameraLabel(alert.cameraName ?? alert.cameraId ?? normalizedCameraId, {
-        floorName: alert.floorName ?? alert.floorId,
-        zoneName: alert.zoneName ?? alert.zoneId,
-      }),
+      cameraName: humanizeCameraLabel(alert.cameraName, undefined, ''),
+      siteId: normalizeId(alert.siteId) || alert.siteId,
       floorId: normalizedFloorId || alert.floorId,
-      floorName: humanizeLocationLabel(alert.floorName ?? alert.floorId, ''),
+      floorName: humanizeLocationLabel(alert.floorName, ''),
       zoneId: normalizedZoneId || alert.zoneId,
-      zoneName: humanizeLocationLabel(alert.zoneName ?? alert.zoneId, ''),
+      zoneName: humanizeLocationLabel(alert.zoneName, ''),
       type: alert.type,
       severity,
       category:
@@ -599,7 +666,7 @@ export function useAlerts(filters?: AlertsFilter) {
       snapshotUrl: alert.snapshotUrl,
       alertRecordingUrl: alert.alertRecordingUrl,
       watchlistPersonId: normalizedWatchlistId,
-      alertTags: Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
+      alertTags: isTestReplay(alert) ? Array.from(new Set(['test-replay', ...(Array.isArray(alert.alertTags) ? alert.alertTags : [])])) : Array.isArray(alert.alertTags) ? alert.alertTags : undefined,
       payload: alert.payload ?? {},
       incidentId: alert.incidentId,
       incidentStatus: alert.incidentStatus,
@@ -614,6 +681,7 @@ export function useAlerts(filters?: AlertsFilter) {
       ruleId: alert.ruleId,
       ruleVersion: alert.ruleVersion,
       ruleName: alert.ruleName,
+      presentation: alert.presentation,
       subjectId: alert.subjectId,
       sourceEventIds: alert.sourceEventIds,
       latestImage: alert.latestImage,
@@ -670,6 +738,7 @@ export function useAlertTaxonomy() {
 }
 
 export function useAlertsStats(filters?: AlertsStatsFilter) {
+  const { requestSiteId } = useGlobalSiteScope();
   // total and byFloor are null only while no answer has arrived yet — before the first response,
   // or after a failure with no cached copy to fall back on. A real quiet site answers with the
   // number zero, so the dashboard can tell "nothing happened" from "nothing came back" and never
@@ -684,11 +753,21 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
 
   const queryString = React.useMemo(() => {
     const params = new URLSearchParams();
+    if (filters?.view) params.set('view', filters.view);
     if (filters?.from !== undefined) params.set('from', String(filters.from));
     if (filters?.to !== undefined) params.set('to', String(filters.to));
+    if (requestSiteId) params.set('siteId', requestSiteId);
+    if (filters?.includeBuckets) params.set('includeBuckets', 'true');
     if (filters?.severity?.length) params.set('severity', filters.severity.join(','));
     return params.toString();
-  }, [filters?.from, filters?.to, filters?.severity]);
+  }, [
+    filters?.from,
+    filters?.to,
+    filters?.severity,
+    requestSiteId,
+    filters?.view,
+    filters?.includeBuckets,
+  ]);
 
   const request = React.useCallback(() => {
     const suffix = queryString ? `?${queryString}` : '';
@@ -702,7 +781,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     byFloor: null,
     from: filters?.from ?? Date.now() - 24 * 60 * 60 * 1000,
     to: filters?.to ?? Date.now(),
-    severity: filters?.severity ?? ['critical', 'high'],
+    severity: filters?.severity ?? (filters?.view === 'incidents' ? [] : ['critical', 'high']),
   };
 
   const { data, ...rest } = useDataLoader<AlertsStatsResponse>(request, fallback, {
@@ -714,6 +793,7 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
 }
 
 export type RecordingsFilter = {
+  siteId?: string;
   cameraId?: string;
   page?: number;
   limit?: number;
@@ -721,15 +801,23 @@ export type RecordingsFilter = {
   to?: number;
 };
 
+function recordingTimestamp(value?: number) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && Math.abs(value) <= 8_640_000_000_000_000
+    ? new Date(value).toISOString()
+    : '';
+}
+
 export function useRecordings(filters?: RecordingsFilter | string) {
+  const { requestSiteId } = useGlobalSiteScope();
   // Backwards-compatible: accept a plain cameraId string or a filter object
   const normalizedFilters: RecordingsFilter =
     typeof filters === 'string' ? { cameraId: filters } : (filters ?? {});
 
-  const params = buildRecordingsQueryString(normalizedFilters);
+  const params = buildRecordingsQueryString({ ...normalizedFilters, siteId: requestSiteId });
 
   type RawRecording = {
     id?: string;
+    recordingId?: string;
     cameraId?: string;
     cameraName?: string;
     floorId?: string;
@@ -747,15 +835,15 @@ export function useRecordings(filters?: RecordingsFilter | string) {
       cache: 'no-store',
     }).then((payload) => ({
       items: (payload.data ?? []).map((item) => ({
-        id: item.id ?? '',
+        id: item.id ?? item.recordingId ?? '',
         cameraId: item.cameraId ?? '',
         cameraName: item.cameraName,
         floorId: item.floorId,
         floorName: item.floorName,
         zoneId: item.zoneId,
         zoneName: item.zoneName,
-        start: new Date(item.tStart ?? 0).toISOString(),
-        end: new Date(item.tEnd ?? 0).toISOString(),
+        start: recordingTimestamp(item.tStart),
+        end: recordingTimestamp(item.tEnd),
         vaultKey: item.vaultKey,
         hasMedia: item.hasMedia ?? Boolean(item.vaultKey),
         meta: item.meta ?? {},
@@ -775,7 +863,11 @@ export function useRecordings(filters?: RecordingsFilter | string) {
 }
 
 export function useAgents(options?: { enabled?: boolean }) {
-  const enabled = options?.enabled ?? true;
+  const locale = useLocale();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const enabled = (options?.enabled ?? true) && !accessLoading && hasAccess(access, {
+    any: ['topology.agents.read'],
+  });
   type RawAgent = {
     id?: string;
     _id?: string | { toString(): string };
@@ -783,6 +875,7 @@ export function useAgents(options?: { enabled?: boolean }) {
     siteId?: string;
     lastSeen?: number | string;
     version?: string;
+    capacity?: number;
   };
   const thresholdMs = Number(process.env.NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS || 60000);
   const request = React.useCallback(async () => {
@@ -808,10 +901,12 @@ export function useAgents(options?: { enabled?: boolean }) {
         const status = now - lastSeen <= thresholdMs ? ('online' as const) : ('offline' as const);
         return {
           id,
-          name: humanizeLocationLabel(agent.name ?? id, 'Agent'),
+          name: humanizeLocationLabel(agent.name, unavailableLabel('floor', locale)),
           siteId,
           lastSeen: new Date(lastSeen || 0).toISOString(),
           version: agent.version ?? 'unknown',
+          capacity: typeof agent.capacity === 'number' && Number.isFinite(agent.capacity) && agent.capacity >= 0
+            ? agent.capacity : undefined,
           status,
         } satisfies InventoryAgent;
       });
@@ -823,21 +918,22 @@ export function useAgents(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [enabled, thresholdMs]);
+  }, [enabled, thresholdMs, locale]);
 
   const fallback = { items: [] as InventoryAgent[] };
 
   const { data, ...rest } = useDataLoader<{ items: InventoryAgent[] }>(request, fallback, {
-    cacheKey: 'inventory-agents',
+    cacheKey: enabled ? 'inventory-agents' : undefined,
     offlineError: 'Offline. Showing the last synchronized inventory agents.',
     staleError: 'Showing the last synchronized inventory agents while the API is unavailable.',
   });
 
-  return { agents: data.items, ...rest };
+  return { agents: enabled ? data.items : [], ...rest };
 }
 
-export function useInventoryCameras(options?: { enabled?: boolean }) {
+export function useInventoryCameras(options?: { enabled?: boolean; includeLiveStatus?: boolean }) {
   const enabled = options?.enabled ?? true;
+  const includeLiveStatus = options?.includeLiveStatus ?? true;
   type RawCamera = {
     id?: string;
     _id?: string | { toString(): string };
@@ -865,16 +961,9 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
         camera.id ??
         (typeof camera._id === 'string' ? camera._id : (camera._id?.toString?.() ?? ''));
       const status = camera.health?.status === 'healthy' ? 'up' : ('down' as const);
-      const zoneName = humanizeLocationLabel(camera.zoneId, '');
-      const floorName = humanizeLocationLabel(camera.agentId, '');
-      const siteName = humanizeLocationLabel(camera.siteId, '');
       return {
         id,
-        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? id, {
-          siteName,
-          floorName,
-          zoneName,
-        }),
+        name: humanizeCameraLabel(camera.name, undefined, ''),
         agentId: camera.agentId ?? '',
         cameraId: camera.cameraId ?? id,
         zoneId: camera.zoneId ?? undefined,
@@ -897,50 +986,78 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     });
 
     const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
-      const zoneName = humanizeLocationLabel(camera.zoneId, '');
-      const floorName = humanizeLocationLabel(camera.agentId, '');
-      const siteName = humanizeLocationLabel(camera.site, '');
       return {
         ...camera,
-        name: humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, {
-          siteName,
-          floorName,
-          zoneName,
-        }),
+        name: humanizeCameraLabel(camera.name, undefined, ''),
       };
     });
-    return { items };
+    return { items, registryComplete: true };
+  }, []);
+
+  const applyLiveStatus = React.useCallback(async (items: InventoryCamera[]) => {
+    const payload = await fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl('/api/live/cameras'), {
+      cache: 'no-store',
+    });
+    const statusByCamera = new Map<string, InventoryCamera['streamStatus']>();
+    for (const liveCamera of payload.data ?? []) {
+      const agentId = liveCamera.agentId?.trim();
+      const cameraId = liveCamera.cameraId?.trim();
+      if (!agentId || !cameraId) continue;
+      statusByCamera.set(`${agentId}:${cameraId}`, liveCamera.status === 'online' ? 'up' : 'down');
+    }
+    return items.map((camera) => ({
+      ...camera,
+      streamStatus:
+        statusByCamera.get(`${camera.agentId.trim()}:${camera.cameraId.trim()}`) ??
+        camera.streamStatus,
+    }));
   }, []);
 
   const request = React.useCallback(async () => {
     if (!enabled) {
       return { items: [] as InventoryCamera[] };
     }
-    if (CAMERA_REGISTRY_ENABLED) {
-      try {
-        return await fetchRegistry();
-      } catch (error) {
-        if (!shouldFallbackToLegacyCameraInventory(error)) {
-          throw error;
-        }
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('[Inventory] registry fetch failed, falling back to legacy endpoint', error);
+    try {
+      if (CAMERA_REGISTRY_ENABLED) {
+        try {
+          const registry = await fetchRegistry();
+          if (!includeLiveStatus) return registry;
+          try {
+            return { ...registry, items: await applyLiveStatus(registry.items) };
+          } catch {
+            // The registry remains useful if the caller cannot read live status.
+            return registry;
+          }
+        } catch (error) {
+          if (!shouldFallbackToLegacyCameraInventory(error)) {
+            throw error;
+          }
+          if (process.env.NODE_ENV !== 'production') {
+            console.warn(
+              '[Inventory] registry fetch failed, falling back to legacy endpoint',
+              error,
+            );
+          }
         }
       }
+      return await fetchLegacy();
+    } catch (error) {
+      const status = fetchErrorStatus(error);
+      if (status === 401 || status === 403) return { items: [] as InventoryCamera[] };
+      throw error;
     }
-
-    return fetchLegacy();
-  }, [enabled, fetchLegacy, fetchRegistry]);
+  }, [applyLiveStatus, enabled, fetchLegacy, fetchRegistry, includeLiveStatus]);
 
   const fallback = { items: [] as InventoryCamera[] };
 
-  const { data, ...rest } = useDataLoader<{ items: InventoryCamera[] }>(request, fallback, {
+  const { data, ...rest } = useDataLoader<{ items: InventoryCamera[]; registryComplete?: boolean }>(request, fallback, {
     cacheKey: enabled
-      ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}`
+      ? `inventory-cameras:${CAMERA_REGISTRY_ENABLED ? 'registry' : 'legacy'}${includeLiveStatus ? '' : ':metadata'}`
       : undefined,
     offlineError: 'Offline. Showing the last synchronized camera inventory.',
     staleError: 'Showing the last synchronized camera inventory while the API is unavailable.',
     transformForCache: (payload) => ({
+      registryComplete: payload.registryComplete,
       items: payload.items.map((camera) => ({
         ...camera,
         rtspUrl: '',
@@ -948,10 +1065,11 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     }),
   });
 
-  return { cameras: data.items, ...rest };
+  return { cameras: enabled ? data.items : [], registryComplete: enabled && data.registryComplete === true, ...rest };
 }
 
 export function useWatchlist(options?: { personId?: string | null }) {
+  const { requestSiteId } = useGlobalSiteScope();
   type ApiWatchlistResponse = {
     data?: WatchlistPerson[];
     items?: WatchlistPerson[];
@@ -968,9 +1086,11 @@ export function useWatchlist(options?: { personId?: string | null }) {
   };
 
   const request = React.useCallback(async (): Promise<WatchlistPayload> => {
-    const url = options?.personId
-      ? `/api/watchlist?personId=${encodeURIComponent(options.personId)}`
-      : '/api/watchlist';
+    const params = new URLSearchParams();
+    if (options?.personId) params.set('personId', options.personId);
+    if (requestSiteId) params.set('siteId', requestSiteId);
+    const query = params.toString();
+    const url = `/api/watchlist${query ? `?${query}` : ''}`;
     const payload = await fetchJson<ApiWatchlistResponse>(resolveApiUrl(url), {
       cache: 'no-store',
     });
@@ -981,11 +1101,13 @@ export function useWatchlist(options?: { personId?: string | null }) {
       whatsapp: normalizeArray<WhatsappSubscriber>(payload.whatsapp),
       summary: payload.summary,
     };
-  }, [options?.personId]);
+  }, [options?.personId, requestSiteId]);
 
   const fallback: WatchlistPayload = { items: [], matches: [], whatsapp: [], summary: undefined };
 
-  const { data, ...rest } = useDataLoader<WatchlistPayload>(request, fallback);
+  const { data, ...rest } = useDataLoader<WatchlistPayload>(request, fallback, {
+    cacheKey: `watchlist:${JSON.stringify({ personId: options?.personId, siteId: requestSiteId })}`,
+  });
 
   return {
     people: data.items,
@@ -997,6 +1119,10 @@ export function useWatchlist(options?: { personId?: string | null }) {
 }
 
 export type SiteNodeWithReportingTime = SiteNode & {
+  status?: 'active' | 'archived';
+  archivedAt?: string;
+  archivedBy?: string;
+  archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
   timezone?: string;
   reportingTimePolicy?: {
     version?: number;
@@ -1009,11 +1135,16 @@ export type SiteNodeWithReportingTime = SiteNode & {
 };
 
 export function useSites(options?: { enabled?: boolean }) {
+  const locale = useLocale();
   const enabled = options?.enabled ?? true;
   type RawSite = {
     id?: string;
     name?: string;
     groupId?: string;
+    status?: 'active' | 'archived';
+    archivedAt?: string;
+    archivedBy?: string;
+    archiveRuntime?: { state: 'pending' | 'applied'; generation?: number };
     timezone?: string;
     reportingTimePolicy?: {
       version?: number;
@@ -1036,7 +1167,11 @@ export function useSites(options?: { enabled?: boolean }) {
         items: normalizeArray<RawSite>(payload).map(
           (site): SiteNodeWithReportingTime => ({
             id: site.id ?? '',
-            name: site.name ?? site.id ?? 'Site',
+            name: humanizeLocationLabel(site.name, unavailableLabel('site', locale)),
+            status: site.status,
+            archivedAt: site.archivedAt,
+            archivedBy: site.archivedBy,
+            archiveRuntime: site.archiveRuntime,
             timezone: site.timezone,
             reportingTimePolicy: site.reportingTimePolicy,
             children: [],
@@ -1050,7 +1185,7 @@ export function useSites(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [enabled]);
+  }, [enabled, locale]);
 
   const fallback = { items: [] as SiteNodeWithReportingTime[] };
 
@@ -1068,13 +1203,17 @@ export function useSites(options?: { enabled?: boolean }) {
 }
 
 export function useZonesRegistry() {
+  const locale = useLocale();
+  const { access, loading: accessLoading } = useEffectiveAccess();
+  const enabled = !accessLoading && hasAccess(access, { any: ['topology.zones.read'] });
   const request = React.useCallback(async () => {
+    if (!enabled) return { items: [] as ZoneRegistryItem[] };
     try {
       const payload = await fetchJson<unknown>(resolveApiUrl('/api/zones'), { cache: 'no-store' });
       return {
         items: normalizeArray<ZoneRegistryItem>(payload).map((zone) => ({
           ...zone,
-          name: humanizeLocationLabel(zone.name ?? zone.id, 'Zone'),
+          name: humanizeLocationLabel(zone.name, unavailableLabel('zone', locale)),
         })),
       };
     } catch (error) {
@@ -1083,21 +1222,24 @@ export function useZonesRegistry() {
       }
       return { items: [] as ZoneRegistryItem[] };
     }
-  }, []);
+  }, [enabled, locale]);
 
   const fallback = { items: [] as ZoneRegistryItem[] };
   const { data, ...rest } = useDataLoader<{ items: ZoneRegistryItem[] }>(request, fallback, {
-    cacheKey: 'zones',
+    cacheKey: enabled ? 'zones' : undefined,
     offlineError: 'Offline. Showing the last synchronized zone registry.',
     staleError: 'Showing the last synchronized zone registry while the API is unavailable.',
   });
 
-  return { zones: data.items, ...rest };
+  return { zones: enabled ? data.items : [], ...rest };
 }
 
 export function useDashboardSnapshot() {
+  const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
-  const canUseRealtimeDashboard = hasDirectAccess(access, DASHBOARD_NAV_ACCESS);
+  const canUseRealtimeDashboard = hasDirectAccess(access, {
+    any: ['dashboard.events.read'],
+  });
   const scope = usePwaScope();
   const cacheKey = React.useMemo(() => buildReadCacheKey(scope, 'dashboard-snapshot'), [scope]);
   const request = React.useCallback(async (): Promise<MallOccupancySnapshot> => {
@@ -1106,18 +1248,18 @@ export function useDashboardSnapshot() {
       { cache: 'no-store' },
     );
 
-    return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback());
-  }, []);
+    return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback(), locale);
+  }, [locale]);
 
-  const fallback = React.useMemo(() => buildSnapshotFallback(), []);
+  const fallback = React.useMemo(() => normalizeOccupancySnapshot(buildSnapshotFallback(), locale), [locale]);
   const [snapshot, setSnapshot] = React.useState<MallOccupancySnapshot>(fallback);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
   const readCachedSnapshot = React.useCallback(async () => {
     const cached = await getKv<MallOccupancySnapshot>(cacheKey);
-    return cached ? normalizeOccupancySnapshot(cached) : cached;
-  }, [cacheKey]);
+    return cached ? normalizeOccupancySnapshot(cached, locale) : cached;
+  }, [cacheKey, locale]);
 
   const persistSnapshot = React.useCallback(
     async (nextSnapshot: MallOccupancySnapshot) => {
@@ -1230,7 +1372,7 @@ export function useDashboardSnapshot() {
             snapshot?: MallOccupancySnapshot;
           };
           if (payload && payload.kind === 'occupancy' && payload.snapshot) {
-            const nextSnapshot = normalizeOccupancySnapshot(payload.snapshot);
+            const nextSnapshot = normalizeOccupancySnapshot(payload.snapshot, locale);
             setSnapshot((prev) => {
               const merged = mergeOccupancySnapshot(prev, nextSnapshot);
               void persistSnapshot(merged);
@@ -1272,7 +1414,7 @@ export function useDashboardSnapshot() {
       socket?.close();
       socket = null;
     };
-  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot]);
+  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot, locale]);
 
   return {
     snapshot,

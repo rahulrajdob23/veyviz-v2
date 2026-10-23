@@ -1,0 +1,48 @@
+{
+  "db": "workflow_R05_fc12d87c049948778b3548aeafc355dd",
+  "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+  "collections": [
+    "scheduled_report_ticks",
+    "reportRuns",
+    "report_agents",
+    "alerts_camera_copies",
+    "camera_live_states",
+    "report_camera_copies",
+    "sites",
+    "zones",
+    "agents",
+    "cameras",
+    "report_settings"
+  ],
+  "runs": [
+    {
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "snapshotSHA": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176",
+      "hasSavedSummary": true,
+      "rawSHA": "c40182509c778b8119c559b234743a70acc6431fce4db47082efe02beb17b752"
+    }
+  ],
+  "report_camera_copies": [],
+  "sites": [
+    {
+      "id": "site-a"
+    },
+    {
+      "id": "site-hidden"
+    }
+  ],
+  "cameras": [
+    {
+      "id": "resource-a",
+      "cameraId": "local-a",
+      "siteId": "site-a"
+    },
+    {
+      "id": "resource-hidden",
+      "cameraId": "local-hidden",
+      "siteId": "site-hidden"
+    }
+  ],
+  "authCalls": 0,
+  "dbWrites": 0
+}

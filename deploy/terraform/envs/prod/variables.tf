@@ -48,6 +48,15 @@ variable "bucket_names" {
   default     = []
 }
 
+variable "bucket_object_expiration_rules" {
+  description = "Approved tenant evidence prefixes and retention days from upload."
+  type = map(list(object({
+    prefix = string
+    days   = number
+  })))
+  default = {}
+}
+
 variable "artifact_registry_location" {
   type        = string
   description = "Artifact Registry location for production images."
@@ -152,6 +161,12 @@ variable "cluster_deletion_protection" {
   type        = bool
   description = "Enable GKE deletion protection after successful cluster creation."
   default     = true
+}
+
+variable "enable_secret_manager_rotation" {
+  type        = bool
+  description = "Enable automatic rotation of mounted Secret Manager values for the selected GKE cluster."
+  default     = false
 }
 
 variable "cluster_location" {

@@ -1,0 +1,46 @@
+[
+  {
+    "file": "services/api-gateway/src/api/analytics/analytics.controller.ts",
+    "sha256": "5fd656c02766ad4d4c0b01387402d5f4b7cd76453fff4570eae2e610c6261879"
+  },
+  {
+    "file": "services/api-gateway/src/api/analytics/analytics.controller.spec.ts",
+    "sha256": "f99017e1606ccc87eaacde2d5e84970eaf57003ca8a02d6091cc7b2a831077be"
+  },
+  {
+    "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+    "sha256": "2e20ec4a7782234ff267e4cf42b49d8fe8c383da91e145ff222e9369d5083808"
+  },
+  {
+    "file": "services/api-gateway/src/api/analytics/analytics.service.spec.ts",
+    "sha256": "1055d1f576cfab2d08dc7a6478d88310910b3f2d1985f369901fd85dfd687d4b"
+  },
+  {
+    "file": "apps/web/components/dashboard/hub-dashboard.tsx",
+    "sha256": "36509e4c9252b754fdfbde4d02df315343975fe5603d7767eafeb543baca689f"
+  },
+  {
+    "file": "apps/web/components/dashboard/hub-dashboard.spec.ts",
+    "sha256": "20b5f83385f7934d8fa30030b16690387741ee6cc4b4be240686409496d968e2"
+  },
+  {
+    "file": "apps/web/app/[locale]/analytics/page.tsx",
+    "sha256": "289fb4d26f6620b297ade3ee38fb6cf5160909001bbe3c0f36a56740cdd69a70"
+  },
+  {
+    "file": "apps/web/i18n/messages/dashboard.ts",
+    "sha256": "7ef136c9a428766fbe92d318d05028a6a00fc1338fe3bda94d1f2913a6220a30"
+  },
+  {
+    "file": "apps/web/i18n/messages/analytics.ts",
+    "sha256": "a2ecb6b1103acde75291b166275cbc578760e6908f7be208090d31212927ade4"
+  },
+  {
+    "file": "apps/web/i18n/messages/analytics.spec.ts",
+    "sha256": "c8b8d1f1ef36959c2161945a83b8399e66401132357fb5a621cb25987f7f92c0"
+  },
+  {
+    "file": "apps/web/app/[locale]/alerts/page.tsx",
+    "sha256": "ab7a64aec20b7c9733bcd1df99ce8652efc31bc5c66a53e94518854b0b130ff3"
+  }
+]

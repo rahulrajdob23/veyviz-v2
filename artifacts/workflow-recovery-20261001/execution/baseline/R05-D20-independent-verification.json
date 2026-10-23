@@ -1,0 +1,1981 @@
+{
+  "capturedAt": "2026-10-02T22:54:11.003Z",
+  "status": "passed_boundaries",
+  "r05": {
+    "native": "owners/R05-aligned-after-native-2026-10-02T22-48-31.880Z-0512bfeb-9c8a-4a31-8cf0-bb3ddc694734.json",
+    "facts": "reports/R05-aligned-after-facts-2026-10-02T22-48-56.322Z-dcc064fe-0338-4756-8de8-8dde6ec333d6.json",
+    "groups": 12,
+    "alignedGroups": 5,
+    "directPins": 73,
+    "loadedPins": 255,
+    "rawRowsUnchanged": true,
+    "fullFamily": false,
+    "remaining": "Profile-change history aggregation"
+  },
+  "drawing": {
+    "receipt": "drawing/drawing-validation-locale-inputs-2026-10-02T22-49-40.327Z-a15d069b-2bde-41fb-b607-8db2382e4998.json",
+    "sha": "146dfe602fbc79e9dfe9c133cb1eaa112300472e56b293eec872efe4a5feaf33",
+    "nativeOwnerPairs": 62,
+    "webFiles": 4,
+    "writes": 7,
+    "nativePen": true,
+    "keyboard": true,
+    "rtl": true,
+    "compositorZoom": 2,
+    "physicalStylus": false,
+    "publication": false,
+    "fullFamily": false
+  },
+  "checks": [
+    {
+      "source": "services\\iam\\src\\iam.controller.ts",
+      "dist": "services\\iam\\dist\\iam.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\iam.service.ts",
+      "dist": "services\\iam\\dist\\domain\\iam.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\topology-camera-references.client.ts",
+      "dist": "services\\iam\\dist\\clients\\topology-camera-references.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\authorization-snapshot-signer.ts",
+      "dist": "services\\iam\\dist\\domain\\authorization-snapshot-signer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.controller.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.service.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\iam-authorization.client.ts",
+      "dist": "services\\topology\\dist\\services\\iam-authorization.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\cameras.service.ts",
+      "dist": "services\\topology\\dist\\services\\cameras.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\sites.service.ts",
+      "dist": "services\\topology\\dist\\services\\sites.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.controller.ts",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.service.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.store.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\recordings.service.ts",
+      "dist": "services\\recordings\\dist\\services\\recordings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.controller.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.service.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\forensics-dependency.client.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\forensics-dependency.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics-owner.facade.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\forensics\\dist\\http-rpc-exception.filter.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\persistence\\forensics-db.service.ts",
+      "dist": "services\\forensics\\dist\\persistence\\forensics-db.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics.store.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.store.ts",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\orchestrator\\forensics-outbox.store.ts",
+      "dist": "services\\forensics\\dist\\orchestrator\\forensics-outbox.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.service.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.controller.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-adapter.service.ts",
+      "dist": "services\\forensics\\dist\\services\\processor-adapter.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-config.service.ts",
+      "dist": "services\\forensics\\dist\\services\\processor-config.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "dist": "services\\forensics\\dist\\workers\\forensics-dispatch.worker.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\device-identity-postgres.service.ts",
+      "dist": "services\\device-identity\\dist\\persistence\\device-identity-postgres.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\integration-subscription.store.ts",
+      "dist": "services\\device-identity\\dist\\persistence\\integration-subscription.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\integration-subscriptions.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\integration-subscriptions.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\service-client-lifecycle-owner.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\service-client-lifecycle-owner.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity.controller.ts",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity-authority.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity-authority.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics-report-summary.internal.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics-report-summary.internal.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\internal-service.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\internal-service.guard.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\app.service.ts",
+      "dist": "services\\alerts\\dist\\app.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-types.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-types.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alerts-incident-journal.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alerts-incident-journal.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-type.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-type.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alerts-incident-journal.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alerts-incident-journal.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\reports.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\reports.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-snapshots.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-snapshots.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-settings.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-settings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-summary-llm.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-summary-llm.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-run.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-run.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-settings.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-settings.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics-report-summary.internal.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics-report-summary.internal.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\internal-service.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\internal-service.guard.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\app.service.ts",
+      "dist": "services\\alerts\\dist\\app.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-types.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-types.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alerts-incident-journal.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alerts-incident-journal.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-type.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-type.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alerts-incident-journal.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alerts-incident-journal.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\reports.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\reports.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-snapshots.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-snapshots.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-settings.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-settings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-summary-llm.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-summary-llm.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-run.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-run.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-settings.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-settings.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\persistence\\forensics-db.service.ts",
+      "dist": "services\\forensics\\dist\\persistence\\forensics-db.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics.store.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.store.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\iam.controller.ts",
+      "dist": "services\\iam\\dist\\iam.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\iam.service.ts",
+      "dist": "services\\iam\\dist\\domain\\iam.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-permission.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-permission.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-role.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-role.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-role-permission.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-role-permission.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-destroyed-principal.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-destroyed-principal.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-principal-binding.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-principal-binding.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\policy-audit.client.ts",
+      "dist": "services\\iam\\dist\\clients\\policy-audit.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\internal-token.ts",
+      "dist": "services\\iam\\dist\\clients\\internal-token.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\live-reader-security-outbox.service.ts",
+      "dist": "services\\iam\\dist\\domain\\live-reader-security-outbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\live-reader-security-event.ts",
+      "dist": "services\\iam\\dist\\domain\\live-reader-security-event.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\live-reader-security-outbox.model.ts",
+      "dist": "services\\iam\\dist\\models\\live-reader-security-outbox.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\session-revocations.service.ts",
+      "dist": "services\\iam\\dist\\domain\\session-revocations.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\session-revocation.model.ts",
+      "dist": "services\\iam\\dist\\models\\session-revocation.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\topology-camera-references.client.ts",
+      "dist": "services\\iam\\dist\\clients\\topology-camera-references.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\keycloak-admin.service.ts",
+      "dist": "services\\iam\\dist\\clients\\keycloak-admin.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\internal-auth.ts",
+      "dist": "services\\iam\\dist\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\authorization-snapshot-signer.ts",
+      "dist": "services\\iam\\dist\\domain\\authorization-snapshot-signer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\keycloak-provisioner.service.ts",
+      "dist": "services\\iam\\dist\\domain\\keycloak-provisioner.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\tenant-role-bootstrap.service.ts",
+      "dist": "services\\iam\\dist\\domain\\tenant-role-bootstrap.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\tenant-invitation.service.ts",
+      "dist": "services\\iam\\dist\\domain\\tenant-invitation.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\models\\iam-invitation.model.ts",
+      "dist": "services\\iam\\dist\\models\\iam-invitation.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\operator-realm-bootstrap.service.ts",
+      "dist": "services\\iam\\dist\\domain\\operator-realm-bootstrap.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\tenant-purge.service.ts",
+      "dist": "services\\iam\\dist\\domain\\tenant-purge.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.controller.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.service.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\taxonomy-fence.service.ts",
+      "dist": "services\\topology\\dist\\services\\taxonomy-fence.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\taxonomy-fence.model.ts",
+      "dist": "services\\topology\\dist\\models\\taxonomy-fence.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\drawing-revisions.model.ts",
+      "dist": "services\\topology\\dist\\models\\drawing-revisions.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\ai-rule-criteria.model.ts",
+      "dist": "services\\topology\\dist\\models\\ai-rule-criteria.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync-outbox.service.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync-outbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\runtime-config-device-identity.source.ts",
+      "dist": "services\\topology\\dist\\services\\runtime-config-device-identity.source.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync-notice.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync-notice.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\agent.model.ts",
+      "dist": "services\\topology\\dist\\models\\agent.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\sync-counter.model.ts",
+      "dist": "services\\topology\\dist\\models\\sync-counter.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\topology-sync-event.model.ts",
+      "dist": "services\\topology\\dist\\models\\topology-sync-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync.utils.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync.utils.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\policy-audit.service.ts",
+      "dist": "services\\topology\\dist\\services\\policy-audit.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\agents.service.ts",
+      "dist": "services\\topology\\dist\\services\\agents.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\zone.model.ts",
+      "dist": "services\\topology\\dist\\models\\zone.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\cameras.service.ts",
+      "dist": "services\\topology\\dist\\services\\cameras.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\ai-camera-registry.service.ts",
+      "dist": "services\\topology\\dist\\services\\ai-camera-registry.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\runtime-domain.ts",
+      "dist": "services\\topology\\dist\\domains\\runtime-domain.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\runtime-config-refresh.service.ts",
+      "dist": "services\\topology\\dist\\services\\runtime-config-refresh.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\runtime-config-refresh.owner.ts",
+      "dist": "services\\topology\\dist\\services\\runtime-config-refresh.owner.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\runtime-config-refresh.types.ts",
+      "dist": "services\\topology\\dist\\services\\runtime-config-refresh.types.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\features.service.ts",
+      "dist": "services\\topology\\dist\\services\\features.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-redis-url.ts",
+      "dist": "services\\topology\\dist\\services\\topology-redis-url.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\polygons.service.ts",
+      "dist": "services\\topology\\dist\\services\\polygons.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibrations.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibrations.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-registry-lookup.ts",
+      "dist": "services\\topology\\dist\\services\\camera-registry-lookup.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-frames.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-frames.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-frame.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-frame.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\ai-rule-criteria.service.ts",
+      "dist": "services\\topology\\dist\\services\\ai-rule-criteria.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\forbidden-content.ts",
+      "dist": "services\\topology\\dist\\services\\forbidden-content.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\drawing-revisions.service.ts",
+      "dist": "services\\topology\\dist\\services\\drawing-revisions.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\measurement-config-delivery.service.ts",
+      "dist": "services\\topology\\dist\\services\\measurement-config-delivery.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-readiness.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-readiness.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-readiness.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-readiness.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\tenant-purge.service.ts",
+      "dist": "services\\topology\\dist\\services\\tenant-purge.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\ai-sync-report.model.ts",
+      "dist": "services\\topology\\dist\\models\\ai-sync-report.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\site.model.ts",
+      "dist": "services\\topology\\dist\\models\\site.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\site-operator-fact-configuration.model.ts",
+      "dist": "services\\topology\\dist\\models\\site-operator-fact-configuration.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\sites.service.ts",
+      "dist": "services\\topology\\dist\\services\\sites.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\zones.service.ts",
+      "dist": "services\\topology\\dist\\services\\zones.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\iam-authorization.client.ts",
+      "dist": "services\\topology\\dist\\services\\iam-authorization.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync.service.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\internal-auth.ts",
+      "dist": "services\\topology\\dist\\domains\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-reference-validation.service.ts",
+      "dist": "services\\topology\\dist\\services\\topology-reference-validation.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\site-operator-fact-configuration.service.ts",
+      "dist": "services\\topology\\dist\\services\\site-operator-fact-configuration.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\derived-measurement-configuration.service.ts",
+      "dist": "services\\topology\\dist\\services\\derived-measurement-configuration.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.controller.ts",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\common\\internal-tcp-client.ts",
+      "dist": "services\\watchlist\\dist\\common\\internal-tcp-client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\dto\\watchlist-match-projection.dto.ts",
+      "dist": "services\\watchlist\\dist\\dto\\watchlist-match-projection.dto.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\dto\\watchlist.dto.ts",
+      "dist": "services\\watchlist\\dist\\dto\\watchlist.dto.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.service.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\storage.service.ts",
+      "dist": "services\\watchlist\\dist\\services\\storage.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\utils\\storage.ts",
+      "dist": "services\\watchlist\\dist\\utils\\storage.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\upload-security.ts",
+      "dist": "services\\watchlist\\dist\\services\\upload-security.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.store.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist-match-decision.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist-match-decision.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\runtime-domain.ts",
+      "dist": "services\\watchlist\\dist\\domains\\runtime-domain.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\models\\watchlist-match.model.ts",
+      "dist": "services\\watchlist\\dist\\models\\watchlist-match.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\models\\watchlist-person.model.ts",
+      "dist": "services\\watchlist\\dist\\models\\watchlist-person.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\models\\watchlist-policy.model.ts",
+      "dist": "services\\watchlist\\dist\\models\\watchlist-policy.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\models\\watchlist-subscriber.model.ts",
+      "dist": "services\\watchlist\\dist\\models\\watchlist-subscriber.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\models\\watchlist-sync-config.model.ts",
+      "dist": "services\\watchlist\\dist\\models\\watchlist-sync-config.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist-alert-policy.service.ts",
+      "dist": "services\\watchlist\\dist\\services\\watchlist-alert-policy.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\internal-auth.ts",
+      "dist": "services\\watchlist\\dist\\domains\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\tenant-purge.service.ts",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\tenant-purge.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\common\\internal-tcp-client.ts",
+      "dist": "services\\recordings\\dist\\common\\internal-tcp-client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\recordings.service.ts",
+      "dist": "services\\recordings\\dist\\services\\recordings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\models\\recording.model.ts",
+      "dist": "services\\recordings\\dist\\models\\recording.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\db\\paginate.ts",
+      "dist": "services\\recordings\\dist\\db\\paginate.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\vault.service.ts",
+      "dist": "services\\recordings\\dist\\services\\vault.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\storage.service.ts",
+      "dist": "services\\recordings\\dist\\services\\storage.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\utils\\storage.ts",
+      "dist": "services\\recordings\\dist\\utils\\storage.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\utils\\normalize.ts",
+      "dist": "services\\recordings\\dist\\utils\\normalize.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\media-owner.service.ts",
+      "dist": "services\\recordings\\dist\\services\\media-owner.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\internal-auth.ts",
+      "dist": "services\\recordings\\dist\\domains\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.controller.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.service.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\common\\internal-tcp-client.ts",
+      "dist": "services\\forensics\\dist\\common\\internal-tcp-client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-auth.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\ai-wake-bridge-publisher.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\ai-wake-bridge-publisher.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\forensics-dependency.client.ts",
+      "dist": "services\\forensics\\dist\\dependencies\\forensics-dependency.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics-owner.facade.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics-request.facade.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics-request.facade.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics.types.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics.types.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\forensics\\dist\\http-rpc-exception.filter.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\persistence\\forensics-db.service.ts",
+      "dist": "services\\forensics\\dist\\persistence\\forensics-db.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\common\\values.ts",
+      "dist": "services\\forensics\\dist\\common\\values.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\persistence\\forensics-migrations.ts",
+      "dist": "services\\forensics\\dist\\persistence\\forensics-migrations.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics.store.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\callbacks\\forensics-callback-event.ts",
+      "dist": "services\\forensics\\dist\\callbacks\\forensics-callback-event.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\orchestrator\\forensics-state-machine.ts",
+      "dist": "services\\forensics\\dist\\orchestrator\\forensics-state-machine.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\read-models\\forensics-read-model.ts",
+      "dist": "services\\forensics\\dist\\read-models\\forensics-read-model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.store.ts",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\orchestrator\\forensics-outbox.store.ts",
+      "dist": "services\\forensics\\dist\\orchestrator\\forensics-outbox.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.service.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-adapter.service.ts",
+      "dist": "services\\forensics\\dist\\services\\processor-adapter.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\internal-service-jwt.ts",
+      "dist": "services\\forensics\\dist\\domains\\internal-service-jwt.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics-tenant-purge.service.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics-tenant-purge.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics-ai-execution-config.service.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics-ai-execution-config.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics-ai-source.ts",
+      "dist": "services\\forensics\\dist\\services\\forensics-ai-source.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.runtime.ts",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.runtime.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.service.ts",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.types.ts",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.types.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.controller.ts",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-config.service.ts",
+      "dist": "services\\forensics\\dist\\services\\processor-config.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "dist": "services\\forensics\\dist\\workers\\forensics-dispatch.worker.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\device-identity-postgres.service.ts",
+      "dist": "services\\device-identity\\dist\\persistence\\device-identity-postgres.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\contracts\\device-identity-command-contracts.ts",
+      "dist": "services\\device-identity\\dist\\contracts\\device-identity-command-contracts.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\integration-subscription.store.ts",
+      "dist": "services\\device-identity\\dist\\persistence\\integration-subscription.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\integration-subscriptions.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\integration-subscriptions.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\service-client-lifecycle-owner.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\service-client-lifecycle-owner.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity-authority.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity-authority.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\certificate-authority.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\certificate-authority.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\device-identity.store.ts",
+      "dist": "services\\device-identity\\dist\\persistence\\device-identity.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\service-client-ai-assignment.ts",
+      "dist": "services\\device-identity\\dist\\domain\\service-client-ai-assignment.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\topology-identity-dependencies.client.ts",
+      "dist": "services\\device-identity\\dist\\domain\\topology-identity-dependencies.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\internal-client-tls.ts",
+      "dist": "services\\device-identity\\dist\\domain\\internal-client-tls.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\signaling-publisher-control.client.ts",
+      "dist": "services\\device-identity\\dist\\domain\\signaling-publisher-control.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\iam-device-runtime.client.ts",
+      "dist": "services\\device-identity\\dist\\domain\\iam-device-runtime.client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\stream-ticket-jwks.ts",
+      "dist": "services\\device-identity\\dist\\domain\\stream-ticket-jwks.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity.controller.ts",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\auth\\internal-auth.ts",
+      "dist": "services\\device-identity\\dist\\auth\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity-tenant-purge.service.ts",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity-tenant-purge.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\internal-service-jwt.ts",
+      "dist": "services\\api-gateway\\dist\\common\\internal-service-jwt.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\internal-tcp-client.ts",
+      "dist": "services\\api-gateway\\dist\\common\\internal-tcp-client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\production-observability.ts",
+      "dist": "services\\api-gateway\\dist\\common\\production-observability.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\metrics.ts",
+      "dist": "services\\api-gateway\\dist\\common\\metrics.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\config\\tenant-menu-config.ts",
+      "dist": "services\\api-gateway\\dist\\config\\tenant-menu-config.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\forensics\\forensics-report-summary.internal.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\forensics\\forensics-report-summary.internal.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\internal-service.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\internal-service.guard.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\zod.pipe.ts",
+      "dist": "services\\api-gateway\\dist\\common\\zod.pipe.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\app.service.ts",
+      "dist": "services\\alerts\\dist\\app.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\notification.service.ts",
+      "dist": "services\\alerts\\dist\\notification.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\i18n\\alert-i18n.ts",
+      "dist": "services\\alerts\\dist\\i18n\\alert-i18n.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\i18n\\ar\\alert.ts",
+      "dist": "services\\alerts\\dist\\i18n\\ar\\alert.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\i18n\\en\\alert.ts",
+      "dist": "services\\alerts\\dist\\i18n\\en\\alert.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\observability\\alerts-log-safety.ts",
+      "dist": "services\\alerts\\dist\\observability\\alerts-log-safety.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\delivery-outbox.service.ts",
+      "dist": "services\\alerts\\dist\\services\\delivery-outbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\delivery-attempt.model.ts",
+      "dist": "services\\alerts\\dist\\models\\delivery-attempt.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\delivery-provider.ts",
+      "dist": "services\\alerts\\dist\\models\\delivery-provider.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\delivery-job.model.ts",
+      "dist": "services\\alerts\\dist\\models\\delivery-job.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\notification-routing.service.ts",
+      "dist": "services\\alerts\\dist\\services\\notification-routing.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-type.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-type.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\notification-routing.model.ts",
+      "dist": "services\\alerts\\dist\\models\\notification-routing.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\observability\\notification-observability.ts",
+      "dist": "services\\alerts\\dist\\observability\\notification-observability.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\storage.service.ts",
+      "dist": "services\\alerts\\dist\\services\\storage.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\utils\\storage.ts",
+      "dist": "services\\alerts\\dist\\utils\\storage.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-types.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-types.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\taxonomy-operation.service.ts",
+      "dist": "services\\alerts\\dist\\services\\taxonomy-operation.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\taxonomy-operation.model.ts",
+      "dist": "services\\alerts\\dist\\models\\taxonomy-operation.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\common\\internal-tcp-client.ts",
+      "dist": "services\\alerts\\dist\\common\\internal-tcp-client.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\camera.model.ts",
+      "dist": "services\\alerts\\dist\\models\\camera.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\zone.model.ts",
+      "dist": "services\\alerts\\dist\\models\\zone.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\agent.model.ts",
+      "dist": "services\\alerts\\dist\\models\\agent.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-incident.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-incident.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\incident-grouping.ts",
+      "dist": "services\\alerts\\dist\\incident-grouping.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\utils\\normalize.ts",
+      "dist": "services\\alerts\\dist\\utils\\normalize.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\watchlist-events.service.ts",
+      "dist": "services\\alerts\\dist\\services\\watchlist-events.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\workflow\\watchlist-match-projection.event.ts",
+      "dist": "services\\alerts\\dist\\workflow\\watchlist-match-projection.event.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\workflow\\alerts-outbox.store.ts",
+      "dist": "services\\alerts\\dist\\workflow\\alerts-outbox.store.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alerts-incident-journal.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alerts-incident-journal.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alerts-incident-journal.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alerts-incident-journal.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\dto\\rule-episode.dto.ts",
+      "dist": "services\\alerts\\dist\\dto\\rule-episode.dto.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alerts-incident-changes.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alerts-incident-changes.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alerts-incident-change.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alerts-incident-change.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-taxonomy-maintenance.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-taxonomy-maintenance.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\provider-delivery-callback-v1.ts",
+      "dist": "services\\alerts\\dist\\services\\provider-delivery-callback-v1.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\media-owner.service.ts",
+      "dist": "services\\alerts\\dist\\services\\media-owner.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\internal-auth.ts",
+      "dist": "services\\alerts\\dist\\domains\\internal-auth.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\reports.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\reports.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-email-renderer.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-email-renderer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\i18n\\report-i18n.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\i18n\\report-i18n.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\i18n\\ar\\report.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\i18n\\ar\\report.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\i18n\\en\\report.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\i18n\\en\\report.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\utils\\html.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\utils\\html.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\utils\\sort.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\utils\\sort.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-pdf.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-pdf.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-charts.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-charts.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-html.renderer.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-html.renderer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-enterprise-html.renderer.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-enterprise-html.renderer.js",
+      "basis": "retained R04 before snapshot; runtime preceded active actor edit"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-forecast-renderer.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-forecast-renderer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-pdf.renderer.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-pdf.renderer.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-evidence.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-evidence.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-summary-facts.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-summary-facts.js",
+      "basis": "retained R04 before snapshot; runtime preceded active actor edit"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-artifact.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-artifact.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-artifact-access.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-artifact-access.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-template.builder.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-template.builder.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-metrics.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-metrics.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\storage.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\storage.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\utils\\storage.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\utils\\storage.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\upload-security.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\upload-security.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-settings.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-settings.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-settings.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-settings.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-summary-llm.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-summary-llm.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-snapshots.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-snapshots.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-run.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-run.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-incident-facts.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-incident-facts.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-site-facts.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-site-facts.js",
+      "basis": "retained R04 before snapshot; runtime preceded active actor edit"
+    },
+    {
+      "source": "services\\reports\\src\\models\\camera.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\camera.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\occupancy-event.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\occupancy-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\alert.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\alert.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\livestate.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\livestate.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\recording.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\recording.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\agent.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\agent.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\perimeter.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\perimeter.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\perimeter-event.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\perimeter-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\scheduled-report-tick.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\scheduled-report-tick.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-run-context.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-run-context.js",
+      "basis": "current"
+    },
+    {
+      "source": "libs\\shared\\src\\domain\\report-run-context.ts",
+      "dist": "services\\reports\\dist\\libs\\shared\\src\\domain\\report-run-context.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\events\\reports-nats-publisher.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\events\\reports-nats-publisher.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\delivery-outbox.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\delivery-outbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\delivery-attempt.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\delivery-attempt.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\delivery-job.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\delivery-job.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\report-delivery-event.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\report-delivery-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\tenant-report-catalog.reader.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\tenant-report-catalog.reader.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\observability\\report-delivery-observability.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\observability\\report-delivery-observability.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-incident-projection.service.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-incident-projection.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\models\\incident-projection.model.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\models\\incident-projection.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-source-reconciliation.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-source-reconciliation.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-forecast-owner-adapter.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-forecast-owner-adapter.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\reports\\src\\services\\report-forecast.ts",
+      "dist": "services\\reports\\dist\\services\\reports\\src\\services\\report-forecast.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\site.model.ts",
+      "dist": "services\\topology\\dist\\models\\site.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\agent.model.ts",
+      "dist": "services\\topology\\dist\\models\\agent.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\zone.model.ts",
+      "dist": "services\\topology\\dist\\models\\zone.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-frame.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-frame.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\ai-rule-criteria.model.ts",
+      "dist": "services\\topology\\dist\\models\\ai-rule-criteria.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\topology-sync-event.model.ts",
+      "dist": "services\\topology\\dist\\models\\topology-sync-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\sync-counter.model.ts",
+      "dist": "services\\topology\\dist\\models\\sync-counter.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-readiness.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-readiness.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-frames.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-frames.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibrations.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibrations.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync-outbox.service.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync-outbox.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\ai-rule-criteria.service.ts",
+      "dist": "services\\topology\\dist\\services\\ai-rule-criteria.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.service.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.controller.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\topology\\dist\\http-rpc-exception.filter.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\cameras.service.ts",
+      "dist": "services\\topology\\dist\\services\\cameras.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\sites.service.ts",
+      "dist": "services\\topology\\dist\\services\\sites.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\agents.service.ts",
+      "dist": "services\\topology\\dist\\services\\agents.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\zones.service.ts",
+      "dist": "services\\topology\\dist\\services\\zones.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-readiness.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-readiness.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\camera.model.ts",
+      "dist": "services\\analytics\\dist\\models\\camera.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\agent.model.ts",
+      "dist": "services\\analytics\\dist\\models\\agent.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\heartbeat.model.ts",
+      "dist": "services\\analytics\\dist\\models\\heartbeat.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\live-state.model.ts",
+      "dist": "services\\analytics\\dist\\models\\live-state.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\perimeter.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\perimeter-event.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter-event.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\services\\operational-telemetry.service.ts",
+      "dist": "services\\analytics\\dist\\services\\operational-telemetry.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics\\analytics.service.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics\\analytics.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics-core\\analytics-core.controller.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics-core\\analytics-core.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-type.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-type.model.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-types.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-types.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\alerts\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\alerts\\dist\\http-rpc-exception.filter.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibrations.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibrations.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibrations.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibrations.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-frames.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-frames.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-frames.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-frames.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-readiness.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-readiness.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-readiness.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-readiness.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\ai-rule-criteria.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\ai-rule-criteria.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\ai-rule-criteria.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\ai-rule-criteria.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\agents\\agents.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\agents\\agents.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\agents\\agents.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\zones\\zones.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\zones\\zones.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\zones\\zones.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\zones\\zones.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\sites\\sites.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\sites\\sites.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\sites\\sites.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\sites\\sites.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\services\\alert-types.service.ts",
+      "dist": "services\\api-gateway\\dist\\services\\alert-types.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\alert-types\\alert-types.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\alert-types\\alert-types.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\alert-types\\alert-types.service-contract.ts",
+      "dist": "services\\api-gateway\\dist\\api\\alert-types\\alert-types.service-contract.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\drawing-revisions.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\drawing-revisions.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\live\\live.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\live\\live.controller.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\live\\live.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\live\\live.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\permissions-resolver.service.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\permissions-resolver.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\roles.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\roles.guard.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\permissions.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\permissions.guard.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "dist": "services\\api-gateway\\dist\\i18n\\app-i18n.service.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "dist": "services\\api-gateway\\dist\\i18n\\request-language.resolver.js",
+      "basis": "current"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\problem.filter.ts",
+      "dist": "services\\api-gateway\\dist\\common\\problem.filter.js",
+      "basis": "current"
+    }
+  ]
+}

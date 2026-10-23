@@ -1,0 +1,49 @@
+{
+  "completed": true,
+  "main": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c.json",
+  "mainSHA": "7ee6778ed7363222bbc93434bbae8eddf75379765fda8b5a5fe89f39e7e87c80",
+  "qualification": "A10-keyboard-aborted-auth-only-qualification.json",
+  "qualificationSHA": "ec4bb1c3c1b35210b42b721671cb2eb9e6a2d7f149f676d8516f9c5bedf83f75",
+  "traceSHA": "6cacf2c70c7f6261aec345ef4724c3407f2274188e97cdacc855f1b32ee5556a",
+  "retainedCorePasses": 7,
+  "globalMainExit1Preserved": true,
+  "dbName": "workflow_a10_clone_9b375f8a9ee748b4ad32a81626bd6d97",
+  "originalDB": "workflow_navigation_35e84dd83a924626960f0ae412bffbb6",
+  "checks": [
+    {
+      "name": "independent-whole-scoped-owner-retained-before-matches-actual-cold",
+      "pass": true,
+      "collections": 19,
+      "rows": 60,
+      "cloneSHA": "033154acf326be57ba7ec7a66f449bdf97a9735fb154ab0449d9dd4706b9ad0a"
+    },
+    {
+      "name": "independent-raw26-events26-incidents-and-native-public26-versus0-exact-fixture-identities",
+      "pass": true,
+      "all26": 26,
+      "quiet0": 0,
+      "floorId": "A10-floor-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "cameraId": "A10-registry-9b375f8a-9ee7-48b4-ad32-a81626bd6d97",
+      "originalStoredCameraId": "navigation-video",
+      "from": 1790970315122,
+      "to": 1790970435147
+    },
+    {
+      "name": "current-loaded-native-and-helper-Web-custody-prior-native-stable-page-only-qualified-change",
+      "pass": true,
+      "nativePairs": 60,
+      "webFiles": 4,
+      "buildId": "FGrcIRfyh3CPVyDe0vUP_"
+    },
+    {
+      "name": "independent-cold-current-whole-raw-before-after-byte-exact",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "Independent CURRENT whole raw BSON equality; retained prior race5 are qualified by exact page-only additive source delta, not replayed.",
+    "Synthetic local human/controlled IAM; no fresh Keycloak/IAM or deployed proof."
+  ],
+  "historicalBeforeQualification": "Actual whole scoped owner before native tail compared to this fresh actual cold; parent tail stopped before its own final snapshot on excluded zero-blocked-request assertion.",
+  "connectionsClosed": true
+}

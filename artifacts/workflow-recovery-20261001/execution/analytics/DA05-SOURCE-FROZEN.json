@@ -1,0 +1,59 @@
+{
+  "frozenAt": "2026-10-03T02:58:15.011Z",
+  "files": [
+    {
+      "source": "apps/web/components/alerts/incident-event-history.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_alerts_incident-event-history.tsx",
+      "sha256": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d",
+      "beforeSha256": "86e633fff203679affa99d34d1281637d2bcb160205731d6ceec52e44267087d",
+      "afterSha256": "ea97dcb05f7edb09252cb2eabf6ceb92c97b9738d0d8d47c2b915b6a291d5230"
+    },
+    {
+      "source": "apps/web/components/alerts/incident-summary-details.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_alerts_incident-summary-details.tsx",
+      "sha256": "ec8ab21dfaaf7b641a1fe9590e2e729657c60a34c12c92aad39b5bb847903860",
+      "beforeSha256": "ec8ab21dfaaf7b641a1fe9590e2e729657c60a34c12c92aad39b5bb847903860",
+      "afterSha256": "4d66aac7f6bb914434aa6f633dece4d9fc089e02d774412404c7dbec0ef50aa3"
+    },
+    {
+      "source": "apps/web/app/[locale]/alerts/page.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_app_locale_alerts_page.tsx",
+      "sha256": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+      "beforeSha256": "44be6146b83dbd6abe755899f4c5274931ba825d9507f39e7a5e52e8988bef17",
+      "afterSha256": "9f83ce55be07ab5cda4329855f47ae5fd75a92b42e30bb1ca1760744d4738ed7"
+    },
+    {
+      "source": "apps/web/components/dashboard/hub-dashboard.tsx",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_components_dashboard_hub-dashboard.tsx",
+      "sha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f",
+      "beforeSha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f",
+      "afterSha256": "d155cb36063f2f992e8a07009a972a52e9ff8de592e26fec3bf74084864380c6"
+    },
+    {
+      "source": "apps/web/i18n/messages/dashboard.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_i18n_messages_dashboard.ts",
+      "sha256": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b",
+      "beforeSha256": "a39c718eb1af8e2d3c6b54d33a0de21bf653f165569613f3341bb48902bd2c2b",
+      "afterSha256": "aa152e165e600215481cc3fef3cfd3bdad5efbee25170d86a67c7fdfaf1d7e83"
+    },
+    {
+      "source": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "copy": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA05-source-before\\apps_web_tests_e2e_alerts-media-dialog.spec.ts",
+      "sha256": "0cb963dad46927290f3cc65a1539a22459aab5a2bfd910c376278759fef39641",
+      "beforeSha256": "0cb963dad46927290f3cc65a1539a22459aab5a2bfd910c376278759fef39641",
+      "afterSha256": "a955a60d75a3f31f89f374692529908cdd3d7636764a04d49809df222e194775"
+    }
+  ],
+  "patch": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-source-before-relative.patch",
+    "sha256": "1e1e268a06d1a98e1456601acbe67c95e1d2795a3080d7b6aaac0a8949d1ab43"
+  },
+  "focused": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-summary-focused.log",
+    "sha256": "d95cd5be8fa276ffe3be43970e91c769057d24e8edf8b1ed4614a877490da1ca",
+    "count": 6,
+    "exitCode": 0,
+    "qualification": "actual summary component and actual next-intl translator/catalog, locale hooks explicit unit seam; browser and native after pending"
+  },
+  "typecheck": "Native Node current TypeScript noEmit running; pnpm tsc command shim absent, failure retained. Shared Web build/runtime root-coordinated only."
+}

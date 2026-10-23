@@ -18,7 +18,9 @@ import {
   MobileV1AnalyticsQuery,
   MobileV1AnalyticsQuerySchema,
   MobileV1AlertQuery,
-  MobileV1AlertQuerySchema,
+  MobileV1AlertQueryHttpSchema,
+  MobileV1AlertAggregateQuery,
+  MobileV1AlertAggregateQueryHttpSchema,
   MobileV1LprQuery,
   MobileV1LprQuerySchema,
   MobileV1LprSearchInput,
@@ -372,7 +374,7 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async alerts(
     @Tenant() tenantId: string,
-    @Query(new ZodValidationPipe(MobileV1AlertQuerySchema))
+    @Query(new ZodValidationPipe(MobileV1AlertQueryHttpSchema))
     query: MobileV1AlertQuery,
     @Req() req: MobileRequest,
   ) {
@@ -392,8 +394,8 @@ export class MobileReadController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async alertAggregate(
     @Tenant() tenantId: string,
-    @Query(new ZodValidationPipe(MobileV1AlertQuerySchema))
-    query: MobileV1AlertQuery,
+    @Query(new ZodValidationPipe(MobileV1AlertAggregateQueryHttpSchema))
+    query: MobileV1AlertAggregateQuery,
     @Req() req: MobileRequest,
   ) {
     return mobileEnvelope(

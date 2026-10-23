@@ -1,0 +1,11 @@
+{
+  "responses": [
+    {
+      "method": "GET",
+      "route": "web-api/watchlist",
+      "status": 200,
+      "responseBytes": 2143,
+      "responseSha256": "546bd77a7a594428dbfe9003bb422a4980e681a314f752d5478134f4d6d1ab77"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native';
 import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AppTabs } from '../../../src/redesign-v2/navigation/AppTabs';
@@ -140,25 +141,27 @@ describe('the v2 tab registry', () => {
   // icon. An owner who turned their phone's text up did it because they cannot
   // read the small size, and these five words are how they move around the app.
   it('grows the bottom bar with the phone text size instead of drawing over the icons', async () => {
-    async function barHeightAtFontScale(fontScale: number) {
+    async function barHeightAtFontScale(fontScale: number, bottomInset = 0) {
       const size = { width: 360, height: 640, scale: 2, fontScale };
       const dimensions = jest
         .spyOn(Dimensions, 'get')
         .mockReturnValue(size as ReturnType<typeof Dimensions.get>);
       const view = render(
-        <ThemeProvider scheme="dark">
-          <ServicesProvider value={SERVICES}>
-            <NavigationContainer>
-              <AppTabs />
-            </NavigationContainer>
-          </ServicesProvider>
-        </ThemeProvider>,
+        <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: bottomInset, left: 0, right: 0 }}>
+          <ThemeProvider scheme="dark">
+            <ServicesProvider value={SERVICES}>
+              <NavigationContainer>
+                <AppTabs />
+              </NavigationContainer>
+            </ServicesProvider>
+          </ThemeProvider>
+        </SafeAreaInsetsContext.Provider>,
       );
       await view.findByRole('header', { name: /^Good (morning|afternoon|evening)/ });
       // The bar's own style sits on the container holding the row of tabs, so
       // the row (which is the thing marked as a tab list) is one level in.
       const bar = view.UNSAFE_getByProps({ role: 'tablist' }).parent;
-      const height = StyleSheet.flatten(bar?.props.style).minHeight;
+      const height = StyleSheet.flatten(bar?.props.style).height;
       view.unmount();
       dimensions.mockRestore();
       return height;
@@ -170,5 +173,9 @@ describe('the v2 tab registry', () => {
     // Capped at double, so a very large setting cannot leave the bar eating
     // half the phone.
     expect(await barHeightAtFontScale(3)).toBeCloseTo(normal * 2);
+    // System space is reserved once and does not grow with the text setting.
+    expect(await barHeightAtFontScale(1, 34)).toBeCloseTo(normal + 34);
+    expect(await barHeightAtFontScale(1.5, 34)).toBeCloseTo(normal * 1.5 + 34);
+    expect(await barHeightAtFontScale(3, 34)).toBeCloseTo(normal * 2 + 34);
   });
 });

@@ -1,0 +1,42 @@
+{
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+  "timeout": "2400s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION"
+  },
+  "steps": [
+    {
+      "id": "dependencies",
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-ceu",
+        "if test -d .git; then test \"$$(git rev-parse HEAD)\" = '${_SOURCE_REVISION}'; fi\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter @veyviz/api-gateway... --filter @veyviz/alerts... --filter @veyviz/iam... --filter @veyviz/recordings... --filter @veyviz/topology... --filter @veyviz/internal-rpc... --filter @veyviz/data-authority...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/internal-rpc build\npnpm --filter @veyviz/data-authority build\npnpm --filter @veyviz/iam build"
+      ]
+    },
+    {
+      "id": "gateway",
+      "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "env": [
+        "CI=1",
+        "HUSKY=0",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+        "NODE_OPTIONS=--max-old-space-size=4096"
+      ],
+      "args": [
+        "-ceu",
+        "corepack enable pnpm\npnpm --filter @veyviz/api-gateway build\npnpm --filter @veyviz/api-gateway exec jest --runInBand --runTestsByPath src/auth/permissions.guard.spec.ts src/api/live/live-sd-transcode-lease.service.spec.ts src/api/live/live-hd-lease.service.spec.ts"
+      ]
+    }
+  ]
+}

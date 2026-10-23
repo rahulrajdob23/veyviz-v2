@@ -1,0 +1,17 @@
+{
+  "phase": "read_only_canonical_image_selection",
+  "targetCommit": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+  "source": "clean published codex/customer-native-signin review worktree",
+  "sandboxAttempt": "Child Git EPERM misclassified by helper as non-ancestor; conservative27-build output is not verified selection",
+  "elevatedAttempt": "Same canonical --verify-digests selector stopped after120seconds without output",
+  "terminationExit": 1,
+  "nativeSelectionExit": null,
+  "selectionVerified": false,
+  "retainedDigestsVerified": false,
+  "cause": "Unknown; elapsed time alone does not establish an API or credential failure",
+  "historicalCandidate": "9cba1d0 receipt selects IAM and Tenancy with25reuse; remains historical only",
+  "cloudBuildSubmitted": false,
+  "deployment": false,
+  "realMessages": false,
+  "custodyLimitation": "Exact child PID/start and internal streams were not retained by the selector; no zero-exit or full descendant closure claim"
+}

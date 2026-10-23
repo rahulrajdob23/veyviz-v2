@@ -60,6 +60,20 @@ describe('Site reporting-time gateway boundary', () => {
         typeof createInternalTcpClient
       >);
   });
+
+  it('archives only with the genuine tenant user and forwards the site-delete permission context', async () => {
+    const controller = new SitesController(new SitesService());
+    const req = { user, ip: '198.51.100.20', headers: {} } as unknown as Request & { user: RequestUser };
+    await controller.remove('site-a', 'tenant-a', req);
+    expect(send).toHaveBeenCalledWith({ cmd: 'sites.delete' }, expect.objectContaining({
+      tenantId: 'tenant-a', id: 'site-a', actor: { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' },
+      authContext: { principalType: 'user', principalIds: ['admin-a'], permissionId: 'topology.sites.delete', sourceIp: '198.51.100.20' },
+    }));
+    send.mockClear();
+    await expect(new SitesService().remove('site-a', 'tenant-a', { ...user, tenantId: 'tenant-b' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(new SitesService().remove('site-a', 'tenant-a', { ...user, principalType: 'client' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(send).not.toHaveBeenCalled();
+  });
   afterEach(() => {
     if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
     else process.env.INTERNAL_SERVICE_TOKEN = originalToken;

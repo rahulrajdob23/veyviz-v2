@@ -1,3 +1,4 @@
+import { resolveAlertDisplayLabel, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { RpcException } from '@nestjs/microservices';
@@ -49,6 +50,8 @@ export class MobileNotificationInboxService {
             floorId: event.floorId,
             zoneId: event.zoneId,
             alertType: event.alertType,
+            typeLabel: event.typeLabel,
+            testReplay: event.testReplay,
             category: event.category,
           }
         : { requesterHash: event.requesterHash }),
@@ -254,29 +257,21 @@ export class MobileNotificationInboxService {
 
 function projectNotification(row: NotificationRecord & { readAt?: Date }) {
   const reportDelivery = row.resourceType === 'report-delivery';
-  const critical = ['critical', 'high'].includes(String(row.severity).toLowerCase());
   // The consumer already persists the specific event type (alertType); a
   // notification that always says the same sentence tells the owner nothing.
   // Derived from the stored event, never invented.
-  const alertLabel = humanAlertLabel(row.alertType);
+  const alertLabel = resolveAlertDisplayLabel({ key: row.alertType, configuredLabel: row.typeLabel });
   return {
     id: row.notificationId,
     type: reportDelivery ? 'report-delivery' : 'alert',
-    title: reportDelivery
-      ? 'Report delivery update'
-      : alertLabel
-        ? critical
-          ? `${alertLabel} alert requires review`
-          : `${alertLabel} alert`
-        : critical
-          ? 'Security alert requires review'
-          : 'New security alert',
-    message: reportDelivery
+    alertType: row.alertType,
+    typeLabel: row.typeLabel,
+    testReplay: row.testReplay,
+    title: withTestReplay(reportDelivery ? 'Report delivery update' : alertLabel, row.testReplay === true),
+    message: withTestReplay(reportDelivery
       ? 'Your report delivery status changed. Open it to review the current status.'
-      : alertLabel
-        ? `A ${alertLabel.toLowerCase()} alert was raised. Open it to review the details.`
-        : 'Open the alert to review current authorized details.',
-    source: reportDelivery ? 'Reports' : row.cameraId,
+      : 'Open the alert to review current authorized details.', row.testReplay === true),
+    source: reportDelivery ? 'Reports' : '',
     resource: { resourceType: row.resourceType, resourceId: row.resourceId },
     scope: {
       cameraId: row.cameraId ?? null,
@@ -292,20 +287,6 @@ function projectNotification(row: NotificationRecord & { readAt?: Date }) {
     read: Boolean(row.readAt),
     readAt: row.readAt instanceof Date ? row.readAt.toISOString() : null,
   };
-}
-
-function humanAlertLabel(alertType: unknown) {
-  if (typeof alertType !== 'string') return '';
-  // A stored event type is rendered into a user-visible title, so only a
-  // machine taxonomy key (watchlist_match, intrusion-detected, ...) may produce
-  // one. Free text - a person's name, a phone number, a plate - falls back to
-  // the generic sentence. Validated on the raw value, not a trimmed copy, so
-  // control-wrapped input fails too; cleanup is not sanitization.
-  if (alertType.length > 60 || !/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/.test(alertType)) {
-    return '';
-  }
-  const cleaned = alertType.replace(/[_-]+/g, ' ');
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 function cameraScope(values: string[]) {

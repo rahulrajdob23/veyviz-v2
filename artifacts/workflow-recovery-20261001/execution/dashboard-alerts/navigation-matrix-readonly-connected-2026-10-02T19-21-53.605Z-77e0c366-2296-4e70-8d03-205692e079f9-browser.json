@@ -1,0 +1,116 @@
+{
+  "completed": true,
+  "checks": [
+    {
+      "name": "cold authorized URL site is visibly named without changing global context; native incident pagination survives reload",
+      "passed": true,
+      "observed": {
+        "siteId": "navigation-site",
+        "siteName": "Owned navigation site",
+        "page": 2,
+        "nativeFixtureIncidents": 26
+      }
+    },
+    {
+      "name": "unknown scope remains explicit; actual local selection and browser history change only list scope",
+      "passed": true,
+      "observed": {
+        "unavailableId": "owned-missing-site",
+        "selectedId": "navigation-site",
+        "severityPreserved": true
+      }
+    },
+    {
+      "name": "actual Analytics action chooses scoped detection-event-time incident list and overrides remembered Alert preferences",
+      "passed": true,
+      "observed": {
+        "href": "/en/alerts?view=incidents&timeBasis=detection_event_time&from=1790965800000&to=1790968938080&category=operational&siteId=navigation-site&floorId=navigation-floor",
+        "aggregateListEquivalenceClaim": false
+      }
+    },
+    {
+      "name": "actual Reset, sidebar roundtrip and reload keep cleared URL/memory",
+      "passed": true,
+      "observed": {
+        "search": ""
+      }
+    },
+    {
+      "name": "cold Arabic phone retains unavailable scope and exposes localized explicit Analytics action",
+      "passed": true,
+      "observed": {
+        "locale": "ar",
+        "width": 390,
+        "target": "/ar/alerts?view=incidents&timeBasis=detection_event_time&from=1790965800000&to=1790968943289&category=all"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=2&limit=25&view=incidents&cameraId=navigation-video&siteId=navigation-site&type=navigation_owned_threshold&severity=high&category=operational&from=1790968615156&to=1790969215156",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=2&limit=25&view=incidents&cameraId=navigation-video&siteId=navigation-site&type=navigation_owned_threshold&severity=high&category=operational&from=1790968615156&to=1790969215156",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&siteId=owned-missing-site&severity=high",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&siteId=navigation-site&severity=high",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&siteId=owned-missing-site&severity=high",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&siteId=navigation-site&severity=high",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/infrastructure",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/infrastructure",
+      "search": "?agentId=navigation-floor",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time&siteId=navigation-site&category=operational&floorId=navigation-floor&from=1790965800000&to=1790968938080",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents&timeBasis=detection_event_time",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "search": "?page=1&limit=50&view=incidents",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/infrastructure",
+      "search": "",
+      "status": 200
+    },
+    {
+      "path": "/web-api/analytics/infrastructure",
+      "search": "",
+      "status": 200
+    }
+  ],
+  "blockedNonReadRequests": 16
+}

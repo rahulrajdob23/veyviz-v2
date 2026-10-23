@@ -1,0 +1,10 @@
+{
+  "sourceReceipt": "A04-owner-authority-after-native-2026-10-03T00-59-50.814Z-fd527f43-4ee2-4ed3-9135-9a8198055938.json",
+  "dbName": "a04_owner_fd527f434ee24ed391359a8198055938",
+  "wholeOriginalSha": "5fc69a7d3422653cab455073a0acf14436af05da34e2a1aee514abf8c4fa4312",
+  "wholeSeverityControlsSha": "6e84363a2ef68a9fb35c6a4bd8adf55ec096000f3c056ffc0e3d31e2e896684f",
+  "all260LoadedPairsUnchanged": true,
+  "independentFreshConnection": true,
+  "completed": true,
+  "capturedAt": "2026-10-03T01:00:04.693Z"
+}

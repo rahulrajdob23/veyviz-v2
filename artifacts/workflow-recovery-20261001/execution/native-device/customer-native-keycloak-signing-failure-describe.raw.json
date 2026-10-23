@@ -1,0 +1,12 @@
+{
+  "createTime": "2026-10-05T02:24:35.960921407Z",
+  "failureInfo": {
+    "detail": "Build step failure: build step 2 \"docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32\" failed: step exited with non-zero status: 1",
+    "type": "USER_BUILD_STEP"
+  },
+  "finishTime": "2026-10-05T02:34:39.061966Z",
+  "id": "47fb44ff-8dd7-4d7a-bc95-53040bec0b60",
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/47fb44ff-8dd7-4d7a-bc95-53040bec0b60?project=687844045024",
+  "startTime": "2026-10-05T02:34:20.094341172Z",
+  "status": "FAILURE"
+}

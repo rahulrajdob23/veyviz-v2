@@ -1,0 +1,355 @@
+Index: apps/web/app/[locale]/alerts/page.tsx
+===================================================================
+--- apps/web/app/[locale]/alerts/page.tsx	before
++++ apps/web/app/[locale]/alerts/page.tsx	after
+@@ -2273,11 +2273,29 @@
+   const severityLabel = useSeverityLabel();
+   const warningCopy = useAlertWarningCopy();
+   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
++  const [mediaFailed, setMediaFailed] = useState(false);
++  const [mediaLoading, setMediaLoading] = useState(true);
++  const [mediaRetryToken, setMediaRetryToken] = useState(0);
+   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
+   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
+   const warnings = alert ? buildAlertWarnings(alert, warningCopy) : [];
+   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
++  const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;
++  const mediaSrc = mediaUrl && mediaRetryToken > 0
++    ? `${mediaUrl}${mediaUrl.includes('?') ? '&' : '?'}retry=${mediaRetryToken}`
++    : mediaUrl;
++  useEffect(() => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++  }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
++  const openMediaDialog = (kind: 'snapshot' | 'clip') => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++    setMediaDialog(kind);
++  };
+   const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
+   const cameraParams = new URLSearchParams(navigationSearch);
+   const recordingParams = new URLSearchParams(navigationSearch);
+@@ -2418,7 +2436,7 @@
+                 <button
+                   type="button"
+                   onClick={() =>
+-                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
++                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip')
+                   }
+                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                   aria-label={tDashboard('alertSheet.openSnapshotPreview')}
+@@ -2439,7 +2457,7 @@
+               {evidenceMedia.videoUrl && (
+                 <button
+                   type="button"
+-                  onClick={() => setMediaDialog('clip')}
++                  onClick={() => openMediaDialog('clip')}
+                   className="text-primary text-left text-sm underline"
+                 >
+                   {t('detail.viewClip')}
+@@ -2537,26 +2555,47 @@
+             </DialogDescription>
+           </DialogHeader>
+           <div className="bg-muted/30 overflow-hidden rounded-lg border">
+-            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
++            {mediaFailed ? (
++              <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-sm">
++                <p>{tDashboard('alertSheet.mediaUnavailable')}</p>
++                <Button variant="outline" onClick={() => {
++                  setMediaRetryToken((value) => value + 1);
++                  setMediaFailed(false);
++                  setMediaLoading(true);
++                }}>
++                  {tDashboard('alertSheet.historyRetry')}
++                </Button>
++              </div>
++            ) : mediaDialog === 'clip' && mediaSrc ? (
+               <video
+-                key={evidenceMedia.videoUrl}
+-                src={evidenceMedia.videoUrl}
++                key={mediaSrc}
++                src={mediaSrc}
+                 className="max-h-[75vh] w-full bg-black"
+                 controls
+                 autoPlay
+                 playsInline
++                onLoadedData={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+-            ) : evidenceMedia.imageUrl ? (
++            ) : mediaDialog === 'snapshot' && mediaSrc ? (
+               <img
+-                src={evidenceMedia.imageUrl}
++                key={mediaSrc}
++                src={mediaSrc}
+                 alt={tDashboard('alertSheet.snapshotAlt')}
+                 className="max-h-[75vh] w-full object-contain"
++                onLoad={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+             ) : (
+               <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+                 {tDashboard('alertSheet.mediaUnavailable')}
+               </div>
+             )}
++            {mediaSrc && mediaLoading && !mediaFailed && (
++              <p role="status" className="text-muted-foreground p-3 text-center text-sm">
++                {tDashboard('alertSheet.mediaLoading')}
++              </p>
++            )}
+           </div>
+         </DialogContent>
+       </Dialog>
+Index: apps/web/components/dashboard/hub-dashboard.tsx
+===================================================================
+--- apps/web/components/dashboard/hub-dashboard.tsx	before
++++ apps/web/components/dashboard/hub-dashboard.tsx	after
+@@ -2539,6 +2539,9 @@
+   const locale = useLocale();
+   const t = useTranslations('dashboard');
+   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
++  const [mediaFailed, setMediaFailed] = useState(false);
++  const [mediaLoading, setMediaLoading] = useState(true);
++  const [mediaRetryToken, setMediaRetryToken] = useState(0);
+   const isRtl = isRtlLocale(locale);
+   const sevVariant =
+     alert?.severity === 'critical'
+@@ -2547,6 +2550,21 @@
+         ? 'default'
+         : 'secondary';
+   const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
++  const mediaUrl = mediaDialog === 'clip' ? evidenceMedia.videoUrl : evidenceMedia.imageUrl;
++  const mediaSrc = mediaUrl && mediaRetryToken > 0
++    ? `${mediaUrl}${mediaUrl.includes('?') ? '&' : '?'}retry=${mediaRetryToken}`
++    : mediaUrl;
++  useEffect(() => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++  }, [alert?.id, evidenceMedia.imageUrl, evidenceMedia.videoUrl]);
++  const openMediaDialog = (kind: 'snapshot' | 'clip') => {
++    setMediaFailed(false);
++    setMediaLoading(true);
++    setMediaRetryToken(0);
++    setMediaDialog(kind);
++  };
+   const rule = alert ? extractAiRuleAlertExportFields(alert.payload) : {};
+   const cameraParams = new URLSearchParams();
+   const recordingParams = new URLSearchParams();
+@@ -2627,7 +2645,7 @@
+                 <button
+                   type="button"
+                   onClick={() =>
+-                    evidenceMedia.imageUrl ? setMediaDialog('snapshot') : setMediaDialog('clip')
++                    openMediaDialog(evidenceMedia.imageUrl ? 'snapshot' : 'clip')
+                   }
+                   className="focus-visible:ring-ring block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2"
+                   aria-label={t('alertSheet.openSnapshotPreview')}
+@@ -2647,7 +2665,7 @@
+               {evidenceMedia.videoUrl && (
+                 <button
+                   type="button"
+-                  onClick={() => setMediaDialog('clip')}
++                  onClick={() => openMediaDialog('clip')}
+                   className="text-primary text-left text-sm underline"
+                 >
+                   {t('alertSheet.viewRecordingClip')}
+@@ -2711,29 +2729,47 @@
+             </DialogDescription>
+           </DialogHeader>
+           <div className="bg-muted/30 overflow-hidden rounded-lg border">
+-            {mediaDialog === 'clip' && evidenceMedia.videoUrl ? (
++            {mediaFailed ? (
++              <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-sm">
++                <p>{t('alertSheet.mediaUnavailable')}</p>
++                <Button variant="outline" onClick={() => {
++                  setMediaRetryToken((value) => value + 1);
++                  setMediaFailed(false);
++                  setMediaLoading(true);
++                }}>
++                  {t('alertSheet.historyRetry')}
++                </Button>
++              </div>
++            ) : mediaDialog === 'clip' && mediaSrc ? (
+               <video
+-                key={evidenceMedia.videoUrl}
+-                src={evidenceMedia.videoUrl}
++                key={mediaSrc}
++                src={mediaSrc}
+                 className="max-h-[75vh] w-full bg-black"
+                 controls
+                 autoPlay
+                 playsInline
++                onLoadedData={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+-            ) : evidenceMedia.imageUrl ? (
+-              <AlertSnapshotImage
+-                src={evidenceMedia.imageUrl}
++            ) : mediaDialog === 'snapshot' && mediaSrc ? (
++              <img
++                key={mediaSrc}
++                src={mediaSrc}
+                 alt={t('alertSheet.snapshotAlt')}
+                 className="max-h-[75vh] w-full object-contain"
+-                fallbackClassName="h-64 w-full"
+-                fallbackLabel={t('alertsPanel.noImage')}
+-                loading="eager"
++                onLoad={() => setMediaLoading(false)}
++                onError={() => setMediaFailed(true)}
+               />
+             ) : (
+               <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
+                 {t('alertSheet.mediaUnavailable')}
+               </div>
+             )}
++            {mediaSrc && mediaLoading && !mediaFailed && (
++              <p role="status" className="text-muted-foreground p-3 text-center text-sm">
++                {t('alertSheet.mediaLoading')}
++              </p>
++            )}
+           </div>
+         </DialogContent>
+       </Dialog>
+Index: apps/web/i18n/messages/dashboard.ts
+===================================================================
+--- apps/web/i18n/messages/dashboard.ts	before
++++ apps/web/i18n/messages/dashboard.ts	after
+@@ -210,6 +210,7 @@
+         snapshotAlt: 'Alert snapshot full-size preview',
+         recordingClipTitle: 'Alert recording clip',
+         mediaUnavailable: 'Media unavailable',
++        mediaLoading: 'Loading media…',
+         viewRecordingClip: 'View alert recording clip',
+         deliveryTitle: 'Delivery',
+         deliveryLoading: 'Loading delivery proof...',
+@@ -575,6 +576,7 @@
+           '\u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+         mediaUnavailable:
+           '\u0627\u0644\u0648\u0633\u064a\u0637 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
++        mediaLoading: 'جارٍ تحميل الوسيط…',
+         viewRecordingClip:
+           '\u0639\u0631\u0636 \u0645\u0642\u0637\u0639 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647',
+         deliveryTitle: '\u0627\u0644\u062a\u0633\u0644\u064a\u0645',
+Index: apps/web/tests/e2e/alerts-media-dialog.spec.ts
+===================================================================
+--- apps/web/tests/e2e/alerts-media-dialog.spec.ts	before
++++ apps/web/tests/e2e/alerts-media-dialog.spec.ts	after
+@@ -1,4 +1,6 @@
+ import { expect, test } from '@playwright/test';
++import { readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
+ import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+ 
+ test.use({ serviceWorkers: 'block' });
+@@ -14,6 +16,12 @@
+     const cameraName = 'Entrance Camera 02 ' + 'LongCameraName'.repeat(14);
+     const ruleName = 'Reception queue rule ' + 'LongRuleName'.repeat(7);
+     let historyAttempts = 0;
++    let failPreview = false;
++    let failClip = false;
++    const ownedClip = readFileSync(resolve(
++      __dirname,
++      '../../../../artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4',
++    ));
+ 
+     await page.route('**/web-api/agents?limit=200', async (route) => {
+       await route.fulfill({
+@@ -157,28 +165,35 @@
+         body: JSON.stringify({ error: 'download endpoint must not be used for preview' }),
+       });
+     });
+-    await page.route('**/web-api/media/alerts/alert-1/preview', async (route) => {
++    await page.route('**/web-api/media/alerts/alert-1/preview**', async (route) => {
+       mediaRequests.push(route.request().url());
++      if (failPreview) {
++        await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
++        return;
++      }
+       await route.fulfill({
+         status: 200,
+         contentType: 'image/png',
+         body: Buffer.from(
+-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
++          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+           'base64',
+         ),
+       });
+     });
+-    await page.route('**/web-api/media/alerts/alert-1/clip', async (route) => {
++    await page.route('**/web-api/media/alerts/alert-1/clip**', async (route) => {
+       mediaRequests.push(route.request().url());
++      if (failClip) {
++        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
++        return;
++      }
+       await route.fulfill({
+-        status: 206,
++        status: 200,
+         contentType: 'video/mp4',
+         headers: {
+           'accept-ranges': 'bytes',
+           'content-disposition': 'inline; filename="alert-1.mp4"',
+-          'content-range': 'bytes 0-10/11',
+         },
+-        body: 'media-bytes',
++        body: ownedClip,
+       });
+     });
+ 
+@@ -221,15 +236,52 @@
+     );
+     expect(await download).toBeNull();
+     expect(downloadRequests).toEqual([]);
++    await expect.poll(() => page.getByAltText('Alert snapshot full-size preview')
++      .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+ 
+     await page.keyboard.press('Escape');
++    failPreview = true;
++    await page.getByRole('button', { name: /Open alert snapshot preview/i }).click();
++    const snapshot = page.getByRole('dialog', { name: 'Alert snapshot', exact: true });
++    await expect(snapshot.getByRole('alert')).toContainText('Media unavailable');
++    await expect(snapshot.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(1);
++    failPreview = false;
++    await snapshot.getByRole('button', { name: 'Retry', exact: true }).click();
++    const retryImage = snapshot.getByAltText('Alert snapshot full-size preview');
++    await expect(retryImage).toHaveAttribute('src', '/web-api/media/alerts/alert-1/preview?retry=1');
++    await expect.poll(() => retryImage.evaluate((image: HTMLImageElement) => image.naturalWidth))
++      .toBeGreaterThan(0);
++    await expect(snapshot.getByRole('status')).toHaveCount(0);
++    expect(mediaRequests.filter((url) => new URL(url).pathname.endsWith('/preview')
++      && new URL(url).search === '?retry=1')).toHaveLength(1);
++
++    await page.keyboard.press('Escape');
+     const clipDownload = page.waitForEvent('download', { timeout: 1000 }).catch(() => null);
+     await page.getByRole('button', { name: /Watch the video clip/i }).click();
+     await expect(page.getByRole('dialog', { name: /Alert recording clip/i })).toBeVisible();
+     await expect(page.locator('video[src="/web-api/media/alerts/alert-1/clip"]')).toBeVisible();
++    await expect.poll(() => page.locator('video[src="/web-api/media/alerts/alert-1/clip"]')
++      .evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(2);
+     expect(await clipDownload).toBeNull();
+     expect(mediaRequests.some((url) => url.includes('/preview'))).toBeTruthy();
+     expect(mediaRequests.some((url) => url.includes('/clip'))).toBeTruthy();
+     expect(downloadRequests).toEqual([]);
++
++    await page.keyboard.press('Escape');
++    failClip = true;
++    await page.getByRole('button', { name: /Watch the video clip/i }).click();
++    const clip = page.getByRole('dialog', { name: 'Alert recording clip', exact: true });
++    await expect(clip.getByRole('alert')).toContainText('Media unavailable');
++    await expect(clip.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(1);
++    failClip = false;
++    await clip.getByRole('button', { name: 'Retry', exact: true }).click();
++    const retryVideo = clip.locator('video');
++    await expect(retryVideo).toHaveAttribute('src', '/web-api/media/alerts/alert-1/clip?retry=1');
++    await expect.poll(() => retryVideo.evaluate((video: HTMLVideoElement) => video.readyState))
++      .toBeGreaterThanOrEqual(2);
++    await expect(clip.getByRole('status')).toHaveCount(0);
++    expect(mediaRequests.filter((url) => new URL(url).pathname.endsWith('/clip')
++      && new URL(url).search === '?retry=1')).toHaveLength(1);
++    expect(downloadRequests).toEqual([]);
+   });
+ });

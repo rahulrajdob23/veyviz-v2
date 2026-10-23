@@ -1,6 +1,7 @@
-import type { AlertTaxonomyEntry } from '@veyviz/shared';
+import type { AlertTaxonomyEntry, AlertTypeDefinition } from '@veyviz/shared';
 
 import {
+  alertTagDisplayLabel,
   buildAlertCategoryOptions,
   buildAlertTaxonomyMap,
   buildAlertTypeOptions,
@@ -18,6 +19,32 @@ import {
 
 describe('alert taxonomy helpers', () => {
   const translate = (key: string) => `translated:${key}`;
+
+  it('preserves code-like configured taxonomy names and safe English missing labels', () => {
+    const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
+    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'en')).toBe('R_1198-custom');
+    expect(resolveAlertTypeDisplayLabel('unknown_token', new Map(), (key) => key)).toBe('Alert type unavailable');
+    const renamedBuiltin = buildAlertTaxonomyMap([{ key: 'watchlist_match', label: '  Watchlist match  ', category: 'suspicious', enabled: true, isDefault: true }]);
+    expect(resolveAlertTypeDisplayLabel('watchlist_match', renamedBuiltin, translate, 'en')).toBe('  Watchlist match  ');
+    const missingTranslation = (key: string) => `dashboard.alertTypes.${key}`;
+    expect(resolveAlertTypeDisplayLabel('lpr_visit_escalated', new Map(), missingTranslation, 'en')).toBe('Vehicle visit escalated');
+    const codeLikeBuiltin = buildAlertTaxonomyMap([{ key: 'lpr_visit_escalated', label: 'dashboard.alertTypes.lpr_visit_escalated', category: 'suspicious', enabled: true, isDefault: true }]);
+    expect(resolveAlertTypeDisplayLabel('lpr_visit_escalated', codeLikeBuiltin, missingTranslation, 'en')).toBe('dashboard.alertTypes.lpr_visit_escalated');
+  });
+
+  it('maps only reserved system tags and preserves custom tags exactly', () => {
+    expect(alertTagDisplayLabel('restricted_zone')).toBe('Restricted area');
+    expect(alertTagDisplayLabel('edge-ai')).toBe('On-site detection');
+    expect(alertTagDisplayLabel('test-replay')).toBe('TEST REPLAY');
+    expect(alertTagDisplayLabel('Operator_Custom-Area')).toBe('Operator_Custom-Area');
+  });
+
+  it('retains Arabic alert labels and system tag localization', () => {
+    const map = buildAlertTaxonomyMap([{ key: 'custom_type', label: 'R_1198-custom', category: 'operational', enabled: true, isDefault: false }]);
+    expect(resolveAlertTypeDisplayLabel('custom_type', map, (key) => key, 'ar')).toBe('R_1198-custom');
+    expect(resolveAlertTypeDisplayLabel('watchlist_match', new Map(), (key) => key, 'ar')).not.toBe('Watchlist match');
+    expect(alertTagDisplayLabel('dwell_zone', 'ar')).not.toBe('dwell_zone');
+  });
 
   it('normalizes only explicit owner-supported notification severities', () => {
     expect(
@@ -180,7 +207,7 @@ describe('alert taxonomy helpers', () => {
   it('falls back cleanly when taxonomy is unavailable', () => {
     const emptyMap = buildAlertTaxonomyMap([]);
 
-    expect(resolveAlertTypeDisplayLabel('custom_type', emptyMap, translate)).toBe('custom type');
+    expect(resolveAlertTypeDisplayLabel('custom_type', emptyMap, translate)).toBe('Alert type unavailable');
     expect(humanizeAlertTypeKey('custom_type')).toBe('custom type');
     expect(isAlertTypeInTaxonomy('custom_type', emptyMap, false)).toBe(true);
     expect(
@@ -189,7 +216,7 @@ describe('alert taxonomy helpers', () => {
         observedTypes: ['custom_type'],
         translate,
       }),
-    ).toEqual([{ key: 'custom_type', label: 'custom type' }]);
+    ).toEqual([{ key: 'custom_type', label: 'Alert type unavailable' }]);
   });
 
   it('keeps built-in default taxonomy visible when tenant storage is empty', () => {
@@ -198,6 +225,25 @@ describe('alert taxonomy helpers', () => {
     expect(merged.map((entry) => entry.key)).toContain('watchlist_match');
     expect(merged.map((entry) => entry.key)).toContain('ai_rule_restricted_presence');
     expect(merged.every((entry) => entry.isDefault)).toBe(true);
+  });
+
+  it('preserves complete configured policy rows and severity when filling defaults', () => {
+    const configured: AlertTypeDefinition = {
+      id: 'saved-watchlist',
+      key: 'watchlist_match',
+      label: 'VIP watchlist match',
+      category: 'suspicious',
+      defaultSeverity: 'critical',
+      enabled: true,
+      isDefault: false,
+      scope: { siteIds: ['site-a'] },
+      notifications: { notifyOnSeverities: ['critical'] },
+    };
+    const merged: AlertTypeDefinition[] = mergeAlertTaxonomyWithDefaultEntries([configured]);
+
+    expect(merged.filter((entry) => entry.key === configured.key)).toEqual([configured]);
+    expect(merged.find((entry) => entry.key === configured.key)).toBe(configured);
+    expect(merged.every((entry) => Boolean(entry.defaultSeverity))).toBe(true);
   });
 
   it('keeps tenant custom taxonomy rows while filling only missing defaults', () => {

@@ -1,0 +1,439 @@
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"module_load","state":"started","capturedAt":"2026-10-03T04:05:03.234Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"module_load","state":"completed","capturedAt":"2026-10-03T04:05:06.494Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-03T04:05:06.498Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-03T04:05:06.626Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_sites","state":"started","capturedAt":"2026-10-03T04:05:06.656Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-03T04:05:06.855Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-03T04:05:06.856Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-03T04:05:06.872Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-03T04:05:06.873Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-03T04:05:06.893Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-03T04:05:06.893Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-03T04:05:06.914Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_watchlist","state":"started","capturedAt":"2026-10-03T04:05:06.934Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_watchlist","state":"completed","capturedAt":"2026-10-03T04:05:06.942Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-03T04:05:06.943Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-03T04:05:06.956Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-03T04:05:06.983Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_0","state":"completed","capturedAt":"2026-10-03T04:05:07.011Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_1","state":"started","capturedAt":"2026-10-03T04:05:07.016Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_1","state":"completed","capturedAt":"2026-10-03T04:05:07.079Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_2","state":"started","capturedAt":"2026-10-03T04:05:07.088Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_2","state":"completed","capturedAt":"2026-10-03T04:05:07.093Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_3","state":"started","capturedAt":"2026-10-03T04:05:07.098Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_3","state":"completed","capturedAt":"2026-10-03T04:05:07.106Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_4","state":"started","capturedAt":"2026-10-03T04:05:07.118Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_4","state":"completed","capturedAt":"2026-10-03T04:05:07.124Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"postgres_journey","state":"started","capturedAt":"2026-10-03T04:05:07.130Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"postgres_fixture_create","state":"started","capturedAt":"2026-10-03T04:05:07.131Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"postgres_fixture_create","state":"completed","capturedAt":"2026-10-03T04:05:07.493Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"identity_fixture_create","state":"started","capturedAt":"2026-10-03T04:05:07.493Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"identity_fixture_create","state":"completed","capturedAt":"2026-10-03T04:05:07.740Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_5","state":"started","capturedAt":"2026-10-03T04:05:08.874Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_5","state":"completed","capturedAt":"2026-10-03T04:05:08.880Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_6","state":"started","capturedAt":"2026-10-03T04:05:08.888Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_6","state":"completed","capturedAt":"2026-10-03T04:05:08.892Z"}
+{"ts":"2026-10-03T04:05:09.890Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":5.843,"rolePermissionQueryMs":3.977,"candidateFilterMs":0.068,"cameraLoopMs":0.341,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":12.512}
+{"ts":"2026-10-03T04:05:09.912Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.453,"rolePermissionQueryMs":2.5,"candidateFilterMs":0.009,"cameraLoopMs":0.037,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.294}
+{"ts":"2026-10-03T04:05:09.943Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.84,"rolePermissionQueryMs":2.488,"candidateFilterMs":0.01,"cameraLoopMs":0.049,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.626}
+{"ts":"2026-10-03T04:05:09.958Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.279,"rolePermissionQueryMs":2.325,"candidateFilterMs":0.026,"cameraLoopMs":0.032,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.832}
+{"ts":"2026-10-03T04:05:09.973Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.471,"rolePermissionQueryMs":2.455,"candidateFilterMs":0.014,"cameraLoopMs":0.031,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.176}
+{"ts":"2026-10-03T04:05:09.994Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.595,"rolePermissionQueryMs":2.49,"candidateFilterMs":0.008,"cameraLoopMs":0.044,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.345}
+{"ts":"2026-10-03T04:05:10.073Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.753,"rolePermissionQueryMs":2.478,"candidateFilterMs":0.006,"cameraLoopMs":0.018,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.41}
+{"ts":"2026-10-03T04:05:10.092Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.474,"rolePermissionQueryMs":2.517,"candidateFilterMs":0.007,"cameraLoopMs":0.011,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.161}
+{"ts":"2026-10-03T04:05:10.110Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.557,"rolePermissionQueryMs":2.304,"candidateFilterMs":0.006,"cameraLoopMs":0.019,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.051}
+(node:6620) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+{"ts":"2026-10-03T04:05:22.504Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.386,"rolePermissionQueryMs":2.998,"candidateFilterMs":0.008,"cameraLoopMs":0.013,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.614}
+{"ts":"2026-10-03T04:05:29.952Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.798,"rolePermissionQueryMs":2.807,"candidateFilterMs":0.007,"cameraLoopMs":0.017,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":6.84}
+{"ts":"2026-10-03T04:05:29.993Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.256,"rolePermissionQueryMs":20.849,"candidateFilterMs":0.006,"cameraLoopMs":0.013,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":24.264}
+{"ts":"2026-10-03T04:05:30.014Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.719,"rolePermissionQueryMs":2.555,"candidateFilterMs":0.005,"cameraLoopMs":0.024,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.406}
+{"ts":"2026-10-03T04:05:32.685Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.234,"rolePermissionQueryMs":2.491,"candidateFilterMs":0.006,"cameraLoopMs":0.014,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.864}
+{"ts":"2026-10-03T04:05:33.962Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"91d50a71-a96f-45af-958b-d6bb1b1c6a3c","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.32,"bindingFilterMs":0.088,"rolePermissionQueryMs":1.98,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.103}
+{"ts":"2026-10-03T04:05:33.963Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"91d50a71-a96f-45af-958b-d6bb1b1c6a3c","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.309}
+{"ts":"2026-10-03T04:05:34.002Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.075,"rolePermissionQueryMs":1.58,"candidateFilterMs":0.004,"cameraLoopMs":0.02,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":3.767}
+{"ts":"2026-10-03T04:05:34.618Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"61196351-af92-4844-a431-55b7aa467464","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.402,"bindingFilterMs":0.011,"rolePermissionQueryMs":2.217,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.811}
+{"ts":"2026-10-03T04:05:34.618Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"61196351-af92-4844-a431-55b7aa467464","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.391}
+{"ts":"2026-10-03T04:05:34.646Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.256,"rolePermissionQueryMs":2,"candidateFilterMs":0.005,"cameraLoopMs":0.013,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.367}
+{"ts":"2026-10-03T04:05:34.673Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"c6d7a2f6-f597-4a85-a164-a1955700b737","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.313,"bindingFilterMs":0.009,"rolePermissionQueryMs":2.24,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.763}
+{"ts":"2026-10-03T04:05:34.673Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"c6d7a2f6-f597-4a85-a164-a1955700b737","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.234}
+{"ts":"2026-10-03T04:05:34.702Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.16,"rolePermissionQueryMs":2.025,"candidateFilterMs":0.005,"cameraLoopMs":0.012,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":4.304}
+{"ts":"2026-10-03T04:05:34.737Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"43533479-f199-4c7e-a24b-d3016e67ddcd","tenantId":"tenant-b","principalType":"user","bindingsQueryMs":2.354,"bindingFilterMs":0.008,"rolePermissionQueryMs":2.129,"bindingCount":1,"roleCount":1,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.606}
+{"ts":"2026-10-03T04:05:34.738Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"43533479-f199-4c7e-a24b-d3016e67ddcd","tenantId":"tenant-b","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.314}
+{"ts":"2026-10-03T04:05:34.764Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"01eb5713-4b2e-46d5-bfca-74f17d2a9b5e","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.865,"bindingFilterMs":0.003,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":2.914}
+{"ts":"2026-10-03T04:05:34.765Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"01eb5713-4b2e-46d5-bfca-74f17d2a9b5e","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":4.601}
+{"ts":"2026-10-03T04:05:34.801Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.154,"rolePermissionQueryMs":0,"candidateFilterMs":0,"cameraLoopMs":0,"bindingCount":0,"roleCount":0,"cameraCount":4,"allowedCameraCount":0,"durationMs":2.188}
+{"ts":"2026-10-03T04:05:34.822Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"2181ab46-8e71-4d3e-b634-eaa87b6aa180","tenantId":"tenant-a","principalType":"client","bindingsQueryMs":4.527,"bindingFilterMs":0.003,"rolePermissionQueryMs":0,"bindingCount":0,"roleCount":0,"permissionCount":0,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":4.579}
+{"ts":"2026-10-03T04:05:34.823Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"2181ab46-8e71-4d3e-b634-eaa87b6aa180","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":6.027}
+{"ts":"2026-10-03T04:05:34.981Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"860846d9-e17c-409e-9e90-b9fbbbee6b4c","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":3.459,"bindingFilterMs":0.019,"rolePermissionQueryMs":2.923,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":6.632}
+{"ts":"2026-10-03T04:05:34.983Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"860846d9-e17c-409e-9e90-b9fbbbee6b4c","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.345}
+{"ts":"2026-10-03T04:05:35.059Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":8.041,"rolePermissionQueryMs":2.314,"candidateFilterMs":0.024,"cameraLoopMs":0.013,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":10.493}
+{"ts":"2026-10-03T04:05:35.090Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"b01549f3-6e1e-456c-8512-0ba6fbb09331","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.379,"bindingFilterMs":0.014,"rolePermissionQueryMs":3.21,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.753}
+{"ts":"2026-10-03T04:05:35.090Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"b01549f3-6e1e-456c-8512-0ba6fbb09331","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":10.308}
+{"ts":"2026-10-03T04:05:35.145Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":4.759,"rolePermissionQueryMs":3.618,"candidateFilterMs":0.006,"cameraLoopMs":0.013,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":8.497}
+{"ts":"2026-10-03T04:05:35.169Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"8362a35a-85a6-4eb3-909b-d35f9f82b383","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.501,"bindingFilterMs":0.008,"rolePermissionQueryMs":2.534,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.233}
+{"ts":"2026-10-03T04:05:35.170Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"8362a35a-85a6-4eb3-909b-d35f9f82b383","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":8.807}
+{"ts":"2026-10-03T04:05:35.228Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.016,"rolePermissionQueryMs":2.715,"candidateFilterMs":0.005,"cameraLoopMs":0.012,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.843}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_9","state":"started","capturedAt":"2026-10-03T04:05:35.491Z"}
+{"runId":"a52dce90-89af-4a23-9e4f-69727a7a0fc2","pid":6620,"stage":"owner_start_9","state":"completed","capturedAt":"2026-10-03T04:05:35.497Z"}
+{"ts":"2026-10-03T04:05:41.511Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"1ae2b6ee-9140-494c-acc2-8986458fe446","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":3.31,"bindingFilterMs":0.016,"rolePermissionQueryMs":2.716,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":6.279}
+{"ts":"2026-10-03T04:05:41.512Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"1ae2b6ee-9140-494c-acc2-8986458fe446","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":9.421}
+{"ts":"2026-10-03T04:05:41.520Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_any_scope_complete","requestId":"1ae2b6ee-9140-494c-acc2-8986458fe446","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.557,"rolePermissionQueryMs":2.228,"bindingScanMs":0.422,"bindingCount":2,"roleCount":2,"requiredPermissionCount":1,"allowedPermissionCount":1,"allowed":true,"durationMs":5.943}
+{"ts":"2026-10-03T04:05:41.521Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"1ae2b6ee-9140-494c-acc2-8986458fe446","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":8.013}
+{"ts":"2026-10-03T04:05:41.542Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"7fa9b3fa-e31b-496f-9935-09b88d044eea","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":2.572,"bindingFilterMs":0.011,"rolePermissionQueryMs":3.232,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":5.977}
+{"ts":"2026-10-03T04:05:41.544Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"7fa9b3fa-e31b-496f-9935-09b88d044eea","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":10.238}
+{"ts":"2026-10-03T04:05:41.598Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":3.646,"rolePermissionQueryMs":4.536,"candidateFilterMs":0.01,"cameraLoopMs":0.015,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":8.329}
+{"ts":"2026-10-03T04:05:43.093Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"f211ea81-446c-4c15-b605-d50f2c63a8e6","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":3.701,"bindingFilterMs":0.012,"rolePermissionQueryMs":4.046,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":7.911}
+{"ts":"2026-10-03T04:05:43.098Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"f211ea81-446c-4c15-b605-d50f2c63a8e6","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":13.716}
+{"ts":"2026-10-03T04:05:43.100Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"9c4824e8-766d-48ea-8807-8e9d40359bc2","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":4.036,"bindingFilterMs":0.011,"rolePermissionQueryMs":5.802,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":10.01}
+{"ts":"2026-10-03T04:05:43.101Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_complete","requestId":"bfaf6024-1448-49c7-9891-1e8a0b40dcc6","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":5.786,"bindingFilterMs":0.011,"rolePermissionQueryMs":5.025,"bindingCount":1,"roleCount":1,"permissionCount":1,"hasSiteScope":false,"hasZoneScope":false,"hasCameraScope":false,"hasSourceIp":true,"durationMs":10.985}
+{"ts":"2026-10-03T04:05:43.104Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"9c4824e8-766d-48ea-8807-8e9d40359bc2","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":17.084}
+{"ts":"2026-10-03T04:05:43.104Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"bfaf6024-1448-49c7-9891-1e8a0b40dcc6","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve","durationMs":16.523}
+{"ts":"2026-10-03T04:05:43.116Z","service":"iam-service","level":"info","event":"iam_permissions_resolve_any_scope_complete","requestId":"f211ea81-446c-4c15-b605-d50f2c63a8e6","tenantId":"tenant-a","principalType":"user","bindingsQueryMs":8.518,"rolePermissionQueryMs":4.082,"bindingScanMs":0.03,"bindingCount":2,"roleCount":2,"requiredPermissionCount":1,"allowedPermissionCount":1,"allowed":true,"durationMs":13.254}
+{"ts":"2026-10-03T04:05:43.117Z","service":"api-gateway","level":"info","event":"internal_rpc_complete","requestId":"f211ea81-446c-4c15-b605-d50f2c63a8e6","tenantId":"tenant-a","targetService":"iam-service","command":"iam.permissions.resolve_allowed_in_any_scope","durationMs":19.114}
+{"ts":"2026-10-03T04:05:43.146Z","service":"iam-service","level":"info","event":"iam_allowed_camera_ids_resolve_complete","tenantId":"tenant-a","principalType":"user","ensureBuiltInMs":0,"bindingsQueryMs":2.633,"rolePermissionQueryMs":2.37,"candidateFilterMs":0.007,"cameraLoopMs":0.017,"bindingCount":2,"roleCount":2,"cameraCount":4,"allowedCameraCount":1,"durationMs":5.183}
+{"file":"artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-browser-2026-10-03T04-05-35.246Z-be5b898a-244a-4739-94f0-2cb813e3fde2.json","status":"failed","checks":0,"error":"Error: expect(locator).toBeVisible() failed\n\nLocator: getByAltText('Synthetic person search result')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\""}
+{
+  "status": "failed",
+  "stage": "controlled_external_worker_journey",
+  "mongoDbName": "workflow_forensics_routing_1166130c27b148f695d6d3d30db25f53",
+  "pgDbName": "workflow_forensics_b4fc5f6caaf24b6899c6c076db414c91",
+  "identityDbName": "workflow_identity_b4fc5f6caaf24b6899c6c076db414c91",
+  "errorName": "Error",
+  "message": "expect(locator).toBeVisible() failed\n\nLocator: getByAltText('Synthetic person search result')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByAltText('Synthetic person search result')\n",
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+    "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error"
+  ],
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "workerEvents": [
+    {
+      "event": "ready",
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-error",
+      "taskId": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "error",
+      "taskId": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "resultCount": 2,
+      "httpStatus": 200
+    }
+  ],
+  "callbackFailures": [],
+  "domainBoundaryFailures": [
+    {
+      "errorName": "ForbiddenException",
+      "message": "forensics callbacks require a client principal",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:220:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:454:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-private-evidence-browser-native.cjs:172:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "ForbiddenException",
+      "message": "unexpected callback client identity",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:238:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:454:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\F05-private-evidence-browser-native.cjs:172:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "BadRequestException",
+      "message": "Callback site does not match the committed search",
+      "stackLocations": [
+        "at match (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:686:23)",
+        "at source (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:706:13)",
+        "at ForensicsDomainService.assertCallbackCorrelation (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:735:13)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:525:14)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    }
+  ],
+  "rpcDenials": [
+    {
+      "check": "jwt_envelope_tenant_mismatch",
+      "statusCode": 403,
+      "errorName": "Forbidden",
+      "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+    },
+    {
+      "check": "valid_foreign_tenant_scoped_read",
+      "outcome": "no_data"
+    }
+  ],
+  "callbacks": [
+    {
+      "callbackStatus": "queued",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "error",
+      "taskId": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "ownerStatus": "running",
+      "resultCount": 1
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "ownerStatus": "running",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "ownerStatus": "done",
+      "resultCount": 2
+    }
+  ],
+  "dispatches": [
+    {
+      "search_id": "cabff3a2-1121-44c2-aa0b-d696fac305c9",
+      "task_id": "12364f89-db98-48cb-a2ac-c902dcc0c7c3",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 2,
+      "last_error": ""
+    },
+    {
+      "search_id": "cabff3a2-1121-44c2-aa0b-d696fac305c9",
+      "task_id": "996823b0-9e4b-456d-8272-b3bd9a018fb6",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "cabff3a2-1121-44c2-aa0b-d696fac305c9",
+      "task_id": "a2e4437e-577d-4906-b6fc-ab7afafc65bf",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "d5e54b92-958c-4c97-90de-a2f71fdabd24",
+      "task_id": "992b2749-aafb-44f1-8fe4-1abfd6a2fcd4",
+      "person_id": "person-a",
+      "status": "pending",
+      "attempt_count": 0,
+      "last_error": ""
+    }
+  ],
+  "workerExitCode": null,
+  "workerStderr": "",
+  "capturedAt": "2026-10-03T04:05:47.365Z"
+}
+A [Error]: expect(locator).toBeVisible() failed
+
+Locator: getByAltText('Synthetic person search result')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "to.be.visible" with timeout 5000ms
+  - waiting for getByAltText('Synthetic person search result')
+
+    at Proxy.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\node_modules\playwright\lib\matchers\expect.js:213:24)
+    at exports.run (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\F05-private-evidence-browser.cjs:38:175)
+    at async runPgJourney (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\F05-private-evidence-browser-native.cjs:299:26)
+    at async main (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\F05-private-evidence-browser-native.cjs:386:5) {
+  matcherResult: {
+    message: 'expect(locator).toBeVisible() failed\n' +
+      '\n' +
+      "Locator: getByAltText('Synthetic person search result')\n" +
+      'Expected: visible\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      '  - Expect "to.be.visible" with timeout 5000ms\n' +
+      "  - waiting for getByAltText('Synthetic person search result')\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeVisible',
+    expected: 'visible',
+    log: [
+      '  - Expect "to.be.visible" with timeout 5000ms',
+      "  - waiting for getByAltText('Synthetic person search result')"
+    ],
+    timeout: 5000
+  }
+}

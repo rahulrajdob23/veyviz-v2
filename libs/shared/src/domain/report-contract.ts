@@ -70,6 +70,7 @@ export const ReportZoneFlowEntrySchema = z.object({
 
 export const ReportTemplateMetaSchema = z.object({
   reportId: z.string(),
+  testReplay: z.boolean().optional(),
   siteName: z.string(),
   siteLocation: OptionalTrimmedStringSchema,
   preparedFor: OptionalTrimmedStringSchema,
@@ -292,6 +293,8 @@ export const ReportCategoryCountSchema = z.object({
 
 export const ReportTypeCountSchema = z.object({
   type: z.string(),
+  label: z.string().optional(),
+  testReplay: z.boolean().optional(),
   count: z.number().int().nonnegative(),
 });
 
@@ -308,6 +311,9 @@ export const ReportFloorAlertCountSchema = z.object({
 
 export const ReportQueueBreachSchema = z.object({
   alertType: OptionalTrimmedStringSchema,
+  alertLabel: OptionalTrimmedStringSchema,
+  cameraName: OptionalTrimmedStringSchema,
+  testReplay: z.boolean().optional(),
   category: OptionalTrimmedStringSchema,
   severity: OptionalTrimmedStringSchema,
   cameraId: OptionalTrimmedStringSchema,

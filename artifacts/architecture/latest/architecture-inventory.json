@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-20T12:45:46.964Z",
+  "generatedAt": "2026-10-03T03:43:21.461Z",
   "services": [
     {
       "id": "alerts",
@@ -267,6 +267,26 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.camera_counts"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.changes.page.v2"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.changes.snapshot.v2"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.detail"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.journal.page.v1"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.ingest"
     },
     { "file": "services/alerts/src/domains/alerts/alerts.controller.ts", "command": "alerts.list" },
@@ -277,6 +297,14 @@
     {
       "file": "services/alerts/src/domains/media-owner.controller.ts",
       "command": "alerts.media_upload_url"
+    },
+    {
+      "file": "services/alerts/src/domains/meta-delivery-callback.controller.ts",
+      "command": "alerts.meta-webhook.ingest"
+    },
+    {
+      "file": "services/alerts/src/domains/meta-delivery-callback.controller.ts",
+      "command": "alerts.meta-webhook.verify"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -312,6 +340,18 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.close"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.observe"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.rule-episode.open"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.stats"
     },
     {
@@ -329,6 +369,14 @@
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.conversion"
+    },
+    {
+      "file": "services/analytics/src/dashboard-stream/dashboard-stream.controller.ts",
+      "command": "analytics.dashboard.areas.history"
+    },
+    {
+      "file": "services/analytics/src/dashboard-stream/dashboard-stream.controller.ts",
+      "command": "analytics.dashboard.site.history"
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
@@ -436,6 +484,30 @@
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-capabilities.read"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-config.project"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "analytics.measurement-frame.submit"
+    },
+    {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.correct"
+    },
+    {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.correction_context"
+    },
+    {
+      "file": "services/analytics/src/operator-facts/operator-fact.controller.ts",
+      "command": "analytics.operator_facts.current"
+    },
+    {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.perimeters"
     },
     {
@@ -535,6 +607,26 @@
       "command": "cameras.upsert"
     },
     {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-associations.runtime_snapshot"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-notice.authorize"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-request.authorize"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-request.resolve"
+    },
+    {
+      "file": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "command": "device_identity.ai-worker.resolve"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "device-identity.references.validate"
     },
@@ -543,16 +635,108 @@
       "command": "device-identity.tenant.purge"
     },
     {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.bootstrap-cert"
+    },
+    {
       "file": "services/device-identity/src/device-identity-policy.controller.ts",
       "command": "device.bootstrap-token.issue"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.bootstrap-token.issue"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.ca"
     },
     {
       "file": "services/device-identity/src/device-identity-policy.controller.ts",
       "command": "device.certificate.active"
     },
     {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.certificate.active"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.certificate.revoke-active"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.certificates.list"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.csr"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.delete"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.enroll"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.get"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.list"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.add-agents"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.add-cameras"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.conflicts"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.get"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.remove-agent"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.remove-camera"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.replace"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.resolve"
+    },
+    {
       "file": "services/device-identity/src/device-identity-policy.controller.ts",
       "command": "device.mappings.violations"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.mappings.violations"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.rotate-cert"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.rtsp.publish-authorize"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "device.rtsp.publish-paths"
     },
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
@@ -599,6 +783,30 @@
       "command": "features.list"
     },
     {
+      "file": "services/forensics/src/services/forensics-assignment-validation.controller.ts",
+      "command": "forensics.ai-assignment.validate"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.accept"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.claim"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.reject"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.renew"
+    },
+    {
+      "file": "services/forensics/src/services/ai-inbox.controller.ts",
+      "command": "forensics.ai-jobs.result"
+    },
+    {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.callbacks.ingest"
     },
@@ -608,7 +816,31 @@
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.execution-config.current.get"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.execution-config.revise"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.execution-config.revoke"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.report.site-summary"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.searches.cancel"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.searches.get"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.searches.retry"
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
@@ -721,6 +953,7 @@
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
       "command": "lpr.recognitions.ingest"
     },
+    { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.report_summary" },
     { "file": "services/lpr/src/domains/lpr-write.controller.ts", "command": "lpr.tenant.purge" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",
@@ -916,6 +1149,10 @@
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "notification-deliveries.retry"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "notification-deliveries.summary"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -1123,6 +1360,10 @@
     },
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "command": "recordings.report_summary"
+    },
+    {
+      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.signed_url"
     },
     {
@@ -1195,6 +1436,14 @@
     },
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.artifact.history"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
+      "command": "reports.artifact.read"
+    },
+    {
+      "file": "services/reports/src/domains/reports/reports.controller.ts",
       "command": "reports.notification-deliveries.callback.ingest.v1"
     },
     {
@@ -1250,6 +1499,54 @@
       "command": "runtime-config.acl.device-identity-projection"
     },
     {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.bootstrap-cert"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.bootstrap-token.issue"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.certificate.revoke-active"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.certificates.list"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.integration-subscription.get"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.integration-subscription.upsert"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.registry.create"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.registry.get"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.registry.list"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.registry.update"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.rotate-cert"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "service-client.webhook-policy.get"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "sites.delete"
     },
@@ -1260,6 +1557,18 @@
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "sites.upsert"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "taxonomy.mutation.finish"
+    },
+    {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "command": "taxonomy.mutation.reserve"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "taxonomy.mutation.status"
     },
     {
       "file": "services/tenancy/src/tenancy-command.controller.ts",
@@ -1330,8 +1639,24 @@
       "command": "tenancy.tenant.suspend"
     },
     {
+      "file": "services/topology/src/domains/topology/ai-sync-report.controller.ts",
+      "command": "topology.ai-sync.report"
+    },
+    {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
       "command": "topology.iam-camera-references.list"
+    },
+    {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration"
+    },
+    {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration.admin.get"
+    },
+    {
+      "file": "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts",
+      "command": "topology.operator_facts.configuration.admin.save"
     },
     {
       "file": "services/topology/src/domains/topology/topology.controller.ts",
@@ -1388,6 +1713,10 @@
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
       "command": "watchlist.projection.health"
+    },
+    {
+      "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "command": "watchlist.report_summary"
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
@@ -1451,13 +1780,34 @@
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.acknowledge"
     },
+    { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.create" },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.detail" },
+    {
+      "file": "services/api-gateway/src/api/live/live.service.ts",
+      "command": "alerts.incidents.camera_counts"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.incidents.detail"
+    },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.list" },
+    {
+      "file": "services/api-gateway/src/api/alerts/meta-webhook.controller.ts",
+      "command": "alerts.meta-webhook.ingest"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/meta-webhook.controller.ts",
+      "command": "alerts.meta-webhook.verify"
+    },
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.notification-deliveries.callback.ingest.v1"
     },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.stats" },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "alerts.stats"
+    },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "alerts.stats"
@@ -1475,6 +1825,14 @@
       "command": "analytics.conversion"
     },
     {
+      "file": "services/api-gateway/src/ws/dashboard-stats-subscriptions.ts",
+      "command": "analytics.dashboard.areas.history"
+    },
+    {
+      "file": "services/api-gateway/src/ws/dashboard-stats-subscriptions.ts",
+      "command": "analytics.dashboard.site.history"
+    },
+    {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "analytics.delete_perimeter"
     },
@@ -1485,6 +1843,86 @@
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
       "command": "analytics.infrastructure"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lnpr_events"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lnpr_stats"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_purposes.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_purposes.replace"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_recognitions.ingest"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_vehicle_policies.delete"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_vehicle_policies.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_vehicle_policies.upsert"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_session"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_sessions"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_sessions.authority_flag"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_sessions.decision"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_sessions.rebuild"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_sessions.visitor_log"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.lpr_visit_summary"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "command": "analytics.measurement-frame.submit"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.operator_facts.correct"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.operator_facts.correction_context"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "command": "analytics.operator_facts.current"
+    },
+    {
+      "file": "services/api-gateway/src/ws/dashboard-stats-subscriptions.ts",
+      "command": "analytics.operator_facts.current"
     },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
@@ -1551,6 +1989,79 @@
       "command": "dashboard.snapshot"
     },
     {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.bootstrap-cert"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.bootstrap-token.issue"
+    },
+    { "file": "services/api-gateway/src/api/device/device.service.ts", "command": "device.ca" },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.certificate.active"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.certificate.revoke-active"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.certificates.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.certificates.list"
+    },
+    { "file": "services/api-gateway/src/api/device/device.service.ts", "command": "device.csr" },
+    { "file": "services/api-gateway/src/api/device/device.service.ts", "command": "device.delete" },
+    { "file": "services/api-gateway/src/api/device/device.service.ts", "command": "device.enroll" },
+    { "file": "services/api-gateway/src/api/device/device.service.ts", "command": "device.list" },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.add-agents"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.add-cameras"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.conflicts"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.remove-agent"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.remove-camera"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.replace"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.resolve"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.mappings.violations"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.rotate-cert"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "device.rtsp.publish-authorize"
+    },
+    {
       "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
       "command": "drawing-geometry.activate"
     },
@@ -1595,6 +2106,62 @@
       "command": "features.list"
     },
     {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "forensics.ai-jobs.accept"
+    },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "forensics.ai-jobs.claim"
+    },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "forensics.ai-jobs.reject"
+    },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "forensics.ai-jobs.renew"
+    },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "forensics.ai-jobs.result"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.callbacks.ingest"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.execution-config.current.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.execution-config.revise"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.execution-config.revoke"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.report.site-summary"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.cancel"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.retry"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "command": "forensics.searches.start"
+    },
+    {
       "file": "services/api-gateway/src/auth/revocations-resolver.service.ts",
       "command": "iam.revocations.check"
     },
@@ -1606,6 +2173,7 @@
       "file": "services/api-gateway/src/api/live/live-state.service.ts",
       "command": "live_state.upsert"
     },
+    { "file": "services/api-gateway/src/api/live/live.service.ts", "command": "live.cameras" },
     {
       "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
       "command": "measurement-binding.activate"
@@ -1621,6 +2189,18 @@
     {
       "file": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
       "command": "measurement-config-projection.read"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "notification-deliveries.list"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "notification-deliveries.list"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "notification-deliveries.retry"
     },
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
@@ -1660,12 +2240,103 @@
     },
     {
       "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.artifact.history"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.artifact.read"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
       "command": "reports.notification-deliveries.callback.ingest.v1"
     },
+    { "file": "services/api-gateway/src/services/reports.service.ts", "command": "reports.run" },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.summary"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.template_data"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.template_html"
+    },
+    { "file": "services/api-gateway/src/services/reports.service.ts", "command": "reports.upload" },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.bootstrap-cert"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.bootstrap-token.issue"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.certificate.revoke-active"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.certificates.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.integration-subscription.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.integration-subscription.upsert"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.registry.create"
+    },
+    {
+      "file": "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+      "command": "service-client.registry.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.registry.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/ai-sync.service.ts",
+      "command": "service-client.registry.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.registry.list"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.registry.update"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.rotate-cert"
+    },
+    {
+      "file": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "command": "service-client.webhook-policy.get"
+    },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.delete" },
+    { "file": "services/api-gateway/src/api/live/live.service.ts", "command": "sites.list" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.list" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.upsert" },
     { "file": "services/api-gateway/src/auth/tenant-state.ts", "command": "tenancy.catalog.get" },
+    {
+      "file": "services/api-gateway/src/api/topology/ai-sync.service.ts",
+      "command": "topology.ai-sync.report"
+    },
+    {
+      "file": "services/api-gateway/src/api/sites/sites.service.ts",
+      "command": "topology.operator_facts.configuration.admin.get"
+    },
+    {
+      "file": "services/api-gateway/src/api/sites/sites.service.ts",
+      "command": "topology.operator_facts.configuration.admin.save"
+    },
     {
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.changes"
@@ -1682,7 +2353,310 @@
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.list" },
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.upsert" }
   ],
-  "unsafeEnvFallbacks": [],
+  "unresolvedCommandReferences": [
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "ALERTS_DISPATCHER_HEALTH_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "ALERTS_DISPATCHER_RUN_ONCE_PROOF_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "ALERTS_DISPATCHER_SYNTHETIC_PROOF_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "ALERTS_REPLAY_FAILED_PROOF_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/health/alerts-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/alerts/src/observability/delivery-metrics.controller.ts",
+      "source": "messagePattern",
+      "reference": "ALERTS_DELIVERY_METRICS_COMMAND"
+    },
+    {
+      "file": "services/analytics/src/health/analytics-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "DASHBOARD_PROJECTION_REBUILD_PROOF_COMMAND"
+    },
+    {
+      "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/iam/iam.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/legal/legal.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/mobile/mobile-experience.client.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/recordings/recordings.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/redis-publishers/redis-publishers.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/api/watchlist/watchlist.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/auth/mtls-certificate-status.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
+    },
+    {
+      "file": "services/api-gateway/src/common/internal-rpc-client.ts",
+      "source": "gatewayClientSend",
+      "reference": "request.command"
+    },
+    {
+      "file": "services/device-identity/src/health/device-identity-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/device-identity/src/health/device-identity-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/device-identity/src/health/device-identity-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/forensics/src/health/forensics-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "FORENSICS_HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/forensics/src/health/forensics-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "FORENSICS_HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/forensics/src/health/forensics-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "FORENSICS_HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/iam/src/iam.controller.ts",
+      "source": "messagePattern",
+      "reference": "IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND"
+    },
+    {
+      "file": "services/iam/src/iam.controller.ts",
+      "source": "messagePattern",
+      "reference": "IAM_DEVICE_RUNTIME_DELETE_COMMAND"
+    },
+    {
+      "file": "services/iam/src/iam.controller.ts",
+      "source": "messagePattern",
+      "reference": "IAM_DEVICE_RUNTIME_RECONCILE_COMMAND"
+    },
+    {
+      "file": "services/integration-hub/src/health/integration-hub-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/integration-hub/src/health/integration-hub-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/integration-hub/src/health/integration-hub-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_METRICS_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_READ_MODEL_REBUILD_PROOF_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_READ_MODEL_SYNTHETIC_REBUILD_PROOF_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_WORKFLOW_DISPATCHER_RUN_ONCE_PROOF_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_WORKFLOW_HEALTH_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_WORKFLOW_REPLAY_FAILED_PROOF_COMMAND"
+    },
+    {
+      "file": "services/lpr/src/health/lpr-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "LPR_WORKFLOW_SYNTHETIC_PROOF_COMMAND"
+    },
+    {
+      "file": "services/recordings/src/health/recordings-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/recordings/src/health/recordings-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/recordings/src/health/recordings-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/reports/src/health/reports-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/reports/src/health/reports-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/reports/src/health/reports-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/reports/src/observability/delivery-metrics.controller.ts",
+      "source": "messagePattern",
+      "reference": "REPORTS_DELIVERY_METRICS_COMMAND"
+    },
+    {
+      "file": "services/tenancy/src/health/tenancy-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/tenancy/src/health/tenancy-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/tenancy/src/health/tenancy-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    },
+    {
+      "file": "services/topology/src/health/topology-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_DEEP_COMMAND"
+    },
+    {
+      "file": "services/topology/src/health/topology-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_LIVE_COMMAND"
+    },
+    {
+      "file": "services/topology/src/health/topology-health.controller.ts",
+      "source": "messagePattern",
+      "reference": "HEALTH_READY_COMMAND"
+    }
+  ],
+  "unsafeEnvFallbacks": [
+    {
+      "file": "services/api-gateway/src/api/live/live.service.ts",
+      "hasAlertsHostFallback": true,
+      "hasAlertsPortFallback": true
+    }
+  ],
   "sharedMongoDefaults": [
     {
       "file": "services/integration-dispatcher/src/main.mjs",
@@ -1719,12 +2693,17 @@
     {
       "file": "services/reports/src/domains/reports/reports.controller.ts",
       "anyPayloadMatches": 0,
-      "recordPayloadMatches": 7
+      "recordPayloadMatches": 9
     }
   ],
   "tcpOnlyHealthChecks": [
     {
       "file": "artifacts/media/turn-baseline-20260814/raw/06-turn-deploy.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/drawing/taxonomy-staging-render.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },

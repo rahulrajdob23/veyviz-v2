@@ -1,0 +1,129 @@
+Alert Notifications
+LPR
+Recordings
+Site Topology
+System Settings
+Sign out
+Dashboard
+All sites
+English
+C
+VISITS IN SELECTED TIME RANGE
+3
+All matches for the selected camera (if set); excludes plate search, policy and page filters.
+MONITORED VISITS ON THIS PAGE
+0
+ALLOWED VISITS ON THIS PAGE
+0
+RESTRICTED VISITS ON THIS PAGE
+0
+Active policies on this page: 0
+OPEN VISITS ON THIS PAGE
+1
+Exited on this page: 0 • Avg dwell in range 0m
+All
+Monitored
+Allowed
+Restricted
+No special policy
+Refresh
+Filters
+Export
+Add plate policy
+View
+LPR visit ledger
+
+Entry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.
+
+Page 1 of 1
+#	EVIDENCE	
+Plate
+	
+Status
+	
+Camera
+	
+Entry
+	
+Exit
+	
+Duration
+	PASSENGERS	ACTIONS
+1	
+No image
+	
+LP2D7DE08B2358
+vehicle / 0%
+	
+Evidence is restricted for your role
+Unconfigured
+Open
+	
+owned-camera
+--
+	
+Oct 6, 2026, 6:11 AM
+Capture direction: Unknown
+	
+--
+Exit pending
+	
+Unavailable
+	
+--
+	
+ROWS
+20
+Previous
+Next
+Visit inspector
+
+Review evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.
+
+LP2D7DE08B2358
+owned-camera
+Evidence is restricted for your role
+Unconfigured
+Open
+SESSION STATE
+Open
+ENTRY
+Oct 6, 2026, 6:11 AM
+EXIT
+--
+DURATION
+Unavailable
+EVIDENCE TRAIL
+Entry snapshot: Evidence is not available
+Exit snapshot: Evidence is not available
+Recording: Evidence is not available
+No visit logs
+ACTIONS
+VEHICLE POLICY
+Alert on Detection
+Allow Entry
+Restrict Entry
+Configure policy
+ESCALATION
+Flag to authorities
+VISIT RECORD
+Add visit log
+VISIT DECISION
+No visit decision
+Denied entry
+Authorized once
+Authorized by manager
+False read
+Escalated
+Resolved
+DECISION HISTORY
+No visit decisions recorded yet.
+View live
+SNAPSHOTS
+No snapshots were attached to this visit session yet.
+RECORDINGS
+No recording was attached to this vehicle visit.
+PASSENGER AND VISIT DETAILS
+Add visit log
+No passenger or visit details have been recorded for this vehicle visit yet.
+Close

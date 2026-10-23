@@ -1,0 +1,31 @@
+{
+  "trace": "A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c-trace.zip",
+  "nonReadRequests": [
+    {
+      "method": "POST",
+      "path": "/api/auth/discovery",
+      "host": "127.0.0.1",
+      "status": -1
+    },
+    {
+      "method": "POST",
+      "path": "/web-api/ws-ticket",
+      "host": "127.0.0.1",
+      "status": -1
+    }
+  ],
+  "fulfillCalls": [],
+  "abortCalls": [
+    {
+      "apiName": null,
+      "method": "abort",
+      "errorCode": "blockedbyclient"
+    },
+    {
+      "apiName": null,
+      "method": "abort",
+      "errorCode": "blockedbyclient"
+    }
+  ],
+  "checked": true
+}

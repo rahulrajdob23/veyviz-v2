@@ -27,6 +27,7 @@ outputs
 **/.turbo
 **/.cache
 **/.next
+**/.next.*
 **/.next/cache
 test-results
 output

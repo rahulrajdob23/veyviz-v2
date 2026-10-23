@@ -8,6 +8,7 @@ describe('LprAnalyticsSummaryDispatcher', () => {
     eventType: 'lpr.analytics-summary-fact.v1',
     attemptCount: 1,
     maxAttempts: 5,
+    nextAttemptAt: new Date('2026-07-11T00:00:30.000Z'),
     payload: {
       factId: 'fact-1',
       factType: 'lpr.analytics-summary-fact.v1',
@@ -75,4 +76,55 @@ describe('LprAnalyticsSummaryDispatcher', () => {
     expect(outbox.markDeliveryFailed).toHaveBeenCalledWith(event, expect.any(Error));
     expect(outbox.markPublished).not.toHaveBeenCalled();
   });
+
+  it.each(['published', 'failed'] as const)(
+    'does not count a stale %s completion and continues to the current claim',
+    async (outcome) => {
+      const reclaimed = {
+        ...event,
+        attemptCount: 2,
+        nextAttemptAt: new Date('2026-07-11T00:01:01.000Z'),
+      };
+      const completion = jest
+        .fn()
+        .mockResolvedValueOnce({ modifiedCount: 0 })
+        .mockResolvedValueOnce({ modifiedCount: 1 });
+      const outbox = {
+        claimPendingAnalyticsSummaryFact: jest
+          .fn()
+          .mockResolvedValueOnce(event)
+          .mockResolvedValueOnce(reclaimed)
+          .mockResolvedValueOnce(null),
+        markPublished: outcome === 'published' ? completion : jest.fn(),
+        markDeliveryFailed: outcome === 'failed' ? completion : jest.fn(),
+        tenantHash: jest.fn().mockReturnValue('tenant-hash'),
+      };
+      const analytics = {
+        send: jest.fn().mockReturnValue(
+          outcome === 'published'
+            ? of({ accepted: true })
+            : throwError(() => new Error('analytics unavailable')),
+        ),
+      };
+      const dispatcher = new LprAnalyticsSummaryDispatcher(outbox as never, analytics as never);
+
+      await expect(dispatcher.dispatchDue()).resolves.toEqual({
+        claimed: 2,
+        published: outcome === 'published' ? 1 : 0,
+        failed: outcome === 'failed' ? 1 : 0,
+        skipped: false,
+      });
+      expect(completion).toHaveBeenNthCalledWith(
+        1,
+        event,
+        ...(outcome === 'failed' ? [expect.any(Error)] : []),
+      );
+      expect(completion).toHaveBeenNthCalledWith(
+        2,
+        reclaimed,
+        ...(outcome === 'failed' ? [expect.any(Error)] : []),
+      );
+      expect(outbox.tenantHash).toHaveBeenCalledTimes(outcome === 'failed' ? 1 : 0);
+    },
+  );
 });

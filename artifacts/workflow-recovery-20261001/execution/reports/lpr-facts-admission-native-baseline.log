@@ -1,0 +1,1 @@
+{"status":"failed","receipt":"artifacts\\workflow-recovery-20261001\\execution\\reports\\lpr-facts-admission-2026-10-02T12-57-34.896Z-dd905d7c-4bb3-43d2-a386-d662340b84c3.json","checks":0,"failure":{"stage":"preflight","name":"TypeError","message":"r.freePort is not a function"}}

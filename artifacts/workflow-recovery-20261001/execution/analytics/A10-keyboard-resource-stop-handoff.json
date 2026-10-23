@@ -1,0 +1,75 @@
+{
+  "completed": false,
+  "stage": "current-source-typecheck-heap-resource-stop",
+  "sourceLease": [
+    "apps/web/app/[locale]/analytics/page.tsx",
+    "apps/web/tests/e2e/analytics-queue-breaches.spec.ts"
+  ],
+  "before": {
+    "created": "2026-10-04T03:02:18.151Z",
+    "files": [
+      {
+        "path": "apps/web/app/[locale]/analytics/page.tsx",
+        "copy": "artifacts/workflow-recovery-20261001/execution/analytics/A10-keyboard-fix-before/page.tsx",
+        "sha256": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+        "bytes": 140054,
+        "crlf": 0,
+        "lf": 3027
+      },
+      {
+        "path": "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
+        "copy": "artifacts/workflow-recovery-20261001/execution/analytics/A10-keyboard-fix-before/analytics-queue-breaches.spec.ts",
+        "sha256": "f035c480522a1592dd7998b3fe67133e80936aab790c865f353fd969e4ab5b11",
+        "bytes": 16464,
+        "crlf": 0,
+        "lf": 448
+      }
+    ]
+  },
+  "after": [
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "beforeSHA": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+      "afterSHA": "1358105a61c84d38a6ec73b3dda208b5e1b6b67b838eb1effdeb8b8818b63402",
+      "crlf": 0,
+      "lf": 3042
+    },
+    {
+      "path": "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
+      "beforeSHA": "f035c480522a1592dd7998b3fe67133e80936aab790c865f353fd969e4ab5b11",
+      "afterSHA": "54671316d8dcc02eaa41d4ead763a605a278eaafaa266b57c6e57b5f89ccdb4d",
+      "crlf": 0,
+      "lf": 487
+    }
+  ],
+  "cause": "Always-mounted translated history pane remained focusable when closed; close paths did not restore actual opener.",
+  "changes": "Boolean native inert on closed pane; capture actual currentTarget at all eight opens; one close-state focus effect covers all three closes; desktop row tabIndex=-1 only permits programmatic opener restoration.",
+  "retainedRace": "A10-connected-native-race-resume-2026-10-04T02-48-49.725Z-1d3da3f3-bdbd-44f0-a7c0-555e145c24d3.json",
+  "retainedRacePasses": 5,
+  "visibleViewportSubset": 26,
+  "regressionBefore": {
+    "admission": "1 listed",
+    "result": "Expected old compiled Web failure: missing inert attribute",
+    "log": "A10-keyboard-before-admitted-test.log"
+  },
+  "build": {
+    "result": "Webpack compile succeeds then string inert type failure; corrected boolean source pending",
+    "log": "A10-keyboard-web-build.log"
+  },
+  "currentAppTypecheck": {
+    "exit": 134,
+    "capMiB": 768,
+    "result": "JavaScript heap out of memory; no pass claim",
+    "log": "A10-keyboard-type-check-boolean.log"
+  },
+  "pending": [
+    "corrected build after root resource direction",
+    "native keyboard-only tail",
+    "one independent cold"
+  ],
+  "preparedHelpers": [
+    "A10-keyboard-native-tail.cjs",
+    "A10-keyboard-browser-tail.cjs",
+    "A10-keyboard-independent-cold.cjs"
+  ]
+}

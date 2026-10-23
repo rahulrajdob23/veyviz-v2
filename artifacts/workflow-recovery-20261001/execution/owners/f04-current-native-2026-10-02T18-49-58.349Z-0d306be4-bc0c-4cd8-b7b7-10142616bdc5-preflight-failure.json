@@ -1,0 +1,16 @@
+{
+  "status": "failed_preflight",
+  "stage": "loaded_module_freshness",
+  "stageFile": "f04-current-native-2026-10-02T18-49-58.349Z-0d306be4-bc0c-4cd8-b7b7-10142616bdc5-stages.jsonl",
+  "source": "services\\forensics\\src\\services\\forensics-ai-source.ts",
+  "sourceSha256": "853cd563d6630b9164dc842e3708d59360026a0da63d4813dfe918974e16d3c5",
+  "sourceMtime": 1790849945.256511,
+  "dist": "services\\forensics\\dist\\services\\forensics-ai-source.js",
+  "distSha256": "f3d5b957d43af90244c148d3446da12a02d3e51808e126b1224f6f062f1e76f3",
+  "distMtime": 1790835622.8758981,
+  "fixtureOwnersStarted": 0,
+  "databasesCreated": 0,
+  "nodeExited": true,
+  "driverSha256": "96644db2465df5f4787549fe51ae8f960f9a838511545ecd187f8efea089a05b",
+  "reason": "Transitive actual native Forensics AI source dist stale; guard preserved, no source/build waiver"
+}

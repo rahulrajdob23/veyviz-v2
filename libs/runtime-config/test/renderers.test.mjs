@@ -48,6 +48,15 @@ const aiSnapshot = () => ({
   aiWakeAssociations: [aiAssociation],
 });
 const aiTopic = 'tenants/v41_acl_a/agents/v41_acl_agent/ai-notices/v41_acl_ai';
+test('dual-purpose epochs retain one exact ACL route and reject duplicates within a family', () => {
+  const topology = { ...aiAssociation, family: 'topology', associationVersion: 17 };
+  const snapshot = { ...aiSnapshot(), aiWakeAssociations: [aiAssociation, topology] };
+  const { text } = renderMqttAclDocument(snapshot);
+  assert.equal(rulesForUser(text, 'v41_acl_device').filter((rule) => rule === `topic read ${aiTopic}`).length, 1);
+  assert.equal(rulesForUser(text, 'veyviz-bridge').filter((rule) => rule === `topic write ${aiTopic}`).length, 1);
+  assert.equal(renderMqttAclDocument({ ...snapshot, aiWakeAssociations: [topology, aiAssociation] }).text, text);
+  assert.throws(() => renderMqttAclDocument({ ...snapshot, aiWakeAssociations: [topology, topology] }), /duplicate AI/);
+});
 test('AI wake subscription belongs only to current Connector and publication only to existing Hub bridge', () => {
   const snapshot = aiSnapshot();
   snapshot.devices.push({

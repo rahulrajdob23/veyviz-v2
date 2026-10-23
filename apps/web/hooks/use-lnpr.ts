@@ -30,6 +30,7 @@ type FetchState<T> = {
   data: T;
   loading: boolean;
   error: string | null;
+  lastSuccessfulAt: number | null;
   refetch: () => void;
 };
 
@@ -57,6 +58,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
       void performLogout({
         tenant: session?.tenant ?? undefined,
         idToken: session?.idToken ?? undefined,
+        preserveTaxonomyDraft: true,
       });
     }
   }
@@ -76,17 +78,28 @@ function useLnprRequest<T>(
   const [data, setData] = React.useState<T>(fallback);
   const [loading, setLoading] = React.useState(enabled);
   const [error, setError] = React.useState<string | null>(null);
+  const [lastSuccessfulAt, setLastSuccessfulAt] = React.useState<number | null>(null);
   const requestVersionRef = React.useRef(0);
+  const dataRequestRef = React.useRef(request);
 
   const refetch = React.useCallback(() => {
     requestVersionRef.current += 1;
     const version = requestVersionRef.current;
 
     if (!enabled) {
+      dataRequestRef.current = request;
       setData(fallback);
       setLoading(false);
       setError(null);
+      setLastSuccessfulAt(null);
       return;
+    }
+
+    if (dataRequestRef.current !== request) {
+      dataRequestRef.current = request;
+      setData(fallback);
+      setError(null);
+      setLastSuccessfulAt(null);
     }
 
     setLoading(true);
@@ -98,6 +111,7 @@ function useLnprRequest<T>(
           return;
         }
         setData(payload);
+        setLastSuccessfulAt(Date.now());
         setLoading(false);
       })
       .catch((requestError: unknown) => {
@@ -116,18 +130,27 @@ function useLnprRequest<T>(
     };
   }, [refetch]);
 
+  const matchesCurrentRequest = dataRequestRef.current === request;
+
   return React.useMemo(
     () => ({
-      data,
-      loading,
-      error,
+      data: matchesCurrentRequest ? data : fallback,
+      loading: enabled && (!matchesCurrentRequest || loading),
+      error: matchesCurrentRequest ? error : null,
+      lastSuccessfulAt: matchesCurrentRequest ? lastSuccessfulAt : null,
       refetch,
     }),
-    [data, error, loading, refetch],
+    [data, enabled, error, fallback, lastSuccessfulAt, loading, matchesCurrentRequest, refetch],
   );
 }
 
-export type LnprHistoryFilters = LnprQueryFilters & { enabled?: boolean };
+export type LnprHistoryFilters = LnprQueryFilters & { enabled?: boolean; siteId?: string };
+
+function scopedLnprQuery(filters: LnprHistoryFilters, includePagination = true) {
+  const query = new URLSearchParams(buildLnprQueryString({ ...filters, includePagination }));
+  if (filters.siteId) query.set('siteId', filters.siteId);
+  return query.toString();
+}
 export type LnprInspectorFilters = { enabled?: boolean; visitId?: string };
 export type LnprPolicyFilters = { enabled?: boolean };
 
@@ -135,7 +158,8 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
         page: filters.page,
@@ -146,6 +170,7 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
       }),
     [
       filters.agentId,
+      filters.siteId,
       filters.cameraId,
       filters.from,
       filters.limit,
@@ -179,6 +204,7 @@ export function useLnprVisitLedger(filters: LnprHistoryFilters) {
     meta: state.data.meta,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }
@@ -191,16 +217,14 @@ export function useLnprInspector(filters: LnprInspectorFilters) {
     if (!filters.visitId?.trim()) {
       return fallback;
     }
-    const payload = await fetchJson<unknown>(
-      `/api/analytics/lpr-visit-sessions/${filters.visitId.trim()}`,
-    );
+    const payload = await fetchJson<unknown>(`/api/lpr/visit-sessions/${filters.visitId.trim()}`);
     return normalizeLnprInspectorResponse(payload);
   }, [fallback, filters.visitId]);
 
   const state = useLnprRequest(enabled && Boolean(filters.visitId), request, fallback);
 
   return {
-    inspector: state.data,
+    inspector: state.data?.id === filters.visitId ? state.data : null,
     loading: state.loading,
     error: state.error,
     refetch: state.refetch,
@@ -211,13 +235,14 @@ export function useLnprStats(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
         from: filters.from,
         to: filters.to,
-      }),
-    [filters.agentId, filters.cameraId, filters.from, filters.to],
+      }, false),
+    [filters.siteId, filters.agentId, filters.cameraId, filters.from, filters.to],
   );
 
   const fallback = React.useMemo<LnprStats>(
@@ -254,13 +279,14 @@ export function useLprVisitSummary(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
   const queryString = React.useMemo(
     () =>
-      buildLnprQueryString({
+      scopedLnprQuery({
+        siteId: filters.siteId,
         cameraId: filters.cameraId,
         agentId: filters.agentId,
         from: filters.from,
         to: filters.to,
-      }),
-    [filters.agentId, filters.cameraId, filters.from, filters.to],
+      }, false),
+    [filters.siteId, filters.agentId, filters.cameraId, filters.from, filters.to],
   );
 
   const fallback = React.useMemo<LprVisitSummary>(
@@ -285,6 +311,7 @@ export function useLprVisitSummary(filters: LnprHistoryFilters) {
     summary: state.data,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }
@@ -319,6 +346,7 @@ export function useLnprPolicy(filters?: LnprPolicyFilters) {
     policy: state.data,
     loading: state.loading,
     error: state.error,
+    lastSuccessfulAt: state.lastSuccessfulAt,
     refetch: state.refetch,
   };
 }

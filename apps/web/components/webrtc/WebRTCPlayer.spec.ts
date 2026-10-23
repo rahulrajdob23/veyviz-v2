@@ -1,5 +1,42 @@
+/** @jest-environment jsdom */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { CameraCard } from '@/components/atoms/camera-card';
+import type { LiveCamera } from '@/lib/live-camera';
+
+// Use the web renderer's React 18 when the shared install also contains mobile's React 19.
+jest.mock('react', () =>
+  jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })),
+);
+jest.mock('react/jsx-runtime', () =>
+  jest.requireActual(
+    require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] }),
+  ),
+);
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => (key: string) => key,
+}));
+jest.mock('@/store/alertsStream', () => ({
+  useAlertsStream: (select: (state: { countsByCamera: Record<string, number> }) => unknown) =>
+    select({ countsByCamera: {} }),
+}));
+jest.mock('@/hooks/use-stream-viewport-demand', () => ({ useStreamViewportDemand: () => true }));
+let mockHdFallback: ((info?: Record<string, unknown>) => void) | undefined;
+jest.mock('@/components/webrtc/WebRTCPlayer', () => ({
+  __esModule: true,
+  default: ({ onFallback }: { onFallback: typeof mockHdFallback }) => {
+    mockHdFallback = onFallback;
+    return React.createElement('div', { 'data-testid': 'hd-player' });
+  },
+}));
+jest.mock('@/components/live/sd-playback-surface', () => ({
+  __esModule: true,
+  default: () => React.createElement('div', { 'data-testid': 'sd-player' }),
+}));
 
 const source = readFileSync(resolve(__dirname, 'WebRTCPlayer.tsx'), 'utf8');
 
@@ -54,4 +91,54 @@ describe('WebRTCPlayer stream failure status guard', () => {
     );
     expect(source).not.toMatch(/type PlaybackStreamPathSuffix =[^\n]*hd_ai/u);
   });
+});
+
+describe('CameraCard HD fallback', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const onHdPlaybackFailure = jest.fn();
+  const camera: LiveCamera = {
+    id: 'agent-camera', agentId: 'agent', cameraId: 'camera', name: 'Entrance',
+    site: 'site', status: 'online', fps: 25, alertCount: 0,
+    streams: { sd: '/sd', hd: '/hd' }, rtspUrl: '',
+  };
+
+  beforeEach(async () => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean })
+      .IS_REACT_ACT_ENVIRONMENT = true;
+    onHdPlaybackFailure.mockClear();
+    mockHdFallback = undefined;
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(React.createElement(CameraCard, { camera, quality: 'hd', onHdPlaybackFailure }));
+    });
+    expect(mockHdFallback).toBeDefined();
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it('keeps the HD player mounted and its lease callback untouched after the startup target expires', async () => {
+    const player = container.querySelector('[data-testid="hd-player"]');
+    expect(player).not.toBeNull();
+    await act(async () => mockHdFallback!({ reason: 'timeout' }));
+    expect(container.querySelector('[data-testid="hd-player"]')).toBe(player);
+    expect(container.querySelector('[data-testid="sd-player"]')).toBeNull();
+    expect(onHdPlaybackFailure).not.toHaveBeenCalled();
+  });
+
+  it.each(['publisher_absent', 'publisher_disconnected', 'auth_failed', 'stale_stream', undefined])(
+    'still returns to SD and reports HD failure for %s after a soft timeout',
+    async (reason) => {
+      await act(async () => mockHdFallback!({ reason: 'timeout' }));
+      await act(async () => mockHdFallback!(reason ? { reason } : undefined));
+      expect(container.querySelector('[data-testid="hd-player"]')).toBeNull();
+      expect(container.querySelector('[data-testid="sd-player"]')).not.toBeNull();
+      expect(onHdPlaybackFailure).toHaveBeenCalledTimes(1);
+    },
+  );
 });

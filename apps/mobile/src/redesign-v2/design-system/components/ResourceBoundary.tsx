@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { localizedNumber } from '../../state/localizedFormatting';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Text, View } from 'react-native';
 
@@ -31,6 +33,7 @@ export function StaleNotice({
   state: Pick<ResourceState<unknown>, 'status' | 'stale'>;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   if (!isStaleState(state)) return null;
   return (
     <Text
@@ -42,7 +45,7 @@ export function StaleNotice({
         fontFamily: theme.fontFamily.regular,
       }}
     >
-      Showing saved information {'·'} may be out of date
+      {t('savedInformation')}
     </Text>
   );
 }
@@ -58,6 +61,7 @@ export function ResourceBoundary<T>({
   // to a genuinely calm screen.
   emptyIcon = 'check',
   onRetry,
+  onRefresh,
   onReauthenticate,
   // Optional: without a bounded height, the ready-state box below is only
   // ever as tall as its content. A FlatList placed inside it then believes
@@ -84,6 +88,7 @@ export function ResourceBoundary<T>({
   emptyBody: string;
   emptyIcon?: string;
   onRetry?: () => void;
+  onRefresh?: () => void;
   // Optional: a screen with its own route back to sign-in passes it here and
   // that wins. Everything else falls back to the app-wide action below - it
   // must never fall back to denied's "not allowed" copy or to a bare skeleton.
@@ -95,6 +100,7 @@ export function ResourceBoundary<T>({
   hideStaleNotice?: boolean;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation(['common', 'errors']);
   const services = useOptionalServices();
 
   // Nine screens render this boundary without onReauthenticate, so "Sign in
@@ -138,19 +144,25 @@ export function ResourceBoundary<T>({
     // hearing from the server. The warning goes above the tick so "there is
     // nothing to show" can never be mistaken for "we could not ask".
     case 'empty':
-      return staleNotice === null ? (
-        <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
-      ) : (
+      return (
         <View style={{ gap: theme.spacing.xs }}>
           {staleNotice}
           <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
+          {onRefresh ? (
+            <SecondaryButton
+              label={t(retrying ? 'refreshing' : 'refresh')}
+              disabled={retrying}
+              disabledHint={t('stillRefreshing')}
+              onPress={onRefresh}
+            />
+          ) : null}
         </View>
       );
     case 'offline':
       return (
         <ErrorState
-          title="You're offline"
-          body="Showing nothing rather than something out of date. Reconnect to continue."
+          title={t('errors:offlineTitle')}
+          body={t('errors:offlineBody')}
           onRetry={onRetry}
           retrying={retrying}
         />
@@ -161,17 +173,17 @@ export function ResourceBoundary<T>({
     case 'reauthenticate':
       return (
         <ErrorState
-          title="Sign in again"
-          body="Your session ended. Sign in to continue."
+          title={t('errors:reauthenticateTitle')}
+          body={t('errors:reauthenticateBody')}
           onRetry={reauthenticate}
-          retryLabel="Sign in"
+          retryLabel={t('signIn')}
         />
       );
     case 'denied':
-      return <ErrorState title="Not available to you" body="Your account cannot view this." />;
+      return <ErrorState title={t('errors:deniedTitle')} body={t('errors:deniedBody')} />;
     case 'unavailable':
       return (
-        <ErrorState title="Not available here" body="This is not switched on for this site." />
+        <ErrorState title={t('errors:unavailableTitle')} body={t('errors:unavailableBody')} />
       );
     // The only refusal on this list the owner can clear themselves, so it is
     // the only one that must say what to do and leave a button to do it with.
@@ -186,8 +198,8 @@ export function ResourceBoundary<T>({
     case 'terms':
       return (
         <ErrorState
-          title="Updated terms need accepting"
-          body="Veyviz needs the updated terms accepted for this account before this can be shown. They can only be accepted on the Veyviz website - sign in there to accept them, then come back and try again."
+          title={t('errors:termsTitle')}
+          body={t('errors:termsBody')}
           onRetry={onRetry}
           retrying={retrying}
         />
@@ -195,8 +207,8 @@ export function ResourceBoundary<T>({
     case 'error':
       return (
         <ErrorState
-          title="Could not load"
-          body="Something went wrong on our side. This is not an empty result."
+          title={t('errors:loadTitle')}
+          body={t('errors:loadBody')}
           onRetry={state.error?.retryable ? onRetry : undefined}
           retrying={retrying}
         />
@@ -225,7 +237,7 @@ export function ResourceBoundary<T>({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          {`Showing ${state.truncated.shown} \u00B7 more not loaded`}
+          {t('partial', { shown: localizedNumber(state.truncated.shown) })}
         </Text>
       ) : null}
       {/* The button sits under the sentence that raised it, so a screen
@@ -235,8 +247,8 @@ export function ResourceBoundary<T>({
       {hasMore && onLoadMore ? (
         <SecondaryButton
           disabled={loadingMore === true}
-          disabledHint="Still loading"
-          label="Show older"
+          disabledHint={t('stillLoading')}
+          label={t('showOlder')}
           onPress={onLoadMore}
         />
       ) : null}

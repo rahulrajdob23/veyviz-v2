@@ -1,0 +1,75 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+import { Schema as MongoSchema } from 'mongoose';
+
+@Schema({collection:'measurement_config_projections',versionKey:false,minimize:false})
+export class MeasurementConfigProjectionEntity {
+  @Prop({required:true,index:true}) tenantId!:string;
+  @Prop({required:true}) registryId!:string;
+  @Prop({required:true}) calibrationVersion!:number;
+  @Prop({required:true}) projectionSeq!:number;
+  @Prop({required:true}) payloadHash!:string;
+  @Prop({required:true,type:Object}) projection!:MeasurementConfigProjectionV2;
+  @Prop({default:0}) executionFence!:number;
+}
+export const MeasurementConfigProjectionSchema=SchemaFactory.createForClass(MeasurementConfigProjectionEntity);
+MeasurementConfigProjectionSchema.index({tenantId:1,registryId:1},{unique:true,name:'measurement_config_tenant_registry'});
+
+const requiredString={type:String,required:true};
+const ownerSchema=(collection:string,fields:Record<string,unknown>)=>new MongoSchema({tenantId:requiredString,...fields} as any,{collection,versionKey:false,minimize:false});
+export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
+  eventId:requiredString,payloadHash:requiredString,frame:{type:Object,required:true},publisherId:requiredString,
+  acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},
+});
+MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
+export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
+  registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,measurementBindingId:requiredString,
+  bindingRevisionId:String,bindingHash:String,projectionSeq:Number,publisherId:String,sourceInstanceId:String,
+  sequence:Number,occurredAt:Number,analyticsEnabled:Boolean,observation:Object,counter:Object,
+  discontinuous:Boolean,historyFence:{type:Number,default:0},
+});
+// Approved pack14 amendment: explicit bindings/classes cannot overwrite or falsely refresh siblings.
+MeasurementCurrentStateSchema.index({tenantId:1,registryId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_current_explicit_binding'});
+export const MeasurementHistorySchema=ownerSchema('measurement_history',{
+  eventId:requiredString,registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,
+  measurementBindingId:requiredString,bindingRevisionId:requiredString,bindingHash:requiredString,
+  publisherId:requiredString,sourceInstanceId:requiredString,sequence:{type:Number,required:true},occurredAt:{type:Number,required:true},
+  retainedAt:{type:Date,required:true},observation:{type:Object,required:true},discontinuous:Boolean,
+});
+MeasurementHistorySchema.index({tenantId:1,eventId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_history_event_binding'});
+MeasurementHistorySchema.index({tenantId:1,registryId:1,measurementBindingId:1,occurredAt:1});
+MeasurementHistorySchema.index({retainedAt:1},{expireAfterSeconds:30*86_400,name:'measurement_history_retention'});
+export const RuleEpisodeSchema=ownerSchema('rule_episodes',{
+  ruleId:requiredString,ruleRevisionId:requiredString,ruleHash:requiredString,registryId:requiredString,
+  episodeId:requiredString,active:{type:Boolean,required:true},phase:requiredString,openedAt:{type:Number,required:true},
+  closedAt:Number,closeReason:String,cooldownUntil:Number,clearSince:Number,lastEvidenceAt:Number,
+  evidenceLostAt:Number,evidenceLossDeadline:Number,projectionSeq:{type:Number,required:true},
+  ruleSnapshot:Object,openIntent:Object,lastSourceEventId:String,
+  outboxSequence:{type:Number,default:0},
+  predecessorEpisodeId:String,
+});
+RuleEpisodeSchema.index({tenantId:1,ruleId:1,episodeId:1},{unique:true,name:'rule_episode_identity'});
+RuleEpisodeSchema.index({tenantId:1,ruleId:1},{unique:true,partialFilterExpression:{active:true},name:'rule_episode_one_active'});
+export const AnalyticsBusinessOutboxSchema=ownerSchema('analytics_business_outbox',{
+  idempotencyKey:requiredString,command:requiredString,payload:{type:Object,required:true},payloadHash:requiredString,
+  registryId:requiredString,ruleId:requiredString,episodeId:requiredString,status:requiredString,
+  attempts:{type:Number,default:0},nextAttemptAt:Number,claimToken:String,claimExpiresAt:Number,
+  acknowledgedAt:Date,ownerReceipt:Object,lastError:String,
+  operationSequence:{type:Number,required:true},
+  predecessorEpisodeId:String,
+});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,idempotencyKey:1},{unique:true,name:'analytics_business_outbox_identity'});
+AnalyticsBusinessOutboxSchema.index({status:1,nextAttemptAt:1});
+export const MeasurementDeadLetterSchema=ownerSchema('measurement_dead_letters',{
+  eventId:requiredString,payloadHash:requiredString,reason:requiredString,body:Object,recordedAt:{type:Date,required:true},
+});
+MeasurementDeadLetterSchema.index({tenantId:1,eventId:1,payloadHash:1,reason:1},{unique:true,name:'measurement_dead_letter_identity'});
+export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementInbox',schema:MeasurementInboxSchema},
+  {name:'MeasurementCurrentState',schema:MeasurementCurrentStateSchema},
+  {name:'MeasurementHistory',schema:MeasurementHistorySchema},
+  {name:'RuleEpisode',schema:RuleEpisodeSchema},
+  {name:'AnalyticsBusinessOutbox',schema:AnalyticsBusinessOutboxSchema},
+  {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
+] as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters'} as const;

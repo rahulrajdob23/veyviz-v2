@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { EXTERNAL_IMAGES, EXPECTED_EXTERNAL_SOURCES } from './generate-helm-image-values.mjs';
+import { EXTERNAL_IMAGES, EXPECTED_EXTERNAL_SOURCES, derivedSupportIssues } from './generate-helm-image-values.mjs';
 import { EXPECTED_IMAGES } from './validate-cloudbuild-images.mjs';
 
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
@@ -46,11 +46,19 @@ export function buildImageSigningManifest({ firstPartyBuild, externalBuild, exte
       issues.push(`missing mirrored support digest for ${key}`);
       continue;
     }
+    if (entry.classification === 'derived-support') {
+      issues.push(...derivedSupportIssues(key, entry));
+      records.push({ key, imageRef: `${entry.repository}@${entry.digest}`, classification: 'derived-support', originBuildId: entry.originBuildId, sourceRevision: entry.sourceRevision, releaseConfigDigest: entry.releaseConfigDigest, baseImageRef: entry.baseImageRef, mirroredSource: 'NONE' });
+      continue;
+    }
+    if (entry.classification && entry.classification !== 'mirrored-support') issues.push(`invalid external classification for ${key}`);
+    if (entry.sourceRevision !== undefined && !/^[a-f0-9]{40}$/.test(entry.sourceRevision ?? '')) issues.push(`invalid mirrored support source revision for ${key}`);
     records.push({
       key,
       imageRef: `${entry.repository}@${entry.digest}`,
       classification: 'mirrored-support',
-      originBuildId: externalBuild.id ?? '',
+      originBuildId: entry.originBuildId ?? externalBuild.id ?? '',
+      ...(entry.sourceRevision !== undefined ? { sourceRevision: entry.sourceRevision } : {}),
       mirroredSource: EXPECTED_EXTERNAL_SOURCES.get(key),
     });
   }

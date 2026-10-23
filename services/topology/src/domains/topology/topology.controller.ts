@@ -1,3 +1,4 @@
+import { DRAWING_PRESENTATION_LIST } from '@veyviz/shared/dist/domain/drawing-presentation';
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { TopologyDomainService } from './topology.service';
@@ -255,6 +256,11 @@ export class TopologyDomainController {
     return this.topologyService.measurementBindingDeactivate(payload);
   }
 
+  @MessagePattern({ cmd: DRAWING_PRESENTATION_LIST })
+  drawingPresentationList(@Payload() payload: TopologyPayload<'drawingPresentationList'>) {
+    return this.topologyService.drawingPresentationList(payload);
+  }
+
   @MessagePattern({ cmd: 'drawing-rule.list' })
   drawingRuleList(@Payload() payload: DrawingRevisionPayload) {
     return this.topologyService.drawingRuleList(payload);
@@ -283,6 +289,16 @@ export class TopologyDomainController {
   @MessagePattern({ cmd: 'drawing-rule.alert-type-references' })
   drawingRuleAlertTypeReferences(@Payload() payload: DrawingRevisionPayload) {
     return this.topologyService.drawingRuleAlertTypeReferences(payload);
+  }
+
+  @MessagePattern({ cmd: 'taxonomy.mutation.reserve' })
+  taxonomyMutationReserve(@Payload() payload: TopologyPayload<'taxonomyMutationReserve'>) {
+    return this.topologyService.taxonomyMutationReserve(payload);
+  }
+
+  @MessagePattern({ cmd: 'taxonomy.mutation.finish' })
+  taxonomyMutationFinish(@Payload() payload: TopologyPayload<'taxonomyMutationFinish'>) {
+    return this.topologyService.taxonomyMutationFinish(payload);
   }
 
   @MessagePattern({ cmd: 'measurement-config-projection.read' })

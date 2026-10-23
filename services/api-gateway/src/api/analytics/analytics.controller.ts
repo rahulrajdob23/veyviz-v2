@@ -1,4 +1,5 @@
 ﻿import {
+  BadRequestException,
   Controller,
   Body,
   Delete,
@@ -17,6 +18,37 @@ import { Req } from '@nestjs/common';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
 import { LprAuthorityRoutingService } from '../lpr/lpr-authority-routing.service';
+
+function infrastructurePeriod(query: Record<string, unknown>) {
+  const { from, to, siteId } = query;
+  if ((from === undefined) !== (to === undefined)) {
+    throw new BadRequestException('Both from and to are required for an incident period');
+  }
+  const epoch = (value: unknown): number => {
+    if (typeof value !== 'string' || !/^-?\d+$/.test(value)) {
+      throw new BadRequestException('Incident period must contain integer epoch milliseconds');
+    }
+    const result = Number(value);
+    if (!Number.isSafeInteger(result) || !Number.isFinite(new Date(result).getTime())) {
+      throw new BadRequestException('Invalid incident period');
+    }
+    return result;
+  };
+  const period: { from?: number; to?: number } =
+    from === undefined ? {} : { from: epoch(from), to: epoch(to) };
+  if (period.from !== undefined && period.to !== undefined && period.from > period.to) {
+    throw new BadRequestException('Incident period starts after it ends');
+  }
+  if (siteId !== undefined && (typeof siteId !== 'string' || !siteId.trim() || siteId.length > 500)) {
+    throw new BadRequestException('Invalid siteId');
+  }
+  return { ...period, ...(typeof siteId === 'string' ? { siteId: siteId.trim() } : {}) };
+}
+
+function lprSiteScope(siteId: unknown) {
+  const validatedSiteId = infrastructurePeriod({ siteId }).siteId;
+  return validatedSiteId === undefined ? {} : { siteId: validatedSiteId };
+}
 
 @ApiTags('analytics')
 @Controller('api/analytics')
@@ -139,6 +171,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getGlobalKpis(
@@ -146,6 +179,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -196,6 +230,7 @@ export class AnalyticsController {
     @Query('range') range?: string,
     @Query('perimeterId') perimeterId?: string,
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getTrends(
@@ -205,6 +240,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -226,13 +262,16 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query() query: Record<string, unknown> = {},
   ) {
+    const period = infrastructurePeriod(query);
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getInfrastructure(
       tenantId,
       agentId,
       req.user,
       sourceIp,
+      period,
     );
   }
 
@@ -282,6 +321,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getLeaderboards(
@@ -289,6 +329,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -299,6 +340,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getHotColdZones(
@@ -306,6 +348,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -337,6 +380,7 @@ export class AnalyticsController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getDirectory(
@@ -344,6 +388,7 @@ export class AnalyticsController {
       agentId,
       req.user,
       sourceIp,
+      infrastructurePeriod({ siteId }).siteId,
     );
   }
 
@@ -359,11 +404,12 @@ export class AnalyticsController {
     @Query('to') to?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprEvents(
       tenantId,
-      { cameraId, agentId, from, to, page, limit },
+      { cameraId, agentId, from, to, page, limit, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -379,11 +425,12 @@ export class AnalyticsController {
     @Query('agentId') agentId?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLnprStats(
       tenantId,
-      { cameraId, agentId, from, to },
+      { cameraId, agentId, from, to, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -402,11 +449,12 @@ export class AnalyticsController {
     @Query('to') to?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSessions(
       tenantId,
-      { cameraId, agentId, plateText, from, to, page, limit },
+      { cameraId, agentId, plateText, from, to, page, limit, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );
@@ -439,11 +487,12 @@ export class AnalyticsController {
     @Query('agentId') agentId?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('siteId') siteId?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.lprAuthorityRouting.getLprVisitSummary(
       tenantId,
-      { cameraId, agentId, from, to },
+      { cameraId, agentId, from, to, ...lprSiteScope(siteId) },
       req.user,
       sourceIp,
     );

@@ -113,13 +113,15 @@ export class AiInboxStore {
       );
       if (!inserted.rows.length) {
         const existing = await client.query<JobRow>(
-          'SELECT * FROM forensics_ai_jobs WHERE tenant_id=$1 AND request_id=$2',
+          'SELECT * FROM forensics_ai_jobs WHERE tenant_id=$1 AND request_id=$2 FOR UPDATE',
           [b.tenantId, request.requestId],
         );
         if (existing.rows[0]?.request_hash !== hash)
           throw new ConflictException('AI request identity reused with different content');
+        if (!await this.searchAllowsWorkTx(client, request)) throw new ConflictException('Forensics task is cancelled');
         return { jobId: existing.rows[0].job_id, duplicate: true };
       }
+      if (!await this.searchAllowsWorkTx(client, request)) throw new ConflictException('Forensics task is cancelled');
       const notice: AiWakeNotice = {
         schemaVersion: 'veyviz.ai-wake.v1',
         noticeId: randomUUID(),
@@ -200,7 +202,12 @@ export class AiInboxStore {
             slots,
           ],
         );
-        for (const row of rows.rows) {
+        // AI rows are already locked. Acquire any search locks in deterministic order.
+        for (const row of rows.rows.sort((left, right) => left.request_json.requester.referenceId.localeCompare(right.request_json.requester.referenceId) || left.job_id.localeCompare(right.job_id))) {
+          if (!await this.searchAllowsWorkTx(client, row.request_json)) {
+            await client.query(`UPDATE forensics_ai_jobs SET status='cancelled',lease_until=NULL,updated_at=$3 WHERE tenant_id=$1 AND job_id=$2`, [a.tenantId, row.job_id, now]);
+            continue;
+          }
           const leaseToken = randomUUID();
           const leaseUntil = new Date(
             Math.min(now.getTime() + leaseMs, Date.parse(row.request_json.deadlineAt)),
@@ -263,6 +270,7 @@ export class AiInboxStore {
   ) {
     return this.db.transaction(async (client) => {
       const row = await this.lockJob(client, grant, jobId);
+      if (!await this.searchAllowsWorkTx(client, row.request_json)) throw new ConflictException('Forensics task is cancelled');
       this.assertLease(row, grant, lease, now);
       const leaseUntil = new Date(
         Math.min(now.getTime() + leaseMs, Date.parse(row.request_json.deadlineAt)),
@@ -286,10 +294,17 @@ export class AiInboxStore {
     });
   }
 
-  async recordResult(grant: AiInboxGrant, jobId: string, result: AiInboxResult, now: Date) {
+  async recordResult(
+    grant: AiInboxGrant,
+    jobId: string,
+    result: AiInboxResult,
+    now: Date,
+    apply: (client: PoolClient, request: AiInboxRequest) => Promise<void>,
+  ) {
     const hash = aiInboxHash(result);
     return this.db.transaction(async (client) => {
       const row = await this.lockJob(client, grant, jobId);
+      if (!await this.searchAllowsWorkTx(client, row.request_json)) throw new ConflictException('Forensics task is cancelled');
       this.assertLease(row, grant, result.boundary.lease, now, Boolean(row.result_id));
       if (row.result_id) {
         if (row.result_id !== result.boundary.resultId || row.result_hash !== hash)
@@ -316,14 +331,45 @@ export class AiInboxStore {
           now,
         ],
       );
+      await apply(client, row.request_json);
+      await client.query(
+        `UPDATE forensics_ai_jobs SET application_state='applied',updated_at=$3
+        WHERE tenant_id=$1 AND job_id=$2`,
+        [grant.association.tenantId, jobId, now],
+      );
       return {
         accepted: true as const,
         jobId,
         resultId: result.boundary.resultId,
         status: 'accepted' as const,
-        applicationStatus: 'pending',
+        applicationStatus: 'applied',
         duplicate: false,
       };
+    });
+  }
+
+  private async searchAllowsWorkTx(client: PoolClient, request: AiInboxRequest): Promise<boolean> {
+    if (request.requester.owner !== 'forensics' || request.capability !== 'forensics.face_search.v1') return true;
+    const search = await client.query(`SELECT search_id FROM forensics_searches WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE`,
+      [request.binding.tenantId, request.requester.referenceId]);
+    if (!search.rows.length) throw new NotFoundException('Forensics search no longer exists');
+    const task = await client.query(`SELECT task_json->>'internalStatus' AS internal_status FROM forensics_search_tasks WHERE tenant_id=$1 AND search_id=$2 AND task_id=$3`,
+      [request.binding.tenantId, request.requester.referenceId, request.binding.jobId]);
+    if (!task.rows.length) throw new NotFoundException('Forensics task no longer exists');
+    return task.rows[0].internal_status !== 'cancelled';
+  }
+
+  async cancelSearchJobs(tenantId: string, searchId: string) {
+    // Post-commit cleanup only: always lock AI job before checking its search fence.
+    return this.db.transaction(async (client) => {
+      const rows = await client.query<JobRow>(`SELECT * FROM forensics_ai_jobs WHERE tenant_id=$1
+        AND request_json->'requester'->>'owner'='forensics' AND request_json->'requester'->>'referenceId'=$2
+        AND status IN ('queued','leased','accepted','running') ORDER BY job_id FOR UPDATE SKIP LOCKED`, [tenantId, searchId]);
+      for (const row of rows.rows) {
+        if (!await this.searchAllowsWorkTx(client, row.request_json)) {
+          await client.query(`UPDATE forensics_ai_jobs SET status='cancelled',lease_until=NULL,updated_at=NOW() WHERE tenant_id=$1 AND job_id=$2`, [tenantId, row.job_id]);
+        }
+      }
     });
   }
 

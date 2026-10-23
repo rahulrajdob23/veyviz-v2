@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "changes": [
+    {
+      "kind": "Secret",
+      "name": "internal-http-pki"
+    },
+    {
+      "kind": "ConfigMap",
+      "name": "api-gateway-core-config"
+    },
+    {
+      "kind": "Service",
+      "name": "runtime-config-controller"
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap"
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-bhive-workspace"
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-pukalakkatt-builders"
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-sparemate"
+    }
+  ]
+}

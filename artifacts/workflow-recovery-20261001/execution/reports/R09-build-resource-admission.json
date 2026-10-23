@@ -1,0 +1,9 @@
+{
+  "admitted": true,
+  "heapMiB": 1024,
+  "requiredHostMiB": 1536,
+  "canonicalCommand": "pnpm --filter @veyviz/reports build",
+  "capturedAt": "2026-10-04T07:31:17.3948606Z",
+  "hostAvailableMiB": 2204.0,
+  "serialized": true
+}

@@ -1,0 +1,36 @@
+# V07 retained-evidence audit
+
+Read-only audit of the V07 matrix row in `artifacts/workflow-recovery-20261001/execution/coverage-ledger.json`. No runtime was launched and no acceptance status is promoted. V07 remains open.
+
+The matrix requires backend scope enforcement for both metadata and bytes across wrong tenant, site, camera, and object ID; a copied link in another session; a logged-out reader; and no cache/key-collision leakage.
+
+| V07 case | Retained evidence and exact demonstrated result | What that evidence does not demonstrate |
+| --- | --- | --- |
+| Logged-out metadata and clip bytes | `owners/staging-recording-browser.json`, complete=true: the actual browser BFF requests returned **307 `/en/login`** for both metadata and byte routes; writes were blocked. V06 also records an anonymous actual media-route denial before object access (`recordings/V06-product-native-2026-10-03T02-48-30.021Z-81e6a1eb-0ed5-4670-9478-ac2b0f07e5ae.json`). | No cold-cache or prior-authenticated-response setup preceded the logged-out requests; no second session was used. The 307 receipt does not by itself establish that a cached metadata body or byte range could not be reused. |
+| Unauthorized camera | V06 native receipt above: an actual unauthorized-camera clip request with an unsatisfiable Range returned **404** without `Content-Range`; its named check says denial precedes metadata/size disclosure. The V03 and V04 current-native evidence separately includes unbound-camera **404** controls. | One synthetic grant/camera boundary is not wrong-tenant, wrong-site, or cross-session coverage. V06 is primarily a Range/playback workflow, not a full V07 denial matrix. |
+| Object ID and exact-link behavior | V03 retained native/browser pair `recordings/v03-native-2026-10-02T20-31-19.275Z-9e9b501b-1f24-4b20-b2bd-80339cbe6839.json` and its `-browser.json`: an exact existing ID outside the current list page resolves to that same metadata and drawer. The independent native proof compares all 56 seeded records unchanged. | This proves selection of a valid deep link, not denial of another tenant’s ID or a nonexistent/copied hostile ID. V04/V06 “missing object” 404s concern an existing indexed recording whose media object is absent; they are not wrong-recording-ID authorization tests. |
+| Wrong tenant and wrong site | No retained V01–V06 receipt found that sends metadata **and** byte requests for an owner in another tenant or another site and checks unchanged owner rows. | Missing as behavioral variants. |
+| Copied link in a second session | No receipt creates a second authenticated user/session and opens the first session’s exact metadata and media URLs. V03 Back/deep-link behavior uses the same controlled session. | Missing as a behavioral variant. |
+| Cache/key collision isolation | Source has `Cache-Control: private, no-store` on media responses, BFF upstream fetch uses `cache: 'no-store'`, and metadata responses are marked `no-store`. The recording owner builds object keys beneath tenant/camera/recording segments; the recording collection has a unique `{ tenantId, id }` index. | These source declarations are not a cache experiment. No retained proof primes metadata/bytes as tenant A and then requests the same URL or colliding tenant-scoped identity as tenant B, nor confirms no A bytes/metadata were served to B. |
+
+## Current source custody
+
+V06’s accepted native/browser/cold proof is specific to `V06-product-native-2026-10-03T02-48-30.021Z-81e6a1eb-0ed5-4670-9478-ac2b0f07e5ae.json`, `V06-product-browser-81e6a1eb-0ed5-4670-9478-ac2b0f07e5ae.json`, `V06-independent-cold-2026-10-03T02-49-41.514Z.json`, and the root audit `../baseline/V06-final-independent-verification.json` (12 native checks, 3 browser groups, 3 cold checks; whole-row hash `2fca65a45aa0a46d723af5ab9412e02bf2413a55e2bfc247697d6c6e3f59e191`). The proof retained 338 native source/dist pins and 18 Web pins. The root audit qualified nine later deltas; it is not a current V07 run.
+
+The V06 recordings owner pairs for `services/recordings` (`recordings.service`, `recording.model`, `media-owner.service`, including their compiled dist) still match the retained pins. The Web recordings page, BFF route, request guards, request-auth and middleware source pins also match; the **compiled Web build has advanced** from the V06 pinned BUILD_ID-file hash `23303d5e8f62f5fc1c233a5bc488126d229fae621e01992f5f269d1464bf674a` to current BUILD_ID `wDmce6NhWKfNMrf27dN2D`.
+
+Three Gateway pairs on the media authorization path differ from V06’s pins:
+
+| Pair | V06 source SHA256 | Current source SHA256 | Retained old-source bytes |
+| --- | --- | --- | --- |
+| `services/api-gateway/src/api/media/media.service.ts` | `cc3aa315d42a8e07b7c4d21419023af26bfb01091a3eb8788147b1957bb32d0e` | `53a749cde3031abc4ab4b1ecdb9cd0925545f8b6a1f7d5b50d3845cb6ef316b1` | `owners/F05-source-before/services/api-gateway/src/api/media/media.service.ts` |
+| `services/api-gateway/src/api/media/media.controller.ts` | `9f8a06cf2788d400a828cca634d8543a1caf1fcd926b4218392af6df2590cfa0` | `61267e72244cd3fb17760d15c6ef03421b818eefb4c562ad8f0af76fe1b10a6c` | `owners/F05-source-before/services/api-gateway/src/api/media/media.controller.ts` |
+| `services/api-gateway/src/auth/permissions.guard.ts` | `b83d7541d0d222196b2ce551a09a49e71f066b22a3410bae8c06949cad8ff41c` | `06ca64dde7f5eeee08ddc61cb0b3f12ed369d717e066c6e8c28917f2bc4d642d` | `owners/F05-scoped-media-admission-before/permissions.guard.ts` |
+
+Their compiled dist pairs differ as well. The old Gateway source bytes are retained at the listed paths; the old compiled files were hash-observed in V06 but not copied. Thus V06’s denied-camera observations remain historical evidence for its exact build. The V01 staging browser is separately qualified by `recordings/V01-V06-staging-image-revision.txt`; its browser receipt has no self-contained exact image map.
+
+## Source trace, not runtime proof
+
+Current `services/recordings/src/services/recordings.service.ts:571` routes individual lookup through tenant-scoped `findRecording` and then `ensureCameraAllowed`; `findRecording` binds the tenant with the ID/ObjectId query. `services/api-gateway/src/api/media/media.service.ts:237` resolves allowed camera IDs, sends the tenant and allowed-camera set to the recording owner for metadata, and `streamResolvedMedia` checks tenant and camera again before opening the object stream. `services/recordings/src/services/media-owner.service.ts:33-47` constructs the media key under tenant, then camera, then recording ID. These paths suggest concrete V07 probes, but none substitutes for the missing actual cross-principal requests.
+
+The smallest missing behavioral test is one real owner fixture with two tenant/site/camera identities and distinct bytes, then both metadata and clip/thumbnail requests for wrong tenant, wrong site, wrong camera, and wrong ID; a second user/session opens the owner’s copied URL; a logged-out context repeats the URLs after priming an authenticated cache; and same-ID cross-tenant reads verify the bytes never collide. Capture status/body-byte counts, cache headers, both owners’ full unchanged records and distinct object-key/content hashes. Do not infer success from source checks or from a 404 whose fixture actually represents a missing storage object.

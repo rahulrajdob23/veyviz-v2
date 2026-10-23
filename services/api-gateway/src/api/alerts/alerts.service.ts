@@ -28,12 +28,14 @@ import {
   resolvePrincipalCameraScope,
 } from '../../common/request-principal';
 import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
+import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/alert-diagnostics';
 
 export type NotificationRoutingRecipient = {
   id: string;
   label: string;
   contact: string;
   channel: 'email' | 'whatsapp';
+  locale?: 'en' | 'ar';
 };
 
 export type NotificationRoutingSettings = {
@@ -82,6 +84,7 @@ export class AlertsService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    requestId?: string,
   ) {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
@@ -107,6 +110,7 @@ export class AlertsService {
         { cmd: 'alerts.list' },
         withInternalToken({
           tenantId: requireTenant(tenantId),
+          ...(requestId ? { requestId } : {}),
           query: {
             ...query,
             cameraIds: allowedCameraIds,
@@ -115,7 +119,7 @@ export class AlertsService {
         }),
       ),
     );
-    return this.sanitizeAlertMediaUrls(response);
+    return redactAlertDiagnostics(this.sanitizeAlertMediaUrls(response), canViewAlertDiagnostics(user, tenantId));
   }
 
   async detail(
@@ -130,7 +134,7 @@ export class AlertsService {
       user,
       sourceIp,
     );
-    return firstValueFrom(
+    const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail },
         withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.detail, {
@@ -141,6 +145,7 @@ export class AlertsService {
         }),
       ),
     );
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
   }
 
   async incidentDetail(
@@ -155,7 +160,7 @@ export class AlertsService {
       user,
       sourceIp,
     );
-    return firstValueFrom(
+    const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: 'alerts.incidents.detail' },
         withInternalToken({
@@ -166,6 +171,7 @@ export class AlertsService {
         }),
       ),
     );
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
   }
 
   async acknowledge(
@@ -207,6 +213,9 @@ export class AlertsService {
     from,
     to,
     severity,
+    siteId,
+    view,
+    includeBuckets,
     user,
     sourceIp,
   }: {
@@ -214,6 +223,9 @@ export class AlertsService {
     from?: number | string;
     to?: number | string;
     severity?: string;
+    siteId?: string;
+    view?: 'incidents' | 'detections';
+    includeBuckets?: boolean;
     user?: RequestUser;
     sourceIp?: string;
   }) {
@@ -231,7 +243,11 @@ export class AlertsService {
           from: this.parseNumber(from),
           to: this.parseNumber(to),
           severity,
-          cameraIds: allowedCameraIds,
+          siteId,
+          view,
+          includeBuckets: view === 'incidents' && includeBuckets === true,
+          cameraIds:
+            view === 'incidents' ? (allowedCameraIds ?? []) : allowedCameraIds,
           locale: this.appI18n.currentLocale(),
         }),
       ),
@@ -286,10 +302,15 @@ export class AlertsService {
     input: {
       sourceId: string;
       channel?: DeliveryChannel;
-      provider?: DeliveryProvider;
+      provider?: DeliveryProvider | 'meta';
       status?: DeliveryJobStatus;
     },
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
+    // Incident notification IDs are persisted Alert event IDs, including the
+    // canonical episode opener; authorize that source before exposing its jobs.
+    await this.detail(input.sourceId, tenantId, user, sourceIp);
     const response = await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
@@ -306,7 +327,7 @@ export class AlertsService {
         ),
       ),
     );
-    return sanitizeDeliveryProofResponse(response);
+    return redactAlertDiagnostics(sanitizeDeliveryProofResponse(response), canViewAlertDiagnostics(user, tenantId));
   }
 
   private parseNumber(value?: number | string) {

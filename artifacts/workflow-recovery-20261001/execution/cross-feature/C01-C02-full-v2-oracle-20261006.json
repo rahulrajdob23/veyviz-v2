@@ -1,0 +1,28 @@
+{
+  "kind": "C01-C02-Astra-reviewed-V2-O1-fixture-variant",
+  "review": {
+    "artifact": "artifacts/workflow-recovery-20261001/execution/baseline/astra-A09-qualified-actual19d-review-20261006.md",
+    "sha256": "c898d048b07acf1cbf9bdeee64d285ff6e3c219e52a2fe5e253876e1ea8335c6"
+  },
+  "originalOracle": "DYNAMIC-ACCEPTANCE-MATRIX.md O1 remains retained; legacy six detections/three quiet-gap incidents is not relabeled V2",
+  "publicationContract": "complete drawingRuleSet canonical publication, actual compiled snapshot, same shared geometry and two independent rules",
+  "scope": "fresh C namespace, actual UI-created rule IDs and runtime-generated event IDs frozen in receipt before first machine intake",
+  "thresholds": {"queue": {"comparison": "gte", "value": 11}, "crowd": {"comparison": "gte", "value": 16}},
+  "episodePolicy": {"clearDurationSeconds": 180, "cooldownSeconds": 0, "evidenceLossGraceSeconds": 180},
+  "schedule": {"mode": "always_active", "timezone": "UTC"},
+  "sourcePolicyProof": "MeasurementV2Service evaluates every fresh true target as native open or observe; transient false intervals below180s do not close; sweep marks evidence_lost and never closes solely on grace expiry",
+  "clock": "actual elapsed171s; fixedT/step offsets before intake, emittedAt actual wall clock; no host clock change or Date.now replacement",
+  "steps": [
+    {"step":"O1.0","offset":0,"queue":9,"crowd":14,"detections":0,"incidents":0},
+    {"step":"O1.1","offset":10,"queue":12,"crowd":14,"detections":1,"incidents":1},
+    {"step":"O1.2","offset":20,"queue":9,"crowd":18,"detections":2,"incidents":2},
+    {"step":"O1.3","offset":30,"queue":12,"crowd":18,"detections":4,"incidents":2},
+    {"step":"O1.5","offset":50,"queue":12,"crowd":14,"detections":5,"incidents":2},
+    {"step":"O1.6","offset":171,"queue":12,"crowd":14,"detections":6,"incidents":2}
+  ],
+  "duplicate": {"step":"O1.4","replay":"exact O1.3 event ID/body","addedDetections":0,"addedIncidents":0},
+  "interval": {"startOffsetSeconds":25,"endOffsetSecondsExclusive":60,"detections":3,"continuingIncidents":2,"newIncidents":0},
+  "requiredHandoff": "actual ruleEvidence[].evidenceRefs.clipRefId -> same native Alert detail/media owner -> human private proxy exact same clip bytes; first fault retained before assertion",
+  "truthfulPartial": "worker received-unapplied before application; offline publication remains persisted; native pending business outbox during actual Alerts TCP outage; stale/evidence_lost retained until actual fresh input",
+  "qualification": "pre-execution fixture specification only; no runtime or family acceptance claim"
+}

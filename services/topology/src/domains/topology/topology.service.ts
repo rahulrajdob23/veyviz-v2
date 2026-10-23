@@ -5,7 +5,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
+import { AiCameraScopeCheckSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -73,6 +75,7 @@ type SiteCommandMessage = InternalMessage & {
 
 type OperatorFactConfigurationMessage = InternalMessage & {
   siteId?: string;
+  allowedCameraIds?: string[];
 };
 
 type OperatorFactConfigurationAdminMessage = OperatorFactConfigurationMessage & {
@@ -82,6 +85,7 @@ type OperatorFactConfigurationAdminMessage = OperatorFactConfigurationMessage & 
 };
 
 type TopologySyncMessage = InternalMessage & {
+  includeMeasurementConfig?: boolean;
   after?: string;
   limit?: number;
   entityTypes?: string[] | string;
@@ -108,6 +112,8 @@ type CameraCalibrationMessage = InternalMessage & {
   body?: Record<string, unknown>;
   actorId?: string;
   frameId?: string;
+  resolvedAlertTypes?: Record<string, ResolvedAlertType | null>;
+  publishRequestId?: string;
 };
 
 type CameraCalibrationReadinessMessage = InternalMessage & {
@@ -121,6 +127,7 @@ type AiRuleCriteriaMessage = InternalMessage & {
   calibrationVersion?: number;
   query?: Record<string, unknown>;
   actorId?: string;
+  alertType?: ResolvedAlertType | null;
 };
 
 /**
@@ -179,6 +186,7 @@ export class TopologyDomainService {
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
     private readonly tenantPurgeService: TenantPurgeService,
     private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
+    private readonly taxonomyFences: TaxonomyFenceService = undefined!,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -219,6 +227,7 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveAgent(payload.id, tenantId);
     return this.agents.delete(payload.id, tenantId);
   }
 
@@ -287,6 +296,28 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    const auth = payload.authContext;
+    if (auth?.principalType !== 'user' || auth.permissionId !== 'camera.registry.write' ||
+      !Array.isArray(auth.principalIds) || !auth.principalIds.length ||
+      auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+      (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
+      throw new ForbiddenException('Camera write not permitted');
+    const scope = await this.cameras.resolveWriteScope(payload.body, tenantId);
+    const contexts: Array<{ siteId: string; zoneId?: string; cameraId?: string }> = [];
+    if (scope.current) contexts.push({ siteId: scope.current.siteId, zoneId: scope.current.zoneId, cameraId: scope.id });
+    if (!scope.current || scope.current.siteId !== scope.destination.siteId ||
+      scope.current.agentId !== scope.destination.agentId || scope.current.zoneId !== scope.destination.zoneId)
+      contexts.push({ siteId: scope.destination.siteId, zoneId: scope.destination.zoneId });
+    let allowed: boolean[];
+    try {
+      allowed = await Promise.all(contexts.map((context) => this.iam.hasCameraWritePermission({
+        tenantId, ...context, principalIds: auth.principalIds!, sourceIp: auth.sourceIp,
+        requestId: this.readRequestId(payload),
+      })));
+    } catch {
+      throw new ServiceUnavailableException('Camera write permission unavailable');
+    }
+    if (!allowed.length || !allowed.every(Boolean)) throw new ForbiddenException('Camera write not permitted');
     const actorId = typeof payload.actorId === 'string' ? payload.actorId.trim() : 'system';
     const actorDisplayName =
       typeof payload.actorDisplayName === 'string' ? payload.actorDisplayName.trim() : undefined;
@@ -302,6 +333,7 @@ export class TopologyDomainService {
           typeof payload.writeSource === 'string' ? payload.writeSource.trim() : undefined,
       },
       actorDisplayName,
+      scope,
     );
   }
 
@@ -311,6 +343,7 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveCamera(payload.id, tenantId);
     return this.cameras.delete(payload.id, tenantId);
   }
 
@@ -318,24 +351,39 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const data = await this.sites.list(tenantId);
+    const auth = this.parsePermissionScopeAuthContext(payload.authContext);
     const scope = await this.resolveScopedTopologyView(tenantId, payload.authContext);
-    if (!scope) {
+    if (!scope || !auth) {
       return data;
     }
 
-    // Scoped views are derived from camera access. That means newly created sites with no cameras
-    // would otherwise disappear from the list, even for users who can manage sites. Keep scope
-    // filtering for sites with cameras, but always include "empty" sites (no cameras registered).
+    // Empty sites have no camera selector, so resolve their exact site-read permission.
     const registry = await this.cameras.registry(tenantId);
     const siteIdsWithCameras = new Set(
       (registry.items ?? [])
         .map((camera) => (typeof camera.site === 'string' ? camera.site.trim() : ''))
         .filter(Boolean),
     );
+    const readableEmptySiteIds = new Set<string>();
+    for (const site of data.data ?? []) {
+      if (!site.id || siteIdsWithCameras.has(site.id)) continue;
+      if (
+        await this.iam.hasSiteReadPermission({
+          tenantId,
+          siteId: site.id,
+          principalType: auth.principalType,
+          principalIds: auth.principalIds,
+          sourceIp: auth.sourceIp,
+          requestId: payload.requestId,
+        })
+      ) {
+        readableEmptySiteIds.add(site.id);
+      }
+    }
     return {
       ...data,
       data: (data.data ?? []).filter((site: { id?: string }) =>
-        site.id ? scope.siteIds.has(site.id) || !siteIdsWithCameras.has(site.id) : false,
+        site.id ? scope.siteIds.has(site.id) || readableEmptySiteIds.has(site.id) : false,
       ),
     };
   }
@@ -350,7 +398,7 @@ export class TopologyDomainService {
     ) {
       throw new BadRequestException('siteId is required');
     }
-    return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId);
+    return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId, payload.allowedCameraIds);
   }
 
   async operatorFactConfigurationAdminRead(payload: OperatorFactConfigurationAdminMessage) {
@@ -369,6 +417,7 @@ export class TopologyDomainService {
       throw new BadRequestException('body is required');
     }
     const actor = await this.requireOperatorFactAdmin(payload, tenantId, siteId);
+    await this.sites.assertActive(siteId, tenantId);
     return this.siteOperatorFacts.save(
       tenantId,
       siteId,
@@ -421,6 +470,7 @@ export class TopologyDomainService {
         allowed = await this.iam.hasSiteWritePermission({
           tenantId,
           siteId,
+          ...(payload.id === undefined ? { siteUpsert: true as const } : {}),
           principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
           sourceIp: auth.sourceIp,
           requestId: payload.requestId,
@@ -444,7 +494,18 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
-    return this.sites.delete(payload.id, tenantId);
+    const actor = payload.actor;
+    const auth = payload.authContext;
+    if (!actor || actor.principalType !== 'user' || actor.tenantId !== tenantId || !actor.id?.trim() ||
+        auth?.principalType !== 'user' || auth.permissionId !== 'topology.sites.delete' ||
+        !Array.isArray(auth.principalIds) || !auth.principalIds.includes(actor.id))
+      throw new ForbiddenException('Site archive requires authenticated administrator authorization');
+    let allowed: boolean;
+    try {
+      allowed = await this.iam.hasSiteArchivePermission({ tenantId, siteId: payload.id, principalIds: auth.principalIds, sourceIp: auth.sourceIp, requestId: payload.requestId });
+    } catch { throw new ServiceUnavailableException('Site authorization is unavailable'); }
+    if (!allowed) throw new ForbiddenException('Site archive is not permitted for this site');
+    return this.sites.delete(payload.id, tenantId, actor);
   }
 
   async zonesList(payload: ZoneCommandMessage) {
@@ -476,7 +537,25 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.zones.upsert(payload.body, tenantId);
+    const auth = payload.authContext;
+    if (auth?.principalType !== 'user' || auth.permissionId !== 'topology.zones.write' ||
+        !Array.isArray(auth.principalIds) || !auth.principalIds.length ||
+        auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
+        (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
+      throw new ForbiddenException('Zone write requires authenticated user authorization');
+    const principalIds = [...new Set(auth.principalIds.map((id) => id.trim()))];
+    const scope = await this.zones.resolveUpsertScope(payload.body, tenantId);
+    const siteIds = [...new Set([scope.siteId, ...(scope.current ? [scope.current.siteId] : [])])];
+    let allowed: boolean;
+    try {
+      const checks = await Promise.all(siteIds.map((siteId) => this.iam.hasZoneWritePermission({
+        tenantId, siteId, principalIds,
+        sourceIp: auth.sourceIp, requestId: payload.requestId,
+      })));
+      allowed = checks.every(Boolean);
+    } catch { throw new ServiceUnavailableException('Zone authorization is unavailable'); }
+    if (!allowed) throw new ForbiddenException('Zone write is not permitted for every affected site');
+    return this.zones.upsert(payload.body, tenantId, scope);
   }
 
   async zonesDelete(payload: ZoneCommandMessage) {
@@ -485,20 +564,27 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
+    await this.sites.assertActiveZone(payload.id, tenantId);
     return this.zones.delete(payload.id, tenantId);
   }
 
   async topologySyncSnapshot(payload: TopologySyncMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.topologySync.getSnapshot(tenantId);
+    return this.topologySync.getSnapshot(tenantId, payload.includeMeasurementConfig === true);
   }
 
   async topologySyncChanges(payload: TopologySyncMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const entityTypes = this.normalizeTopologySyncEntityTypes(payload.entityTypes);
-    return this.topologySync.listChanges(tenantId, payload.after, payload.limit, entityTypes);
+    return this.topologySync.listChanges(
+      tenantId,
+      payload.after,
+      payload.limit,
+      entityTypes,
+      payload.includeMeasurementConfig === true,
+    );
   }
 
   async polygonsList(payload: PolygonMessage) {
@@ -517,6 +603,7 @@ export class TopologyDomainService {
       throw new BadRequestException('cameraId is required');
     }
     const rois = Array.isArray(payload?.rois) ? payload.rois : [];
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.replace(tenantId, payload.cameraId, rois);
   }
 
@@ -529,6 +616,7 @@ export class TopologyDomainService {
     if (!payload?.payload || typeof payload.payload !== 'object') {
       throw new BadRequestException('payload is required');
     }
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.saveOne(tenantId, payload.cameraId, payload.payload);
   }
 
@@ -538,6 +626,7 @@ export class TopologyDomainService {
     if (!payload?.cameraId) {
       throw new BadRequestException('cameraId is required');
     }
+    await this.sites.assertActiveCamera(payload.cameraId, tenantId);
     return this.polygons.remove(tenantId, payload.cameraId, payload.id);
   }
 
@@ -545,7 +634,7 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrations.getForCamera(tenantId, registryId);
+    return this.cameraCalibrations.getForCamera(tenantId, registryId, payload.publishRequestId);
   }
 
   async cameraCalibrationSaveDraft(payload: CameraCalibrationMessage) {
@@ -564,9 +653,15 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrations.publishDraft(tenantId, registryId, {
-      actorId: payload.actorId,
-    });
+    return this.cameraCalibrations.publishDraft(
+      tenantId,
+      registryId,
+      {
+        actorId: payload.actorId,
+      },
+      payload.resolvedAlertTypes,
+      payload.body,
+    );
   }
 
   async cameraCalibrationDelete(payload: CameraCalibrationMessage) {
@@ -585,6 +680,7 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.cameraCalibrationFrames.create(tenantId, registryId, payload.body, {
       actorId: payload.actorId,
     });
@@ -610,6 +706,7 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.sites.assertActiveCamera(String(payload.body.registryId ?? ''), tenantId);
     return this.cameraCalibrationReadiness.ingest(tenantId, payload.body);
   }
 
@@ -638,9 +735,15 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.aiRuleCriteria.activateRevision(tenantId, registryId, payload.body, {
-      actorId: payload.actorId,
-    });
+    return this.aiRuleCriteria.activateRevision(
+      tenantId,
+      registryId,
+      payload.body,
+      {
+        actorId: payload.actorId,
+      },
+      payload.alertType,
+    );
   }
 
   async aiRuleCriteriaActiveForCalibration(payload: AiRuleCriteriaMessage) {
@@ -669,6 +772,7 @@ export class TopologyDomainService {
 
   async drawingGeometryActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateGeometryRevision(tenantId, registryId, body, {
       actorId: payload.actorId,
     });
@@ -685,6 +789,7 @@ export class TopologyDomainService {
 
   async measurementBindingActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateBinding(tenantId, registryId, body, {
       actorId: payload.actorId,
     });
@@ -692,12 +797,22 @@ export class TopologyDomainService {
 
   async measurementBindingDeactivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deactivateBinding(
       tenantId,
       registryId,
       this.requireIdentifier(payload.measurementBindingId, 'measurementBindingId'),
       { actorId: payload.actorId },
     );
+  }
+
+  async drawingPresentationList(payload: InternalMessage & { registryIds?: unknown }) {
+    requireInternalServiceToken(payload);
+    this.requireTenant(payload);
+    const request = { ...payload };
+    delete request.internalToken;
+    delete request.requestId;
+    return this.drawingRevisions.listPresentation(request);
   }
 
   async drawingRuleList(payload: DrawingRevisionMessage) {
@@ -720,6 +835,7 @@ export class TopologyDomainService {
 
   async drawingRuleActivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId, body } = this.drawingScope(payload, { requireBody: true });
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.activateRule(
       tenantId,
       registryId,
@@ -741,8 +857,29 @@ export class TopologyDomainService {
     );
   }
 
+  async taxonomyMutationReserve(payload: InternalMessage & TaxonomyMutation) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.taxonomyFences.reserve({
+      tenantId,
+      operationId: payload.operationId,
+      keys: payload.keys,
+    });
+  }
+
+  async taxonomyMutationFinish(payload: InternalMessage & TaxonomyMutation) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    return this.taxonomyFences.finish({
+      tenantId,
+      operationId: payload.operationId,
+      keys: payload.keys,
+    });
+  }
+
   async drawingRuleDeactivate(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deactivateRule(
       tenantId,
       registryId,
@@ -753,6 +890,7 @@ export class TopologyDomainService {
 
   async drawingRuleDelete(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
+    await this.sites.assertActiveCamera(registryId, tenantId);
     return this.drawingRevisions.deleteRule(
       tenantId,
       registryId,
@@ -830,9 +968,29 @@ export class TopologyDomainService {
     return this.features.delete(tenantId, payload.id);
   }
 
-  async topologyIamCameraReferencesList(payload: InternalMessage) {
+  async topologyIamCameraReferencesList(
+    payload: InternalMessage & {
+      context?: { siteId?: string; zoneId?: string; cameraId?: string; zoneCreation?: { floorId: string }; cameraRegistration?: { agentId: string }; siteUpsert?: true };
+      principalType?: 'user' | 'client' | 'device';
+    },
+  ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.context !== undefined) {
+      if (
+        !payload.context ||
+        typeof payload.context !== 'object' ||
+        Array.isArray(payload.context) ||
+        !['user', 'client', 'device'].includes(payload.principalType ?? '')
+      ) {
+        throw new BadRequestException('invalid permission context');
+      }
+      return this.referenceValidation.resolvePermissionContext(
+        tenantId,
+        payload.context,
+        payload.principalType!,
+      );
+    }
     const registry = await this.cameras.registry(tenantId);
     return {
       data: (registry.items ?? []).map((camera) => ({
@@ -859,7 +1017,16 @@ export class TopologyDomainService {
             typeof (value as { cameraId?: unknown }).cameraId === 'string',
         )
       : [];
-    return this.referenceValidation.validateIdentityMappings(tenantId, agents, cameras);
+    const result = await this.referenceValidation.validateIdentityMappings(
+      tenantId,
+      agents,
+      cameras,
+    );
+    if (body.aiScopeCheck === undefined) return result;
+    const scopeCheck = AiCameraScopeCheckSchema.safeParse(body.aiScopeCheck);
+    if (!scopeCheck.success) throw new BadRequestException('invalid AI camera scope check');
+    const scope = await this.referenceValidation.validateAiCameraScope(tenantId, scopeCheck.data);
+    return { ...result, aiScopeValid: scope.valid };
   }
 
   async runtimeConfigAclDeviceIdentityProjection(payload: DeviceMessage) {

@@ -1,0 +1,85 @@
+{
+  "runId": "15e2f60f-c798-4582-bfaa-6d9eaf153050",
+  "stages": [
+    {
+      "stage": "preflight",
+      "at": "2026-10-03T00:44:31.902Z"
+    },
+    {
+      "stage": "mongo_writer",
+      "at": "2026-10-03T00:44:32.533Z"
+    },
+    {
+      "stage": "mongo_cold",
+      "at": "2026-10-03T00:44:32.564Z"
+    },
+    {
+      "stage": "input_indexes",
+      "at": "2026-10-03T00:44:32.621Z"
+    },
+    {
+      "stage": "topology_tcp",
+      "at": "2026-10-03T00:44:33.205Z"
+    },
+    {
+      "stage": "lpr_read_tcp",
+      "at": "2026-10-03T00:44:33.580Z"
+    },
+    {
+      "stage": "actual_empty_alerts_journal",
+      "at": "2026-10-03T00:44:34.086Z"
+    },
+    {
+      "stage": "native_reports_freeze",
+      "at": "2026-10-03T00:44:34.468Z"
+    },
+    {
+      "stage": "cold_reopen_same_run",
+      "at": "2026-10-03T00:44:34.653Z"
+    },
+    {
+      "stage": "new_native_run_reads_owner_mutation",
+      "at": "2026-10-03T00:44:34.657Z"
+    },
+    {
+      "stage": "R04_native_policy_actor_admission",
+      "at": "2026-10-03T00:44:34.997Z"
+    },
+    {
+      "stage": "R04_independent_cold",
+      "at": "2026-10-03T00:44:35.047Z"
+    },
+    {
+      "stage": "R04_legacy_initial_database",
+      "at": "2026-10-03T00:44:35.131Z"
+    },
+    {
+      "stage": "R04_legacy_native_read_tcp",
+      "at": "2026-10-03T00:44:35.233Z"
+    },
+    {
+      "stage": "R04_legacy_native_report",
+      "at": "2026-10-03T00:44:35.368Z"
+    },
+    {
+      "stage": "cleanup",
+      "at": "2026-10-03T00:44:35.707Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:44:35.708Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:44:35.710Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:44:35.712Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-03T00:44:35.713Z"
+    }
+  ]
+}

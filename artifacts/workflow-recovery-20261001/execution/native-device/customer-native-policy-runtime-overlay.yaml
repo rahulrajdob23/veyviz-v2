@@ -1,0 +1,5 @@
+tenantClientReconcile:
+  enabled: true
+  tenants:
+    - gated-community
+  actorId: workflow-recovery-20261001

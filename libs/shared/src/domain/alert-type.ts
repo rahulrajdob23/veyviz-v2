@@ -54,6 +54,7 @@ export const AlertTagsSchema = z
 
 export const AlertTypeDefinitionSchema = z.object({
   id: IdSchema.optional(),
+  tenantId: IdSchema.optional(),
   key: AlertTypeSchema,
   alertTypeKey: AlertTypeSchema.optional(),
   label: z.string().min(1),
@@ -71,6 +72,7 @@ export const AlertTypeDefinitionSchema = z.object({
 
 export const AlertTaxonomyEntrySchema = AlertTypeDefinitionSchema.pick({
   key: true,
+  tenantId: true,
   label: true,
   category: true,
   enabled: true,
@@ -137,7 +139,6 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     category: 'operational',
     description:
       'People or vehicles remained inside a dwell zone beyond the configured AI rule threshold.',
-    thresholds: { low: 0, medium: 60, high: 300 },
     defaultSeverity: 'medium',
     isDefault: true,
     enabled: true,
@@ -278,6 +279,15 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     defaultSeverity: 'high',
     description:
       'Operator requested authority notification for a vehicle visit from the LPR workflow.',
+    isDefault: true,
+    enabled: true,
+  },
+  {
+    key: 'lpr_visit_escalated',
+    label: 'Vehicle visit escalated',
+    category: 'suspicious',
+    defaultSeverity: 'high',
+    description: 'Operator escalated a vehicle visit for response in the LPR workflow.',
     isDefault: true,
     enabled: true,
   },

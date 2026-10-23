@@ -1,3 +1,5 @@
+import { insightsT, type InsightsTranslator } from './insightsTranslation';
+import { getAppLocale } from '../i18n/translate';
 // apps/mobile/src/redesign-v2/insights/lnprProjection.ts
 //
 // Turns a raw getLnprVisits/getLnprVisitDetail row (payload ground truth spec,
@@ -15,7 +17,7 @@
 // `where` pre-joins camera name and the site/zone location chain into one line,
 // matching F6's own `where = [visit.cameraName, visit.location].join(' · ')`
 // composition - every level that cannot be named is omitted, never a raw id.
-import type { CanonicalLprVisit } from '../../services/canonicalModels';
+import type { CanonicalLprMediaState, CanonicalLprVisit } from '../../services/canonicalModels';
 import { lnprEvidenceMessage, mapNativeLnprMedia } from '../../services/mobileLnprPresentation';
 import { formatAlertAge } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
@@ -88,10 +90,10 @@ export function projectLnprVisits(
 // few digits, which is why F5's list and F6's history use `formatLnprVisitAge`
 // instead (see alertProjection.ts:147-155 for why the Alerts tab made the same
 // split rather than reusing Home's prose "4 min ago").
-export function formatLnprOccurredAt(value: string | null): string {
-  if (!value) return 'Time unknown';
+export function formatLnprOccurredAt(value: string | null, locale = getAppLocale(), tx: InsightsTranslator = insightsT): string {
+  if (!value) return tx('plates.timeUnknown');
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Time unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? tx('plates.timeUnknown') : parsed.toLocaleString(locale, { calendar: 'gregory' });
 }
 
 // The compact "34m" / "1h" / "2d" token the Alerts tab already uses for the same
@@ -103,9 +105,9 @@ export const LNPR_DISPOSITION_PRESENTATION: Record<
   LnprDisposition,
   { tone: StatusTone; label: string }
 > = {
-  watchlist: { tone: 'intel', label: 'Watchlist' },
-  unknown: { tone: 'warning', label: 'Unknown' },
-  known: { tone: 'healthy', label: 'Known' },
+  watchlist: { tone: 'intel', label: 'plates.filter.watchlist' },
+  unknown: { tone: 'warning', label: 'plates.filter.unknown' },
+  known: { tone: 'healthy', label: 'plates.filter.known' },
 };
 
 // F6-only facts. `getLnprVisits` (the F5 list) never attaches `entrySnapshot`,
@@ -116,7 +118,7 @@ export type VehicleVisitDetailFacts = {
   vehicleLabel: string | null;
   // null only when the detail fetch has not answered yet or could not; the
   // screen must say nothing about evidence in that case, never "no evidence".
-  evidence: { available: boolean; message: string } | null;
+  evidence: { available: boolean; message: string; state?: CanonicalLprMediaState } | null;
   // Whether this visit is linked to an alert. The screen only ever sees this
   // boolean - the opaque alertRef itself is never handed to a component that
   // could render it.
@@ -142,6 +144,7 @@ export function projectVehicleVisitDetail(visit: CanonicalLprVisit): VehicleVisi
     vehicleLabel: composeVehicleLabel(visit),
     evidence: {
       available: evidence.state === 'available',
+      state: evidence.state,
       message: lnprEvidenceMessage(evidence.state),
     },
     hasRelatedAlert: Boolean(evidence.alertRef),

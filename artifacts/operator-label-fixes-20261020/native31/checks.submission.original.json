@@ -1,0 +1,76 @@
+{
+  "name": "operations/build/veyviz-staging/YTFhNGVlYjEtMzJhMS00NmNiLWFjOTYtZTcxMDI1YWI3NzFm",
+  "metadata": {
+    "@type": "type.googleapis.com/google.devtools.cloudbuild.v1.BuildOperationMetadata",
+    "build": {
+      "id": "a1a4eeb1-32a1-46cb-ac96-e71025ab771f",
+      "status": "QUEUED",
+      "source": {
+        "storageSource": {
+          "bucket": "veyviz-staging_cloudbuild",
+          "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+          "generation": "1792510098846351"
+        }
+      },
+      "createTime": "2026-10-20T15:32:08.902663905Z",
+      "steps": [
+        {
+          "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+          "env": [
+            "CI=1",
+            "HUSKY=0",
+            "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1",
+            "NODE_OPTIONS=--max-old-space-size=4096",
+            "NODE_ENV=test"
+          ],
+          "args": [
+            "-cu",
+            "node -e 'const fs=require(\"fs\"),c=require(\"crypto\"),m=require(\"./source-manifest.json\");for(const f of m.files)if(c.createHash(\"sha256\").update(fs.readFileSync(f.path)).digest(\"hex\")!==f.sha256)throw Error(f.path)'\nmkdir -p /workspace/results\ncp source-manifest.json /workspace/results/\n( set -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/mobile... --filter @veyviz/contracts... --filter @veyviz/shared...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/mobile run typecheck\npnpm --filter @veyviz/mobile exec jest --config jest.config.cjs --runInBand --runTestsByPath tests/render/v2/use-live-video-session.render.test.tsx tests/render/v2/fullscreen-live.render.test.tsx --json --outputFile=/workspace/results/mobile.json\nnode -e 'const r=require(\"/workspace/results/mobile.json\");if(r.numTotalTestSuites!==2||r.numPassedTestSuites!==2||r.numFailedTestSuites||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.success||r.numPassedTests<16||!r.testResults.every(s=>s.assertionResults.every(a=>a.status===\"passed\")))process.exit(1)'\n)\nrc=$?\nprintf '%s' \"$rc\" > /workspace/results/check-status\nexit \"$rc\""
+          ],
+          "id": "focused-mobile-checks",
+          "entrypoint": "bash",
+          "allowFailure": true
+        },
+        {
+          "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+          "args": [
+            "-ceu",
+            "gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/native31/checks/a1a4eeb1-32a1-46cb-ac96-e71025ab771f/ --project=veyviz-staging --quiet"
+          ],
+          "id": "retain-focused-proof",
+          "entrypoint": "bash"
+        },
+        {
+          "name": "node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+          "args": [
+            "-ceu",
+            "test \"$(cat /workspace/results/check-status)\" = 0"
+          ],
+          "id": "require-focused-proof",
+          "entrypoint": "bash"
+        }
+      ],
+      "timeout": "1800s",
+      "projectId": "veyviz-staging",
+      "sourceProvenance": {
+        "resolvedStorageSource": {
+          "bucket": "veyviz-staging_cloudbuild",
+          "object": "source/operator-label-native31-9a9ef3f69322abb349e8b0efb7e752d2608e789898aa070e1ab97b90d0b47290.tgz",
+          "generation": "1792510098846351"
+        }
+      },
+      "options": {
+        "logging": "CLOUD_LOGGING_ONLY",
+        "pool": {},
+        "workerRelease": "legacy"
+      },
+      "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/a1a4eeb1-32a1-46cb-ac96-e71025ab771f?project=687844045024",
+      "tags": [
+        "operator-label-native31-live-checks"
+      ],
+      "queueTtl": "3600s",
+      "serviceAccount": "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com",
+      "name": "projects/687844045024/locations/asia-south1/builds/a1a4eeb1-32a1-46cb-ac96-e71025ab771f"
+    }
+  }
+}

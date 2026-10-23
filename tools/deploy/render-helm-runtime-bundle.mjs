@@ -103,6 +103,7 @@ const HELM_HELPER_PLACEHOLDERS = new Map([
 ]);
 
 const HELM_VALUE_PLACEHOLDERS = new Map([
+  ['ai-service-deployment-mode', 'include "veyviz-hub.aiServiceDeploymentMode" .'],
   ['tenant-ingest-api-base', 'printf "https://%s/ingest-api" .Values.tenant.domains.ingest'],
   ['tenant-connector-api-base', 'printf "https://%s/connector-api" .Values.tenant.domains.ingest'],
   [
@@ -179,6 +180,22 @@ const TENANT_INGEST_DOMAIN_CONFIG_MAPS = new Set([
 
 const TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION =
   '.Values.tenant.domains.ingest | default "" | sha256sum';
+
+const AI_SERVICE_CONFIG_MAPS = new Set([
+  'api-gateway-alerts-config',
+  'api-gateway-core-config',
+  'forensics-service-config',
+  'integration-dispatcher-config',
+  'watchlist-service-config',
+]);
+
+const AI_SERVICE_MODE_DEPLOYMENTS = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'forensics-service',
+  'integration-dispatcher',
+  'watchlist-service',
+]);
 
 const PRODUCTION_SECRET_PROVIDER_CLASS_ADOPTION_NAMES = new Map([
   ['api-gateway-alerts-secret-manager-placeholder', 'api-gateway-alerts-secret-manager-owner-v2'],
@@ -346,6 +363,7 @@ export function filterRuntimeDocuments(documents) {
 
   for (const document of runtimeDocuments) {
     rewriteProductionSecretProviderClassAdoptionNames(document);
+    materializeAiServiceDeploymentMode(document);
   }
 
   annotateConfigMapDependencyChecksums(runtimeDocuments);
@@ -365,6 +383,57 @@ export function filterRuntimeDocuments(documents) {
 
 function isDeferredExternalIngestResource(document) {
   return DEFERRED_EXTERNAL_INGEST_RESOURCE_NAMES.has(document?.metadata?.name);
+}
+
+function materializeAiServiceDeploymentMode(document) {
+  if (
+    document?.kind === 'ConfigMap' &&
+    AI_SERVICE_CONFIG_MAPS.has(document.metadata?.name)
+  ) {
+    document.data ??= {};
+    document.data.AI_SERVICE_DEPLOYMENT_MODE = '<ai-service-deployment-mode>';
+    if (document.metadata.name === 'watchlist-service-config') {
+      Object.assign(document.data, {
+        DEVICE_IDENTITY_SERVICE_HOST: 'device-identity-service',
+        DEVICE_IDENTITY_SERVICE_PORT: '7012',
+        DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true',
+        MQTT_BRIDGE_INTERNAL_BASE: 'http://mqtt-bridge:4000',
+      });
+    }
+  }
+  if (document?.kind === 'Deployment' && document.metadata?.name === 'watchlist-service') {
+    const container = document.spec?.template?.spec?.containers?.find(
+      (entry) => entry.name === 'watchlist-service',
+    );
+    if (!container) throw new Error('Watchlist service container is required');
+    container.env ??= [];
+    for (const [name, value] of [
+      [
+        'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE',
+        '/run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      ],
+      [
+        'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE',
+        '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN',
+      ],
+    ]) {
+      if (container.env.some((entry) => entry.name === name)) {
+        throw new Error(`Watchlist service token binding already exists: ${name}`);
+      }
+      container.env.push({ name, value });
+    }
+  }
+  if (
+    document?.kind === 'SecretProviderClass' &&
+    document.metadata?.name === 'watchlist-service-secret-manager-placeholder'
+  ) {
+    const secret = '-device-identity-internal-service-token/versions/';
+    const secrets = document.spec?.parameters?.secrets;
+    if (typeof secrets !== 'string' || secrets.includes(secret)) {
+      throw new Error('Watchlist service-client token source must be added exactly once');
+    }
+    document.spec.parameters.secrets = `${secrets.trimEnd()}\n- resourceName: "projects/<project-id>/secrets/<secret-prefix>${secret}<version>"\n  path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"\n`;
+  }
 }
 
 function isControllerOwnedRuntimeConfigMap(document) {
@@ -484,6 +553,70 @@ function rewriteProductionSecretProviderClassAdoptionNames(value) {
   return value;
 }
 
+const RUNTIME_FEATURE_CONFIG_KEYS = {
+  'api-gateway-alerts-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
+  'api-gateway-core-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
+  'topology-service-config': { topologyAlerts: ['ALERTS_SERVICE_HOST', 'ALERTS_SERVICE_PORT'] },
+  'device-identity-config': {
+    deviceForensicsValidation: [
+      'DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE',
+      'FORENSICS_SERVICE_HOST',
+      'FORENSICS_SERVICE_PORT',
+      'FORENSICS_SERVICE_TLS_ENABLED',
+    ],
+  },
+  'forensics-service-config': {
+    deviceForensicsValidation: ['DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE'],
+    forensicsAiInbox: ['FORENSICS_AI_INBOX_ENABLED'],
+  },
+};
+
+function runtimeFeatureCondition(name) {
+  return `eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "${name}")) "true"`;
+}
+
+// Hash the source body for the same feature combination that Helm renders.
+// Include generated ConfigMap keys before hashing; disabling their entire
+// feature then derives the prior body rather than retaining a stale checksum.
+function featureBindingChecksum(document, hash) {
+  const features =
+    document.kind === 'ConfigMap'
+      ? Object.keys(RUNTIME_FEATURE_CONFIG_KEYS[document.metadata.name] ?? {})
+      : [
+            'device-identity-service-secret-manager-owner-v2',
+            'forensics-service-secret-manager-placeholder',
+          ].includes(document.metadata.name)
+        ? ['deviceForensicsValidation']
+        : [];
+  function branch(index, candidate) {
+    if (index === features.length) return hash(candidate);
+    const feature = features[index],
+      held = structuredClone(candidate);
+    if (held.kind === 'ConfigMap') {
+      for (const key of RUNTIME_FEATURE_CONFIG_KEYS[held.metadata.name][feature])
+        delete held.data[key];
+    } else {
+      const lines = held.spec.parameters.secrets.split('\n');
+      const matches = lines
+        .map((line, i) =>
+          line.includes('-device-identity-forensics-validation-jwt-secret/versions/') ? i : -1,
+        )
+        .filter((i) => i >= 0);
+      if (
+        matches.length !== 1 ||
+        !lines[matches[0] + 1]?.includes('path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"')
+      )
+        throw new Error(
+          `${held.metadata.name} validation secret must have exactly one complete source binding`,
+        );
+      lines.splice(matches[0], 2);
+      held.spec.parameters.secrets = lines.join('\n');
+    }
+    return `{{ if ${runtimeFeatureCondition(feature)} }}${branch(index + 1, candidate)}{{ else }}${branch(index + 1, held)}{{ end }}`;
+  }
+  return branch(0, document);
+}
+
 function annotateConfigMapDependencyChecksums(documents) {
   const configMapHashes = new Map();
   for (const document of documents) {
@@ -492,7 +625,9 @@ function annotateConfigMapDependencyChecksums(documents) {
       document?.kind === 'ConfigMap' &&
       typeof document?.metadata?.name === 'string'
     ) {
-      configMapHashes.set(document.metadata.name, hashConfigMap(document));
+      const binding = structuredClone(document);
+      rewriteRuntimeFeatureConfigKeys(binding);
+      configMapHashes.set(document.metadata.name, featureBindingChecksum(binding, hashConfigMap));
     }
   }
 
@@ -512,8 +647,16 @@ function annotateConfigMapDependencyChecksums(documents) {
     podTemplate.metadata.annotations ??= {};
     podTemplate.metadata.annotations['checksum.veyviz.com/runtime-placeholders'] =
       '{{ toJson .Values.runtimePlaceholders | sha256sum }}';
+    if (document.kind === 'Deployment' && document.metadata?.name === 'alerts-service') {
+      podTemplate.metadata.annotations['checksum.veyviz.com/alerts-runtime'] =
+        '{{ toJson .Values.alertsRuntime | sha256sum }}';
+    }
     podTemplate.metadata.annotations['checksum.veyviz.com/tenant-catalog'] =
       '{{ toJson .Values.tenantCatalog | sha256sum }}';
+    if (AI_SERVICE_MODE_DEPLOYMENTS.has(document.metadata?.name)) {
+      podTemplate.metadata.annotations['checksum.veyviz.com/ai-service-deployment-mode'] =
+        '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}';
+    }
     if (dependencies.some((name) => TENANT_INGEST_DOMAIN_CONFIG_MAPS.has(name))) {
       podTemplate.metadata.annotations['checksum.veyviz.com/tenant-ingest-domain'] =
         `{{ ${TENANT_INGEST_DOMAIN_CHECKSUM_EXPRESSION} }}`;
@@ -594,7 +737,10 @@ function annotateSecretProviderClassDependencyChecksums(documents) {
       document?.kind === 'SecretProviderClass' &&
       typeof document?.metadata?.name === 'string'
     ) {
-      secretProviderClassHashes.set(document.metadata.name, hashSecretProviderClass(document));
+      secretProviderClassHashes.set(
+        document.metadata.name,
+        featureBindingChecksum(document, hashSecretProviderClass),
+      );
     }
   }
 
@@ -713,7 +859,29 @@ function isUnusedExternalSecret(document, usedKubernetesSecrets) {
   return typeof targetName === 'string' && !usedKubernetesSecrets.has(targetName);
 }
 
+function rewriteRuntimeFeatureConfigKeys(document) {
+  if (document.kind === 'ConfigMap') {
+    const name = document.metadata?.name;
+    if (['api-gateway-alerts-config', 'api-gateway-core-config'].includes(name)) {
+      document.data.DASHBOARD_STATS_STREAM_ENABLED = '<dashboard-stats-stream-enabled>';
+    } else if (name === 'topology-service-config') {
+      document.data.ALERTS_SERVICE_HOST = 'alerts-service';
+      document.data.ALERTS_SERVICE_PORT = '7001';
+    }
+    if (
+      ['api-gateway-alerts-config', 'api-gateway-core-config', 'topology-service-config'].includes(
+        name,
+      )
+    ) {
+      document.data = Object.fromEntries(
+        Object.entries(document.data).sort(([a], [b]) => a.localeCompare(b)),
+      );
+    }
+  }
+}
+
 function rewriteRuntimeDocument(document) {
+  rewriteRuntimeFeatureConfigKeys(document);
   rewriteTurnRelayRange(document);
   rewriteImages(document);
   rewriteWorkloadIdentity(document);
@@ -1413,6 +1581,30 @@ function materializeCriticalScheduling(dumped, document) {
   return lines.join('\n');
 }
 
+function materializeReportsSeccomp(dumped, document) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'reports-service') return dumped;
+  const lines = dumped.split('\n');
+  const container = lines.indexOf('          name: reports-service');
+  const security = lines.indexOf('          securityContext:', container + 1);
+  if (container < 0 || security < 0) throw new Error('Reports container security context missing');
+  lines.splice(security + 1, 0,
+    '            {{- if .Values.reportsSeccomp.enabled }}',
+    '            seccompProfile:',
+    '              type: Localhost',
+    '              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json',
+    '            {{- end }}');
+  const pod = lines.indexOf('    spec:', lines.indexOf('  template:') + 1);
+  if (pod < 0) throw new Error('Reports pod spec missing');
+  lines.splice(pod + 1, 0,
+    '      {{- if .Values.reportsSeccomp.enabled }}',
+    '      nodeSelector:',
+    '        pool: app',
+    '        kubernetes.io/os: linux',
+    '        kubernetes.io/arch: amd64',
+    '      {{- end }}');
+  return lines.join('\n');
+}
+
 function materializeWorkloadResources(dumped, document) {
   const name = document?.metadata?.name;
   const mapping = WORKLOAD_RESOURCE_VALUE_KEYS.get(name);
@@ -1451,6 +1643,76 @@ function materializeWorkloadResources(dumped, document) {
     '{{ toYaml .Values.workloadResources.' + valuesKey + ' | nindent 12 }}',
   );
   return lines.join('\n');
+}
+
+function materializeReportsPrinter(dumped, document, profile) {
+  if (document?.kind !== 'Deployment' || document?.metadata?.name !== 'reports-service') return dumped;
+  const preamble = '{{- $reportsPrinter := .Values.reportsPrinter | default dict }}\n';
+  if (profile !== 'cost-cell') return preamble + '{{- if $reportsPrinter.enabled }}{{ fail "Reports printer requires the cost-cell resource budget" }}{{- end }}\n' + dumped;
+  const pod = document.spec.template.spec;
+  const owner = pod.containers.find(container => container.name === 'reports-service');
+  if (pod.automountServiceAccountToken !== false ||
+      owner.resources.requests.cpu !== '25m' || owner.resources.requests.memory !== '128Mi' ||
+      owner.resources.limits.cpu !== '750m' || owner.resources.limits.memory !== '768Mi')
+    throw new Error('Reports printer cost-cell budget or token boundary changed');
+  const profilePath = 'veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json';
+  const printer = {
+    name: 'reports-printer', image: owner.image, command: ['/app/printer/launcher'],
+    stdin: false, tty: false, env: [], envFrom: [],
+    securityContext: {
+      runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001,
+      allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+      capabilities: { drop: ['ALL'] },
+      seccompProfile: { type: 'Localhost', localhostProfile: profilePath },
+    },
+    // Experimental partition; enable only after independent Cloud resource qualification.
+    resources: { requests: { cpu: '15m', memory: '64Mi' }, limits: { cpu: '500m', memory: '512Mi' } },
+    volumeMounts: [
+      { name: 'reports-printer-tmp', mountPath: '/tmp' },
+      { name: 'reports-printer-no-token', mountPath: '/var/run/secrets/kubernetes.io/serviceaccount', readOnly: true },
+    ],
+  };
+  const indentYaml = (value, spaces) => yaml.dump(value, { lineWidth: -1, noRefs: true }).trimEnd().split('\n').map(line => ' '.repeat(spaces) + line).join('\n');
+  const resources = /          resources:\n(?:            .*\n)+/;
+  if (!resources.test(dumped)) throw new Error('Reports owner resources missing');
+  dumped = dumped.replace(resources, original =>
+    '          {{- if $reportsPrinter.enabled }}\n' +
+    indentYaml({ resources: { requests: { cpu: '10m', memory: '64Mi' }, limits: { cpu: '250m', memory: '256Mi' } } }, 10) + '\n' +
+    '          {{- else }}\n' + original + '          {{- end }}\n');
+  dumped = dumped.replace(/^      securityContext:\n/m,
+    '        {{- if $reportsPrinter.enabled }}\n' + indentYaml([printer], 8) + '\n        {{- end }}\n      securityContext:\n');
+  dumped = dumped.replace(/^      volumes:\n/m, '      volumes:\n        {{- if $reportsPrinter.enabled }}\n' + indentYaml([
+    { name: 'reports-printer-tmp', emptyDir: { medium: 'Memory', sizeLimit: '128Mi' } },
+    { name: 'reports-printer-no-token', emptyDir: { medium: 'Memory', sizeLimit: '1Mi' } },
+  ], 8) + '\n        {{- end }}\n');
+  return preamble + '{{- if and $reportsPrinter.enabled (not .Values.reportsSeccomp.enabled) }}{{ fail "Reports printer requires qualified Reports seccomp" }}{{- end }}\n' + dumped;
+}
+
+const MOBILE_PUSH_KEY_HELM_PREAMBLE = "{{- $pushKeyEnabled := .Values.mobileApi.pushKeySecretEnabled | default false -}}\n{{- $pushKeyResource := .Values.mobileApi.pushKeySecretResource | default \"\" -}}\n{{- $pushKeyVersion := .Values.mobileApi.pushKeyVersion | default \"\" -}}\n{{- if not (kindIs \"bool\" $pushKeyEnabled) -}}{{ fail \"mobileApi.pushKeySecretEnabled must be boolean\" }}{{- end -}}\n{{- if $pushKeyEnabled -}}\n{{- if or (not (kindIs \"string\" $pushKeyResource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushKeyResource)) -}}{{ fail \"mobileApi.pushKeySecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- if or (not (kindIs \"string\" $pushKeyVersion)) (not (regexMatch \"^[a-zA-Z0-9_-]+$\" $pushKeyVersion)) -}}{{ fail \"mobileApi.pushKeyVersion is required\" }}{{- end -}}\n{{- end }}\n{{- $pushTrialPolicyEnabled := .Values.mobileApi.pushTrialPolicySecretEnabled | default false -}}\n{{- $pushTrialPolicyResource := .Values.mobileApi.pushTrialPolicySecretResource | default \"\" -}}\n{{- $pushDispatchScope := \"\" -}}\n{{- if hasKey .Values.mobileApi \"pushDispatchScope\" -}}{{- $pushDispatchScope = .Values.mobileApi.pushDispatchScope -}}{{- end -}}\n{{- if or (not (kindIs \"string\" $pushDispatchScope)) (not (has $pushDispatchScope (list \"\" \"ordinary\" \"restricted-trial\"))) -}}{{ fail \"mobileApi.pushDispatchScope must be empty, ordinary or restricted-trial\" }}{{- end -}}\n{{- if and (eq $pushDispatchScope \"ordinary\") (or $pushTrialPolicyEnabled (ne $pushTrialPolicyResource \"\")) -}}{{ fail \"Ordinary mobile push dispatch cannot configure a trial policy\" }}{{- end -}}\n{{- if and (eq $pushDispatchScope \"restricted-trial\") (not $pushTrialPolicyEnabled) -}}{{ fail \"Restricted mobile push dispatch requires the pinned trial policy secret\" }}{{- end -}}\n{{- if not (kindIs \"bool\" $pushTrialPolicyEnabled) -}}{{ fail \"mobileApi.pushTrialPolicySecretEnabled must be boolean\" }}{{- end -}}\n{{- if $pushTrialPolicyEnabled -}}\n{{- if or (not (kindIs \"string\" $pushTrialPolicyResource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushTrialPolicyResource)) -}}{{ fail \"mobileApi.pushTrialPolicySecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- end }}\n{{- $pushEmptyOnly := .Values.mobileApi.pushRegistrationMigrationEmptyOnly | default false -}}\n{{- $pushMigrationSource := .Values.mobileApi.pushRegistrationMigrationSourceSecretResource | default \"\" -}}\n{{- if not (kindIs \"bool\" $pushEmptyOnly) -}}{{ fail \"mobileApi.pushRegistrationMigrationEmptyOnly must be boolean\" }}{{- end -}}\n{{- if $pushEmptyOnly -}}\n{{- $pushHpa := index .Values.autoscaling.hpa.workloads \"mobile-experience-service\" | default dict -}}\n{{- $pushHpaMin := $pushHpa.minReplicas | default (.Values.autoscaling.hpa.defaults.minReplicas | default 1) -}}\n{{- $pushHpaMax := $pushHpa.maxReplicas | default (.Values.autoscaling.hpa.defaults.maxReplicas | default 3) -}}\n{{- if or (not .Values.autoscaling.hpa.enabled) (eq (toString $pushHpa.enabled) \"false\") (ne (toString $pushHpaMin) \"1\") (ne (toString $pushHpaMax) \"1\") (ne ($pushHpa.targetName | default \"mobile-experience-service\") \"mobile-experience-service\") (ne ($pushHpa.targetKind | default \"Deployment\") \"Deployment\") (ne ($pushHpa.targetApiVersion | default \"apps/v1\") \"apps/v1\") -}}{{ fail \"Empty-only push initialization requires the existing ME Deployment HPA enabled with minReplicas=maxReplicas=1\" }}{{- end -}}\n{{- if or (ne .Values.mobileApi.pushRegistrationMigrationEnabled true) (ne (.Values.mobileApi.pushRegistrationAuthority | default \"alerts\") \"mobile-experience\") (.Values.mobileApi.pushEnabled | default false) (ne (.Values.mobileApi.pushProviderMode | default \"no-send\") \"no-send\") -}}{{ fail \"Empty-only push initialization requires migration enabled, ME authority and disabled/no-send push\" }}{{- end -}}\n{{- if or (not (kindIs \"string\" $pushMigrationSource)) (not (regexMatch \"^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$\" $pushMigrationSource)) -}}{{ fail \"mobileApi.pushRegistrationMigrationSourceSecretResource must pin a numeric Secret Manager version\" }}{{- end -}}\n{{- else -}}\n{{- if $pushMigrationSource -}}{{ fail \"Remove temporary push migration source resource after empty-only initialization\" }}{{- end -}}\n{{- end }}\n{{- $pushStrategyBridge := .Values.mobileApi.pushBootstrapStrategyBridgeEnabled -}}\n{{- if not (kindIs \"bool\" $pushStrategyBridge) -}}{{ fail \"mobileApi.pushBootstrapStrategyBridgeEnabled must be boolean\" }}{{- end -}}\n{{- if $pushStrategyBridge -}}\n{{- if or (ne .Values.mobileApi.pushRegistrationMigrationEmptyOnly false) (ne .Values.mobileApi.pushRegistrationMigrationEnabled false) (ne (.Values.mobileApi.pushRegistrationAuthority | default \"alerts\") \"alerts\") (ne .Values.mobileApi.pushEnabled false) (ne (.Values.mobileApi.pushProviderMode | default \"no-send\") \"no-send\") (ne .Values.mobileApi.pushKeySecretEnabled false) (ne .Values.mobileApi.pushTrialPolicySecretEnabled false) $pushMigrationSource -}}{{ fail \"Push strategy bridge requires migration/empty-only disabled, Alerts authority, no-send and no new key/policy/source wiring\" }}{{- end -}}\n{{- $bridgeHpa := index .Values.autoscaling.hpa.workloads \"mobile-experience-service\" | default dict -}}\n{{- $bridgeMin := $bridgeHpa.minReplicas | default (.Values.autoscaling.hpa.defaults.minReplicas | default 1) -}}\n{{- $bridgeMax := $bridgeHpa.maxReplicas | default (.Values.autoscaling.hpa.defaults.maxReplicas | default 3) -}}\n{{- if or (not .Values.autoscaling.hpa.enabled) (and (hasKey $bridgeHpa \"minReplicas\") (ne (toString $bridgeHpa.minReplicas) \"1\")) (and (hasKey $bridgeHpa \"maxReplicas\") (ne (toString $bridgeHpa.maxReplicas) \"1\")) (eq (toString $bridgeHpa.enabled) \"false\") (ne (toString $bridgeMin) \"1\") (ne (toString $bridgeMax) \"1\") (ne ($bridgeHpa.targetName | default \"mobile-experience-service\") \"mobile-experience-service\") (ne ($bridgeHpa.targetKind | default \"Deployment\") \"Deployment\") (ne ($bridgeHpa.targetApiVersion | default \"apps/v1\") \"apps/v1\") -}}{{ fail \"Push strategy bridge requires existing ME Deployment HPA enabled with minReplicas=maxReplicas=1\" }}{{- end -}}\n{{- end }}";
+const MOBILE_PUSH_KEY_ENV = "            {{- if $pushKeyEnabled }}\n            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_FILE\n              value: /run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY\n            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION\n              value: {{ $pushKeyVersion | quote }}\n            {{- end }}\n            {{- if ne $pushDispatchScope \"\" }}\n            - name: MOBILE_PUSH_DISPATCH_SCOPE\n              value: {{ $pushDispatchScope | quote }}\n            {{- end }}\n            {{- if $pushTrialPolicyEnabled }}\n            - name: {{ ternary \"MOBILE_PUSH_FRESH_EVENT_POLICY_FILE\" \"MOBILE_PUSH_TRIAL_POLICY_FILE\" (eq $pushDispatchScope \"restricted-trial\") }}\n              value: /run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY\n            {{- end }}\n            {{- if $pushEmptyOnly }}\n            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY\n              value: \"true\"\n            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE\n              value: /run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI\n            {{- end }}";
+const MOBILE_PUSH_KEY_SECRET = "      {{- if $pushKeyEnabled }}\n      - resourceName: {{ $pushKeyResource | quote }}\n        path: \"MOBILE_PUSH_TOKEN_ENCRYPTION_KEY\"\n      {{- end }}\n      {{- if $pushTrialPolicyEnabled }}\n      - resourceName: {{ $pushTrialPolicyResource | quote }}\n        path: \"MOBILE_PUSH_TRIAL_POLICY\"\n      {{- end }}\n      {{- if $pushEmptyOnly }}\n      - resourceName: {{ $pushMigrationSource | quote }}\n        path: \"MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI\"\n      {{- end }}";
+const MOBILE_PUSH_KEY_CHECKSUM = "{{- if or $pushKeyEnabled $pushTrialPolicyEnabled $pushEmptyOnly (ne $pushDispatchScope \"\") (eq (.Values.mobileApi.pushRegistrationAuthority | default \"alerts\") \"mobile-experience\") }}\n{{- $pushChecksum := dict \"enabled\" $pushKeyEnabled \"resource\" $pushKeyResource \"version\" $pushKeyVersion \"trialPolicyEnabled\" $pushTrialPolicyEnabled \"trialPolicyResource\" $pushTrialPolicyResource \"emptyOnly\" $pushEmptyOnly \"migrationSource\" $pushMigrationSource \"migrationEnabled\" .Values.mobileApi.pushRegistrationMigrationEnabled \"authority\" .Values.mobileApi.pushRegistrationAuthority -}}\n{{- if ne $pushDispatchScope \"\" -}}{{- $_ := set $pushChecksum \"dispatchScope\" $pushDispatchScope -}}{{- end }}\n        checksum.veyviz.com/mobile-push-key: \u0027{{ toJson $pushChecksum | sha256sum }}\u0027\n{{- end }}";
+const MOBILE_PUSH_FIRST_USE_DEPLOYMENT = "{{- if or $pushEmptyOnly $pushStrategyBridge }}\n  replicas: 1\n  strategy:\n    type: Recreate\n    rollingUpdate: null\n{{- end }}";
+
+function materializeMobilePushKey(dumped, document) {
+  const name = document?.metadata?.name;
+  if (document?.kind === 'Deployment' && name === 'mobile-experience-service') {
+    const specMarker = '\nspec:\n';
+    if (!dumped.includes(specMarker)) throw new Error('mobile push first-use Deployment spec missing');
+    dumped = dumped.replace(specMarker, specMarker + MOBILE_PUSH_FIRST_USE_DEPLOYMENT + '\n');
+    const marker = '            - name: MOBILE_EXPERIENCE_MONGO_URI_FILE\n              value: /run/secrets/veyviz/MOBILE_EXPERIENCE_MONGO_URI';
+    if (!dumped.includes(marker)) throw new Error('mobile push key env marker missing');
+    dumped = dumped.replace(marker, marker + '\n' + MOBILE_PUSH_KEY_ENV);
+    const checksumMarker = "        checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'";
+    if (!dumped.includes(checksumMarker)) throw new Error('mobile push key checksum marker missing');
+    dumped = dumped.replace(checksumMarker, checksumMarker + '\n' + MOBILE_PUSH_KEY_CHECKSUM);
+  }
+  if (document?.kind === 'SecretProviderClass' && name === 'mobile-experience-secret-manager-placeholder') {
+    const marker = '        path: "MOBILE_EXPERIENCE_MONGO_URI"';
+    if (!dumped.includes(marker)) throw new Error('mobile push key CSI marker missing');
+    dumped = dumped.replace(marker, marker + '\n' + MOBILE_PUSH_KEY_SECRET);
+  }
+  return dumped;
 }
 
 function wrapMobileNotificationSubscriberToken(dumped, document) {
@@ -1661,10 +1923,14 @@ function wrapOptionalProviderBindings(dumped, document) {
     'SecretProviderClass/alerts-service-secret-manager-placeholder': [
       ['-alerts-twilio-auth-token/versions/', 'alerts-twilio-enabled'],
       ['-provider-delivery-callback-hmac-key/versions/', 'provider-delivery-callback-v1-enabled'],
+      ['-alerts-meta-app-secret/versions/', 'meta-webhook-enabled'],
+      ['-alerts-meta-webhook-verify-token/versions/', 'meta-webhook-enabled'],
     ],
     'Deployment/alerts-service': [
       ['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled'],
       ['name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE', 'provider-delivery-callback-v1-enabled'],
+      ['name: META_APP_SECRET_FILE', 'meta-webhook-enabled'],
+      ['name: META_WEBHOOK_VERIFY_TOKEN_FILE', 'meta-webhook-enabled'],
     ],
     'SecretProviderClass/forensics-service-secret-manager-placeholder': [
       ['key: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],
@@ -1716,23 +1982,213 @@ function wrapOptionalProviderBindings(dumped, document) {
   return lines.join('\n');
 }
 
+export function wrapRuntimeFeatureBindings(dumped, document) {
+  const name = document.metadata?.name;
+  const lines = dumped.split('\n');
+  for (const [feature, keys] of Object.entries(
+    document.kind === 'ConfigMap' ? (RUNTIME_FEATURE_CONFIG_KEYS[name] ?? {}) : {},
+  )) {
+    for (const key of keys) {
+      const matches = lines
+        .map((line, i) => (line.startsWith(`  ${key}:`) ? i : -1))
+        .filter((i) => i >= 0);
+      if (matches.length !== 1)
+        throw new Error(`${name} feature key ${key} must occur exactly once`);
+      const i = matches[0];
+      lines.splice(i + 1, 0, '{{- end }}');
+      lines.splice(i, 0, `{{- if ${runtimeFeatureCondition(feature)} }}`);
+    }
+  }
+  if (
+    document.kind === 'SecretProviderClass' &&
+    [
+      'device-identity-service-secret-manager-owner-v2',
+      'forensics-service-secret-manager-placeholder',
+    ].includes(name)
+  ) {
+    const matches = lines
+      .map((line, i) =>
+        line.includes('-device-identity-forensics-validation-jwt-secret/versions/') ? i : -1,
+      )
+      .filter((i) => i >= 0);
+    if (
+      matches.length !== 1 ||
+      !lines[matches[0] + 1]?.includes('path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"')
+    )
+      throw new Error(`${name} validation secret must have exactly one complete rendered binding`);
+    const i = matches[0];
+    lines.splice(i + 2, 0, '{{- end }}');
+    lines.splice(i, 0, `{{- if ${runtimeFeatureCondition('deviceForensicsValidation')} }}`);
+  }
+  if (document.kind === 'Deployment' && name === 'tenancy-service')
+    wrapYamlListItem(
+      lines,
+      'name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED',
+      runtimeFeatureCondition('tenancyNativeCredential'),
+      name,
+    );
+  if (document.kind === 'NetworkPolicy' && name === 'forensics-ingress-boundary')
+    wrapEgressRule(
+      lines,
+      'app.kubernetes.io/name: device-identity-service',
+      runtimeFeatureCondition('deviceForensicsValidation'),
+      name,
+    );
+  return lines.join('\n');
+}
+
+function preserveReviewedKeycloakRuntime(dumped, document) {
+  if (document.kind === 'ConfigMap' && document.metadata?.name === 'keycloak-config') {
+    const pools =
+      /^  KC_DB_POOL_INITIAL_SIZE:.*\n  KC_DB_POOL_MAX_SIZE:.*\n  KC_DB_POOL_MIN_SIZE:.*$/m;
+    if (!pools.test(dumped)) throw new Error('cost-cell Keycloak pool defaults missing');
+    return dumped.replace(pools, (defaults) =>
+      [
+        '{{- if $reviewedKC.enabled }}',
+        '{{- range $name := list "KC_DB_POOL_INITIAL_SIZE" "KC_DB_POOL_MAX_SIZE" "KC_DB_POOL_MIN_SIZE" }}',
+        '{{- if hasKey ($reviewedKC.pool | default dict) $name }}',
+        '  {{ $name }}: {{ index $reviewedKC.pool $name | quote }}',
+        '{{- end }}',
+        '{{- end }}',
+        '{{- else }}',
+        defaults,
+        '{{- end }}',
+      ].join('\n'),
+    );
+  }
+  if (document.kind === 'Deployment' && document.metadata?.name === 'keycloak') {
+    const checksum = /^(\s*checksum\.veyviz\.com\/configmap-keycloak-config: )(.+)$/m;
+    if (!checksum.test(dumped)) throw new Error('cost-cell Keycloak config checksum missing');
+    return dumped.replace(
+      checksum,
+      (_, prefix, original) =>
+        `${prefix}{{ if $reviewedKC.enabled }}{{ required "Reviewed live Keycloak checksum is required" $reviewedKC.checksum | quote }}{{ else }}${original}{{ end }}`,
+    );
+  }
+  return dumped;
+}
+
+const MEASUREMENT_V2_HELM_PREAMBLE =
+  '{{- $measurementV2 := .Values.measurementV2 | default dict -}}\n{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}\n{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default "off" -}}\n{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}\n{{- if not (kindIs "bool" $measurementV2Enabled) -}}{{ fail "measurementV2.ingestEnabled must be boolean" }}{{- end -}}\n{{- if not (has $measurementV2Mode (list "off" "shadow" "active")) -}}{{ fail "measurementV2.ruleEngineMode must be off, shadow or active" }}{{- end -}}\n{{- if not (kindIs "slice" $measurementV2Tenants) -}}{{ fail "measurementV2.tenantAllowlist must be a list" }}{{- end -}}\n{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs "string" $tenant)) (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}$" $tenant)) -}}{{ fail "measurementV2 tenant IDs must be canonical realm IDs" }}{{- end -}}{{- end -}}\n{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail "measurementV2 tenant IDs must be unique" }}{{- end -}}\n{{- if and $measurementV2Enabled (or (eq $measurementV2Mode "off") (eq (len $measurementV2Tenants) 0)) -}}{{ fail "Enabled measurementV2 needs a mode and explicit tenant allowlist" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode "off") (ne (len $measurementV2Tenants) 0)) -}}{{ fail "Disabled measurementV2 must retain off mode and empty tenant allowlist" }}{{- end }}';
+const envEnabled =
+  '  MEASUREMENT_V2_INGEST_ENABLED: {{ ternary "true" "false" $measurementV2Enabled | squote }}';
+const envMode = '  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}';
+const envTenants =
+  '  MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}';
+const checksum =
+  '{{- if $measurementV2Enabled }}\n        checksum.veyviz.com/measurement-v2: \'{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants) | sha256sum }}\'\n{{- end }}';
+export function materializeMeasurementV2Runtime(dumped, document) {
+  const name = document?.metadata?.name;
+  if (
+    document?.kind === 'ConfigMap' &&
+    ['analytics-service-config', 'topology-service-config'].includes(name)
+  ) {
+    if (
+      !(
+        dumped.includes("  MEASUREMENT_V2_INGEST_ENABLED: 'false'") &&
+        dumped.includes("  MEASUREMENT_V2_TENANT_ALLOWLIST: ''")
+      )
+    )
+      throw new Error('Measurement V2 source contract changed');
+    dumped = dumped
+      .replace("  MEASUREMENT_V2_INGEST_ENABLED: 'false'", envEnabled)
+      .replace("  MEASUREMENT_V2_TENANT_ALLOWLIST: ''", envTenants);
+    if (name === 'analytics-service-config') {
+      if (!dumped.includes("  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'"))
+        throw new Error('Measurement V2 source contract changed');
+      dumped = dumped.replace("  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'", envMode);
+    } else
+      dumped = dumped.replace(
+        envEnabled,
+        envEnabled + '\n{{- if $measurementV2Enabled }}\n' + envMode + '\n  ANALYTICS_SERVICE_HOST: analytics-service\n  ANALYTICS_SERVICE_PORT: \'7001\'\n  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}\n{{- end }}',
+      );
+  }
+  if (document?.kind === 'Deployment' && ['analytics-service', 'topology-service'].includes(name)) {
+    const re = new RegExp(
+      '^        checksum\\.veyviz\\.com/configmap-' + name + '-config:.*$',
+      'm',
+    );
+    if (!re.test(dumped)) throw new Error('Measurement V2 source contract changed');
+    const ownerChecksum = name === 'topology-service'
+      ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
+      : checksum;
+    dumped = dumped.replace(re, (line) => line + '\n' + ownerChecksum);
+  }
+  return dumped;
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
-      let dumped = yaml.dump(document, {
+      let renderedDocument = document;
+      if (
+        profile === 'cost-cell' && document.apiVersion === 'v1' &&
+        document.kind === 'Service' && document.metadata?.name === 'runtime-config-controller'
+      ) {
+        // Retain the reviewed upgrade-compatible Service metadata across regeneration.
+        renderedDocument = structuredClone(document);
+        for (const key of ['veyviz.io/gitops-entrypoint', 'veyviz.io/scaffold', 'veyviz.io/source-doc'])
+          delete renderedDocument.metadata.annotations?.[key];
+        for (const key of ['gitops.veyviz.com/environment', 'gitops.veyviz.com/scope', 'runtime.veyviz.com/phase', 'veyviz.io/cost-cell'])
+          delete renderedDocument.metadata.labels?.[key];
+        if (renderedDocument.metadata.annotations && Object.keys(renderedDocument.metadata.annotations).length === 0)
+          delete renderedDocument.metadata.annotations;
+      }
+      let dumped = yaml.dump(renderedDocument, {
         lineWidth: -1,
         noRefs: true,
         sortKeys: false,
       });
+      if (
+        profile === 'cost-cell' &&
+        document.kind === 'NetworkPolicy' &&
+        document.metadata?.name === 'integrations-dispatcher-egress-boundary'
+      ) {
+        if (
+          !Array.isArray(document.spec?.policyTypes) ||
+          !document.spec.policyTypes.includes('Ingress') ||
+          !Array.isArray(document.spec?.ingress) ||
+          document.spec.ingress.length !== 0 ||
+          dumped.split('  ingress: []\n').length - 1 !== 1
+        ) {
+          throw new Error('cost-cell dispatcher canonical ingress requires explicit Ingress and exactly one empty rule list');
+        }
+        dumped = dumped.replace(
+          '  ingress: []\n',
+          '  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.\n',
+        );
+      }
+      dumped = materializeMeasurementV2Runtime(dumped, document);
       dumped = wrapTopologyIamTlsResources(dumped, document);
       dumped = wrapKeycloakCloudSqlProxy(dumped, document);
       dumped = materializeCriticalScheduling(dumped, document);
       dumped = materializeWorkloadResources(dumped, document);
+      dumped = materializeReportsSeccomp(dumped, document);
+      dumped = materializeReportsPrinter(dumped, document, profile);
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
+      if (profile === 'cost-cell') dumped = materializeMobilePushKey(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
+      dumped = wrapRuntimeFeatureBindings(dumped, document);
       dumped = wrapRedisCoreEgress(dumped, document);
       dumped = wrapTurnTcpIngressOwnership(dumped, document);
+      if (profile === 'cost-cell') dumped = preserveReviewedKeycloakRuntime(dumped, document);
+      if (
+        profile === 'cost-cell' &&
+        document.kind === 'Deployment' &&
+        ['analytics-service', 'api-gateway-core', 'operations-ledger-service'].includes(
+          document.metadata.name,
+        )
+      ) {
+        const marker = /^(\s*)checksum\.veyviz\.com\/configmap-(?:analytics-service|api-gateway-core|operations-ledger)-config:.*$/gm;
+        if ([...dumped.matchAll(marker)].length !== 1)
+          throw new Error('Operations config consumer runtime checksum missing');
+        dumped = dumped.replace(
+          marker,
+          (original, indent) =>
+            `${original}\n{{- if .Values.operationsLedger.tenantConfigOverrides }}\n${indent}checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}\n{{- end }}`,
+        );
+      }
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -1743,6 +2199,11 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
 
   return [
     runtimeBundleGate(profile),
+    ...(profile === 'cost-cell'
+      ? ['{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}']
+      : []),
+    MEASUREMENT_V2_HELM_PREAMBLE,
+    ...(profile === 'cost-cell' ? [MOBILE_PUSH_KEY_HELM_PREAMBLE] : []),
     '# Generated by tools/deploy/render-helm-runtime-bundle.mjs.',
     `# Source: ${source}. Regenerate instead of editing by hand.`,
     materializeRuntimePlaceholders(body).trimEnd(),
@@ -1863,6 +2324,13 @@ export function materializeRuntimePlaceholders(text) {
 }
 
 function helmExpressionForPlaceholder(name, quoted) {
+  if (name === 'alerts-whatsapp-provider' || name === 'alerts-attach-image') {
+    const property = name === 'alerts-whatsapp-provider' ? 'whatsappProvider' : 'attachImage';
+    const fallback = `include "veyviz-hub.runtimeValue" (dict "root" . "name" "${name}")`;
+    const expression = `default (${fallback}) .Values.alertsRuntime.${property}`;
+    return quoted ? `{{ ${expression} | quote }}` : `{{ ${expression} }}`;
+  }
+
   if (name === 'runtime-config-processor-workload-optional') {
     return quoted
       ? '{{ (not .Values.cloudProcessor.enabled) | quote }}'

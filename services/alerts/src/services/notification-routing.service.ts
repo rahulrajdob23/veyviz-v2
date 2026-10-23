@@ -154,11 +154,16 @@ export class NotificationRoutingService {
       }
       const id = this.cleanString(source.id) || `${channel}-${contact}`;
       const label = this.cleanString(source.label) || contact;
+      const requestedLocale = this.cleanString(source.locale);
+      if (options.strict && requestedLocale && !['en', 'ar', 'inherit'].includes(requestedLocale)) {
+        throw new BadRequestException('Notification language must be English, Arabic or inherited');
+      }
       byKey.set(`${channel}:${normalizeRecipientContact(channel, contact)}`, {
         id,
         label,
         contact,
         channel,
+        ...(requestedLocale === 'en' || requestedLocale === 'ar' ? { locale: requestedLocale } : {}),
       });
     }
 

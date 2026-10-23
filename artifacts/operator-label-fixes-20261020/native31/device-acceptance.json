@@ -1,0 +1,70 @@
+{
+  "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+  "cloudBuildId": "ae364713-339f-4388-89d3-958799c2f63b",
+  "qualificationBuildId": "a1a4eeb1-32a1-46cb-ac96-e71025ab771f",
+  "versionCode": 31,
+  "installedExactArtifact": true,
+  "actor": "Kapil Krishna",
+  "workspace": "Gated Community",
+  "humanReportedUnlock": true,
+  "actorSwitchOrCredentialEntry": false,
+  "grantsChanged": false,
+  "findings": {
+    "L10": {
+      "status": "OPEN",
+      "observed": "Notifications not exposed in current actor More menu",
+      "positiveLabelsVerified": false
+    },
+    "L11": {
+      "status": "OPEN",
+      "observed": "Grouped Alerts explicitly unavailable to current actor; raw-list navigation not established",
+      "positiveLabelsVerified": false
+    },
+    "L12": {
+      "status": "OPEN",
+      "observed": "Insights has no site available to this actor",
+      "positiveLabelsVerified": false
+    },
+    "L26-mobile": {
+      "status": "OPEN",
+      "observed": "Incident detail/count unreachable under current actor",
+      "actualSingularPluralVerified": false
+    }
+  },
+  "live": {
+    "fiveGridStreamsObserved": true,
+    "gridWindowSeconds": 53,
+    "fullscreenFramesObserved": 355,
+    "fullscreenSustainedPass": false,
+    "fullscreenObservation": "8 positive intervals followed by4 zero received/rendered intervals while later UI still LIVE; cause not established",
+    "returnFiveStreamsObserved": true,
+    "returnWindowSeconds": 62,
+    "returnPerRendererPositiveIntervals": [
+      14,
+      14,
+      14,
+      14,
+      10
+    ],
+    "perceivedFullscreenBrightness": "NOT_CONFIRMED",
+    "foreignScopeNegative": "NOT_RUN_ON_31"
+  },
+  "settings": {
+    "stayAwakeBefore": 0,
+    "stayAwakeAfter": 0,
+    "brightnessBefore": 255,
+    "brightnessAfter": 255,
+    "brightnessModeBefore": 0,
+    "brightnessModeAfter": 0,
+    "notificationPermissionBefore": "granted",
+    "notificationPermissionAfter": "granted",
+    "biometricControlsChanged": false,
+    "FLAG_SECUREPackagedAndRuntime": true
+  },
+  "effectWindowEndedAt": "2026-10-20T16:17:28Z",
+  "persistentLogcatOrScheduler": false,
+  "explicitRegistrationProviderOrFCMTrial": false,
+  "serverInfraOrConfigurationEffects": false,
+  "postPhoneProviderCounterProof": "Root-owned; not claimed from inherited release189 proof",
+  "nativeReadinessAwarded": false
+}

@@ -138,6 +138,93 @@ describe('ForensicsService gateway adapter', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it.each([
+    [
+      'cancelSearch',
+      'forensics.searches.cancel',
+      { reason: 'Operator stopped the search' },
+    ],
+    [
+      'retrySearch',
+      'forensics.searches.retry',
+      { retryKey: 'same-key-after-lost-response' },
+    ],
+  ] as const)(
+    'signs %s for the human and preserves the owner projection',
+    async (method, command, body) => {
+      const { service, send } = setup();
+      const status = {
+        id: 'search-1',
+        status: 'error',
+        cancellation: { code: 'user_cancelled' },
+      };
+      send.mockReturnValue(of({ data: status }));
+      await expect(
+        service[method]('search-1', body as never, 'tenant-a', user as never),
+      ).resolves.toBe(status);
+      const [pattern, payload] = send.mock.calls[0];
+      expect(pattern).toEqual({ cmd: command });
+      expect(payload).toMatchObject({
+        tenantId: 'tenant-a',
+        id: 'search-1',
+        body,
+      });
+      const claims = await verifyInternalServiceJwt({
+        token: payload.internalToken,
+        audience: 'veyviz-forensics-service',
+        issuer: 'veyviz-api-gateway',
+        subject: 'api-gateway',
+        expectedPurpose: command,
+        secretsEnvKey: 'FORENSICS_SERVICE_JWT_SECRETS',
+      });
+      expect(claims.requestedBy).toMatchObject({
+        sub: user.sub,
+        principalType: 'user',
+      });
+    },
+  );
+
+  it.each(['client', 'device', undefined] as const)(
+    'refuses nonhuman mutations (%s) before owner dispatch',
+    async (principalType) => {
+      const { service, send } = setup();
+      const principal = { ...user, principalType } as never;
+      await expect(
+        service.cancelSearch('search-1', {}, 'tenant-a', principal),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        service.retrySearch(
+          'search-1',
+          { retryKey: 'retry' },
+          'tenant-a',
+          principal,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects forged mutation authority and blank retry keys before owner dispatch', async () => {
+    const { service, send } = setup();
+    await expect(
+      service.cancelSearch(
+        'search-1',
+        { requestedBy: user } as never,
+        'tenant-a',
+        user as never,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      service.retrySearch(
+        'search-1',
+        { retryKey: '' },
+        'tenant-a',
+        user as never,
+      ),
+    ).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('keeps processor-disabled error translation', async () => {
     const { service, send } = setup();
     send.mockReturnValue(
@@ -184,6 +271,64 @@ describe('ForensicsService gateway adapter', () => {
     expect(callbackClaims.requestedBy).toEqual(
       expect.objectContaining({ sub: 'user-1', principalType: 'client' }),
     );
+  });
+
+  it('mediates Reports summaries with a Gateway-signed fixed-purpose tenant token', async () => {
+    const { service, send } = setup();
+    const aggregate = { searches: { total: 2 }, resultCount: 1 };
+    send.mockReturnValue(of({ data: aggregate }));
+
+    await expect(
+      service.reportSiteSummary({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: ['camera-a'],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+      }),
+    ).resolves.toBe(aggregate);
+
+    const [pattern, payload] = send.mock.calls[0];
+    expect(pattern).toEqual({ cmd: 'forensics.report.site-summary' });
+    expect(payload).toEqual(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: ['camera-a'],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+        internalToken: expect.any(String),
+      }),
+    );
+    expect(payload).not.toHaveProperty('command');
+    expect(payload).not.toHaveProperty('claims');
+    const claims = await verifyInternalServiceJwt({
+      token: payload.internalToken,
+      audience: 'veyviz-forensics-service',
+      issuer: 'veyviz-api-gateway',
+      subject: 'api-gateway',
+      expectedPurpose: 'forensics.report.site-summary',
+      secretsEnvKey: 'FORENSICS_SERVICE_JWT_SECRETS',
+    });
+    expect(claims.tenantId).toBe('tenant-a');
+    expect(claims.requestedBy).toEqual({
+      sub: 'reports-service',
+      principalType: 'client',
+    });
+  });
+
+  it('does not return an empty summary when the owner omitted aggregate data', async () => {
+    const { service, send } = setup();
+    send.mockReturnValue(of({}));
+    await expect(
+      service.reportSiteSummary({
+        tenantId: 'tenant-a',
+        siteRef: 'site-a',
+        cameraRefs: [],
+        from: '2026-09-11T08:00:00.000Z',
+        to: '2026-09-12T08:00:00.000Z',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('denies searches before owner dispatch when Forensics is disabled for the tenant', async () => {

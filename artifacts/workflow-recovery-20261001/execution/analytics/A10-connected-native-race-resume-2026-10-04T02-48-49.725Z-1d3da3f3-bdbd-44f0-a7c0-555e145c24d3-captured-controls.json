@@ -1,0 +1,279 @@
+{
+  "trace": "call@279",
+  "controls": [
+    {
+      "name": "اليوم",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 106.65625,
+      "left": 248.34375,
+      "right": 355
+    },
+    {
+      "name": "آخر 7 أيام",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 106.671875,
+      "left": 141.671875,
+      "right": 248.34375
+    },
+    {
+      "name": "آخر 30 يومًا",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 106.671875,
+      "left": 35,
+      "right": 141.671875
+    },
+    {
+      "name": "تحديث",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 330,
+      "left": 30,
+      "right": 360
+    },
+    {
+      "name": "المعروض",
+      "tag": "SELECT",
+      "disabled": false,
+      "width": 207.5,
+      "left": 54,
+      "right": 261.5
+    },
+    {
+      "name": "الحوادث حسب الطابق",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 89.734375,
+      "left": 230.265625,
+      "right": 320
+    },
+    {
+      "name": "الحوادث حسب المنطقة",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 92.109375,
+      "left": 138.15625,
+      "right": 230.265625
+    },
+    {
+      "name": "الكل",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 30.078125,
+      "left": 289.921875,
+      "right": 320
+    },
+    {
+      "name": "تشغيلية",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 39.984375,
+      "left": 249.9375,
+      "right": 289.921875
+    },
+    {
+      "name": "مرتبطة",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 40.9375,
+      "left": 209,
+      "right": 249.9375
+    },
+    {
+      "name": "الموقع",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "المنطقة",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "الكاميرا",
+      "tag": "SELECT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "نوع القاعدة",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "القاعدة",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "المنطقة المرسومة",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "إصدار المعايرة",
+      "tag": "INPUT",
+      "disabled": false,
+      "width": 288,
+      "left": 51,
+      "right": 339
+    },
+    {
+      "name": "تطبيق عوامل التصفية",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 111.109375,
+      "left": 227.890625,
+      "right": 339
+    },
+    {
+      "name": "مسح عوامل التصفية",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 107.390625,
+      "left": 112.5,
+      "right": 219.890625
+    },
+    {
+      "name": "الممر (المارّة)",
+      "tag": "SELECT",
+      "disabled": false,
+      "width": 254,
+      "left": 68,
+      "right": 322
+    },
+    {
+      "name": "المتجر (الداخلون)",
+      "tag": "SELECT",
+      "disabled": false,
+      "width": 254,
+      "left": 68,
+      "right": 322
+    },
+    {
+      "name": "الكاميرات",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 71.6875,
+      "left": 258.3125,
+      "right": 330
+    },
+    {
+      "name": "المتاجر",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 61.59375,
+      "left": 192.71875,
+      "right": 254.3125
+    },
+    {
+      "name": "خطوط العبور",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 61.265625,
+      "left": 127.453125,
+      "right": 188.71875
+    },
+    {
+      "name": "المناطق",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 63.453125,
+      "left": 60,
+      "right": 123.453125
+    },
+    {
+      "name": "Owned A10 quiet cameraOwned A10 quiet floorunknownمرجع الكاميراA10-registry-9b375f8a-9ee7-",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 280,
+      "left": 55,
+      "right": 335
+    },
+    {
+      "name": "",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 36,
+      "left": -374,
+      "right": -338
+    },
+    {
+      "name": "يوم",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.328125,
+      "left": -137.328125,
+      "right": -21
+    },
+    {
+      "name": "أسبوع",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.34375,
+      "left": -253.671875,
+      "right": -137.328125
+    },
+    {
+      "name": "شهر",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.328125,
+      "left": -370,
+      "right": -253.671875
+    }
+  ],
+  "bad": [
+    {
+      "name": "",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 36,
+      "left": -374,
+      "right": -338
+    },
+    {
+      "name": "يوم",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.328125,
+      "left": -137.328125,
+      "right": -21
+    },
+    {
+      "name": "أسبوع",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.34375,
+      "left": -253.671875,
+      "right": -137.328125
+    },
+    {
+      "name": "شهر",
+      "tag": "BUTTON",
+      "disabled": false,
+      "width": 116.328125,
+      "left": -370,
+      "right": -253.671875
+    }
+  ]
+}

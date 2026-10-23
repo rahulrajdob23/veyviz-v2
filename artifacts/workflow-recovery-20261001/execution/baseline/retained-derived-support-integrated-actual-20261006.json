@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-06T12:45:36.299Z",
+  "integrationCommit": "1aafa6481c9e8953083a182975ec3193c1feaabf",
+  "sourcePins": {
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1": "1bb9e4de2421c595e63cac349f465472d663c780e283eafaceade7c8f091cf84",
+    "tools/deploy/merge-derived-support-evidence.mjs": "097cfa52c35e8e4abcbf9e3371a188248e13468bc68111812ec39181d6ae8438",
+    "tools/deploy/derived-support-route.test.mjs": "53a76a669d711e83c8e01364dd8c24215e1d3d12197bab0d416a752a05ed56a9"
+  },
+  "retainedPacket": {
+    "path": "C:/Users/rahul/.codex/worktrees/proxy-addr-security/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/retained-derived-support-c03b-root-formatted-reviewed-20261006.json",
+    "sha256": "4f689d6940ca68ebea9f73456242098741779806a7d31106e52a1569883a9ba9"
+  },
+  "commands": [
+    {
+      "args": [
+        "tools/deploy/merge-derived-support-evidence.mjs",
+        "--check-retained",
+        "C:/Users/rahul/.codex/worktrees/proxy-addr-security/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/retained-derived-support-c03b-root-formatted-reviewed-20261006.json"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "--test",
+        "tools/deploy/derived-support-route.test.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "✔ exact two derived outputs retain nine original entries and 38 unique signing records (13.5418ms)\n✔ native output/source/config/step mismatches refuse before evidence writes (3.5129ms)\n✔ retained admission pins native recipe and origins; ordinary Builds merges before rendering/signing (2138.5195ms)\n✔ missing/forged derived base, origin, source or classification cannot render or sign (3.1832ms)\n✔ derived input paths never force first-party builds; unknown Dockerfile still does (32.0479ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2359.7164\n",
+      "stderr": ""
+    }
+  ],
+  "focusedTests": 5,
+  "cloudBuilds": 0,
+  "stagingChanges": 0
+}

@@ -1,0 +1,48 @@
+{
+  "reason": "Session/IAM/legal prerequisite checks pass; real Gateway returns500 before first report acceptance",
+  "capturedAt": "2026-10-02T05:53:20.003Z",
+  "entries": [
+    {
+      "file": "reports-connected-ui-after-admission.log",
+      "sha256": "50e93335e1130aeb7f1ede44f2f115f598d78ddd6f4fe41f7b6d8b35a1b5646f"
+    },
+    {
+      "file": "reports-connected-ui-after-di.log",
+      "sha256": "6ff0fb6ef9a2604b6635c49b75568c70bb3011eb82af1052b2064fee1aef5505"
+    },
+    {
+      "file": "reports-connected-ui-after-upstreams.log",
+      "sha256": "9f0470ab722a0ad3c0f224bd8322c2c5aa6b3c938028a52dbc775adb2fe70f7b"
+    },
+    {
+      "file": "reports-connected-ui-browser.log",
+      "sha256": "70f0f37724d1f1a7c1709e1cb9e270048d93a14d75ea72eecad1ba13e38ac318"
+    },
+    {
+      "file": "reports-connected-ui-manifest.json",
+      "sha256": "a78838dada8fd1585ca68c45c5eec32e273aa1aab4ea53fbf140f2e3650b0699"
+    },
+    {
+      "file": "reports-connected-ui-run.log",
+      "sha256": "266d1f28abd54c224838acf7f24270fe19785cfc0691b496f26620b32014730b"
+    },
+    {
+      "file": "reports-connected-ui-web.log",
+      "sha256": "4823b283c20a21470cf21fe691f315eef7a746ae8290dc587dea0c99f7480235"
+    },
+    {
+      "file": "reports-connected-ui.cjs",
+      "sha256": "b88b67b1fe5b3ecfe1bc24461e5db00513721128dc0ebfb31c54180768a9fd9f"
+    },
+    {
+      "file": "reports-connected-ui.json",
+      "sha256": "b26efe48578f3785ffd0bd90a8ba3a5da2522b170b81670d6c274c87ce828d00"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium"
+    }
+  ]
+}

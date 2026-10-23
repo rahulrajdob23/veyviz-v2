@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-05T04:18:20.500Z",
+  "browserSha256": "7884c4f89c24b04fda191437b02a2a0e5744e666f07416c24cfabe8fdac65f32",
+  "probeSha256": "a2f479276a78f3a3c693a8ba843b7e8b453d77dc5df9489b8ef752b3ca1d5300",
+  "checks": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-chain-browser.cjs",
+      "nativeExit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-one-operator-nav-probe-20261005.cjs",
+      "nativeExit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "probePrepareNativeExit": 0,
+      "prepared": {
+        "prepared": true,
+        "execution": false,
+        "entry": "Node --require preload; unchanged W06-resume-wrapper.cjs --execute actual main",
+        "maximumCodeFlows": 1,
+        "noFixtureCreate": true,
+        "noReportGeneration": true,
+        "noCold": true
+      },
+      "sanitizationChecks": 8,
+      "oneLoginCallsite": true,
+      "noFixtureReportColdCallsites": true,
+      "actualPreloadSupervisionEntry": true,
+      "workflowAcceptance": false
+    }
+  ],
+  "qualification": "Syntax/preparation/sanitizer/effect-boundary checks only; no runtime/owners/login/navigation/mock success"
+}

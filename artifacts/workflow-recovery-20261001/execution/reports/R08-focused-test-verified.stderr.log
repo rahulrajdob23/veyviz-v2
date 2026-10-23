@@ -1,0 +1,16 @@
+PASS src/services/report-html.renderer.spec.ts (8.813 s)
+  √ labels grouped incident buckets separately from detections and exposes unavailable coverage (29 ms)
+  √ renders elapsed-hour starts and projection freshness in the frozen timezone with an offset (5 ms)
+  √ renders frozen site facts with their scope and partial-evidence caveats (4 ms)
+  report-html.renderer
+    √ renders the enterprise template from canonical report data deterministically (5 ms)
+    √ keeps direct count, movement, reporting-day totals, estimate, zero, and time policy distinct (2 ms)
+    √ renders unavailable separately from zero and supports Arabic direction and labels (3 ms)
+    √ keeps owner-provenance stale facts distinct from missing facts and valid zero in every shared formatter (4 ms)
+    √ hides empty charts and empty detail sections (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        9.194 s, estimated 10 s
+Ran all test suites within paths "src/services/report-html.renderer.spec.ts".

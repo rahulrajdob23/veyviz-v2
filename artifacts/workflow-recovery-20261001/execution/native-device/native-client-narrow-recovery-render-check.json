@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "target": "gated-community",
+  "existingIAMDigestPinned": true,
+  "noRetry": true,
+  "deadlineSeconds": 300,
+  "publicAllowlistExplicit": true,
+  "limitations": [
+    "Desired configuration only; not deployment proof"
+  ]
+}

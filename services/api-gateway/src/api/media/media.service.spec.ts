@@ -7,8 +7,17 @@ import {
 import { Readable } from 'node:stream';
 import { of, throwError } from 'rxjs';
 import { MediaService } from './media.service';
+import { RecordingIngestSchema } from '../../dto/media.dto';
 
 describe('MediaService', () => {
+  it('preserves optional recording site for owner camera/site validation', () => {
+    const input = { recordingId: 'synthetic-recording', camera: { id: 'resource-a' },
+      site: { id: 'site-a' }, floor: { id: 'floor-a' }, zone: { id: 'zone-a' },
+      time: { start: 100, end: 200 }, media: { bucket: 'bucket', objectKey: 'tenants/tenant-a/clip.mp4' } };
+    expect(RecordingIngestSchema.parse(input).site).toEqual({ id: 'site-a' });
+    expect(RecordingIngestSchema.safeParse({ ...input, site: { id: '' } }).success).toBe(false);
+    expect(RecordingIngestSchema.parse({ ...input, site: undefined }).site).toBeUndefined();
+  });
   const authenticatedViewer = {
     sub: 'viewer-1',
     tenantId: 'kgf-studio',

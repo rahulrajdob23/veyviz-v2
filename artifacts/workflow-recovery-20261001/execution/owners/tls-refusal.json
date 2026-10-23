@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "capturedAt": "2026-10-01T19:29:45.443Z",
+  "disposableLocalCertificates": true,
+  "results": [
+    "lpr: non-test missing CA refuses client creation",
+    "lpr: real TLS handshake valid accepted",
+    "lpr: real TLS handshake wrong-ca rejected",
+    "lpr: real TLS handshake wrong-server-name rejected",
+    "watchlist: non-test missing CA refuses client creation",
+    "watchlist: real TLS handshake valid accepted",
+    "watchlist: real TLS handshake wrong-ca rejected",
+    "watchlist: real TLS handshake wrong-server-name rejected",
+    "recordings: non-test missing CA refuses client creation",
+    "recordings: real TLS handshake valid accepted",
+    "recordings: real TLS handshake wrong-ca rejected",
+    "recordings: real TLS handshake wrong-server-name rejected"
+  ]
+}

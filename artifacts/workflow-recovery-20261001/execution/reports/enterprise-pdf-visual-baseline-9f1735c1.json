@@ -1,0 +1,19 @@
+{
+  "sourceReceipt": "enterprise-pdf-frozen-2026-10-02T12-19-56.782Z-9f1735c1-7f1e-471d-938f-3f0a92ef7a5a.json",
+  "proofLayer": "Actual compiled enterprise Chromium renderer on unchanged saved owner facts; independent all-page PDFium PNG review",
+  "machineChecksPassed": 3,
+  "visualResult": "Fail",
+  "reviewed": { "enPages": [1,2,3,4,5,6,7,8], "arPages": [1,2,3,4,5,6,7,8] },
+  "findings": [
+    { "id": "R18-cover-contrast", "pages": [1], "locales": ["en","ar"], "observed": "Report ID uses dark text on the dark cover and is difficult to read." },
+    { "id": "R18-pagination", "pages": [1,2,3,4,6,7], "locales": ["en","ar"], "observed": "Reporting-day-entry card splits its label from the value across pages1/2; forecast heading separates from its body across3/4; metric-semantics heading separates from list across6/7." },
+    { "id": "R18-footer-orphan", "pages": [8], "locales": ["en","ar"], "observed": "Final page contains only the footer and report reference, leaving almost the whole sheet empty." },
+    { "id": "R18-arabic-labels", "pages": [1,2,5,6,7,8], "locales": ["ar"], "observed": "Correctly shaped Arabic body text coexists with untranslated standard title, executive/data-quality labels, operational/infrastructure headings, report-coverage table, methodology bullets, evidence headings and footer." }
+  ],
+  "sourceQuestionsNotYetDefects": [
+    "Cover window15:41–16:41 differs from incident table10:11–11:11 UTC; trace host/display timezone before classifying.",
+    "Incident tableCameras2 differs from configured1; inspect registry/video camera identifier alias cardinality before classifying."
+  ],
+  "preservation": "Both saved rows/facts/summaries/original artifact generations remain byte-semantically unchanged by cold second connection readback; new diagnostic PDFs only.",
+  "limits": ["No actual download/send integration for these new renderer diagnostic outputs", "No full R18 family acceptance", "No declaration that every possible overlap or long-name variant was covered"]
+}

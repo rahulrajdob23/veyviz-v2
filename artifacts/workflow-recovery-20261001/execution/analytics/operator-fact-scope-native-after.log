@@ -1,0 +1,117 @@
+{
+  "artifact": "operator-fact-scope-real-owner-2026-10-02T15-04-36.775Z-cf19c89a-7e6e-400e-84dd-ef04e4679048.json",
+  "completed": false,
+  "stage": "privacy_or_status_gap",
+  "checks": [
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-A-cf19c89a-7e6e-400e-84dd-ef04e4679048"
+    },
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-B-cf19c89a-7e6e-400e-84dd-ef04e4679048"
+    },
+    {
+      "name": "actual Topology policy/publication/readiness/configuration creates one area",
+      "passed": true,
+      "calibrationVersion": 1,
+      "areaId": "geometry-C-cf19c89a-7e6e-400e-84dd-ef04e4679048"
+    },
+    {
+      "name": "viewerA-own-site",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "name": "empty-grants-existing-site",
+      "passed": true
+    },
+    {
+      "name": "viewerA-other-site",
+      "passed": true
+    },
+    {
+      "name": "foreign-tenant-existing-A",
+      "passed": true
+    },
+    {
+      "name": "spoof-allowed-camera",
+      "passed": true
+    },
+    {
+      "name": "spoof-camera-selector",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "name": "spoof-query-tenant",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "name": "spoof-header-tenant",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "name": "duplicate-site-selector",
+      "passed": true
+    },
+    {
+      "name": "array-site-selector",
+      "passed": true
+    },
+    {
+      "name": "unauthenticated",
+      "passed": true
+    },
+    {
+      "name": "wrong-role",
+      "passed": true
+    },
+    {
+      "name": "no-permission",
+      "passed": true
+    },
+    {
+      "name": "authorized-site-without-drawing",
+      "passed": true
+    },
+    {
+      "name": "internal-undefined-scope-compatibility",
+      "passed": true
+    },
+    {
+      "name": "native-cold-BSON-date-types",
+      "passed": false,
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected BSON Date:perimeters.createdAt"
+      }
+    },
+    {
+      "name": "cold-source-rows-unchanged",
+      "passed": true
+    },
+    {
+      "name": "scope-resolver-authenticated-camera-authority",
+      "passed": true
+    }
+  ]
+}

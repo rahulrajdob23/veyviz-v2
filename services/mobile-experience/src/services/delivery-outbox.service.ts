@@ -1,13 +1,17 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { Model } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -29,6 +33,7 @@ import {
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
+  DeliveryProviderError,
   type DeliveryChannel,
   type DeliveryJobStatus,
   type DeliveryMessagePayload,
@@ -77,9 +82,10 @@ export type ResendDeliveryJobInput = {
   deliveryJobId: string;
 };
 
-type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
+export type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
 
-type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+export type DurableAdapter = DeliveryProviderAdapter<Record<string, unknown>> & {
+  sendWithJob?: (payload: Record<string, unknown>, job: DeliveryJobRecord) => Promise<{ providerMessageId?: string }>;
   supportsProviderIdempotency?: boolean;
   sendWithIdempotencyKey?: (
     payload: Record<string, unknown>,
@@ -91,6 +97,110 @@ type RegisteredAdapter = {
   adapter: DurableAdapter;
   supportsProviderIdempotency: boolean;
 };
+
+export type MobilePushTrialPolicy = {
+  tenantId: string;
+  registrationId: string;
+  eventId: string;
+  notificationId: string;
+  cameraId: string;
+  principalId: string;
+  sessionIdHash: string;
+  expiresAt: string;
+};
+
+const TRIAL_POLICY_KEYS = ['tenantId', 'registrationId', 'eventId', 'notificationId', 'cameraId', 'principalId', 'sessionIdHash', 'expiresAt'] as const;
+export const DELIVERY_OUTBOX_LIFECYCLE = Symbol('DELIVERY_OUTBOX_LIFECYCLE');
+export type DeliveryOutboxLifecycle = { automaticDrain?: boolean; trialPolicy?: MobilePushTrialPolicy };
+
+export function sameMobilePushTrialPolicy(expected: MobilePushTrialPolicy, actual: MobilePushTrialPolicy | undefined) {
+  return Boolean(actual && TRIAL_POLICY_KEYS.every(key => expected[key] === actual[key]));
+}
+
+// No policy grants authority: registry expiry/revocation and current IAM still apply.
+export function readMobilePushTrialPolicy(now = new Date()): MobilePushTrialPolicy | undefined {
+  try {
+    const raw = resolveSecretEnvValue({
+      fileKeys: ['MOBILE_PUSH_TRIAL_POLICY_FILE'],
+      valueKeys: [],
+      readFile: (path) => readFileSync(path, 'utf8'),
+      rejectSentinel: true,
+    });
+    if (!raw || raw.length > 4096) return undefined;
+    const value = JSON.parse(raw) as MobilePushTrialPolicy;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    for (const key of TRIAL_POLICY_KEYS) {
+      if (typeof value[key] !== 'string' || !value[key].trim() || value[key] !== value[key].trim() || value[key].length > 256) return undefined;
+    }
+    if (!/^sha256:[a-f0-9]{64}$/.test(value.sessionIdHash)) return undefined;
+    const expires = Date.parse(value.expiresAt);
+    if (!Number.isFinite(expires) || expires <= now.getTime()) return undefined;
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+
+export function matchesMobilePushTrialJob(job: Pick<DeliveryJobRecord, 'channel' | 'provider' | 'tenantId' | 'sourceDomain' | 'sourceId' | 'recipientHash' | 'payload'>, now = new Date()) {
+  const policy = readMobilePushTrialPolicy(now);
+  const payload = job.payload;
+  return Boolean(policy && payload && job.channel === 'push' && job.provider === 'expo' &&
+    job.tenantId === policy.tenantId && job.sourceDomain === 'alerts' && job.sourceId === policy.eventId &&
+    job.recipientHash === hashDeliveryRecipient(policy.registrationId) &&
+    payload.tenantId === policy.tenantId && payload.eventId === policy.eventId &&
+    payload.registrationId === policy.registrationId && payload.notificationId === policy.notificationId &&
+    payload.cameraId === policy.cameraId);
+}
+
+export type MobilePushFreshEventPolicy = Omit<MobilePushTrialPolicy, 'notificationId'>;
+export type MobilePushDispatchScope =
+  | { kind: 'ordinary' }
+  | { kind: 'restricted-trial'; policy: MobilePushFreshEventPolicy }
+  | { kind: 'legacy'; policy: MobilePushTrialPolicy };
+
+// A configured trial is never an ordinary-send fallback, even when its file is invalid.
+export function readMobilePushDispatchScope(now = new Date()): MobilePushDispatchScope | undefined {
+  const mode = process.env.MOBILE_PUSH_DISPATCH_SCOPE?.trim().toLowerCase();
+  const legacyFile = Boolean(process.env.MOBILE_PUSH_TRIAL_POLICY_FILE?.trim());
+  const freshFile = Boolean(process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE?.trim());
+  if (mode === 'ordinary') return legacyFile || freshFile ? undefined : { kind: 'ordinary' };
+  if (!mode) {
+    if (freshFile) return undefined;
+    const policy = readMobilePushTrialPolicy(now);
+    return policy ? { kind: 'legacy', policy } : undefined;
+  }
+  if (mode !== 'restricted-trial' || legacyFile || !freshFile) return undefined;
+  try {
+    const raw = resolveSecretEnvValue({ fileKeys: ['MOBILE_PUSH_FRESH_EVENT_POLICY_FILE'], valueKeys: [],
+      readFile: path => readFileSync(path, 'utf8'), rejectSentinel: true });
+    if (!raw || raw.length > 4096) return undefined;
+    const policy = JSON.parse(raw) as MobilePushFreshEventPolicy;
+    const keys = TRIAL_POLICY_KEYS.filter(key => key !== 'notificationId');
+    if (!policy || typeof policy !== 'object' || Array.isArray(policy) ||
+      Object.keys(policy).length !== keys.length || keys.some(key =>
+        typeof policy[key] !== 'string' || !policy[key].trim() || policy[key] !== policy[key].trim() || policy[key].length > 256) ||
+      !/^sha256:[a-f0-9]{64}$/.test(policy.sessionIdHash) ||
+      !Number.isFinite(Date.parse(policy.expiresAt)) || Date.parse(policy.expiresAt) <= now.getTime()) return undefined;
+    return { kind: 'restricted-trial', policy };
+  } catch { return undefined; }
+}
+
+type MobilePushJobIdentity = Pick<DeliveryJobRecord, 'channel' | 'provider' | 'tenantId' | 'sourceDomain' | 'sourceId' | 'recipientHash' | 'payload'>;
+export function matchesMobilePushDispatchJob(job: MobilePushJobIdentity, now = new Date()) {
+  const scope = readMobilePushDispatchScope(now);
+  if (!scope) return false;
+  if (scope.kind === 'legacy') return !job.payload?.dispatchScope && matchesMobilePushTrialJob(job, now);
+  const payload = job.payload;
+  if (!payload || job.channel !== 'push' || job.provider !== 'expo' || job.sourceDomain !== 'alerts' ||
+    payload.dispatchScope !== scope.kind || !['tenantId', 'eventId', 'cameraId', 'registrationId', 'notificationId', 'principalId', 'sessionIdHash'].every(key =>
+      typeof payload[key] === 'string' && Boolean((payload[key] as string).trim())) ||
+    !/^sha256:[a-f0-9]{64}$/.test(String(payload.sessionIdHash)) ||
+    job.tenantId !== payload.tenantId || job.sourceId !== payload.eventId ||
+    job.recipientHash !== hashDeliveryRecipient(String(payload.registrationId))) return false;
+  if (scope.kind === 'ordinary') return true;
+  return (['tenantId', 'eventId', 'cameraId', 'registrationId', 'principalId', 'sessionIdHash'] as const).every(key =>
+    payload[key] === scope.policy[key]);
+}
 
 const INDETERMINATE_FAILURE =
   'Provider acceptance is indeterminate after worker lease expiry; automatic retry blocked to prevent duplicate delivery';
@@ -121,9 +231,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     private readonly jobModel: Model<DeliveryJobEntity>,
     @InjectModel(DeliveryAttemptEntity.name)
     private readonly attemptModel: Model<DeliveryAttemptEntity>,
+    @Optional() @Inject(DELIVERY_OUTBOX_LIFECYCLE)
+    private readonly lifecycle: DeliveryOutboxLifecycle = {},
   ) {}
 
   onModuleInit() {
+    if (this.lifecycle.automaticDrain === false) return;
     // Retry/recovery cadence only: enqueueAndSend, registerAdapter and retryForTenant drain
     // directly, so backing this timer off when the outbox is empty delays no send.
     this.poller = startAdaptivePoller(
@@ -175,6 +288,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     adapter: DeliveryProviderAdapter,
     now = new Date(),
   ): Promise<DeliveryJobRecord> {
+    if (this.isMobilePush(input) && (!this.matchesTrialInput(input, now) || !(adapter as DurableAdapter).sendWithJob)) {
+      throw new BadRequestException('Mobile push trial policy does not authorize this job');
+    }
     this.registerAdapter(adapter);
     const { record } = await this.enqueue(input, now);
     this.requestDrain();
@@ -186,6 +302,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const retryAfter = input.retryAfter ?? new Date();
     const query: Record<string, unknown> = {
       tenantId,
+      $nor: [{ channel: 'push', provider: 'expo' }],
       status: { $in: [...DELIVERY_RETRY_MUTATION_STATUSES] },
       providerAcceptanceState: { $ne: 'indeterminate' },
       payload: { $exists: true },
@@ -238,7 +355,6 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const deliveryJobId = this.requireNonEmpty(input.deliveryJobId, 'deliveryJobId');
-    this.registerAdapter(adapter);
     const record = await this.exec(
       this.jobModel.findOne({
         _id: deliveryJobId,
@@ -250,6 +366,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     if (!record) {
       throw new NotFoundException('delivery job not found for tenant or retry payload expired');
     }
+    if (this.isMobilePush(this.toPlain(record))) {
+      throw new BadRequestException('Mobile push trial jobs cannot be resent');
+    }
+    this.registerAdapter(adapter);
     await this.exec(
       this.jobModel.updateOne(
         { _id: deliveryJobId, tenantId },
@@ -326,6 +446,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private requestDrain() {
+    if (this.lifecycle.automaticDrain === false) return;
     if (this.drainRequested) return;
     this.drainRequested = true;
     setImmediate(() => {
@@ -379,7 +500,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       payloadSummary: summarizeDeliveryPayload(input.payload),
       status: 'queued' as DeliveryJobStatus,
       attemptCount: 0,
-      maxAttempts: Math.max(1, input.maxAttempts ?? 5),
+      maxAttempts: this.isMobilePush(input) ? 1 : Math.max(1, input.maxAttempts ?? 5),
       retryAfter: now,
       expiresAt: deliveryExpiresAt(now),
       createdAt: now,
@@ -401,6 +522,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     registration: RegisteredAdapter,
     now: Date,
   ): Promise<DeliveryJobRecord | undefined> {
+    const trial = this.trialJobFilter(registration, now);
+    if (trial === undefined) return undefined;
     const claimToken = `${this.workerId}:${randomUUID()}`;
     const claimed = await this.exec(
       this.jobModel.findOneAndUpdate(
@@ -410,6 +533,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           status: { $in: ['queued', 'retry_scheduled'] },
           retryAfter: { $lte: now },
           payload: { $exists: true },
+          ...trial,
+          ...(this.isMobilePush(registration.adapter) ? { attemptCount: 0, providerAcceptanceState: 'not_started', expiresAt: { $gt: now } } : {}),
         },
         {
           $set: {
@@ -429,6 +554,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async sendClaimedJob(job: DeliveryJobRecord, registration: RegisteredAdapter, now: Date) {
+    if (this.isMobilePush(job) && (!matchesMobilePushDispatchJob(job) || job.attemptCount !== 1 || job.providerAcceptanceState !== 'pending')) return;
     const tenantId = this.requireNonEmpty(job.tenantId, 'tenantId');
     const jobId = String(job._id);
     const claimToken = this.requireNonEmpty(job.claimToken, 'claimToken');
@@ -459,8 +585,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
     let providerMessageId: string | undefined;
     try {
-      const result =
-        registration.supportsProviderIdempotency && registration.adapter.sendWithIdempotencyKey
+      const result = this.isMobilePush(job)
+        ? await registration.adapter.sendWithJob!(job.payload ?? {}, job)
+        : registration.supportsProviderIdempotency && registration.adapter.sendWithIdempotencyKey
           ? await registration.adapter.sendWithIdempotencyKey(job.payload ?? {}, providerRequestKey)
           : await registration.adapter.send(job.payload ?? {});
       providerMessageId = result.providerMessageId;
@@ -525,8 +652,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     now: Date,
   ) {
     const failureReason = deliveryFailureReason(error);
-    const lastProviderStatus = classifyDeliveryProviderStatus(error);
-    const retryable = isRetryableDeliveryError(error);
+    const indeterminate = this.isMobilePush(job) && error instanceof DeliveryProviderError && error.acceptanceIndeterminate;
+    const lastProviderStatus = indeterminate ? 'indeterminate' : classifyDeliveryProviderStatus(error);
+    const providerAcceptanceState = indeterminate ? 'indeterminate' : 'rejected';
+    const retryable = !this.isMobilePush(job) && isRetryableDeliveryError(error);
     const maxAttempts = Number(job.maxAttempts ?? 5);
     const status: DeliveryJobStatus =
       retryable && attemptNumber < maxAttempts ? 'retry_scheduled' : 'retry_dead';
@@ -543,7 +672,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             failureReason,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState,
             updatedAt: now,
           },
         },
@@ -564,7 +693,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter,
             lastAttemptAt: now,
             lastProviderStatus,
-            providerAcceptanceState: 'rejected',
+            providerAcceptanceState,
             ...(terminal
               ? {
                   failedAt: now,
@@ -586,17 +715,18 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async releaseClaimBeforeSend(job: DeliveryJobRecord, now: Date) {
+    const trial = this.isMobilePush(job);
     await this.exec(
       this.jobModel.updateOne(
         { _id: job._id, claimToken: job.claimToken, status: 'sending' },
         {
           $set: {
-            status: 'retry_scheduled',
-            retryAfter: deliveryRetryAfter(Number(job.attemptCount ?? 1), now),
+            status: trial ? 'retry_dead' : 'retry_scheduled',
+            ...(trial ? { failedAt: now, failureReason: 'Trial attempt reservation failed; automatic retry blocked' } : { retryAfter: deliveryRetryAfter(Number(job.attemptCount ?? 1), now) }),
             providerAcceptanceState: 'not_started',
             updatedAt: now,
           },
-          $inc: { attemptCount: -1 },
+          ...(trial ? {} : { $inc: { attemptCount: -1 } }),
           $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
         },
       ),
@@ -604,8 +734,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async recoverStaleClaims(registration: RegisteredAdapter, now: Date) {
+    const trial = this.trialJobFilter(registration, now);
+    if (trial === undefined) return;
     for (let recovered = 0; recovered < this.workerBatchSize; recovered += 1) {
-      const terminal = !registration.supportsProviderIdempotency;
+      const terminal = this.isMobilePush(registration.adapter) || !registration.supportsProviderIdempotency;
       const stale = await this.exec(
         this.jobModel.findOneAndUpdate(
           {
@@ -613,6 +745,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             provider: registration.adapter.provider,
             status: 'sending',
             claimExpiresAt: { $lte: now },
+            ...trial,
           },
           {
             $set: terminal
@@ -666,6 +799,48 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         ),
       );
     }
+  }
+
+  private isMobilePush(value: { channel: DeliveryChannel; provider: DeliveryProvider }) {
+    return value.channel === 'push' && value.provider === 'expo';
+  }
+
+  private matchesTrialInput(input: EnqueueDeliveryJobInput, now: Date) {
+    const scope = this.lifecycle.trialPolicy;
+    if (scope && !sameMobilePushTrialPolicy(scope, readMobilePushTrialPolicy(now))) return false;
+    return this.mobilePushActive() && matchesMobilePushDispatchJob({
+      ...input,
+      recipientHash: hashDeliveryRecipient(input.recipient),
+    }, now);
+  }
+
+  private trialJobFilter(registration: RegisteredAdapter, now: Date): Record<string, unknown> | undefined {
+    if (!this.isMobilePush(registration.adapter)) return this.lifecycle.trialPolicy ? undefined : {};
+    if (!this.mobilePushActive()) return undefined;
+    const dispatch = readMobilePushDispatchScope(now);
+    if (!dispatch || !registration.adapter.sendWithJob) return undefined;
+    const scope = this.lifecycle.trialPolicy;
+    if (scope && (dispatch.kind !== 'legacy' || !sameMobilePushTrialPolicy(scope, dispatch.policy))) return undefined;
+    if (dispatch.kind === 'ordinary') return { sourceDomain: 'alerts', 'payload.dispatchScope': 'ordinary' };
+    const policy = dispatch.policy;
+    return {
+      tenantId: policy.tenantId,
+      sourceDomain: 'alerts',
+      sourceId: policy.eventId,
+      recipientHash: hashDeliveryRecipient(policy.registrationId),
+      'payload.tenantId': policy.tenantId,
+      'payload.eventId': policy.eventId,
+      'payload.registrationId': policy.registrationId,
+      'payload.cameraId': policy.cameraId,
+      ...(dispatch.kind === 'legacy' ? { 'payload.notificationId': dispatch.policy.notificationId,
+        'payload.dispatchScope': { $exists: false } } : { 'payload.dispatchScope': 'restricted-trial',
+        'payload.principalId': policy.principalId, 'payload.sessionIdHash': policy.sessionIdHash }),
+    };
+  }
+
+  private mobilePushActive() {
+    return process.env.MOBILE_PUSH_ENABLED?.trim().toLowerCase() === 'true' &&
+      process.env.MOBILE_PUSH_PROVIDER_MODE?.trim().toLowerCase() === 'expo';
   }
 
   private adapterKey(channel: DeliveryChannel, provider: DeliveryProvider) {

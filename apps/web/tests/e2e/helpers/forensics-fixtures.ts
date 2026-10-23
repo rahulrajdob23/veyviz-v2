@@ -109,6 +109,7 @@ export const watchlistSummary: WatchlistSummary = {
 export function installForensicsBrowserStubs(page: Page) {
   return page.addInitScript(() => {
     class FakeWebSocket {
+      static sockets: FakeWebSocket[] = [];
       readyState = 0;
       onopen: ((event: Event) => void) | null = null;
       onclose: ((event: CloseEvent) => void) | null = null;
@@ -116,6 +117,7 @@ export function installForensicsBrowserStubs(page: Page) {
       onerror: ((event: Event) => void) | null = null;
 
       constructor() {
+        FakeWebSocket.sockets.push(this);
         window.setTimeout(() => {
           this.readyState = 1;
           this.onopen?.(new Event('open'));
@@ -143,6 +145,7 @@ export async function mockForensicsApis(
     watchlistSummary?: WatchlistSummary;
     searchResponse?: ForensicsSearchStatus;
     searchPollResponses?: ForensicsSearchStatus[];
+    searchPollFailures?: number;
     startSearchFailure?: {
       status: number;
       body: Record<string, unknown>;
@@ -154,6 +157,7 @@ export async function mockForensicsApis(
 ) {
   const pollResponses = options?.searchPollResponses ?? [];
   let pollIndex = 0;
+  let pollFailuresRemaining = options?.searchPollFailures ?? 0;
 
   await page.route('**/web-api/legal/me', async (route) => {
     await route.fulfill({
@@ -254,6 +258,14 @@ export async function mockForensicsApis(
           },
         ],
       }),
+    });
+  });
+
+  await page.route('**/web-api/live/cameras*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: [] }),
     });
   });
 
@@ -393,6 +405,15 @@ export async function mockForensicsApis(
   });
 
   await page.route('**/web-api/forensics/searches/*', async (route) => {
+    if (pollFailuresRemaining > 0) {
+      pollFailuresRemaining -= 1;
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Mock search status temporarily unavailable.' }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

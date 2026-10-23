@@ -57,6 +57,7 @@ describe('ForensicsDispatchWorker', () => {
   };
 
   const outbox = {
+    isDispatchCurrent: jest.fn(async () => true),
     claimDueDispatches: jest.fn(),
     markAccepted: jest.fn(),
     markRetry: jest.fn(),
@@ -82,6 +83,7 @@ describe('ForensicsDispatchWorker', () => {
   beforeEach(() => {
     process.env = {
       ...originalEnv,
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       FORENSICS_DISPATCH_POLL_MS: '1000',
       FORENSICS_DISPATCH_BATCH_SIZE: '10',
       FORENSICS_DISPATCH_MAX_ATTEMPTS: '3',
@@ -90,10 +92,77 @@ describe('ForensicsDispatchWorker', () => {
     };
     currentSearch = undefined;
     jest.clearAllMocks();
+    outbox.isDispatchCurrent.mockResolvedValue(true);
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
+  });
+
+  it('terminates an over-budget recovered claim without another processor submission', async () => {
+    const record = {
+      id: 'dispatch-expired', tenantId: 'tenant-a', searchId: 'search-1',
+      taskId: 'task-1', personId: 'person-1', status: 'processing',
+      attemptCount: 4, maxAttempts: 3, createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(), nextAttemptAt: Date.now(),
+      request: { target: 'processor' },
+    };
+    outbox.claimDueDispatches.mockResolvedValueOnce([record]).mockResolvedValueOnce([]);
+    const worker = new ForensicsDispatchWorker(
+      outbox as never, processorConfig as never, processor as never, store as never,
+    );
+
+    await worker.drainOnce();
+
+    expect(processorConfig.resolveProcessorEndpointUrl).not.toHaveBeenCalled();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
+    expect(outbox.markDead).toHaveBeenCalledWith(
+      record, 'Forensics dispatch attempts exhausted after an expired claim',
+    );
+    expect(requireCurrentSearch().tasks[0].internalStatus).toBe('failed');
+  });
+
+  it('suppresses a cancelled processing claim before external submission', async () => {
+    const record = { id: 'dispatch-cancelled', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1',
+      attemptCount: 1, maxAttempts: 3, request: { target: 'processor' } };
+    outbox.claimDueDispatches.mockResolvedValueOnce([record]).mockResolvedValueOnce([]);
+    outbox.isDispatchCurrent.mockResolvedValue(false);
+    await new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never).drainOnce();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+    expect(outbox.markAccepted).not.toHaveBeenCalled();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
+  });
+
+  it('rechecks cancellation after endpoint resolution and before submission', async () => {
+    const record = { id: 'dispatch-cancelled', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1',
+      attemptCount: 1, maxAttempts: 3, request: { target: 'processor' } };
+    outbox.claimDueDispatches.mockResolvedValueOnce([record]).mockResolvedValueOnce([]);
+    outbox.isDispatchCurrent.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never).drainOnce();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+  });
+
+  it.each(['completed', 'cancelled', 'failed', 'timed_out'] as const)('preserves %s when a late dispatch ACK or failure reaches the locked search mutation', async (terminal) => {
+    await store.updateSearch('tenant-a', 'search-1', current => current);
+    const record = { id: 'dispatch-race', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1', personId: 'person-1',
+      attemptCount: 1, maxAttempts: 3, request: { target: 'processor' } };
+    const terminalCommit = async () => {
+      requireCurrentSearch().tasks[0].internalStatus = terminal;
+      requireCurrentSearch().tasks[0].status = terminal === 'completed' ? 'done' : 'error';
+      return record;
+    };
+    outbox.claimDueDispatches.mockResolvedValueOnce([record]).mockResolvedValueOnce([]);
+    outbox.markAccepted.mockImplementationOnce(terminalCommit);
+    processor.submitSearchTask.mockResolvedValueOnce({ accepted: true });
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never);
+    await worker.drainOnce();
+    expect(requireCurrentSearch().tasks[0].internalStatus).toBe(terminal);
+    const immutable = JSON.stringify(requireCurrentSearch());
+    outbox.claimDueDispatches.mockResolvedValueOnce([{ ...record, attemptCount: 4 }]).mockResolvedValueOnce([]);
+    outbox.markDead.mockImplementationOnce(terminalCommit);
+    await worker.drainOnce();
+    expect(JSON.stringify(requireCurrentSearch())).toBe(immutable);
   });
 
   it('marks accepted dispatches running only after the processor accepts them', async () => {
@@ -118,6 +187,7 @@ describe('ForensicsDispatchWorker', () => {
         updatedAt: '2026-04-09T00:00:00.000Z',
         nextAttemptAt: Date.now(),
         request: {
+          target: 'processor',
           searchId: 'search-1',
           taskId: 'task-1',
           tenantId: 'tenant-a',
@@ -173,6 +243,7 @@ describe('ForensicsDispatchWorker', () => {
         updatedAt: '2026-04-09T00:00:00.000Z',
         nextAttemptAt: Date.now(),
         request: {
+          target: 'processor',
           searchId: 'search-1',
           taskId: 'task-1',
           tenantId: 'tenant-a',

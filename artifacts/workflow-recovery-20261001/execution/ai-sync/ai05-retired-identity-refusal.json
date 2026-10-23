@@ -1,0 +1,108 @@
+{
+  "capturedAt": "2026-10-02T07:47:29.537Z",
+  "database": "workflow_ai05_407827340fe24c108553d59017db8cf5",
+  "status": "failed",
+  "checks": [
+    {
+      "name": "Drawing read stays withdrawn and repeated delete refuses without changing old publications or events",
+      "passed": true
+    },
+    {
+      "name": "actual latest withdrawal and tombstone committed",
+      "passed": true
+    },
+    {
+      "name": "cold snapshot watermark equals final retained owner event",
+      "passed": true
+    },
+    {
+      "name": "cold snapshot does not resurrect superseded publication after latest withdrawal",
+      "passed": true
+    }
+  ],
+  "proofLimits": [
+    "Actual canonical two-rule publication/withdrawal owner, actual Analytics capability TCP handler, real Mongo transactions and cold TopologySyncService snapshot.",
+    "Initial camera/site rows and header-only PNG are controlled store/input fixtures; no camera onboarding/media decode/worker application claim.",
+    "No external wake/network/mTLS/certificate or full AI05 worker recovery claim."
+  ],
+  "stage": "cold_actual_snapshot",
+  "observed": {
+    "publishedVersions": [
+      1,
+      2
+    ],
+    "withdrawnVersion": 2,
+    "retainedVersionStatuses": [
+      {
+        "calibrationVersion": 1,
+        "status": "published"
+      },
+      {
+        "calibrationVersion": 2,
+        "status": "deleted"
+      }
+    ],
+    "coldSnapshotVersions": [],
+    "coldSnapshotCriteriaCount": 0,
+    "coldSnapshotCursor": "3",
+    "lastEventCursor": "3"
+  },
+  "error": {
+    "name": "ConflictException",
+    "status": 409,
+    "message": "Deleted measurement binding cannot be resurrected"
+  },
+  "sourceHashes": {
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai-sync-real-owners.cjs": "783d45b63f5d6ebb8ea8623c4b58046ea5269578091947fcf8717319d3fcadfe",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai04-last-good-real-mongo.cjs": "542431c5b9fa1a7a8c1f5295201e5edee149a5275032449f70b1854aef085fa3",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai05-withdrawal-real-mongo.cjs": "c61db49861f5a9a9701bd670976aeec3e2ed56c1c4236757392fae4b56701fd9",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/freeze-source-hashes.cjs": "f5dcff1d3d4fb0867614631f4787cf0624a6bd26b95a91f1d1f23c5e65d4098e",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/identity.cjs": "336da3bac76f5b58a35e8d73f86cb2235f9131054fd079db07b890898745666e",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/publication.cjs": "51da9039d274a9f8447deaa7340f2eed385817fc36f91eb7eeaf053d7f54cbb6",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+    "libs/contracts/src/ai-wakeup-v1.ts": "22e05cd5c04059ba888f987e577ea571233c52f7fd437339da973eba711e3a86",
+    "services/analytics/dist/domains/analytics-core/analytics-core.controller.js": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+    "services/analytics/dist/domains/analytics/analytics.service.js": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+    "services/analytics/dist/services/measurement-v2.service.js": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+    "services/analytics/src/domains/analytics-core/analytics-core.controller.ts": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+    "services/analytics/src/domains/analytics/analytics.service.ts": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+    "services/analytics/src/services/measurement-v2.service.ts": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+    "services/topology/dist/models/agent.model.js": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250",
+    "services/topology/dist/models/ai-rule-criteria.model.js": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047",
+    "services/topology/dist/models/ai-sync-report.model.js": "97fa43674dd95bd155adfaa4abdad70fac74ea69e0242859f3e3bd5a0eba43c6",
+    "services/topology/dist/models/camera-calibration-frame.model.js": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d",
+    "services/topology/dist/models/camera-calibration.model.js": "7056bb2e5ffeec671b2ac52f26f1a85f8c85a4b5a6b0d727883f2f34829aa6e4",
+    "services/topology/dist/models/camera.model.js": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "services/topology/dist/models/drawing-revisions.model.js": "674a96ddc7c97dce86beb9ef5151eb9ba0bdcf37a01221685c0062f104d9ff70",
+    "services/topology/dist/models/site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "services/topology/dist/models/sync-counter.model.js": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be",
+    "services/topology/dist/models/topology-sync-event.model.js": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907",
+    "services/topology/dist/models/zone.model.js": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb",
+    "services/topology/dist/services/ai-rule-criteria.service.js": "e6c914f9e443f04cdd5479ee5b5ec4cbeccd41d796220f55377140e1ca4f84ad",
+    "services/topology/dist/services/camera-calibration-frames.service.js": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607",
+    "services/topology/dist/services/camera-calibrations.service.js": "62210b2fb51774625ff00eb91499c5bc4ccdc9d4632b19be1f4616cd1c41ef05",
+    "services/topology/dist/services/drawing-revisions.service.js": "c64c6a444571418dc537abfa0ff8fa35d12fe9b94b35015c9d782f987d71020b",
+    "services/topology/dist/services/measurement-config-delivery.service.js": "990b254d92723449dbfeb7254ed57773aac63f54c8a30bd77abfd4f9de0e117b",
+    "services/topology/dist/services/topology-sync-outbox.service.js": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a",
+    "services/topology/dist/services/topology-sync.service.js": "97257dfb461e0f485b7869f63facd668e2642145e8617e55140516035e4d698a",
+    "services/topology/src/models/agent.model.ts": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+    "services/topology/src/models/ai-rule-criteria.model.ts": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+    "services/topology/src/models/ai-sync-report.model.ts": "f32695a3b7668122f193c299c4fa6754b0d37984edf8bde6ecffabba38956eb7",
+    "services/topology/src/models/camera-calibration-frame.model.ts": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+    "services/topology/src/models/camera-calibration.model.ts": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+    "services/topology/src/models/camera.model.ts": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "services/topology/src/models/drawing-revisions.model.ts": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+    "services/topology/src/models/site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services/topology/src/models/sync-counter.model.ts": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+    "services/topology/src/models/topology-sync-event.model.ts": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+    "services/topology/src/models/zone.model.ts": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+    "services/topology/src/services/ai-rule-criteria.service.ts": "d6aafb08f5711582aa069ae682bf89585fcf6a2695903bee591387c30bf4617f",
+    "services/topology/src/services/camera-calibration-frames.service.ts": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+    "services/topology/src/services/camera-calibrations.service.ts": "1e28097c238feae0177d15205a03f52fdc3d659fa65a7e43429d3eae3f173c06",
+    "services/topology/src/services/drawing-revisions.service.ts": "ad20075ccf9a1f85304f7889ae3863e875a95abd077ecda91b366f6eb1b0c2dc",
+    "services/topology/src/services/measurement-config-delivery.service.ts": "01189fdd00bc5c216d28ca3416dc4e5662b8e070e34a1b493fb870490a0f0b52",
+    "services/topology/src/services/topology-sync-outbox.service.ts": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+    "services/topology/src/services/topology-sync.service.ts": "8f07d9610e91fe92b008c32f6d07ced3a3d2118dabc972b2680e26122ab817be"
+  },
+  "finishedAt": "2026-10-02T07:47:33.822Z"
+}

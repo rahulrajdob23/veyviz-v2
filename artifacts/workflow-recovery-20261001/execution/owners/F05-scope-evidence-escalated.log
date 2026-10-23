@@ -1,0 +1,22 @@
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"module_load","state":"started","capturedAt":"2026-10-03T02:18:11.886Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"module_load","state":"completed","capturedAt":"2026-10-03T02:18:12.290Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"mongo_connect","state":"started","capturedAt":"2026-10-03T02:18:12.292Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"mongo_connect","state":"completed","capturedAt":"2026-10-03T02:18:12.328Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_sites","state":"started","capturedAt":"2026-10-03T02:18:12.342Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_sites","state":"completed","capturedAt":"2026-10-03T02:18:12.465Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_cameras","state":"started","capturedAt":"2026-10-03T02:18:12.465Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_cameras","state":"completed","capturedAt":"2026-10-03T02:18:12.474Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_iam_bindings","state":"started","capturedAt":"2026-10-03T02:18:12.474Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_iam_bindings","state":"completed","capturedAt":"2026-10-03T02:18:12.480Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_iam_permissions","state":"started","capturedAt":"2026-10-03T02:18:12.481Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_iam_permissions","state":"completed","capturedAt":"2026-10-03T02:18:12.486Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_watchlist","state":"started","capturedAt":"2026-10-03T02:18:12.487Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_watchlist","state":"completed","capturedAt":"2026-10-03T02:18:12.496Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_recordings","state":"started","capturedAt":"2026-10-03T02:18:12.496Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"seed_recordings","state":"completed","capturedAt":"2026-10-03T02:18:12.503Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"owner_start_0","state":"started","capturedAt":"2026-10-03T02:18:12.524Z"}
+{"runId":"b8ddd9bb-7662-4f1a-892a-4b05624e4c62","pid":26304,"stage":"owner_start_0","state":"failed","capturedAt":"2026-10-03T02:18:27.540Z"}
+Error: Fixture stage deadline exceeded: owner_start_0
+    at Timeout.<anonymous> (E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\owners\F05-scope-evidence-native.cjs:33:39)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)

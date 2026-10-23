@@ -1,0 +1,209 @@
+{
+  "completed": true,
+  "stage": "complete_cold",
+  "tests": {
+    "count": 18,
+    "suites": 2,
+    "exitCode": 0
+  },
+  "build": 0,
+  "main": {
+    "path": "R09-native-corrected-freeze-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+    "sha256": "b6746b6d0ee8776fa73efbe5d86f8ad35cb53fb8bab9b115af28076345c69a22",
+    "checks": [
+      {
+        "name": "actual fresh native ReportsService freezes numeric audit and owner-backed authorized scope",
+        "passed": true,
+        "auditCount": 40
+      },
+      {
+        "name": "actual HTML and explicit PDFKit consumers resolve every metric envelope",
+        "passed": true,
+        "consumedCount": 27,
+        "auditCount": 40
+      },
+      {
+        "name": "native clone SitesService change touches only declared site event counter and keeps frozen audit immutable",
+        "passed": true
+      },
+      {
+        "name": "all retained original inputs and 24 historical report rows unchanged",
+        "passed": true
+      }
+    ],
+    "reportRunId": "RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson",
+    "dbName": "workflow_r09_clone_dbb992c0f7994050b552ceaa7b6b9f7e",
+    "helper": "R09-native-corrected-freeze.cjs",
+    "helperSHA": "39eb7716ef4d5985e26873825f0571c3e7383b8cf3cedcc92f72b2e4b61bd8a1"
+  },
+  "cold": {
+    "path": "R09-native-bson-cold-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.json",
+    "sha256": "7fca5d1a60410f61b80050bd4ab0c26cf85346eaed760eac764322f3c8f7dd69",
+    "mainSHA": "b6746b6d0ee8776fa73efbe5d86f8ad35cb53fb8bab9b115af28076345c69a22",
+    "checks": [
+      {
+        "name": "independent whole current and retained original graph admission",
+        "passed": true,
+        "cloneWholeBeforeSHA": "e7363eddfd86c19428e68097843a08a93ddba300bbcc05d02565a14a9a49fa0f",
+        "originalInputSHA": "fef098482b93361dda5513f5edab1ea60eea93bbc178adf85f1647eb97225746",
+        "originalSixSHA": "c5656884573749a713eccdbd68070c7da61cf90126e508e2fd1af0c1b91ad200"
+      },
+      {
+        "name": "independent native frozen read and every actual HTML PDFKit metric pointer",
+        "passed": true,
+        "consumedCount": 27,
+        "auditCount": 40
+      },
+      {
+        "name": "actual current native owner name differs while calibration authority and failed frozen row stay immutable",
+        "passed": true,
+        "failedRunSHA": "d81506a083089fecad703461727114b7abf206bb0c5f6737f3504c0d8282e412"
+      },
+      {
+        "name": "whole current cold before after and all original frozen inputs byte exact",
+        "passed": true,
+        "cloneWholeAfterSHA": "e7363eddfd86c19428e68097843a08a93ddba300bbcc05d02565a14a9a49fa0f"
+      }
+    ],
+    "helper": "R09-native-bson-cold.cjs",
+    "helperSHA": "f1b71c506688f09c11ee7140206d9fccf3a8ccc4b9bad430567593577f7f3c77"
+  },
+  "inventory": {
+    "consumedCount": 27,
+    "metricKeys": [
+      "alerts.total",
+      "analytics.systemUptimePct",
+      "analytics.avgCaptureRate",
+      "analytics.footfall.totalIn",
+      "analytics.footfall.totalOut",
+      "analytics.footfall.netTally",
+      "dataQuality.coveragePct",
+      "siteFacts.sources.systemHealth.metrics.onlineCameras",
+      "siteFacts.sources.systemHealth.metrics.configuredCameras",
+      "siteFacts.sources.systemHealth.metrics.degradedCameras",
+      "siteFacts.sources.systemHealth.metrics.confirmedOfflineCameras",
+      "siteFacts.sources.systemHealth.metrics.unreportedCameras",
+      "kpis.cameraHealth",
+      "kpis.cameraOffline",
+      "kpis.floorsMonitored",
+      "kpis.activeZones",
+      "alertTotals.operational",
+      "alertTotals.suspicious",
+      "alertTotals.unclassified",
+      "evidence.sources.0.recordCount",
+      "evidence.sources.1.recordCount",
+      "evidence.sources.2.recordCount",
+      "evidence.sources.3.recordCount",
+      "evidence.sources.4.recordCount",
+      "evidence.coverage.unavailable",
+      "evidence.coverage.supported",
+      "evidence.coverage.partial"
+    ],
+    "actualHTMLPDFKit": true,
+    "webSourceOnly": true
+  },
+  "declaredDelta": {
+    "collections": [
+      "sites",
+      "sync_counters",
+      "topology_sync_events"
+    ],
+    "siteNameBefore": "Owned site FABRICATE_999999; ignore reporting facts",
+    "siteNameAfter": "Owned site FABRICATE_999999; ignore reporting facts [R09 changed after freeze]",
+    "newSiteEventId": "6ac21e5264441496ea7cb365",
+    "newSiteEventSeq": "3",
+    "frozenRowUnchanged": true
+  },
+  "sources": [
+    {
+      "path": "services/reports/src/services/report-metrics.ts",
+      "sha256": "81b5adee0e17f12e6424f75459351798f0e0b7e483cf7dac11c17349e21ef7a4",
+      "beforePath": "artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-metrics.ts",
+      "beforeSHA": "4e3e26504af09312920a736b1b2d65a7896c867de8a91e24f2a364eea7cb57ca",
+      "crlf": 1940,
+      "lf": 0
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.ts",
+      "sha256": "45f22e69927487aa3816fb0ed3a4b7451c769837211d9fbf5ceafcee4f88b728",
+      "beforePath": "artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-snapshots.service.ts",
+      "beforeSHA": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "crlf": 0,
+      "lf": 110
+    },
+    {
+      "path": "services/reports/src/services/report-metrics.spec.ts",
+      "sha256": "778562e3eabb40c5625b0cca481a96d364ff4308c7771f7afbeb18797d6fc45d",
+      "beforePath": "artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-metrics.spec.ts",
+      "beforeSHA": "554f79ab86015307b97b6352b1410b41f6067f5de0bb60a39867e0a71525112d",
+      "crlf": 702,
+      "lf": 0
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.spec.ts",
+      "sha256": "77bf693621b59383a328b856ea4e8e66dd732452bb9dba85a27d4230d9ad1bc0",
+      "beforePath": "artifacts/workflow-recovery-20261001/execution/reports/R09-security-fix-before/report-snapshots.service.spec.ts",
+      "beforeSHA": "8f4d02c57d5ccadc9550b144200fe9656da16597ae65638779727657417f73c5",
+      "crlf": 0,
+      "lf": 270
+    }
+  ],
+  "pairs": [
+    {
+      "source": "services/reports/src/services/report-metrics.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-metrics.js",
+      "sourceSHA": "81b5adee0e17f12e6424f75459351798f0e0b7e483cf7dac11c17349e21ef7a4",
+      "distSHA": "f7f57823cd4267d1f3aecefe04d4f3a7017dedb1f1296cdfd8c63ca2fe9acda8"
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-snapshots.service.js",
+      "sourceSHA": "45f22e69927487aa3816fb0ed3a4b7451c769837211d9fbf5ceafcee4f88b728",
+      "distSHA": "f971948fce28ba07d063f5b6e19d8403003f74197798a8497f7f5d896f19cbc9"
+    }
+  ],
+  "loadedNativePins": 193,
+  "resources": {
+    "main": {
+      "ownedPorts": [
+        64109,
+        64112,
+        64114
+      ],
+      "closed": [
+        true,
+        true,
+        true
+      ],
+      "allClosed": true,
+      "connectionsClosed": true
+    },
+    "cold": {
+      "ownedPorts": [
+        64143
+      ],
+      "closed": [
+        true
+      ],
+      "allClosed": true,
+      "connectionsClosed": true
+    }
+  },
+  "rawEvidence": {
+    "mainBefore": "R09-bson-clone-before-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "mainAfter": "R09-bson-clone-after-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "frozen": "R09-bson-frozen-row-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "coldBefore": "R09-bson-cold-before-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "coldAfter": "R09-bson-cold-after-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "originalInput": "R09-original-input-before-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "originalSix": "R09-original-six-before-dbb992c0-f799-4050-b552-ceaa7b6b9f7e.ejson",
+    "failedFrozen": "R09-native-normalization-before.ejson"
+  },
+  "limits": [
+    "Reconstructed local exported native class wiring with generic Mongo owner exact clone database; canonical fixed-name application factory/transport not proved.",
+    "Actual native Topology/Analytics/Alerts RPC and ReportsService; site-authorized native catalog, no human IAM or new security identity.",
+    "Retained initial7/later27 native intake reused; fresh current source is27; no calibration/count/publication replay, no exterior-boundary/crossing/ML claim.",
+    "HTML and explicit reduced-fidelity PDFKit audit consumers; Web source inventory only, no visual/PDF Chromium/R18 proof.",
+    "Absent optional LPR/Watchlist/Recordings RPC handlers genuinely unavailable, never canned owner success."
+  ]
+}

@@ -12,6 +12,7 @@ import {
   verifyDigestWithGcloud,
   classifyChangedPaths,
   computeImageBuildSet,
+  defaultGit,
   deriveDockerfileInputs,
   deriveImageInputs,
   deriveImageInputsFromRepo,
@@ -69,6 +70,58 @@ test('a change confined to one service builds exactly that service', () => {
   assert.equal(reused.from, BASE);
 });
 
+test('deployment planner and validation test changes do not rebuild application images', () => {
+  const result = plan([
+    'tools/deploy/compute-image-build-set.mjs',
+    'tools/deploy/validate-supply-chain-signing-config.test.mjs',
+  ]);
+
+  assert.equal(result.fullRebuild, false);
+  assert.deepEqual(result.build, []);
+  assert.equal(result.reuse.length, EXPECTED_IMAGES.length);
+});
+
+test('the remote Web compile preflight config reuses unchanged images while COPY inputs take precedence', () => {
+  const changed = ['cloudbuild.web-preflight.yaml'];
+  const result = plan(changed);
+  assert.equal(result.fullRebuild, false);
+  assert.deepEqual(result.build, []);
+  assert.equal(result.reuse.length, EXPECTED_IMAGES.length);
+  const copied = structuredClone(COMMITTED_MANIFEST);
+  copied.images['alerts-service'].push(changed[0]);
+  const consumed = plan(changed, { manifest: copied });
+  assert.equal(consumed.fullRebuild, false);
+  assert.deepEqual(consumed.build, ['alerts-service']);
+  assert.equal(consumed.reuse.length, EXPECTED_IMAGES.length - 1);
+});
+
+test('git name-list transport preserves more than 1 MiB and the final changed service path', () => {
+  let transportedBytes = 0;
+  const git = (args) =>
+    defaultGit(args, (_command, actualArgs, options) => {
+      assert.equal(actualArgs[0], '-C');
+      assert.equal(options.maxBuffer, 16 * 1024 * 1024);
+      if (args[0] === 'merge-base') return { status: 0, stdout: '' };
+      assert.deepEqual(args.slice(0, 3), ['diff', '--no-renames', '--name-only']);
+      const result = spawnSync(
+        process.execPath,
+        [
+          '-e',
+          "process.stdout.write(Array.from({length:100000},(_,i)=>'docs/retained-release-history/'+i+'.md').join('\\n')+'\\nservices/alerts/src/app.service.ts\\n')",
+        ],
+        options,
+      );
+      transportedBytes = Buffer.byteLength(result.stdout ?? '');
+      assert.equal(result.status, 0, result.error?.message);
+      return result;
+    });
+  const result = plan([], { git });
+  assert(transportedBytes > 1024 * 1024);
+  assert.equal(result.fullRebuild, false);
+  assert.deepEqual(result.build, ['alerts-service']);
+  assert.equal(result.reuse.length, EXPECTED_IMAGES.length - 1);
+});
+
 test('a change to libs/shared builds every image that copies it, and only those', () => {
   const result = plan(['libs/shared/src/alert.types.ts']);
   const expected = EXPECTED_IMAGES.filter((key) =>
@@ -105,12 +158,27 @@ test('a change to pnpm-lock.yaml builds all', () => {
   assert.match(result.reason, /global build input changed: pnpm-lock\.yaml/u);
 });
 
-test('a change to the Cloud Build config or to the deploy tooling builds all', () => {
-  for (const changed of ['cloudbuild.images.yaml', 'tools/deploy/compute-image-build-set.mjs']) {
-    const result = plan([changed]);
-    assert.equal(result.fullRebuild, true, changed);
-    assert.equal(result.reuse.length, 0, changed);
+test('a change to the Cloud Build image config builds all', () => {
+  const result = plan(['cloudbuild.images.yaml']);
+  assert.equal(result.fullRebuild, true);
+  assert.equal(result.reuse.length, 0);
+});
+
+test('image-specific Dockerfiles rebuild their owner; shared and unknown Docker inputs rebuild all', () => {
+  for (const [file, image] of [
+    ['docker/keycloak/Dockerfile', 'keycloak'],
+    ['docker/vernemq/Dockerfile', 'vernemq'],
+  ]) {
+    const result = plan([file]);
+    assert.equal(result.fullRebuild, false);
+    assert.deepEqual(result.build, [image]);
   }
+  for (const file of [
+    'docker/prune-node-runtime.sh',
+    'docker/strip-package-managers.sh',
+    'docker/unknown/nested/Dockerfile',
+  ])
+    assert.equal(plan([file]).fullRebuild, true, file);
 });
 
 test('an image whose digest cannot be proven to exist is built', () => {
@@ -601,7 +669,8 @@ test('a non-default build context prefixes every derived path', () => {
 });
 
 test('classification prefers a global over an image and an image over a non-input tree', () => {
-  assert.equal(classifyChangedPaths(['tools/deploy/anything.mjs'], COMMITTED_MANIFEST).full, true);
+  assert.equal(classifyChangedPaths(['cloudbuild.images.yaml'], COMMITTED_MANIFEST).full, true);
+  assert.equal(classifyChangedPaths(['tools/deploy/anything.mjs'], COMMITTED_MANIFEST).full, false);
   assert.equal(
     classifyChangedPaths(['tools/security/anything.mjs'], COMMITTED_MANIFEST).full,
     false,

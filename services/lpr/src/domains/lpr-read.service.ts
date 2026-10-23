@@ -2,17 +2,20 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
+import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LNPR_EVENT_MODEL,
   LPR_PURPOSE_MODEL,
   LPR_VEHICLE_POLICY_MODEL,
   LPR_VISIT_SESSION_MODEL,
+  LprPolicyEvaluationSchema,
 } from './lpr-read.schemas';
 import type {
   LprScopedReadMessage,
@@ -22,6 +25,8 @@ import type {
   LprVisitSnapshotMediaMessage,
 } from './lpr-read.types';
 import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
+import { reportOwnerSummaryRequestSchema, lprReportSummarySchema } from '@veyviz/contracts';
+import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 
 type LprDoc = Record<string, unknown>;
 type NumberRangeFilter = { $gte?: number; $lte?: number };
@@ -41,7 +46,11 @@ export class LprReadService {
     private readonly workflowStore: LprWorkflowStore,
     @Optional() alertsClient?: Pick<ClientProxy, 'send'>,
     @Optional() recordingsClient?: Pick<ClientProxy, 'send'>,
+    @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
   ) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'], portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service',
+    });
     this.alertsClient =
       alertsClient ??
       createInternalTcpClient({
@@ -60,16 +69,159 @@ export class LprReadService {
 
   private readonly alertsClient: Pick<ClientProxy, 'send'>;
   private readonly recordingsClient: Pick<ClientProxy, 'send'>;
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  private async scopedCameraFilter(payload: LprScopedReadMessage): Promise<LprDoc | null> {
+    if (!payload.siteId?.trim()) {
+      return this.buildLnprCameraFilter(payload.cameraId, payload.allowedCameraIds, payload.agentId);
+    }
+    if (!Array.isArray(payload.allowedCameraIds) || payload.allowedCameraIds.length === 0) return null;
+    const siteId = payload.siteId.trim();
+    const { keys } = await listReportSiteCameras({ tenantId: this.requireTenant(payload), siteId }, (cmd, body) =>
+      firstValueFrom(this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined))));
+    const allowed = new Set(payload.allowedCameraIds);
+    const requested = payload.cameraId?.trim();
+    const cameraIds = [...keys].filter(([id, aliases]) =>
+      (allowed.has(id) || aliases.some((key) => allowed.has(key))) &&
+      (!requested || aliases.includes(requested))).flatMap(([, aliases]) => aliases);
+    if (cameraIds.length === 0) return null;
+    return { cameraId: { $in: cameraIds }, ...(payload.agentId ? { agentId: payload.agentId } : {}),
+      $or: [{ siteId }, { siteId: { $exists: false } }, { siteId: null }] };
+  }
+
+  async getReportSummary(payload: unknown) {
+    const request = reportOwnerSummaryRequestSchema.parse(payload);
+    const resolved = await resolveReportOwnerScope(request, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+    ));
+    const capturedAt = new Date().toISOString();
+    const current = { capturedAt, dataThrough: null, completeness: 'complete' as const, basis: 'current_tenant_policy_inventory', reason: null };
+    const retained = { capturedAt, dataThrough: null, completeness: resolved.scope.cameraIds.length ? 'partial' as const : 'complete' as const,
+      basis: 'retained_owner_records', reason: resolved.scope.cameraIds.length ? 'Retained history has no completeness watermark or retention coverage proof.' : null };
+    const byMode = { log_only: 0, monitor: 0, restrict: 0, auto_allow: 0, unknown: 0 };
+    const policyRows = await this.vehiclePolicyModel.aggregate([{ $match: { tenantId: request.tenantId } },
+      { $group: { _id: '$mode', count: { $sum: 1 } } }]).option({ maxTimeMS: 2_000 });
+    for (const row of policyRows) {
+      const key = Object.prototype.hasOwnProperty.call(byMode, row._id) ? row._id as keyof typeof byMode : 'unknown';
+      byMode[key] += row.count;
+    }
+    let totalVisits = 0;
+    let events = 0;
+    let distinctVisits = 0;
+    let distinctActors = 0;
+    let unknownActorEvents = 0;
+    let policyHits: Record<string, unknown> = { capturedAt, dataThrough: null, completeness: 'unavailable',
+      basis: 'historical_policy_evaluations_not_retained',
+      reason: 'No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits.' };
+    const byDecision = { denied_entry: 0, authorized_once: 0, authorized_by_manager: 0, false_read: 0, escalated: 0, resolved: 0, unknown: 0 };
+    if (resolved.cameraKeys.length) {
+      const match = { tenantId: request.tenantId, siteId: request.siteId, cameraId: { $in: resolved.cameraKeys } };
+      const visits = await this.visitSessionModel.aggregate([{ $match: { ...match,
+        entryAt: { $gte: request.from, $lt: request.to } } }, { $count: 'total' }]).option({ maxTimeMS: 2_000 });
+      totalVisits = visits[0]?.total ?? 0;
+      const [decisions] = await this.visitSessionModel.aggregate([
+        { $match: { ...match, operatorActions: { $elemMatch: { action: 'visit_decision', createdAt: { $gte: request.from, $lt: request.to } } } } },
+        { $unwind: { path: '$operatorActions', includeArrayIndex: 'actionIndex' } },
+        { $match: { 'operatorActions.action': 'visit_decision', 'operatorActions.createdAt': { $gte: request.from, $lt: request.to } } },
+        { $group: { _id: { visit: { $ifNull: ['$id', '$_id'] }, identity: { $ifNull: ['$operatorActions.id',
+          { $cond: [{ $and: [{ $ne: [{ $ifNull: ['$operatorActions.idempotencyKey', ''] }, ''] },
+            { $ne: [{ $ifNull: ['$operatorActions.principalId', ''] }, ''] }] },
+          { key: '$operatorActions.idempotencyKey', principal: '$operatorActions.principalId' }, '$actionIndex'] }] } },
+          decision: { $first: '$operatorActions.decision' },
+          principals: { $addToSet: { $cond: [{ $eq: [{ $type: '$operatorActions.principalId' }, 'string'] },
+            { $trim: { input: '$operatorActions.principalId' } }, ''] } } } },
+        // Conflicting or absent identities stay unknown; body/display identities are not authority.
+        { $set: { principal: { $cond: [{ $eq: [{ $size: '$principals' }, 1] },
+          { $arrayElemAt: ['$principals', 0] }, ''] } } },
+        { $facet: { totals: [{ $group: { _id: null, events: { $sum: 1 }, visits: { $addToSet: '$_id.visit' },
+          principals: { $addToSet: '$principal' }, unknownActorEvents: { $sum: { $cond: [{ $eq: ['$principal', ''] }, 1, 0] } } } }],
+          categories: [{ $group: { _id: '$decision', count: { $sum: 1 } } }] } },
+      ]).option({ maxTimeMS: 2_000 });
+      events = decisions?.totals[0]?.events ?? 0;
+      distinctVisits = decisions?.totals[0]?.visits.length ?? 0;
+      distinctActors = (decisions?.totals[0]?.principals ?? []).filter((principal: unknown) =>
+        typeof principal === 'string' && principal.length > 0).length;
+      unknownActorEvents = decisions?.totals[0]?.unknownActorEvents ?? 0;
+      for (const row of decisions?.categories ?? []) {
+        const key = Object.prototype.hasOwnProperty.call(byDecision, row._id) ? row._id as keyof typeof byDecision : 'unknown';
+        byDecision[key] += row.count;
+      }
+      policyHits = await this.summarizePolicyObservations(match, request.from, request.to, capturedAt, policyHits);
+    }
+    return lprReportSummarySchema.parse({ scope: resolved.scope,
+      policies: { ...current, attribution: 'tenant_wide', total: Object.values(byMode).reduce((sum, n) => sum + n, 0), byMode },
+      visits: { ...retained, basis: 'entry_time_retained_visits', total: totalVisits },
+      decisions: { ...retained, basis: 'decision_time_retained_operator_actions', events, distinctVisits, byDecision },
+      actors: { ...retained, basis: 'decision_time_retained_principals', events, distinctActors, unknownActorEvents },
+      policyHits,
+    });
+  }
+
+  private async summarizePolicyObservations(match: Record<string, unknown>, from: number, to: number,
+    capturedAt: string, unavailable: Record<string, unknown>) {
+    const string = (path: string) => ({ $cond: [{ $eq: [{ $type: path }, 'string'] }, path, ''] });
+    const evaluatedAt = '$policyEvaluation.evaluatedAt';
+    const valid = { $and: [
+      { $gt: [{ $strLenCP: { $trim: { input: string('$sourceEventId') } } }, 0] },
+      { $eq: ['$policyEvaluation.schemaVersion', 1] },
+      { $eq: ['$policyEvaluation.basis', 'current_policy_at_first_recognition_commit'] },
+      { $eq: ['$policyEvaluation.scopeBasis', 'topology_at_first_processing'] },
+      { $regexMatch: { input: string('$policyEvaluation.inputDigest'), regex: '^[a-f0-9]{64}$' } },
+      { $ne: [string(evaluatedAt), ''] },
+      { $eq: [string(evaluatedAt), { $dateToString: { date: { $convert: { input: string(evaluatedAt), to: 'date', onError: null } },
+        format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC', onNull: '' } }] },
+      ...['alertOnDetection', 'automateGateAccess', 'restrictEntry'].map(key => ({ $eq: [{ $type: '$policyEvaluation.' + key }, 'bool'] })),
+      ...['policyId', 'alertTypeKey', 'severity', 'policyNotes'].map(key => ({ $in: [{ $type: '$policyEvaluation.' + key }, ['missing', 'string']] })),
+      { $or: [{ $eq: [{ $type: '$policyEvaluation.policyExpiresAt' }, 'missing'] }, { $and: [
+        { $in: [{ $type: '$policyEvaluation.policyExpiresAt' }, ['double', 'int', 'long', 'decimal']] },
+        { $gt: ['$policyEvaluation.policyExpiresAt', -Infinity] }, { $lt: ['$policyEvaluation.policyExpiresAt', Infinity] },
+      ] }] },
+      { $eq: [{ $size: { $setDifference: [{ $map: { input: { $objectToArray: { $cond: [
+        { $eq: [{ $type: '$policyEvaluation' }, 'object'] }, '$policyEvaluation', {}] } }, as: 'field', in: '$$field.k' } },
+        Object.keys(LprPolicyEvaluationSchema.paths)] } }, 0] },
+      { $or: [
+        { $and: [{ $eq: ['$policyEvaluation.outcome', 'matched'] }, { $in: ['$policyEvaluation.policyStatus', [...POLICY_MODES]] },
+          { $gt: [{ $strLenCP: { $trim: { input: string('$policyEvaluation.policyId') } } }, 0] }] },
+        { $and: [{ $eq: ['$policyEvaluation.outcome', 'no_match'] }, { $eq: ['$policyEvaluation.policyStatus', 'unconfigured'] },
+          { $eq: [{ $type: '$policyEvaluation.policyId' }, 'missing'] },
+          ...['alertOnDetection', 'automateGateAccess', 'restrictEntry'].map(key => ({ $eq: ['$policyEvaluation.' + key, false] }))] },
+      ] },
+    ] };
+    const [result] = await this.lnprEventModel.aggregate([
+      { $match: { ...match, ts: { $gte: from, $lt: to } } },
+      { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $trim: { input: string('$sourceEventId') } } }, 0] },
+        { $trim: { input: string('$sourceEventId') } }, '$_id'] },
+        evaluations: { $addToSet: { $cond: [valid, '$policyEvaluation', null] } } } },
+      // Conflicting or mixed legacy/v1 duplicates stay unknown; never select a convenient association.
+      { $set: { evaluation: { $cond: [{ $eq: [{ $size: '$evaluations' }, 1] }, { $arrayElemAt: ['$evaluations', 0] }, null] } } },
+      { $facet: {
+        totals: [{ $group: { _id: null, total: { $sum: 1 },
+          evaluated: { $sum: { $cond: [{ $ne: ['$evaluation', null] }, 1, 0] } },
+          matched: { $sum: { $cond: [{ $eq: ['$evaluation.outcome', 'matched'] }, 1, 0] } },
+          noMatch: { $sum: { $cond: [{ $eq: ['$evaluation.outcome', 'no_match'] }, 1, 0] } },
+          unknown: { $sum: { $cond: [{ $eq: ['$evaluation', null] }, 1, 0] } } } }],
+        modes: [{ $match: { 'evaluation.outcome': 'matched' } }, { $group: { _id: '$evaluation.policyStatus', count: { $sum: 1 } } }],
+        bounds: [{ $match: { evaluation: { $ne: null } } }, { $group: { _id: null,
+          from: { $min: '$evaluation.evaluatedAt' }, through: { $max: '$evaluation.evaluatedAt' } } }],
+      } },
+    ]).option({ maxTimeMS: 2_000 });
+    const totals = result?.totals[0];
+    if (!totals?.evaluated) return unavailable;
+    const byMode = { log_only: 0, monitor: 0, restrict: 0, auto_allow: 0 };
+    for (const row of result.modes) byMode[row._id as keyof typeof byMode] = row.count;
+    const { _id, ...counts } = totals;
+    return { capturedAt, dataThrough: null, completeness: 'partial', basis: 'first_commit_retained_policy_observations',
+      reason: 'Counts cover retained valid first-commit policy observations only; earlier, legacy or invalid evaluations remain unknown, and retention completeness is not proven. Policy was observed at first processing, not necessarily in force at recognition occurrence.',
+      ...counts, byMode, evaluatedFrom: result.bounds[0].from, evaluatedThrough: result.bounds[0].through };
+  }
 
   async getLnprEvents(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
     const pageNumber = Math.max(Number(payload.page) || 1, 1);
     const pageSize = Math.min(Math.max(Number(payload.limit) || 50, 1), 200);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
     }
@@ -94,11 +246,7 @@ export class LprReadService {
 
   async getLnprStats(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return this.emptyLnprStats(tenantId);
     }
@@ -160,11 +308,7 @@ export class LprReadService {
     const tenantId = this.requireTenant(payload);
     const pageNumber = Math.max(Number(payload.page) || 1, 1);
     const pageSize = Math.min(Math.max(Number(payload.limit) || 20, 1), 100);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return { data: [], meta: { page: pageNumber, limit: pageSize, total: 0 } };
     }
@@ -172,7 +316,7 @@ export class LprReadService {
     const filter: LprDoc = { tenantId };
     Object.assign(filter, cameraFilter);
     this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
-    if (payload.siteId?.trim()) filter.siteId = payload.siteId.trim();
+
     if (payload.zoneId?.trim()) filter.zoneId = payload.zoneId.trim();
     if (payload.floorId?.trim()) {
       this.appendAnd(filter, {
@@ -310,11 +454,7 @@ export class LprReadService {
 
   async getLprVisitSummary(payload: LprScopedReadMessage) {
     const tenantId = this.requireTenant(payload);
-    const cameraFilter = this.buildLnprCameraFilter(
-      payload.cameraId,
-      payload.allowedCameraIds,
-      payload.agentId,
-    );
+    const cameraFilter = await this.scopedCameraFilter(payload);
     if (cameraFilter === null) {
       return this.emptyVisitSummary(tenantId);
     }
@@ -704,6 +844,13 @@ export class LprReadService {
         tenantId,
         id: String(entry?.id ?? ''),
         action: typeof entry?.action === 'string' ? entry.action : '',
+        decision: nonEmptyString(entry?.decision),
+        approvalNote: nonEmptyString(entry?.approvalNote),
+        approvedByName: nonEmptyString(entry?.approvedByName),
+        approvedByRole: nonEmptyString(entry?.approvedByRole),
+        approvalExpiresAt: numberToIso(entry?.approvalExpiresAt),
+        notificationStatus: nonEmptyString(this.record(entry?.notificationIntent)?.status),
+        idempotencyKey: nonEmptyString(entry?.idempotencyKey),
         reason: nonEmptyString(entry?.reason),
         notes: nonEmptyString(entry?.notes),
         occurredAt: this.requireTimestampIso(entry?.createdAt, 'operator action createdAt'),
@@ -846,7 +993,10 @@ export class LprReadService {
     const tenantId = String(visit.tenantId ?? '');
     const cameraId = String(visit.cameraId ?? '');
     const refs = this.record(visit.relationRefs) ?? {};
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    const internalToken = resolveSecretEnvValue({
+      fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
+      readFile: path => readFileSync(path, 'utf8'),
+    });
     if (!internalToken) return visit;
 
     // Older LPR rows may contain only the Alerts-owned evidence/snapshot
@@ -920,7 +1070,7 @@ export class LprReadService {
 
   private async resolveOwnerReference(
     client: Pick<ClientProxy, 'send'>,
-    command: 'alerts.detail' | 'recordings.get',
+    command: 'alerts.detail' | 'recordings.get' | 'recordings.media_metadata',
     payload: Record<string, unknown>,
     tenantId: string,
     cameraId: string,
@@ -937,6 +1087,15 @@ export class LprReadService {
         (nonEmptyString(row.cameraId) && nonEmptyString(row.cameraId) !== cameraId)
       ) {
         return 'restricted';
+      }
+      if (command === 'recordings.get') {
+        return this.resolveOwnerReference(client, 'recordings.media_metadata',
+          { ...payload, includeAvailability: true }, tenantId, cameraId);
+      }
+      if (command === 'recordings.media_metadata') {
+        if (row.id !== payload.id || row.cameraId !== cameraId) return 'restricted';
+        if (row.availability === 'missing') return 'missing';
+        return row.availability === 'available' ? 'available' : 'processing';
       }
       return 'available';
     } catch (error) {
@@ -989,6 +1148,7 @@ export class LprReadService {
   private buildVisitSummaryProjectionCursor(payload: LprScopedReadMessage, tenantId: string) {
     return [
       tenantId,
+      ...(payload.siteId?.trim() ? [`site=${payload.siteId.trim()}`] : []),
       `agent=${payload.agentId ?? '*'}`,
       `camera=${payload.cameraId ?? '*'}`,
       `allowed=${

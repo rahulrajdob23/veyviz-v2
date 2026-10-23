@@ -1,0 +1,99 @@
+{
+  "receipt": "DA07-after---oracle-2026-10-03T10-04-08.274Z-1be70c71a29f432d92f8bbb17b300c13.json",
+  "completed": true,
+  "status": "passed-native-seven-persona-oracle",
+  "assertionsPassed": 7,
+  "specimens": [
+    {
+      "persona": "authorized",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "actualSourceControlIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "chosenExpectedIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ]
+    },
+    {
+      "persona": "otherSite",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [
+        "camera-b-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-b-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "actualSourceControlIds": [
+        "camera-b-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-b-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "chosenExpectedIds": [
+        "camera-b-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-b-1be70c71a29f432d92f8bbb17b300c13"
+      ]
+    },
+    {
+      "persona": "empty",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [],
+      "actualSourceControlIds": [],
+      "chosenExpectedIds": []
+    },
+    {
+      "persona": "foreign",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [
+        "camera-foreign-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-foreign-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "actualSourceControlIds": [
+        "camera-foreign-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-foreign-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "chosenExpectedIds": [
+        "camera-foreign-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-foreign-1be70c71a29f432d92f8bbb17b300c13"
+      ]
+    },
+    {
+      "persona": "groupOnly",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [],
+      "actualSourceControlIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "chosenExpectedIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ]
+    },
+    {
+      "persona": "sourceAllowed",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [],
+      "actualSourceControlIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ],
+      "chosenExpectedIds": [
+        "camera-a-1be70c71a29f432d92f8bbb17b300c13",
+        "canonical-a-1be70c71a29f432d92f8bbb17b300c13"
+      ]
+    },
+    {
+      "persona": "sourceDenied",
+      "sourceIp": "127.0.0.1",
+      "originalControlIds": [],
+      "actualSourceControlIds": [],
+      "chosenExpectedIds": []
+    }
+  ],
+  "portsClosed": true,
+  "cleanupErrors": [],
+  "sourceDistUnchanged": true
+}

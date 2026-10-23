@@ -1,0 +1,3 @@
+[generation-delivery-browser] actual owned Topology and empty Alerts snapshot
+[generation-delivery-browser] actual scoped Gateway and cold diagnostic leaf
+{"receipt":"generation-delivery-browser-2026-10-02T15-15-08.750Z-d3900f9d-f8d9-4943-859f-e4f9857d0a9d.json","completed":false,"stage":"actual scoped Gateway and cold diagnostic leaf","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"preflight:/api/sites\n\n500 !== 200\n"}}

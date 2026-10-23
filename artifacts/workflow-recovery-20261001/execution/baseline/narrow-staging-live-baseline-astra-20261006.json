@@ -1,0 +1,327 @@
+{
+  "capturedUtc": "2026-10-06T08:54:19.2422223Z",
+  "context": "gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1",
+  "namespace": "veyviz-staging",
+  "helm": {
+    "revision": 139,
+    "status": "deployed",
+    "lastDeployed": "2026-10-01T20:36:24.1581696+05:30"
+  },
+  "workloads": [
+    {
+      "name": "api-gateway-alerts",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "api-gateway-alerts",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "api-gateway-alerts-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "initialDelaySeconds": 5,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": "http"
+            },
+            "timeoutSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "api-gateway-core",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "api-gateway-core",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "api-gateway-core-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "httpGet": {
+              "path": "/api/healthz",
+              "port": "http",
+              "scheme": "HTTP"
+            },
+            "initialDelaySeconds": 5,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "timeoutSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "iam-service",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "iam-service",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/iam-service@sha256:ffc731e37635903363c4d02c92d519b5ea998685fea517475242c7fbc21f16ad",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "iam-service-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "initialDelaySeconds": 5,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": "tcp"
+            },
+            "timeoutSeconds": 1
+          }
+        },
+        {
+          "name": "topology-tls-client",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/haproxy@sha256:c33c3b5042e10c09198e45742171dc69610661e826e49f42411e538437e25f80",
+          "envFrom": null,
+          "nativeFlags": [],
+          "readinessProbe": null
+        }
+      ]
+    },
+    {
+      "name": "keycloak",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "cloud-sql-proxy",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+          "envFrom": null,
+          "nativeFlags": [],
+          "readinessProbe": null
+        },
+        {
+          "name": "keycloak",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak@sha256:f98632fcdbea7bedf10390b827932923376b37640c2db09cf567365620619a45",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "keycloak-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 36,
+            "httpGet": {
+              "path": "/keycloak/realms/master",
+              "port": "http",
+              "scheme": "HTTP"
+            },
+            "initialDelaySeconds": 120,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "timeoutSeconds": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenancy-service",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "tenancy-service",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/tenancy-service@sha256:cf60101a1f4cd84edc5c9a8d1356396e7d4d228ec5fb26e8d34276551db2028f",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "tenancy-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "initialDelaySeconds": 5,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": "tcp"
+            },
+            "timeoutSeconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "web",
+      "kind": "Deployment",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "updateStrategy": null,
+      "containers": [
+        {
+          "name": "web",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:a3471d637f4a2b2d0c261b9228760321fbc627eb29d682f561a97d7cc53cf754",
+          "envFrom": [
+            {
+              "configMapRef": {
+                "name": "web-config"
+              }
+            }
+          ],
+          "nativeFlags": [],
+          "readinessProbe": {
+            "failureThreshold": 12,
+            "httpGet": {
+              "path": "/en/login",
+              "port": "http",
+              "scheme": "HTTP"
+            },
+            "initialDelaySeconds": 10,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "timeoutSeconds": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "redis-core",
+      "kind": "StatefulSet",
+      "replicas": 1,
+      "ready": 1,
+      "strategy": null,
+      "updateStrategy": {
+        "rollingUpdate": {
+          "partition": 0
+        },
+        "type": "RollingUpdate"
+      },
+      "containers": [
+        {
+          "name": "redis",
+          "image": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-gateway@sha256:2f4092145274cb2189d42a19cc62dd67997ba4ddbdafc5c34b0029f98b0fd9fd",
+          "envFrom": null,
+          "nativeFlags": [],
+          "readinessProbe": {
+            "exec": {
+              "command": [
+                "/bin/sh",
+                "-ec",
+                "REDISCLI_AUTH=\"$(cat \"$REDIS_CORE_ADMIN_PASSWORD_FILE\")\" redis-cli -h 127.0.0.1 -p 6379 --raw ping 2>/dev/null | grep -qx PONG"
+              ]
+            },
+            "failureThreshold": 2,
+            "periodSeconds": 5,
+            "successThreshold": 1,
+            "timeoutSeconds": 2
+          }
+        }
+      ]
+    }
+  ],
+  "selectedValues": {
+    "mobileApi": {
+      "alertFactConsumerEnabled": true,
+      "allowedTenants": [
+        "sparemate",
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "bhive-workspace"
+      ],
+      "enabled": true,
+      "lnprEnabled": true,
+      "nativeCredentialClientEnabled": true,
+      "nativeCredentialLoginAllowedTenants": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate"
+      ],
+      "nativeCredentialLoginEnabled": true,
+      "pushEnabled": false,
+      "pushKeySecretEnabled": false,
+      "pushProviderMode": "no-send",
+      "pushRegistrationAuthority": "alerts",
+      "pushRegistrationMigrationEnabled": false,
+      "recordingExportEnabled": true,
+      "streamEnabled": true
+    },
+    "tenantClientReconcile": null,
+    "tenancy": {
+      "enabled": true,
+      "operatorAssertionActiveKid": "primary",
+      "rolloutNonce": ""
+    }
+  }
+}

@@ -1,0 +1,59 @@
+--- services/api-gateway/src/api/analytics/analytics.controller.ts (before)
++++ services/api-gateway/src/api/analytics/analytics.controller.ts (after)
+@@ -1,4 +1,5 @@
+ ﻿import {
++  BadRequestException,
+   Controller,
+   Body,
+   Delete,
+@@ -18,6 +19,32 @@
+ import type { RequestUser } from '../../auth/types';
+ import { LprAuthorityRoutingService } from '../lpr/lpr-authority-routing.service';
+ 
++function infrastructurePeriod(query: Record<string, unknown>) {
++  const { from, to, siteId } = query;
++  if ((from === undefined) !== (to === undefined)) {
++    throw new BadRequestException('Both from and to are required for an incident period');
++  }
++  const epoch = (value: unknown): number => {
++    if (typeof value !== 'string' || !/^-?\d+$/.test(value)) {
++      throw new BadRequestException('Incident period must contain integer epoch milliseconds');
++    }
++    const result = Number(value);
++    if (!Number.isSafeInteger(result) || !Number.isFinite(new Date(result).getTime())) {
++      throw new BadRequestException('Invalid incident period');
++    }
++    return result;
++  };
++  const period: { from?: number; to?: number } =
++    from === undefined ? {} : { from: epoch(from), to: epoch(to) };
++  if (period.from !== undefined && period.to !== undefined && period.from > period.to) {
++    throw new BadRequestException('Incident period starts after it ends');
++  }
++  if (siteId !== undefined && (typeof siteId !== 'string' || !siteId.trim() || siteId.length > 500)) {
++    throw new BadRequestException('Invalid siteId');
++  }
++  return { ...period, ...(typeof siteId === 'string' ? { siteId: siteId.trim() } : {}) };
++}
++
+ @ApiTags('analytics')
+ @Controller('api/analytics')
+ export class AnalyticsController {
+@@ -226,13 +253,16 @@
+     @Tenant() tenantId: string,
+     @Req() req: Request & { user?: RequestUser },
+     @Query('agentId') agentId?: string,
+-  ) {
++    @Query() query: Record<string, unknown> = {},
++  ) {
++    const period = infrastructurePeriod(query);
+     const sourceIp = req.ip ?? req.socket?.remoteAddress;
+     return this.analyticsService.getInfrastructure(
+       tenantId,
+       agentId,
+       req.user,
+       sourceIp,
++      period,
+     );
+   }
+ 

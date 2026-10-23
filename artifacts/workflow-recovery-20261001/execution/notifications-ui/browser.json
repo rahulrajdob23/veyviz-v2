@@ -1,0 +1,221 @@
+{
+  "status": "passed-limited-variants",
+  "startedAt": "2026-10-02T09:38:22.763Z",
+  "checks": [
+    {
+      "id": "N02/N03/N06",
+      "variant": "owned-http-feb316d9161148208d804538d8994334: actual cold owner and Gateway unknown oracle",
+      "status": "pass",
+      "result": {
+        "sameOwnedJob": true,
+        "state": "unknown"
+      }
+    },
+    {
+      "id": "N02/N06",
+      "variant": "owned-http-feb316d9161148208d804538d8994334: actual sheet honest unknown and cold reopen same logical job",
+      "status": "pass",
+      "result": {
+        "sameLogicalJob": "6abf7b597812263739c5ea21",
+        "coldReopen": true,
+        "renderedTruth": "unknown"
+      }
+    },
+    {
+      "id": "N02/N03/N06",
+      "variant": "owned-smtp-feb316d9161148208d804538d8994334: actual cold owner and Gateway unknown oracle",
+      "status": "pass",
+      "result": {
+        "sameOwnedJob": true,
+        "state": "unknown"
+      }
+    },
+    {
+      "id": "N02/N06",
+      "variant": "owned-smtp-feb316d9161148208d804538d8994334: actual sheet honest unknown and cold reopen same logical job",
+      "status": "pass",
+      "result": {
+        "sameLogicalJob": "6abf7b597812263739c5ea33",
+        "coldReopen": true,
+        "renderedTruth": "unknown"
+      }
+    },
+    {
+      "id": "N03/N05",
+      "variant": "nonexistent public resend; actual owner refuses ambiguous job unchanged",
+      "status": "pass",
+      "result": {
+        "publicStatus": 404,
+        "unchangedJob": true,
+        "secondSendAttempt": false
+      }
+    },
+    {
+      "id": "N01/N04",
+      "variant": "authenticated known receipt survives actual Gateway and cold sheet",
+      "status": "pass",
+      "result": {
+        "actualAuthenticatedCallback": true,
+        "renderedTruth": "delivered"
+      }
+    },
+    {
+      "id": "N05",
+      "variant": "wrong human principal denied and owner unchanged",
+      "status": "pass",
+      "result": {
+        "denied": 403,
+        "ownerUnchanged": true
+      }
+    }
+  ],
+  "requests": [
+    {
+      "path": "/web-api/alerts/owned-http-feb316d9161148208d804538d8994334/deliveries",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/owned-smtp-feb316d9161148208d804538d8994334/deliveries",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/owned-known-feb316d9161148208d804538d8994334/deliveries",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "observations": [
+    {
+      "sourceId": "owned-http-feb316d9161148208d804538d8994334",
+      "owner": {
+        "id": "6abf7b597812263739c5ea21",
+        "sourceId": "owned-http-feb316d9161148208d804538d8994334",
+        "status": "retry_dead",
+        "state": "unknown",
+        "providerAcceptanceState": "indeterminate",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      },
+      "gateway": {
+        "id": "6abf7b597812263739c5ea21",
+        "sourceId": "owned-http-feb316d9161148208d804538d8994334",
+        "status": "retry_dead",
+        "state": "unknown",
+        "providerAcceptanceState": "indeterminate",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      }
+    },
+    {
+      "sourceId": "owned-http-feb316d9161148208d804538d8994334",
+      "id": "6abf7b597812263739c5ea21",
+      "status": "retry_dead",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "sourceId": "owned-http-feb316d9161148208d804538d8994334",
+      "id": "6abf7b597812263739c5ea21",
+      "status": "retry_dead",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "sourceId": "owned-smtp-feb316d9161148208d804538d8994334",
+      "owner": {
+        "id": "6abf7b597812263739c5ea33",
+        "sourceId": "owned-smtp-feb316d9161148208d804538d8994334",
+        "status": "retry_dead",
+        "state": "unknown",
+        "providerAcceptanceState": "indeterminate",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      },
+      "gateway": {
+        "id": "6abf7b597812263739c5ea33",
+        "sourceId": "owned-smtp-feb316d9161148208d804538d8994334",
+        "status": "retry_dead",
+        "state": "unknown",
+        "providerAcceptanceState": "indeterminate",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      }
+    },
+    {
+      "sourceId": "owned-smtp-feb316d9161148208d804538d8994334",
+      "id": "6abf7b597812263739c5ea33",
+      "status": "retry_dead",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "sourceId": "owned-smtp-feb316d9161148208d804538d8994334",
+      "id": "6abf7b597812263739c5ea33",
+      "status": "retry_dead",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Delivery status unavailable"
+    },
+    {
+      "sourceId": "owned-known-feb316d9161148208d804538d8994334",
+      "owner": {
+        "id": "6abf7b597812263739c5ea43",
+        "sourceId": "owned-known-feb316d9161148208d804538d8994334",
+        "status": "sent",
+        "state": "delivered",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": true,
+        "callbackState": "delivered",
+        "dryRun": false
+      },
+      "gateway": {
+        "id": "6abf7b597812263739c5ea43",
+        "sourceId": "owned-known-feb316d9161148208d804538d8994334",
+        "status": "sent",
+        "state": "delivered",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": true,
+        "callbackState": "delivered",
+        "dryRun": false
+      }
+    },
+    {
+      "sourceId": "owned-known-feb316d9161148208d804538d8994334",
+      "id": "6abf7b597812263739c5ea43",
+      "status": "sent",
+      "state": "delivered",
+      "providerAcceptanceState": "accepted",
+      "authenticatedCallback": true,
+      "callbackState": "delivered",
+      "dryRun": false,
+      "renderedTruth": "Delivered"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "N02/N03/N06 and N01/N04/N05 finite variants only; N07 missing-media variant is in owner driver; N08 snapshot only; N09 not run.",
+    "No public retry/resend control exists. This proves its absence and existing owner refusal, not a new resend workflow.",
+    "Controlled local identity/IAM; no camera-scoped permission completeness claim."
+  ],
+  "currentStep": "wrong human principal denied and owner unchanged",
+  "finishedAt": "2026-10-02T09:38:32.023Z"
+}

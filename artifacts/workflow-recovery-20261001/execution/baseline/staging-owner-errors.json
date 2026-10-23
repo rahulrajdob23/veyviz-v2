@@ -1,0 +1,15 @@
+[
+  {
+    "service": "api-gateway-core",
+    "status": 0,
+    "errors": []
+  },
+  {
+    "service": "forensics-dependency-facade",
+    "status": 0,
+    "errors": [
+      "[Nest] 1  - 10/02/2026, 2:15:44 AM   ERROR [RpcExceptionsHandler] There is no matching message handler defined in the remote service.",
+      "[Nest] 1  - 10/02/2026, 2:17:40 AM   ERROR [RpcExceptionsHandler] There is no matching message handler defined in the remote service."
+    ]
+  }
+]

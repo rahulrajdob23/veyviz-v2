@@ -1,0 +1,106 @@
+{
+  "status": "passed",
+  "runner": "pg-recovery-native-journey-escalated.cjs",
+  "receipt": "pg-recovery-native-journey-escalated.json",
+  "preflight": "pg-recovery-native-journey-preflight-escalated.json",
+  "postflight": "pg-recovery-native-journey-postflight.json",
+  "stageLog": "pg-recovery-native-journey-escalated-stages.jsonl",
+  "runId": "52cb6ce8-6cf2-4a3b-881d-e5a3ea31474c",
+  "searchId": "92d558d1-cfc8-495f-bf6b-18fa3259b113",
+  "databases": {
+    "postgres": "workflow_forensics_03478c2663424041969c54a804fd42ac",
+    "identity": "workflow_identity_03478c2663424041969c54a804fd42ac",
+    "mongo": "workflow_forensics_routing_3dee86f77e094b3d9ddc71916c9f1eb4"
+  },
+  "verification": {
+    "checks": [
+      "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+      "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+      "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error",
+      "Actual duplicate callback has no extra callback/result effect; late running does not regress completed task; wrong machine/user/tenant and revoked read scope refused"
+    ],
+    "callbackEvents": 9,
+    "callbacks": [
+      {
+        "status": "queued",
+        "taskId": "97a05526-6aae-4e19-8dde-056e604e575c",
+        "retainedResults": 0
+      },
+      {
+        "status": "queued",
+        "taskId": "f306e2a1-b742-4f6d-8c56-8c104203260b",
+        "retainedResults": 0
+      },
+      {
+        "status": "running",
+        "taskId": "97a05526-6aae-4e19-8dde-056e604e575c",
+        "retainedResults": 0
+      },
+      {
+        "status": "error",
+        "taskId": "f306e2a1-b742-4f6d-8c56-8c104203260b",
+        "retainedResults": 0
+      },
+      {
+        "status": "done",
+        "taskId": "97a05526-6aae-4e19-8dde-056e604e575c",
+        "retainedResults": 0
+      },
+      {
+        "status": "queued",
+        "taskId": "0bf6d223-8d64-4b70-a96e-14cd9568ba4c",
+        "retainedResults": 0
+      },
+      {
+        "status": "running",
+        "taskId": "0bf6d223-8d64-4b70-a96e-14cd9568ba4c",
+        "retainedResults": 1
+      },
+      {
+        "status": "running",
+        "taskId": "0bf6d223-8d64-4b70-a96e-14cd9568ba4c",
+        "retainedResults": 2
+      },
+      {
+        "status": "done",
+        "taskId": "0bf6d223-8d64-4b70-a96e-14cd9568ba4c",
+        "retainedResults": 2
+      }
+    ],
+    "machineAndTenantDenials": [
+      {
+        "check": "jwt_envelope_tenant_mismatch",
+        "statusCode": 403,
+        "errorName": "Forbidden",
+        "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+      },
+      {
+        "check": "valid_foreign_tenant_scoped_read",
+        "outcome": "no_data"
+      }
+    ],
+    "mediaBytes": {
+      "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "clipBytes": 4392489,
+      "faceBytes": 5068
+    },
+    "sourceDistDirectModulesUnchanged": 35,
+    "runnerProcessExited": true,
+    "runnerOwnedListeners": 0,
+    "controlledWorkerRemainingProcesses": 0
+  },
+  "recovery": {
+    "initialSandboxAttempt": "spawn EPERM at controlled worker startup; retained in pg-recovery-native-journey-attempt1-failure.json",
+    "successfulRun": "same unmodified workflow ran under approved escalated RTK node command"
+  },
+  "limitations": [
+    "Synthetic worker hits prove protocol only; no inference accuracy",
+    "Storage signer and mTLS-to-internal-JWT edge binding are labelled fixture adapters; actual Gateway edge/machine bootstrap is outside this local test",
+    "Loopback Nest RPC is plaintext; actual media/worker/callback transport uses verified TLS and client certificate on callbacks",
+    "Cancel/retry user routes are absent in the current owner API and are not accepted by this workflow",
+    "Retained UUID PG/Mongo fixtures; no staging mutation or notifications"
+  ],
+  "fixturesRetained": true,
+  "capturedAt": "2026-10-02T17:24:47.344Z"
+}

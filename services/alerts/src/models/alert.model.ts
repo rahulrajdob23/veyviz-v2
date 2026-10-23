@@ -31,6 +31,18 @@ export class AlertEntity {
   @Prop()
   incidentNotification?: boolean;
 
+  @Prop()
+  incidentJournalRevision?: number;
+
+  @Prop({ enum: ['open', 'observe'] })
+  ruleEpisodeOperation?: 'open' | 'observe';
+
+  @Prop()
+  ruleEpisodePayloadHash?: string;
+
+  @Prop()
+  ruleEpisodeSourceEventId?: string;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 
@@ -45,6 +57,12 @@ export class AlertEntity {
 
   @Prop({ required: true, index: true })
   type!: string;
+
+  @Prop()
+  typeLabel?: string;
+
+  @Prop()
+  testReplay?: boolean;
 
   @Prop({ required: false, index: true })
   category?: AlertCategory;
@@ -119,6 +137,14 @@ export type AlertDocument = HydratedDocument<AlertEntity>;
 export const AlertSchema = SchemaFactory.createForClass(AlertEntity);
 
 AlertSchema.index({ tenantId: 1, ts: -1 });
+AlertSchema.index(
+  { tenantId: 1, cameraId: 1, status: 1, ts: -1, _id: -1 },
+  { name: 'alerts_camera_status_page_v1' },
+);
+AlertSchema.index(
+  { tenantId: 1, incidentId: 1, ts: -1, _id: -1 },
+  { name: 'alerts_incident_latest_v1' },
+);
 AlertSchema.index({ tenantId: 1, dedupeKey: 1 }, { unique: true });
 AlertSchema.index({ tenantId: 1, id: 1 }, { unique: true, sparse: true });
 AlertSchema.index({ cameraId: 1, ts: -1 });

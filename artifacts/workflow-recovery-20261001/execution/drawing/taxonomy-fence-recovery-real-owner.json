@@ -1,0 +1,2758 @@
+{
+  "capturedAt": "2026-10-02T11:30:09.273Z",
+  "runId": "workflow_d19_recovery_c423eed698b44caca272fbeb516aee6e",
+  "databases": {
+    "topology": "workflow_d19_recovery_c423eed698b44caca272fbeb516aee6e_topology",
+    "alerts": "workflow_d19_recovery_c423eed698b44caca272fbeb516aee6e_alerts"
+  },
+  "status": "passed",
+  "checks": [
+    {
+      "name": "reserve_ack: actual durable outcome survives lost ACK; fresh-connection autonomous drain finishes without repeat or stale relock",
+      "passed": true
+    },
+    {
+      "name": "commit_ack: actual durable outcome survives lost ACK; fresh-connection autonomous drain finishes without repeat or stale relock",
+      "passed": true
+    },
+    {
+      "name": "finish_ack: actual durable outcome survives lost ACK; fresh-connection autonomous drain finishes without repeat or stale relock",
+      "passed": true
+    },
+    {
+      "name": "pending, missing, wrong-tenant and wrong-key finish RPCs leave actual reserved fences unchanged",
+      "passed": true
+    },
+    {
+      "name": "completed reservation blocks V2-only mapped draft save without any partial Topology write",
+      "passed": true
+    },
+    {
+      "name": "disabled owner state survives cold reads and rejects stale-enabled mapped activation after fence release",
+      "passed": true
+    },
+    {
+      "name": "V2-only draft reference refuses disable, scope narrowing, key remap and deletion at actual Alerts owner",
+      "passed": true
+    },
+    {
+      "name": "removing the V2 draft reference allows a fresh delete after prior terminal refusal",
+      "passed": true
+    },
+    {
+      "name": "two actual Alerts replicas converge on one immutable operation and one committed disabled row",
+      "passed": true
+    },
+    {
+      "name": "legacy mapped publication, activation and rebind resolve actual current taxonomy; legacy references refuse scope invalidation",
+      "passed": true
+    },
+    {
+      "name": "cold separate databases contain matching terminal operations/fences with no pending recovery work",
+      "passed": true
+    }
+  ],
+  "timeline": [
+    {
+      "stage": "preflight_distinct_empty_owner_databases",
+      "at": "2026-10-02T11:30:09.274Z"
+    },
+    {
+      "stage": "lost_reserve_ack_then_cold_autonomous_drain",
+      "at": "2026-10-02T11:30:11.432Z"
+    },
+    {
+      "stage": "lost_commit_ack_then_cold_autonomous_drain",
+      "at": "2026-10-02T11:30:44.904Z"
+    },
+    {
+      "stage": "lost_finish_ack_then_cold_autonomous_drain",
+      "at": "2026-10-02T11:31:19.332Z"
+    },
+    {
+      "stage": "mutation_reservation_wins_before_mapped_draft_and_forged_finish",
+      "at": "2026-10-02T11:31:53.957Z"
+    },
+    {
+      "stage": "v2_only_draft_protects_disable_scope_key_and_delete",
+      "at": "2026-10-02T11:31:54.422Z"
+    },
+    {
+      "stage": "two_alerts_replicas_share_one_durable_operation",
+      "at": "2026-10-02T11:31:55.223Z"
+    },
+    {
+      "stage": "legacy_mapped_activation_and_rebind_use_current_owner",
+      "at": "2026-10-02T11:31:55.434Z"
+    },
+    {
+      "stage": "independent_cold_final_receipts",
+      "at": "2026-10-02T11:31:55.843Z"
+    }
+  ],
+  "proofLimits": [
+    "Actual compiled Alerts and Topology controllers/domain owners, separate owner databases, native Mongo transactions, reciprocal Nest TCP and persisted terminal receipts. No cross-owner collection reads in product code.",
+    "Loopback plaintext internal RPC with an ephemeral in-memory token and synthetic tenant/principal/camera/header-only PNG. No HTTP/IAM/browser/native-app, real TLS, inference, worker-application, deployment or notification proof.",
+    "ACK seams execute the original TCP request or real Mongo transaction first, then discard its acknowledgment. They never return fabricated domain success. Reservation gates alter timing only.",
+    "Cold recovery means fresh owner/model instances on a new Mongo connection and the actual autonomous adaptive poller. This is not a full process restart. Native cold reads independently inspect both databases.",
+    "The shared capability-only Analytics fixture answers its actual capability handler; no Analytics projection application or Operations Ledger effect is claimed.",
+    "Mapped draft creation is itself fenced. A successful disable cannot legitimately coexist with a later saved mapped draft; this runner does not manufacture that impossible state to claim a stale-publication race."
+  ],
+  "stage": "independent_cold_final_receipts",
+  "recovery": [
+    {
+      "fault": "reserve_ack",
+      "refusal": {
+        "name": "Error",
+        "status": 503,
+        "message": "Taxonomy mutation outcome pending; owner recovery will resolve it"
+      },
+      "operationId": "f89a6e1d79795ec1f857d984ec32c2bf96fccfd68a40ed4a6366b2202b8e415d",
+      "beforeStatus": "pending",
+      "afterStatus": "applied",
+      "nextAttemptAt": "2026-10-02T11:30:41.508Z",
+      "finishedAt": "2026-10-02T11:30:44.794Z",
+      "coldTypeHash": "481af9cf631dedd3754a7ae9b62d7cb19c9b8d74be045dd09bdec9dcd280f788",
+      "replayStatus": "finished"
+    },
+    {
+      "fault": "commit_ack",
+      "refusal": {
+        "name": "Error",
+        "status": 503,
+        "message": "Taxonomy mutation outcome pending; owner recovery will resolve it"
+      },
+      "operationId": "77d6576333783bad107cab7dd989f5f633a382cc29aed5391956a297d4245644",
+      "beforeStatus": "applied",
+      "afterStatus": "applied",
+      "nextAttemptAt": "2026-10-02T11:31:15.006Z",
+      "finishedAt": "2026-10-02T11:31:19.189Z",
+      "coldTypeHash": "65d15040e95ee9a11c8d805975c1463fab75f78b90576a58b43fd35dfb024b1a",
+      "replayStatus": "finished"
+    },
+    {
+      "fault": "finish_ack",
+      "refusal": {
+        "name": "Error",
+        "status": 503,
+        "message": "Taxonomy mutation outcome pending; owner recovery will resolve it"
+      },
+      "operationId": "39a49dd00b5ae380f3e577e1d2aebe833bb05a8a7405231c218d249fbe8d9238",
+      "beforeStatus": "applied",
+      "afterStatus": "applied",
+      "nextAttemptAt": "2026-10-02T11:31:49.443Z",
+      "finishedAt": "2026-10-02T11:31:53.759Z",
+      "coldTypeHash": "d1e7e7c91afa01073cac6ce54585d26125f0c891fece4207adc9cb50fb07cbf4",
+      "replayStatus": "finished"
+    }
+  ],
+  "pendingFinishRefusals": [
+    {
+      "name": "Error",
+      "status": 409,
+      "message": "Taxonomy owner has no matching terminal mutation receipt"
+    },
+    {
+      "name": "Error",
+      "status": 409,
+      "message": "Taxonomy owner has no matching terminal mutation receipt"
+    },
+    {
+      "name": "Error",
+      "status": 409,
+      "message": "Taxonomy owner has no matching terminal mutation receipt"
+    },
+    {
+      "name": "Error",
+      "status": 409,
+      "message": "Taxonomy owner has no matching terminal mutation receipt"
+    }
+  ],
+  "pendingDraftRefusal": {
+    "name": "Error",
+    "status": 409,
+    "message": "Alert Type mutation is pending; retry after it completes"
+  },
+  "disabledDraftRefusal": {
+    "name": "Error",
+    "status": 400,
+    "message": "alert type owned_reservation_winner_252e6a24 is disabled"
+  },
+  "staleMappingRefusal": {
+    "name": "Error",
+    "status": 400,
+    "message": "alert type owned_reservation_winner_252e6a24 is disabled"
+  },
+  "protectedMutations": [
+    {
+      "command": "alert-types.update",
+      "refusal": {
+        "name": "Error",
+        "status": 409,
+        "message": "Alert Type is referenced, reserved, or changed; reload before retrying"
+      }
+    },
+    {
+      "command": "alert-types.update",
+      "refusal": {
+        "name": "Error",
+        "status": 409,
+        "message": "Alert Type is referenced, reserved, or changed; reload before retrying"
+      }
+    },
+    {
+      "command": "alert-types.update",
+      "refusal": {
+        "name": "Error",
+        "status": 409,
+        "message": "Alert Type is referenced, reserved, or changed; reload before retrying"
+      }
+    },
+    {
+      "command": "alert-types.delete",
+      "refusal": {
+        "name": "Error",
+        "status": 409,
+        "message": "Alert Type is referenced, reserved, or changed; reload before retrying"
+      }
+    }
+  ],
+  "replicaRace": {
+    "seen": [
+      {
+        "replica": 0,
+        "operationId": "de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c"
+      },
+      {
+        "replica": 1,
+        "operationId": "de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c"
+      }
+    ],
+    "outcomes": [
+      {
+        "status": "fulfilled",
+        "enabled": false
+      },
+      {
+        "status": "fulfilled",
+        "enabled": false
+      }
+    ],
+    "operationId": "de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c"
+  },
+  "cold": {
+    "topology": {
+      "sites": [
+        {
+          "_id": "6abf95c259c9496e1a6f2b4f",
+          "id": "site-sync",
+          "tenantId": "tenant-d19-recovery",
+          "name": "Owned synchronization site"
+        }
+      ],
+      "zones": [],
+      "cameras": [
+        {
+          "_id": "6abf95c259c9496e1a6f2b51",
+          "id": "camera-sync",
+          "tenantId": "tenant-d19-recovery",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sync",
+          "siteId": "site-sync",
+          "name": "camera-sync",
+          "labels": [],
+          "permitted": true,
+          "rtspUrl": "rtsp://example.invalid/synthetic",
+          "lnprEnabled": false,
+          "gateControlEnabled": false,
+          "lprFlowRole": "bidirectional",
+          "enabledAiRuleIntents": [
+            "queue_zone"
+          ]
+        },
+        {
+          "_id": "6abf95c259c9496e1a6f2b52",
+          "id": "camera-sibling",
+          "tenantId": "tenant-d19-recovery",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sibling",
+          "siteId": "site-sync",
+          "name": "camera-sibling",
+          "labels": [],
+          "permitted": true,
+          "rtspUrl": "rtsp://example.invalid/synthetic",
+          "lnprEnabled": false,
+          "gateControlEnabled": false,
+          "lprFlowRole": "bidirectional",
+          "enabledAiRuleIntents": [
+            "queue_zone"
+          ]
+        },
+        {
+          "_id": "6abf95c259c9496e1a6f2b53",
+          "id": "camera-foreign",
+          "tenantId": "foreign-sync-tenant",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-foreign",
+          "siteId": "site-sync",
+          "name": "camera-foreign",
+          "labels": [],
+          "permitted": true,
+          "rtspUrl": "rtsp://example.invalid/synthetic",
+          "lnprEnabled": false,
+          "gateControlEnabled": false,
+          "lprFlowRole": "bidirectional",
+          "enabledAiRuleIntents": [
+            "queue_zone"
+          ]
+        }
+      ],
+      "agents": [],
+      "camera_calibrations": [
+        {
+          "_id": "6abf95c3dc7de3b2ec05c663",
+          "tenantId": "tenant-d19-recovery",
+          "id": "camera-sync:calibration:draft",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sync",
+          "createdAt": "2026-10-02T11:30:11.285Z",
+          "drawingRuleSet": {
+            "schemaVersion": "2",
+            "bindings": [
+              {
+                "measurementBindingId": "binding-0",
+                "geometryId": "shared-sync",
+                "measurementKind": "queue_depth",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": true,
+                "historyAnalyticsEnabled": false,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true
+              },
+              {
+                "measurementBindingId": "binding-1",
+                "geometryId": "shared-sync",
+                "measurementKind": "occupancy",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": false,
+                "historyAnalyticsEnabled": true,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true
+              }
+            ],
+            "rules": [
+              {
+                "ruleId": "queue-sync",
+                "name": "Queue rule",
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-0"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "queue_depth",
+                      "comparison": "gte",
+                      "value": 11
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "reviewStatus": "approved"
+              },
+              {
+                "ruleId": "crowd-sync",
+                "name": "Crowd rule",
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-1"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "occupancy_count",
+                      "comparison": "gte",
+                      "value": 31
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "reviewStatus": "approved"
+              }
+            ]
+          },
+          "entranceLines": [],
+          "frame": {
+            "sourceFrameId": "camera-sync:calibration-frame:73cfa7a8-efd3-4479-a3e0-ba43648a0fdd",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "ignoreRegions": [],
+          "perimeterPolygons": [
+            {
+              "id": "shared-sync",
+              "name": "Shared queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.6
+                }
+              ],
+              "rule": {
+                "ruleId": "queue-sync",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "registryId": "camera-sync",
+          "schemaVersion": "1",
+          "siteId": "site-sync",
+          "status": "draft",
+          "updatedAt": "2026-10-02T11:31:55.056Z",
+          "validationErrors": [],
+          "lastPublishedDraftUpdatedAt": "2026-10-02T11:30:11.285Z",
+          "lastPublishedRequestId": "sync-0e903fef-3112-4bfe-b9d1-de3d844b283d",
+          "createdBy": "owned-d19-recovery-operator",
+          "updatedBy": "owned-d19-recovery-operator"
+        },
+        {
+          "_id": "6abf95c3dc7de3b2ec05c664",
+          "id": "camera-sync:calibration:v1",
+          "tenantId": "tenant-d19-recovery",
+          "agentId": "floor-sync",
+          "calibrationVersion": 1,
+          "cameraId": "video-camera-sync",
+          "createdAt": "2026-10-02T11:30:11.340Z",
+          "drawingRuleSet": {
+            "schemaVersion": "2",
+            "bindings": [
+              {
+                "measurementBindingId": "binding-0",
+                "geometryId": "shared-sync",
+                "measurementKind": "queue_depth",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": true,
+                "historyAnalyticsEnabled": false,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true
+              },
+              {
+                "measurementBindingId": "binding-1",
+                "geometryId": "shared-sync",
+                "measurementKind": "occupancy",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": false,
+                "historyAnalyticsEnabled": true,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true
+              }
+            ],
+            "rules": [
+              {
+                "ruleId": "queue-sync",
+                "name": "Queue rule",
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-0"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "queue_depth",
+                      "comparison": "gte",
+                      "value": 11
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "reviewStatus": "approved"
+              },
+              {
+                "ruleId": "crowd-sync",
+                "name": "Crowd rule",
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-1"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "occupancy_count",
+                      "comparison": "gte",
+                      "value": 31
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "reviewStatus": "approved"
+              }
+            ]
+          },
+          "entranceLines": [],
+          "frame": {
+            "sourceFrameId": "camera-sync:calibration-frame:73cfa7a8-efd3-4479-a3e0-ba43648a0fdd",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "ignoreRegions": [],
+          "perimeterPolygons": [
+            {
+              "id": "shared-sync",
+              "name": "Shared queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.6
+                }
+              ],
+              "rule": {
+                "ruleId": "queue-sync",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "publicationResult": {
+            "schemaVersion": "1",
+            "id": "camera-sync:calibration:v1",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 1,
+            "frame": {
+              "sourceFrameId": "camera-sync:calibration-frame:73cfa7a8-efd3-4479-a3e0-ba43648a0fdd",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "shared-sync",
+                "name": "Shared queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "queue-sync",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "drawingRuleSet": {
+              "schemaVersion": "2",
+              "bindings": [
+                {
+                  "measurementBindingId": "binding-0",
+                  "geometryId": "shared-sync",
+                  "measurementKind": "queue_depth",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "requiredCapabilities": [],
+                  "currentAnalyticsEnabled": true,
+                  "historyAnalyticsEnabled": false,
+                  "siteOccupancyContribution": false,
+                  "freshnessThresholdSeconds": 30,
+                  "enabled": true
+                },
+                {
+                  "measurementBindingId": "binding-1",
+                  "geometryId": "shared-sync",
+                  "measurementKind": "occupancy",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "requiredCapabilities": [],
+                  "currentAnalyticsEnabled": false,
+                  "historyAnalyticsEnabled": true,
+                  "siteOccupancyContribution": false,
+                  "freshnessThresholdSeconds": 30,
+                  "enabled": true
+                }
+              ],
+              "rules": [
+                {
+                  "ruleId": "queue-sync",
+                  "name": "Queue rule",
+                  "geometryId": "shared-sync",
+                  "measurementBindingIds": [
+                    "binding-0"
+                  ],
+                  "condition": {
+                    "operator": "all",
+                    "predicates": [
+                      {
+                        "predicate": "queue_depth",
+                        "comparison": "gte",
+                        "value": 11
+                      }
+                    ]
+                  },
+                  "schedule": {
+                    "mode": "always_active",
+                    "timezone": "Asia/Kolkata",
+                    "windows": []
+                  },
+                  "episodePolicy": {
+                    "clearDurationSeconds": 0,
+                    "cooldownSeconds": 30,
+                    "evidenceLossGraceSeconds": 15
+                  },
+                  "enabled": true,
+                  "reviewStatus": "approved"
+                },
+                {
+                  "ruleId": "crowd-sync",
+                  "name": "Crowd rule",
+                  "geometryId": "shared-sync",
+                  "measurementBindingIds": [
+                    "binding-1"
+                  ],
+                  "condition": {
+                    "operator": "all",
+                    "predicates": [
+                      {
+                        "predicate": "occupancy_count",
+                        "comparison": "gte",
+                        "value": 31
+                      }
+                    ]
+                  },
+                  "schedule": {
+                    "mode": "always_active",
+                    "timezone": "Asia/Kolkata",
+                    "windows": []
+                  },
+                  "episodePolicy": {
+                    "clearDurationSeconds": 0,
+                    "cooldownSeconds": 30,
+                    "evidenceLossGraceSeconds": 15
+                  },
+                  "enabled": true,
+                  "reviewStatus": "approved"
+                }
+              ]
+            },
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:30:11.340Z",
+              "updatedAt": "2026-10-02T11:30:11.340Z",
+              "publishedAt": "2026-10-02T11:30:11.340Z"
+            }
+          },
+          "publishedAt": "2026-10-02T11:30:11.340Z",
+          "registryId": "camera-sync",
+          "reviewedPublication": {
+            "publishRequestId": "sync-0e903fef-3112-4bfe-b9d1-de3d844b283d",
+            "expectedDraftUpdatedAt": "2026-10-02T11:30:11.285Z",
+            "changeReason": "isolated synchronization proof"
+          },
+          "schemaVersion": "1",
+          "siteId": "site-sync",
+          "status": "published",
+          "updatedAt": "2026-10-02T11:30:11.340Z",
+          "validationErrors": []
+        },
+        {
+          "_id": "6abf962bdc7de3b2ec05c665",
+          "tenantId": "tenant-d19-recovery",
+          "id": "camera-sibling:calibration:draft",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sibling",
+          "createdAt": "2026-10-02T11:31:55.504Z",
+          "entranceLines": [],
+          "frame": {
+            "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "ignoreRegions": [],
+          "perimeterPolygons": [
+            {
+              "id": "legacy-queue",
+              "name": "Legacy queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.6
+                }
+              ],
+              "rule": {
+                "ruleId": "legacy-queue-rule",
+                "alertTypeKey": "owned_legacy_7d1cb4cc",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "registryId": "camera-sibling",
+          "schemaVersion": "1",
+          "siteId": "site-sync",
+          "status": "draft",
+          "updatedAt": "2026-10-02T11:31:55.645Z",
+          "validationErrors": [],
+          "lastPublishedDraftUpdatedAt": "2026-10-02T11:31:55.645Z",
+          "lastPublishedRequestId": "legacy-07922148-4816-4ca9-95b2-c7adee3fe4e2"
+        },
+        {
+          "_id": "6abf962bdc7de3b2ec05c666",
+          "id": "camera-sibling:calibration:v1",
+          "tenantId": "tenant-d19-recovery",
+          "agentId": "floor-sync",
+          "calibrationVersion": 1,
+          "cameraId": "video-camera-sibling",
+          "createdAt": "2026-10-02T11:31:55.544Z",
+          "entranceLines": [],
+          "frame": {
+            "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "ignoreRegions": [],
+          "perimeterPolygons": [
+            {
+              "id": "legacy-queue",
+              "name": "Legacy queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.6
+                }
+              ],
+              "rule": {
+                "ruleId": "legacy-queue-rule",
+                "alertTypeKey": "owned_legacy_7d1cb4cc",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "publicationResult": {
+            "schemaVersion": "1",
+            "id": "camera-sibling:calibration:v1",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 1,
+            "frame": {
+              "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "legacy-queue",
+                "name": "Legacy queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "legacy-queue-rule",
+                  "alertTypeKey": "owned_legacy_7d1cb4cc",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:31:55.544Z",
+              "updatedAt": "2026-10-02T11:31:55.544Z",
+              "publishedAt": "2026-10-02T11:31:55.544Z"
+            }
+          },
+          "publishedAt": "2026-10-02T11:31:55.544Z",
+          "registryId": "camera-sibling",
+          "reviewedPublication": {
+            "publishRequestId": "legacy-e51ed2b8-e9b6-4eba-9743-8c1d24255835",
+            "expectedDraftUpdatedAt": "2026-10-02T11:31:55.504Z",
+            "changeReason": ""
+          },
+          "schemaVersion": "1",
+          "siteId": "site-sync",
+          "status": "published",
+          "updatedAt": "2026-10-02T11:31:55.544Z",
+          "validationErrors": []
+        },
+        {
+          "_id": "6abf962bdc7de3b2ec05c667",
+          "tenantId": "tenant-d19-recovery",
+          "id": "camera-sibling:calibration:v2",
+          "agentId": "floor-sync",
+          "calibrationVersion": 2,
+          "cameraId": "video-camera-sibling",
+          "createdAt": "2026-10-02T11:31:55.682Z",
+          "entranceLines": [],
+          "frame": {
+            "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+          },
+          "ignoreRegions": [],
+          "perimeterPolygons": [
+            {
+              "id": "legacy-queue",
+              "name": "Legacy queue",
+              "enabled": true,
+              "areaType": "queue",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.6
+                }
+              ],
+              "rule": {
+                "ruleId": "legacy-queue-rule",
+                "alertTypeKey": "owned_legacy_7d1cb4cc",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "publicationResult": {
+            "schemaVersion": "1",
+            "id": "camera-sibling:calibration:v2",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 2,
+            "frame": {
+              "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "legacy-queue",
+                "name": "Legacy queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "legacy-queue-rule",
+                  "alertTypeKey": "owned_legacy_7d1cb4cc",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:31:55.682Z",
+              "updatedAt": "2026-10-02T11:31:55.682Z",
+              "publishedAt": "2026-10-02T11:31:55.682Z"
+            }
+          },
+          "publishedAt": "2026-10-02T11:31:55.682Z",
+          "registryId": "camera-sibling",
+          "reviewedPublication": {
+            "publishRequestId": "legacy-07922148-4816-4ca9-95b2-c7adee3fe4e2",
+            "expectedDraftUpdatedAt": "2026-10-02T11:31:55.645Z",
+            "changeReason": ""
+          },
+          "schemaVersion": "1",
+          "siteId": "site-sync",
+          "status": "published",
+          "updatedAt": "2026-10-02T11:31:55.682Z",
+          "validationErrors": []
+        }
+      ],
+      "camera_calibration_frames": [
+        {
+          "_id": "6abf95c259c9496e1a6f2b77",
+          "frameId": "camera-sync:calibration-frame:73cfa7a8-efd3-4479-a3e0-ba43648a0fdd",
+          "tenantId": "tenant-d19-recovery",
+          "siteId": "site-sync",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sync",
+          "registryId": "camera-sync",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "capturedAt": "2026-10-02T11:30:10.908Z",
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9",
+          "mimeType": "image/png",
+          "sizeBytes": 9,
+          "imageBase64": "iVBORw0KGgoA",
+          "createdAt": "2026-10-02T11:30:10.917Z",
+          "source": "hub-ui",
+          "status": "active"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2f7d",
+          "frameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+          "tenantId": "tenant-d19-recovery",
+          "siteId": "site-sync",
+          "agentId": "floor-sync",
+          "cameraId": "video-camera-sibling",
+          "registryId": "camera-sibling",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "capturedAt": "2026-10-02T11:31:55.452Z",
+          "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9",
+          "mimeType": "image/png",
+          "sizeBytes": 9,
+          "imageBase64": "iVBORw0KGgoA",
+          "createdAt": "2026-10-02T11:31:55.455Z",
+          "source": "hub-ui",
+          "status": "active"
+        }
+      ],
+      "ai_rule_criteria": [
+        {
+          "_id": "6abf962b59c9496e1a6f2f98",
+          "tenantId": "tenant-d19-recovery",
+          "siteId": "site-sync",
+          "registryId": "camera-sibling",
+          "cameraId": "video-camera-sibling",
+          "calibrationVersion": 1,
+          "geometryId": "legacy-queue",
+          "ruleId": "legacy-queue-rule",
+          "criteriaRevisionId": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+          "criteriaHash": "sha256:f33f13d3e965d8baec8a756c42376ae6b1b62827f496edecd6e8d01919553125",
+          "intent": "queue_zone",
+          "active": false,
+          "enabled": true,
+          "criteria": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "calibrationVersion": 1,
+            "geometryId": "legacy-queue",
+            "ruleId": "legacy-queue-rule",
+            "alertTypeKey": "owned_legacy_7d1cb4cc",
+            "criteriaRevisionId": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+            "criteriaHash": "sha256:f33f13d3e965d8baec8a756c42376ae6b1b62827f496edecd6e8d01919553125",
+            "active": true,
+            "enabled": true,
+            "severity": "medium",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata"
+            },
+            "contributesToOccupancy": false,
+            "contributesToAnalytics": true,
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "queueDepthThreshold": 10,
+            "countBehavior": "count_latest"
+          },
+          "createdAt": "2026-10-02T11:31:55.578Z",
+          "updatedAt": "2026-10-02T11:31:55.700Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2fb6",
+          "tenantId": "tenant-d19-recovery",
+          "siteId": "site-sync",
+          "registryId": "camera-sibling",
+          "cameraId": "video-camera-sibling",
+          "calibrationVersion": 2,
+          "geometryId": "legacy-queue",
+          "ruleId": "legacy-queue-rule",
+          "criteriaRevisionId": "criteria_83ba4f71-c5fc-450e-9da4-f0cd51eb9a25",
+          "criteriaHash": "sha256:4f2418ac11f556e4070ce9da15e2eb63cd20d615da2f33a49ce0eab37b9622f2",
+          "intent": "queue_zone",
+          "active": true,
+          "enabled": true,
+          "criteria": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "calibrationVersion": 2,
+            "geometryId": "legacy-queue",
+            "ruleId": "legacy-queue-rule",
+            "alertTypeKey": "owned_legacy_7d1cb4cc",
+            "criteriaRevisionId": "criteria_83ba4f71-c5fc-450e-9da4-f0cd51eb9a25",
+            "criteriaHash": "sha256:4f2418ac11f556e4070ce9da15e2eb63cd20d615da2f33a49ce0eab37b9622f2",
+            "active": true,
+            "enabled": true,
+            "severity": "medium",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata"
+            },
+            "contributesToOccupancy": false,
+            "contributesToAnalytics": true,
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "queueDepthThreshold": 10,
+            "countBehavior": "count_latest",
+            "ruleName": "Legacy queue"
+          },
+          "createdAt": "2026-10-02T11:31:55.699Z",
+          "updatedAt": "2026-10-02T11:31:55.699Z"
+        }
+      ],
+      "taxonomy_fences": [
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_commit_ack_4a41cb62\"]",
+          "keys": [],
+          "revision": 2,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_finish_ack_5c8735a2\"]",
+          "keys": [],
+          "revision": 2,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_legacy_7d1cb4cc\"]",
+          "keys": [],
+          "revision": 6,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_replicas_bc8f1dfd\"]",
+          "keys": [],
+          "revision": 2,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_reservation_winner_252e6a24\"]",
+          "keys": [],
+          "revision": 2,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_reserve_ack_c3e723ba\"]",
+          "keys": [],
+          "revision": 2,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"key\",\"tenant-d19-recovery\",\"owned_v2_draft_d514d43e\"]",
+          "keys": [],
+          "revision": 3,
+          "tenantId": "tenant-d19-recovery"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"0d70679a1245a248a10031af34cf1c8e3f178cbbf59ff0b943eded8cbb6ae64b\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "0d70679a1245a248a10031af34cf1c8e3f178cbbf59ff0b943eded8cbb6ae64b",
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "status": "rejected"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"23c13f5825404d4ca4be4e062a94e1e71396b99ca878249f68320ba554332483\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "23c13f5825404d4ca4be4e062a94e1e71396b99ca878249f68320ba554332483",
+          "keys": [
+            "owned_v2_draft_d514d43e",
+            "owned_v2_draft_d514d43e_remapped"
+          ],
+          "status": "rejected"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"39a49dd00b5ae380f3e577e1d2aebe833bb05a8a7405231c218d249fbe8d9238\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "39a49dd00b5ae380f3e577e1d2aebe833bb05a8a7405231c218d249fbe8d9238",
+          "keys": [
+            "owned_finish_ack_5c8735a2"
+          ],
+          "status": "finished"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"412a2886348845a7fe506917d9784aef2980b8348f8050fe12771f82a4b2ef3e\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "412a2886348845a7fe506917d9784aef2980b8348f8050fe12771f82a4b2ef3e",
+          "keys": [
+            "owned_legacy_7d1cb4cc"
+          ],
+          "status": "rejected"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932",
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "status": "rejected"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932:453cb0aa-6be2-46ec-8c2b-45f8685d48aa\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932:453cb0aa-6be2-46ec-8c2b-45f8685d48aa",
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "status": "finished"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"77d6576333783bad107cab7dd989f5f633a382cc29aed5391956a297d4245644\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "77d6576333783bad107cab7dd989f5f633a382cc29aed5391956a297d4245644",
+          "keys": [
+            "owned_commit_ack_4a41cb62"
+          ],
+          "status": "finished"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"7900d70ec1a688fda221479f3fef715f929cf350167ec4d4770fb81d5a8b2ddb\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "7900d70ec1a688fda221479f3fef715f929cf350167ec4d4770fb81d5a8b2ddb",
+          "keys": [
+            "owned_reservation_winner_252e6a24"
+          ],
+          "status": "finished"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"da5b4c34940706c0abc33d683963ffc3db359e1f82e46fbf61f036e34bc6292a\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "da5b4c34940706c0abc33d683963ffc3db359e1f82e46fbf61f036e34bc6292a",
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "status": "rejected"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c",
+          "keys": [
+            "owned_replicas_bc8f1dfd"
+          ],
+          "status": "finished"
+        },
+        {
+          "_id": "[\"operation\",\"tenant-d19-recovery\",\"f89a6e1d79795ec1f857d984ec32c2bf96fccfd68a40ed4a6366b2202b8e415d\"]",
+          "tenantId": "tenant-d19-recovery",
+          "operationId": "f89a6e1d79795ec1f857d984ec32c2bf96fccfd68a40ed4a6366b2202b8e415d",
+          "keys": [
+            "owned_reserve_ack_c3e723ba"
+          ],
+          "status": "finished"
+        }
+      ],
+      "topology_sync_events": [
+        {
+          "_id": "6abf95c359c9496e1a6f2bab",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 1,
+          "eventId": "2cf53396-1802-4ceb-a287-2db2bc709938",
+          "type": "topology.cameraCalibration.upsert",
+          "entityType": "cameraCalibration",
+          "entityId": "camera-sync:calibration:v1",
+          "entityVersion": 1,
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:30:11.406Z",
+          "correlationId": "86e7cde4-d7a9-4a60-b831-5d0e3aa84bfe",
+          "payload": {
+            "schemaVersion": "1",
+            "id": "camera-sync:calibration:v1",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 1,
+            "frame": {
+              "sourceFrameId": "camera-sync:calibration-frame:73cfa7a8-efd3-4479-a3e0-ba43648a0fdd",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "shared-sync",
+                "name": "Shared queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "queue-sync",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "drawingRuleSet": {
+              "schemaVersion": "2",
+              "bindings": [
+                {
+                  "measurementBindingId": "binding-0",
+                  "geometryId": "shared-sync",
+                  "measurementKind": "queue_depth",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "requiredCapabilities": [],
+                  "currentAnalyticsEnabled": true,
+                  "historyAnalyticsEnabled": false,
+                  "siteOccupancyContribution": false,
+                  "freshnessThresholdSeconds": 30,
+                  "enabled": true
+                },
+                {
+                  "measurementBindingId": "binding-1",
+                  "geometryId": "shared-sync",
+                  "measurementKind": "occupancy",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "requiredCapabilities": [],
+                  "currentAnalyticsEnabled": false,
+                  "historyAnalyticsEnabled": true,
+                  "siteOccupancyContribution": false,
+                  "freshnessThresholdSeconds": 30,
+                  "enabled": true
+                }
+              ],
+              "rules": [
+                {
+                  "ruleId": "queue-sync",
+                  "name": "Queue rule",
+                  "geometryId": "shared-sync",
+                  "measurementBindingIds": [
+                    "binding-0"
+                  ],
+                  "condition": {
+                    "operator": "all",
+                    "predicates": [
+                      {
+                        "predicate": "queue_depth",
+                        "comparison": "gte",
+                        "value": 11
+                      }
+                    ]
+                  },
+                  "schedule": {
+                    "mode": "always_active",
+                    "timezone": "Asia/Kolkata",
+                    "windows": []
+                  },
+                  "episodePolicy": {
+                    "clearDurationSeconds": 0,
+                    "cooldownSeconds": 30,
+                    "evidenceLossGraceSeconds": 15
+                  },
+                  "enabled": true,
+                  "reviewStatus": "approved"
+                },
+                {
+                  "ruleId": "crowd-sync",
+                  "name": "Crowd rule",
+                  "geometryId": "shared-sync",
+                  "measurementBindingIds": [
+                    "binding-1"
+                  ],
+                  "condition": {
+                    "operator": "all",
+                    "predicates": [
+                      {
+                        "predicate": "occupancy_count",
+                        "comparison": "gte",
+                        "value": 31
+                      }
+                    ]
+                  },
+                  "schedule": {
+                    "mode": "always_active",
+                    "timezone": "Asia/Kolkata",
+                    "windows": []
+                  },
+                  "episodePolicy": {
+                    "clearDurationSeconds": 0,
+                    "cooldownSeconds": 30,
+                    "evidenceLossGraceSeconds": 15
+                  },
+                  "enabled": true,
+                  "reviewStatus": "approved"
+                }
+              ]
+            },
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:30:11.340Z",
+              "updatedAt": "2026-10-02T11:30:11.340Z",
+              "publishedAt": "2026-10-02T11:30:11.340Z"
+            }
+          },
+          "createdAt": "2026-10-02T11:30:11.406Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2f90",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 2,
+          "eventId": "7f2a707b-ff26-408a-8e04-79e355460614",
+          "type": "topology.cameraCalibration.upsert",
+          "entityType": "cameraCalibration",
+          "entityId": "camera-sibling:calibration:v1",
+          "entityVersion": 1,
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:31:55.551Z",
+          "correlationId": "b662b6e2-3496-43da-b0d7-02c197e4da88",
+          "payload": {
+            "schemaVersion": "1",
+            "id": "camera-sibling:calibration:v1",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 1,
+            "frame": {
+              "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "legacy-queue",
+                "name": "Legacy queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "legacy-queue-rule",
+                  "alertTypeKey": "owned_legacy_7d1cb4cc",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:31:55.544Z",
+              "updatedAt": "2026-10-02T11:31:55.544Z",
+              "publishedAt": "2026-10-02T11:31:55.544Z"
+            }
+          },
+          "createdAt": "2026-10-02T11:31:55.551Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2f9b",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 3,
+          "eventId": "8d4a6ba3-2d22-42aa-8ea0-4be001c6a6de",
+          "type": "topology.aiRuleCriteria.upsert",
+          "entityType": "aiRuleCriteria",
+          "entityId": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:31:55.603Z",
+          "correlationId": "dd42dcdb-c844-48ae-bb76-42f01e7b55ae",
+          "payload": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "calibrationVersion": 1,
+            "geometryId": "legacy-queue",
+            "ruleId": "legacy-queue-rule",
+            "alertTypeKey": "owned_legacy_7d1cb4cc",
+            "criteriaRevisionId": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+            "criteriaHash": "sha256:f33f13d3e965d8baec8a756c42376ae6b1b62827f496edecd6e8d01919553125",
+            "active": true,
+            "enabled": true,
+            "severity": "medium",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata"
+            },
+            "contributesToOccupancy": false,
+            "contributesToAnalytics": true,
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "queueDepthThreshold": 10,
+            "countBehavior": "count_latest"
+          },
+          "createdAt": "2026-10-02T11:31:55.603Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2fb4",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 4,
+          "eventId": "e4f958a9-cb12-449c-ae66-e378e04a5665",
+          "type": "topology.aiRuleCriteria.delete",
+          "entityType": "aiRuleCriteria",
+          "entityId": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:31:55.704Z",
+          "correlationId": "ab86a9d1-37a5-4d78-8e12-88f92527402d",
+          "tombstone": {
+            "id": "criteria_00dce130-62bf-4869-9b75-db2360ead5e1",
+            "registryId": "camera-sibling",
+            "calibrationVersion": 1,
+            "ruleId": "legacy-queue-rule"
+          },
+          "createdAt": "2026-10-02T11:31:55.704Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2fb9",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 5,
+          "eventId": "9617606c-8b9c-4eb0-8f36-3b5ff24f2fd5",
+          "type": "topology.aiRuleCriteria.upsert",
+          "entityType": "aiRuleCriteria",
+          "entityId": "criteria_83ba4f71-c5fc-450e-9da4-f0cd51eb9a25",
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:31:55.715Z",
+          "correlationId": "ab86a9d1-37a5-4d78-8e12-88f92527402d",
+          "payload": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "calibrationVersion": 2,
+            "geometryId": "legacy-queue",
+            "ruleId": "legacy-queue-rule",
+            "ruleName": "Legacy queue",
+            "alertTypeKey": "owned_legacy_7d1cb4cc",
+            "criteriaRevisionId": "criteria_83ba4f71-c5fc-450e-9da4-f0cd51eb9a25",
+            "criteriaHash": "sha256:4f2418ac11f556e4070ce9da15e2eb63cd20d615da2f33a49ce0eab37b9622f2",
+            "active": true,
+            "enabled": true,
+            "severity": "medium",
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata"
+            },
+            "contributesToOccupancy": false,
+            "contributesToAnalytics": true,
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "queueDepthThreshold": 10,
+            "countBehavior": "count_latest"
+          },
+          "createdAt": "2026-10-02T11:31:55.715Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2fbc",
+          "tenantId": "tenant-d19-recovery",
+          "seq": 6,
+          "eventId": "51e50359-1cf6-4976-a4f8-596188a89baa",
+          "type": "topology.cameraCalibration.upsert",
+          "entityType": "cameraCalibration",
+          "entityId": "camera-sibling:calibration:v2",
+          "entityVersion": 2,
+          "schemaVersion": 1,
+          "occurredAt": "2026-10-02T11:31:55.722Z",
+          "correlationId": "ab86a9d1-37a5-4d78-8e12-88f92527402d",
+          "payload": {
+            "schemaVersion": "1",
+            "id": "camera-sibling:calibration:v2",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sibling",
+            "cameraId": "video-camera-sibling",
+            "agentId": "floor-sync",
+            "siteId": "site-sync",
+            "status": "published",
+            "calibrationVersion": 2,
+            "frame": {
+              "sourceFrameId": "camera-sibling:calibration-frame:93a3f7fb-29f9-4972-b962-a1492dfd368d",
+              "streamVariant": "hd_ai",
+              "width": 640,
+              "height": 360,
+              "rotationDegrees": 0,
+              "mirrored": false,
+              "frameHash": "sha256:843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9"
+            },
+            "entranceLines": [],
+            "perimeterPolygons": [
+              {
+                "id": "legacy-queue",
+                "name": "Legacy queue",
+                "enabled": true,
+                "areaType": "queue",
+                "isStall": false,
+                "isCommonArea": true,
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "rule": {
+                  "ruleId": "legacy-queue-rule",
+                  "alertTypeKey": "owned_legacy_7d1cb4cc",
+                  "intent": "queue_zone",
+                  "objectClass": "person",
+                  "countBehavior": "count_latest"
+                }
+              }
+            ],
+            "ignoreRegions": [],
+            "validationErrors": [],
+            "audit": {
+              "createdAt": "2026-10-02T11:31:55.682Z",
+              "updatedAt": "2026-10-02T11:31:55.682Z",
+              "publishedAt": "2026-10-02T11:31:55.682Z"
+            }
+          },
+          "createdAt": "2026-10-02T11:31:55.722Z"
+        }
+      ],
+      "sync_counters": [
+        {
+          "_id": "tenant:tenant-d19-recovery:measurement-config",
+          "nextSeq": 1,
+          "updatedAt": "2026-10-02T11:30:11.351Z"
+        },
+        {
+          "_id": "tenant:tenant-d19-recovery:topology",
+          "nextSeq": 6,
+          "updatedAt": "2026-10-02T11:31:55.722Z"
+        }
+      ],
+      "ai_sync_reports": [],
+      "drawing_geometry_revisions": [
+        {
+          "_id": "6abf95c359c9496e1a6f2b96",
+          "tenantId": "tenant-d19-recovery",
+          "siteId": "site-sync",
+          "registryId": "camera-sync",
+          "cameraId": "video-camera-sync",
+          "calibrationVersion": 1,
+          "geometryId": "shared-sync",
+          "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+          "geometryHash": "sha256:dcebb78756923527a5a3b14ffadf715b37ec7c4e7c5fb7dc8af443e3ba6218e5",
+          "geometryType": "polygon",
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.1
+            },
+            {
+              "x": 0.6,
+              "y": 0.1
+            },
+            {
+              "x": 0.6,
+              "y": 0.6
+            }
+          ],
+          "createdAt": "2026-10-02T11:30:11.351Z",
+          "createdBy": "system"
+        }
+      ],
+      "measurement_binding_revisions": [
+        {
+          "_id": "6abf95c359c9496e1a6f2b99",
+          "tenantId": "tenant-d19-recovery",
+          "registryId": "camera-sync",
+          "calibrationVersion": 1,
+          "measurementBindingId": "binding-0",
+          "bindingRevisionId": "mbr_08ca51eb-8762-46e0-a3f4-86c6de2e1af1",
+          "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+          "active": true,
+          "withdrawn": false,
+          "binding": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "calibrationVersion": 1,
+            "geometryId": "shared-sync",
+            "measurementBindingId": "binding-0",
+            "measurementKind": "queue_depth",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": true,
+            "historyAnalyticsEnabled": false,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true,
+            "bindingRevisionId": "mbr_08ca51eb-8762-46e0-a3f4-86c6de2e1af1",
+            "bindingHash": "sha256:09bee2c6bd7dad64313264021fa16319c566a7a4680cde326674545f135bd908",
+            "createdBy": "system",
+            "createdAt": "2026-10-02T11:30:11.351Z",
+            "updatedBy": "system",
+            "updatedAt": "2026-10-02T11:30:11.351Z"
+          },
+          "createdAt": "2026-10-02T11:30:11.351Z",
+          "createdBy": "system"
+        },
+        {
+          "_id": "6abf95c359c9496e1a6f2b9c",
+          "tenantId": "tenant-d19-recovery",
+          "registryId": "camera-sync",
+          "calibrationVersion": 1,
+          "measurementBindingId": "binding-1",
+          "bindingRevisionId": "mbr_af1fde10-cf03-489d-8381-16160c1e0798",
+          "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+          "active": true,
+          "withdrawn": false,
+          "binding": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "calibrationVersion": 1,
+            "geometryId": "shared-sync",
+            "measurementBindingId": "binding-1",
+            "measurementKind": "occupancy",
+            "intent": "queue_zone",
+            "objectClass": "person",
+            "requiredCapabilities": [],
+            "currentAnalyticsEnabled": false,
+            "historyAnalyticsEnabled": true,
+            "siteOccupancyContribution": false,
+            "freshnessThresholdSeconds": 30,
+            "enabled": true,
+            "bindingRevisionId": "mbr_af1fde10-cf03-489d-8381-16160c1e0798",
+            "bindingHash": "sha256:3038bcd75bd1368324f60d9d4d19073c60aee0930faa888ef4e50a36de28f9b0",
+            "createdBy": "system",
+            "createdAt": "2026-10-02T11:30:11.351Z",
+            "updatedBy": "system",
+            "updatedAt": "2026-10-02T11:30:11.351Z"
+          },
+          "createdAt": "2026-10-02T11:30:11.351Z",
+          "createdBy": "system"
+        }
+      ],
+      "drawing_rule_revisions": [
+        {
+          "_id": "6abf95c359c9496e1a6f2b9f",
+          "tenantId": "tenant-d19-recovery",
+          "registryId": "camera-sync",
+          "calibrationVersion": 1,
+          "ruleId": "queue-sync",
+          "ruleRevisionId": "rr_ed5b33d2-c3ac-4e8c-82e6-254b5fe1325e",
+          "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+          "active": true,
+          "withdrawn": false,
+          "rule": {
+            "ruleId": "queue-sync",
+            "ruleRevisionId": "rr_ed5b33d2-c3ac-4e8c-82e6-254b5fe1325e",
+            "ruleHash": "sha256:1ed102867442e39bb5cef99d8b625f61e2b4d7acb192ac8805ffe5ff4a82659f",
+            "name": "Queue rule",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "calibrationVersion": 1,
+            "geometryId": "shared-sync",
+            "measurementBindingIds": [
+              "binding-0"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "queue_depth",
+                  "comparison": "gte",
+                  "value": 11
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 30,
+              "evidenceLossGraceSeconds": 15
+            },
+            "enabled": true,
+            "active": true,
+            "reviewStatus": "approved",
+            "updatedBy": "system",
+            "updatedAt": "2026-10-02T11:30:11.351Z"
+          },
+          "createdAt": "2026-10-02T11:30:11.351Z",
+          "createdBy": "system"
+        },
+        {
+          "_id": "6abf95c359c9496e1a6f2ba2",
+          "tenantId": "tenant-d19-recovery",
+          "registryId": "camera-sync",
+          "calibrationVersion": 1,
+          "ruleId": "crowd-sync",
+          "ruleRevisionId": "rr_ad4360c2-6920-4600-ad59-f9b026d592f1",
+          "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+          "active": true,
+          "withdrawn": false,
+          "rule": {
+            "ruleId": "crowd-sync",
+            "ruleRevisionId": "rr_ad4360c2-6920-4600-ad59-f9b026d592f1",
+            "ruleHash": "sha256:e7f5e5e9b16d8ff1f776f7c9fbd632b3b540dd3e63b68ab6545d1de985a773cd",
+            "name": "Crowd rule",
+            "tenantId": "tenant-d19-recovery",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "calibrationVersion": 1,
+            "geometryId": "shared-sync",
+            "measurementBindingIds": [
+              "binding-1"
+            ],
+            "condition": {
+              "operator": "all",
+              "predicates": [
+                {
+                  "predicate": "occupancy_count",
+                  "comparison": "gte",
+                  "value": 31
+                }
+              ]
+            },
+            "schedule": {
+              "mode": "always_active",
+              "timezone": "Asia/Kolkata",
+              "windows": []
+            },
+            "episodePolicy": {
+              "clearDurationSeconds": 0,
+              "cooldownSeconds": 30,
+              "evidenceLossGraceSeconds": 15
+            },
+            "enabled": true,
+            "active": true,
+            "reviewStatus": "approved",
+            "updatedBy": "system",
+            "updatedAt": "2026-10-02T11:30:11.351Z"
+          },
+          "createdAt": "2026-10-02T11:30:11.351Z",
+          "createdBy": "system"
+        }
+      ],
+      "measurement_config_projection_outbox": [
+        {
+          "_id": "6abf95c359c9496e1a6f2ba8",
+          "deliveryAttempts": 0,
+          "tenantId": "tenant-d19-recovery",
+          "registryId": "camera-sync",
+          "calibrationVersion": 1,
+          "projectionSeq": 1,
+          "projection": {
+            "tenantId": "tenant-d19-recovery",
+            "siteId": "site-sync",
+            "registryId": "camera-sync",
+            "cameraId": "video-camera-sync",
+            "calibrationVersion": 1,
+            "projectionSeq": 1,
+            "projectedAt": "2026-10-02T11:30:11.351Z",
+            "geometries": [
+              {
+                "tenantId": "tenant-d19-recovery",
+                "siteId": "site-sync",
+                "registryId": "camera-sync",
+                "cameraId": "video-camera-sync",
+                "calibrationVersion": 1,
+                "geometryId": "shared-sync",
+                "geometryRevisionId": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+                "geometryHash": "sha256:dcebb78756923527a5a3b14ffadf715b37ec7c4e7c5fb7dc8af443e3ba6218e5",
+                "geometryType": "polygon",
+                "points": [
+                  {
+                    "x": 0.1,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.1
+                  },
+                  {
+                    "x": 0.6,
+                    "y": 0.6
+                  }
+                ],
+                "createdBy": "system",
+                "createdAt": "2026-10-02T11:30:11.351Z"
+              }
+            ],
+            "bindings": [
+              {
+                "tenantId": "tenant-d19-recovery",
+                "siteId": "site-sync",
+                "registryId": "camera-sync",
+                "cameraId": "video-camera-sync",
+                "calibrationVersion": 1,
+                "geometryId": "shared-sync",
+                "measurementBindingId": "binding-0",
+                "measurementKind": "queue_depth",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": true,
+                "historyAnalyticsEnabled": false,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true,
+                "bindingRevisionId": "mbr_08ca51eb-8762-46e0-a3f4-86c6de2e1af1",
+                "bindingHash": "sha256:09bee2c6bd7dad64313264021fa16319c566a7a4680cde326674545f135bd908",
+                "createdBy": "system",
+                "createdAt": "2026-10-02T11:30:11.351Z",
+                "updatedBy": "system",
+                "updatedAt": "2026-10-02T11:30:11.351Z"
+              },
+              {
+                "tenantId": "tenant-d19-recovery",
+                "siteId": "site-sync",
+                "registryId": "camera-sync",
+                "cameraId": "video-camera-sync",
+                "calibrationVersion": 1,
+                "geometryId": "shared-sync",
+                "measurementBindingId": "binding-1",
+                "measurementKind": "occupancy",
+                "intent": "queue_zone",
+                "objectClass": "person",
+                "requiredCapabilities": [],
+                "currentAnalyticsEnabled": false,
+                "historyAnalyticsEnabled": true,
+                "siteOccupancyContribution": false,
+                "freshnessThresholdSeconds": 30,
+                "enabled": true,
+                "bindingRevisionId": "mbr_af1fde10-cf03-489d-8381-16160c1e0798",
+                "bindingHash": "sha256:3038bcd75bd1368324f60d9d4d19073c60aee0930faa888ef4e50a36de28f9b0",
+                "createdBy": "system",
+                "createdAt": "2026-10-02T11:30:11.351Z",
+                "updatedBy": "system",
+                "updatedAt": "2026-10-02T11:30:11.351Z"
+              }
+            ],
+            "rules": [
+              {
+                "ruleId": "crowd-sync",
+                "ruleRevisionId": "rr_ad4360c2-6920-4600-ad59-f9b026d592f1",
+                "ruleHash": "sha256:e7f5e5e9b16d8ff1f776f7c9fbd632b3b540dd3e63b68ab6545d1de985a773cd",
+                "name": "Crowd rule",
+                "tenantId": "tenant-d19-recovery",
+                "registryId": "camera-sync",
+                "cameraId": "video-camera-sync",
+                "calibrationVersion": 1,
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-1"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "occupancy_count",
+                      "comparison": "gte",
+                      "value": 31
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "active": true,
+                "reviewStatus": "approved",
+                "updatedBy": "system",
+                "updatedAt": "2026-10-02T11:30:11.351Z"
+              },
+              {
+                "ruleId": "queue-sync",
+                "ruleRevisionId": "rr_ed5b33d2-c3ac-4e8c-82e6-254b5fe1325e",
+                "ruleHash": "sha256:1ed102867442e39bb5cef99d8b625f61e2b4d7acb192ac8805ffe5ff4a82659f",
+                "name": "Queue rule",
+                "tenantId": "tenant-d19-recovery",
+                "registryId": "camera-sync",
+                "cameraId": "video-camera-sync",
+                "calibrationVersion": 1,
+                "geometryId": "shared-sync",
+                "measurementBindingIds": [
+                  "binding-0"
+                ],
+                "condition": {
+                  "operator": "all",
+                  "predicates": [
+                    {
+                      "predicate": "queue_depth",
+                      "comparison": "gte",
+                      "value": 11
+                    }
+                  ]
+                },
+                "schedule": {
+                  "mode": "always_active",
+                  "timezone": "Asia/Kolkata",
+                  "windows": []
+                },
+                "episodePolicy": {
+                  "clearDurationSeconds": 0,
+                  "cooldownSeconds": 30,
+                  "evidenceLossGraceSeconds": 15
+                },
+                "enabled": true,
+                "active": true,
+                "reviewStatus": "approved",
+                "updatedBy": "system",
+                "updatedAt": "2026-10-02T11:30:11.351Z"
+              }
+            ],
+            "geometryRevisionIdByMeasurementBindingId": {
+              "binding-0": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+              "binding-1": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6"
+            },
+            "geometryRevisionIdByRuleId": {
+              "crowd-sync": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6",
+              "queue-sync": "geo_ac301115-b1f0-4a9b-afe5-5e5d5c3c71c6"
+            }
+          },
+          "createdAt": "2026-10-02T11:30:11.351Z"
+        }
+      ]
+    },
+    "alerts": {
+      "alert_types": [
+        {
+          "_id": "6abf95c359c9496e1a6f2bb0",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_reserve_ack_c3e723ba",
+          "label": "reserve_ack",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": false,
+          "createdAt": "2026-10-02T11:30:11.438Z",
+          "updatedAt": "2026-10-02T11:30:44.738Z"
+        },
+        {
+          "_id": "6abf95e459c9496e1a6f2c9f",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_commit_ack_4a41cb62",
+          "label": "commit_ack",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": false,
+          "createdAt": "2026-10-02T11:30:44.909Z",
+          "updatedAt": "2026-10-02T11:30:44.993Z"
+        },
+        {
+          "_id": "6abf960759c9496e1a6f2d92",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_finish_ack_5c8735a2",
+          "label": "finish_ack",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": false,
+          "createdAt": "2026-10-02T11:31:19.335Z",
+          "updatedAt": "2026-10-02T11:31:19.406Z"
+        },
+        {
+          "_id": "6abf962959c9496e1a6f2e88",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_reservation_winner_252e6a24",
+          "label": "reservation_winner",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": false,
+          "createdAt": "2026-10-02T11:31:53.961Z",
+          "updatedAt": "2026-10-02T11:31:54.247Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2f3e",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_replicas_bc8f1dfd",
+          "label": "replicas",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": false,
+          "createdAt": "2026-10-02T11:31:55.228Z",
+          "updatedAt": "2026-10-02T11:31:55.323Z"
+        },
+        {
+          "_id": "6abf962b59c9496e1a6f2f79",
+          "tenantId": "tenant-d19-recovery",
+          "key": "owned_legacy_7d1cb4cc",
+          "label": "legacy",
+          "category": "operational",
+          "defaultSeverity": "medium",
+          "isDefault": false,
+          "scope": {
+            "cameraIds": [
+              "camera-sync",
+              "camera-sibling"
+            ]
+          },
+          "enabled": true,
+          "createdAt": "2026-10-02T11:31:55.439Z",
+          "updatedAt": "2026-10-02T11:31:55.439Z"
+        }
+      ],
+      "taxonomy_operations": [
+        {
+          "_id": "0d70679a1245a248a10031af34cf1c8e3f178cbbf59ff0b943eded8cbb6ae64b",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962a59c9496e1a6f2ebd",
+            "key": "owned_v2_draft_d514d43e",
+            "updatedAt": "2026-10-02T11:31:54.426Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "kind": "update",
+          "patch": {
+            "scope": {
+              "cameraIds": [
+                "elsewhere"
+              ]
+            }
+          },
+          "status": "rejected",
+          "tenantId": "tenant-d19-recovery",
+          "finishedAt": "2026-10-02T11:31:54.746Z"
+        },
+        {
+          "_id": "23c13f5825404d4ca4be4e062a94e1e71396b99ca878249f68320ba554332483",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962a59c9496e1a6f2ebd",
+            "key": "owned_v2_draft_d514d43e",
+            "updatedAt": "2026-10-02T11:31:54.426Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_v2_draft_d514d43e",
+            "owned_v2_draft_d514d43e_remapped"
+          ],
+          "kind": "update",
+          "patch": {
+            "key": "owned_v2_draft_d514d43e_remapped"
+          },
+          "status": "rejected",
+          "tenantId": "tenant-d19-recovery",
+          "finishedAt": "2026-10-02T11:31:54.845Z"
+        },
+        {
+          "_id": "39a49dd00b5ae380f3e577e1d2aebe833bb05a8a7405231c218d249fbe8d9238",
+          "attempts": 1,
+          "expected": {
+            "rowId": "6abf960759c9496e1a6f2d92",
+            "key": "owned_finish_ack_5c8735a2",
+            "updatedAt": "2026-10-02T11:31:19.335Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_finish_ack_5c8735a2"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "_id": "6abf960759c9496e1a6f2d92",
+            "tenantId": "tenant-d19-recovery",
+            "key": "owned_finish_ack_5c8735a2",
+            "label": "finish_ack",
+            "category": "operational",
+            "defaultSeverity": "medium",
+            "isDefault": false,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "enabled": false,
+            "createdAt": "2026-10-02T11:31:19.335Z",
+            "updatedAt": "2026-10-02T11:31:19.406Z"
+          },
+          "finishedAt": "2026-10-02T11:31:53.759Z"
+        },
+        {
+          "_id": "412a2886348845a7fe506917d9784aef2980b8348f8050fe12771f82a4b2ef3e",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962b59c9496e1a6f2f79",
+            "key": "owned_legacy_7d1cb4cc",
+            "updatedAt": "2026-10-02T11:31:55.439Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_legacy_7d1cb4cc"
+          ],
+          "kind": "update",
+          "patch": {
+            "scope": {
+              "cameraIds": [
+                "elsewhere"
+              ]
+            }
+          },
+          "status": "rejected",
+          "tenantId": "tenant-d19-recovery",
+          "finishedAt": "2026-10-02T11:31:55.821Z"
+        },
+        {
+          "_id": "45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962a59c9496e1a6f2ebd",
+            "key": "owned_v2_draft_d514d43e",
+            "updatedAt": "2026-10-02T11:31:54.426Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "kind": "delete",
+          "status": "rejected",
+          "tenantId": "tenant-d19-recovery",
+          "finishedAt": "2026-10-02T11:31:54.954Z"
+        },
+        {
+          "_id": "45f44f89e8bba6c94dca84b3625978cbed2d8df6d46fcc021786b1be2c579932:453cb0aa-6be2-46ec-8c2b-45f8685d48aa",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962a59c9496e1a6f2ebd",
+            "key": "owned_v2_draft_d514d43e",
+            "updatedAt": "2026-10-02T11:31:54.426Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "kind": "delete",
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "id": "6abf962a59c9496e1a6f2ebd",
+            "deleted": true
+          },
+          "finishedAt": "2026-10-02T11:31:55.199Z"
+        },
+        {
+          "_id": "77d6576333783bad107cab7dd989f5f633a382cc29aed5391956a297d4245644",
+          "attempts": 1,
+          "expected": {
+            "rowId": "6abf95e459c9496e1a6f2c9f",
+            "key": "owned_commit_ack_4a41cb62",
+            "updatedAt": "2026-10-02T11:30:44.909Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_commit_ack_4a41cb62"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "_id": "6abf95e459c9496e1a6f2c9f",
+            "tenantId": "tenant-d19-recovery",
+            "key": "owned_commit_ack_4a41cb62",
+            "label": "commit_ack",
+            "category": "operational",
+            "defaultSeverity": "medium",
+            "isDefault": false,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "enabled": false,
+            "createdAt": "2026-10-02T11:30:44.909Z",
+            "updatedAt": "2026-10-02T11:30:44.993Z"
+          },
+          "finishedAt": "2026-10-02T11:31:19.189Z"
+        },
+        {
+          "_id": "7900d70ec1a688fda221479f3fef715f929cf350167ec4d4770fb81d5a8b2ddb",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962959c9496e1a6f2e88",
+            "key": "owned_reservation_winner_252e6a24",
+            "updatedAt": "2026-10-02T11:31:53.961Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_reservation_winner_252e6a24"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "_id": "6abf962959c9496e1a6f2e88",
+            "tenantId": "tenant-d19-recovery",
+            "key": "owned_reservation_winner_252e6a24",
+            "label": "reservation_winner",
+            "category": "operational",
+            "defaultSeverity": "medium",
+            "isDefault": false,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "enabled": false,
+            "createdAt": "2026-10-02T11:31:53.961Z",
+            "updatedAt": "2026-10-02T11:31:54.247Z"
+          },
+          "finishedAt": "2026-10-02T11:31:54.298Z"
+        },
+        {
+          "_id": "da5b4c34940706c0abc33d683963ffc3db359e1f82e46fbf61f036e34bc6292a",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962a59c9496e1a6f2ebd",
+            "key": "owned_v2_draft_d514d43e",
+            "updatedAt": "2026-10-02T11:31:54.426Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_v2_draft_d514d43e"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "rejected",
+          "tenantId": "tenant-d19-recovery",
+          "finishedAt": "2026-10-02T11:31:54.632Z"
+        },
+        {
+          "_id": "de14d601987e98cc1ecf513c2de40e9358d8b3b8712285784dff38cdc41b6e3c",
+          "attempts": 0,
+          "expected": {
+            "rowId": "6abf962b59c9496e1a6f2f3e",
+            "key": "owned_replicas_bc8f1dfd",
+            "updatedAt": "2026-10-02T11:31:55.228Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_replicas_bc8f1dfd"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "_id": "6abf962b59c9496e1a6f2f3e",
+            "tenantId": "tenant-d19-recovery",
+            "key": "owned_replicas_bc8f1dfd",
+            "label": "replicas",
+            "category": "operational",
+            "defaultSeverity": "medium",
+            "isDefault": false,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "enabled": false,
+            "createdAt": "2026-10-02T11:31:55.228Z",
+            "updatedAt": "2026-10-02T11:31:55.323Z"
+          },
+          "finishedAt": "2026-10-02T11:31:55.383Z"
+        },
+        {
+          "_id": "f89a6e1d79795ec1f857d984ec32c2bf96fccfd68a40ed4a6366b2202b8e415d",
+          "attempts": 1,
+          "expected": {
+            "rowId": "6abf95c359c9496e1a6f2bb0",
+            "key": "owned_reserve_ack_c3e723ba",
+            "updatedAt": "2026-10-02T11:30:11.438Z",
+            "enabled": true,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "policyOwner": null
+          },
+          "keys": [
+            "owned_reserve_ack_c3e723ba"
+          ],
+          "kind": "update",
+          "patch": {
+            "enabled": false
+          },
+          "status": "applied",
+          "tenantId": "tenant-d19-recovery",
+          "result": {
+            "_id": "6abf95c359c9496e1a6f2bb0",
+            "tenantId": "tenant-d19-recovery",
+            "key": "owned_reserve_ack_c3e723ba",
+            "label": "reserve_ack",
+            "category": "operational",
+            "defaultSeverity": "medium",
+            "isDefault": false,
+            "scope": {
+              "cameraIds": [
+                "camera-sync",
+                "camera-sibling"
+              ]
+            },
+            "enabled": false,
+            "createdAt": "2026-10-02T11:30:11.438Z",
+            "updatedAt": "2026-10-02T11:30:44.738Z"
+          },
+          "finishedAt": "2026-10-02T11:30:44.794Z"
+        }
+      ]
+    }
+  },
+  "sourceHashes": {
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai-sync-real-owners.cjs": "05ecfb6444af9e18c3205c14be660e901b0f6e6786971421d98213ac37775f98",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai03-correlation-group-real-mongo.cjs": "c4cc4085820162b9a01938bbfbe4f52147bb14308e5d4754be29be0c964f68a6",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai04-last-good-real-mongo.cjs": "542431c5b9fa1a7a8c1f5295201e5edee149a5275032449f70b1854aef085fa3",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/ai05-withdrawal-real-mongo.cjs": "10209c4d23b387e4e06699ed73d762ae0e6d54d29a073055916d9ba99709e8c5",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/freeze-source-hashes.cjs": "f5dcff1d3d4fb0867614631f4787cf0624a6bd26b95a91f1d1f23c5e65d4098e",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/identity.cjs": "336da3bac76f5b58a35e8d73f86cb2235f9131054fd079db07b890898745666e",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/publication.cjs": "aec0d225162834c1965e86e661c285ebd22a25aca3b044cbc9a522d175208394",
+    "artifacts/workflow-recovery-20261001/execution/ai-sync/runtime.cjs": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+    "libs/contracts/src/ai-wakeup-v1.ts": "22e05cd5c04059ba888f987e577ea571233c52f7fd437339da973eba711e3a86",
+    "services/alerts/dist/domains/alerts/alerts.controller.js": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+    "services/alerts/dist/domains/alerts/alerts.service.js": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b",
+    "services/alerts/dist/http-rpc-exception.filter.js": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+    "services/alerts/dist/models/alert-type.model.js": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+    "services/alerts/dist/models/taxonomy-operation.model.js": "fe2e658b18fd31c91c9d7c9dd4e92e11b78f686bd85f9a9014aa111d106a3443",
+    "services/alerts/dist/services/alert-types.service.js": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18",
+    "services/alerts/dist/services/taxonomy-operation.service.js": "d969287c3de20b806087d3eec16792c9af2fede951e31fe7fb5348fb6eb34a22",
+    "services/alerts/src/domains/alerts/alerts.controller.ts": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+    "services/alerts/src/domains/alerts/alerts.service.ts": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+    "services/alerts/src/http-rpc-exception.filter.ts": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+    "services/alerts/src/models/alert-type.model.ts": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+    "services/alerts/src/models/taxonomy-operation.model.ts": "d0f80a50a882f0991d3628ee9590a901ada976e813d73e710d6e14b9fb9a6591",
+    "services/alerts/src/services/alert-types.service.ts": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+    "services/alerts/src/services/taxonomy-operation.service.ts": "6ec0778c22523c5ce1a79578d79b236f2df35ad980a8569e0d654c8df9bcba2f",
+    "services/analytics/dist/domains/analytics-core/analytics-core.controller.js": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+    "services/analytics/dist/domains/analytics/analytics.service.js": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+    "services/analytics/dist/services/measurement-v2.service.js": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+    "services/analytics/src/domains/analytics-core/analytics-core.controller.ts": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+    "services/analytics/src/domains/analytics/analytics.service.ts": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+    "services/analytics/src/services/measurement-v2.service.ts": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+    "services/topology/dist/domains/topology/topology.controller.js": "8693531ea8800790273cb2b807a6cc6c4666d5d885d83ad2c9d8598f72271827",
+    "services/topology/dist/domains/topology/topology.service.js": "992dea9b49bc657185b2db2731c0040f5c4fc0ab5bfb089b9b6f4c07600af2e7",
+    "services/topology/dist/http-rpc-exception.filter.js": "5d6eb8f916539903280462384cca17481f63f30789822cb09800e78b8c3b49ec",
+    "services/topology/dist/models/agent.model.js": "492cf52333d3c0aeb58cb7f052a6dce0b590bcf2c57a5e9caedc990b53fc8782",
+    "services/topology/dist/models/ai-rule-criteria.model.js": "b161181893ea5af64138ef780b7ddab8fb32c9d460321aea401acc637404cdc2",
+    "services/topology/dist/models/ai-sync-report.model.js": "e9b716bf5eaf787391544a837cdcb271d6edc41597efe338321f570b0661924a",
+    "services/topology/dist/models/camera-calibration-frame.model.js": "1889eed16eb428a936092983970160961acce663a565e9de60159ee9df257297",
+    "services/topology/dist/models/camera-calibration.model.js": "16de84eb437b16310c76aa78179cf3bbd97150c600353fee635edb7840ad384a",
+    "services/topology/dist/models/camera.model.js": "424d67ee02e7ebfd8b23ea9b88288112dd175c5b78016d119123b9888212e132",
+    "services/topology/dist/models/drawing-revisions.model.js": "804a9aa7e4a0173136094c0a1506eaf29c0a4f27f4cca9a3656d41a3671c45f4",
+    "services/topology/dist/models/site.model.js": "905995cfe1db49e5aefc1e47bd936446c0504cdafc4e190be779454a4cbb3fa8",
+    "services/topology/dist/models/sync-counter.model.js": "1b8f99580e25ce8b578871a6a8a7c343e53722b9ec6847290d1a42e1ed38692e",
+    "services/topology/dist/models/taxonomy-fence.model.js": "a4c28a4a93bc275161e346af0bf872757b44a12202a0f87e43ccd36b9032ce0e",
+    "services/topology/dist/models/topology-sync-event.model.js": "cb9b9598dcd7ea81ebbac73de7e8692ba72c4755435965e26feb50c821721c62",
+    "services/topology/dist/models/zone.model.js": "d4b8953a2d7ee9a41383679360dc454093a6dd170c6920cb4b6c393bc93330d0",
+    "services/topology/dist/services/ai-rule-criteria.service.js": "37a932ebdb79fc0770936ed40746248f3328f82440696577ad60cfb0296bb148",
+    "services/topology/dist/services/camera-calibration-frames.service.js": "c13ae645f48eeb45ee135c08d881da9b299e18f1925beb6f5834f0c0b18c0516",
+    "services/topology/dist/services/camera-calibrations.service.js": "2fdae7318162fdc10820704ef716ed63cd72e1d8bc007b3f5aa6306ce9783b0b",
+    "services/topology/dist/services/drawing-revisions.service.js": "5d2ef3c5096ff3f7a0be4c1649beed323c420a2d84369c749fc4588004a994cf",
+    "services/topology/dist/services/measurement-config-delivery.service.js": "2d5f3b88f6e4dcdfe10ad82cace959204d529471f238c26b1903e0974d4522f4",
+    "services/topology/dist/services/taxonomy-fence.service.js": "1a3cf2cafa16a92d0aa7a08c0e4db431acb9d87722f408be0d29ff4cc4678948",
+    "services/topology/dist/services/topology-sync-outbox.service.js": "dd0097cbaa8d31a1833aab3c65206d880739de248c54d29691416405bab676e6",
+    "services/topology/src/domains/topology/topology.controller.ts": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+    "services/topology/src/domains/topology/topology.service.ts": "2c705890d99abbb17a0e6921334c4da8979efe633e2331878858d811258ccbda",
+    "services/topology/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services/topology/src/models/agent.model.ts": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+    "services/topology/src/models/ai-rule-criteria.model.ts": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+    "services/topology/src/models/ai-sync-report.model.ts": "f32695a3b7668122f193c299c4fa6754b0d37984edf8bde6ecffabba38956eb7",
+    "services/topology/src/models/camera-calibration-frame.model.ts": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+    "services/topology/src/models/camera-calibration.model.ts": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+    "services/topology/src/models/camera.model.ts": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "services/topology/src/models/drawing-revisions.model.ts": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+    "services/topology/src/models/site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services/topology/src/models/sync-counter.model.ts": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+    "services/topology/src/models/taxonomy-fence.model.ts": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd",
+    "services/topology/src/models/topology-sync-event.model.ts": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+    "services/topology/src/models/zone.model.ts": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+    "services/topology/src/services/ai-rule-criteria.service.ts": "17a2594cfc3dfd35f93d02d0d4586ebafd5471f6a698ffea5f313b56f8065ca2",
+    "services/topology/src/services/camera-calibration-frames.service.ts": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+    "services/topology/src/services/camera-calibrations.service.ts": "669cdd2519fd4982cd80de65a48a79f429fa7cf964ecb9e040c9b26100620a22",
+    "services/topology/src/services/drawing-revisions.service.ts": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f",
+    "services/topology/src/services/measurement-config-delivery.service.ts": "01189fdd00bc5c216d28ca3416dc4e5662b8e070e34a1b493fb870490a0f0b52",
+    "services/topology/src/services/taxonomy-fence.service.ts": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59",
+    "services/topology/src/services/topology-sync-outbox.service.ts": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+    "artifacts/workflow-recovery-20261001/execution/drawing/taxonomy-fence-recovery-real-owner.cjs": "8eec8f52f52bc95afe17d3939e264704b18f92647591277b3972b0933d619748"
+  },
+  "finishedAt": "2026-10-02T11:31:55.985Z"
+}

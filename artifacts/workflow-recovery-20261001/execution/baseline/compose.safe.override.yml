@@ -1,0 +1,53 @@
+services:
+  alerts-service:
+    environment:
+      ALERTS_WHATSAPP_PROVIDER: disabled
+      ALERTS_TWILIO_ENABLED: "false"
+      ALERTS_EMAIL_ENABLED: "false"
+      AISENSY_DRY_RUN: "true"
+      AISENSY_API_CAMPAIGN_KEY: ""
+      AISENSY_API_CAMPAIGN_KEY_FILE: ""
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_ACCOUNT_SID_FILE: ""
+      TWILIO_AUTH_TOKEN: ""
+      TWILIO_AUTH_TOKEN_FILE: ""
+      TWILIO_WHATSAPP_FROM: ""
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_USER_FILE: ""
+      SMTP_USERNAME: ""
+      SMTP_USERNAME_FILE: ""
+      SMTP_PASS: ""
+      SMTP_PASS_FILE: ""
+      SMTP_PASSWORD: ""
+      SMTP_PASSWORD_FILE: ""
+      SMTP_FROM: ""
+      ALERTS_EMAIL_FROM: ""
+  reports-service:
+    environment:
+      REPORT_EMAIL_ENABLED: "false"
+      ALERTS_WHATSAPP_PROVIDER: disabled
+      ALERTS_TWILIO_ENABLED: "false"
+      ALERTS_EMAIL_ENABLED: "false"
+      AISENSY_DRY_RUN: "true"
+      AISENSY_API_CAMPAIGN_KEY: ""
+      AISENSY_API_CAMPAIGN_KEY_FILE: ""
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_ACCOUNT_SID_FILE: ""
+      TWILIO_AUTH_TOKEN: ""
+      TWILIO_AUTH_TOKEN_FILE: ""
+      TWILIO_WHATSAPP_FROM: ""
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_USER_FILE: ""
+      SMTP_USERNAME: ""
+      SMTP_USERNAME_FILE: ""
+      SMTP_PASS: ""
+      SMTP_PASS_FILE: ""
+      SMTP_PASSWORD: ""
+      SMTP_PASSWORD_FILE: ""
+      SMTP_FROM: ""
+      ALERTS_EMAIL_FROM: ""
+networks:
+  hub_net:
+    internal: true

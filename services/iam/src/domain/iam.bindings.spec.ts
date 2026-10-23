@@ -102,6 +102,7 @@ class InMemoryBindingModel {
   }));
 
   find = jest.fn((filter: Record<string, unknown>) => ({
+    session: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(this.docs.filter((doc) => matchesFilter(doc, filter))),
     }),
@@ -148,6 +149,7 @@ class InMemoryBindingModel {
   }));
 
   deleteMany = jest.fn((filter: Record<string, unknown>) => ({
+    session: jest.fn().mockReturnThis(),
     exec: jest.fn().mockImplementation(async () => {
       const before = this.docs.length;
       this.docs = this.docs.filter((doc) => !matchesFilter(doc, filter));
@@ -163,9 +165,7 @@ function createService(
   // fixture for every test that is not about the fence — and NOT the same thing as a stub that
   // always answers "nothing was destroyed", which would make the fence untestable and green.
   destroyedPrincipals: Array<{ tenantId: string; principalId: string }> = [],
-  // What the role being bound actually grants. Empty by default, which is what every test above
-  // needs and is also why none of them can observe a live-reader invalidation: `allowsLiveReader`
-  // is false over an empty set, so the branch is unreachable unless a test says otherwise.
+  // The role's stored permissions are validated before a binding is written.
   rolePermissionIds: string[] = [],
 ) {
   const bindingModel = new InMemoryBindingModel(seedBindings);
@@ -569,7 +569,7 @@ describe('IamService principal bindings', () => {
  * administrator who signs in, is refused for holding no binding, and is granted one a moment later
  * keeps being refused from a cached empty permission list.
  */
-describe('IamService.upsertBinding live-reader cache invalidation', () => {
+describe('IamService binding authorization cache invalidation', () => {
   function outbox() {
     return {
       withSecurityTransaction: jest.fn(
@@ -630,12 +630,7 @@ describe('IamService.upsertBinding live-reader cache invalidation', () => {
     expect(securityOutbox.appendMany).not.toHaveBeenCalled();
   });
 
-  /**
-   * A ROLE THAT GRANTS NO LIVE-READER PERMISSION HAS NOTHING FOR THE LIVE-READER CACHE TO HOLD, so
-   * an event would be a signed message about nothing. Without this the branch could be "always
-   * emit", which no mutation of the permission test could then redden.
-   */
-  it('emits nothing for a role that grants no live-reader permission', async () => {
+  it('emits an expansion for a first non-live grant too', async () => {
     (randomUUID as jest.Mock).mockReturnValueOnce('binding-first');
     const securityOutbox = outbox();
     const { service } = createService([], securityOutbox, [], ['alerts.read']);
@@ -646,6 +641,155 @@ describe('IamService.upsertBinding live-reader cache invalidation', () => {
       'actor-1',
     );
 
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'kc-new-admin',
+        authorizationChange: 'expansion',
+        reason: 'binding_created',
+      }),
+    );
+  });
+
+  const binding: BindingDoc = {
+    id: 'binding-original',
+    tenantId: 'tenant-a',
+    principalType: 'user',
+    principalId: 'reader-a',
+    roleId: 'role-viewer',
+    scope: 'global',
+  };
+
+  it.each([
+    { roleId: 'role-other' },
+    { scope: 'site', scopeId: 'site-b' },
+    { scope: 'zone', scopeId: 'zone-b' },
+    { constraints: { time: { daysOfWeek: ['MON'] } } },
+    { constraints: { network: { sourceCidrs: ['10.0.0.0/8'] } } },
+  ])('invalidates a same-principal authority change %j conservatively', async (change) => {
+    const securityOutbox = outbox();
+    const { service } = createService(
+      [binding],
+      securityOutbox,
+      [],
+      ['analytics.global_kpis.read'],
+    );
+    await service.upsertBinding({ ...binding, ...change }, 'tenant-a', 'actor-1', binding.id);
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'reader-a',
+        authorizationChange: 'reduction',
+        reason: 'binding_changed',
+      }),
+    );
+  });
+
+  it('reduces the old principal and expands the replacement principal separately', async () => {
+    const securityOutbox = outbox();
+    const { service } = createService(
+      [binding],
+      securityOutbox,
+      [],
+      ['analytics.global_kpis.read'],
+    );
+    await service.upsertBinding(
+      { ...binding, principalType: 'client', principalId: 'client-b' },
+      'tenant-a',
+      'actor-1',
+      binding.id,
+    );
+    expect(securityOutbox.principalInvalidation.mock.calls.map(([event]) => event)).toEqual([
+      expect.objectContaining({
+        principalType: 'user',
+        principalId: 'reader-a',
+        authorizationChange: 'reduction',
+      }),
+      expect.objectContaining({
+        principalType: 'client',
+        principalId: 'client-b',
+        authorizationChange: 'expansion',
+      }),
+    ]);
+  });
+
+  it.each([
+    [['cam-a'], ['cam-a', 'cam-b'], 'expansion', ['cam-b']],
+    [['cam-a', 'cam-b'], ['cam-b'], 'reduction', ['cam-a']],
+    [['cam-a'], ['cam-b'], 'reduction', ['cam-a']],
+  ])('retains precise camera set deltas %j -> %j', async (before, after, change, cameraIds) => {
+    const securityOutbox = outbox();
+    const previous = { ...binding, constraints: { scope: { cameraIds: before } } };
+    const { service } = createService(
+      [previous],
+      securityOutbox,
+      [],
+      ['analytics.global_kpis.read'],
+    );
+    await service.upsertBinding(
+      { ...binding, constraints: { scope: { cameraIds: after } } },
+      'tenant-a',
+      'actor-1',
+      binding.id,
+    );
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authorizationChange: change,
+        cameraIds,
+      }),
+    );
+  });
+
+  it('does not call a simultaneous time restriction and camera addition a pure expansion', async () => {
+    const securityOutbox = outbox();
+    const previous = { ...binding, constraints: { scope: { cameraIds: ['cam-a'] } } };
+    const { service } = createService(
+      [previous],
+      securityOutbox,
+      [],
+      ['analytics.global_kpis.read'],
+    );
+    await service.upsertBinding(
+      {
+        ...binding,
+        constraints: {
+          scope: { cameraIds: ['cam-a', 'cam-b'] },
+          time: { daysOfWeek: ['MON'] },
+        },
+      },
+      'tenant-a',
+      'actor-1',
+      binding.id,
+    );
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authorizationChange: 'reduction',
+        cameraIds: ['cam-a'],
+      }),
+    );
+  });
+
+  it('deletes a non-live binding with an invalidation and leaves another tenant untouched', async () => {
+    const securityOutbox = outbox();
+    const foreign = { ...binding, tenantId: 'tenant-b', principalId: 'reader-b' };
+    const { service, bindingModel } = createService(
+      [binding, foreign],
+      securityOutbox,
+      [],
+      ['analytics.global_kpis.read'],
+    );
+    await service.deleteBinding(binding.id, 'tenant-a', 'actor-1');
+    expect(bindingModel.docs).toEqual([expect.objectContaining(foreign)]);
+    expect(securityOutbox.principalInvalidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        principalId: 'reader-a',
+        authorizationChange: 'reduction',
+        reason: 'binding_deleted',
+      }),
+    );
+    securityOutbox.appendMany.mockClear();
+    await service.deleteBinding(binding.id, 'tenant-a', 'actor-1');
     expect(securityOutbox.appendMany).not.toHaveBeenCalled();
   });
 });

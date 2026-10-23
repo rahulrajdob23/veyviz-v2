@@ -1,0 +1,31 @@
+  Window #11 Window{29f29b8 u0 ai.veyviz.mobile.v1/ai.veyviz.mobile.v1.MainActivity}:
+    mDisplayId=0 rootTaskId=4704 mSession=Session{68cb027 21620:u0a10333} mClient=android.os.BinderProxy@687041b
+    mOwnerUid=10333 showForAllUsers=false package=ai.veyviz.mobile.v1 appop=NONE
+    mAttrs={(0,0)(fillxfill) sim={adjust=resize forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSLUCENT wanim=0x1030309
+      fl=81812100
+      pfl=16020040
+      vsysui=1110
+      apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
+      bhv=SHOW_TRANSIENT_BARS_BY_SWIPE
+      fitSides= naviIconColor=0}
+    Requested w=720 h=1600 mLayoutSeq=6305
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{6aa52e1 u0 ai.veyviz.mobile.v1/.MainActivity} t4704}
+    mActivityRecord=ActivityRecord{6aa52e1 u0 ai.veyviz.mobile.v1/.MainActivity} t4704}
+    mAppDied=false    drawnStateEvaluated=true    mightAffectAllDrawn=true
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={1.0 404mcc72mnc [en,en_GB] ldltr sw384dp w384dp h807dp 300dpi nrml long port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1600) mAppBounds=Rect(0, 58 - 720, 1572) mMaxBounds=Rect(0, 0 - 720, 1600) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mStageConfig=undefined mFreeformTaskPinningState=unpinned mFreeformStashState=undefined} s.2 fontWeightAdjustment=0 ff=0 bf=0 bts=0 themeSeq=0 nightDim=0}
+    mLastReportedConfiguration={1.0 404mcc72mnc [en,en_GB] ldltr sw384dp w384dp h807dp 300dpi nrml long port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1600) mAppBounds=Rect(0, 58 - 720, 1572) mMaxBounds=Rect(0, 0 - 720, 1600) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mPopOver=off mStageConfig=undefined mFreeformTaskPinningState=unpinned mFreeformStashState=undefined} s.2 fontWeightAdjustment=0 ff=0 bf=0 bts=0 themeSeq=0 nightDim=0}
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+    Frames: parent=[0,0][720,1600] display=[0,0][720,1600] frame=[0,0][720,1600] last=[0,0][720,1600] insetsChanged=false
+     surface=[0,0][0,0]
+    WindowStateAnimator{ccf21ba ai.veyviz.mobile.v1/ai.veyviz.mobile.v1.MainActivity}:
+      mSurface=Surface(name=ai.veyviz.mobile.v1/ai.veyviz.mobile.v1.MainActivity$_21620)/@0xcc2708
+      Surface: shown=true layer=0 alpha=1.0 rect=(0.0,0.0)  transform=(1.0, 0.0, 0.0, 1.0)
+      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
+    mForceSeamlesslyRotate=false seamlesslyRotate: pending=null    isOnScreen=true
+    isVisible=true
+    keepClearAreas: restricted=[], unrestricted=[]
+    Requested visibilities: ITYPE_IME: invisible
+    mHiddenWhileProfileLockedState=false

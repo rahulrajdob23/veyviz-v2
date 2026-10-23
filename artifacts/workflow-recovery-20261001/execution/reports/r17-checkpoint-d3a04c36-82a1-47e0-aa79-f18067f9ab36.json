@@ -1,0 +1,53 @@
+{
+  "at": "2026-10-05T12:25:47.895Z",
+  "completed": false,
+  "acceptedFamily": false,
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "tenantId": "r17-checkpoint-d3a04c36-82a1-47e0-aa79-f18067f9ab36",
+  "simulatedClock": "Named BSON-compatible Date: owner epoch July1, then native July2 commit carrying July1 event time; no timestamp rewrite",
+  "compiledCustody": [
+    {
+      "file": "app.service",
+      "sourceSha256": "4df1322643d42bb1ae04b7f575c6b304843f0c50082071923e01787b91f62669",
+      "compiledSha256": "e2f3bebbc06a455a9d0c1318073a92d0eea8d18de1e417e2318ad093fb00e5db"
+    },
+    {
+      "file": "models/alerts-incident-change.model",
+      "sourceSha256": "2a9a06a32a250cf96e1620bb174b12b4cd55c1c3969c1ff663bb4507a0c1703a",
+      "compiledSha256": "2a149d0fe51c14760e687dca3272a5b798b3206fd80b3cd5a0ab723995a5205e"
+    },
+    {
+      "file": "services/alerts-incident-changes.service",
+      "sourceSha256": "7bf65d3f14afe9e735935a139eaff9965c203b0284a33dc39ff1ece1e6f1783e",
+      "compiledSha256": "cdefce4185cca815712e720abd580601b192d7a1c44e3da7a947816033e6a778"
+    }
+  ],
+  "build": {
+    "sourceRoot": "E:/vw/wf-r17",
+    "commit": "5587e6f3942931d437803e9e5a65c47a7aa8c9d5",
+    "startedAt": "2026-10-05T12:23:37.616Z",
+    "completed": true,
+    "services": [
+      {
+        "service": "alerts",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\alerts-canonical-build.log"
+      },
+      {
+        "service": "reports",
+        "exitCode": 0,
+        "log": "E:\\vw\\wf-r17\\.r17-native-prep\\reports-canonical-build.log"
+      }
+    ],
+    "completedAt": "2026-10-05T12:24:23.877Z"
+  },
+  "limitations": [
+    "Local native business owner and actual Topology TCP; no human identity or staging claim",
+    "Catalog documents are explicit scoped mock inputs copied from retained approved synthetic source",
+    "Notification/workflow/storage effects captured by leaf seams; no external messages",
+    "Correction is a controlled source transaction invoking actual append; public correction API not proved",
+    "No seasonal forecast generation, Web, PDF or R17 family acceptance"
+  ],
+  "checks": [],
+  "error": "The input did not match the regular expression /R17 controlled abort/. Input:\n\n'BadRequestException: Camera \"resource-a\" is not registered'\n"
+}

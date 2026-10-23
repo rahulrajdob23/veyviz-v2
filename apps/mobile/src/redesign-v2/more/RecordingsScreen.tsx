@@ -1,5 +1,6 @@
-import React from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import React, { useEffect } from 'react';
+import { BackHandler, FlatList, Text, View } from 'react-native';
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
@@ -9,12 +10,31 @@ import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
-import { useScope } from '../state/ScopeContext';
+import { ALL_SITES, useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { RecordingCard } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useRecordings } from './useRecordings';
 import { useRefreshControl } from '../state/useRefreshControl';
+import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+
+export function returnToRecordingOrigin(
+  navigation: Pick<NativeStackNavigationProp<MoreStackParamList, 'Recordings'>, 'getParent'>,
+  tab: 'Home' | 'Live',
+) {
+  let parent = navigation.getParent?.();
+  for (let depth = 0; parent && depth < 4; depth += 1) {
+    const origin = parent.getState().routes.find((candidate) => candidate.name === tab);
+    const state = origin?.state;
+    const destination = state?.routes[state.index ?? 0];
+    if (origin) {
+      navigateToTabScreen(navigation, tab, destination?.name ?? (tab === 'Home' ? 'PortfolioHome' : 'LiveGrid'), (destination?.params as Record<string, unknown> | undefined) ?? {});
+      return;
+    }
+    parent = parent.getParent();
+  }
+  navigateToTabScreen(navigation, tab, tab === 'Home' ? 'PortfolioHome' : 'LiveGrid');
+}
 
 export function RecordingsScreen({
   navigation,
@@ -23,13 +43,34 @@ export function RecordingsScreen({
   navigation: NativeStackNavigationProp<MoreStackParamList, 'Recordings'>;
   route: NativeStackScreenProps<MoreStackParamList, 'Recordings'>['route'];
 }) {
+  const { t } = useTranslation('recordings');
   const theme = useTheme();
   const services = useServices();
-  const { scope } = useScope();
+  const { scope, setScope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
+  const siteName = scope.kind === 'site' ? scope.siteName : undefined;
   const cameraId = route.params?.cameraId?.trim() || undefined;
   const state = useRecordings(siteId, cameraId);
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
+  const returnTab = route.params?.returnTab;
+  useEffect(() => {
+    if (!returnTab) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!navigation.isFocused()) return false;
+      returnToRecordingOrigin(navigation, returnTab);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [navigation, returnTab]);
+
+  const clearParentIntent = () => {
+    // The tab's nested params otherwise replay a cleared camera on remount.
+    navigation.getParent?.()?.setParams({ screen: undefined, params: undefined, initial: undefined });
+  };
+  const clearCamera = () => {
+    clearParentIntent();
+    navigation.setParams({ cameraId: undefined, cameraName: undefined });
+  };
   // A camera the app cannot name is described without one. An empty list under a
   // silent camera filter reads as "this business has no recordings", which is the
   // wrong thing to conclude and the owner has no way to see why.
@@ -43,7 +84,7 @@ export function RecordingsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      {cameraId ? (
+      {siteId || cameraId ? (
         <View
           style={{
             gap: theme.spacing.xs,
@@ -51,35 +92,55 @@ export function RecordingsScreen({
             paddingTop: theme.spacing.md,
           }}
         >
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontFamily: theme.fontFamily.regular,
-              fontSize: theme.fontSize.body,
-            }}
-          >
-            {cameraLabel
-              ? `Showing recordings from ${cameraLabel} only.`
-              : 'Showing recordings from one camera only.'}
-          </Text>
-          <SecondaryButton
-            label="Show all recordings"
-            onPress={() => navigation.setParams({ cameraId: undefined, cameraName: undefined })}
-          />
+          {siteName ? (
+            <>
+              <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+                {t('siteOnly', { site: siteName })}
+              </Text>
+              <SecondaryButton label={t('showSites')} onPress={() => {
+                clearParentIntent();
+                setScope(ALL_SITES);
+              }} />
+            </>
+          ) : null}
+          {cameraId ? (
+            <>
+              <Text
+                style={{
+                  color: theme.color.text2,
+                  fontFamily: theme.fontFamily.regular,
+                  fontSize: theme.fontSize.body,
+                }}
+              >
+                {cameraLabel
+                  ? t('cameraOnly', { camera: cameraLabel })
+                  : t('singleCamera')}
+              </Text>
+              <SecondaryButton
+                label={siteName ? t('showCameras', { site: siteName }) : t('showAll')}
+                onPress={clearCamera}
+              />
+            </>
+          ) : null}
         </View>
       ) : null}
       <ResourceBoundary
         emptyBody={
-          cameraId
-            ? 'This camera has no recordings yet.'
-            : 'Recordings will appear here once cameras have captured footage.'
+          cameraId && siteName
+            ? t('emptyCameraSite', { site: siteName })
+            : siteName
+              ? t('emptySite', { site: siteName })
+              : cameraId
+                ? t('emptyCamera')
+                : t('emptyBody')
         }
-        emptyTitle="No recordings yet"
+        emptyTitle={t('emptyTitle')}
         // `retry` re-asks for the page that failed; `reload` collapses back to page one and
         // is what the pull-down gesture above is for. Now that "Show older" can reach a
         // page two that fails, retrying with `reload` would throw away every older page the
         // owner pulled in to get there.
         onRetry={state.retry}
+        onRefresh={state.reload}
         state={state}
         style={{ flex: 1 }}
       >
@@ -101,9 +162,9 @@ export function RecordingsScreen({
                 // asked for it, and worded for what actually happened: nothing
                 // on screen went out of date, an older page is simply missing.
                 // Pressing "Show older" again re-asks for that same page.
-                failureMessage="Could not load older recordings. The ones already here are still shown."
+                failureMessage={t('olderFailed')}
                 hasMore={state.hasMore}
-                label="Show older"
+                label={t('older')}
                 loading={state.refreshing}
                 moreFailed={state.moreFailed}
                 onPress={state.loadMore}

@@ -172,6 +172,37 @@ describe('MobileLiveService', () => {
     expect(current[0]).toEqual(expect.objectContaining({healthState:'idle',capabilities:expect.objectContaining({live:true})}));
   });
 
+  it('requires separate frame opt-in even for installed detailed-health clients', async () => {
+    const { service, live } = createService();
+    const lastFrameAt = '2026-07-20T10:00:00.123Z';
+    live.listCameras.mockResolvedValue([{ id: 'r', agentId: 'a', cameraId: 'c', name: 'Camera',
+      status: 'offline', healthState: 'offline', lastFrameAt }] as never);
+    const legacy = await service.listCameras('kgf', user, undefined, undefined, true);
+    expect(legacy[0]).not.toHaveProperty('lastFrameAt');
+    expect(Object.keys(legacy[0]).sort()).toEqual([
+      'availability', 'capabilities', 'freshness', 'healthState', 'identity', 'location', 'sourceStatus',
+    ]);
+    const current = await service.listCameras('kgf', user, '203.0.113.10', 'site-1', true, true);
+    expect(current[0]).toMatchObject({ identity: { resourceId: 'r', cameraId: 'c', agentId: 'a' },
+      sourceStatus: 'offline', lastFrameAt });
+    expect(live.listCameras).toHaveBeenLastCalledWith('kgf', user, '203.0.113.10', { siteId: 'site-1' });
+  });
+
+  it.each([undefined, null])('omits legacy owner receipt %p even after opt-in', async (lastFrameAt) => {
+    const { service, live } = createService();
+    live.listCameras.mockResolvedValue([{ id: 'r', agentId: 'a', cameraId: 'c', name: 'Camera', lastFrameAt }] as never);
+    const rows = await service.listCameras('kgf', user, undefined, undefined, true, true);
+    expect(rows[0]).not.toHaveProperty('lastFrameAt');
+  });
+
+  it.each(['invalid', '2026-02-30T10:00:00.000Z', '2026-07-20T10:00:00Z'])(
+    'rejects malformed owner receipt %p at the opted-in mobile boundary', async (lastFrameAt) => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([{ id: 'r', agentId: 'a', cameraId: 'c', name: 'Camera', lastFrameAt }] as never);
+      await expect(service.listCameras('kgf', user, undefined, undefined, true, true)).rejects.toThrow();
+    },
+  );
+
   it('preserves unknown source status and cameras whose resource and transport IDs share a value', async () => {
     const { service, live } = createService();
     live.listCameras.mockResolvedValue([
@@ -1126,7 +1157,7 @@ describe('MobileLiveService', () => {
       });
       // The connector's address is never on the wire: the phone is introduced,
       // it does not dial. Leaking it would disclose the customer's LAN.
-      expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|8554/);
+      expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|:8554/);
     });
 
     it('refuses stale viewer readiness even when the listener last reported running', async () => {

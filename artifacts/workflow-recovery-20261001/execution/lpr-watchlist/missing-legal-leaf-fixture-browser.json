@@ -1,0 +1,55 @@
+{
+  "status": "prerequisite-or-runtime-failure",
+  "startedAt": "2026-10-02T08:50:12.907Z",
+  "checks": [
+    {
+      "id": "LP01/LP02",
+      "variant": "denied_entry: Cancel no write, then real commit and reload",
+      "status": "failed",
+      "step": "Open owned visit owned-denied_entry",
+      "errorType": "Error",
+      "error": "expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('tr').filter({ has: getByText('SYNTH001', { exact: true }) })\nExpected: 1\nReceived: 0\nTimeout:  15000ms\n\nCall log:\n  - Expect \"to.have.count\" with timeout 15000ms\n  - waiting for locator('tr').filter({ has: getByText('SYNTH001', { exact: true }) })\n    18 × locator resolved to 0 elements\n       - unexpected value \"0\"\n",
+      "frames": [
+        "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:63:25)",
+        "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:86:38",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:85:7)"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "This is a finite subset of each matrix family, not LP01-LP07/W01-W03 full-family acceptance."
+  ],
+  "currentStep": "Open owned visit owned-denied_entry",
+  "inspectorDiagnostics": {
+    "visitId": "owned-denied_entry",
+    "error": "expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('tr').filter({ has: getByText('SYNTH001', { exact: true }) })\nExpected: 1\nReceived: 0\nTimeout:  15000ms\n\nCall log:\n  - Expect \"to.have.count\" with timeout 15000ms\n  - waiting for locator('tr').filter({ has: getByText('SYNTH001', { exact: true }) })\n    18 × locator resolved to 0 elements\n       - unexpected value \"0\"\n",
+    "buttons": [],
+    "bodyText": "Legal acceptance required\n\nRequest failed with status 404"
+  },
+  "failureUi": {
+    "bodyText": "Legal acceptance required\n\nRequest failed with status 404",
+    "buttons": []
+  },
+  "failure": {
+    "step": "Open owned visit owned-denied_entry",
+    "errorType": "Error",
+    "frames": [
+      "    at openVisit (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:63:25)",
+      "    at async E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:86:38",
+      "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:28:90)",
+      "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\browser.cjs:85:7)"
+    ]
+  },
+  "finishedAt": "2026-10-02T08:50:28.449Z"
+}

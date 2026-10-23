@@ -1,0 +1,54 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:13976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:13976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-inputs-connected-owner.spec.ts:61:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes
+[1A[2K  1) [chromium] › tests\e2e\drawing-inputs-connected-owner.spec.ts:61:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('button', { name: 'Publish Calibration', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('button', { name: 'Publish Calibration', exact: true })[22m
+
+
+      101 |   const named=await save(fresh);expect(named.cold.draft.entranceLines).toHaveLength(2);expect(named.cold.draft.entranceLines.find(line=>line.id===target!.id)!.points).toEqual(penLine.points);
+      102 |   const arabicGet=fresh.waitForResponse(r=>new URL(r.url()).pathname===api&&r.request().method()==='GET');await fresh.goto('/ar/admin/tools/drawing?cameraId='+encodeURIComponent(fixture.registryId),{waitUntil:'domcontentloaded'});expect((await arabicGet).status()).toBe(200);await expect(canvas).toBeVisible();await expect(fresh.locator('html')).toHaveAttribute('dir','rtl');expect(stable((await cold(fresh.request)).draft)).toEqual(stable(named.cold.draft));
+    > 103 |   await expect(fresh.getByLabel('اسم القاعدة',{exact:true})).toBeVisible();await expect(fresh.getByRole('button',{name:'Publish Calibration',exact:true})).toBeVisible();
+          |                                                                                                                                                            ^
+      104 |   await pen.send('Emulation.setPageScaleFactor',{pageScaleFactor:2});expect(await fresh.evaluate(()=>visualViewport!.scale)).toBe(2);await fresh.getByRole('button',{name:'Save Draft',exact:true}).focus();await fresh.keyboard.press('Enter');
+      105 |   await expect(fresh.getByRole('button',{name:'Save Draft',exact:true})).toBeEnabled();expect(stable((await cold(fresh.request)).draft)).toEqual(stable(named.cold.draft));
+      106 |   await fresh.screenshot({path:fixture.evidencePrefix+'-rtl-zoom.png',fullPage:true});await pen.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});await pen.detach();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-inputs-connected-owner.spec.ts:103:156
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-inputs-2026-10-02T22-43-59.228Z-ae1a70cd-0c72-4025-846e-da4a1260bbde-test-results\drawing-inputs-connected-o-6d660-ontext-and-viewport-changes-chromium\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-inputs-2026-10-02T22-43-59.228Z-ae1a70cd-0c72-4025-846e-da4a1260bbde-test-results\drawing-inputs-connected-o-6d660-ontext-and-viewport-changes-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-inputs-2026-10-02T22-43-59.228Z-ae1a70cd-0c72-4025-846e-da4a1260bbde-test-results\drawing-inputs-connected-o-6d660-ontext-and-viewport-changes-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-inputs-2026-10-02T22-43-59.228Z-ae1a70cd-0c72-4025-846e-da4a1260bbde-test-results\drawing-inputs-connected-o-6d660-ontext-and-viewport-changes-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-inputs-connected-owner.spec.ts:61:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes 

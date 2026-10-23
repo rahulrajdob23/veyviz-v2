@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import { AiInboxRequestSchema, type AiInboxRequest } from '@veyviz/contracts';
 import { asIsoString, readPositiveInt } from '../common/values';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
-import { ForensicsStore } from '../services/forensics.store';
+import { ForensicsStore, retryablePersonIds } from '../services/forensics.store';
 import {
   ForensicsSearchPersonSchema,
   ForensicsSearchRecordSchema,
@@ -14,15 +15,18 @@ import {
   type ForensicsSearchSource,
 } from '../services/forensics.types';
 
-type DispatchRequest = {
+type DispatchRequestBase = {
   searchId: string;
   taskId: string;
   tenantId: string;
   source: ForensicsSearchSource;
   person: ForensicsSearchPerson;
-  callbackUrl: string;
   requestId?: string;
 };
+
+export type ForensicsDispatchRequest =
+  | (DispatchRequestBase & { target: 'processor'; callbackUrl: string })
+  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest });
 
 type DispatchRecordStatus = 'pending' | 'processing' | 'retry' | 'accepted' | 'dead';
 
@@ -47,17 +51,32 @@ type DispatchRow = {
   request_json: unknown;
 };
 
-const DispatchRequestSchema = z
+const DispatchRequestBaseSchema = z
   .object({
     searchId: z.string().trim().min(1),
     taskId: z.string().trim().min(1),
     tenantId: z.string().trim().min(1),
     source: ForensicsSearchSourceSchema,
     person: ForensicsSearchPersonSchema,
-    callbackUrl: z.string().trim().min(1),
     requestId: z.string().trim().min(1).optional(),
   })
   .passthrough();
+const DispatchRequestSchema = z.preprocess(
+  (value) =>
+    isRecord(value) && !Object.prototype.hasOwnProperty.call(value, 'target')
+      ? { ...value, target: 'processor' }
+      : value,
+  z.discriminatedUnion('target', [
+    DispatchRequestBaseSchema.extend({
+      target: z.literal('processor'),
+      callbackUrl: z.string().trim().min(1),
+    }).passthrough(),
+    DispatchRequestBaseSchema.extend({
+      target: z.literal('ai_inbox'),
+      aiRequest: AiInboxRequestSchema,
+    }).passthrough(),
+  ]),
+);
 
 const DispatchRecordSchema = z
   .object({
@@ -125,7 +144,8 @@ export class ForensicsDispatchOutboxStore {
 
   async persistSearchAndDispatches(
     search: ForensicsSearchRecord,
-    requests: DispatchRequest[],
+    requests: ForensicsDispatchRequest[],
+    retry?: { predecessorId: string; retryKey: string; actorId: string },
   ): Promise<ForensicsSearchRecord> {
     const validatedSearch = ForensicsSearchRecordSchema.parse(search);
     const nowMs = Date.now();
@@ -134,10 +154,26 @@ export class ForensicsDispatchOutboxStore {
       this.createDispatchRecord(request, nowIso, nowMs),
     );
 
+    let committedId = validatedSearch.id;
     await this.store.withTransaction(async (client) => {
+      if (retry) {
+        const previous = await this.store.getSearchForUpdateTx(client, validatedSearch.tenantId, retry.predecessorId);
+        if (!previous) throw new NotFoundException('Forensics predecessor search not found');
+        const replay = await this.store.findRetrySearchTx(client, validatedSearch.tenantId, retry.predecessorId, retry.retryKey, retry.actorId);
+        if (replay) { committedId = replay.id; return; }
+        const expected = retryablePersonIds(previous).sort();
+        if (JSON.stringify(expected) !== JSON.stringify(validatedSearch.people.map(person => person.personId).sort())) {
+          throw new ConflictException('Forensics retry tasks changed before commit');
+        }
+      }
       await this.store.saveSearchTx(client, validatedSearch);
       for (const record of dispatchRecords) {
         await this.insertDispatchRecordTx(client, record);
+      }
+      if (retry) {
+        await client.query(`INSERT INTO forensics_retry_receipts
+          (tenant_id,predecessor_search_id,retry_key,actor_sub,search_id) VALUES ($1,$2,$3,$4,$5)`,
+          [validatedSearch.tenantId, retry.predecessorId, retry.retryKey, retry.actorId, validatedSearch.id]);
       }
       await this.store.insertAuditEntryTx(client, {
         tenantId: validatedSearch.tenantId,
@@ -155,20 +191,25 @@ export class ForensicsDispatchOutboxStore {
     });
 
     return (
-      (await this.store.getSearch(validatedSearch.tenantId, validatedSearch.id)) ?? validatedSearch
+      (await this.store.getSearch(validatedSearch.tenantId, committedId)) ?? validatedSearch
     );
   }
 
-  async claimDueDispatches(limit = 10): Promise<ForensicsDispatchRecord[]> {
+  async claimDueDispatches(
+    limit = 10,
+    eligibleTargets: Array<'processor' | 'ai_inbox'> = ['processor', 'ai_inbox'],
+  ): Promise<ForensicsDispatchRecord[]> {
+    if (!eligibleTargets.length) return [];
     return this.db.transaction(async (client) => {
       const { rows } = await client.query<DispatchRow>(
         `
           WITH due AS (
             SELECT outbox_id
             FROM forensics_dispatch_attempts
-            WHERE status IN ('pending', 'retry')
+            WHERE status IN ('pending', 'retry', 'processing')
               AND next_attempt_at <= NOW()
               AND (lease_until IS NULL OR lease_until <= NOW())
+              AND COALESCE(request_json->>'target', 'processor') = ANY($3::text[])
             ORDER BY next_attempt_at ASC, created_at ASC
             FOR UPDATE SKIP LOCKED
             LIMIT $1
@@ -203,10 +244,20 @@ export class ForensicsDispatchOutboxStore {
             outbox.last_error,
             outbox.request_json
         `,
-        [limit, this.leaseMs],
+        [limit, this.leaseMs, eligibleTargets],
       );
       return rows.map((row) => this.mapRowToDispatchRecord(row));
     });
+  }
+
+  async isDispatchCurrent(record: ForensicsDispatchRecord): Promise<boolean> {
+    const result = await this.db.query(`SELECT 1 FROM forensics_dispatch_attempts d
+      JOIN forensics_search_tasks t ON t.tenant_id=d.tenant_id AND t.search_id=d.search_id AND t.task_id=d.task_id
+      WHERE d.outbox_id=$1 AND d.tenant_id=$2 AND d.search_id=$3 AND d.task_id=$4
+      AND d.status='processing' AND d.attempt_count=$5
+      AND COALESCE(t.task_json->>'internalStatus','')<>'cancelled'`,
+      [record.id, record.tenantId, record.searchId, record.taskId, record.attemptCount]);
+    return result.rows.length > 0;
   }
 
   async markAccepted(
@@ -228,10 +279,12 @@ export class ForensicsDispatchOutboxStore {
           AND tenant_id = $3
           AND search_id = $4
           AND task_id = $5
+          AND status = 'processing'
+          AND attempt_count = $6
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
-      [record.id, externalJobId ?? null, record.tenantId, record.searchId, record.taskId],
+      [record.id, externalJobId ?? null, record.tenantId, record.searchId, record.taskId, record.attemptCount],
     );
     assertTenantScopedOutboxMutation(rows, record, 'accepted');
     return this.mapRowToDispatchRecord(rows[0]);
@@ -256,6 +309,8 @@ export class ForensicsDispatchOutboxStore {
           AND tenant_id = $4
           AND search_id = $5
           AND task_id = $6
+          AND status = 'processing'
+          AND attempt_count = $7
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
@@ -266,6 +321,7 @@ export class ForensicsDispatchOutboxStore {
         record.tenantId,
         record.searchId,
         record.taskId,
+        record.attemptCount,
       ],
     );
     assertTenantScopedOutboxMutation(rows, record, 'retry');
@@ -289,17 +345,19 @@ export class ForensicsDispatchOutboxStore {
           AND tenant_id = $3
           AND search_id = $4
           AND task_id = $5
+          AND status = 'processing'
+          AND attempt_count = $6
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
-      [record.id, errorMessage, record.tenantId, record.searchId, record.taskId],
+      [record.id, errorMessage, record.tenantId, record.searchId, record.taskId, record.attemptCount],
     );
     assertTenantScopedOutboxMutation(rows, record, 'dead');
     return this.mapRowToDispatchRecord(rows[0]);
   }
 
   private createDispatchRecord(
-    request: DispatchRequest,
+    request: ForensicsDispatchRequest,
     nowIso: string,
     nowMs: number,
   ): ForensicsDispatchRecord {
@@ -415,7 +473,11 @@ function assertTenantScopedOutboxMutation(
     return;
   }
   throw new Error(
-    `forensics_dispatch_attempts tenant boundary check failed for ${targetStatus} ` +
+    `forensics_dispatch_attempts tenant boundary check failed or dispatch claim lost for ${targetStatus} ` +
       `(tenantId=${record.tenantId}, searchId=${record.searchId}, taskId=${record.taskId}, outboxId=${record.id})`,
   );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

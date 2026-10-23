@@ -1,4 +1,4 @@
-﻿import type { Browser } from 'playwright';
+import { request } from 'node:http';
 import { createReportI18n } from '../i18n/report-i18n';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
@@ -9,14 +9,14 @@ import {
   type ReportPdfData,
 } from './report-pdf';
 import type { ReportOperatorFacts, ReportOperatorFactValue } from './report-metrics';
+import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { reportAlertTypeLabel } from './report-operator-labels';
 
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
 
 export const REPORT_RENDERER_UNAVAILABLE_HINT =
-  'Install a Chromium build in the reports image (Alpine: apk add chromium) and point ' +
-  'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH at it, or set the Helm runtime value ' +
-  'report-renderer=pdfkit to accept the reduced-fidelity PDFKit document deliberately.';
+  'The isolated Reports printer container must listen on 127.0.0.1:7002 using the same Reports image and retained seccomp profile.';
 
 const PDFKIT_DOWNGRADE_WARNING =
   'REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. ' +
@@ -53,6 +53,23 @@ export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSect
       title: 'Verified People Counts',
       fields: ['operatorFacts', 'kpis.mallPeopleEstimate', 'kpis.totalEntries'],
     },
+    ...(_data.forecast
+      ? [
+          {
+            key: 'daily-detection-forecast',
+            title: 'Daily Detection Forecast',
+            fields: [
+              'forecast.status',
+              'forecast.scope',
+              'forecast.method',
+              'forecast.quality',
+              'forecast.calibration',
+              'forecast.heldOutCoverage',
+              'forecast.forecast',
+            ],
+          },
+        ]
+      : []),
     {
       key: 'alerts-infrastructure',
       title: 'Alerts / Infrastructure',
@@ -110,35 +127,7 @@ export async function renderReportPdf({
     charts: buildReportCharts(report, i18n),
   });
 
-  // No silent downgrade: a renderer that cannot run fails the report. Producing
-  // the PDFKit document under REPORT_RENDERER=playwright shipped customers a
-  // different document than the one this deployment claims to produce, with no
-  // signal anywhere.
-  let browser: Browser;
-  try {
-    browser = await launchReportBrowser();
-  } catch (error) {
-    throw new Error(
-      `REPORT_RENDERER=playwright but Chromium could not be launched: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
-    );
-  }
-
-  try {
-    const page = await browser.newPage({
-      viewport: { width: 1440, height: 1600 },
-      deviceScaleFactor: 1,
-    });
-    await page.setContent(html, { waitUntil: 'load' });
-    await page.emulateMedia({ media: 'print' });
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      preferCSSPageSize: true,
-    });
-    return { pdfBuffer, filename };
-  } finally {
-    await browser.close();
-  }
+  return { pdfBuffer: await printReportHtml(html), filename };
 }
 
 /**
@@ -159,30 +148,12 @@ export async function assertReportRendererAvailable(logger: {
     return mode;
   }
 
-  let browser: Browser;
   try {
-    browser = await launchReportBrowser();
+    await printReportHtml('<html><body>veyviz report renderer probe</body></html>');
   } catch (error) {
     throw new Error(
-      `REPORT_RENDERER=playwright but this image cannot launch Chromium: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
+      `REPORT_RENDERER=playwright but the isolated printer cannot render a PDF: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
     );
-  }
-
-  try {
-    const page = await browser.newPage();
-    await page.setContent('<html><body>veyviz report renderer probe</body></html>', {
-      waitUntil: 'load',
-    });
-    const probe = await page.pdf({ format: 'A4' });
-    if (!probe.length) {
-      throw new Error('the probe render produced an empty PDF');
-    }
-  } catch (error) {
-    throw new Error(
-      `REPORT_RENDERER=playwright but this image cannot render a PDF: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
-    );
-  } finally {
-    await browser.close();
   }
 
   logger.log('Report renderer ready: enterprise HTML rendered to PDF by Chromium.');
@@ -194,23 +165,53 @@ export function resolveReportRendererMode(): ReportRendererMode {
   return value === 'pdfkit' ? 'pdfkit' : 'html_playwright';
 }
 
-async function launchReportBrowser(): Promise<Browser> {
-  // playwright costs roughly 42 MB of resident memory and 0.5s to load. Only the
-  // Chromium renderer needs it, so a pod running REPORT_RENDERER=pdfkit no longer
-  // pays for a browser driver it never uses. Under the default Chromium renderer
-  // this simply moves the same load to the startup probe a moment later.
-  const { chromium } = await import('playwright');
-
-  return chromium.launch({
-    headless: true,
-    // --disable-dev-shm-usage: Kubernetes gives a container a 64 MiB /dev/shm,
-    // which Chromium overruns while laying out a full report page.
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-    executablePath:
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
-      process.env.CHROMIUM_PATH?.trim() ||
-      undefined,
-  });
+async function printReportHtml(html: string): Promise<Buffer> {
+  const htmlBytes = Buffer.byteLength(html, 'utf8');
+  if (!htmlBytes || htmlBytes > 2 * 1024 * 1024) throw new Error('Report HTML exceeds printer bounds');
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      const connection = request({
+        hostname: '127.0.0.1',
+        port: 7002,
+        path: '/print',
+        method: 'POST',
+        headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': htmlBytes },
+      }, (response) => {
+        if (response.statusCode !== 200 || response.headers['content-type'] !== 'application/pdf') {
+          response.destroy();
+          reject(new Error(`Isolated report printer refused PDF (status ${response.statusCode})`));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        response.on('data', (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > 16 * 1024 * 1024) {
+            response.destroy(new Error('Printer PDF exceeds 16 MiB'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('aborted', () => reject(new Error('Printer PDF response was interrupted')));
+        response.on('error', reject);
+        response.on('end', () => {
+          const pdf = Buffer.concat(chunks);
+          if (pdf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+            reject(new Error('Printer returned invalid PDF'));
+          } else resolve(pdf);
+        });
+      });
+      connection.on('error', reject);
+      timeout = setTimeout(
+        () => connection.destroy(new Error('Isolated report printer timed out after 25 seconds')),
+        25000,
+      );
+      connection.end(html);
+    });
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 async function renderLegacyReportPdf(
@@ -248,10 +249,11 @@ async function renderLegacyReportPdf(
       doc.moveDown(0.5);
     };
 
-    const siteName = report.meta.siteName || 'Site';
+    const siteName = displayResourceName(report.meta.siteName, 'site', i18n.locale);
     const summary = report.summary.text || 'No summary text was provided for this window.';
 
-    doc.font('Helvetica-Bold').fontSize(20).fillColor('#0a0f1e').text(siteName);
+    const replay = isTestReplay(report.meta) || report.alerts.byType.some(entry => entry.testReplay === true);
+    doc.font('Helvetica-Bold').fontSize(20).fillColor('#0a0f1e').text(withTestReplay(siteName, replay));
     doc.font('Helvetica').fontSize(11).fillColor('#475569').text(i18n.strings.subtitle);
     doc.moveDown(0.5);
     doc.text(`Report ID: ${report.meta.reportId}`);
@@ -267,6 +269,23 @@ async function renderLegacyReportPdf(
 
     doc.moveDown();
     writeSection('Executive Summary', [report.summary.status, summary]);
+    if (report.forecast) {
+      const forecast = report.forecast;
+      writeSection(
+        'Daily Detection Forecast',
+        forecast.status === 'available'
+          ? [
+              'Empirical ranges are not guaranteed coverage. Four held-out observations per horizon cannot establish 90% coverage.',
+              `Source: ${forecast.scope.sourceRevision}; timezone: ${forecast.scope.timezone}`,
+              ...forecast.forecast.map(
+                (row) =>
+                  `${row.day}: ${row.point} detections; empirical range ${row.lower} to ${row.upper}`,
+              ),
+              `Held-out mean absolute error: ${forecast.quality.candidateMae} detections.`,
+            ]
+          : ['Forecast unavailable: complete owner history or accepted backtest is required.'],
+      );
+    }
     const boundary = report.operatorFacts?.boundaries[0];
     const factValue = (fact: ReportOperatorFactValue | undefined) =>
       fact?.status === 'available' && fact.value !== null
@@ -327,8 +346,9 @@ async function renderLegacyReportPdf(
     );
 
     writeSection('Alerts and Infrastructure', [
-      `Alert Breakdown: ${report.alerts.byCategory.map((entry) => `${entry.category}=${entry.count}`).join(', ') || 'None'}`,
-      `Offline Cameras: ${(report.analytics.offlineCameras ?? []).map((entry) => entry.location).join(', ') || 'None'}`,
+      `Alert Breakdown: ${report.alerts.byCategory.map((entry) => `${operatorTerm(entry.category, i18n.locale)}=${entry.count}`).join(', ') || 'None'}`,
+      ...report.alerts.byType.map(entry => `${reportAlertTypeLabel(entry, i18n.locale)}: ${i18n.formatCount(entry.count, '0')}`),
+      `Offline Cameras: ${(report.analytics.offlineCameras ?? []).map((entry) => displayResourceName(entry.location, 'camera', i18n.locale)).join(', ') || 'None'}`,
       `Classification: ${report.meta.classification}`,
     ]);
 

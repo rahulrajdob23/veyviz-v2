@@ -9,6 +9,7 @@ import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
 const OWNED_COLLECTIONS = [
   'forensicsAiJobs',
   'forensicsAiNotices',
+  'forensicsAiExecutionConfigs',
   'forensicsOutbox',
   'forensicsSearches',
 ];
@@ -24,12 +25,14 @@ const OWNED_COLLECTIONS = [
 function makeFakeDb(input: {
   forensics_ai_jobs?: Array<{ tenant_id: string }>;
   forensics_ai_notices?: Array<{ tenant_id: string }>;
+  forensics_ai_execution_configurations?: Array<{ tenant_id: string }>;
   forensics_dispatch_outbox: Array<{ tenant_id: string }>;
   forensics_searches: Array<{ tenant_id: string }>;
 }) {
   const rows = {
     forensics_ai_jobs: [] as Array<{ tenant_id: string }>,
     forensics_ai_notices: [] as Array<{ tenant_id: string }>,
+    forensics_ai_execution_configurations: [] as Array<{ tenant_id: string }>,
     ...input,
   };
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
@@ -40,7 +43,7 @@ function makeFakeDb(input: {
     )
       return { rows: [], rowCount: 0 };
     const match = normalized.match(
-      /^DELETE FROM (forensics_ai_jobs|forensics_ai_notices|forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
+      /^DELETE FROM (forensics_ai_jobs|forensics_ai_notices|forensics_ai_execution_configurations|forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
     );
     if (!match) {
       throw new Error(`unexpected query in test fake: ${normalized}`);
@@ -68,6 +71,7 @@ describe('forensics.tenant.purge', () => {
       forensics_searches: [],
       forensics_ai_jobs: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
       forensics_ai_notices: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
+      forensics_ai_execution_configurations: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
     });
     const result = await new ForensicsTenantPurgeService(db as never).purgeTenant('tenant-a');
     expect(result).toEqual({
@@ -75,12 +79,14 @@ describe('forensics.tenant.purge', () => {
       deleted: {
         forensicsAiJobs: 1,
         forensicsAiNotices: 1,
+        forensicsAiExecutionConfigs: 1,
         forensicsOutbox: 0,
         forensicsSearches: 0,
       },
     });
     expect(rows.forensics_ai_jobs).toEqual([{ tenant_id: 'tenant-b' }]);
     expect(rows.forensics_ai_notices).toEqual([{ tenant_id: 'tenant-b' }]);
+    expect(rows.forensics_ai_execution_configurations).toEqual([{ tenant_id: 'tenant-b' }]);
     expect(query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
     expect(query.mock.calls[1][0]).toContain('INSERT INTO forensics_ai_tenant_fences');
   });
@@ -106,6 +112,7 @@ describe('forensics.tenant.purge', () => {
       deleted: {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
+        forensicsAiExecutionConfigs: 0,
         forensicsOutbox: 2,
         forensicsSearches: 1,
       },
@@ -150,6 +157,7 @@ describe('forensics.tenant.purge', () => {
       deleted: {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
+        forensicsAiExecutionConfigs: 0,
         forensicsOutbox: 1,
         forensicsSearches: 1,
       },
@@ -160,6 +168,7 @@ describe('forensics.tenant.purge', () => {
       deleted: {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
+        forensicsAiExecutionConfigs: 0,
         forensicsOutbox: 0,
         forensicsSearches: 0,
       },

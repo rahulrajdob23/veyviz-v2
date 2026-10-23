@@ -8,7 +8,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   Area,
   AreaChart,
-  Bar,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip as RTooltip,
@@ -59,21 +58,17 @@ function AreaGradient({ id }: { id: string }) {
   );
 }
 
-export type OccupancyTrendPoint = {
-  ts: number;
-  t: string;
-  v: number | null;
-  min: number | null;
-  max: number | null;
-  count: number;
-};
+// A null value is a source-reported gap; available estimates, including zero, stay numeric.
+export type MallEstimateHistoryPoint = { observedAt: string; value: number | null };
 
 export function OccupancyTrendChart({
   data,
-  showBars,
+  from,
+  to,
 }: {
-  data: OccupancyTrendPoint[];
-  showBars: boolean;
+  data: { ts: number; value: number | null }[];
+  from: number;
+  to: number;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -92,6 +87,11 @@ export function OccupancyTrendChart({
 
         <XAxis
           dataKey="ts"
+          type="number"
+          scale="time"
+          domain={[from, to]}
+          ticks={Array.from({ length: 7 }, (_, index) => from + ((to - from) * index) / 6)}
+          allowDataOverflow
           tick={AXIS_TICK}
           tickLine={false}
           axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}
@@ -111,28 +111,20 @@ export function OccupancyTrendChart({
           content={({ active, payload }) => {
             if (active && payload && payload.length) {
               const d = payload[0].payload;
-              if (!d || d.v === null) return null;
+              if (!d || d.value === null) return null;
               return (
                 <div className="shadow-xl" style={TOOLTIP_STYLE}>
                   <p
                     className="text-primary"
                     style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
                   >
-                    {d.t}
+                    {formatDashboardDateTime(d.ts, locale)}
                   </p>
                   <p className="text-foreground" style={{ margin: '2px 0' }}>
-                    {t('occupancy.average')}{' '}
+                    {t('occupancy.title')}{' '}
                     <span className="text-primary" style={{ fontWeight: 600 }}>
-                      {d.v}
+                      {d.value}
                     </span>
-                  </p>
-                  <p className="text-muted-foreground" style={{ margin: '2px 0' }}>
-                    {t('occupancy.minimum')} <span className="text-sky-400">{d.min ?? '-'}</span>
-                    {' - '}
-                    {t('occupancy.maximum')} <span className="text-rose-400">{d.max ?? '-'}</span>
-                  </p>
-                  <p className="text-muted-foreground" style={{ margin: '2px 0' }}>
-                    {t('occupancy.samples', { count: d.count })}
                   </p>
                 </div>
               );
@@ -142,12 +134,10 @@ export function OccupancyTrendChart({
           cursor={TOOLTIP_CURSOR}
         />
 
-        {showBars && <Bar dataKey="v" fill="url(#areaGrad)" opacity={0.6} radius={[2, 2, 0, 0]} />}
-
         <Area
           type="monotone"
-          dataKey="v"
-          name={t('occupancy.seriesName')}
+          dataKey="value"
+          name={t('occupancy.title')}
           stroke="hsl(var(--primary))"
           strokeWidth={2}
           fill="url(#areaGrad)"

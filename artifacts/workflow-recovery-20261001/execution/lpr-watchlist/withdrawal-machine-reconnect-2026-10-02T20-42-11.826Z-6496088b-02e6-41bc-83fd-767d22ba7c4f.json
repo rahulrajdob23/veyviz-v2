@@ -1,0 +1,193 @@
+{
+  "status": "failed_setup_or_oracle",
+  "runId": "6496088b-02e6-41bc-83fd-767d22ba7c4f",
+  "tenantId": "w04-machine-6496088b-02e6-41bc-83fd-767d22ba7c4f",
+  "dbName": "workflow_w04_machine_6496088b02e641bc83fd767d22ba7c4f",
+  "checks": [
+    {
+      "name": "Native-issued certificate, verified peer and active watchlist purpose; missing/untrusted/wrong-purpose refused unchanged",
+      "passed": true,
+      "observed": {
+        "fingerprint": "7c4ce13429ec56b5fb6a7a77efc356d665160a46eeae38443b3b8f459fe3a39e",
+        "wrongPurposeStatus": 403
+      }
+    }
+  ],
+  "pins": [
+    {
+      "source": "services/device-identity/src/persistence/device-identity-postgres.service.ts",
+      "dist": "services/device-identity/dist/persistence/device-identity-postgres.service.js",
+      "sourceSha": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+      "distSha": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80"
+    },
+    {
+      "source": "services/device-identity/src/persistence/device-identity.store.ts",
+      "dist": "services/device-identity/dist/persistence/device-identity.store.js",
+      "sourceSha": "4a7a17d6725dcef6a871d9a4dd673820a528599d1a838321f3e6a8726ac65f27",
+      "distSha": "c483cfc789d658c59c52103aaff3921498c3c6214e69a62dc4b204672786b843"
+    },
+    {
+      "source": "services/device-identity/src/domain/certificate-authority.service.ts",
+      "dist": "services/device-identity/dist/domain/certificate-authority.service.js",
+      "sourceSha": "d086e5641e921ecfa697c5c2e2b74f806283b56fee5ca1b885ea3fabf034df8d",
+      "distSha": "acb5493940a22bca2daae2b34fceade05367fc588e5669001ccbc896c14b6ed2"
+    },
+    {
+      "source": "services/device-identity/src/persistence/integration-subscription.store.ts",
+      "dist": "services/device-identity/dist/persistence/integration-subscription.store.js",
+      "sourceSha": "e870933b4b91a473f1bed473f4391565abdb239596b13e3335a50d73f91a7436",
+      "distSha": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4"
+    },
+    {
+      "source": "services/device-identity/src/domain/integration-subscriptions.service.ts",
+      "dist": "services/device-identity/dist/domain/integration-subscriptions.service.js",
+      "sourceSha": "9d0e396ea98df380381e55e4481c81cde5a754e498718f16eebc3d83591c85ba",
+      "distSha": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed"
+    },
+    {
+      "source": "services/device-identity/src/domain/device-identity-authority.service.ts",
+      "dist": "services/device-identity/dist/domain/device-identity-authority.service.js",
+      "sourceSha": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+      "distSha": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f"
+    },
+    {
+      "source": "services/device-identity/src/domain/service-client-lifecycle-owner.service.ts",
+      "dist": "services/device-identity/dist/domain/service-client-lifecycle-owner.service.js",
+      "sourceSha": "217ed4aa875453fe2042c8ec0470157f8a6386c2c9d2d9c847cef9a193b84dc7",
+      "distSha": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d"
+    },
+    {
+      "source": "services/device-identity/src/domain/device-identity-tenant-purge.service.ts",
+      "dist": "services/device-identity/dist/domain/device-identity-tenant-purge.service.js",
+      "sourceSha": "3e8080088fb0d9838968f3a1b6a269fda30f0c19ff4e32e7d551fe69f03608ee",
+      "distSha": "6822457c7901af5a96b7940a0d71428166440d03a2dd1971e263ee6c1002ef68"
+    },
+    {
+      "source": "services/device-identity/src/domain/device-identity.controller.ts",
+      "dist": "services/device-identity/dist/domain/device-identity.controller.js",
+      "sourceSha": "75c791b4f00ea7494297d999984d0f0eccbe45a333d312505c3171137a04fd17",
+      "distSha": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-person.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-person.model.js",
+      "sourceSha": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a",
+      "distSha": "5dbef718dce5a4b34e992b6748791e90a42ba7238978ed99511d35987e0847d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-match.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-match.model.js",
+      "sourceSha": "69259b7b6f784eb5ea549fde43d31d0dc0994a1aca784d69a2972f2f027a13ed",
+      "distSha": "874c8bad069d616c5c03b4cf77dba68f282e90399829a2f4faa680d1d9cb966c"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-subscriber.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-subscriber.model.js",
+      "sourceSha": "3e9c669ee68327e807168024e9902e7042015840620b82f12e96c6535ec39eac",
+      "distSha": "4c2ad871201532b914a5b7955abab1fbae11b91e8877e140518ebe1fd4ecdc60"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-sync-config.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-sync-config.model.js",
+      "sourceSha": "880af9e5014e9db6bec7b9d5c400e71e328fc5901c9c181272ea5cbeee77f05b",
+      "distSha": "9200691d1b5fdd2d3c085816bdfa471cd448b945cdf955e17e76ff7adb81e6d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-policy.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-policy.model.js",
+      "sourceSha": "1824f496b1cbc56dd76f7b85bef0d2b0b524172ed33ddef7bc21c1979e26faf0",
+      "distSha": "a3f2dbe6ee2392a3659774ee4167163951c0de6fa2dbea6022a0a5a2e65f46e6"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.store.ts",
+      "dist": "services/watchlist/dist/services/watchlist.store.js",
+      "sourceSha": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "distSha": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.service.ts",
+      "dist": "services/watchlist/dist/services/watchlist.service.js",
+      "sourceSha": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2",
+      "distSha": "e8b9ecd03d55b56ae34c833df485e25d8cd8fdedbbc2744a47ff3b5a4fbbae88"
+    },
+    {
+      "source": "services/watchlist/src/services/storage.service.ts",
+      "dist": "services/watchlist/dist/services/storage.service.js",
+      "sourceSha": "48d6ee410b50e80915b76028b53107372e49fd3764a9daf930fc5273816928e9",
+      "distSha": "06937f6f3d38e05c4933e2b48e8b8ab93bf82aeb31ab678778a5b978342d9880"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.service.js",
+      "sourceSha": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "distSha": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.controller.js",
+      "sourceSha": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "distSha": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    },
+    {
+      "source": "services/watchlist/src/http-rpc-exception.filter.ts",
+      "dist": "services/watchlist/dist/http-rpc-exception.filter.js",
+      "sourceSha": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "distSha": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "source": "services/api-gateway/src/api/watchlist/watchlist.service.ts",
+      "dist": "services/api-gateway/dist/api/watchlist/watchlist.service.js",
+      "sourceSha": "d626b43e2b119e831797877088eccf087c0cd0cc78cc9bc51f17cfa94d9c0d25",
+      "distSha": "558ed956959bc61de15d603cc3d0fa9f1df859673cf0b87b5b5dc43f66399cae"
+    },
+    {
+      "source": "services/api-gateway/src/auth/service-client-mtls-identity.ts",
+      "dist": "services/api-gateway/dist/auth/service-client-mtls-identity.js",
+      "sourceSha": "c6853e0c236a81c50f9bffface2c3576fef1179d34143e31ff5e7699c76c0fad",
+      "distSha": "bdeec76909a7413f5c331f53421ab6489d539ac9ab898ffe261e473967a92b1b"
+    },
+    {
+      "source": "services/api-gateway/src/auth/mtls-certificate-status.service.ts",
+      "dist": "services/api-gateway/dist/auth/mtls-certificate-status.service.js",
+      "sourceSha": "523f8481c56f65533a0faf46dc31439e12c7bf4a494e053fa4266e1c925b6ea4",
+      "distSha": "b45fe09987c19824a6ca1edb843f4d4fdee65dbd4660746bc17a1bb814982d0b"
+    }
+  ],
+  "limits": [
+    "Actual native DeviceIdentity PostgreSQL bootstrap/certificate/active-purpose authority, verified HTTPS peer, Gateway Watchlist proxy, Watchlist Mongo/Redis and Alerts current lookup.",
+    "Fixture HTTPS edge invokes native certificate identity/status and enforces native returned watchlist.sync.read; deployed ingress/full OIDC guard chain is not proved.",
+    "Actual integration-dispatcher signed HTTPS delivery/state and native DeviceIdentity subscription RPC. Approved synthetic HTTPS hostname maps only to capped loopback TLS transport; no external traffic.",
+    "Snapshot/delta receipt and webhook200 are RECEIVED/DELIVERED only. No Watchlist Applied owner contract or independent matcher/index implementation exists in inspected sources/local AI mock tools; no inference/application claim.",
+    "Synthetic owned initial PNG/profile input through native DTO/controller; no external storage/provider/message. Already-admitted Alerts finish race remains separate; this proves fresh current lookup refusal. Retained datasets are not deleted."
+  ],
+  "driverSha": "337c4ed21506268f6cc4ee9470b5fb3e1c054a55ee4244016c7245e368771153",
+  "helperPins": [
+    {
+      "file": "../ai-sync/runtime.cjs",
+      "sha": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53"
+    },
+    {
+      "file": "../ai-sync/identity.cjs",
+      "sha": "336da3bac76f5b58a35e8d73f86cb2235f9131054fd079db07b890898745666e"
+    }
+  ],
+  "identityDatabase": "workflow_ai_sync_1c1a3e97755a40abbfd3abfe0bf7ebbf",
+  "machine": {
+    "clientId": "owned-watchlist-reader",
+    "fingerprint": "7c4ce13429ec56b5fb6a7a77efc356d665160a46eeae38443b3b8f459fe3a39e",
+    "persisted": true,
+    "purpose": "watchlist_sync"
+  },
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:\n\n500 !== 200\n"
+  },
+  "frames": [
+    "",
+    "500 !== 200",
+    "",
+    "    at main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\withdrawal-machine-reconnect-real-owner.cjs:76:94)"
+  ],
+  "resourcesClosed": true
+}

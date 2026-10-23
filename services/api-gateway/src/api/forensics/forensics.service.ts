@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  Optional,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -10,9 +11,17 @@ import {
   API_GATEWAY_INTERNAL_COMMANDS,
   type InternalCommandName,
   parseApiGatewayCommandPayload,
+  ForensicsEvidenceUploadRequestSchema,
+  ForensicsEvidenceUploadLookupSchema,
+  ForensicsEvidenceUploadGrantSchema,
+  type ForensicsEvidenceUploadRequest,
+  type ForensicsEvidenceUploadLookup,
+  type ForensicsEvidenceUploadGrant,
 } from '@veyviz/contracts';
 import type {
   ForensicsCallbackPayload,
+  ForensicsCancelRequest,
+  ForensicsRetryRequest,
   ForensicsSearchRequest,
   ForensicsSearchStatus,
 } from '@veyviz/shared';
@@ -25,6 +34,9 @@ import {
   recordForensicsProcessorDisabled,
 } from '../../common/production-observability';
 import { resolveTenantForensicsConfig } from '../../config/tenant-menu-config';
+import { throwRpcHttpException } from '../../common/rpc-http-error';
+import type { ForensicsMediaPath } from '@veyviz/contracts';
+import { StorageService } from '../../services/storage.service';
 
 type PrincipalContext = {
   sub: string;
@@ -35,11 +47,16 @@ type PrincipalContext = {
   jti?: string;
 };
 
+const REPORTS_SERVICE_PRINCIPAL: PrincipalContext = {
+  sub: 'reports-service',
+  principalType: 'client',
+};
+
 @Injectable()
 export class ForensicsService {
   private readonly client: ClientProxy;
 
-  constructor() {
+  constructor(@Optional() private readonly storage?: StorageService) {
     this.client = createInternalTcpClient({
       hostEnvKeys: ['FORENSICS_SERVICE_HOST', 'FORENSICS_HOST'],
       portEnvKeys: ['FORENSICS_SERVICE_PORT', 'FORENSICS_PORT'],
@@ -110,6 +127,84 @@ export class ForensicsService {
     }
   }
 
+  async getEvidenceMetadata(id: string, mediaPath: ForensicsMediaPath, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Forensics evidence requires a human principal');
+    this.requireTenantForensics(tenantId, true);
+    const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet;
+    const payload = await this.withForensicsServiceJwt({tenantId, id, mediaPath, sourceIp}, command, principal);
+    try {
+      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket:string;objectKey:string}}>(
+        {cmd:command}, parseApiGatewayCommandPayload(command, payload)));
+      if (!response?.media) throw new NotFoundException('Forensics evidence not found');
+      return response.media;
+    } catch (error) { throwRpcHttpException(error); }
+  }
+
+  async cancelSearch(
+    id: string,
+    body: ForensicsCancelRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    return this.mutateSearch(
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel,
+      id,
+      body,
+      tenantId,
+      user,
+      sourceIp,
+    );
+  }
+
+  async retrySearch(
+    id: string,
+    body: ForensicsRetryRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    return this.mutateSearch(
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry,
+      id,
+      body,
+      tenantId,
+      user,
+      sourceIp,
+    );
+  }
+
+  private async mutateSearch(
+    command: InternalCommandName,
+    id: string,
+    body: ForensicsCancelRequest | ForensicsRetryRequest,
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+  ): Promise<ForensicsSearchStatus> {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'user') {
+      throw new ForbiddenException(
+        'A human user is required to cancel or retry a search.',
+      );
+    }
+    this.requireTenantForensics(tenantId, true);
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, id, body, sourceIp: sourceIp?.trim() || undefined },
+      command,
+      principal,
+    );
+    try {
+      return await this.sendPublicStatus(command, payload);
+    } catch (error) {
+      if (isForensicsSearchNotFoundError(error)) {
+        throw new NotFoundException('Forensics search record not found');
+      }
+      throw error;
+    }
+  }
+
   async handleCallback(
     body: ForensicsCallbackPayload,
     tenantId: string,
@@ -135,6 +230,153 @@ export class ForensicsService {
     return status;
   }
 
+  async createEvidenceUpload(body: ForensicsEvidenceUploadRequest, tenantId: string, user?: RequestUser) {
+    const request = ForensicsEvidenceUploadRequestSchema.parse(body);
+    const grant = await this.sendEvidenceUpload('reserve', request, tenantId, user);
+    if (grant.completedAt) return { completed: true, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
+    if (!this.storage) throw new ServiceUnavailableException('Forensics storage signer unavailable');
+    const signed = await this.storage.createForensicsEvidenceUploadUrl(grant);
+    return { ...signed, completed: false, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
+  }
+
+  async completeEvidenceUpload(body: ForensicsEvidenceUploadLookup, tenantId: string, user?: RequestUser) {
+    const lookup = ForensicsEvidenceUploadLookupSchema.parse(body);
+    const grant = await this.sendEvidenceUpload('lookup', lookup, tenantId, user);
+    if (grant.completedAt) return { completed: true, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
+    if (!this.storage) throw new ServiceUnavailableException('Forensics storage verification unavailable');
+    const metadata = await this.storage.inspectForensicsEvidenceObject(grant);
+    const completed = await this.sendEvidenceUpload('complete', { lookup, metadata }, tenantId, user);
+    return { completed: true, evidenceUrl: completed.locator, retentionPolicyRef: completed.retentionPolicyRef };
+  }
+
+  private async sendEvidenceUpload(operation: 'reserve' | 'lookup' | 'complete', body: unknown,
+    tenantId: string, user?: RequestUser): Promise<ForensicsEvidenceUploadGrant> {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'client') throw new ForbiddenException('Forensics evidence upload requires a client principal');
+    this.requireTenantForensics(tenantId, false);
+    const command = `forensics.evidence-upload.${operation}`;
+    const payload = await this.withForensicsServiceJwt({ tenantId, body }, command, principal);
+    try {
+      const reply = await firstValueFrom(this.client.send<{ data?: unknown }>({ cmd: command }, payload));
+      const grant = ForensicsEvidenceUploadGrantSchema.parse(reply?.data);
+      const expected = operation === 'complete' ? (body as { lookup: ForensicsEvidenceUploadLookup }).lookup :
+        body as ForensicsEvidenceUploadLookup;
+      if (grant.tenantId !== tenantId || grant.request.searchId !== expected.searchId ||
+          grant.request.taskId !== expected.taskId || grant.request.requestId !== expected.requestId)
+        throw new ServiceUnavailableException('Forensics owner returned an invalid evidence reservation');
+      return grant;
+    } catch (error) { throwRpcHttpException(error, { fallbackMessage: 'Forensics evidence upload failed' }); }
+  }
+
+  async getAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig
+              .currentGet,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async reviseAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    body: Record<string, unknown>,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId, body },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async revokeAiExecutionConfig(
+    serviceClientId: string,
+    tenantId: string,
+    user?: RequestUser,
+  ): Promise<unknown> {
+    const principal = this.requirePrincipal(user);
+    const command =
+      API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke;
+    const payload = await this.withForensicsServiceJwt(
+      { tenantId, serviceClientId },
+      command,
+      principal,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    return this.sendExecutionConfigResponse(
+      firstValueFrom(
+        this.client.send<unknown>(
+          {
+            cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke,
+          },
+          validated,
+        ),
+      ),
+    );
+  }
+
+  async reportSiteSummary(input: {
+    tenantId: string;
+    siteRef: string;
+    cameraRefs: string[];
+    from: string;
+    to: string;
+  }): Promise<unknown> {
+    this.requireTenantForensics(input.tenantId, false);
+    const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary;
+    const payload = await this.withForensicsServiceJwt(
+      input,
+      command,
+      REPORTS_SERVICE_PRINCIPAL,
+    );
+    const validated = parseApiGatewayCommandPayload(command, payload);
+    const response = (await firstValueFrom(
+      this.client.send<unknown>(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary },
+        validated,
+      ),
+    )) as { data?: unknown } | null;
+    if (!response || response.data === undefined || response.data === null) {
+      throw new ServiceUnavailableException(
+        'Forensics report summary owner returned no aggregate data',
+      );
+    }
+    return response.data;
+  }
+
   private async sendPublicStatus(
     command: InternalCommandName,
     payload: Record<string, unknown>,
@@ -149,9 +391,16 @@ export class ForensicsService {
     return response.data;
   }
 
+  private async sendExecutionConfigResponse(
+    operation: Promise<unknown>,
+  ): Promise<unknown> {
+    const response = (await operation) as { data?: unknown } | null;
+    return response?.data ?? null;
+  }
+
   private async withForensicsServiceJwt<T extends Record<string, unknown>>(
     payload: T,
-    purpose: InternalCommandName,
+    purpose: string,
     principalOverride?: PrincipalContext,
   ): Promise<T & { internalToken: string }> {
     const principal = principalOverride ?? this.extractPrincipal(payload);

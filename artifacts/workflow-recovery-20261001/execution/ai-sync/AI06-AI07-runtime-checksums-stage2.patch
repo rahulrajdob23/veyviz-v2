@@ -1,0 +1,72 @@
+===================================================================
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml	
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle.yaml	
+@@ -8108,8 +8108,8 @@
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
+-        checksum.veyviz.com/configmap-device-identity-config: sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f
+-        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d
++        checksum.veyviz.com/configmap-device-identity-config: sha256:e839e3dcaf898e74c1b2c83da5d5c6be07c331dc8091ea29576b990f9bc3fa7e
++        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d
+       labels:
+         app.kubernetes.io/component: platform-core
+         app.kubernetes.io/name: device-identity-service
+@@ -8270,8 +8270,8 @@
+         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
+-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
++        checksum.veyviz.com/configmap-forensics-service-config: sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067
++        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913
+       labels:
+         app.kubernetes.io/component: forensics
+         app.kubernetes.io/name: forensics-service
+@@ -11019,8 +11019,8 @@
+         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
+-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
++        checksum.veyviz.com/configmap-forensics-service-config: sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067
++        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913
+       labels:
+         app.kubernetes.io/component: forensics
+         app.kubernetes.io/name: forensics-migrate
+===================================================================
+--- a/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml	
++++ b/deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml	
+@@ -8192,8 +8192,8 @@
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
+-        checksum.veyviz.com/configmap-device-identity-config: sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f
+-        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d
++        checksum.veyviz.com/configmap-device-identity-config: sha256:e839e3dcaf898e74c1b2c83da5d5c6be07c331dc8091ea29576b990f9bc3fa7e
++        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d
+       labels:
+         app.kubernetes.io/component: platform-core
+         app.kubernetes.io/name: device-identity-service
+@@ -8355,8 +8355,8 @@
+         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
+-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
++        checksum.veyviz.com/configmap-forensics-service-config: sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067
++        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913
+       labels:
+         app.kubernetes.io/component: forensics
+         app.kubernetes.io/name: forensics-service
+@@ -11130,8 +11130,8 @@
+         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
+         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
+-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
++        checksum.veyviz.com/configmap-forensics-service-config: sha256:d06c043f82f3d0b9b3000b7630e9bc18a1a3db51feb06bfb7b1f23a776bec067
++        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913
+       labels:
+         app.kubernetes.io/component: forensics
+         app.kubernetes.io/name: forensics-migrate

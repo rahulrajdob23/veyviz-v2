@@ -20,6 +20,7 @@ import {
   DRAWING_INTENT_MEASUREMENT_KINDS,
   DrawingMeasurementBindingV1Schema,
   DrawingRuleConditionGroupSchema,
+  DrawingRuleScheduleSchema,
   MEASUREMENT_INGEST_RESULTS,
   MEASUREMENT_KINDS,
   MEASUREMENT_REJECT_REASONS,
@@ -28,6 +29,20 @@ import {
   MeasurementIngestOutcomeSchema,
   MeasurementObservationV2Schema,
 } from '../dist/domain/measurement-v2.js';
+
+test('canonical schedule timezone is executable before a draft can be published', () => {
+  for (const timezone of ['UTC', 'Asia/Kolkata', 'America/New_York']) {
+    const schedule = { mode: 'windows', timezone, windows: [{ days: ['fri'], startMinuteOfDay: 1320, endMinuteOfDay: 120 }] };
+    assert.deepEqual(DrawingRuleScheduleSchema.parse(schedule), schedule);
+  }
+  for (const timezone of ['Mars/Olympus_Mons', 'Asia/Kolkataa', '   ', 'Asia/Kolkata ']) {
+    for (const mode of ['always_active', 'windows']) {
+      const result = DrawingRuleScheduleSchema.safeParse({ mode, timezone, windows: [{ days: ['mon'], startMinuteOfDay: 60, endMinuteOfDay: 120 }] });
+      assert.equal(result.success, false, `unexecutable ${mode} timezone must be refused: ${timezone}`);
+      assert.deepEqual(result.error.issues[0].path, ['timezone']);
+    }
+  }
+});
 import {
   MEASUREMENT_V2_FLAG_DEFAULTS,
   MEASUREMENT_V2_FLAG_NAMES,

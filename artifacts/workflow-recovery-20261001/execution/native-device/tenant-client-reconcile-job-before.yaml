@@ -1,0 +1,79 @@
+{{- $cfg := .Values.tenantClientReconcile | default dict }}
+{{- if ($cfg.enabled | default false) }}
+{{- $tenants := required "tenantClientReconcile.tenants is required" $cfg.tenants }}
+{{- $actor := required "tenantClientReconcile.actorId is required" $cfg.actorId }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tenant-client-reconcile
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "41"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        # Same network/CSI identity as the existing owner hook. Omit part-of so
+        # this one-shot process cannot become a serving IAM endpoint/HPA member.
+        app.kubernetes.io/component: iam
+        app.kubernetes.io/name: iam-service
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        veyviz.io/workload: tenant-client-reconcile
+    spec:
+      serviceAccountName: iam-service
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: reconcile
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "iam-service" "default" "iam-service:tpc-final") | quote }}
+          command: ["node", "dist/tenant-client-reconcile.main.js"]
+          env:
+            - name: IAM_CLIENT_RECONCILE_TENANTS
+              value: {{ $tenants | toJson | quote }}
+            - name: IAM_CLIENT_RECONCILE_ACTOR_ID
+              value: {{ $actor | quote }}
+            {{- range $name := list "IAM_MONGO_URI" "INTERNAL_SERVICE_TOKEN" "IAM_INTERNAL_SERVICE_TOKEN" "KEYCLOAK_ADMIN" "KEYCLOAK_ADMIN_PASSWORD" "KEYCLOAK_CLIENT_SECRET_API" "KEYCLOAK_CLIENT_SECRET_WEB" "KEYCLOAK_CLIENT_SECRET_BRIDGE" "MOBILE_OIDC_NATIVE_CLIENT_SECRET" }}
+            - name: {{ $name }}_FILE
+              value: /run/secrets/veyviz/{{ $name }}
+            {{- end }}
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/internal-http-pki/node-extra-ca-bundle.crt
+          envFrom:
+            - configMapRef:
+                name: iam-service-config
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: internal-http-pki, mountPath: /run/internal-http-pki, readOnly: true }
+            - { name: secret-manager-csi, mountPath: /run/secrets/veyviz, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: {{ .Values.internalHttpPki.secretName | quote }}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: iam-service-secret-manager
+{{- end }}

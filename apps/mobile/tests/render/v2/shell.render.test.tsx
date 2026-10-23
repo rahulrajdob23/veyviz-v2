@@ -57,7 +57,7 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    fireEvent.press(view.getByLabelText('Change scope. Currently All sites'));
+    fireEvent.press(view.getByLabelText('Change scope. Currently \u2068All sites\u2069'));
     fireEvent.press(view.getByText('Showroom'));
     expect(view.getByText('Showroom')).toBeTruthy();
   });
@@ -99,7 +99,7 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeNull();
     expect(view.queryByLabelText('Account and workspace')).toBeNull();
     expect(view.getByText('Alert detail')).toBeTruthy();
   });
@@ -113,7 +113,7 @@ describe('v2 shell', () => {
       </AppShell>,
     );
     const title = view.getByText('Home');
-    const scope = view.getByLabelText('Change scope. Currently All sites');
+    const scope = view.getByLabelText('Change scope. Currently \u2068All sites\u2069');
     // Both are text/pressable nodes rendered top-to-bottom; an ancestor walk isn't
     // available through RNTL, so read the order back off the rendered JSON tree instead.
     const json = JSON.stringify(view.toJSON());
@@ -134,7 +134,7 @@ describe('v2 shell', () => {
       </AppShell>,
     );
     expect(view.getByText('Alerts')).toBeTruthy();
-    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeNull();
     expect(view.queryByLabelText('Account and workspace')).toBeNull();
   });
 
@@ -147,8 +147,33 @@ describe('v2 shell', () => {
         <Text>content</Text>
       </AppShell>,
     );
-    expect(view.getByLabelText('Change scope. Currently All sites')).toBeTruthy();
+    expect(view.getByLabelText('Change scope. Currently \u2068All sites\u2069')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Account and workspace'));
     expect(onOpenAccount).toHaveBeenCalled();
   });
+});
+
+
+it.each([
+  {}, { onBack: () => undefined }, { scopeRowInContent: true },
+])('keeps the default two-line tail title and full accessible name (%j)', props => {
+  const title = 'A long site or alert title with its complete original wording';
+  const view = wrap(<AppShell title={title} {...props}><Text>content</Text></AppShell>);
+  const header = view.getByRole('header', { name: title });
+  expect(header.props.numberOfLines).toBe(2);
+  expect(header.props.ellipsizeMode).toBe('tail');
+  expect(header.props.accessibilityLabel).toBe(title);
+  expect(header.props.children).toBe(title);
+  view.unmount();
+});
+
+it('passes the opt-in identity presentation through AppShell to the actual title Text', () => {
+  const title = 'A long camera identity whose distinguishing suffix is Camera 02';
+  const view = wrap(<AppShell title={title} titlePresentation="identity" onBack={jest.fn()}><Text>content</Text></AppShell>);
+  const header = view.getByRole('header', { name: title });
+  expect(header.props.numberOfLines).toBe(1);
+  expect(header.props.ellipsizeMode).toBe('middle');
+  expect(header.props.accessibilityLabel).toBe(title);
+  expect(header.props.children).toBe(title);
+  view.unmount();
 });

@@ -1,4 +1,10 @@
 import { z } from 'zod';
+export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
+  .regex(/^[A-Za-z0-9_-]+$/)
+  .refine(key => !['__proto__', 'prototype', 'constructor', 'rawSnapshot', 'storageKey'].includes(key)))
+  .min(1).max(12);
+export type ForensicsMediaPath = z.infer<typeof ForensicsMediaPathSchema>;
+import { AiRouteIdSchema } from './ai-wakeup-v1';
 import type { InternalCommandName } from './generated/internal-command-catalog';
 import { isInternalCommandName } from './generated/internal-command-catalog';
 import { internalRpcEnvelopeSchema } from './rpc-envelope';
@@ -6,6 +12,7 @@ import { alertMediaUploadRequestSchema, recordingMediaUploadRequestSchema } from
 import {
   MobileNotificationSourceEventSchema,
   MobileV1AlertQuerySchema,
+  MobileV1AlertAggregateQuerySchema,
   MobileV1AnalyticsQuerySchema,
   MobileV1LprHistorySchema,
   MobileV1ListQuerySchema,
@@ -43,6 +50,7 @@ const queryEnvelopeSchema = internalRpcEnvelopeSchema.extend({
 
 const lprReadQuerySchema = z
   .object({
+    siteId: optionalStringSchema,
     cameraId: optionalStringSchema,
     agentId: optionalStringSchema,
     plateText: optionalStringSchema,
@@ -94,9 +102,19 @@ const reportWindowSchema = internalRpcEnvelopeSchema.extend({
   site: optionalStringSchema,
   locale: optionalStringSchema,
 });
+const reportTimezoneSchema = z.string().trim().min(1).max(120).refine(value => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
+  catch { return false; }
+}, 'A valid IANA timezone is required').optional();
+
+const reportPreviewSchema = reportWindowSchema.extend({
+  timezone: reportTimezoneSchema,
+  idempotencyKey: z.string().trim().min(8).max(200).optional(),
+});
 
 const reportRunSchema = internalRpcEnvelopeSchema
   .extend({
+    timezone: reportTimezoneSchema,
     windowMs: z.number().int().positive().optional(),
     site: optionalStringSchema,
     email: z.boolean().optional(),
@@ -118,6 +136,22 @@ const reportUploadSchema = reportRunSchema.extend({
 });
 
 const forensicsCallbackStatusSchema = z.enum(['queued', 'running', 'done', 'error']);
+
+export const ForensicsCancelRequestSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict();
+export const ForensicsRetryRequestSchema = z
+  .object({
+    retryKey: z.string().trim().min(1).max(128),
+  })
+  .strict();
+
+const forensicsSearchMutationSchema = internalRpcEnvelopeSchema.extend({
+  id: nonEmptyStringSchema,
+  internalToken: z.string().trim().min(1).max(8192),
+});
 
 const forensicsCallbackSchema = internalRpcEnvelopeSchema.extend({
   body: z
@@ -142,6 +176,144 @@ const forensicsStartSchema = internalRpcEnvelopeSchema.extend({
     })
     .strict(),
 });
+
+const forensicsExecutionConfigEnvelopeSchema = z
+  .object({
+    tenantId: internalRpcEnvelopeSchema.shape.tenantId,
+    serviceClientId: AiRouteIdSchema,
+    internalToken: z.string().trim().min(1).max(8192),
+  })
+  .strict();
+
+const forensicsExecutionConfigRevisionBodySchema = z
+  .object({
+    state: z.enum(['active', 'disabled']),
+    mode: z.enum(['live', 'mock']),
+    recipeRef: AiRouteIdSchema,
+    providerRef: AiRouteIdSchema,
+    modelRef: AiRouteIdSchema,
+  })
+  .strict();
+
+const forensicsSiteSummaryInstantSchema = z.string().datetime({ offset: true });
+const forensicsSiteSummaryCountSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const forensicsSiteSummaryRangeMs = 366 * 24 * 60 * 60 * 1000;
+
+export const ForensicsSiteSummaryPayloadSchema = z
+  .object({
+    tenantId: internalRpcEnvelopeSchema.shape.tenantId,
+    siteRef: AiRouteIdSchema,
+    // This is an exact scope list: [] means zero cameras. A site-wide caller
+    // must resolve and pass every registered camera ID explicitly.
+    cameraRefs: z.array(AiRouteIdSchema).max(100),
+    from: forensicsSiteSummaryInstantSchema,
+    to: forensicsSiteSummaryInstantSchema,
+    internalToken: z.string().trim().min(1).max(8192),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (new Set(value.cameraRefs).size !== value.cameraRefs.length) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'cameraRefs must not contain duplicates',
+        path: ['cameraRefs'],
+      });
+    }
+    const from = Date.parse(value.from);
+    const to = Date.parse(value.to);
+    if (from >= to) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'from must be earlier than to',
+        path: ['to'],
+      });
+    } else if (to - from > forensicsSiteSummaryRangeMs) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'site summary range cannot exceed 366 days',
+        path: ['to'],
+      });
+    }
+  });
+
+const forensicsSiteSummaryCountGroupSchema = z
+  .object({
+    total: forensicsSiteSummaryCountSchema,
+    queued: forensicsSiteSummaryCountSchema,
+    running: forensicsSiteSummaryCountSchema,
+    completed: forensicsSiteSummaryCountSchema,
+    failed: forensicsSiteSummaryCountSchema,
+  })
+  .strict()
+  .refine(
+    (counts) => counts.total === counts.queued + counts.running + counts.completed + counts.failed,
+    'search status counts must add up to total',
+  );
+
+const forensicsSiteSummaryTaskCountsSchema = z
+  .object({
+    total: forensicsSiteSummaryCountSchema,
+    pending: forensicsSiteSummaryCountSchema,
+    completed: forensicsSiteSummaryCountSchema,
+    failed: forensicsSiteSummaryCountSchema,
+    completedWithResults: forensicsSiteSummaryCountSchema,
+    completedWithoutResults: forensicsSiteSummaryCountSchema,
+  })
+  .strict()
+  .refine(
+    (counts) => counts.total === counts.pending + counts.completed + counts.failed,
+    'person task status counts must add up to total',
+  )
+  .refine(
+    (counts) => counts.completed === counts.completedWithResults + counts.completedWithoutResults,
+    'completed person task result counts must add up to completed',
+  );
+
+export const ForensicsSiteSummaryReplySchema = z
+  .object({
+    tenantId: internalRpcEnvelopeSchema.shape.tenantId,
+    siteRef: AiRouteIdSchema,
+    cameraRefs: z.array(AiRouteIdSchema).max(100),
+    interval: z
+      .object({
+        from: forensicsSiteSummaryInstantSchema,
+        to: forensicsSiteSummaryInstantSchema,
+      })
+      .strict()
+      .refine((range) => Date.parse(range.from) < Date.parse(range.to), 'invalid summary interval')
+      .refine(
+        (range) => Date.parse(range.to) - Date.parse(range.from) <= forensicsSiteSummaryRangeMs,
+        'site summary range cannot exceed 366 days',
+      ),
+    capturedAt: forensicsSiteSummaryInstantSchema,
+    retainedCoverage: z
+      .object({
+        earliestEventAt: forensicsSiteSummaryInstantSchema.nullable(),
+        latestEventAt: forensicsSiteSummaryInstantSchema.nullable(),
+        basis: z.literal('retained_search_rows'),
+        complete: z.literal(false),
+      })
+      .strict()
+      .refine(
+        (coverage) =>
+          (coverage.earliestEventAt === null && coverage.latestEventAt === null) ||
+          (coverage.earliestEventAt !== null &&
+            coverage.latestEventAt !== null &&
+            Date.parse(coverage.earliestEventAt) <= Date.parse(coverage.latestEventAt)),
+        'retained coverage bounds must both be absent or ordered',
+      ),
+    searches: forensicsSiteSummaryCountGroupSchema,
+    personTasks: forensicsSiteSummaryTaskCountsSchema,
+    resultCount: forensicsSiteSummaryCountSchema,
+  })
+  .strict()
+  .refine(
+    (summary) => summary.resultCount >= summary.personTasks.completedWithResults,
+    'resultCount must include at least one result for each completed task with results',
+  );
+
+export type ForensicsSiteSummaryPayload = z.infer<typeof ForensicsSiteSummaryPayloadSchema>;
+export type ForensicsSiteSummaryReply = z.infer<typeof ForensicsSiteSummaryReplySchema>;
 
 const operationDecisionSchema = scopedEnvelopeSchema.extend({
   exceptionId: nonEmptyStringSchema,
@@ -232,6 +404,26 @@ const alertPayloadSchema = internalRpcEnvelopeSchema
   })
   .passthrough();
 
+const metaWebhookVerifySchema = z
+  .object({
+    internalToken: z.string().trim().min(1).max(8_192),
+    mode: optionalStringSchema,
+    token: optionalStringSchema,
+    challenge: optionalStringSchema,
+  })
+  .strict();
+const metaWebhookIngestSchema = z
+  .object({
+    internalToken: z.string().trim().min(1).max(8_192),
+    rawBodyBase64: z
+      .string()
+      .min(4)
+      .max(90_000)
+      .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+    signature: z.string().regex(/^sha256=[0-9a-f]{64}$/i),
+  })
+  .strict();
+
 const alertObjectScopeSchema = scopedEnvelopeSchema.extend({
   id: z.string().trim().min(1).max(200),
   permissionId: z.enum(['alerts.alerts.read', 'alerts.alerts.write']),
@@ -305,6 +497,9 @@ const mobileExperienceListSchema = mobileExperienceBaseSchema.extend({
 const mobileExperienceAlertsSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1AlertQuerySchema,
 });
+const mobileExperienceAlertAggregateSchema = mobileExperienceBaseSchema.extend({
+  query: MobileV1AlertAggregateQuerySchema,
+});
 const mobileExperienceRecordingsSchema = mobileExperienceBaseSchema.extend({
   query: MobileV1RecordingQuerySchema,
 });
@@ -325,6 +520,8 @@ const mobileExperienceObjectSchema = mobileExperienceBaseSchema.extend({
 export const ALERTS_OBJECT_INTERNAL_COMMANDS = {
   detail: 'alerts.detail',
   acknowledge: 'alerts.acknowledge',
+  metaWebhookVerify: 'alerts.meta-webhook.verify',
+  metaWebhookIngest: 'alerts.meta-webhook.ingest',
 } as const;
 
 export const RECORDING_EXPORT_INTERNAL_COMMANDS = {
@@ -343,6 +540,7 @@ export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = {
   sites: 'mobile.v1.sites.list',
   cameras: 'mobile.v1.cameras.list',
   alerts: 'mobile.v1.alerts.list',
+  alertAggregate: 'mobile.v1.alerts.aggregate',
   alertDetail: 'mobile.v1.alerts.detail',
   alertAcknowledge: 'mobile.v1.alerts.acknowledge',
   recordings: 'mobile.v1.recordings.list',
@@ -428,7 +626,15 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
   forensics: {
     searchesStart: 'forensics.searches.start',
     searchesGet: 'forensics.searches.get',
+    searchesCancel: 'forensics.searches.cancel',
+    searchesRetry: 'forensics.searches.retry',
     callbacksIngest: 'forensics.callbacks.ingest',
+    executionConfig: {
+      currentGet: 'forensics.execution-config.current.get',
+      revise: 'forensics.execution-config.revise',
+      revoke: 'forensics.execution-config.revoke',
+    },
+    siteSummary: 'forensics.report.site-summary',
   },
   reports: {
     run: 'reports.run',
@@ -508,7 +714,13 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke,
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary,
   API_GATEWAY_INTERNAL_COMMANDS.reports.run,
   API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment,
   API_GATEWAY_INTERNAL_COMMANDS.reports.summary,
@@ -540,6 +752,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts,
+  MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge,
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordings,
@@ -563,6 +776,8 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
 
 const payloadSchemas = {
+  [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookVerify]: metaWebhookVerifySchema,
+  [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest]: metaWebhookIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent]: scopedEnvelopeSchema.extend({
     siteId: nonEmptyStringSchema,
   }),
@@ -628,13 +843,29 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet]: internalRpcEnvelopeSchema.extend({
     id: nonEmptyStringSchema,
+    mediaPath: ForensicsMediaPathSchema.optional(),
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel]: forensicsSearchMutationSchema.extend({
+    body: ForensicsCancelRequestSchema,
+  }),
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry]: forensicsSearchMutationSchema.extend({
+    body: ForensicsRetryRequestSchema,
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.callbacksIngest]: forensicsCallbackSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.currentGet]:
+    forensicsExecutionConfigEnvelopeSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revise]:
+    forensicsExecutionConfigEnvelopeSchema.extend({
+      body: forensicsExecutionConfigRevisionBodySchema,
+    }),
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.executionConfig.revoke]:
+    forensicsExecutionConfigEnvelopeSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.forensics.siteSummary]: ForensicsSiteSummaryPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.run]: reportRunSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment]: reportAttachmentSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.summary]: reportWindowSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportWindowSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportWindowSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportPreviewSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportPreviewSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.upload]: reportUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.detail]: alertObjectScopeSchema.extend({
@@ -682,6 +913,7 @@ const payloadSchemas = {
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.sites]: mobileExperienceBaseSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.cameras]: mobileExperienceListSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alerts]: mobileExperienceAlertsSchema,
+  [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate]: mobileExperienceAlertAggregateSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertDetail]: mobileExperienceObjectSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAcknowledge]: mobileExperienceObjectSchema.extend({
     idempotencyKey: z.string().trim().min(8).max(200),

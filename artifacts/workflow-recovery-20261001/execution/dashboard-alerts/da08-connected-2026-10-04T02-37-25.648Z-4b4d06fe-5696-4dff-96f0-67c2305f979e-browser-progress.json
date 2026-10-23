@@ -1,0 +1,174 @@
+{
+  "phase": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+  "checks": [
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "before"
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 422,
+        "documentHeight": 422,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 422,
+        "documentHeight": 422,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 14.5,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "page-down-reveal",
+      "detail": {
+        "x": 0,
+        "y": 771.5,
+        "innerHeight": 422,
+        "bodyHeight": 2009,
+        "documentHeight": 2009,
+        "rowCount": 0
+      }
+    },
+    {
+      "name": "actual Arabic alerts page at 390 CSS px and Chromium 200% profile zoom",
+      "phase": "failed",
+      "detail": {
+        "name": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "message": "the page shell does not overflow horizontally",
+        "frames": [
+          "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\da08-connected-nativezoom-browser.cjs:58:5",
+          "    at async step (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\da08-connected-nativezoom-browser.cjs:33:84)",
+          "    at async Object.run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\da08-connected-nativezoom-browser.cjs:44:3)",
+          "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\dashboard-alerts\\da08-connected-nativezoom.cjs:168:35)"
+        ]
+      }
+    }
+  ],
+  "observed": {
+    "width": [
+      {
+        "dir": "rtl",
+        "direction": "rtl",
+        "innerWidth": 195,
+        "innerHeight": 422,
+        "devicePixelRatio": 2,
+        "visualViewportScale": 1,
+        "rootZoom": "1",
+        "rootTransform": "none",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+        "scrollWidth": 218,
+        "clientWidth": 195
+      }
+    ],
+    "routes": [],
+    "alertResponses": [
+      {
+        "search": "?page=1&limit=50&view=incidents&cameraId=navigation-registry&siteId=navigation-site&type=navigation_owned_threshold&severity=high&category=operational&from=1791079861273&to=1791080041273",
+        "status": 200,
+        "ids": [
+          "owned-da08-4b4d06fe-5696-4dff-96f0-67c2305f979e"
+        ]
+      }
+    ],
+    "recordingResponses": [],
+    "resultListReveal": [
+      {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 422,
+        "documentHeight": 422,
+        "rowCount": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 422,
+        "documentHeight": 422,
+        "rowCount": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      },
+      {
+        "x": 0,
+        "y": 14.5,
+        "innerHeight": 422,
+        "bodyHeight": 1256,
+        "documentHeight": 1256,
+        "rowCount": 0
+      },
+      {
+        "x": 0,
+        "y": 771.5,
+        "innerHeight": 422,
+        "bodyHeight": 2009,
+        "documentHeight": 2009,
+        "rowCount": 0
+      }
+    ]
+  }
+}

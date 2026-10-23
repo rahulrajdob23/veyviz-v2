@@ -21,8 +21,8 @@ export const APP_BUILD_LABEL = 'Veyviz Mobile v2 · preview';
 // The design's Appearance row names the theme you would switch TO, not the one
 // you are in: `s.theme==='dark' ? 'Light' : 'Dark'` (Veyviz Mobile v2.dc.html
 // line 1375), rendered as "{{ themeLabel }} mode".
-export function themeToggleLabel(scheme: 'light' | 'dark'): string {
-  return scheme === 'dark' ? 'Light mode' : 'Dark mode';
+export function themeToggleLabel(scheme: 'light' | 'dark', translate?: (key: string) => string): string {
+  return scheme === 'dark' ? translate?.('lightMode') ?? 'Light mode' : translate?.('darkMode') ?? 'Dark mode';
 }
 
 export function nextTheme(scheme: 'light' | 'dark'): 'light' | 'dark' {
@@ -55,7 +55,10 @@ export function isUnlockDelayOption(value: unknown): value is UnlockDelayOption 
 // so they are the design's own short forms - "After 15 minutes" does not fit a
 // quarter-width chip on a 360dp phone. The row's own heading, "Require unlock
 // after", supplies the sentence these are the end of.
-export function unlockDelayLabel(option: UnlockDelayOption): string {
+export function unlockDelayLabel(option: UnlockDelayOption, translate?: (key: string, options?: { count: number }) => string): string {
+  if (translate) return option === 'immediately'
+    ? translate('delayImmediately')
+    : translate('delayMinute', { count: option === 'oneMinute' ? 1 : option === 'fiveMinutes' ? 5 : 15 });
   if (option === 'immediately') return 'Immediately';
   if (option === 'oneMinute') return '1 min';
   if (option === 'fiveMinutes') return '5 min';
@@ -159,11 +162,9 @@ export const NOTIFICATION_PREF_ROWS = [
 
 export type NotificationPrefKey = (typeof NOTIFICATION_PREF_ROWS)[number]['key'];
 
-// Nothing on this phone has been registered to receive notifications yet, so a
-// switch left on here does not mean anything will arrive. Saying so is the
-// difference between a saved preference and a promise the app cannot keep.
+// Preferences and actual device/provider capability are independent facts.
 export const NOTIFICATION_DELIVERY_NOTE =
-  'Saved to your account now. Sending notifications to this phone is not switched on yet, so nothing will arrive until it is.';
+  'These preferences are saved to your account. A saved preference does not confirm notification delivery.';
 
 // Only a real boolean from the server becomes a switch position. A key the
 // server did not send stays absent, so the row can be left out rather than

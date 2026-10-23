@@ -1,0 +1,6 @@
+2026-10-04T19:12:08.457+05:30 context=desktop-linux daemon=fd85d8c1-ea3f-4633-aaba-42b08e0623b0/29.3.1
+PG exact ID present; postgres:15-alpine; expected volume and 127.0.0.1:51470 match; exited 255
+Redis exact ID lookup: no such object; no substitute found/started
+Mongo 127.0.0.1:51469 TCP open=True
+No docker start/recreate/restore/volume operations attempted
+D07 PostgreSQL native identity/CA/client guard and Redis retained state pre-read still required

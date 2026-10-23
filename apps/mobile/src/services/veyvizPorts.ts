@@ -12,6 +12,8 @@ import {
   CanonicalAlertDetail,
   CanonicalCamera,
   CanonicalDashboard,
+  CanonicalIncident,
+  CanonicalIncidentDetail,
   CanonicalLprVisit,
   CanonicalPin,
   CanonicalPreferences,
@@ -90,6 +92,7 @@ export type MobileAnalyticsWindow = '24h' | '7d' | '30d';
 export type MobileAnalyticsStatus = 'available' | 'partial' | 'unavailable';
 
 export type MobileAnalyticsMetric = {
+  label?: string;
   key: string;
   value: number | string;
   unit?: string;
@@ -101,6 +104,7 @@ export type MobileAnalyticsPoint = {
 };
 
 export type MobileAnalyticsBucket = {
+  label?: string;
   key: string;
   value: number;
   category?: string;
@@ -225,17 +229,36 @@ export type MobileOperatorSiteFactSnapshot = {
   boundaries: MobileOperatorBoundaryFacts[];
 };
 export type MobileAlertFilters = {
+  view?: 'incidents' | 'detections';
   severity?: string;
   status?: string;
   type?: string;
   category?: string;
   search?: string;
+  searchTypeAliases?: string[];
   floorId?: string;
   zoneId?: string;
   cameraId?: string;
   from?: number;
   to?: number;
   order?: 'occurredAt_desc' | 'occurredAt_asc';
+};
+
+export type MobileIncidentQuery = {
+  siteId?: string;
+  from?: number;
+  to?: number;
+  timeBasis?: 'detection_event_time' | 'last_seen';
+  status?: 'active' | 'closed';
+  page?: number;
+  limit?: number;
+  severity?: string;
+  category?: string;
+  search?: string;
+  searchTypeAliases?: string[];
+  cameraId?: string;
+  floorId?: string;
+  zoneId?: string;
 };
 
 export type MobileAcknowledgeInput = {
@@ -317,6 +340,7 @@ export type MobileLnprTriageInput = {
 };
 
 export type MobileLnprFilters = {
+  limit?: number;
   floorId?: string;
   zoneId?: string;
   cameraId?: string;
@@ -346,6 +370,10 @@ export type MobileNotificationResolution = {
 };
 
 export type MobileNotification = {
+  replayContextUnavailable?: boolean;
+  alertType?: string;
+  typeLabel?: string;
+  testReplay?: boolean;
   id: string;
   type: 'alert' | 'camera' | 'recording' | 'lnpr' | 'report-delivery';
   tenantId?: string;
@@ -426,6 +454,16 @@ export type VeyvizApiPorts = {
     session: AuthSession,
     alertId: string,
   ): Promise<MobileApiResult<CanonicalAlertDetail>>;
+  listIncidents(
+    session: AuthSession,
+    query: MobileIncidentQuery,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<CanonicalIncident[]>>;
+  getIncident(
+    session: AuthSession,
+    incidentId: string,
+    signal?: AbortSignal,
+  ): Promise<MobileApiResult<CanonicalIncidentDetail>>;
   acknowledgeAlert(
     session: AuthSession,
     alertId: string,
@@ -574,7 +612,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     session: AuthSession,
     siteId?: string,
   ): Promise<MobileApiResult<CanonicalCamera[]>> => {
-    const registryResult = await mapRows<CanonicalCamera>(
+    const registryPage = await mapPagedRows<CanonicalCamera>(
       clientFor(session).request(
         withQuery('/api/mobile/v1/cameras', {
           page: 1,
@@ -583,7 +621,19 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         }),
       ),
     );
-    if (!registryResult.ok) return registryResult;
+    if (!registryPage.ok) return registryPage;
+    const { page, limit, total } = registryPage.meta;
+    const ownerState = objectRecord(registryPage.meta.p0State);
+    const ownerUnavailable = registryPage.meta.completeness === 'unavailable' ||
+      ownerState?.availability === 'denied' || ownerState?.availability === 'unsupported';
+    const boundedInventory = page === 1 && Number.isSafeInteger(limit) && Number(limit) >= 1 &&
+      Number.isSafeInteger(total) && Number(total) >= 0;
+    const inventoryComplete = boundedInventory && Number(total) === registryPage.data.length &&
+      Number(total) <= Number(limit) && ownerState?.completeness !== 'partial' && !ownerUnavailable;
+    const registryResult = { ...registryPage, meta: { ...registryPage.meta,
+      completeness: ownerUnavailable ? 'unavailable' : inventoryComplete ? 'complete'
+        : boundedInventory ? 'partial' : 'unknown',
+    } };
 
     // The registry answers what a camera is, never whether it is on right now - its
     // own `status` field is a placeholder ("unknown") for this tenant's five real
@@ -595,7 +645,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     const liveResult = await mapRows<CanonicalCamera>(
       clientFor(session).request(
         withQuery('/api/mobile/v1/live/cameras', { siteId: clean(siteId) }),
-        { cameraHealthVersion: 1 },
+        { cameraHealthVersion: 1, lastFrameVersion: 1 },
       ),
     );
     // A failed live lookup used to return `registryResult` completely unmarked - a
@@ -782,6 +832,49 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       );
     },
     getAlerts: alerts,
+    listIncidents: async (session, query, signal) => {
+      if ((query.from !== undefined && (!Number.isSafeInteger(query.from) || query.from < 0)) ||
+          (query.to !== undefined && (!Number.isSafeInteger(query.to) || query.to < 0)) ||
+          (query.from !== undefined && query.to !== undefined && query.to <= query.from)) {
+        return mobileLocalFailure('A valid incident detection time window is required.');
+      }
+      const result = await mapPagedRows<CanonicalAlert>(clientFor(session).request(
+        withQuery('/api/alerts', {
+          view: 'incidents', projection: 'summary', timeBasis: query.timeBasis,
+          page: boundedInteger(query.page, 1, 1, 10_000),
+          limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
+          siteId: clean(query.siteId), from: query.from, to: query.to,
+          status: query.status, severity: clean(query.severity), category: clean(query.category),
+          searchTypeAliases: clean(query.search) ? query.searchTypeAliases?.join(',') : undefined,
+          query: clean(query.search), cameraId: clean(query.cameraId), floorId: clean(query.floorId), zoneId: clean(query.zoneId),
+        }), { signal },
+      ));
+      if (!result.ok) return result;
+      const data: CanonicalIncident[] = [];
+      for (const row of result.data) {
+        const incidentId = clean(row.incidentId);
+        if (!incidentId) return invalidListResponse<CanonicalIncident>(result.meta);
+        data.push({ ...row, id: incidentId, incidentId,
+          latestEventId: row.id !== incidentId ? row.id : clean(row.latestEventId),
+        } as CanonicalIncident);
+      }
+      return { ...result, data };
+    },
+    getIncident: async (session, incidentId, signal) => {
+      const id = requireIdentifier(incidentId);
+      const result = await clientFor(session).request<unknown>(
+        `/api/alerts/incidents/${encodeURIComponent(id)}`, { signal },
+      );
+      if (!result.ok) return result;
+      const row = objectRecord(result.data);
+      const events = row && checkedListRows<CanonicalRecord>({ items: row.sourceEvents });
+      if (!row || clean(row.id) !== id || !events || events.some((event) => !clean(event.id))) {
+        return { ok: false, error: { code: 'MOBILE_INCIDENT_CONTRACT_INVALID',
+          message: 'The grouped incident detail could not be verified.', status: 502, retryable: true },
+          meta: result.meta };
+      }
+      return { ...result, data: { ...row, id, incidentId: id, sourceEvents: events } as CanonicalIncidentDetail };
+    },
     // The list below this rollup sends no from/to, so it is unbounded - all
     // history. The server's own aggregate default (`from` = start of today)
     // would then count a different, narrower window than the rows shown,
@@ -789,15 +882,47 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     // `from` to epoch (all time) whenever the caller has not chosen an
     // explicit window, so the rollup always describes the same alerts the
     // list can show - never a same-day slice of them.
-    getAlertAggregate: (session, siteId, filters = {}) =>
-      clientFor(session).request<CanonicalAlertAggregate>(
+    getAlertAggregate: async (session, siteId, filters = {}) => {
+      const result = await clientFor(session).request<CanonicalAlertAggregate>(
         withQuery('/api/mobile/v1/alerts/aggregate', {
           page: 1,
           limit: 1,
           siteId: clean(siteId),
           ...mobileAlertQuery({ ...filters, from: filters.from ?? ALL_TIME_FROM }),
         }),
-      ),
+      );
+      if (!result.ok || filters.view !== 'incidents') return result;
+      const aggregate = objectRecord(result.data);
+      const extraCountsValid = aggregate &&
+        (aggregate.openTotal === undefined ||
+          (Number.isSafeInteger(aggregate.openTotal) && Number(aggregate.openTotal) >= 0 &&
+            Number.isSafeInteger(aggregate.total) && Number(aggregate.openTotal) <= Number(aggregate.total))) &&
+        (aggregate.detectionTotal === undefined ||
+          (Number.isSafeInteger(aggregate.detectionTotal) && Number(aggregate.detectionTotal) >= 0));
+      if (aggregate?.completeness === 'unavailable' && extraCountsValid) return result;
+      if (
+        aggregate?.completeness !== 'complete' ||
+        aggregate.metric !== 'grouped_incidents' ||
+        aggregate.timeBasis !== 'detection_event_time' ||
+        !Number.isSafeInteger(aggregate.total) || Number(aggregate.total) < 0 ||
+        !extraCountsValid ||
+        !validIsoDate(aggregate.generatedAt) ||
+        filters.from === undefined || filters.to === undefined ||
+        aggregate.from !== filters.from || aggregate.to !== filters.to
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: 'MOBILE_ALERT_AGGREGATE_CONTRACT_INVALID',
+            message: 'The incident count could not be verified for this time window. Try again.',
+            status: 502,
+            retryable: true,
+          },
+          meta: result.meta,
+        };
+      }
+      return result;
+    },
     getAlertDetail: (session, alertId) =>
       mapSingle(
         clientFor(session).request(
@@ -818,7 +943,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           withQuery('/api/mobile/v1/live/cameras', {
             siteId: clean(query?.siteId),
           }),
-          { cameraHealthVersion: 1 },
+          { cameraHealthVersion: 1, lastFrameVersion: 1 },
         ),
       ),
     getCameraDetail: async (session, cameraId) => {
@@ -890,12 +1015,12 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         retry: false,
       }),
     getLnprVisits: (session, siteId, page = 1, filters = {}) =>
-      mapRows<CanonicalLprVisit>(
+      mapPagedRows<CanonicalLprVisit>(
         clientFor(session).request('/api/mobile/v1/lpr/visits/search', {
           method: 'POST',
           body: {
             page: boundedInteger(page, 1, 1, 10_000),
-            limit: DEFAULT_PAGE_LIMIT,
+            limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
             siteId: clean(siteId),
             ...mobileLnprQuery(filters),
           },
@@ -911,7 +1036,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         visitId,
       ),
     getVehicleHistory: (session, visitId, query = {}) =>
-      mapRows<CanonicalLprVisit>(
+      mapPagedRows<CanonicalLprVisit>(
         clientFor(session).request(
           `/api/mobile/v1/lpr/visits/${encodeURIComponent(requireIdentifier(visitId))}/history`,
           {
@@ -932,7 +1057,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ),
       ),
     searchVehicleHistoryByPlate: (session, plateText, query = {}) =>
-      mapRows<CanonicalLprVisit>(
+      mapPagedRows<CanonicalLprVisit>(
         clientFor(session).request('/api/mobile/v1/lpr/plates/history', {
           method: 'POST',
           body: {
@@ -958,8 +1083,8 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteId, page = 1, cameraId, signal) =>
-      mapRows<CanonicalRecording>(
+    getRecordings: async (session, siteId, page = 1, cameraId, signal) => {
+      const result = await mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
             page: boundedInteger(page, 1, 1, 10_000),
@@ -969,7 +1094,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           }),
           { signal },
         ),
-      ),
+      );
+      return result.ok
+        ? { ...result, data: result.data.map(normalizeRecording) }
+        : result;
+    },
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);
       const result = await mapSingle<CanonicalRecording>(
@@ -979,10 +1108,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       );
       if (!result.ok) return result;
       const encoded = encodeURIComponent(id);
+      const recording = normalizeRecording(result.data);
       return {
         ok: true,
         data: {
-          recording: result.data,
+          recording,
           media: {
             clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
             thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
@@ -1605,7 +1735,7 @@ function parseAnalyticsMetric(value: unknown): MobileAnalyticsMetric | undefined
   if (!key || (typeof metricValue !== 'string' && !finiteNumber(metricValue))) return undefined;
   if (typeof metricValue === 'string' && !boundedString(metricValue, 160)) return undefined;
   if (row?.unit !== undefined && !unit) return undefined;
-  return { key, value: metricValue, ...(unit ? { unit } : {}) };
+  return { key, label: boundedString(row?.label, 240), value: metricValue, ...(unit ? { unit } : {}) };
 }
 
 function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
@@ -1632,7 +1762,7 @@ function parseAnalyticsBucket(value: unknown): MobileAnalyticsBucket | undefined
   // have survived the guard being deleted.
   if (!key || !finiteNumber(bucketValue) || (row?.category !== undefined && !category))
     return undefined;
-  return { key, value: bucketValue, ...(category ? { category } : {}) };
+  return { key, label: boundedString(row?.label, 240), value: bucketValue, ...(category ? { category } : {}) };
 }
 
 function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined {
@@ -1765,11 +1895,89 @@ async function mapRows<T extends CanonicalRecord>(
 ): Promise<MobileApiResult<T[]>> {
   const result = await pending;
   if (!result.ok) return result;
-  const rows = canonicalRows<T>(result.data);
+  const rows = checkedListRows<T>(result.data);
+  if (!rows) return invalidListResponse(result.meta);
   const data = requireIds
     ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
     : rows;
+  if (data.length !== rows.length) return invalidListResponse(result.meta);
   return { ok: true, data, meta: result.meta };
+}
+
+async function mapPagedRows<T extends CanonicalRecord>(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<T[]>> {
+  const result = await mapRows<T>(pending);
+  if (!result.ok) return result;
+  const { page, limit, total } = result.meta;
+  const known = Number.isSafeInteger(page) && Number(page) >= 1 &&
+    Number.isSafeInteger(limit) && Number(limit) >= 1 &&
+    Number.isSafeInteger(total) && Number(total) >= 0;
+  const ownerState = objectRecord(result.meta.p0State);
+  const unavailable = ownerState?.availability === 'unavailable' || ownerState?.completeness === 'unavailable';
+  const hasMore = known && !unavailable ? Number(page) * Number(limit) < Number(total) : undefined;
+  return { ...result, meta: { ...result.meta, hasMore,
+    completeness: unavailable ? 'unavailable' : known ? (hasMore ? 'partial' : 'complete') : 'unknown' } };
+}
+
+function checkedListRows<T extends CanonicalRecord>(value: unknown): T[] | undefined {
+  const envelope = objectRecord(value);
+  const rawRows = Array.isArray(value)
+    ? value
+    : ['items', 'rows', 'results', 'visits', 'sessions']
+        .map((key) => envelope?.[key]).find(Array.isArray);
+  if (!rawRows) return undefined;
+  const rows = canonicalRows<T>(value);
+  return rows.length === rawRows.length ? rows : undefined;
+}
+
+function invalidListResponse<T>(meta: Record<string, unknown>): MobileApiResult<T[]> {
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_LIST_CONTRACT_INVALID',
+      message: 'The mobile list response could not be read. Try again.',
+      status: 502,
+      retryable: true,
+    },
+    meta,
+  };
+}
+
+// P0 recordings carry display fields under location and declare media availability.
+function normalizeRecording(row: CanonicalRecording): CanonicalRecording {
+  const camera = objectRecord(row.camera);
+  const location = objectRecord(row.location);
+  const duration = row.durationSeconds;
+  return {
+    ...row,
+    cameraId: clean(row.cameraId) ?? clean(camera?.cameraId) ?? clean(camera?.resourceId),
+    cameraName: clean(row.cameraName) ?? clean(location?.cameraName),
+    durationSeconds:
+      duration == null
+        ? recordingDuration(row.startedAt, row.endedAt)
+        : finiteNumber(duration) && duration >= 0
+          ? duration
+          : undefined,
+    hasClip:
+      row.availability === undefined
+        ? row.hasClip === true
+        : row.availability === 'available',
+  };
+}
+
+function recordingDuration(startedAt: unknown, endedAt: unknown): number | undefined {
+  const timestamps = [startedAt, endedAt];
+  if (
+    !timestamps.every(
+      (value) =>
+        validIsoDate(value) &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) &&
+        new Date(value).toISOString().slice(0, 19) === value.slice(0, 19),
+    )
+  ) return undefined;
+  const duration = (Date.parse(endedAt as string) - Date.parse(startedAt as string)) / 1000;
+  return duration >= 0 ? duration : undefined;
 }
 
 async function mapNotificationRows(
@@ -1777,7 +1985,11 @@ async function mapNotificationRows(
 ): Promise<MobileApiResult<MobileNotification[]>> {
   const result = await pending;
   if (!result.ok) return result;
-  const data = canonicalRows<MobileNotification>(result.data);
+  const data = checkedListRows<MobileNotification>(result.data);
+  if (!data) return invalidListResponse(result.meta);
+  if (data.some((row) => !clean(row.id) && !clean(objectRecord(row)?.notificationId))) {
+    return invalidListResponse(result.meta);
+  }
   const envelope =
     result.data && typeof result.data === 'object' && !Array.isArray(result.data)
       ? (result.data as Record<string, unknown>)
@@ -1803,11 +2015,13 @@ async function mapSingle<T extends CanonicalRecord>(
 
 function mobileAlertQuery(filters: MobileAlertFilters): MobileQuery {
   return {
+    view: filters.view,
     severity: clean(filters.severity),
     status: clean(filters.status),
     type: clean(filters.type),
     category: clean(filters.category),
     search: clean(filters.search),
+    searchTypeAliases: clean(filters.search) ? filters.searchTypeAliases?.join(',') : undefined,
     floorId: clean(filters.floorId),
     zoneId: clean(filters.zoneId),
     cameraId: clean(filters.cameraId),

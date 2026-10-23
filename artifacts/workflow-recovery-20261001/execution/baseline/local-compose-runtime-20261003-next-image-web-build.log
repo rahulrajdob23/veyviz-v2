@@ -1,0 +1,540 @@
+ Image workflow-recovery-local-analytics-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-recordings-service Building 
+ Image workflow-recovery-local-mobile-experience-service Building 
+ Image workflow-recovery-local-lpr-service Building 
+ Image workflow-recovery-local-signaling Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-api-gateway-alerts Building 
+ Image workflow-recovery-local-api-gateway-core Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+ Image workflow-recovery-local-alerts-service Building 
+ Image workflow-recovery-local-watchlist-service Building 
+ Image workflow-recovery-local-reports-service Building 
+ Image workflow-recovery-local-web Building 
+ Image workflow-recovery-local-topology-service Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-forensics-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 14.15kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 14.11kB 0.0s done
+#2 DONE 0.1s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 2.0s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 1.5s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.21kB done
+#6 DONE 0.0s
+
+#7 [runner 2/6] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#7 CACHED
+
+#8 [base 1/2] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#8 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#8 CACHED
+
+#9 [runner 3/6] WORKDIR /app
+#9 CACHED
+
+#10 [runtime-prep  2/11] WORKDIR /out
+#10 DONE 0.1s
+
+#11 [internal] load build context
+#11 transferring context: 12.12MB 4.4s done
+#11 DONE 4.4s
+
+#12 [base 2/2] RUN corepack enable pnpm
+#12 CACHED
+
+#13 [deps 1/6] WORKDIR /app
+#13 CACHED
+
+#14 [deps 2/6] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#14 CACHED
+
+#15 [runtime-prep  3/11] COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
+#15 DONE 0.1s
+
+#16 [deps 3/6] COPY apps/web/package.json apps/web/package.json
+#16 DONE 0.2s
+
+#17 [deps 4/6] COPY libs/contracts/package.json libs/contracts/package.json
+#17 DONE 0.1s
+
+#18 [runtime-prep  4/11] RUN chmod +x /usr/local/bin/prune-node-runtime
+#18 ...
+
+#19 [deps 5/6] COPY libs/shared/package.json libs/shared/package.json
+#19 DONE 0.1s
+
+#20 [deps 6/6] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/web...
+#20 ...
+
+#18 [runtime-prep  4/11] RUN chmod +x /usr/local/bin/prune-node-runtime
+#18 DONE 0.8s
+
+#20 [deps 6/6] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/web...
+#20 0.863 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#20 4.755 Scope: 3 of 4 workspace projects
+#20 4.957 Lockfile is up to date, resolution step is skipped
+#20 5.132 Progress: resolved 1, reused 0, downloaded 0, added 0
+#20 5.755 .                                        | +936 ++++++++++++++++++++++++++++++++
+#20 6.137 Progress: resolved 936, reused 160, downloaded 0, added 0
+#20 7.091 
+#20 7.091    ╭──────────────────────────────────────────────────────────────────╮
+#20 7.091    │                                                                  │
+#20 7.091    │                Update available! 9.12.3 → 12.8.1.                │
+#20 7.091    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#20 7.091    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#20 7.091    │                                                                  │
+#20 7.091    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#20 7.091    │                                                                  │
+#20 7.091    ╰──────────────────────────────────────────────────────────────────╯
+#20 7.091 
+#20 7.143 Progress: resolved 936, reused 619, downloaded 17, added 63
+#20 8.151 Progress: resolved 936, reused 619, downloaded 17, added 119
+#20 9.147 Progress: resolved 936, reused 619, downloaded 17, added 249
+#20 10.15 Progress: resolved 936, reused 619, downloaded 17, added 396
+#20 11.15 Progress: resolved 936, reused 619, downloaded 17, added 503
+#20 12.15 Progress: resolved 936, reused 619, downloaded 33, added 652
+#20 13.15 Progress: resolved 936, reused 619, downloaded 55, added 675
+#20 14.16 Progress: resolved 936, reused 619, downloaded 64, added 685
+#20 15.16 Progress: resolved 936, reused 619, downloaded 78, added 698
+#20 16.16 Progress: resolved 936, reused 619, downloaded 86, added 705
+#20 17.15 Progress: resolved 936, reused 619, downloaded 110, added 730
+#20 18.15 Progress: resolved 936, reused 619, downloaded 122, added 739
+#20 19.16 Progress: resolved 936, reused 619, downloaded 145, added 765
+#20 20.16 Progress: resolved 936, reused 619, downloaded 163, added 783
+#20 21.16 Progress: resolved 936, reused 619, downloaded 171, added 789
+#20 22.16 Progress: resolved 936, reused 619, downloaded 200, added 815
+#20 23.16 Progress: resolved 936, reused 619, downloaded 211, added 828
+#20 24.16 Progress: resolved 936, reused 619, downloaded 226, added 845
+#20 29.98 Progress: resolved 936, reused 619, downloaded 231, added 850
+#20 31.95 Progress: resolved 936, reused 619, downloaded 239, added 857
+#20 34.11 Progress: resolved 936, reused 619, downloaded 240, added 857
+#20 35.13 Progress: resolved 936, reused 619, downloaded 243, added 860
+#20 36.13 Progress: resolved 936, reused 619, downloaded 244, added 863
+#20 37.19 Progress: resolved 936, reused 619, downloaded 245, added 863
+#20 38.44 Progress: resolved 936, reused 619, downloaded 250, added 868
+#20 39.71 Progress: resolved 936, reused 619, downloaded 257, added 874
+#20 40.90 Progress: resolved 936, reused 619, downloaded 267, added 880
+#20 42.04 Progress: resolved 936, reused 619, downloaded 275, added 893
+#20 43.07 Progress: resolved 936, reused 619, downloaded 287, added 904
+#20 44.13 Progress: resolved 936, reused 619, downloaded 296, added 911
+#20 45.14 Progress: resolved 936, reused 619, downloaded 305, added 922
+#20 46.13 Progress: resolved 936, reused 619, downloaded 311, added 927
+#20 47.13 Progress: resolved 936, reused 619, downloaded 311, added 931
+#20 48.13 Progress: resolved 936, reused 619, downloaded 312, added 932
+#20 49.13 Progress: resolved 936, reused 619, downloaded 312, added 933
+#20 62.57 Progress: resolved 936, reused 619, downloaded 313, added 933
+#20 64.21 Progress: resolved 936, reused 619, downloaded 313, added 934
+#20 67.78 Progress: resolved 936, reused 619, downloaded 314, added 934
+#20 68.78 Progress: resolved 936, reused 619, downloaded 314, added 935
+#20 71.15 Progress: resolved 936, reused 619, downloaded 315, added 935
+#20 71.44 Progress: resolved 936, reused 619, downloaded 315, added 936, done
+#20 72.87 .../node_modules/@parcel/watcher install$ node scripts/build-from-source.js
+#20 72.95 .../node_modules/unrs-resolver postinstall$ node postinstall.js
+#20 72.97 .../sharp@0.34.5/node_modules/sharp install$ node install/check.js || npm run build
+#20 72.98 .../node_modules/msw postinstall$ node -e "import('./config/scripts/postinstall.js').catch(() => void 0)"
+#20 73.22 .../node_modules/@parcel/watcher install: Done
+#20 73.23 .../node_modules/msw postinstall: Done
+#20 73.31 .../node_modules/unrs-resolver postinstall: Done
+#20 73.31 .../sharp@0.34.5/node_modules/sharp install: Done
+#20 74.03 . prepare$ husky install
+#20 74.52 . prepare: husky - install command is DEPRECATED
+#20 74.53 . prepare: HUSKY=0 skip install
+#20 74.53 . prepare: Done
+#20 74.55 Done in 1m 10.7s
+#20 DONE 93.6s
+
+#21 [builder 1/6] WORKDIR /app
+#21 DONE 2.2s
+
+#22 [builder 2/6] COPY tsconfig.base.json ./
+#22 DONE 0.3s
+
+#23 [builder 3/6] COPY apps/web ./apps/web
+#23 DONE 3.0s
+
+#24 [builder 4/6] COPY libs/contracts ./libs/contracts
+#24 DONE 0.8s
+
+#25 [builder 5/6] COPY libs/shared ./libs/shared
+#25 DONE 0.6s
+
+#26 [builder 6/6] RUN NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/contracts build   && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/shared build   && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/web build
+#26 2.036 
+#26 2.036 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#26 2.036 > tsc -p tsconfig.build.json
+#26 2.036 
+#26 9.825 
+#26 9.825 > @veyviz/shared@0.0.1 build /app/libs/shared
+#26 9.825 > tsc -p tsconfig.build.json
+#26 9.825 
+#26 17.76 
+#26 17.76 > @veyviz/web@0.1.0 build /app/apps/web
+#26 17.76 > next build
+#26 17.76 
+#26 19.46 Attention: Next.js now collects completely anonymous telemetry regarding usage.
+#26 19.46 This information is used to shape Next.js' roadmap and prioritize features.
+#26 19.46 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#26 19.46 https://nextjs.org/telemetry
+#26 19.46 
+#26 19.66    ▲ Next.js 15.5.24
+#26 19.66    - Experiments (use with caution):
+#26 19.66      ⨯ devtoolSegmentExplorer
+#26 19.66      · middlewareClientMaxBodySize: "21mb"
+#26 19.66 
+#26 19.83    Creating an optimized production build ...
+#26 48.70 <w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of /app/node_modules/.pnpm/next-intl@4.8.3_@types+react@18.3.26_next@15.5.24_@babel+core@7.28.4_@opentelemetry+api@1.9.0_prmhxwmutmqnbmecqg7whdvdle/node_modules/next-intl/dist/esm/production/extractor/format/index.js for build dependencies failed at 'import(t)'.
+#26 48.70 <w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+#26 54.80 <w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of /app/node_modules/.pnpm/next-intl@4.8.3_@types+react@18.3.26_next@15.5.24_@babel+core@7.28.4_@opentelemetry+api@1.9.0_prmhxwmutmqnbmecqg7whdvdle/node_modules/next-intl/dist/esm/production/extractor/format/index.js for build dependencies failed at 'import(t)'.
+#26 54.80 <w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+#26 67.82 <w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of /app/node_modules/.pnpm/next-intl@4.8.3_@types+react@18.3.26_next@15.5.24_@babel+core@7.28.4_@opentelemetry+api@1.9.0_prmhxwmutmqnbmecqg7whdvdle/node_modules/next-intl/dist/esm/production/extractor/format/index.js for build dependencies failed at 'import(t)'.
+#26 67.82 <w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+#26 69.70  ✓ Compiled successfully in 49s
+#26 69.72    Skipping linting
+#26 69.72    Checking validity of types ...
+#26 108.1    Collecting page data ...
+#26 109.7 [auth-redis] connection unavailable: 
+#26 109.7 [auth-redis] connection unavailable: 
+#26 109.8 [auth-redis] connection unavailable: 
+#26 109.8 [auth-redis] connection unavailable: 
+#26 109.8 [auth-redis] connection unavailable: 
+#26 109.8 [auth-redis] connection unavailable: 
+#26 110.2 [auth-redis] connection unavailable: 
+#26 110.3 [auth-redis] connection unavailable: 
+#26 110.3 [auth-redis] connection unavailable: 
+#26 110.3 [auth-redis] connection unavailable: 
+#26 110.3 [auth-redis] connection unavailable: 
+#26 110.3 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.4 [auth-redis] connection unavailable: 
+#26 110.5 [auth-redis] connection unavailable: 
+#26 110.5 [auth-redis] connection unavailable: 
+#26 110.5 [auth-redis] connection unavailable: 
+#26 110.6 [auth-redis] connection unavailable: 
+#26 110.6 [auth-redis] connection unavailable: 
+#26 110.6 [auth-redis] connection unavailable: 
+#26 110.6 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 110.7 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.2 [auth-redis] connection unavailable: 
+#26 112.4 [auth-redis] connection unavailable: 
+#26 112.5 [auth-redis] connection unavailable: 
+#26 112.5 [auth-redis] connection unavailable: 
+#26 112.6 [auth-redis] connection unavailable: 
+#26 112.6 [auth-redis] connection unavailable: 
+#26 112.6 [auth-redis] connection unavailable: 
+#26 112.6 [auth-redis] connection unavailable: 
+#26 112.6 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.4 [auth-redis] connection unavailable: 
+#26 113.5 [auth-redis] connection unavailable: 
+#26 113.5 [auth-redis] connection unavailable: 
+#26 113.5 [auth-redis] connection unavailable: 
+#26 113.8 [auth-redis] connection unavailable: 
+#26 113.8 [auth-redis] connection unavailable: 
+#26 113.8 [auth-redis] connection unavailable: 
+#26 113.8 [auth-redis] connection unavailable: 
+#26 114.0    Generating static pages (0/78) ...
+#26 115.3    Generating static pages (19/78) 
+#26 115.3    Generating static pages (38/78) 
+#26 115.3 [auth-redis] connection unavailable: 
+#26 115.4    Generating static pages (58/78) 
+#26 115.4  ✓ Generating static pages (78/78)
+#26 115.4 [auth-redis] connection unavailable: 
+#26 115.5 [auth-redis] connection unavailable: 
+#26 115.6 [auth-redis] connection unavailable: 
+#26 116.8    Finalizing page optimization ...
+#26 116.8    Collecting build traces ...
+#26 161.8 
+#26 161.8 Route (app)                                                            Size  First Load JS
+#26 161.8 ┌ ○ /_not-found                                                       996 B         104 kB
+#26 161.8 ├ ● /[locale]                                                       22.9 kB         257 kB
+#26 161.8 ├   ├ /en
+#26 161.8 ├   └ /ar
+#26 161.8 ├ ● /[locale]/account/security                                      6.97 kB         139 kB
+#26 161.8 ├   ├ /en/account/security
+#26 161.8 ├   └ /ar/account/security
+#26 161.8 ├ ● /[locale]/admin/tools/drawing                                     44 kB         284 kB
+#26 161.8 ├   ├ /en/admin/tools/drawing
+#26 161.8 ├   └ /ar/admin/tools/drawing
+#26 161.8 ├ ● /[locale]/alerts                                                19.5 kB         260 kB
+#26 161.8 ├   ├ /en/alerts
+#26 161.8 ├   └ /ar/alerts
+#26 161.8 ├ ● /[locale]/analytics                                             25.4 kB         235 kB
+#26 161.8 ├   ├ /en/analytics
+#26 161.8 ├   └ /ar/analytics
+#26 161.8 ├ ● /[locale]/billing                                                6.5 kB         146 kB
+#26 161.8 ├   ├ /en/billing
+#26 161.8 ├   └ /ar/billing
+#26 161.8 ├ ● /[locale]/dashboard                                               331 B         103 kB
+#26 161.8 ├   ├ /en/dashboard
+#26 161.8 ├   └ /ar/dashboard
+#26 161.8 ├ ● /[locale]/devices                                               8.54 kB         148 kB
+#26 161.8 ├   ├ /en/devices
+#26 161.8 ├   └ /ar/devices
+#26 161.8 ├ ● /[locale]/forensics                                             14.5 kB         238 kB
+#26 161.8 ├   ├ /en/forensics
+#26 161.8 ├   └ /ar/forensics
+#26 161.8 ├ ● /[locale]/iam                                                   13.5 kB         225 kB
+#26 161.8 ├   ├ /en/iam
+#26 161.8 ├   └ /ar/iam
+#26 161.8 ├ ● /[locale]/inventory                                             21.9 kB         277 kB
+#26 161.8 ├   ├ /en/inventory
+#26 161.8 ├   └ /ar/inventory
+#26 161.8 ├ ● /[locale]/legal/accept                                          5.54 kB         157 kB
+#26 161.8 ├   ├ /en/legal/accept
+#26 161.8 ├   └ /ar/legal/accept
+#26 161.8 ├ ● /[locale]/legal/admin                                           4.66 kB         144 kB
+#26 161.8 ├   ├ /en/legal/admin
+#26 161.8 ├   └ /ar/legal/admin
+#26 161.8 ├ ● /[locale]/legal/docs                                            6.08 kB         139 kB
+#26 161.8 ├   ├ /en/legal/docs
+#26 161.8 ├   └ /ar/legal/docs
+#26 161.8 ├ ● /[locale]/live                                                  12.5 kB         261 kB
+#26 161.8 ├   ├ /en/live
+#26 161.8 ├   └ /ar/live
+#26 161.8 ├ ● /[locale]/lnpr                                                  23.3 kB         280 kB
+#26 161.8 ├   ├ /en/lnpr
+#26 161.8 ├   └ /ar/lnpr
+#26 161.8 ├ ● /[locale]/login                                                 2.87 kB         118 kB
+#26 161.8 ├   ├ /en/login
+#26 161.8 ├   └ /ar/login
+#26 161.8 ├ ● /[locale]/operations-ledger                                       25 kB         178 kB
+#26 161.8 ├   ├ /en/operations-ledger
+#26 161.8 ├   └ /ar/operations-ledger
+#26 161.8 ├ ● /[locale]/platform                                              5.77 kB         192 kB
+#26 161.8 ├   ├ /en/platform
+#26 161.8 ├   └ /ar/platform
+#26 161.8 ├ ● /[locale]/platform/staff                                        2.77 kB         164 kB
+#26 161.8 ├   ├ /en/platform/staff
+#26 161.8 ├   └ /ar/platform/staff
+#26 161.8 ├ ƒ /[locale]/platform/tenants/[id]                                 6.89 kB         175 kB
+#26 161.8 ├ ● /[locale]/recordings                                            11.8 kB         248 kB
+#26 161.8 ├   ├ /en/recordings
+#26 161.8 ├   └ /ar/recordings
+#26 161.8 ├ ● /[locale]/register                                              1.42 kB         133 kB
+#26 161.8 ├   ├ /en/register
+#26 161.8 ├   └ /ar/register
+#26 161.8 ├ ● /[locale]/reports                                               7.94 kB         165 kB
+#26 161.8 ├   ├ /en/reports
+#26 161.8 ├   └ /ar/reports
+#26 161.8 ├ ● /[locale]/reports/template                                      12.8 kB         155 kB
+#26 161.8 ├   ├ /en/reports/template
+#26 161.8 ├   └ /ar/reports/template
+#26 161.8 ├ ● /[locale]/settings                                              11.3 kB         267 kB
+#26 161.8 ├   ├ /en/settings
+#26 161.8 ├   └ /ar/settings
+#26 161.8 ├ ● /[locale]/settings/redis-publishers                             13.3 kB         207 kB
+#26 161.8 ├   ├ /en/settings/redis-publishers
+#26 161.8 ├   └ /ar/settings/redis-publishers
+#26 161.8 ├ ● /[locale]/settings/service-clients                                158 B         197 kB
+#26 161.8 ├   ├ /en/settings/service-clients
+#26 161.8 ├   └ /ar/settings/service-clients
+#26 161.8 ├ ƒ /[locale]/settings/service-clients/[clientId]                     158 B         197 kB
+#26 161.8 ├ ● /[locale]/watchlist                                             12.9 kB         245 kB
+#26 161.8 ├   ├ /en/watchlist
+#26 161.8 ├   └ /ar/watchlist
+#26 161.8 ├ ƒ /api/auth/discovery                                               331 B         103 kB
+#26 161.8 ├ ƒ /api/legal/public/current                                         331 B         103 kB
+#26 161.8 ├ ƒ /api/live/credentials                                             331 B         103 kB
+#26 161.8 ├ ○ /manifest.webmanifest                                             331 B         103 kB
+#26 161.8 ├ ○ /sw.js                                                            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/[...path]                                                331 B         103 kB
+#26 161.8 ├ ƒ /web-api/account/session-security                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/alert-types                                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/alert-types/[...path]                                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/alert-types/[id]                                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/alerts/notification-routing                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/analytics/operator-facts                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/analytics/operator-facts/correction                      331 B         103 kB
+#26 161.8 ├ ƒ /web-api/bridge/ptz                                               331 B         103 kB
+#26 161.8 ├ ƒ /web-api/dashboard/events                                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/features                                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/integrations/webhook-policy                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/client/credentials                                  331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/client/rtsp-access                                  331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/client/stream-token                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/client/whep/[...path]                               331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/connector-transport/[operation]                     331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/credentials                                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/hd-leases                                           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/hd-leases/[leaseId]                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/hd-leases/release-batch                             331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/hd-status                                           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/stream-token                                        331 B         103 kB
+#26 161.8 ├ ƒ /web-api/live/whep/[...path]                                      331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/operations/[operationId]                        331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/operators                                       331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants                                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]                                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/accept-verification                331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/approve                            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/delete                             331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/modules                            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/operations                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/plan-features                      331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/purge                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/reactivate                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/retry                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/platform/tenants/[id]/suspend                            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/polygons                                                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers                                         331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]                           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/canary                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/handoff                   331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/reactivate                331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/revoke                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/rotate-password           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/[publisherId]/runtime-status            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/acl-fragment                            331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/ca-certificate                          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/redis-publishers/runtime-status                          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/reports/recipients                                       331 B         103 kB
+#26 161.8 ├ ƒ /web-api/reports/run                                              331 B         103 kB
+#26 161.8 ├ ƒ /web-api/reports/summary                                          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/reports/template-data                                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/reports/template-html                                    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients                                          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]                               331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/certificates                  331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/forensics-ai-config           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/forensics-ai-config/revoke    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/forensics-processor           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/revoke-active-certificate     331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/topology-sync                 331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/[clientId]/watchlist-sync                331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/bootstrap-token                          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/service-clients/principal-options                        331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/ai-rule-criteria           331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/calibration                331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/calibration-frame          331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/calibration-frame/image    331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/calibration-readiness      331 B         103 kB
+#26 161.8 ├ ƒ /web-api/topology/cameras/[registryId]/calibration/publish        331 B         103 kB
+#26 161.8 └ ƒ /web-api/ws-ticket                                                331 B         103 kB
+#26 161.8 + First Load JS shared by all                                        103 kB
+#26 161.8   ├ chunks/20729562-bd016e21f4a80f07.js                             54.2 kB
+#26 161.8   ├ chunks/6503-0b67ff55adaf1a06.js                                 46.2 kB
+#26 161.8   └ other shared chunks (total)                                     2.15 kB
+#26 161.8 
+#26 161.8 Route (pages)                                                          Size  First Load JS
+#26 161.8 ─ ƒ /api/auth/[...nextauth]                                             0 B        83.7 kB
+#26 161.8 + First Load JS shared by all                                       83.7 kB
+#26 161.8   ├ chunks/framework-f00fddb9800f9292.js                            44.9 kB
+#26 161.8   ├ chunks/main-a4a7234a64605c5f.js                                 36.7 kB
+#26 161.8   └ other shared chunks (total)                                     2.11 kB
+#26 161.8 
+#26 161.8 ƒ Middleware                                                        58.3 kB
+#26 161.8 
+#26 161.8 ○  (Static)   prerendered as static content
+#26 161.8 ●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+#26 161.8 ƒ  (Dynamic)  server-rendered on demand
+#26 161.8 
+#26 DONE 163.5s
+
+#27 [runtime-prep  5/11] COPY --from=builder /app/apps/web/.next/standalone ./
+#27 DONE 7.6s
+
+#28 [runtime-prep  6/11] COPY --from=builder /app/apps/web/.next/server ./apps/web/.next/server
+#28 DONE 3.2s
+
+#29 [runtime-prep  7/11] COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
+#29 DONE 1.1s
+
+#30 [runtime-prep  8/11] COPY --from=builder /app/apps/web/public ./apps/web/public
+#30 DONE 0.6s
+
+#31 [runtime-prep  9/11] RUN sh /usr/local/bin/prune-node-runtime /out
+#31 DONE 1.4s
+
+#32 [runtime-prep 10/11] RUN find /out -name '*.js.map' -delete
+#32 DONE 0.8s
+
+#33 [runtime-prep 11/11] RUN find /out -name '*.nft.json' -delete
+#33 DONE 1.1s
+
+#34 [runner 4/6] COPY --from=runtime-prep /out ./standalone
+#34 DONE 26.3s
+
+#35 [runner 5/6] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#35 DONE 4.2s
+
+#36 [runner 6/6] WORKDIR /app/standalone/apps/web
+#36 DONE 0.1s
+
+#37 exporting to image
+#37 exporting layers
+#37 exporting layers 4.3s done
+#37 exporting manifest sha256:af9234b8ad5806e0be994f1058dcf9d8511b54554528fd731d3745e763c89285 0.0s done
+#37 exporting config sha256:e8fd5ee0b559ded4966558ae93a10e08d59c52c5dc8161e5f01e74454a2f214a 0.0s done
+#37 exporting attestation manifest sha256:8513359282a3638aefdf2bb06c6ded6f2eee56c9fd7de9abd37e0cdf87ae4abd
+#37 exporting attestation manifest sha256:8513359282a3638aefdf2bb06c6ded6f2eee56c9fd7de9abd37e0cdf87ae4abd 0.1s done
+#37 exporting manifest list sha256:185b5ac02c8f62d2f2ab850d6db5121fbee3d6ae189a0575773f5b25908a69b0 0.0s done
+#37 naming to docker.io/library/workflow-recovery-local-web:latest
+#37 naming to docker.io/library/workflow-recovery-local-web:latest 0.0s done
+#37 unpacking to docker.io/library/workflow-recovery-local-web:latest
+#37 unpacking to docker.io/library/workflow-recovery-local-web:latest 2.8s done
+#37 DONE 8.1s
+
+#38 resolving provenance for metadata file
+#38 DONE 0.7s
+ Image workflow-recovery-local-web Built 

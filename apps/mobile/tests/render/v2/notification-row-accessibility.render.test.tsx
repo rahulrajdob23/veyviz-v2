@@ -10,7 +10,7 @@ import { render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { NotificationRow } from '../../../src/redesign-v2/more/components/NotificationRow';
-import type { NotificationListItem } from '../../../src/redesign-v2/more/notificationProjection';
+import { projectNotification, type NotificationListItem } from '../../../src/redesign-v2/more/notificationProjection';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
@@ -57,4 +57,16 @@ describe('NotificationRow accessibility', () => {
     const label = view.getByRole('button').props.accessibilityLabel as string;
     expect(label).toContain('Time unknown');
   });
+});
+
+it('configured replay inbox keeps an independent visible marker beside a truncated long title', () => {
+  const typeLabel = 'configured_zone_12 '.repeat(8).trim();
+  const notification = projectNotification({ id: 'configured-note', type: 'alert', alertType: 'tenant_custom', typeLabel, testReplay: true, title: 'Earlier server title', message: 'Earlier server message', source: '', resource: { resourceType: 'alert', resourceId: 'configured-event' }, scope: { cameraId: 'camera-1' }, category: 'suspicious', severity: 'high', read: false }, { camera: new Map(), site: new Map(), zone: new Map() });
+  const view = wrap(<NotificationRow notification={notification} onPress={jest.fn()} />);
+  const marker = view.getByText('TEST REPLAY');
+  const title = view.getByText(`TEST REPLAY — ${typeLabel}`);
+  expect(marker).not.toBe(title);
+  expect(marker.props.numberOfLines).toBeUndefined();
+  expect(title.props.numberOfLines).toBe(1);
+  expect(view.getByRole('button').props.accessibilityLabel).toContain(`TEST REPLAY — ${typeLabel}`);
 });

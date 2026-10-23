@@ -1,0 +1,136 @@
+{
+  "runId": "09d46597-90c5-4f2d-9f7c-708c911a777e",
+  "tenantId": "v06-09d46597-90c5-4f2d-9f7c-708c911a777e",
+  "dbName": "v06_09d4659790c54f2d9f7c708c911a777e",
+  "cameraId": "v06-camera",
+  "siteId": "v06-site",
+  "t0": 1790848800000,
+  "checks": [],
+  "observations": [],
+  "inputSeams": [
+    "Synthetic initial native Topology camera/site records and human grants; supported recording ingress and actual Mongo/owner metadata. Local filesystem-backed external GCS protocol emulator uses installed native Google SDK, not fulfilled Product responses.",
+    "Known interval input O2 is distinct from this range-only16s clip; availability proves object metadata, not40s decoded coverage."
+  ],
+  "limits": [
+    "No live OIDC/mTLS/staging deployment or vendor messages. This native baseline proves byte ranges and retained index union, not fullV06 decoded offset/bucket acceptance."
+  ],
+  "ownerTrace": [
+    {
+      "owner": "topology",
+      "method": "sitesList",
+      "startedAt": 1790993622451,
+      "finishedAt": 1790993622461,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "camerasList",
+      "startedAt": 1790993622463,
+      "finishedAt": 1790993622466,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "sitesList",
+      "startedAt": 1790993622480,
+      "finishedAt": 1790993622482,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "camerasList",
+      "startedAt": 1790993622483,
+      "finishedAt": 1790993622484,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "sitesList",
+      "startedAt": 1790993622494,
+      "finishedAt": 1790993622497,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "camerasList",
+      "startedAt": 1790993622497,
+      "finishedAt": 1790993622501,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "sitesList",
+      "startedAt": 1790993622509,
+      "finishedAt": 1790993622511,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "camerasList",
+      "startedAt": 1790993622512,
+      "finishedAt": 1790993622515,
+      "status": "returned"
+    },
+    {
+      "owner": "recordings",
+      "method": "reportSummary",
+      "startedAt": 1790993622526
+    },
+    {
+      "owner": "topology",
+      "method": "sitesList",
+      "startedAt": 1790993622527,
+      "finishedAt": 1790993622529,
+      "status": "returned"
+    },
+    {
+      "owner": "topology",
+      "method": "camerasList",
+      "startedAt": 1790993622530,
+      "finishedAt": 1790993622533,
+      "status": "returned"
+    }
+  ],
+  "stage": "owner-report-summary",
+  "wholeBeforeSha": "ea8a9565b5348fa1362806ffd9fb39a30b7d2a0f7812eda6803a8469f819c0ee",
+  "status": "failed",
+  "error": {
+    "stage": "owner-report-summary",
+    "name": "TimeoutError",
+    "message": "Timeout has occurred",
+    "stack": [
+      "Error",
+      "    at _super (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\dist\\cjs\\internal\\util\\createErrorClass.js:7:26)",
+      "    at new TimeoutErrorImpl (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\dist\\cjs\\internal\\operators\\timeout.js:14:9)",
+      "    at timeoutErrorFactory (E:\\vw\\veyviz-mobile-app-v2\\node_modules\\rxjs\\dist\\cjs\\internal\\operators\\timeout.js:61:11)"
+    ]
+  },
+  "physical": [
+    {
+      "method": "GET",
+      "media": false,
+      "found": true,
+      "range": null
+    },
+    {
+      "method": "GET",
+      "media": false,
+      "found": true,
+      "range": null
+    },
+    {
+      "method": "GET",
+      "media": false,
+      "found": true,
+      "range": null
+    },
+    {
+      "method": "GET",
+      "media": false,
+      "found": false,
+      "range": null
+    }
+  ],
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T02:13:50.377Z"
+}

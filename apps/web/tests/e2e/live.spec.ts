@@ -1805,6 +1805,35 @@ test.describe('Live browser slice', () => {
     expect(forbiddenViewerStreams).toBe(0);
   });
 
+  test('camera deep link opens once and stays closed after the operator closes it', async ({
+    page,
+  }) => {
+    await installLiveBrowserStubs(page);
+    await mockLiveApis(page);
+    await page.route('**/web-api/live/whep/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/sdp',
+        body: 'v=0\r\n',
+      });
+    });
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/en/live?cameraId=cam-01', { waitUntil: 'domcontentloaded' });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Gate Camera 01')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await expect(dialog).toBeHidden();
+  });
+
   test('fullscreen HD close stops through explicit parent reason', async ({ page }) => {
     const hdControls: HdLeaseEvent[] = [];
 

@@ -1,0 +1,113 @@
+{
+  "kind": "R10-R11-Cloud-isolated-Mongo-business-input-pins",
+  "executionPerformed": false,
+  "cases": 2,
+  "suites": 1,
+  "zeroSkipRequired": true,
+  "testFile": "services/reports/src/services/report-event-acceptance.mongo.spec.ts",
+  "environment": [
+    "BUILD_ID",
+    "REPORTS_PROJECTION_MONGO_URI",
+    "EVENT_ACCEPTANCE_SOURCE_REVISION"
+  ],
+  "temporaryDatabasePrefix": "workflow_reports_event_",
+  "temporaryTenantPrefix": "event-fixture-",
+  "builder": "node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+  "dependencyFilters": [
+    "@veyviz/reports...",
+    "@veyviz/alerts..."
+  ],
+  "sharedBuilds": [
+    "@veyviz/contracts",
+    "@veyviz/data-authority",
+    "@veyviz/shared"
+  ],
+  "pins": {
+    "services/reports/src/services/report-event-acceptance.mongo.spec.ts": {
+      "sha256": "f0ee3585c7dfeb569f81f7fcb521e30e5f2114f0ff5a82d3242da6b890fb606b",
+      "sizeBytes": 21914
+    },
+    "services/reports/src/services/report-incident-projection.mongo.spec.ts": {
+      "sha256": "a12879bb92fb3eef31a8050ff5dac990168860e39e1e0a7ba874ee710efe39b8",
+      "sizeBytes": 7701
+    },
+    "services/reports/src/services/reports.service.ts": {
+      "sha256": "4ee4d513099eb035de5b071df3bd5ac605d89854613c4a8c81ca5371c4159438",
+      "sizeBytes": 138556
+    },
+    "services/reports/src/services/report-incident-projection.service.ts": {
+      "sha256": "77023544de9e051127eb5eacad6e89244368d5db1a23d6b47f946e5cea462018",
+      "sizeBytes": 35507
+    },
+    "services/reports/src/services/report-incident-facts.ts": {
+      "sha256": "2d62a5bb6596ffe71a7c979906c6b0f7a4200f7a1c027e003e6918c684a072a1",
+      "sizeBytes": 18254
+    },
+    "services/reports/src/services/report-source-reconciliation.ts": {
+      "sha256": "bbbec1169c57708d9fd2f3e095dca9cc5d20f89ac20ab6c417d16b9f4e6300f2",
+      "sizeBytes": 5085
+    },
+    "services/reports/src/services/report-snapshots.service.ts": {
+      "sha256": "25c4d4482aa03478e2563084c2ba48aa203ed660221d19a47fe8717a8fe1e972",
+      "sizeBytes": 5643
+    },
+    "services/alerts/src/app.service.ts": {
+      "sha256": "1560d49e73fd1b427a7c509fbeb38b99fab02debf6fddfcf74f73f1b7148755d",
+      "sizeBytes": 175290
+    },
+    "services/alerts/src/domains/alerts/alerts.service.ts": {
+      "sha256": "a281ce897a33cf8333899447eee3bf55215480829a520d03949acc6005a75d2b",
+      "sizeBytes": 37664
+    },
+    "services/alerts/src/services/alert-taxonomy-maintenance.service.ts": {
+      "sha256": "343877d1e84302315fd73a2c5eca56a5639e8d8649b01b5f119e9361163c332d",
+      "sizeBytes": 11903
+    },
+    "services/alerts/src/services/alert-types.service.ts": {
+      "sha256": "3a13d2b95ed6f86cc6630a586c733af037d3c7fe6000e21fc8b698a453f44855",
+      "sizeBytes": 12204
+    },
+    "services/alerts/src/services/alerts-incident-journal.service.ts": {
+      "sha256": "8f1b1243ea0c5e9d13072d76e890a80ff324ea2291bba308b0b51a3942ffa083",
+      "sizeBytes": 7698
+    },
+    "services/alerts/src/services/alerts-incident-changes.service.ts": {
+      "sha256": "cd96b22b28018d44cf7dd8baac9e128e0ea5919273c998f7130a8f21845fe5b4",
+      "sizeBytes": 26357
+    },
+    "services/alerts/src/models/alert.model.ts": {
+      "sha256": "9566d3b2f578e66588e4ce3900caa55434f784257e3be0ac543646659677239a",
+      "sizeBytes": 3356
+    },
+    "services/alerts/src/models/alert-type.model.ts": {
+      "sha256": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "sizeBytes": 1943
+    },
+    "services/alerts/src/models/alerts-incident-journal.model.ts": {
+      "sha256": "2676479f4c2133e9cc82ee292f176cdb46a96543c9acfdfbcf525bfc9dec01c2",
+      "sizeBytes": 1965
+    },
+    "services/alerts/src/models/alerts-incident-change.model.ts": {
+      "sha256": "94e6d9f2fefefc747d9f5ba5d6e6f4e1e613c1839d67d2df5c8784f5ea1cc2d4",
+      "sizeBytes": 2671
+    },
+    "services/reports/package.json": {
+      "sha256": "53c0514d3c2345b3bac5ca782a88f4af1908cac2e0c6dbf13f9f889aff0e04ac",
+      "sizeBytes": 2449
+    },
+    "services/alerts/package.json": {
+      "sha256": "65fab57470f297c7cc5fcc6b0ce5620282049e8826e6de952c4ca4a786a4efff",
+      "sizeBytes": 2626
+    },
+    "pnpm-lock.yaml": {
+      "sha256": "4cd5581b546dbda76a752177d630f5eb947391324b831cb96a7b5fe7df9452b8",
+      "sizeBytes": 892316
+    }
+  },
+  "expectedReceipts": [
+    "event-remaining.jest.json",
+    "event-r10.actual.json",
+    "event-r11.actual.json"
+  ],
+  "familyAwards": 0
+}

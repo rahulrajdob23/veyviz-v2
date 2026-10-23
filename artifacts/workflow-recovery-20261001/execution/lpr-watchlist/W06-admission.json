@@ -1,0 +1,72 @@
+{
+  "row": "W06",
+  "capturedAt": "2026-10-04T07:52:46.6614804Z",
+  "mode": "read-only bounded source/evidence admission",
+  "runtimeStarted": false,
+  "productEdits": [],
+  "fixtureWrites": [],
+  "newAuthWrites": [],
+  "mediaReuseFeasible": true,
+  "fullExecutionAdmitted": false,
+  "sourceEvidencePins": {
+    "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md": "b5773fcdc75f02aad69c6a9ea5d4e3a95bc11c3010caff7a3cce7de16a1ab5f5",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-main.cjs": "10c14097db13b10985b4e4b2e4a4898b0e80f628796b5ce9d063d75c4c3a26bf",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W02-W03-HANDOFF.json": "f8a9d479670e9a41ebe2b763d3501456ac2b2abd4a04a1a17165f70c8bc64708",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W01-W04-runtime.cjs": "6af0fdebe089f0491e28e01106579a4f1dc6c9935712a931ffa5d7a3727c74a9",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-browser-native-2026-10-03T06-48-36.411Z-8c48a3cf-0030-4527-bef0-b5b498418a90.json": "61efa128412a6672ebc7457295b40cf10f45b60ee5ca45862354ed6f652556d7",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-browser-26636a77-3030-4a97-b88f-d22ae5737205.json": "f1e7b7858605c498c2682ce1051bad458ebe211e1c08b9d201e5ca655c871888",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-offset-independent-cold-2026-10-03T07-30-10.451Z-26636a77-3030-4a97-b88f-d22ae5737205.json": "43f99a7e31fd3022cbff724136330301b09e29f62865ce445961b52b60db6a22",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-browser-support.cjs": "c52db71f5ce114907df81502dfedf952de715c6c927585f00ff8c8202d03ea90",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-media-leaf.cjs": "25c9c6b2dded9a9f25899f3ba205a9f464a1548578249ad7b7d5e6fc22af7578",
+    "artifacts/workflow-recovery-20261001/execution/owners/F06-joined-report-support.cjs": "ee696e99fc71c77c7c9734a92a3144f9d55ffae6c5439cac6f69892582075222",
+    "artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "apps/web/components/watchlist/watchlist-workspace.tsx": "05b956129588697837239c17df9fab46b5d97d12edd3129ad3ec2b385bc82840",
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/app/[locale]/analytics/page.tsx": "1358105a61c84d38a6ec73b3dda208b5e1b6b67b838eb1effdeb8b8818b63402",
+    "apps/web/lib/recordings-query.ts": "ac98cb16204fb1415478ae90a5fca840e22b977fa4669b02ab2d2e497fa52fc5",
+    "services/watchlist/src/services/watchlist.store.ts": "16108d9950a814268eeefac09d0a04ff2ff67e42740651e53c1e6515c01e3f84",
+    "services/api-gateway/src/api/watchlist/watchlist.controller.ts": "6124707d2142fa9dd41e5050840db7788dd6faf7284e40f93669d85d3dc2b7c3",
+    "services/api-gateway/src/api/analytics/analytics.service.ts": "714a30e49da0fee41a68b3d1a4a179fa8e9b298483a4b3cd4f4138eb7eccace8",
+    "services/api-gateway/src/api/reports/reports.controller.ts": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b",
+    "services/reports/src/services/report-site-facts.ts": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01"
+  },
+  "reusableMedia": {
+    "to": 1790899216470,
+    "proof": "native owner identity + range206/content-range + HTMLVideo advancing decoded frames/5s landing + independent cold",
+    "cameraId": "owned-camera",
+    "bytes": 4392489,
+    "from": 1790899200000,
+    "tenant": "f06-8c48a3cf",
+    "mongo": "f06_context_8c48a3cf00304527bef0b5b498418a90",
+    "durationSeconds": 16.47,
+    "recordingId": "owned-recording",
+    "siteId": "owned-site",
+    "storageLeaf": "Retained real synthetic MP4 bytes over controlled GCS SDK protocol; original metadata/object namespace remains immutable",
+    "forensicsPostgres": "f06_8c48a3cf00304527bef0b5b498418a90",
+    "capturedAt": 1790899205000,
+    "offsetSeconds": 5,
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f"
+  },
+  "watchlistExisting": {
+    "positiveEvidenceState": "still",
+    "ingestAuthorityQualification": "native internal-token owner entry; certificate not used as Alerts ingest authority",
+    "cannotRelabelMediaCameraWindow": true,
+    "certificatePurpose": "watchlist_sync only",
+    "tenant": "w01w04-7b0b8c06-9b0d-4122-969d-021f2f6bc841"
+  },
+  "sourceSemantics": {
+    "alertRecording": "alerts/page.tsx:2315-2326 -> same camera/site, event +/-90s window; no exact recording/seek in this browse link",
+    "report": "watchlist.report_summary profiles current tenant-wide total distinct from retained camera-scoped matched decisions in [from,to); completeness/unknown evidence retained",
+    "analytics": "Gateway AnalyticsService.getInfrastructure merges actual alerts.stats incidents scoped by allowed camera/site/half-open period; LPR watchlistHits are separate semantics",
+    "matchLink": "watchlist-workspace.tsx:407 -> /alerts?alertId exact"
+  },
+  "prerequisites": [
+    "ONE isolated data-only clone retaining actual recording camera/site/time/bytes; new native Watchlist profile and matched Alert at original +5s, no aliases, originals whole hash guards",
+    "Read-only proof of existing same-tenant human principal grants for watchlist.people.read, alerts.alerts.read, recording.files.read, analytics.infrastructure.read and report.summary.read plus denied viewer/second-tenant projections/APIs",
+    "Existing F06 IAM grants are forensics + alerts/stats/recording-files/camera-registry/topology; selected receipts do not establish Watchlist/Analytics/Reports grants on this media scope. No new grant/client/certificate permitted in this admission",
+    "Freeze current R09 Reports source/dist after its worker finishes, then before any native execution; current root Web A10 BUILD_ID FGrcIRfyh3CPVyDe0vUP_ required, base9cba build not admissible",
+    "Future one main + one independent cold and serialized browser/resource grant; actual media fetch/decode/offset and same Alert IDs/native aggregate/source envelopes required"
+  ],
+  "sourceLease": "none proposed; source-derived access/seek prerequisites first, no speculative product changes",
+  "qualification": "Media bytes are reusable. Whole authorized joined W06 remains not admitted until an existing compatible human access scope is proven or root obtains a specific IAM authorization. No deployed or recognition-accuracy claim."
+}

@@ -17,6 +17,23 @@ export type IamBindingLabelOptions = {
   missingScopeId: string;
 };
 
+export type IamRoleNameTranslator = (key: string) => string;
+
+const BUILT_IN_ROLE_NAME_KEYS: Record<string, string> = {
+  'device.runtime-publisher': 'roles.builtInNames.deviceRuntimePublisher',
+  'forensics.viewer': 'roles.builtInNames.forensicsViewer',
+  'forensics.operator': 'roles.builtInNames.forensicsOperator',
+  'forensics.admin': 'roles.builtInNames.forensicsAdmin',
+};
+
+export function formatIamRoleDisplayName(
+  role: { id: string; name: string },
+  translate?: IamRoleNameTranslator,
+): string {
+  const key = BUILT_IN_ROLE_NAME_KEYS[role.id];
+  return (key && translate?.(key)) || role.name;
+}
+
 export type UserBindingView<TBinding extends IamPrincipalBinding = IamPrincipalBinding> =
   TBinding & {
     label: string;

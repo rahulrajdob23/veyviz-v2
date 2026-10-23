@@ -131,6 +131,13 @@ describe('RealtimeWsService', () => {
     const matching = createClient({
       tenantId: 'tenant-a',
       ticketScope: 'lnpr',
+      ...{
+        isAuthenticated: true,
+        principalSub: 'user-1',
+        permissionCameraIds: {
+          'analytics.lnpr.read': new Set(['gate-cam-01']),
+        },
+      },
     });
     const dashboardOnly = createClient({
       tenantId: 'tenant-a',
@@ -157,6 +164,339 @@ describe('RealtimeWsService', () => {
 
     expect(matching.send).toHaveBeenCalledTimes(1);
     expect(dashboardOnly.send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['alert', 'alerts', 'alerts.alerts.read'],
+    ['alert', 'dashboard', 'alerts.alerts.read'],
+    ['occupancy', 'dashboard', 'dashboard.events.read'],
+    ['lnpr_update', 'lnpr', 'analytics.lnpr.read'],
+  ] as const)(
+    'scopes %s frames on %s to their exact permission cameras',
+    async (kind, scope, permission) => {
+      const service = new RealtimeWsService();
+      const scoped = (cameras: string[], tenantId = 'tenant-a') =>
+        Object.assign(
+          createClient({
+            tenantId,
+            ticketScope: scope,
+            principalSub: 'user-1',
+            isAuthenticated: true,
+          }),
+          { permissionCameraIds: { [permission]: new Set(cameras) } },
+        );
+      const allowed = scoped(['registry-camera-a', 'canonical-camera-a']);
+      const denied = scoped(['camera-b']);
+      const empty = scoped([]);
+      const foreign = scoped(
+        ['registry-camera-a', 'canonical-camera-a'],
+        'tenant-b',
+      );
+      const missingSets = createClient({
+        tenantId: 'tenant-a',
+        ticketScope: scope,
+        principalSub: 'user-1',
+        isAuthenticated: true,
+      });
+      const missingPrincipal = scoped([
+        'registry-camera-a',
+        'canonical-camera-a',
+      ]);
+      delete missingPrincipal.principalSub;
+      const unauthenticated = scoped([
+        'registry-camera-a',
+        'canonical-camera-a',
+      ]);
+      unauthenticated.isAuthenticated = false;
+      service.setServer({
+        clients: new Set([
+          allowed,
+          denied,
+          empty,
+          foreign,
+          missingSets,
+          missingPrincipal,
+          unauthenticated,
+        ]),
+      } as never);
+      for (const cameraId of ['registry-camera-a', 'canonical-camera-a']) {
+        await (service as any).handleAlertEvent(
+          JSON.stringify({
+            kind,
+            tenantId: 'tenant-a',
+            payload: { cameraId, private: 'camera-a' },
+          }),
+        );
+      }
+      expect(allowed.send).toHaveBeenCalledTimes(2);
+      expect(JSON.parse(allowed.send.mock.calls[0][0])).toEqual({
+        kind,
+        cameraId: 'registry-camera-a',
+        private: 'camera-a',
+      });
+      for (const client of [
+        denied,
+        empty,
+        foreign,
+        missingSets,
+        missingPrincipal,
+        unauthenticated,
+      ]) {
+        expect(client.send).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('keeps dashboard alert and occupancy camera permissions independent', async () => {
+    const service = new RealtimeWsService();
+    const client = Object.assign(
+      createClient({
+        tenantId: 'tenant-a',
+        ticketScope: 'dashboard',
+        principalSub: 'user-1',
+        isAuthenticated: true,
+      }),
+      {
+        permissionCameraIds: {
+          'alerts.alerts.read': new Set(['camera-a']),
+          'dashboard.events.read': new Set(['camera-b']),
+        },
+      },
+    );
+    service.setServer({ clients: new Set([client]) } as never);
+    for (const kind of ['alert', 'occupancy']) {
+      for (const cameraId of ['camera-a', 'camera-b']) {
+        await (service as any).handleAlertEvent(
+          JSON.stringify({
+            kind,
+            tenantId: 'tenant-a',
+            payload: { kind, cameraId },
+          }),
+        );
+      }
+    }
+    expect(client.send.mock.calls.map(([frame]) => JSON.parse(frame))).toEqual([
+      { kind: 'alert', cameraId: 'camera-a' },
+      { kind: 'occupancy', cameraId: 'camera-b' },
+    ]);
+  });
+
+  it('delivers only Analytics refresh notices for authorized tenant and site cameras, never measurements or unrelated events', async () => {
+    const service = new RealtimeWsService();
+    const client = (tenantId: string, scope: TenantWebSocket['ticketScope'], cameras: string[]) =>
+      Object.assign(createClient({ tenantId, ticketScope: scope, principalSub: 'reader', isAuthenticated: true }), {
+        permissionCameraIds: { 'analytics.perimeters.read': new Set(cameras) },
+      });
+    const reader = client('tenant-a', 'analytics', ['site-a-camera']);
+    const otherSite = client('tenant-a', 'analytics', ['site-b-camera']);
+    const foreign = client('tenant-b', 'analytics', ['site-a-camera']);
+    const denied = client('tenant-a', 'analytics', []);
+    const dashboard = client('tenant-a', 'dashboard', ['site-a-camera']);
+    const unauthenticated = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { isAuthenticated: false });
+    const missingPrincipal = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { principalSub: undefined });
+    const missingPermissions = Object.assign(client('tenant-a', 'analytics', ['site-a-camera']), { permissionCameraIds: undefined });
+    service.setServer({ clients: new Set([reader, otherSite, foreign, denied, dashboard, unauthenticated, missingPrincipal, missingPermissions]) } as never);
+    await (service as any).handleAlertEvent(JSON.stringify({
+      kind: 'analytics_update', tenantId: 'tenant-a', payload: {
+        items: [
+          { cameraId: 'site-a-camera', count: 3, siteId: 'site-a' },
+          { cameraId: 'site-a-camera', count: 4 },
+          { cameraId: 'hidden-camera', count: 99 },
+          { cameraId: '', count: 200 }, { cameraId: 7 }, { nested: { cameraId: 'site-a-camera' } }, null,
+        ],
+      },
+    }));
+    expect(reader.send.mock.calls.map(([frame]) => JSON.parse(frame))).toEqual([
+      { kind: 'analytics_update', cameraId: 'site-a-camera' },
+    ]);
+    for (const excluded of [otherSite, foreign, denied, dashboard, unauthenticated, missingPrincipal, missingPermissions]) {
+      expect(excluded.send).not.toHaveBeenCalled();
+    }
+    for (const kind of ['alert', 'occupancy', 'lnpr_update']) {
+      await (service as any).handleAlertEvent(JSON.stringify({
+        kind, tenantId: 'tenant-a', payload: { cameraId: 'site-a-camera', count: 100 },
+      }));
+    }
+    expect(reader.send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['alert', 'occupancy', 'lnpr_update'])(
+    'drops %s with missing or invalid camera identity, including nested aggregates',
+    async (kind) => {
+      const service = new RealtimeWsService();
+      const scope = kind === 'lnpr_update' ? 'lnpr' : 'dashboard';
+      const client = Object.assign(
+        createClient({
+          tenantId: 'tenant-a',
+          ticketScope: scope,
+          principalSub: 'user-1',
+          isAuthenticated: true,
+        }),
+        {
+          permissionCameraIds: {
+            'alerts.alerts.read': new Set(['camera-a']),
+            'dashboard.events.read': new Set(['camera-a']),
+            'analytics.lnpr.read': new Set(['camera-a']),
+          },
+        },
+      );
+      service.setServer({ clients: new Set([client]) } as never);
+      for (const payload of [
+        { kind },
+        { kind, cameraId: ' ' },
+        { kind, cameraId: 7 },
+        {
+          kind,
+          snapshot: { cameraId: 'camera-a', privateOtherCamera: 'camera-b' },
+        },
+      ]) {
+        await (service as any).handleAlertEvent(
+          JSON.stringify({ kind, tenantId: 'tenant-a', payload }),
+        );
+      }
+      expect(client.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['direct', 'redis-failure', 'redis-relay'])(
+    'preserves every forensics session target through %s',
+    async (path) => {
+      const service = new RealtimeWsService();
+      const identity = {
+        tenantId: 'tenant-a',
+        ticketScope: 'forensics' as const,
+        sessionSid: 'sid-1',
+        sessionJti: 'jti-1',
+        principalSub: 'user-1',
+      };
+      const matching = createClient(identity);
+      const denied = [
+        createClient({ ...identity, tenantId: 'tenant-b' }),
+        createClient({ ...identity, ticketScope: 'dashboard' }),
+        createClient({ ...identity, sessionSid: 'sid-2' }),
+        createClient({ ...identity, sessionJti: 'jti-2' }),
+        createClient({ ...identity, principalSub: 'user-2' }),
+      ];
+      service.setServer({ clients: new Set([matching, ...denied]) } as never);
+      const payload = { id: 'search-1' };
+      if (path === 'redis-relay') {
+        await (service as any).handleForensicsEvent(
+          JSON.stringify({
+            kind: 'forensics.search',
+            tenantId: 'tenant-a',
+            sid: 'sid-1',
+            jti: 'jti-1',
+            sub: 'user-1',
+            payload,
+          }),
+        );
+      } else {
+        if (path === 'redis-failure') {
+          (service as any).publisher = {
+            publish: jest.fn().mockRejectedValue(new Error('unavailable')),
+          };
+        }
+        await service.publishForensicsSearch(payload, identity);
+      }
+      expect(matching.send).toHaveBeenCalledWith(
+        JSON.stringify({ kind: 'forensics.search', search: payload }),
+      );
+      for (const client of denied) expect(client.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['direct', 'redis', 'redis-relay'])(
+    'rejects absent, blank and malformed Forensics targets through %s', async (path) => {
+      const service = new RealtimeWsService();
+      const client = createClient({ tenantId: 'tenant-a', ticketScope: 'forensics' });
+      service.setServer({ clients: new Set([client]) } as never);
+      const publish = jest.fn().mockResolvedValue(1);
+      if (path === 'redis') (service as any).publisher = { publish };
+      for (const target of [
+        {}, { principalSub: ' ' }, { sessionSid: '' }, { sessionJti: 42 },
+        { principalSub: 'user-1', sessionSid: ' ' },
+        { sessionSid: 'sid-1', principalSub: {} },
+      ]) {
+        if (path === 'redis-relay') {
+          await (service as any).handleForensicsEvent(JSON.stringify({
+            kind: 'forensics.search', tenantId: 'tenant-a', payload: { id: 'private-search' },
+            sub: target.principalSub, sid: target.sessionSid, jti: target.sessionJti,
+          }));
+        } else {
+          await service.publishForensicsSearch({ id: 'private-search' }, { tenantId: 'tenant-a', ...target } as never);
+        }
+      }
+      expect(client.send).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['sessionSid', 'sessionJti', 'principalSub'] as const)(
+    'preserves genuinely targeted legacy Forensics %s events across both paths', async (targetKey) => {
+      const service = new RealtimeWsService();
+      const identity = { tenantId: 'tenant-a', ticketScope: 'forensics' as const,
+        sessionSid: 'sid-1', sessionJti: 'jti-1', principalSub: 'user-1' };
+      const matching = createClient(identity);
+      const denied = [
+        createClient({ ...identity, [targetKey]: 'other' }),
+        createClient({ ...identity, tenantId: 'tenant-b' }),
+        createClient({ ...identity, ticketScope: 'alerts' }),
+      ];
+      service.setServer({ clients: new Set([matching, ...denied]) } as never);
+      const payload = { id: 'search-legacy' };
+      await service.publishForensicsSearch(payload, { tenantId: 'tenant-a', [targetKey]: identity[targetKey] });
+      const field = { sessionSid: 'sid', sessionJti: 'jti', principalSub: 'sub' }[targetKey];
+      await (service as any).handleForensicsEvent(JSON.stringify({
+        kind: 'forensics.search', tenantId: 'tenant-a', payload, [field]: identity[targetKey],
+      }));
+      expect(matching.send).toHaveBeenCalledTimes(2);
+      for (const client of denied) expect(client.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('closes every retained group principal on native invalidation while leaving expansions and other tenants open', async () => {
+    const {
+      buildLiveReaderSecurityEvent,
+      opaqueSecurityHash,
+    } = require('../../../iam/dist/domain/live-reader-security-event');
+    const service = new RealtimeWsService();
+    const member = Object.assign(
+      createClient({ tenantId: 'tenant-a', principalSub: 'user-1', ticketScope: 'forensics' }),
+      { principalIds: new Set(['user-1', ' group-a ']) },
+    );
+    const unrelated = Object.assign(
+      createClient({ tenantId: 'tenant-a', principalSub: 'user-2' }),
+      { principalIds: new Set(['user-2', 'group-b']) },
+    );
+    const foreign = Object.assign(
+      createClient({ tenantId: 'tenant-b', principalSub: 'user-3' }),
+      { principalIds: new Set(['group-a']) },
+    );
+    service.setServer({
+      clients: new Set([member, unrelated, foreign]),
+    } as never);
+    const input = {
+      type: 'iam.live-reader.principal-authorization-invalidated.v1',
+      tenantId: 'tenant-a',
+      reason: 'scope.changed',
+      principalType: 'user',
+      principalIdHash: opaqueSecurityHash(' group-a '),
+    };
+    await (service as any).handleRevocationEvent(
+      JSON.stringify(
+        buildLiveReaderSecurityEvent({
+          ...input,
+          authorizationChange: 'expansion',
+        }),
+      ),
+    );
+    expect(member.close).not.toHaveBeenCalled();
+    await (service as any).handleRevocationEvent(
+      JSON.stringify(buildLiveReaderSecurityEvent(input)),
+    );
+    expect(member.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(unrelated.close).not.toHaveBeenCalled();
+    expect(foreign.close).not.toHaveBeenCalled();
   });
 
   it('drops alert realtime events when Redis envelope has no tenant', async () => {

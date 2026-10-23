@@ -1,0 +1,71 @@
+{
+  "capturedAt": "2026-10-03T06:21:28.047Z",
+  "completeLocalD12": true,
+  "audits": [
+    {
+      "variant": "D12",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T06-14-06.244Z-02959255-acae-4387-8774-4c0d52324597.json",
+      "artifactSha256": "fbaf619b03e8e9122cdf6368f7bc1ffa51a8b8b981a40593c1a33330c73dd17f",
+      "sidecarSha256": "734066d98576c0938b0730c4eb0d633f4695696f3ebb786e87c6bef2c60e9d97",
+      "nativePairs": 67,
+      "wholeOwnerDtoIndependentColdEqual": true,
+      "wholeRawDraftSha256": "e6c4707a5e7c658a4a603e42e1b23e11484c49570d2cba2be5f6252dafcb7e8f",
+      "counts": {
+        "drafts": 1,
+        "published": 0,
+        "frames": 1,
+        "events": 0
+      },
+      "remappedTo": "d12-replacement-type"
+    },
+    {
+      "variant": "D12_RENAMED",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T06-15-06.586Z-d65fe723-c92f-45e6-bdde-b2a43a57e51c.json",
+      "artifactSha256": "ba656d2fb6f861056b9ba8d9a9977550f20297f55fa1822bf2b19f1072e41cc0",
+      "sidecarSha256": "c27afa5079314d422a1ebc4e41491e713a05c5863009f01a0d13d24293554022",
+      "nativePairs": 67,
+      "wholeOwnerDtoIndependentColdEqual": true,
+      "wholeRawDraftSha256": "0b24af68dc848508e85259cb1cc97a8e35a8653e183e0c32c064f5074ef9e6bf",
+      "counts": {
+        "drafts": 1,
+        "published": 0,
+        "frames": 1,
+        "events": 0
+      },
+      "remappedTo": "d12-renamed-replacement-type"
+    },
+    {
+      "variant": "D12_MISSING",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T06-15-49.820Z-10c8bf6e-c732-402d-995f-faca8fa772a3.json",
+      "artifactSha256": "26b6485e9ae4941fee773222b2b9041a862ece0aa5f0eb1cae6c5a77a616595a",
+      "sidecarSha256": "8bc874a6999ec36a8114721ff15caaeee5213e0cba3b4f34e35e43504638b485",
+      "nativePairs": 67,
+      "wholeOwnerDtoIndependentColdEqual": true,
+      "wholeRawDraftSha256": "6248c9911eb6622174213ba80bcc82fdcb441af55cb5b9361dceb7f3745134c2",
+      "counts": {
+        "drafts": 1,
+        "published": 0,
+        "frames": 1,
+        "events": 0
+      },
+      "remappedTo": "d12-missing-replacement-type"
+    },
+    {
+      "variant": "D12_SCOPE",
+      "artifact": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d12-d13-2026-10-03T06-18-16.160Z-e2bc501a-158b-49bf-8b27-c10033185c00.json",
+      "artifactSha256": "2311c1bc90f850d035b7e62fa476c912e256ffc76bbee40296399267e4dd54d5",
+      "sidecarSha256": "ce8dda0139e43e4017c765c258fa4542dcd8d754a172e9d7b9d5897e26273985",
+      "nativePairs": 67,
+      "wholeOwnerDtoIndependentColdEqual": true,
+      "wholeRawDraftSha256": "c92440785df4ac051e561caaf894e8365c3e13c2a8fc6ac010ce2c16fca16652",
+      "counts": {
+        "drafts": 1,
+        "published": 0,
+        "frames": 1,
+        "events": 0
+      },
+      "remappedTo": "d12-scope-replacement-type"
+    }
+  ],
+  "limits": "Historical invalid saved mappings are declared synthetic fixtures; native lifecycle fences already prevent creating new orphans. Actual owner/browser denial, visible invalid key/reason, remap and summary plus independent cold reads. No staging deployment."
+}

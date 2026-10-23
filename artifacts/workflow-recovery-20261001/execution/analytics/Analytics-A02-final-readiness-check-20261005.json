@@ -1,0 +1,37 @@
+{
+  "kind": "A02-final-filesystem-readiness",
+  "at": "2026-10-05T10:57:14.084Z",
+  "passed": true,
+  "targetFamily": "A02",
+  "approvalPacketSHA": "6cb78a10cefa120101b77a5c4ab928df30cf35b6805b888d0ff7cf5f1b5d9d94",
+  "descriptorSHA": "6202a2902f822a9374a9cd56980c5ad1596f7d3f52fa9cd7dede60102a93d714",
+  "freezeSHA": "ba628f98fc52d745222687c291ec9dd09693b02de6db40c0ef0c9547be79ae62",
+  "sourcePins": 1515,
+  "packetPins": 252,
+  "nativePairs": 535,
+  "analyticsPairs": 81,
+  "canonicalBuilds": 3,
+  "webBuildId": "98NAumPRPk6p15RCZIF-Z",
+  "helperSyntaxChecks": 5,
+  "negativeHeldAdmissionChecks": 3,
+  "exactSecurityScopePreserved": true,
+  "independentArithmetic": {
+    "vectors": 5,
+    "entries": 14,
+    "exits": 4,
+    "hot": 12,
+    "cold": 2
+  },
+  "cliParserArgumentAlignment": true,
+  "ownerStarts": 0,
+  "databaseReads": 0,
+  "grantsApplied": 0,
+  "fixturesCreated": 0,
+  "authenticationFlows": 0,
+  "familyAccepted": false,
+  "otherFamilies": {
+    "A03": "OPEN",
+    "A07": "OPEN",
+    "A09": "OPEN"
+  }
+}

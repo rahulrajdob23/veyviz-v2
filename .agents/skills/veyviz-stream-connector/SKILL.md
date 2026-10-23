@@ -3,6 +3,11 @@ name: veyviz-stream-connector
 description: Build, package, integrate, diagnose, or validate Veyviz Windows, Linux, or Raspberry Pi connectors and SD or HD_AI live streams. Use for enrollment, MQTT, RTSP, MediaMTX, stream control, live camera state, connector packages, or edge load and continuity work.
 ---
 
+## Required execution location
+
+Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+
+
 # Veyviz Stream Connector
 
 Treat the Product and connector as independently implemented clients of one contract.

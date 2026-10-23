@@ -1,0 +1,83 @@
+{
+    "cloudSubmitted":  false,
+    "environment":  {
+                        "chunkChars":  6000,
+                        "largestEntryUtf8Bytes":  6015,
+                        "maxTotalBytes":  65536,
+                        "entryCount":  16,
+                        "totalUtf8Bytes":  41759
+                    },
+    "localProductTestsRun":  false,
+    "acceptancePassed":  false,
+    "runtimeDependencyClosure":  false,
+    "runtimeCoreReviewPending":  true,
+    "envelopes":  {
+                      "LEAVES":  {
+                                     "gzipSha256":  "1c486c97a7c8c82db1aa32bceb1299aa5c9339498a043bc77cc95bee71446b36",
+                                     "decodedFile":  "c01-source-leaves.bound.json",
+                                     "chunks":  2,
+                                     "rawBytes":  14998,
+                                     "jsonSha256":  "03bd4eb4f3cbd66ad26096b15996adf3aaa3af22418a777498adc08bdd82039d",
+                                     "gzipBytes":  5938
+                                 },
+                      "CAPSULE":  {
+                                      "gzipSha256":  "452123560d4c643abdfd66ed8ed20bf21c8ba8656f6a0870040198ae4bdbbf08",
+                                      "decodedFile":  "c01-source-capsule.bound.json",
+                                      "chunks":  6,
+                                      "rawBytes":  72754,
+                                      "jsonSha256":  "69d75356f99161c956acde16ee4a84d5d7b8d84181d9cf5b82a3a73bfb4c155d",
+                                      "gzipBytes":  24926
+                                  }
+                  },
+    "preparedConfig":  {
+                           "sha256":  "1354efad3cffae3d7fb2feb6709bee6da53eb78239086cb715ea08f932d80098",
+                           "path":  "tools/acceptance/original22/c01-controlled-consumer/cloudbuild.qualification.prepared.json"
+                       },
+    "originalUnsubmittedConfig":  {
+                                      "rootRejection":  "First Cloud step argument exceeds 10000-byte Cloud argument limit; no job attempted",
+                                      "path":  "tools/acceptance/original22/c01-controlled-consumer/cloudbuild.qualification.root-preflight-rejected.original.json",
+                                      "sha256":  "c86c84468b2d37c68cb3110b1edf8e08b23e763f8992fe4257288e09b118344e",
+                                      "firstArgumentUtf8Bytes":  73093
+                                  },
+    "status":  "PREPARED_ONLY_STATIC_PREFLIGHT",
+    "arguments":  [
+                      {
+                          "actualNewlines":  34,
+                          "entrypoint":  "bash",
+                          "utf8Bytes":  2320,
+                          "id":  "C01-C02-exact-source-and-capsule-gate"
+                      },
+                      {
+                          "actualNewlines":  8,
+                          "entrypoint":  "sh",
+                          "utf8Bytes":  1577,
+                          "id":  "C01-C02-focused-consumer-checks-and-package"
+                      }
+                  ],
+    "runtimeCoreCorrections":  {
+                                   "cloudExecuted":  false,
+                                   "status":  "SOURCE_CORRECTIONS_PREPARED_CLOUD_UNQUALIFIED",
+                                   "findings":  [
+                                                    "Queued hint TTL rechecked only for MQTT attribution; current authoritative configuration/ACK retry remains valid after TTL",
+                                                    "Explicit durable sample identity/time/sequence prevents repeated-input ingests and preserves lost-response retry",
+                                                    "Exclusive principal SANs, certificate fingerprints and private-key public material distinguish TLS custody",
+                                                    "Pinned Node step uses sh with POSIX -eu; no Bash assumption",
+                                                    "13 focused cases cover shared geometry/two rules, duplicate/lost response, offline ACK after TTL, delayed hint expiry and actual POSIX durable restart of ACK/sample state"
+                                                ],
+                                   "runtimeAccepted":  false
+                               },
+    "sourceFiles":  [
+                        {
+                            "sha256":  "8bc85a937f1b6fb290ce368ee00185e65703378943beea0df74af16ad261f0c6",
+                            "path":  "tools/acceptance/original22/c01-controlled-consumer/consumer.mjs"
+                        },
+                        {
+                            "sha256":  "79bcc8748e1728a27f840231bc437e24f402e2898c4b49814dd7cae66d677956",
+                            "path":  "tools/acceptance/original22/c01-controlled-consumer/consumer.test.mjs"
+                        },
+                        {
+                            "sha256":  "4557ad1c63f4376289408f9b73897bdf9597bb8a240a34d688ebcbdf253f3c7c",
+                            "path":  "tools/acceptance/original22/c01-controlled-consumer/PREPARED-ONLY.md"
+                        }
+                    ]
+}

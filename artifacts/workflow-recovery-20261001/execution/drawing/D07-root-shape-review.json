@@ -1,0 +1,7 @@
+{
+  "nativeExit": 0,
+  "checks": 5,
+  "scope": "Two comparison-only artifact edits, exact runtime suffix and complete cold reversibility, current pins and passing consolidated checks",
+  "runtimeRelease": "ONE fresh monitored tail; ONE independent cold only on successful tail and complete guards/cleanup",
+  "acceptance": false
+}

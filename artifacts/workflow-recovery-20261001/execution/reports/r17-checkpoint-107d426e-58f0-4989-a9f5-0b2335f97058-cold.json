@@ -1,0 +1,16 @@
+{
+  "completed": true,
+  "acceptedFamily": false,
+  "input": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058.json",
+  "tenantId": "r17-checkpoint-107d426e-58f0-4989-a9f5-0b2335f97058",
+  "checkpointId": "ae83210a-4a75-4537-8875-01ea52a3dc3c",
+  "throughRevision": 4,
+  "historyValid": false,
+  "custodyUnchanged": true,
+  "checks": [
+    "Fresh process actual owner snapshot retains invalid durable checkpoint and byte-identical native collections"
+  ],
+  "limitations": [
+    "Seasonal actual Reports generation/Web/PDF acceptance remains required"
+  ]
+}

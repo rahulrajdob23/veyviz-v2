@@ -1,0 +1,3 @@
+{"type":"w06_business_progress","phase":"supervision_requested","pid":1948,"parentPid":30920,"mode":"business","actualPty":true}
+{"type":"w06_business_progress","phase":"supervision_admitted_before_effects","pid":1948,"mode":"business","creationDate":"2026-10-05T07:21:42.8796880Z","authOwnersStarted":false}
+{"type":"w06_native_preauth_final","preauthOnly":true,"fullW06Accepted":false,"artifact":"W06-native-preauth-only-2026-10-05T07-21-47.435Z.json","completed":true,"nativeExit":0,"codeFlows":0,"keycloakStarts":0,"browserStarts":0,"credentialRecoveries":0,"reportGenerations":0,"newFixtures":0,"resourcesClosed":true}

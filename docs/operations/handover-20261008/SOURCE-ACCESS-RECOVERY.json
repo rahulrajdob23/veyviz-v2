@@ -1,0 +1,1297 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-08T11:32:54.517Z",
+  "scope": "Source and path-only access recovery; no tests, runtime, deployment, sends or Git mutation by this author",
+  "sourceRelease": {
+    "branch": "codex/release-v2",
+    "publishedCommit": "e2e1b053e61e839f22c180da9da90ea1fac4afcf",
+    "remoteReadback": "2026-10-08 read-only git ls-remote exact",
+    "originalPublishedCommit": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+    "combinedSourceCommit": "65135418698efdb4524750318fea644fc8b5c210",
+    "historyMergeCommit": "bb235e9e802ded9846215c516be05fd18198082a",
+    "primaryHead": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+    "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+    "deployedByConsolidation": false,
+    "newAcceptanceClosures": 0
+  },
+  "history": {
+    "savedRecoverableCommits": 7148,
+    "saved14DayCommits": 618,
+    "savedLocalBranches": 47,
+    "fullHistoryInCleanClone": false,
+    "note": "Published reviewed history differs from preserved refs, reflogs and loose rewritten alternatives; original bundle predates source consolidation"
+  },
+  "worktrees": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+      "branch": null,
+      "detached": true,
+      "snapshotDirtyEntries": 62,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/E__vw_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/E__vw_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "e2e1b053e61e839f22c180da9da90ea1fac4afcf",
+      "branch": "refs/heads/codex/release-v2",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_acceptance-integration_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_acceptance-integration_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/alerts-read-scope-review/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "72f0c5057ceb4b5199da8463646b56cff251a259",
+      "branch": "refs/heads/codex/alerts-read-scope-20261008",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_alerts-read-scope-review_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_alerts-read-scope-review_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "branch": "refs/heads/codex/acceptance-recording-identity",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_customer-native-signin_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_customer-native-signin_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/iam-retained38-review-20261008/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "18dad46fbfb1fbdafd42c15be6a78e4b9675229d",
+      "branch": "refs/heads/codex/iam-audit-hook-topology-20261008",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_iam-retained38-review-20261008_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_iam-retained38-review-20261008_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/policy-audit-integrity-v2/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "09efa595d80101aa2a90ea3be3b3f02696d3689c",
+      "branch": "refs/heads/codex/runtime-late-observer-20261008",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_policy-audit-integrity-v2_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_policy-audit-integrity-v2_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/proxy-addr-security/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "03cfad41eb146e669fb9c6aa25b88b3ea3579fd6",
+      "branch": "refs/heads/codex/proxy-addr-security",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_proxy-addr-security_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_proxy-addr-security_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/recordings-v05-review/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "afeb7a117c0912f21eeed542ef5582b194a789f2",
+      "branch": "refs/heads/codex/recordings-v05-retry",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_recordings-v05-review_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_recordings-v05-review_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "C:/Users/rahul/.codex/worktrees/reports-glibc-review/veyviz-mobile-app-v2",
+      "exists": true,
+      "head": "00997ec8ec4ae5d639bd1a8bab2ee27e5dbb6df9",
+      "branch": "refs/heads/codex/reports-glibc-chromium-156",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/C__Users_rahul_.codex_worktrees_reports-glibc-review_veyviz-mobile-app-v2.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/C__Users_rahul_.codex_worktrees_reports-glibc-review_veyviz-mobile-app-v2.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "E:/vw/veyviz-v2-ai-prep",
+      "exists": true,
+      "head": "9c486097c866727dc9eaedcd7c8fc41a9f451737",
+      "branch": "refs/heads/codex/v2-ai-prep",
+      "detached": false,
+      "snapshotDirtyEntries": 0,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/E__vw_veyviz-v2-ai-prep.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/E__vw_veyviz-v2-ai-prep.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    },
+    {
+      "path": "E:/vw/wf-r17",
+      "exists": true,
+      "head": "ccf311ddecaa3b0f64c0aea289304ddcf8bd9c6d",
+      "branch": null,
+      "detached": true,
+      "snapshotDirtyEntries": 1,
+      "snapshotStatusPath": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-status/E__vw_wf-r17.txt",
+      "snapshotChangedFileManifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-files/E__vw_wf-r17.json",
+      "snapshotStatusExists": true,
+      "snapshotChangedFileManifestExists": true
+    }
+  ],
+  "localPreservation": {
+    "references": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/START-HERE.md",
+        "exists": true,
+        "kind": "file",
+        "bytes": 26326,
+        "sha256": "34cabbe68ea0ab519c173d88d1af8db05ccb488da3908080ba587439499f083c",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/HANDOVER.md",
+        "exists": true,
+        "kind": "file",
+        "bytes": 57314,
+        "sha256": "1c40f9adfbde92fe1e3d7dc3552db41219d057db9d2f08643ed55c9ca8a54e15",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/ACCEPTANCE-133-APPENDIX.md",
+        "exists": true,
+        "kind": "file",
+        "bytes": 336595,
+        "sha256": "53bf6772b2c6c29699685de9f909a7b757b7ffcbfebb334e7596cef79912f88f",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/WORKTREE-MAP.md",
+        "exists": true,
+        "kind": "file",
+        "bytes": 7768,
+        "sha256": "e176ba0425718b3324f5119d11497a60a1f5a0fe3d23e64a2f7b6a340a26f2c7",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/BRANCH-INTEGRATION-MAP.md",
+        "exists": true,
+        "kind": "file",
+        "bytes": 15172,
+        "sha256": "f051512b88ab42c7d0a6a0349596dae3c3385a82f0fd022bcccbbca5bb6661ef",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/worktree-inventory.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 6685,
+        "sha256": "2d8a7808d091e3018541dec16fc5606677700b765435a84aa12d6bbd50ab3d34",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/branch-vs-published-release.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 46004,
+        "sha256": "0325e9c1ff7a18e773133b484e7a494140450901867ec04eaa2492a2ae22dd94",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/primary-working-tree-status.txt",
+        "exists": true,
+        "kind": "file",
+        "bytes": 3616,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/all-refs.tsv",
+        "exists": true,
+        "kind": "file",
+        "bytes": 20154,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/all-reflogs.tsv",
+        "exists": true,
+        "kind": "file",
+        "bytes": 145998,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/all-worktrees.porcelain.txt",
+        "exists": true,
+        "kind": "file",
+        "bytes": 1796,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/full-history-including-recoverable-objects.tsv",
+        "exists": true,
+        "kind": "file",
+        "bytes": 1312166,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/full-14-day-history-including-recoverable-objects.tsv",
+        "exists": true,
+        "kind": "file",
+        "bytes": 114194,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/full-14-day-file-history-including-recoverable-objects.txt",
+        "exists": true,
+        "kind": "file",
+        "bytes": 3068070,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/complete-repository-history.bundle.verify.txt",
+        "exists": true,
+        "kind": "file",
+        "bytes": 13667,
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/portable-backup.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 183927,
+        "sha256": "5f5f10aed894cece07b5ec78005d5ab9bc997d1d1b29cebdc91da7ed72872b19",
+        "presentInManagedCheckout": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/portable-source-archive-manifest.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 196259,
+        "sha256": "fc7a5956f3ee80b7723cff31916ab60ed2381fae5d64697068c6a7980895d017",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/final-transfer-validation.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 915,
+        "sha256": "efa106cc6086cb925a0d5276cff60c46387a176dcc86e884043f8156ede7984b",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/published-reconciliation.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 622,
+        "sha256": "8274b17597a2b1a72cbdbfdb7f862b81fbac22c520dcb35c26a813bb9f6250cf",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/native-dependency-workspace-files.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 72671,
+        "sha256": "2dbb401bb817007d3d53552e1206084f02dca1f74550902bf5a361589deda600",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/native-workspace-vs-maintained-source.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 216247,
+        "sha256": "86bc7286f421493bb798d203217320aa0e5d8b05ff2f8f1b6d24d184049b2fd4",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/external-ai-mock-source-locations.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 12944,
+        "sha256": "b0c08e90ae7075f61417f2cb9e27b906f117c90f41e591000b6f903bee2680ea",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/uncommitted-chart-candidate-files.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 6192,
+        "sha256": "65bcfa3edf0890def299a92e0db01c0b79a20d6cd5325fb84ca4d08765e553cc",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/all-workflow-artifact-locations.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 38865269,
+        "sha256": "ccdd4fd30d26cbba8098929108a8424ade328ddf27f0b2e3ad0091d8b5790950",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/artifact-directory-summary.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 6969,
+        "sha256": "2c7067adbbf38be61a61bb8bf7fb3471a7a86ad002ff8da40b33d189dc95589c",
+        "presentInManagedCheckout": false
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-publication.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 374,
+        "sha256": "07beaa4606fba405623faef71fb5f7314449041210f54f18a098006e06b506f2",
+        "presentInManagedCheckout": false
+      }
+    ],
+    "bundle": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/complete-repository-history.bundle",
+      "bytes": 424870751,
+      "sha256": "33781f0c7d43dc4cdaa743308f77f32e22c80924bc49fd8a89e4f6c8b14c6fa7",
+      "verifyExitCode": 0,
+      "exists": true,
+      "hashSource": "recorded verified backup receipt"
+    },
+    "sourceZIP": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/uncommitted-drafts-and-native-source.zip",
+      "bytes": 14808370,
+      "sha256": "7a831eec020c4f9b428248a8f01aaf43fbbc96e7a05d62e7cad6d5c35ebd478e",
+      "entries": 426,
+      "integrityPassed": true,
+      "exists": true,
+      "hashSource": "recorded verified backup receipt",
+      "credentialFreeVerified": false,
+      "sensitiveNamedEntryPaths": [
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/vm-env-backup-20260415T053148Z.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/manual-debug/mock-state.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054732Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054911Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054911Z/callback-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054911Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054911Z/callback-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T054911Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055008Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055008Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055008Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055118Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055118Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055118Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055234Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055234Z/mock-external-ai-state.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055234Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055234Z/watchlist-webhook-config.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T055234Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061001Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061001Z/mock-external-ai-state.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061001Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061001Z/watchlist-webhook-config.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061001Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T061925Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062203Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062346Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062346Z/mock-external-ai-state.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062346Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062346Z/watchlist-webhook-config.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062346Z/sync-service-client/bootstrap-result.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062540Z/admin-auth.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062540Z/mock-external-ai-state.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062540Z/sync-bootstrap-token.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062540Z/watchlist-webhook-config.json",
+        "external-ai-mock-source/E/Quadbridge/Veyviz/AI_MOCKS/testing_v2/runs/20260415T062540Z/sync-service-client/bootstrap-result.json"
+      ],
+      "transferCaution": "Original ZIP contains historical external-AI authentication/bootstrap/state-named JSON entries. Contents not read; restricted custody only until independent sanitized export. C:/secure exclusion is not proof of credential-free archive."
+    },
+    "workingDiffs": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/working-diffs/E__vw_veyviz-mobile-app-v2.unstaged.patch",
+        "bytes": 11365863,
+        "sha256": "ec646eb7d7f2523aeb7853127a9cc1ec84e42b354fe825b9fd20c792d0a793f2",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/working-diffs/E__vw_veyviz-mobile-app-v2.staged.patch",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/working-diffs/E__vw_wf-r17.unstaged.patch",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/working-diffs/E__vw_wf-r17.staged.patch",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exists": true
+      }
+    ],
+    "archivePayloadExclusions": [
+      "Complete ignored runtime/media/evidence file contents; location catalog retained.",
+      "C:/secure credential, DPAPI checkpoint and private overlay contents.",
+      "Installed dependencies, containers, database volumes and live provider state."
+    ],
+    "portableTeamArchive": {
+      "authoritativeReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/FINAL-TEAM-TRANSFER/FINAL-TRANSFER-RECEIPT.actual.json",
+      "filename": "team-documents-and-recovery-20261008.zip",
+      "externalTransferPerformed": false,
+      "rawPayloadsNotIncluded": true
+    },
+    "rawEvidenceArchive": {
+      "authoritativeReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/FINAL-TEAM-TRANSFER/FINAL-TRANSFER-RECEIPT.actual.json",
+      "restrictedLocalOnly": true,
+      "sensitivePayloadsMayExist": true,
+      "completeCatalogArchived": false,
+      "excludedEngineStoreEntries": 79459,
+      "eligibleNonEngineEntries": 38090
+    }
+  },
+  "artifactMetadata": {
+    "catalog": {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/all-workflow-artifact-locations.json",
+      "exists": true,
+      "kind": "file",
+      "bytes": 38865269,
+      "sha256": "ccdd4fd30d26cbba8098929108a8424ade328ddf27f0b2e3ad0091d8b5790950",
+      "presentInManagedCheckout": false
+    },
+    "entries": 117549,
+    "recordedPayloadBytes": 4978769066,
+    "recordedPayloadGiB": 4.636840024963021,
+    "scope": "Original metadata snapshot excluding handover and known dependency/cache directories",
+    "allPayloadFilesReverified": false,
+    "contentHashField": "Original per-file hashes not recalculated; use retained custody receipts",
+    "includedInThisJSON": "Reference/hash/aggregate only; original full metadata catalog retained separately"
+  },
+  "draftAndCopiedSource": {
+    "native": {
+      "manifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/native-dependency-workspace-files.json",
+      "entries": 271,
+      "existing": 271,
+      "missing": [],
+      "verification": "Existence only; recorded hashes not requalified"
+    },
+    "externalAi": {
+      "manifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/external-ai-mock-source-locations.json",
+      "entries": 61,
+      "existing": 61,
+      "missing": [],
+      "verification": "Existence only; recorded hashes not requalified"
+    },
+    "chart": {
+      "manifest": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/uncommitted-chart-candidate-files.json",
+      "entries": 18,
+      "existing": 18,
+      "missing": [],
+      "verification": "Existence only; recorded hashes not requalified"
+    },
+    "chartRoots": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/original",
+        "exists": true,
+        "kind": "directory"
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/patched",
+        "exists": true,
+        "kind": "directory"
+      }
+    ],
+    "chartReceipts": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/handoff21.NONFINAL.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 4676
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/review21.NONFINAL.patch",
+        "exists": true,
+        "kind": "file",
+        "bytes": 59716
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/full-resource20.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 16316
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-compatibility-source16/held20-all-differences21.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 16682
+      }
+    ],
+    "chartStatus": "Nonfinal, not reviewed/published/admitted; eight-file patch omitted late ninth taxonomy policy template",
+    "runtimeDescriptorIndex": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-continuation-PROSPECTIVE02.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 432126
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-continuation-PROSPECTIVE03.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 435862
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-retired-restored-PROSPECTIVE03.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 435862
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-retired-target-PROSPECTIVE03.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 430905
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-source-ROOT01.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 359
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-source-ROOT02.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 359
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-source-ROOT03.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 359
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-source-ROOT04-aa743008.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 359
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-source-ROOT04-aef.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 359
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-whole-preflight03-qualified.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 1823
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-whole-preflight03-stopped.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 419
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime-whole-preflight04.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 317820
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime03-exact-request-index01.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 53100
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime31314-failure-qualified01.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 1819
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime41992-failure-qualified01.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 2072
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/iam-successor-runtime-20261008/final-runtime71261-failure-qualified01.actual.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 3099
+      }
+    ],
+    "runtimeStatus": "Runtime03 stopped before Helm; Runtime05 prepared but not launched per retained handover",
+    "preparedSuccessors": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-exact-image-native-pdf-20261008-r01/HANDOFF.json",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports-independent-20261007/reports-exact-image-native-pdf-20261008-r01/ROOT-NEXT.md",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/recordings/V05-successor-20261008-10.READY.json",
+        "exists": true
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/full38-admission-after-history-fix-20261007-foundation-apply-closed.json",
+        "exists": true
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/.pnpm",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/.pnpm/node_modules",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/jest/bin/jest.js",
+      "exists": true,
+      "kind": "file",
+      "bytes": 324
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/ts-jest/dist/index.js",
+      "exists": true,
+      "kind": "file",
+      "bytes": 1448
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/typescript",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@types/jest",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/@types/node",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/node_modules/fontkit/node_modules/@swc/helpers",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/native-device/dependency-workspace",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/native-device/dependency-workspace/apps/mobile",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/vw/veyviz-pnpm-store-release-20260930",
+      "exists": true,
+      "kind": "directory"
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2",
+      "exists": true,
+      "kind": "directory"
+    }
+  ],
+  "externalAiSafeSourcePaths": [
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/admin_auth.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/common.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/gcs_seed.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/mock_external_ai.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/README.md",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/recording_ingest.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/run_full_e2e.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/service_client_bootstrap.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/service_client_issue_bootstrap_token.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/sync_client.py",
+      "exists": true
+    },
+    {
+      "path": "E:/Quadbridge/Veyviz/AI_MOCKS/testing_v2/ui_e2e.py",
+      "exists": true
+    }
+  ],
+  "sourceChecks": {
+    "configs": [
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/common.cjs",
+        "exists": true,
+        "kind": "file",
+        "bytes": 971,
+        "sha256": "0f055467b49337bdd1b074026c7dd8ff73f8954bcba57598ed772f537ce5fd3b"
+      },
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/reports.jest.cjs",
+        "exists": true,
+        "kind": "file",
+        "bytes": 53,
+        "sha256": "dc25f0ea5409df5df66a7efd465ca807397744ffe8376aca275366953af0281c"
+      },
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/alerts.jest.cjs",
+        "exists": true,
+        "kind": "file",
+        "bytes": 52,
+        "sha256": "0d51e93a378052889573f4d563eb38499af143ca6fbdecca717ae7a0eb86521c"
+      },
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/reports.tsconfig.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 858,
+        "sha256": "fa7efe77a526f3f9e0fffaab786726821261d6f15d8200faeca99cb42e8de799"
+      },
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/alerts.tsconfig.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 857,
+        "sha256": "703811c87003a5d06a43e6d64d48ac632c79dd9d27b0e49789e4054eab4e3877"
+      },
+      {
+        "path": "C:/Users/rahul/.codex/tmp/consolidation-jest-20261008/resolve-dependencies.cjs",
+        "exists": true,
+        "kind": "file",
+        "bytes": 3021,
+        "sha256": "67a5e2df4d408643a9234c34446ac69e0518ee7efc062a4fe983769181935524"
+      }
+    ],
+    "logs": [
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-source-tests-20261008.log",
+        "exists": true,
+        "kind": "file",
+        "bytes": 12794
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-source-tests-20261008.log.architecture",
+        "exists": true,
+        "kind": "file",
+        "bytes": 499
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-changed-area-tests-20261008.log",
+        "exists": true,
+        "kind": "file",
+        "bytes": 559
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-changed-area-tests-20261008.log.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 11647
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-changed-area-tests-20261008.log.alerts",
+        "exists": true,
+        "kind": "file",
+        "bytes": 1205
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-changed-area-tests-20261008.log.baseline",
+        "exists": true,
+        "kind": "file",
+        "bytes": 12846
+      },
+      {
+        "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/consolidation-changed-area-tests-20261008.log.baseline.json",
+        "exists": true,
+        "kind": "file",
+        "bytes": 25056
+      }
+    ],
+    "actualPublishedResult": {
+      "reportsRendererPdfPassed": 28,
+      "alertsPassed": 8,
+      "reportsDockerPassed": 5,
+      "summaryFixtureFailures": 12,
+      "baselineFailuresReproduced": true
+    },
+    "fixtureBlob": "fdb449bb312fe48a713c7df863f682d246fed544",
+    "serviceBlob": "0e1ea40091af9240b0c6f94ff56180d7d57a9997",
+    "installedPlaywright": "1.59.1",
+    "targetPlaywright": "1.64.0",
+    "nativeRuntimeProof": false,
+    "diagnosticsWaived": false
+  },
+  "secureAccessPathOnly": {
+    "paths": [
+      {
+        "path": "C:/secure",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/staging-creds.txt",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/veyviz-staging-terraform-sa.json",
+        "exists": true
+      },
+      {
+        "path": "C:/Users/rahul/.codex/automations/complete-veyviz-acceptance/automation.toml",
+        "exists": true
+      }
+    ],
+    "secureCustodyDirectories": [
+      {
+        "path": "C:/secure/acceptance-alerts-d022-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-deployed-chart-v139-20261006",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-deployed-chart-v139-exact-20261006",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-device-identity-6e242-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract02",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-gateway-e675-compiled-20261007-extract03",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-iam-cb84767e-20261007-producer-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-legal-d16-35feb-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-lpr-7320aeb8-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-lpr-9591d7b1-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-native-chart-coalesce-test-20261007",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-native-chart-review-L49eFA",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-native-runtime-gc-20261006",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-policy-audit-ce675-compiled-20261007",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-policy-audit-v2-bec6-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-recordings-f141-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-reports-66012b16-compiled-20261007-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-1369dcfe-20261007-final04",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-70d5675f-20261007-iam06",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-9a8f130f-20261008-foundation-plan01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-beforestate01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-final05",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-iam-admin-extract01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-c7e7c7a-20261007-iam-admin-extract02",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-d0ac6a7a-20261007-final01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-d0ac6a7a-20261007-final02",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-d0ac6a7a-20261007-final03",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/acceptance-runtime-d0ac6a7a-20261007-foundation-plan01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/audit-chain-fix-20261008-native-capture-20261007T212114474Z-87cc8f02df9c4d71a0c84f9610245227",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/audit-runtime-540d98-20261008",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/cam05-cert-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/cam05-turn-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/cam05-turn2-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/current-runtime-smoke-20261007-pre01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/desktop-ai-reader",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-audit-selected-runtime-20261008-baseline05",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-audit-selected-runtime-20261008-compatibility16",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-audit-selected-runtime-20261008-compatibility20",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-audit-selected-runtime-20261008-render05",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-bootstrap-signing-20261008-native-capture-20261008T025703851Z-1ce49b3d970d4e809ea92aa3655d94ee",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-successor-runtime-9a8f130f-20261008-01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-successor-runtime-9a8f130f-20261008-baseline01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-successor-runtime-9a8f130f-20261008-failure31314-baseline01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-successor-runtime-9a8f130f-20261008-failure41992-baseline01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/iam-successor-runtime-9a8f130f-20261008-failure71261-baseline01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/r1a-closure-00990765-20260909t142928z",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/r1a-scopefix-85bb84c6-20260909t165026z",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/r1a-signing-resume-local-proof-20260909-0928",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/realtime-demo-20260925",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/recordings-independent-20261008-lpr",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v10-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v10b-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v11-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v11b-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v12-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v13-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v14-20260925-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v2-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v4-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v6-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v8-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-cam05-v9-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v2-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v3-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v4-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v5-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v6-20260924-plans",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-health-v6-before-demand",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reliable-streaming-worktree-archive-20260925",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reports-accessibility-2026-10-07T16-09-31-891Z",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reports-accessibility-2026-10-07T16-10-54-127Z",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/reports-accessibility-2026-10-07T16-12-08-714Z",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/rpi-connector-inspect",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/streaming-playwright-auth",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/streaming-playwright-matrix",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/veyviz-c06-c07-build-20261007-review01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/veyviz-private-evidence-20261006",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/veyviz-staging-readonly-prequal-25-20261008-01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/veyviz-staging-readonly-prequal-5-remaining-20261008-01",
+        "exists": true
+      },
+      {
+        "path": "C:/secure/windows-local-recorder",
+        "exists": true
+      }
+    ],
+    "credentialContentsRead": false,
+    "credentialContentsCopied": false,
+    "dpapiDecrypted": false,
+    "transferBoundary": "CurrentUser-DPAPI checkpoints depend on original Windows user/profile and host custody; another machine/user cannot be assumed to decrypt or resume",
+    "humanMachineSeparation": "Human Keycloak sessions are separate from machine mTLS/service-client certificates and cloud service-account access"
+  },
+  "retainedJobs": [
+    {
+      "kind": "Reports failed build",
+      "id": "c321d4a6-e7f1-4bc3-a4e1-d2795f791db8",
+      "state": "failed"
+    },
+    {
+      "kind": "Reports corrected build",
+      "id": "4d684e0d-c877-47cd-baa2-859c0e75872c",
+      "state": "retained SUCCESS; signing/security/runtime/PDF not complete",
+      "digest": "sha256:8021d3b1523349eddb78e1637ce5f4a7465564984a857351cc45c6b88f7d2c67"
+    },
+    {
+      "kind": "IAM build",
+      "id": "f01d0efd-5d11-4854-80ec-ff26410d17dc",
+      "state": "retained SUCCESS",
+      "digest": "sha256:1fa2ad3d9a8793644aa431a7624ae962cd140487cec8b023310fcee9eaaac644"
+    },
+    {
+      "kind": "IAM signer build",
+      "id": "02230c21-c636-404f-815c-4e9f6f2f9d61",
+      "state": "retained successful signing receipt"
+    }
+  ],
+  "retainedAcceptance": {
+    "pass": 111,
+    "total": 133,
+    "open": 22,
+    "lastRetainedHelm": "Hub141/Tailscale99; not freshly queried",
+    "sideChatStatus": "unknown after codex_app transport closure",
+    "savedAutomation": "PAUSED historically observed; live scheduler acknowledgement unavailable"
+  },
+  "gaps": [
+    "Original source ZIP includes token/authentication/state-named external-AI JSON entries; do not distribute as credential-free or include payload automatically in new handover archive",
+    "Clean clone lacks ignored evidence/media, dependency workspaces, external AI tree, source-check configs and secure state",
+    "Original full Git bundle/source ZIP are local; current consolidated release requires incremental bundle/root archive receipt separately",
+    "Full 117549 artifact payloads have not been archived by this author",
+    "Credential validity, Kubernetes access and DPAPI portability not verified",
+    "Runtime05/chart final comparison, Reports R18 sandbox/credential/egress/PDF proof remain incomplete",
+    "12 baseline summary fixture failures remain unresolved",
+    "Latest connector/scheduler state not verified"
+  ],
+  "verificationLimits": [
+    "No credential file contents or private account values read/copied",
+    "No encrypted checkpoint decryption",
+    "No archive payload contents inspected",
+    "Original bundle/source ZIP hashes sourced from retained verification receipts rather than fresh full rehash",
+    "Full artifact metadata catalog itself rehashed; 117549 payload files not rehashed/requalified by this author",
+    "No tests, runtime, deployment, commit or send performed during handover authoring"
+  ],
+  "finalTransfer": {
+    "guide": "docs/operations/handover-20261008/TRANSFER-AND-VERIFICATION.md",
+    "authoritativeReceipt": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/FINAL-TEAM-TRANSFER/FINAL-TRANSFER-RECEIPT.actual.json",
+    "receiptGovernsActualCompletion": true,
+    "externalCustodyTransferPerformed": false,
+    "excludedDatabaseEntries": 79459,
+    "excludedDatabaseBytes": 2152285856,
+    "databaseBackupIncluded": false,
+    "firstEvidenceArchiveIncomplete": true,
+    "governingPlansPreservation": "docs/operations/handover-20261008/governing-plans/preservation.json",
+    "approvalAccounting": "docs/operations/handover-20261008/AUTHORIZATION-ACCOUNTING.json",
+    "capturedNonEngineCatalogEntries": 38090,
+    "stableAtReadEntries": 38089,
+    "unsealedActiveMongoLogEntries": 1,
+    "missingCatalogPaths": 0,
+    "evidenceArchiveAllEntriesCRCVerified": true,
+    "evidenceArchiveSHA256": "738f6af1d9f8c30973027685016a44dc1f87e3710e73a660f600b36c3155d28f"
+  }
+}

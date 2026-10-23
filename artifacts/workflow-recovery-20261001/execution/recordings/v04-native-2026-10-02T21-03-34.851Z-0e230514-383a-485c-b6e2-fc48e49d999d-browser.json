@@ -1,0 +1,151 @@
+{
+  "status": "failed",
+  "startedAt": "2026-10-02T21:03:41.006Z",
+  "variants": [
+    {
+      "kind": "pending",
+      "id": "v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d",
+      "status": "pass",
+      "honestFailureVisible": true,
+      "nativeMetadataStatus": 404,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+        "currentTime": 1.045237,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d",
+          "status": 404,
+          "range": null
+        },
+        {
+          "path": "/web-api/recordings/v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-pending-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "missing",
+      "id": "v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d",
+      "status": "pass",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+        "currentTime": 1.045054,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 404,
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-missing-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "corrupt",
+      "id": "v04-corrupt-0e230514-383a-485c-b6e2-fc48e49d999d",
+      "status": "failed",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "failure": {
+        "name": "TimeoutError",
+        "message": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog', { name: /Recording segment/i }).locator('video') to be visible\u001b[22m\n"
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-corrupt-0e230514-383a-485c-b6e2-fc48e49d999d",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-corrupt-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ]
+    },
+    {
+      "kind": "network",
+      "id": "v04-network-0e230514-383a-485c-b6e2-fc48e49d999d",
+      "status": "pass",
+      "errorState": {
+        "errorCode": null,
+        "readyState": null,
+        "networkState": null,
+        "currentTime": null,
+        "src": null,
+        "honestFailureVisible": true
+      },
+      "honestFailureVisible": true,
+      "recovery": {
+        "src": "/web-api/media/recordings/v04-network-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+        "currentTime": 1.024659,
+        "duration": 16.466667,
+        "decodedFrames": 19,
+        "width": 1280,
+        "height": 720,
+        "errorCode": null
+      },
+      "reads": [
+        {
+          "path": "/web-api/recordings/v04-network-0e230514-383a-485c-b6e2-fc48e49d999d",
+          "status": 200,
+          "range": null
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 500,
+          "range": "bytes=0-"
+        },
+        {
+          "path": "/web-api/media/recordings/v04-network-0e230514-383a-485c-b6e2-fc48e49d999d/clip",
+          "status": 206,
+          "range": "bytes=0-"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "finishedAt": "2026-10-02T21:04:11.363Z"
+}

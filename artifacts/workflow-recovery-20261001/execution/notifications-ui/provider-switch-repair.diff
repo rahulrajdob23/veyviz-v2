@@ -1,0 +1,312 @@
+--- before/notification.service.ts
++++ services/alerts/src/notification.service.ts
+@@ -97,7 +97,7 @@
+ @Injectable()
+ export class NotificationService {
+   private readonly logger = new Logger(NotificationService.name);
+-  private readonly twilioClient: Twilio | null;
++  private twilioClient: Twilio | null = null;
+   private readonly waConfig: WhatsappConfig;
+   private readonly aisensyConfig: AisensyConfig;
+   private readonly emailConfig: EmailConfig;
+@@ -190,39 +190,7 @@
+       ),
+     };
+ 
+-    const waSid = this.waConfig.accountSid;
+-    const waToken = this.waConfig.authToken;
+-    const waSidValid = waSid && waSid.startsWith('AC');
+-
+-    if (this.waConfig.provider === 'twilio' && waSidValid && waToken) {
+-      try {
+-        // Loaded here rather than at the top of the file: the Twilio client
+-        // tree costs ~317 ms and ~21 MB of resident memory to require, and the
+-        // product default WhatsApp provider is AiSensy, so almost every alerts
+-        // pod was paying that on every start for a client it never builds.
+-        // eslint-disable-next-line @typescript-eslint/no-require-imports
+-        const twilio = require('twilio') as (
+-          sid: string,
+-          token: string,
+-        ) => Twilio;
+-        this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
+-        this.logger.log('Twilio WhatsApp client initialized');
+-      } catch (error) {
+-        this.twilioClient = null;
+-        this.logger.warn(
+-          `Twilio init failed; WhatsApp notifications disabled: ${errorMessage(error)}`,
+-        );
+-      }
+-    } else {
+-      this.twilioClient = null;
+-      if (this.waConfig.provider === 'twilio') {
+-        this.logger.warn(
+-          waSidValid
+-            ? 'ALERTS_TWILIO_ENABLED is true but TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN missing; WhatsApp notifications disabled'
+-            : 'ALERTS_TWILIO_ENABLED is true but TWILIO_ACCOUNT_SID must start with AC; WhatsApp notifications disabled',
+-        );
+-      }
+-    }
++    if (this.waConfig.provider === 'twilio') this.getTwilioClient();
+ 
+     this.emailConfig = {
+       enabled: /^true$/i.test(
+@@ -275,14 +243,55 @@
+ 
+     if (this.deliveryOutbox) {
+       this.deliveryOutbox.registerAdapter(this.createEmailAdapter());
+-      // Keep the old adapter registered so jobs already persisted for AiSensy
+-      // can finish after the active provider changes to Meta.
++      // Retained jobs keep their original provider after selection changes.
+       this.deliveryOutbox.registerAdapter(this.createAisensyWhatsappAdapter());
+-      if (this.waConfig.provider === 'twilio') {
+-        this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
+-      } else if (this.waConfig.provider === 'meta') {
+-        this.deliveryOutbox.registerAdapter(this.createMetaWhatsappAdapter());
+-      }
++      this.deliveryOutbox.registerAdapter(this.createTwilioWhatsappAdapter());
++      this.deliveryOutbox.registerAdapter(this.createMetaWhatsappAdapter());
++    }
++  }
++
++  private getTwilioClient() {
++    if (this.twilioClient) return this.twilioClient;
++    const waSid = this.waConfig.accountSid;
++    const waToken = this.waConfig.authToken;
++    const waSidValid = waSid && waSid.startsWith('AC');
++
++    if (waSidValid && waToken) {
++      try {
++        // Loaded here rather than at the top of the file: the Twilio client
++        // tree costs ~317 ms and ~21 MB of resident memory to require, and the
++        // product default WhatsApp provider is AiSensy, so almost every alerts
++        // pod was paying that on every start for a client it never builds.
++        // eslint-disable-next-line @typescript-eslint/no-require-imports
++        const twilio = require('twilio') as (
++          sid: string,
++          token: string,
++        ) => Twilio;
++        this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
++        this.logger.log('Twilio WhatsApp client initialized');
++      } catch (error) {
++        this.twilioClient = null;
++        this.logger.warn(
++          `Twilio init failed; Twilio WhatsApp unavailable: ${errorMessage(error)}`,
++        );
++      }
++    } else {
++      this.twilioClient = null;
++      this.logger.warn(
++        waSidValid
++          ? 'Twilio account SID or auth token missing; Twilio WhatsApp unavailable'
++          : 'Twilio account SID must start with AC; Twilio WhatsApp unavailable',
++      );
++    }
++
++    return this.twilioClient;
++  }
++
++  private assertWhatsappEnabled() {
++    if (!this.waConfig.enabled) {
++      throw new DeliveryProviderError('WhatsApp delivery disabled', {
++        retryable: false,
++      });
+     }
+   }
+ 
+@@ -535,7 +544,7 @@
+         tenantId,
+         alert.id,
+         'whatsapp',
+-        stableRecipient,
++        this.normalizeAisensyDestination(stableRecipient) ?? stableRecipient,
+       );
+       if (this.fallbackAlreadySent(fallbackKey)) {
+         this.logger.log(
+@@ -692,6 +701,7 @@
+       channel: 'whatsapp',
+       provider: 'twilio',
+       send: async (payload) => {
++        this.assertWhatsappEnabled();
+         const message = payload as DeliveryMessagePayload;
+         const to = message.to?.trim();
+         if (!to) {
+@@ -699,7 +709,8 @@
+             retryable: false,
+           });
+         }
+-        if (!this.twilioClient || !this.waConfig.from) {
++        const client = this.getTwilioClient();
++        if (!client || !this.waConfig.from) {
+           throw new DeliveryProviderError(
+             'Twilio WhatsApp provider unavailable',
+             {
+@@ -709,7 +720,7 @@
+         }
+         let result;
+         try {
+-          result = await this.twilioClient.messages.create({
++          result = await client.messages.create({
+             from: message.from ?? this.waConfig.from, to,
+             body: message.body, mediaUrl: message.mediaUrl,
+           });
+@@ -735,6 +746,7 @@
+       channel: 'whatsapp',
+       provider: 'aisensy',
+       send: async (payload) => {
++        this.assertWhatsappEnabled();
+         if (!payload.destination?.trim()) {
+           throw new DeliveryProviderError('AiSensy recipient missing', {
+             retryable: false,
+@@ -810,6 +822,7 @@
+       channel: 'whatsapp',
+       provider: 'meta',
+       send: async (payload) => {
++        this.assertWhatsappEnabled();
+         if (!this.metaAttachImage) {
+           throw new DeliveryProviderError(
+             'ATTACH_IMAGE=false is incompatible with the approved image-header WhatsApp template',
+--- before/notification.service.spec.ts
++++ services/alerts/src/notification.service.spec.ts
+@@ -82,6 +82,43 @@
+       },
+       ...overrides,
+     }) as never;
++
++  it.each(['aisensy', 'meta', 'twilio', 'disabled'])('retains every provider adapter after selecting %s', (provider) => {
++    const outbox = { registerAdapter: jest.fn() };
++    new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: provider }), outbox as never);
++    expect(outbox.registerAdapter.mock.calls.map(([adapter]) => adapter.provider)).toEqual(
++      ['smtp', 'aisensy', 'twilio', 'meta'],
++    );
++  });
++
++  it.each(['createAisensyWhatsappAdapter', 'createTwilioWhatsappAdapter', 'createMetaWhatsappAdapter'])
++    ('disabled channel refuses retained %s jobs before any provider I/O', async (method) => {
++      const fetchMock = jest.fn();
++      global.fetch = fetchMock;
++      const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'disabled',
++        AISENSY_API_CAMPAIGN_KEY: 'fixture', AISENSY_DRY_RUN: 'false',
++        TWILIO_ACCOUNT_SID: 'ACfixture', TWILIO_AUTH_TOKEN: 'fixture',
++        META_WHATSAPP_TOKEN: 'fixture', META_PHONE_NUMBER_ID: '123' })) as any;
++      await expect(service[method]().send({ to: 'whatsapp:+10000000000', destination: '10000000000' }))
++        .rejects.toMatchObject({ message: 'WhatsApp delivery disabled', retryable: false });
++      expect(fetchMock).not.toHaveBeenCalled();
++      expect(twilio).not.toHaveBeenCalled();
++      expect(mockTwilioCreate).not.toHaveBeenCalled();
++    });
++
++  it('lazily initializes retained Twilio credentials under a different selected provider', async () => {
++    mockTwilioCreate.mockResolvedValue({ sid: 'fixture-receipt' });
++    const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta',
++      TWILIO_ACCOUNT_SID: 'ACfixture', TWILIO_AUTH_TOKEN: 'fixture',
++      TWILIO_WHATSAPP_FROM: 'whatsapp:+10000000001' })) as any;
++    expect(twilio).not.toHaveBeenCalled();
++    const adapter = service.createTwilioWhatsappAdapter();
++    await expect(adapter.send({ to: 'whatsapp:+10000000000', body: 'retained original' }))
++      .resolves.toEqual({ providerMessageId: 'fixture-receipt' });
++    await adapter.send({ to: 'whatsapp:+10000000000', body: 'retained original' });
++    expect(twilio).toHaveBeenCalledTimes(1);
++    expect(mockTwilioCreate).toHaveBeenCalledWith(expect.objectContaining({ to: 'whatsapp:+10000000000' }));
++  });
+ 
+   it('loads Twilio and SMTP secrets from CSI-mounted files', () => {
+     const dir = mkdtempSync(join(tmpdir(), 'alerts-notification-'));
+--- before/delivery-outbox.service.ts
++++ services/alerts/src/services/delivery-outbox.service.ts
+@@ -670,9 +670,22 @@
+   ): Promise<{ inserted: boolean; record: DeliveryJobRecord }> {
+     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
+     const sourceId = this.requireNonEmpty(input.sourceId, 'sourceId');
+-    const recipient = this.requireNonEmpty(input.recipient, 'recipient');
++    const suppliedRecipient = this.requireNonEmpty(input.recipient, 'recipient');
++    const recipient =
++      input.channel === 'whatsapp'
++        ? suppliedRecipient.replace(/^whatsapp:/i, '').replace(/^\+/, '')
++        : suppliedRecipient;
++    if (input.channel === 'whatsapp' && !/^[1-9]\d{6,14}$/.test(recipient)) {
++      throw new BadRequestException('WhatsApp recipient invalid');
++    }
+     this.requireNonEmpty(input.idempotencyKey, 'idempotencyKey');
+     const recipientHash = hashDeliveryRecipient(recipient);
++    // Match retained legacy hashes without rewriting their provider, key or payload.
++    const recipientHashes =
++      input.channel === 'whatsapp'
++        ? [recipient, `+${recipient}`, `whatsapp:+${recipient}`, `whatsapp:${recipient}`]
++            .map(hashDeliveryRecipient)
++        : [recipientHash];
+     const idempotencyKey = this.storageIdempotencyKey({
+       tenantId,
+       sourceDomain: input.sourceDomain,
+@@ -686,7 +699,8 @@
+         sourceDomain: input.sourceDomain,
+         sourceId,
+         channel: input.channel,
+-        recipientHash,
++        recipientHash:
++          input.channel === 'whatsapp' ? { $in: recipientHashes } : recipientHash,
+       }),
+     );
+     if (existing) {
+--- before/delivery-outbox.service.spec.ts
++++ services/alerts/src/services/delivery-outbox.service.spec.ts
+@@ -2,6 +2,7 @@
+ import { DeliveryAttemptSchema } from '../models/delivery-attempt.model';
+ import { DeliveryJobSchema } from '../models/delivery-job.model';
+ import { DeliveryProviderError } from '@veyviz/shared/dist/domain/delivery-outbox';
++import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+ 
+ type ModelRecord = Record<string, unknown>;
+ 
+@@ -381,6 +382,52 @@
+     });
+   });
+ 
++  it.each(['10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000'])
++    ('reuses retained WhatsApp %s identity without rewriting accepted rows or their original provider', async (legacy) => {
++      const { jobModel, service } = createHarness();
++      const old = claimedJob({ channel: 'whatsapp', provider: 'aisensy', status: 'sent',
++        recipientHash: hashDeliveryRecipient(legacy), payload: undefined, providerAcceptanceState: 'accepted' });
++      jobModel.findOne.mockReturnValueOnce(execResult(old));
++      const result = await (service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts',
++        sourceId: 'alert-1', recipient: '10000000000', channel: 'whatsapp', provider: 'meta',
++        idempotencyKey: 'new-caller-key', payload: { destination: '10000000000' } }, new Date());
++      expect(result).toEqual({ inserted: false, record: old });
++      expect(jobModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts',
++        sourceId: 'alert-1', channel: 'whatsapp', recipientHash: { $in: [
++          '10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000',
++        ].map(hashDeliveryRecipient) } });
++      expect(jobModel.create).not.toHaveBeenCalled();
++      expect(jobModel.updateOne).not.toHaveBeenCalled();
++    });
++
++  it('gives equivalent new WhatsApp inputs one canonical unique key while preserving tenant/source/channel/recipient separation', async () => {
++    const { service, createdJobs } = createHarness();
++    const base = { tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
++      recipient: '10000000000', channel: 'whatsapp', provider: 'meta', idempotencyKey: 'caller', payload: {} };
++    for (const recipient of ['10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000']) {
++      await (service as any).enqueue({ ...base, recipient }, new Date());
++    }
++    expect(new Set(createdJobs.map(row => row.idempotencyKey)).size).toBe(1);
++    expect(createdJobs.every(row => row.recipientHash === hashDeliveryRecipient('10000000000'))).toBe(true);
++    const canonicalKey = createdJobs[0].idempotencyKey;
++    for (const delta of [{ tenantId: 'tenant-b' }, { sourceId: 'alert-2' }, { sourceDomain: 'reports' },
++      { recipient: '10000000001' }, { channel: 'email', provider: 'smtp' }]) {
++      const result = await (service as any).enqueue({ ...base, ...delta }, new Date());
++      expect(result.record.idempotencyKey).not.toBe(canonicalKey);
++    }
++  });
++
++  it('reuses the canonical winner after an equivalent new WhatsApp insert loses the unique-key race', async () => {
++    const { service, jobModel } = createHarness();
++    const winner = claimedJob({ channel: 'whatsapp', provider: 'meta', recipientHash: hashDeliveryRecipient('10000000000') });
++    jobModel.create.mockRejectedValueOnce({ code: 11000 });
++    jobModel.findOne.mockReturnValueOnce(execResult(null)).mockReturnValueOnce(execResult(winner));
++    await expect((service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
++      recipient: 'whatsapp:+10000000000', channel: 'whatsapp', provider: 'aisensy', idempotencyKey: 'caller',
++      payload: { destination: '10000000000' } }, new Date())).resolves.toEqual({ inserted: false, record: winner });
++    expect(jobModel.findOne).toHaveBeenNthCalledWith(2, { tenantId: 'tenant-a', idempotencyKey: expect.stringMatching(/^sha256:/) });
++  });
++
+   it('enqueues without provider I/O and expires exactly 180 days after creation', async () => {
+     const { jobModel, service } = createHarness();
+     const now = new Date('2026-07-04T08:00:00.000Z');

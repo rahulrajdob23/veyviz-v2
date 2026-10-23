@@ -1,0 +1,192 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-03T03:33:01.769Z",
+  "family": "D11",
+  "receipt": "drawing-d10-d11-2026-10-03T03-09-26.240Z-5bbbed0b-6b58-4110-89b5-cda350d77579.json",
+  "receiptSha256": "455ac292029a1e99a261c31ce4f35f4e4f61afedc856111c50caa874ab06de68",
+  "nativePairs": 67,
+  "webPaths": 9,
+  "buildId": "O3mzf29wHckm3E5B8RgWM",
+  "wholeColdSha256": "1c94348c3770b3cb26e719edb8cede4ed9fab6eb9b59b9273602659e6b54e7ee",
+  "wholeCold": {
+    "topology_sync_events": [],
+    "zones": [],
+    "drawing_rule_revisions": [],
+    "ai_rule_criteria": [],
+    "cameras": [
+      {
+        "_id": "6ac071e70f6a141600b6280e",
+        "id": "coordinate-camera",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "agentId": "coordinate-agent",
+        "cameraId": "coordinate-video",
+        "siteId": "coordinate-site",
+        "name": "Coordinate camera",
+        "labels": [],
+        "permitted": true,
+        "rtspUrl": "rtsp://127.0.0.1/owned-synthetic",
+        "lnprEnabled": false,
+        "gateControlEnabled": false,
+        "lprFlowRole": "bidirectional",
+        "enabledAiRuleIntents": [
+          "entry_line"
+        ]
+      }
+    ],
+    "agents": [
+      {
+        "_id": "6ac071e70f6a141600b6280c",
+        "id": "coordinate-agent",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "name": "Coordinate floor",
+        "siteId": "coordinate-site",
+        "lastSeen": 1790996967211
+      }
+    ],
+    "taxonomy_fences": [],
+    "sites": [
+      {
+        "_id": "6ac071e70f6a141600b6280a",
+        "id": "coordinate-site",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "name": "Coordinate site"
+      }
+    ],
+    "camera_calibration_frames": [
+      {
+        "_id": "6ac071e70f6a141600b62812",
+        "frameId": "coordinate-camera:calibration-frame:85c888cc-6165-4b2a-8489-da5ec6b40a42",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "siteId": "coordinate-site",
+        "agentId": "coordinate-agent",
+        "cameraId": "coordinate-video",
+        "registryId": "coordinate-camera",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "capturedAt": "2026-10-03T03:09:27.299Z",
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+        "mimeType": "image/png",
+        "sizeBytes": 1754,
+        "imageBase64": "iVBORw0KGgoAAAANSUhEUgAAAoAAAAFoCAYAAADHMkpRAAAGoUlEQVR4nO3WIQEAIADAMLqQhBD0jwItQHxi/vJjrn0AAOgYvwMAAHjLAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIgxgAAAMQYQACDGAAIAxBhAAIAYAwgAEGMAAQBiDCAAQIwBBACIMYAAADEGEAAgxgACAMQYQACAGAMIABBjAAEAYgwgAECMAQQAiDGAAAAxBhAAIMYAAgDEGEAAgBgDCAAQYwABAGIMIABAjAEEAIi5DTA6prdQttIAAAAASUVORK5CYII=",
+        "createdAt": "2026-10-03T03:09:27.313Z",
+        "source": "hub-ui",
+        "status": "active"
+      }
+    ],
+    "alert_types": [
+      {
+        "_id": "6ac071f10f6a141600b62894",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "key": "custom_21",
+        "label": "D11 Native Taxonomy",
+        "category": "operational",
+        "thresholds": {
+          "low": 0,
+          "medium": 50,
+          "high": 80
+        },
+        "defaultSeverity": "medium",
+        "isDefault": false,
+        "enabled": true,
+        "notifications": {
+          "whatsapp": [],
+          "email": [],
+          "notifyOnSeverities": []
+        },
+        "createdAt": "2026-10-03T03:09:37.759Z",
+        "updatedAt": "2026-10-03T03:09:37.759Z"
+      }
+    ],
+    "camera_calibration_readiness": [],
+    "camera_calibrations": [
+      {
+        "_id": "6ac071e7dc7de3b2ec05d637",
+        "tenantId": "d11-taxonomy-5bbbed0b-6b58-4110-89b5-cda350d77579",
+        "id": "coordinate-camera:calibration:draft",
+        "agentId": "coordinate-agent",
+        "cameraId": "coordinate-video",
+        "createdAt": "2026-10-03T03:09:27.573Z",
+        "createdBy": "fixture-initializer",
+        "detectionGate": {
+          "enabled": false
+        },
+        "entranceLines": [
+          {
+            "id": "independent-line",
+            "name": "D11 recoverable count-only draft",
+            "enabled": true,
+            "lineType": "entrance",
+            "enterFrom": "left",
+            "isMallEntry": false,
+            "isFloorEntry": false,
+            "isPassage": false,
+            "isStallEntry": false,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.85
+              },
+              {
+                "x": 0.9,
+                "y": 0.85
+              }
+            ],
+            "rule": {
+              "ruleId": "independent-rule",
+              "intent": "entry_line",
+              "objectClass": "person",
+              "countBehavior": "count_net"
+            }
+          }
+        ],
+        "frame": {
+          "sourceFrameId": "coordinate-camera:calibration-frame:85c888cc-6165-4b2a-8489-da5ec6b40a42",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+        },
+        "ignoreRegions": [
+          {
+            "id": "independent-ignore",
+            "name": "Independent region",
+            "enabled": false,
+            "points": [
+              {
+                "x": 0.02,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.12
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_independent-ignore",
+              "intent": "ignore_region"
+            }
+          }
+        ],
+        "perimeterPolygons": [],
+        "registryId": "coordinate-camera",
+        "schemaVersion": "1",
+        "siteId": "coordinate-site",
+        "status": "draft",
+        "updatedAt": "2026-10-03T03:09:38.190Z",
+        "updatedBy": "local-admin",
+        "validationErrors": []
+      }
+    ],
+    "sync_counters": []
+  },
+  "qualification": "Root new independent Mongo connection; full saved calibration owner projection compared exactly, taxonomy/counts verified, raw whole collection custody retained. Product browser used real owner routes. Synthetic initial identity/frame inputs and local HTTP transport remain declared; no physical handset, staging deployment or full-stack claim."
+}

@@ -1,0 +1,30 @@
+{
+  "createdAt": "2026-10-03T03:01:15.355Z",
+  "files": [
+    {
+      "source": "apps/web/tests/e2e/drawing-d10-d11-taxonomy-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\spec-typeguard-before-20261003\\drawing-d10-d11-taxonomy-connected-owner.spec.ts",
+      "sha256": "aabc3a45763beb916beb785a757ee94d10f581b48ecb35bf0fe18d3b0b4ced82"
+    },
+    {
+      "source": "apps/web/tests/e2e/drawing-all-inputs-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\spec-typeguard-before-20261003\\drawing-all-inputs-connected-owner.spec.ts",
+      "sha256": "7c2f9be5ab793065de7e768a703ce4971d629e4ab731b5166eaeecd2f93e92a4"
+    },
+    {
+      "source": "apps/web/tests/e2e/drawing-clean-publication-inputs-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\spec-typeguard-before-20261003\\drawing-clean-publication-inputs-connected-owner.spec.ts",
+      "sha256": "b1d89706d743ecf14d3580ff51b6dd3d96a4424d1e38ee33810c15c2143cc417"
+    },
+    {
+      "source": "apps/web/tests/e2e/drawing-d09-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\spec-typeguard-before-20261003\\drawing-d09-connected-owner.spec.ts",
+      "sha256": "5055a437591594e2f9131b15745d8f764aa6c2260971b07d0d02a48d4c2a26c3"
+    },
+    {
+      "source": "apps/web/tests/e2e/drawing-d09-delete-confirmation-connected-owner.spec.ts",
+      "dest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\spec-typeguard-before-20261003\\drawing-d09-delete-confirmation-connected-owner.spec.ts",
+      "sha256": "398ec55301d61bf7aed62ff51b406d8b306acfed019d3242be4c1e3a5855ca2d"
+    }
+  ]
+}

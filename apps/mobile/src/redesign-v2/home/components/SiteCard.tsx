@@ -1,20 +1,22 @@
+import { useAppLanguage } from '../../i18n';
+import { localizedNumber } from '../../state/localizedFormatting';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/home/components/SiteCard.tsx
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon, StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
-import { formatCountLabel } from '../../state/resourceState';
-import type { SiteSummary } from '../homeProjection';
+import { cameraOnlineMetric, type SiteSummary } from '../homeProjection';
 
 const TONE_PRESENTATION: Record<
   SiteSummary['tone'],
   { tone: StatusTone; icon: string; label: string }
 > = {
-  healthy: { tone: 'healthy', icon: 'check-circle', label: 'All clear' },
-  warning: { tone: 'warning', icon: 'warning', label: 'Needs attention' },
-  danger: { tone: 'danger', icon: 'error', label: 'Needs attention' },
-  unknown: { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' },
+  healthy: { tone: 'healthy', icon: 'check-circle', label: 'allClear' },
+  warning: { tone: 'warning', icon: 'warning', label: 'needsAttention' },
+  danger: { tone: 'danger', icon: 'error', label: 'needsAttention' },
+  unknown: { tone: 'neutral', icon: 'help-outline', label: 'statusUnknown' },
 };
 
 // The footer icon used to be a hard-coded green checkmark beside whatever the camera
@@ -52,6 +54,8 @@ export function SiteCard({
   site: SiteSummary;
   onPress: (site: SiteSummary) => void;
 }) {
+  const { t } = useTranslation('home');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
   const presentation = TONE_PRESENTATION[site.tone];
   // Same accent/soft pairing StatusPill computes for itself, so the icon tile
@@ -73,7 +77,10 @@ export function SiteCard({
     neutral: theme.color.surface2,
   }[presentation.tone];
   // An unknown count renders as a dash, so "we do not know" never reads as "none".
-  const cameras = `${formatCountLabel(site.camerasOnline)} of ${formatCountLabel(site.camerasTotal)} cameras online`;
+  const cameraMetric = cameraOnlineMetric(site, t, locale);
+  const cameras = site.camerasOnline !== null || site.camerasKnownOnline == null || site.camerasStatusNotReported == null
+    ? t('cameraOnlineSentence', { online: localizedNumber(site.camerasOnline, locale), total: localizedNumber(site.camerasTotal, locale) })
+    : `${localizedNumber(cameraMetric.value, locale)} ${cameraMetric.label.toLowerCase()} · ${cameraMetric.caption}`;
   const camPresentation =
     CAMERA_TONE_PRESENTATION[cameraTone(site.camerasOnline, site.camerasTotal)];
   // The pill and the screen-reader label have to agree on the same words - the pill
@@ -81,13 +88,13 @@ export function SiteCard({
   // and the label used to keep saying the generic "Needs attention" underneath it.
   const alertLabel =
     site.openAlerts !== null && site.openAlerts > 0
-      ? `${site.openAlerts} need attention`
-      : presentation.label;
+      ? t('needAttentionCount', { count: site.openAlerts, number: localizedNumber(site.openAlerts, locale) })
+      : t(presentation.label);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${site.name}. ${alertLabel}. ${cameras}`}
+      accessibilityLabel={t('siteA11y', { name: site.name, status: alertLabel, cameras })}
       onPress={() => onPress(site)}
       style={({ pressed }) => ({
         padding: theme.spacing.md,
@@ -123,8 +130,10 @@ export function SiteCard({
           marginTop: theme.spacing.sm,
           color: theme.color.text,
           fontSize: theme.fontSize.section,
+          lineHeight: theme.lineHeight.section,
           fontWeight: theme.fontWeight.bold,
           fontFamily: theme.fontFamily.bold,
+          flexShrink: 1,
         }}
       >
         {site.name}
@@ -150,6 +159,7 @@ export function SiteCard({
             fontSize: theme.fontSize.label,
             fontWeight: theme.fontWeight.semibold,
             fontFamily: theme.fontFamily.semibold,
+            flexShrink: 1,
           }}
         >
           {cameras}

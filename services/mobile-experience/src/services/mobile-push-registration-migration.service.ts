@@ -43,6 +43,9 @@ export class MobilePushRegistrationMigrationService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    if (emptyOnly() && !enabled()) {
+      throw new Error('empty push registration initialization requires explicit migration enablement');
+    }
     // An enabled copy or requested target cutover is a bootstrap gate, not a
     // best-effort background task. Source outage, conflict, or failed readback
     // must keep the proven Alerts authority in place and stop this candidate.
@@ -53,13 +56,25 @@ export class MobilePushRegistrationMigrationService implements OnModuleInit {
   }
 
   async runOnce() {
+    const initializeEmpty = emptyOnly();
+    if (initializeEmpty) {
+      if (!enabled() || requestedAuthority() !== 'mobile-experience') {
+        throw new Error('empty push registration initialization requires explicit target cutover');
+      }
+      const marker = await this.target.db.collection('_veyviz_migrations').findOne({
+        migration: 'alerts-mobile-push-registration-v1',
+      });
+      if (marker) throw new Error('push registration initialization is not first use');
+    }
     const source = createConnection(sourceUri(), { serverSelectionTimeoutMS: 10_000 });
-    const key = proofKey();
     try {
+      const key = initializeEmpty ? undefined : proofKey();
       await source.asPromise();
       const sourceRows = await source.collection('mobile_push_devices').find({}).toArray();
       const targetRows = await this.target.collection.find({}).toArray();
-      const plan = planPushRegistrationMigration(sourceRows, targetRows, key);
+      const plan = initializeEmpty
+        ? planEmptyPushRegistrationInitialization(sourceRows, targetRows)
+        : planPushRegistrationMigration(sourceRows, targetRows, key!);
 
       // Conflict detection happens before any write. Matching rows are safe to
       // replay; a mismatch stops this run and retains the source unchanged.
@@ -78,7 +93,14 @@ export class MobilePushRegistrationMigrationService implements OnModuleInit {
       const readback = plan.rows.length
         ? await this.target.collection.find({ $or: plan.rows.map(identity) }).toArray()
         : [];
-      const proof = verifyPushRegistrationReadback(plan.rows, readback, key);
+      // The release must exclude parallel bootstraps; public target writes stay
+      // gated by the absent marker and qualified Alerts has no legacy writer.
+      const proof = initializeEmpty
+        ? planEmptyPushRegistrationInitialization(
+            await source.collection('mobile_push_devices').find({}).toArray(),
+            await this.target.collection.find({}).toArray(),
+          ).tenantProof
+        : verifyPushRegistrationReadback(plan.rows, readback, key!);
       if (JSON.stringify(plan.tenantProof) !== JSON.stringify(proof)) {
         throw new Error('push registration migration readback mismatch');
       }
@@ -131,6 +153,16 @@ export class MobilePushRegistrationMigrationService implements OnModuleInit {
       throw new Error('mobile push registration target authority is not proven');
     }
   }
+}
+
+export function planEmptyPushRegistrationInitialization(
+  sourceRows: PushRegistration[],
+  targetRows: PushRegistration[],
+): PushRegistrationMigrationPlan {
+  if (sourceRows.length || targetRows.length) {
+    throw new Error('empty push registration initialization refuses existing registrations');
+  }
+  return { rows: [], tenantProof: {} };
 }
 
 export function resolvePushRegistrationCutover(input: {
@@ -288,6 +320,9 @@ function canonical(row: PushRegistration) {
 }
 function enabled() {
   return process.env.MOBILE_PUSH_REGISTRATION_MIGRATION_ENABLED?.trim().toLowerCase() === 'true';
+}
+function emptyOnly() {
+  return process.env.MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY?.trim().toLowerCase() === 'true';
 }
 function requestedAuthority(): PushRegistrationAuthority {
   const value = process.env.MOBILE_PUSH_REGISTRATION_AUTHORITY?.trim().toLowerCase() || 'alerts';

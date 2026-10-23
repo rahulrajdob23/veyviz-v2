@@ -1,0 +1,26 @@
+{
+  "kind": "verified-idle-Archex-working-set-release",
+  "processes": [
+    {
+      "pid": 20668,
+      "parent": 31176,
+      "createdAt": "2026-10-05T10:25:53.12519+05:30",
+      "beforeMiB": 1290.0,
+      "success": true,
+      "afterMiB": 13.0
+    },
+    {
+      "pid": 30616,
+      "parent": 35448,
+      "createdAt": "2026-10-05T14:47:59.285578+05:30",
+      "beforeMiB": 1391.0,
+      "success": true,
+      "afterMiB": 8.0
+    }
+  ],
+  "processesTerminated": 0,
+  "indexesChanged": 0,
+  "databasesRestarted": 0,
+  "freeMiB": 1058.0,
+  "at": "2026-10-05T13:52:46.8018783Z"
+}

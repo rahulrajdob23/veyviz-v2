@@ -1,0 +1,36 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/analytics/O1-grouped-infrastructure-source-before/services__api-gateway__src__api__analytics__analytics.service.ts b/services/api-gateway/src/api/analytics/analytics.service.ts
+index 53f31872c..7908a53e0 100644
+--- a/artifacts/workflow-recovery-20261001/execution/analytics/O1-grouped-infrastructure-source-before/services__api-gateway__src__api__analytics__analytics.service.ts
++++ b/services/api-gateway/src/api/analytics/analytics.service.ts
+@@ -71,6 +71,9 @@ type AnalyticsQueueBreachesQuery = {
+ 
+ type AlertStatsMessage = InternalMessage & {
+   tenantId: string;
++  view: 'incidents';
++  from: number;
++  to: number;
+   agentId?: string;
+   cameraIds?: string[];
+   severity?: string;
+@@ -493,6 +496,9 @@ export class AnalyticsService {
+     user?: RequestUser,
+     sourceIp?: string,
+   ) {
++    const now = Date.now();
++    const startOfToday = new Date(now);
++    startOfToday.setHours(0, 0, 0, 0);
+     return this.sendScoped(
+       tenantId,
+       'analytics.infrastructure.read',
+@@ -519,7 +525,10 @@ export class AnalyticsService {
+                 withInternalToken({
+                   tenantId,
+                   agentId,
+-                  cameraIds: allowedCameraIds,
++                  view: 'incidents',
++                  from: startOfToday.getTime(),
++                  to: now,
++                  cameraIds: allowedCameraIds ?? [],
+                   severity: 'critical,high,medium,low,attention',
+                 }) satisfies AlertStatsMessage,
+               )

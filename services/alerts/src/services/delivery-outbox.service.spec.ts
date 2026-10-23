@@ -1,6 +1,8 @@
 import { DeliveryOutboxService } from './delivery-outbox.service';
 import { DeliveryAttemptSchema } from '../models/delivery-attempt.model';
 import { DeliveryJobSchema } from '../models/delivery-job.model';
+import { DeliveryProviderError } from '@veyviz/shared/dist/domain/delivery-outbox';
+import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 
 type ModelRecord = Record<string, unknown>;
 
@@ -12,6 +14,7 @@ function createHarness() {
   const createdJobs: ModelRecord[] = [];
   const createdAttempts: ModelRecord[] = [];
   const jobModel = {
+    db: { startSession: jest.fn() },
     create: jest.fn(async (row: ModelRecord) => {
       const record = {
         _id: `job-${createdJobs.length + 1}`,
@@ -92,6 +95,263 @@ function claimedJob(overrides: ModelRecord = {}) {
 }
 
 describe('DeliveryOutboxService durable worker', () => {
+  it('Meta empty and single-status batches retain the existing no-transaction path', async () => {
+    const { jobModel, service } = createHarness();
+    await service.recordMetaProviderCallbacks([]);
+    expect(jobModel.find).not.toHaveBeenCalled();
+    const job = claimedJob({ status: 'sent' });
+    jobModel.find.mockReturnValueOnce(execResult([job]));
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(job));
+    await service.recordMetaProviderCallbacks([{ providerMessageId: 'wamid-1', recipientId: '919876543210', state: 'delivered', occurredAt: new Date() }]);
+    expect(jobModel.db.startSession).not.toHaveBeenCalled();
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledWith(expect.anything(), expect.anything(), { new: true });
+  });
+
+  it('Meta multi-status reads and CAS writes share exactly one transaction session', async () => {
+    const { jobModel, service } = createHarness();
+    const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
+    jobModel.db.startSession.mockResolvedValue(session);
+    const first = claimedJob({ status: 'sent', tenantId: 'tenant-a' }), second = claimedJob({ status: 'sent', tenantId: 'tenant-b', _id: 'job-2' });
+    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult([second]), session: jest.fn() };
+    jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first)).mockReturnValueOnce(execResult(second));
+    await service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })));
+    expect(session.withTransaction).toHaveBeenCalledTimes(1);
+    expect(q1.session).toHaveBeenCalledWith(session); expect(q2.session).toHaveBeenCalledWith(session);
+    for (const call of jobModel.findOneAndUpdate.mock.calls) expect(call[2]).toEqual({ new: true, session });
+    expect(jobModel.findOneAndUpdate.mock.calls[0][0]).toEqual(expect.objectContaining({ tenantId: 'tenant-a' }));
+    expect(jobModel.findOneAndUpdate.mock.calls[1][0]).toEqual(expect.objectContaining({ tenantId: 'tenant-b' }));
+    expect(session.endSession).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['missing', 'ambiguous', 'not-ready'])('Meta %s second member rejects the transaction without a nonatomic fallback', async kind => {
+    const { jobModel, service } = createHarness();
+    const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
+    jobModel.db.startSession.mockResolvedValue(session);
+    const first = claimedJob({ status: 'sent' }), second = claimedJob({ status: kind === 'not-ready' ? 'queued' : 'sent' });
+    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult(kind === 'missing' ? [] : kind === 'ambiguous' ? [second, second] : [second]), session: jest.fn() };
+    jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first));
+    await expect(service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })))).rejects.toThrow(kind === 'not-ready' ? 'acceptance is not ready' : 'association is not ready');
+    expect(session.withTransaction).toHaveBeenCalledTimes(1); expect(session.endSession).toHaveBeenCalledTimes(1);
+    expect(jobModel.find).toHaveBeenCalledTimes(2); expect(q1.session).toHaveBeenCalledWith(session); expect(q2.session).toHaveBeenCalledWith(session);
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    expect(jobModel.findOneAndUpdate.mock.calls[0][2]).toEqual({ new: true, session });
+    // Real rollback is proved with the retained native Mongo fixture, not this session mock.
+  });
+
+  it.each(['session-start', 'transaction'])('Meta %s outage is a sanitized retryable refusal, never a partial fallback', async boundary => {
+    const { jobModel, service } = createHarness();
+    const session = { withTransaction: jest.fn(async () => { throw new Error('private driver configuration'); }), endSession: jest.fn(async () => undefined) };
+    if (boundary === 'session-start') jobModel.db.startSession.mockRejectedValue(new Error('private driver configuration'));
+    else jobModel.db.startSession.mockResolvedValue(session);
+    await expect(service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })))).rejects.toThrow('Meta delivery callback transaction is unavailable; retry callback');
+    expect(jobModel.find).not.toHaveBeenCalled(); expect(jobModel.findOneAndUpdate).not.toHaveBeenCalled();
+    if (boundary === 'transaction') expect(session.endSession).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])('ambiguous acceptance preserves evidence; genuine provider idempotency=%s', async (keyed) => {
+    const { jobModel, attemptModel, service } = createHarness();
+    const fail = async () => { throw new DeliveryProviderError('lost acknowledgment', { acceptanceIndeterminate: true }); };
+    const adapter = { channel: 'email' as const, provider: 'smtp' as const, send: jest.fn(fail),
+      ...(keyed ? { sendWithIdempotencyKey: jest.fn(fail) } : {}) };
+    service.registerAdapter(adapter, { supportsProviderIdempotency: true });
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(claimedJob())).mockReturnValueOnce(execResult(null));
+    await service.processDueJobs(new Date('2026-07-04T08:00:00Z'));
+    expect(jobModel.updateOne).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+      $set: expect.objectContaining({ status: keyed ? 'retry_scheduled' : 'retry_dead', providerAcceptanceState: 'indeterminate' }),
+    }));
+    expect(attemptModel.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      $set: expect.objectContaining({ providerAcceptanceState: 'indeterminate' }),
+    }));
+    if (keyed) expect(adapter.sendWithIdempotencyKey).toHaveBeenCalledWith(expect.anything(), 'veyviz-provider-key');
+    else expect(adapter.send).toHaveBeenCalledTimes(1);
+  });
+  it('binds Meta callbacks to the stored tenant and recipient and uses an atomic status comparison', async () => {
+    const { jobModel, service } = createHarness();
+    const job = claimedJob({
+      status: 'sent',
+      provider: 'meta',
+      channel: 'whatsapp',
+      providerMessageId: 'wamid-1',
+    });
+    jobModel.find.mockReturnValueOnce(execResult([job]));
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(job));
+    const occurredAt = new Date('2026-07-04T09:00:00Z');
+    await expect(
+      service.recordMetaProviderCallback({
+        providerMessageId: 'wamid-1',
+        recipientId: '919876543210',
+        state: 'failed',
+        occurredAt,
+        errorCode: 131026,
+      }),
+    ).resolves.toEqual({ applied: true });
+    expect(jobModel.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'meta',
+        channel: 'whatsapp',
+        providerMessageId: 'wamid-1',
+        recipientHash: expect.stringMatching(/^sha256:/),
+      }),
+    );
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        providerCallbackAt: { $exists: false },
+        providerCallbackState: { $exists: false },
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'failed',
+          providerCallbackAt: occurredAt,
+          failureReason: 'Meta delivery failed (code 131026)',
+        }),
+      }),
+      { new: true },
+    );
+  });
+
+  it('records Meta delivery and clears the retained retry payload', async () => {
+    const { jobModel, service } = createHarness();
+    const job = claimedJob({
+      status: 'sent',
+      provider: 'meta',
+      channel: 'whatsapp',
+      providerMessageId: 'wamid-1',
+      deliveryState: 'accepted',
+    });
+    jobModel.find.mockReturnValueOnce(execResult([job]));
+    jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(job));
+    const occurredAt = new Date('2026-07-04T09:30:00Z');
+
+    await expect(
+      service.recordMetaProviderCallback({
+        providerMessageId: 'wamid-1',
+        recipientId: '919876543210',
+        state: 'delivered',
+        occurredAt,
+      }),
+    ).resolves.toEqual({ applied: true });
+
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        providerCallbackState: { $exists: false },
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 'sent',
+          deliveryState: 'delivered',
+          providerCallbackAuthenticated: true,
+          providerCallbackState: 'delivered',
+          providerDeliveredAt: occurredAt,
+        }),
+        $unset: { payload: '', failureReason: '', failedAt: '' },
+      }),
+      { new: true },
+    );
+  });
+
+  it.each([
+    ['read', 'delivered', '2026-07-04T10:00:00Z'],
+    ['delivered', 'failed', '2026-07-04T10:00:00Z'],
+    ['accepted', 'delivered', '2026-07-04T08:00:00Z'],
+    ['delivered', 'delivered', '2026-07-04T09:00:00Z'],
+  ] as const)(
+    'ignores stale or regressive Meta receipts %s → %s',
+    async (previousState, state, time) => {
+      const { jobModel, service } = createHarness();
+      jobModel.find.mockReturnValueOnce(
+        execResult([
+          claimedJob({
+            status: 'sent',
+            providerCallbackState: previousState,
+            providerCallbackAt: new Date('2026-07-04T09:00:00Z'),
+          }),
+        ]),
+      );
+      await expect(
+        service.recordMetaProviderCallback({
+          providerMessageId: 'wamid-1',
+          recipientId: '919876543210',
+          state,
+          occurredAt: new Date(time),
+        }),
+      ).resolves.toEqual({ applied: false });
+      expect(jobModel.findOneAndUpdate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns a retryable error for a callback that arrived before send acceptance was persisted', async () => {
+    const { service } = createHarness();
+    await expect(
+      service.recordMetaProviderCallback({
+        providerMessageId: 'wamid-early',
+        recipientId: '919876543210',
+        state: 'delivered',
+        occurredAt: new Date(),
+      }),
+    ).rejects.toThrow('association is not ready');
+  });
+
+  it('rechecks a callback after an atomic write loses a race', async () => {
+    const { jobModel, service } = createHarness();
+    const before = claimedJob({
+      status: 'sent',
+      providerCallbackState: 'accepted',
+      providerCallbackAt: new Date('2026-07-04T08:00:00Z'),
+    });
+    const concurrent = {
+      ...before,
+      providerCallbackState: 'delivered',
+      providerCallbackAt: new Date('2026-07-04T08:30:00Z'),
+    };
+    jobModel.find
+      .mockReturnValueOnce(execResult([before]))
+      .mockReturnValueOnce(execResult([concurrent]));
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(execResult(concurrent));
+    await expect(
+      service.recordMetaProviderCallback({
+        providerMessageId: 'wamid-1',
+        recipientId: '919876543210',
+        state: 'read',
+        occurredAt: new Date('2026-07-04T09:00:00Z'),
+      }),
+    ).resolves.toEqual({ applied: true });
+    expect(jobModel.findOneAndUpdate).toHaveBeenCalledTimes(2);
+    expect(jobModel.findOneAndUpdate.mock.calls[1][0]).toEqual(
+      expect.objectContaining({
+        providerCallbackState: 'delivered',
+        providerCallbackAt: concurrent.providerCallbackAt,
+      }),
+    );
+  });
+
+  it('retains the Meta retry payload after acceptance until recipient delivery is known', async () => {
+    const { jobModel, service } = createHarness();
+    service.registerAdapter({
+      channel: 'whatsapp',
+      provider: 'meta',
+      send: async () => ({ providerMessageId: 'wamid-1' }),
+    });
+    jobModel.findOneAndUpdate
+      .mockReturnValueOnce(execResult(null))
+      .mockReturnValueOnce(
+        execResult(claimedJob({ channel: 'whatsapp', provider: 'meta' })),
+      )
+      .mockReturnValueOnce(execResult(null));
+    await service.processDueJobs(new Date('2026-07-04T08:00:00Z'));
+    const update = jobModel.updateOne.mock.calls[0] as unknown as [
+      unknown,
+      { $set: Record<string, unknown>; $unset: Record<string, unknown> },
+    ];
+    expect(update[1].$set.deliveryState).toBe('accepted');
+    expect(update[1].$unset).not.toHaveProperty('payload');
+  });
   beforeEach(() => {
     jest.useFakeTimers();
   });
@@ -176,6 +436,72 @@ describe('DeliveryOutboxService durable worker', () => {
       due: 4,
       indeterminate: 1,
     });
+  });
+
+  it.each(['10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000'])
+    ('reuses retained WhatsApp %s identity without rewriting accepted rows or their original provider', async (legacy) => {
+      const { jobModel, service } = createHarness();
+      const old = claimedJob({ channel: 'whatsapp', provider: 'aisensy', status: 'sent',
+        recipientHash: hashDeliveryRecipient(legacy), payload: undefined, providerAcceptanceState: 'accepted' });
+      jobModel.findOne.mockReturnValueOnce(execResult(old));
+      const result = await (service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+        sourceId: 'alert-1', recipient: '10000000000', channel: 'whatsapp', provider: 'meta',
+        idempotencyKey: 'new-caller-key', payload: { destination: '10000000000' } }, new Date());
+      expect(result).toEqual({ inserted: false, record: old });
+      expect(jobModel.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+        sourceId: 'alert-1', channel: 'whatsapp', recipientHash: { $in: [
+          '10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000',
+        ].map(hashDeliveryRecipient) } });
+      expect(jobModel.create).not.toHaveBeenCalled();
+      expect(jobModel.updateOne).not.toHaveBeenCalled();
+    });
+
+  it('gives equivalent new WhatsApp inputs one canonical unique key while preserving tenant/source/channel/recipient separation', async () => {
+    const { service, createdJobs } = createHarness();
+    const base = { tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
+      recipient: '10000000000', channel: 'whatsapp', provider: 'meta', idempotencyKey: 'caller', payload: {} };
+    for (const recipient of ['10000000000', '+10000000000', 'whatsapp:+10000000000', 'whatsapp:10000000000']) {
+      await (service as any).enqueue({ ...base, recipient }, new Date());
+    }
+    expect(new Set(createdJobs.map(row => row.idempotencyKey)).size).toBe(1);
+    expect(createdJobs.every(row => row.recipientHash === hashDeliveryRecipient('10000000000'))).toBe(true);
+    const canonicalKey = createdJobs[0].idempotencyKey;
+    for (const delta of [{ tenantId: 'tenant-b' }, { sourceId: 'alert-2' }, { sourceDomain: 'reports' },
+      { recipient: '10000000001' }, { channel: 'email', provider: 'smtp' }]) {
+      const result = await (service as any).enqueue({ ...base, ...delta }, new Date());
+      expect(result.record.idempotencyKey).not.toBe(canonicalKey);
+    }
+  });
+
+  it.each(['queued', 'retry_scheduled', 'sent', 'retry_dead'])('keeps captured presentation and idempotency unchanged for retained %s jobs', async (status) => {
+    const { service, jobModel } = createHarness();
+    const snapshot = { version: 'operator.v1', locale: 'en', testReplay: true, typeLabel: 'Original label',
+      alertUrl: 'https://staging.veyviz.com/en/alerts?alertId=alert-1',
+      template: { name: 'veyviz_critical_alert_v2', version: 'v2', language: 'en', parameters: ['TEST REPLAY — Original label', 'Original camera', 'Original zone', 'Original site', 'Original time'] } };
+    const retained = claimedJob({ channel: 'whatsapp', provider: 'meta', status, recipientHash: hashDeliveryRecipient('10000000000'),
+      payload: { destination: '10000000000', presentation: snapshot },
+      providerAcceptanceState: status === 'sent' ? 'accepted' : status === 'retry_dead' ? 'indeterminate' : 'not_started' });
+    const original = JSON.stringify(retained);
+    jobModel.findOne.mockReturnValueOnce(execResult(retained));
+    const result = await (service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
+      recipient: '10000000000', channel: 'whatsapp', provider: 'aisensy', idempotencyKey: 'changed-caller-key',
+      payload: { presentation: { ...snapshot, locale: 'en', typeLabel: 'Changed label' } } }, new Date());
+    expect(result.record.payload.presentation).toEqual(snapshot);
+    expect(result.record.idempotencyKey).toBe(retained.idempotencyKey);
+    expect(JSON.stringify(retained)).toBe(original);
+    expect(jobModel.create).not.toHaveBeenCalled();
+    expect(jobModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('reuses the canonical winner after an equivalent new WhatsApp insert loses the unique-key race', async () => {
+    const { service, jobModel } = createHarness();
+    const winner = claimedJob({ channel: 'whatsapp', provider: 'meta', recipientHash: hashDeliveryRecipient('10000000000') });
+    jobModel.create.mockRejectedValueOnce({ code: 11000 });
+    jobModel.findOne.mockReturnValueOnce(execResult(null)).mockReturnValueOnce(execResult(winner));
+    await expect((service as any).enqueue({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1',
+      recipient: 'whatsapp:+10000000000', channel: 'whatsapp', provider: 'aisensy', idempotencyKey: 'caller',
+      payload: { destination: '10000000000' } }, new Date())).resolves.toEqual({ inserted: false, record: winner });
+    expect(jobModel.findOne).toHaveBeenNthCalledWith(2, { tenantId: 'tenant-a', idempotencyKey: expect.stringMatching(/^sha256:/) });
   });
 
   it('enqueues without provider I/O and expires exactly 180 days after creation', async () => {
@@ -535,10 +861,46 @@ describe('DeliveryOutboxService durable worker', () => {
     expect(result).toMatchObject({ status: 'queued' });
     expect(adapter.send).not.toHaveBeenCalled();
     expect(jobModel.updateOne).toHaveBeenCalledWith(
-      { _id: 'job-1', tenantId: 'tenant-a' },
+      expect.objectContaining({
+        _id: 'job-1',
+        tenantId: 'tenant-a',
+        status: 'retry_scheduled',
+        updatedAt: job.updatedAt,
+        providerCallbackAt: { $exists: false },
+        providerCallbackState: { $exists: false },
+      }),
       expect.objectContaining({
         $set: expect.objectContaining({ status: 'queued', retryAfter: now }),
       }),
+    );
+    expect(result).not.toHaveProperty('providerCallbackState');
+  });
+
+  it('does not erase a delivery callback that races with explicit resend', async () => {
+    const { jobModel, service } = createHarness();
+    const job = claimedJob({ status: 'retry_scheduled', attemptCount: 1 });
+    jobModel.findOne.mockReturnValueOnce(execResult(job));
+    jobModel.updateOne.mockReturnValueOnce(
+      execResult({ matchedCount: 0, modifiedCount: 0 }),
+    );
+    const adapter = {
+      channel: 'whatsapp' as const,
+      provider: 'meta' as const,
+      send: jest.fn(),
+    };
+
+    await expect(
+      service.resendForTenant(
+        { tenantId: 'tenant-a', deliveryJobId: 'job-1' },
+        adapter,
+        new Date('2026-07-04T08:10:00.000Z'),
+      ),
+    ).rejects.toThrow('delivery state changed');
+    expect(jobModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerCallbackAuthenticated: { $exists: false },
+      }),
+      expect.any(Object),
     );
   });
 
@@ -564,6 +926,86 @@ describe('DeliveryOutboxService durable worker', () => {
     expect(result[0]).not.toHaveProperty('providerRequestKey');
     expect(result[0].failureReason).not.toContain('private-value');
     expect(result[0].failureReason).not.toContain('+15550001111');
+  });
+
+  it('aggregates retained alert delivery truth by channel without the report 100 alert cap', async () => {
+    const { jobModel, service } = createHarness();
+    const batchSizes: number[] = [];
+    const rows = [
+      { channel: 'email', dryRun: true, status: 'sent' },
+      { channel: 'email', status: 'sent', providerAcceptanceState: 'accepted' },
+      {
+        channel: 'whatsapp',
+        status: 'sent',
+        providerCallbackAuthenticated: true,
+        providerCallbackState: 'delivered',
+        providerDeliveredAt: new Date('2026-07-04T09:00:00.000Z'),
+      },
+      { channel: 'whatsapp', status: 'retry_scheduled' },
+      { channel: 'email', status: 'failed' },
+    ];
+    jobModel.find.mockImplementation((filter: ModelRecord = {}) => {
+      const ids = filter.sourceId as { $in: string[] };
+      batchSizes.push(ids.$in.length);
+      const query = {
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(rows),
+      };
+      return query as any;
+    });
+
+    const result = await service.summarizeForSources({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceIds: Array.from({ length: 501 }, (_, index) => `alert-${index}`),
+    });
+
+    expect(batchSizes).toEqual([500, 1]);
+    expect(jobModel.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceId: { $in: expect.any(Array) },
+    });
+    expect(result).toEqual({
+      deliveryJobs: 10,
+      counts: {
+        test_only: 2,
+        queued: 0,
+        sending: 0,
+        submitted: 2,
+        delivered: 2,
+        read: 0,
+        retrying: 2,
+        failed: 2,
+        unknown: 0,
+      },
+      byChannel: {
+        email: {
+          test_only: 2,
+          queued: 0,
+          sending: 0,
+          submitted: 2,
+          delivered: 0,
+          read: 0,
+          retrying: 0,
+          failed: 2,
+          unknown: 0,
+        },
+        whatsapp: {
+          test_only: 0,
+          queued: 0,
+          sending: 0,
+          submitted: 0,
+          delivered: 2,
+          read: 0,
+          retrying: 2,
+          failed: 0,
+          unknown: 0,
+        },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('recipient');
   });
 
   it('requires tenant-bound authenticated callback evidence for delivered truth', async () => {

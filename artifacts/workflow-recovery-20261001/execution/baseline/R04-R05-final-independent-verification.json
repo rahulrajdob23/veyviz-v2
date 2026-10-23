@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-10-02T23:33:35.763Z",
+  "status": "passed",
+  "receipts": {
+    "actor": "reports/R04-actor-count-after-profile-2026-10-02T23-19-45.614Z-08d83c0f-ce06-44f7-8a13-11e8f66b596c.json",
+    "native": "owners/R05-profile-sync-aligned-native-2026-10-02T23-25-21.449Z-ddd7d26b-e619-4569-b760-609e3a0e2199.json",
+    "facts": "reports/R05-profile-sync-aligned-facts-2026-10-02T23-25-39.341Z-e865547b-21d1-4926-98a2-e387ed26a1e0.json",
+    "controls": "reports/R05-profile-sync-retained-2026-10-02T23-27-30.402Z-4b67ccf5-6716-4341-81cf-ccdeea6d5e6a.json"
+  },
+  "hashes": {
+    "actor": "7e2c0ea2ad4d9fe7fd2280af00f9575c91feb22766067d925d7755e66966529b",
+    "native": "a964255092280fa24e23bd13e503906e513a15f859951547951a98c12b60149a",
+    "facts": "e7a36d5653ca6e24cf58e8028b36cdb4e8d6dd7c029bb192f7b1a4bb4ebc54d8",
+    "controls": "7feb294a9e60dd68b4c98dfc88b158f6f93db1dbb868ab5c4751592aa4c4db33"
+  },
+  "checkedPairs": 361,
+  "r04": {
+    "checks": 11,
+    "directPairs": 33,
+    "localComplete": false,
+    "remaining": "Historical policy evaluation authority"
+  },
+  "r05": {
+    "nativeGroups": 12,
+    "alignedGroups": 5,
+    "realRedisControls": 16,
+    "directPairs": 73,
+    "loadedPairs": 255,
+    "localComplete": true,
+    "basis": "Current tenant inventory separate from partial retained occurrence-time sync events and scoped matches; authoritative Forensics outcomes; frozen/cold facts and no PII",
+    "limits": [
+      "Retained sync events are tenant-wide partial evidence, no full mutation history/site attribution/create-versus-update claim",
+      "Synthetic initial source/identity and capped external worker/storage leaves declared; no physical/vendor/staging claim"
+    ]
+  }
+}

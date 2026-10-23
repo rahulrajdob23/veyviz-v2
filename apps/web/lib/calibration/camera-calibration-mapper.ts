@@ -74,6 +74,7 @@ export type CalibrationRoi = {
   enterFrom?: CalibrationLineEnterFrom;
   ruleId?: string;
   intent?: CalibrationRuleIntent;
+  alertTypeKey?: string | null;
   objectClass?: CalibrationRuleObjectClass;
   countBehavior?: CalibrationRuleCountBehavior;
   lineSchedule?: CameraCalibrationLineRuleSchedule;
@@ -350,11 +351,18 @@ function buildRuleMetadata(
   const objectClass = normalizeRuleObjectClass(roi.objectClass) ?? 'person';
   const normalizedCountBehavior =
     normalizeRuleCountBehavior(roi.countBehavior) ?? defaultCountBehaviorForIntent(intent);
+  const alertTypeMetadata =
+    roi.alertTypeKey === null
+      ? { alertTypeKey: null }
+      : roi.alertTypeKey?.trim()
+        ? { alertTypeKey: roi.alertTypeKey.trim() }
+        : {};
 
   if (intent === 'lpr_gate') {
     return {
       ruleId,
       intent,
+      ...alertTypeMetadata,
       objectClass: 'vehicle',
       gateDirection: roi.gateDirection ?? 'bidirectional',
     };
@@ -364,6 +372,7 @@ function buildRuleMetadata(
     return {
       ruleId,
       intent,
+      ...alertTypeMetadata,
       objectClass,
       countBehavior: 'count_latest',
     };
@@ -373,6 +382,7 @@ function buildRuleMetadata(
     return {
       ruleId,
       intent,
+      ...alertTypeMetadata,
       objectClass,
     };
   }
@@ -391,6 +401,7 @@ function buildRuleMetadata(
   return {
     ruleId,
     intent,
+    ...alertTypeMetadata,
     objectClass,
     countBehavior: lineCountBehavior,
     ...(isSchedulableLineRuleIntent(intent) && roi.lineSchedule
@@ -412,13 +423,25 @@ function ruleMetadataToRoiFields(
   fallbackIntent?: CalibrationRuleIntent,
 ): Pick<
   CalibrationRoi,
-  'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule' | 'gateDirection'
+  | 'ruleId'
+  | 'intent'
+  | 'alertTypeKey'
+  | 'objectClass'
+  | 'countBehavior'
+  | 'lineSchedule'
+  | 'gateDirection'
 > {
   const intent = normalizeRuleIntent(rule?.intent) ?? fallbackIntent;
   if (!intent) return {};
   const fields: Pick<
     CalibrationRoi,
-    'ruleId' | 'intent' | 'objectClass' | 'countBehavior' | 'lineSchedule' | 'gateDirection'
+    | 'ruleId'
+    | 'intent'
+    | 'alertTypeKey'
+    | 'objectClass'
+    | 'countBehavior'
+    | 'lineSchedule'
+    | 'gateDirection'
   > = {
     intent,
     objectClass:
@@ -454,6 +477,9 @@ function ruleMetadataToRoiFields(
   }
   if (rule?.intent === 'lpr_gate') fields.gateDirection = rule.gateDirection;
   if (rule?.ruleId) fields.ruleId = rule.ruleId;
+  if (rule && 'alertTypeKey' in rule && rule.alertTypeKey !== undefined) {
+    fields.alertTypeKey = rule.alertTypeKey;
+  }
   return fields;
 }
 
@@ -520,6 +546,7 @@ export function buildCalibrationFrameCreateInput(
 export function roisToCameraCalibrationDraft(
   rois: CalibrationRoi[],
   frame: CameraCalibrationFrame,
+  drawingRuleSet?: CameraCalibrationDraftInput['drawingRuleSet'],
 ): CameraCalibrationDraftInput {
   const entranceLines = rois
     .filter((roi) => roi.type === 'line' && roi.points.length >= 2)
@@ -603,6 +630,7 @@ export function roisToCameraCalibrationDraft(
     entranceLines,
     perimeterPolygons,
     ignoreRegions,
+    ...(drawingRuleSet ? { drawingRuleSet: structuredClone(drawingRuleSet) } : {}),
     validationErrors: [],
   };
 }

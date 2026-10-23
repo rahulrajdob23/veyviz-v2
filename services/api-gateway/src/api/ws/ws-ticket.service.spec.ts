@@ -1,5 +1,7 @@
-describe('WsTicketService LNPR scope', () => {
+describe('WsTicketService scoped tickets', () => {
   const originalWsTicketSecret = process.env.WS_TICKET_SECRET;
+  const originalDashboardStatsTrialScope =
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE;
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalMqttBridgeInternalBase = process.env.MQTT_BRIDGE_INTERNAL_BASE;
   const originalFetch = global.fetch;
@@ -16,6 +18,12 @@ describe('WsTicketService LNPR scope', () => {
       delete process.env.WS_TICKET_SECRET;
     } else {
       process.env.WS_TICKET_SECRET = originalWsTicketSecret;
+    }
+    if (originalDashboardStatsTrialScope === undefined) {
+      delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    } else {
+      process.env.DASHBOARD_STATS_TRIAL_SCOPE =
+        originalDashboardStatsTrialScope;
     }
     if (originalInternalToken === undefined) {
       delete process.env.INTERNAL_SERVICE_TOKEN;
@@ -79,6 +87,41 @@ describe('WsTicketService LNPR scope', () => {
     );
   });
 
+  it.each([false, true])('requires exact scoped Forensics read at the issuance IP (allowed=%s)', async (allowed) => {
+    const { service, permissionsResolver } = await createService(allowed);
+    const issued = service.issue(makeUser() as never, 'forensics', 10_000, ' 10.0.0.8 ');
+    if (allowed) {
+      await expect(issued).resolves.toMatchObject({ ticket: expect.any(String), expiresInMs: 10_000 });
+    } else {
+      await expect(issued).rejects.toMatchObject({ message: 'forensics websocket access denied' });
+    }
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'user-1', ['forensics.searches.read'], '10.0.0.8',
+    );
+  });
+
+  it('rejects a revoked Forensics session before permission checks or issuance', async () => {
+    const { service, revocations, permissionsResolver } = await createService(true);
+    revocations.isRevoked.mockResolvedValue(true);
+    await expect(service.issue({ ...makeUser(), sid: 'sid-1', jti: 'jti-1' } as never, 'forensics'))
+      .rejects.toMatchObject({ message: 'session revoked' });
+    expect(revocations.isRevoked).toHaveBeenCalledWith('tenant-a', 'sid-1', 'jti-1');
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('never borrows another tenant or principal Forensics read grant', async () => {
+    const { service, permissionsResolver } = await createService(false);
+    permissionsResolver.hasAnyScopedPermission.mockImplementation(async (tenant, _type, principal, keys) =>
+      tenant === 'tenant-a' && principal === 'user-1' && keys.includes('forensics.searches.read'));
+    for (const denied of [
+      { ...makeUser(), tenantId: 'tenant-b' },
+      { ...makeUser(), sub: 'user-2', principalIds: ['user-2'] },
+    ]) {
+      await expect(service.issue(denied as never, 'forensics', 10_000, '10.0.0.8'))
+        .rejects.toMatchObject({ message: 'forensics websocket access denied' });
+    }
+  });
+
   it('issues lnpr scope tickets when analytics permission is present', async () => {
     const { service, permissionsResolver } = await createService(true);
 
@@ -96,6 +139,125 @@ describe('WsTicketService LNPR scope', () => {
       'user',
       'user-1',
       ['analytics.lnpr.read'],
+      '10.0.0.8',
+    );
+  });
+
+  it('rejects dashboard tickets without dashboard event permission', async () => {
+    const { service, permissionsResolver } = await createService(false);
+
+    await expect(
+      service.issue(makeUser() as never, 'dashboard', 10_000, '10.0.0.8'),
+    ).rejects.toMatchObject({ message: 'dashboard websocket access denied' });
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      'user-1',
+      ['dashboard.events.read'],
+      '10.0.0.8',
+    );
+  });
+
+  it.each([false, true])('requires scoped Analytics measurement read for analytics tickets (allowed=%s)', async (allowed) => {
+    const { service, permissionsResolver } = await createService(allowed);
+    const issued = service.issue(makeUser() as never, 'analytics', 10_000, '10.0.0.8');
+    if (allowed) {
+      await expect(issued).resolves.toMatchObject({ ticket: expect.any(String), expiresInMs: 10_000 });
+    } else {
+      await expect(issued).rejects.toMatchObject({ message: 'analytics websocket access denied' });
+    }
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'user-1', ['analytics.perimeters.read'], '10.0.0.8',
+    );
+  });
+
+  it('issues dashboard tickets only for principals with dashboard event permission', async () => {
+    const { service, permissionsResolver } = await createService(true);
+
+    const result = await service.issue(
+      makeUser() as never,
+      'dashboard',
+      10_000,
+      '10.0.0.8',
+    );
+
+    expect(typeof result.ticket).toBe('string');
+    expect(result.expiresInMs).toBe(10_000);
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      'user-1',
+      ['dashboard.events.read'],
+      '10.0.0.8',
+    );
+  });
+
+  it('refuses dashboard stats before IAM when no tenant trial scope is configured', async () => {
+    delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    const { service, permissionsResolver } = await createService(true);
+
+    await expect(
+      service.issue(makeUser() as never, 'dashboard-stats', 10_000, '10.0.0.8'),
+    ).rejects.toMatchObject({ message: 'dashboard stats access denied' });
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('refuses malformed dashboard stats tenant/site scopes before IAM', async () => {
+    const { service, permissionsResolver } = await createService(true);
+
+    for (const scope of [
+      'tenant-a:',
+      'tenant-a:site-1:extra',
+      ' tenant-a:site-1',
+    ]) {
+      process.env.DASHBOARD_STATS_TRIAL_SCOPE = scope;
+      await expect(
+        service.issue(
+          makeUser() as never,
+          'dashboard-stats',
+          10_000,
+          '10.0.0.8',
+        ),
+      ).rejects.toMatchObject({ message: 'dashboard stats access denied' });
+    }
+
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('issues dashboard stats tickets only for the configured tenant with global KPI permission', async () => {
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-1';
+    const { service, permissionsResolver } = await createService(true);
+
+    const result = await service.issue(
+      makeUser() as never,
+      'dashboard-stats',
+      10_000,
+      '10.0.0.8',
+    );
+
+    expect(typeof result.ticket).toBe('string');
+    expect(result.expiresInMs).toBe(10_000);
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      'user-1',
+      ['analytics.global_kpis.read', 'analytics.history.read'],
+      '10.0.0.8',
+    );
+  });
+
+  it('refuses dashboard stats when the principal lacks global KPI permission', async () => {
+    process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-1';
+    const { service, permissionsResolver } = await createService(false);
+
+    await expect(
+      service.issue(makeUser() as never, 'dashboard-stats', 10_000, '10.0.0.8'),
+    ).rejects.toMatchObject({ message: 'dashboard stats access denied' });
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      'user-1',
+      ['analytics.global_kpis.read', 'analytics.history.read'],
       '10.0.0.8',
     );
   });

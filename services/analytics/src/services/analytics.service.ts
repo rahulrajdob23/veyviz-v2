@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   OnModuleDestroy,
@@ -7,7 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import type { Connection, Model } from 'mongoose';
+import type { ClientSession, Connection, Model } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -825,9 +826,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
 
     if (exactFootfall) {
       if (!this.exactCrossingAdapter) throw new ExactCrossingAdapterError('activation_unavailable');
+      if (this.exactCrossingConfig?.contractVersion === 2 && !siteId)
+        throw new ExactCrossingAdapterError('unresolved_scope');
       await this.exactCrossingAdapter.acceptFootfallItems(
         fields,
-        { tenantId, canonicalCameraId: resolvedCameraId },
+        { tenantId, canonicalCameraId: resolvedCameraId, siteId },
         meta.data,
         meta.ts,
       );
@@ -1366,101 +1369,122 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       )
       .digest('hex');
     let matchedExistingEvent = false;
+    let persisted = false;
 
     if (
       event.intent === 'count_zone' ||
       criteria.contributesToAnalytics !== false ||
       criteria.contributesToOccupancy === true
     ) {
-      try {
-        const historyResult = await this.eventModel.updateOne(
-          { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
+      const persistObservation = async (session?: ClientSession) => {
+        try {
+          const historyResult = await this.eventModel.updateOne(
+            { tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId },
+            {
+              $setOnInsert: {
+                perimeterId,
+                slug: event.ruleId,
+                type: 'perimeter',
+                count,
+                ts,
+                tsDate: new Date(ts),
+                cameraId: event.registryId,
+                agentId: camera.agentId,
+                siteId: event.siteId,
+                tenantId: event.tenantId,
+                ...correlation,
+                ...aiRuleProvenance,
+                objectClass: event.objectClass,
+                observationDigest,
+              },
+            },
+            { upsert: true, ...(session ? { session } : {}) },
+          );
+          matchedExistingEvent = this.didMatchExistingEvent(historyResult);
+        } catch (error) {
+          if (session || !this.isDuplicateKeyError(error)) {
+            throw error;
+          }
+          matchedExistingEvent = true;
+        }
+        if (matchedExistingEvent) {
+          const originalQuery = this.eventModel.findOne({
+            tenantId: event.tenantId,
+            perimeterId,
+            sourceEventId: event.eventId,
+          });
+          const original = await (session ? originalQuery.session(session) : originalQuery).lean();
+          if (!original || original.observationDigest !== observationDigest)
+            throw new ConflictException(
+              'AI measurement replay conflicts with the original observation',
+            );
+        }
+        // Replays repair interrupted projection writes; older events cannot rewind the latest observation.
+        const projection = [
           {
-            $setOnInsert: {
-              perimeterId,
-              slug: event.ruleId,
-              type: 'perimeter',
-              count,
-              ts,
-              tsDate: new Date(ts),
-              cameraId: event.registryId,
-              agentId: camera.agentId,
-              siteId: event.siteId,
-              tenantId: event.tenantId,
-              ...correlation,
-              ...aiRuleProvenance,
-              objectClass: event.objectClass,
-              observationDigest,
+            $replaceWith: {
+              $cond: [
+                {
+                  $or: [
+                    { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
+                    { $gt: [ts, '$lastUpdated'] },
+                  ],
+                },
+                {
+                  $mergeObjects: [
+                    '$$ROOT',
+                    {
+                      $literal: {
+                        ...item,
+                        latestCount: count,
+                        lastUpdated: ts,
+                        observationConflict: false,
+                      },
+                    },
+                  ],
+                },
+                {
+                  $cond: [
+                    { $and: [{ $eq: [ts, '$lastUpdated'] }, { $ne: [count, '$latestCount'] }] },
+                    { $mergeObjects: ['$$ROOT', { observationConflict: true }] },
+                    '$$ROOT',
+                  ],
+                },
+              ],
             },
           },
-          { upsert: true },
-        );
-        matchedExistingEvent = this.didMatchExistingEvent(historyResult);
-      } catch (error) {
-        if (!this.isDuplicateKeyError(error)) {
-          throw error;
-        }
-        matchedExistingEvent = true;
-      }
-      if (matchedExistingEvent) {
-        const original = await this.eventModel
-          .findOne({ tenantId: event.tenantId, perimeterId, sourceEventId: event.eventId })
-          .lean();
-        if (!original || original.observationDigest !== observationDigest)
-          throw new BadRequestException(
-            'AI measurement replay conflicts with the original observation',
+        ];
+        let projected;
+        try {
+          projected = await this.perimeterModel.findOneAndUpdate(
+            { tenantId: event.tenantId, id: perimeterId },
+            projection,
+            { upsert: true, new: true, ...(session ? { session } : {}) },
           );
-      }
-      // Replays repair interrupted projection writes; older events cannot rewind the latest observation.
-      const projection = [
-        {
-          $replaceWith: {
-            $cond: [
-              {
-                $or: [
-                  { $eq: [{ $type: '$lastUpdated' }, 'missing'] },
-                  { $gt: [ts, '$lastUpdated'] },
-                ],
-              },
-              {
-                $mergeObjects: [
-                  '$$ROOT',
-                  {
-                    $literal: {
-                      ...item,
-                      latestCount: count,
-                      lastUpdated: ts,
-                      observationConflict: false,
-                    },
-                  },
-                ],
-              },
-              {
-                $cond: [
-                  { $and: [{ $eq: [ts, '$lastUpdated'] }, { $ne: [count, '$latestCount'] }] },
-                  { $mergeObjects: ['$$ROOT', { observationConflict: true }] },
-                  '$$ROOT',
-                ],
-              },
-            ],
-          },
-        },
-      ];
+        } catch (error) {
+          if (session || !this.isDuplicateKeyError(error)) throw error;
+          projected = await this.perimeterModel.findOneAndUpdate(
+            { tenantId: event.tenantId, id: perimeterId },
+            projection,
+            { new: true, ...(session ? { session } : {}) },
+          );
+        }
+        return projected;
+      };
       let projected;
-      try {
-        projected = await this.perimeterModel.findOneAndUpdate(
-          { tenantId: event.tenantId, id: perimeterId },
-          projection,
-          { upsert: true, new: true },
-        );
-      } catch (error) {
-        if (!this.isDuplicateKeyError(error)) throw error;
-        projected = await this.perimeterModel.findOneAndUpdate(
-          { tenantId: event.tenantId, id: perimeterId },
-          projection,
-          { new: true },
-        );
+      if (event.intent === 'count_zone' && this.analyticsConnection) {
+        const session = await this.analyticsConnection.startSession();
+        try {
+          await session.withTransaction(async () => {
+            projected = await persistObservation(session);
+          });
+        } finally {
+          await session.endSession();
+        }
+      } else {
+        projected = await persistObservation();
       }
+      persisted = !matchedExistingEvent;
       if (
         !matchedExistingEvent &&
         projected?.lastUpdated === ts &&
@@ -1488,12 +1512,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!matchedExistingEvent) {
-      await this.createAiRuleThresholdAlert(event, camera, criteria);
-    }
+    // Replays repair any threshold outcome whose downstream write failed.
+    await this.createAiRuleThresholdAlert(event, camera, criteria);
     return {
       data: {
-        persisted: !matchedExistingEvent,
+        persisted,
         eventId: event.eventId,
         downstream: ['analytics'],
       },
@@ -1652,10 +1675,34 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     criteria: AiRuleMeasurementCriteria,
   ) {
     if (criteria.enabled === false) return;
-    const alertType = this.resolveAiRuleAlertType(event, criteria);
-    if (!alertType) return;
+    const alertTypes = this.resolveAiRuleAlertTypes(event, criteria);
+    await Promise.all(
+      alertTypes.map((thresholdType) =>
+        this.createAiRuleThresholdOutcome(event, camera, criteria, thresholdType),
+      ),
+    );
+  }
+
+  private async createAiRuleThresholdOutcome(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+    camera: CameraEntity,
+    criteria: AiRuleMeasurementCriteria,
+    thresholdType: string,
+  ) {
+    // Older releases used one ID per event. Preserve that outcome on replay while
+    // still repairing other thresholds or rules from the same observation.
+    const legacy = await this.alertModel
+      ?.findOne({
+        tenantId: event.tenantId,
+        id: `ai-rule:${event.eventId}`,
+        type: thresholdType,
+        'payload.aiRule.ruleId': event.ruleId,
+      })
+      .lean();
+    if (legacy) return;
+    const alertType = criteria.alertTypeKey ?? thresholdType;
     const severity = criteria.severity ?? 'medium';
-    const alertId = `ai-rule:${event.eventId}`;
+    const alertId = `ai-rule:${encodeURIComponent(event.observationId ?? event.eventId)}:${encodeURIComponent(event.ruleId)}:${thresholdType}`;
     const ts = Date.parse(event.occurredAt);
     const aiRuleContext = this.buildAiRuleAlertContext(event, criteria);
     const alertBody = {
@@ -1664,18 +1711,25 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       cameraName: camera.name,
       ts,
       type: alertType,
-      severity,
-      category: 'operational',
+      ...(criteria.alertTypeKey
+        ? { alertTypeKey: criteria.alertTypeKey }
+        : { severity, category: 'operational' }),
       agentId: camera.agentId,
       siteId: camera.siteId,
       zoneId: camera.zoneId,
       zoneName: camera.zoneLabel,
       payload: {
-        aiRule: aiRuleContext,
+        aiRule: { ...aiRuleContext, thresholdType },
       },
     };
-    await firstValueFrom(
-      this.alertsClient.send(
+    const created = await firstValueFrom(
+      this.alertsClient.send<{
+        id: string;
+        type: string;
+        category?: string;
+        severity: string;
+        incidentId?: string;
+      }>(
         { cmd: 'alerts.create' },
         withInternalToken({
           tenantId: event.tenantId,
@@ -1683,11 +1737,22 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         }) as AlertCreateMessage,
       ),
     );
+    if (criteria.alertTypeKey && (!created?.type || !created?.severity)) {
+      throw new Error('Alert owner did not return the persisted taxonomy facts; retry required');
+    }
+    const incidentId =
+      typeof created?.incidentId === 'string' && created.incidentId.trim()
+        ? created.incidentId.trim()
+        : undefined;
     await this.alertModel?.updateOne(
       { tenantId: event.tenantId, id: alertId },
       {
         $setOnInsert: {
           ...alertBody,
+          ...(criteria.alertTypeKey
+            ? { type: created.type, category: created.category, severity: created.severity }
+            : {}),
+          ...(incidentId ? { incidentId } : {}),
           tenantId: event.tenantId,
           status: 'new',
         },
@@ -1712,6 +1777,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const criteriaSummary = this.toOptionalString(criteria.criteriaSummary);
     return {
       eventId: event.eventId,
+      ...(event.observationId ? { observationId: event.observationId } : {}),
+      ...(criteria.alertTypeKey ? { alertTypeKey: criteria.alertTypeKey } : {}),
       intent: event.intent,
       ruleId: event.ruleId,
       ...(ruleName ? { ruleName } : {}),
@@ -1768,30 +1835,31 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private resolveAiRuleAlertType(
+  private resolveAiRuleAlertTypes(
     event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
     criteria: AiRuleMeasurementCriteria,
   ) {
+    const matches: string[] = [];
     if (
       event.intent === 'queue_zone' &&
       typeof criteria.queueDepthThreshold === 'number' &&
       event.queueDepth >= criteria.queueDepthThreshold
     ) {
-      return 'ai_rule_queue_threshold';
+      matches.push('ai_rule_queue_threshold');
     }
     if (
       event.intent === 'queue_zone' &&
       typeof criteria.crowdThreshold === 'number' &&
       event.occupancy >= criteria.crowdThreshold
     ) {
-      return 'crowd_threshold_exceeded';
+      matches.push('crowd_threshold_exceeded');
     }
     if (
       event.intent === 'dwell_zone' &&
       typeof criteria.dwellThresholdSeconds === 'number' &&
       event.dwellSeconds >= criteria.dwellThresholdSeconds
     ) {
-      return 'ai_rule_dwell_threshold';
+      matches.push('ai_rule_dwell_threshold');
     }
     if (
       event.intent === 'restricted_zone' &&
@@ -1800,9 +1868,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         (typeof event.dwellSeconds === 'number' &&
           event.dwellSeconds >= criteria.dwellThresholdSeconds))
     ) {
-      return 'ai_rule_restricted_presence';
+      matches.push('ai_rule_restricted_presence');
     }
-    return null;
+    return matches;
   }
 
   private formatAiRuleMeasurementLabel(intent: AiRuleMeasurementEvent['intent'], ruleId: string) {
@@ -4157,6 +4225,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const ledger = this.operationsLedger as OperationsLedgerService & {
       publishLprVisitDecision?: (input: typeof decision) => Promise<unknown>;
     };
+    if (process.env.LPR_OPERATIONS_LEDGER_ENABLED?.trim().toLowerCase() !== 'true') {
+      return { skipped: 'operations_ledger_disabled' };
+    }
     if (typeof ledger?.publishLprVisitDecision === 'function') {
       return ledger.publishLprVisitDecision(decision);
     }

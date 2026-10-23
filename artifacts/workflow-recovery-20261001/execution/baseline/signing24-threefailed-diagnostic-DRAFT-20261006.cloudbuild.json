@@ -1,0 +1,236 @@
+{
+  "steps": [
+    {
+      "id": "redis-publisher-bridge.generate-image-sbom",
+      "name": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+      "waitFor": [
+        "-"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "args": [
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+        "-o",
+        "cyclonedx-json=/workspace/redis-publisher-bridge.sbom.cdx.json"
+      ]
+    },
+    {
+      "id": "redis-publisher-bridge.write-vulnerability-policy",
+      "name": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "waitFor": [
+        "redis-publisher-bridge.generate-image-sbom"
+      ],
+      "entrypoint": "node",
+      "args": [
+        "-e",
+        "const fs = require('node:fs');\nconst ACCEPTED = [\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-5cgq-3rg8-m6cv\",\"expires\":\"2026-11-03\",\"reason\":\"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-89gr-r52h-f8rx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-f5wc-c3c7-36mc\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-jppx-rxg9-jmrx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-rm3j-f69w-wqmq\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-vgwf-h737-ff37\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-x527-x647-q7gg\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"}\n];\nconst [classification, imageRef, out] = process.argv.slice(1);\n// A first-party image gets an acceptance ONLY when the entry opts in explicitly.\n// We build those, so the default has to stay empty; but Keycloak is a vendor\n// binary we add themes to, and refusing to name that honestly would just push\n// someone toward the blunter fix of turning the gate down for everything.\nconst applicable = ACCEPTED.filter(\n  (entry) =>\n    imageRef.includes('/' + entry.image + '@') &&\n    (classification === 'mirrored-support' ? !entry.firstParty : classification === 'first-party' && entry.firstParty === true),\n);\nconst expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));\nif (expired.length > 0) {\n  throw new Error(\n    'vulnerability acceptances expired, review them instead of extending blindly: ' +\n      expired.map((entry) => entry.image + ' ' + entry.vulnerability + ' (' + entry.expires + ')').join(', '),\n  );\n}\nconst lines = ['# generated by cloudbuild.sign-image.yaml', 'only-fixed: true'];\nlines.push(applicable.length === 0 ? 'ignore: []' : 'ignore:');\nfor (const entry of applicable) {\n  lines.push('  - vulnerability: ' + entry.vulnerability);\n  lines.push('    package:');\n  lines.push('      name: ' + entry.package);\n}\nfs.writeFileSync(out, lines.join('\\n') + '\\n', 'utf8');\nconsole.log(\n  'vulnerability policy: classification=' + classification +\n    ' only-fixed=true named-acceptances=' + applicable.length,\n);\n",
+        "first-party",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/redis-publisher-bridge@sha256:ce151c0ea5816cb3a43db028ded1b2ccc442cb4d6fc9fd3c848975532fb12066",
+        "/workspace/redis-publisher-bridge.grype-policy.yaml"
+      ]
+    },
+    {
+      "id": "redis-publisher-bridge.scan-image-vulnerabilities",
+      "name": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "waitFor": [
+        "redis-publisher-bridge.write-vulnerability-policy"
+      ],
+      "env": [
+        "GRYPE_CHECK_FOR_APP_UPDATE=false"
+      ],
+      "args": [
+        "-c",
+        "/workspace/redis-publisher-bridge.grype-policy.yaml",
+        "sbom:/workspace/redis-publisher-bridge.sbom.cdx.json",
+        "--output",
+        "json",
+        "--file",
+        "/workspace/redis-publisher-bridge.vulnerabilities.json",
+        "--fail-on",
+        "critical"
+      ],
+      "allowExitCodes": [
+        2
+      ]
+    },
+    {
+      "id": "redis-publisher-bridge.export-vulnerability-evidence",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "waitFor": [
+        "redis-publisher-bridge.scan-image-vulnerabilities"
+      ],
+      "entrypoint": "gcloud",
+      "args": [
+        "storage",
+        "cp",
+        "/workspace/redis-publisher-bridge.vulnerabilities.json",
+        "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/${BUILD_ID}/redis-publisher-bridge/image-vulnerabilities.json",
+        "--if-generation-match=0"
+      ]
+    },
+    {
+      "id": "recordings-service.generate-image-sbom",
+      "name": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+      "waitFor": [
+        "redis-publisher-bridge.export-vulnerability-evidence"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "args": [
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+        "-o",
+        "cyclonedx-json=/workspace/recordings-service.sbom.cdx.json"
+      ]
+    },
+    {
+      "id": "recordings-service.write-vulnerability-policy",
+      "name": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "waitFor": [
+        "recordings-service.generate-image-sbom"
+      ],
+      "entrypoint": "node",
+      "args": [
+        "-e",
+        "const fs = require('node:fs');\nconst ACCEPTED = [\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-5cgq-3rg8-m6cv\",\"expires\":\"2026-11-03\",\"reason\":\"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-89gr-r52h-f8rx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-f5wc-c3c7-36mc\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-jppx-rxg9-jmrx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-rm3j-f69w-wqmq\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-vgwf-h737-ff37\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-x527-x647-q7gg\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"}\n];\nconst [classification, imageRef, out] = process.argv.slice(1);\n// A first-party image gets an acceptance ONLY when the entry opts in explicitly.\n// We build those, so the default has to stay empty; but Keycloak is a vendor\n// binary we add themes to, and refusing to name that honestly would just push\n// someone toward the blunter fix of turning the gate down for everything.\nconst applicable = ACCEPTED.filter(\n  (entry) =>\n    imageRef.includes('/' + entry.image + '@') &&\n    (classification === 'mirrored-support' ? !entry.firstParty : classification === 'first-party' && entry.firstParty === true),\n);\nconst expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));\nif (expired.length > 0) {\n  throw new Error(\n    'vulnerability acceptances expired, review them instead of extending blindly: ' +\n      expired.map((entry) => entry.image + ' ' + entry.vulnerability + ' (' + entry.expires + ')').join(', '),\n  );\n}\nconst lines = ['# generated by cloudbuild.sign-image.yaml', 'only-fixed: true'];\nlines.push(applicable.length === 0 ? 'ignore: []' : 'ignore:');\nfor (const entry of applicable) {\n  lines.push('  - vulnerability: ' + entry.vulnerability);\n  lines.push('    package:');\n  lines.push('      name: ' + entry.package);\n}\nfs.writeFileSync(out, lines.join('\\n') + '\\n', 'utf8');\nconsole.log(\n  'vulnerability policy: classification=' + classification +\n    ' only-fixed=true named-acceptances=' + applicable.length,\n);\n",
+        "first-party",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:4f9d3fe477026729ecfe7b8e352d3bb120025fd521fb781d7fb65dbf2de5146c",
+        "/workspace/recordings-service.grype-policy.yaml"
+      ]
+    },
+    {
+      "id": "recordings-service.scan-image-vulnerabilities",
+      "name": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "waitFor": [
+        "recordings-service.write-vulnerability-policy"
+      ],
+      "env": [
+        "GRYPE_CHECK_FOR_APP_UPDATE=false"
+      ],
+      "args": [
+        "-c",
+        "/workspace/recordings-service.grype-policy.yaml",
+        "sbom:/workspace/recordings-service.sbom.cdx.json",
+        "--output",
+        "json",
+        "--file",
+        "/workspace/recordings-service.vulnerabilities.json",
+        "--fail-on",
+        "critical"
+      ],
+      "allowExitCodes": [
+        2
+      ]
+    },
+    {
+      "id": "recordings-service.export-vulnerability-evidence",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "waitFor": [
+        "recordings-service.scan-image-vulnerabilities"
+      ],
+      "entrypoint": "gcloud",
+      "args": [
+        "storage",
+        "cp",
+        "/workspace/recordings-service.vulnerabilities.json",
+        "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/${BUILD_ID}/recordings-service/image-vulnerabilities.json",
+        "--if-generation-match=0"
+      ]
+    },
+    {
+      "id": "legal-service.generate-image-sbom",
+      "name": "docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23",
+      "waitFor": [
+        "recordings-service.export-vulnerability-evidence"
+      ],
+      "env": [
+        "HOME=/tmp",
+        "DOCKER_CONFIG=/builder/home/.docker"
+      ],
+      "args": [
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+        "-o",
+        "cyclonedx-json=/workspace/legal-service.sbom.cdx.json"
+      ]
+    },
+    {
+      "id": "legal-service.write-vulnerability-policy",
+      "name": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "waitFor": [
+        "legal-service.generate-image-sbom"
+      ],
+      "entrypoint": "node",
+      "args": [
+        "-e",
+        "const fs = require('node:fs');\nconst ACCEPTED = [\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-5cgq-3rg8-m6cv\",\"expires\":\"2026-11-03\",\"reason\":\"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-89gr-r52h-f8rx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-f5wc-c3c7-36mc\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-jppx-rxg9-jmrx\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-rm3j-f69w-wqmq\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-vgwf-h737-ff37\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"golang.org/x/crypto\",\"vulnerability\":\"GHSA-x527-x647-q7gg\",\"expires\":\"2026-11-03\",\"reason\":\"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"mongodb\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2025-68121\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"CVE-2026-27143\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"},\n  {\"image\":\"kubectl\",\"package\":\"stdlib\",\"vulnerability\":\"GO-2026-4337\",\"expires\":\"2026-11-03\",\"reason\":\"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go.\"}\n];\nconst [classification, imageRef, out] = process.argv.slice(1);\n// A first-party image gets an acceptance ONLY when the entry opts in explicitly.\n// We build those, so the default has to stay empty; but Keycloak is a vendor\n// binary we add themes to, and refusing to name that honestly would just push\n// someone toward the blunter fix of turning the gate down for everything.\nconst applicable = ACCEPTED.filter(\n  (entry) =>\n    imageRef.includes('/' + entry.image + '@') &&\n    (classification === 'mirrored-support' ? !entry.firstParty : classification === 'first-party' && entry.firstParty === true),\n);\nconst expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));\nif (expired.length > 0) {\n  throw new Error(\n    'vulnerability acceptances expired, review them instead of extending blindly: ' +\n      expired.map((entry) => entry.image + ' ' + entry.vulnerability + ' (' + entry.expires + ')').join(', '),\n  );\n}\nconst lines = ['# generated by cloudbuild.sign-image.yaml', 'only-fixed: true'];\nlines.push(applicable.length === 0 ? 'ignore: []' : 'ignore:');\nfor (const entry of applicable) {\n  lines.push('  - vulnerability: ' + entry.vulnerability);\n  lines.push('    package:');\n  lines.push('      name: ' + entry.package);\n}\nfs.writeFileSync(out, lines.join('\\n') + '\\n', 'utf8');\nconsole.log(\n  'vulnerability policy: classification=' + classification +\n    ' only-fixed=true named-acceptances=' + applicable.length,\n);\n",
+        "first-party",
+        "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/legal-service@sha256:2ff3fb734954df16812d33ef61310739d42e70ab863b48802c6c574533c1e2e7",
+        "/workspace/legal-service.grype-policy.yaml"
+      ]
+    },
+    {
+      "id": "legal-service.scan-image-vulnerabilities",
+      "name": "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+      "waitFor": [
+        "legal-service.write-vulnerability-policy"
+      ],
+      "env": [
+        "GRYPE_CHECK_FOR_APP_UPDATE=false"
+      ],
+      "args": [
+        "-c",
+        "/workspace/legal-service.grype-policy.yaml",
+        "sbom:/workspace/legal-service.sbom.cdx.json",
+        "--output",
+        "json",
+        "--file",
+        "/workspace/legal-service.vulnerabilities.json",
+        "--fail-on",
+        "critical"
+      ],
+      "allowExitCodes": [
+        2
+      ]
+    },
+    {
+      "id": "legal-service.export-vulnerability-evidence",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0",
+      "waitFor": [
+        "legal-service.scan-image-vulnerabilities"
+      ],
+      "entrypoint": "gcloud",
+      "args": [
+        "storage",
+        "cp",
+        "/workspace/legal-service.vulnerabilities.json",
+        "gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/${BUILD_ID}/legal-service/image-vulnerabilities.json",
+        "--if-generation-match=0"
+      ]
+    },
+    {
+      "id": "diagnostic-only-final-refusal",
+      "name": "docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32",
+      "waitFor": [
+        "legal-service.export-vulnerability-evidence"
+      ],
+      "entrypoint": "node",
+      "args": [
+        "-e",
+        "console.error('Diagnostic reports exported. This job is not release signing or acceptance.'); process.exitCode=2;"
+      ]
+    }
+  ],
+  "serviceAccount": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "timeout": "1200s",
+  "tags": [
+    "diagnostic-only",
+    "signing-three-critical-failures"
+  ]
+}

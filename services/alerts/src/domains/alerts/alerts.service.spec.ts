@@ -11,6 +11,15 @@ describe('AlertsDomainService media ingest', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
 
+  it('advertises the existing v1 journal route without changing its native events or revision basis', async () => {
+    const page = { events: [{ eventId: 'legacy-native', revision: 7 }], afterRevision: 6, nextCursor: 7, highWatermark: 7, retainedFromRevision: 1, hasMore: false, resetRequired: false };
+    const appService = { readIncidentJournalPage: jest.fn(async () => page) };
+    const service = new AlertsDomainService(appService as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    await expect(service.incidentJournalPage({ tenantId: 'tenant-a', internalToken: 'internal-test-token', afterRevision: 6, limit: 1, throughRevision: 7 })).resolves.toEqual({ ...page, sourceContractVersion: 'alerts.incidents.journal.page.v1' });
+    expect(appService.readIncidentJournalPage).toHaveBeenCalledWith('tenant-a', 6, 1, 7);
+    expect(page).not.toHaveProperty('sourceContractVersion');
+  });
+
   it('stores AI severity and category as evidence instead of authoritative policy', async () => {
     const appService = {
       create: jest.fn().mockResolvedValue({ id: 'a-1001' }),
@@ -370,5 +379,147 @@ describe('AlertsDomainService media ingest', () => {
       deliveryJobId: 'job-1',
       retryAfter: expect.any(Date),
     });
+  });
+
+  it('summarizes every retained alert in the exact camera and half-open time scope', async () => {
+    const alertRows = Array.from({ length: 101 }, (_, index) => ({
+      id: `alert-${index}`,
+    }));
+    const alertQuery = {
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(alertRows),
+    };
+    const alertModel = { find: jest.fn().mockReturnValue(alertQuery) };
+    const deliveryOutbox = {
+      summarizeForSources: jest.fn().mockResolvedValue({
+        deliveryJobs: 1,
+        counts: {
+          test_only: 0,
+          queued: 0,
+          sending: 0,
+          submitted: 1,
+          delivered: 0,
+          read: 0,
+          retrying: 0,
+          failed: 0,
+          unknown: 0,
+        },
+        byChannel: { email: {}, whatsapp: {} },
+      }),
+    };
+    const service = new AlertsDomainService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      deliveryOutbox as any,
+      undefined,
+      undefined,
+      alertModel as any,
+    );
+
+    const result = await service.summarizeNotificationDeliveries({
+      tenantId: 'tenant-a',
+      internalToken: 'internal-test-token',
+      siteId: 'site-a',
+      cameraIds: ['camera-a'],
+      from: 100,
+      to: 200,
+    });
+
+    expect(alertModel.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      cameraId: { $in: ['camera-a'] },
+      ts: { $gte: 100, $lt: 200 },
+    });
+    expect(deliveryOutbox.summarizeForSources).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceIds: alertRows.map((row) => row.id),
+    });
+    expect(result).toMatchObject({
+      scope: {
+        tenantId: 'tenant-a',
+        siteId: 'site-a',
+        cameraIds: ['camera-a'],
+        from: 100,
+        to: 200,
+      },
+      coverage: 'retained_owner_records',
+      sourceAlertCount: 101,
+      unlinkedSourceAlerts: 0,
+      deliveryJobs: 1,
+    });
+  });
+
+  it('returns zero delivery counts for an empty camera scope without a tenant-wide alert read', async () => {
+    const alertModel = { find: jest.fn() };
+    const deliveryOutbox = {
+      summarizeForSources: jest
+        .fn()
+        .mockResolvedValue({ deliveryJobs: 0, counts: {}, byChannel: {} }),
+    };
+    const service = new AlertsDomainService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      deliveryOutbox as any,
+      undefined,
+      undefined,
+      alertModel as any,
+    );
+
+    const result = await service.summarizeNotificationDeliveries({
+      tenantId: 'tenant-a',
+      internalToken: 'internal-test-token',
+      siteId: 'site-empty',
+      cameraIds: [],
+      from: 100,
+      to: 200,
+    });
+
+    expect(alertModel.find).not.toHaveBeenCalled();
+    expect(deliveryOutbox.summarizeForSources).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      sourceDomain: 'alerts',
+      sourceIds: [],
+    });
+    expect(result).toMatchObject({ sourceAlertCount: 0, deliveryJobs: 0 });
+  });
+
+  it('passes severity filters through to grouped incident analytics', async () => {
+    const appService = {
+      incidentAnalytics: jest.fn().mockResolvedValue({ total: 2 }),
+    };
+    const service = new AlertsDomainService(
+      appService as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    await expect(
+      service.stats({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-test-token',
+        view: 'incidents',
+        cameraIds: ['camera-a'],
+        from: 100,
+        to: 200,
+        severity: 'medium',
+      }),
+    ).resolves.toEqual({ total: 2 });
+    expect(appService.incidentAnalytics).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        cameraIds: ['camera-a'],
+        from: 100,
+        to: 200,
+        severity: 'medium',
+      }),
+    );
   });
 });

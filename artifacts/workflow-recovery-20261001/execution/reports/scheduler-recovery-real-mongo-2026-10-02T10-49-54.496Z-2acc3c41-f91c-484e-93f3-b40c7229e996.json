@@ -1,0 +1,1196 @@
+{
+  "status": "failed_or_reproduced_gap",
+  "runNamespace": "2acc3c41-f91c-484e-93f3-b40c7229e996",
+  "dbName": "workflow_reports_scheduler_2acc3c41f91c484e93f3b40c7229e996",
+  "capturedAt": "2026-10-02T10:49:47.401Z",
+  "fixturesRetained": true,
+  "cases": [
+    {
+      "name": "concurrent",
+      "tenantId": "scheduler-ad77faf2-7bc8-40be-a2b6-beaacaa11709",
+      "status": "failed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "error": {
+        "name": "AssertionError",
+        "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    1,\n    1,\n    1,\n+   0\n-   1\n  ]\n",
+        "frames": [
+          "+ actual - expected",
+          "",
+          "  ["
+        ]
+      },
+      "coldFailure": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 0,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-schedulera-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "48fec3e7ff498d5b1d4a84892e2dc8885a8143bb5b5d47396861ffc418469a89",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:48.828Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-ad77faf2-7bc8-40be-a2b6-beaacaa11709",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/b00036ee7d1d668b0926d735bdfdea4fc541e2e4823331412eb42a9057f02d3f/1816c2e59d50f7fb87dcdb3be0b4fe04aa952e24b780fd28cbe5288cc9de4f0d.pdf",
+              "generation": "cb35f6a7-15e7-46d0-b980-ceb7adc282fc",
+              "sha256": "44c562d42f842b040082f0cd12408f9789de96f5a309458505b7aa117f859b4e",
+              "sizeBytes": 4257,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-schedulera-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:49.128Z",
+              "reportBinding": "64e879dab51b4a71103f2a4dd00aee381fa013153d3b6105a2c4b45ec2bc3c20",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:49.193Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867dda61",
+            "sourceId": "RPT-schedulera-20261002T110000-000",
+            "status": "retry_dead",
+            "attemptCount": 1,
+            "providerAcceptanceState": "rejected"
+          }
+        ],
+        "effects": []
+      }
+    },
+    {
+      "name": "manual",
+      "tenantId": "scheduler-e4410fc3-3f6c-42c2-81f9-eb781835aee3",
+      "status": "passed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "facts": {
+        "counts": {
+          "runs": 2,
+          "artifacts": 2,
+          "objects": 2,
+          "ticks": 1,
+          "jobs": 2,
+          "attempts": 2,
+          "effects": 2,
+          "lifecycleEvents": 2
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-schedulere-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "723457770009f08732ad008cfee2a38ca6ef55a386c327e515b6590fc635d22f",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:50.126Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-e4410fc3-3f6c-42c2-81f9-eb781835aee3",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/0ab53bea74601275ff4959cc28b52b4f518233f2ce52544eb4a0a8f5799ded7e/f9c79c685f7bcd49e0f5a12804ca97cfa3b9f8988e18162c6bb28612ac44f4cb.pdf",
+              "generation": "5ee35cf8-f68a-429a-a478-cbcb4d346977",
+              "sha256": "55a6f53d38a7e65a5b56d88d6d167fd6bfc86e7c893ad298141be0484b9b1aa5",
+              "sizeBytes": 4256,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-schedulere-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:50.229Z",
+              "reportBinding": "0e8c456d51fd12be78abb00500e171bacbe2852b112c3bd4023cc6d9e0229e3b",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          },
+          {
+            "reportRunId": "RPT-schedulere-IDEM-e745c4429e1e0cce8542b688",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "mode": "relative"
+            },
+            "snapshotSha256": "b094cb81ff38fd6858a2c20c047b3e65ee3ec335af5b208fa91b113df0d06c84",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:50.080Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-e4410fc3-3f6c-42c2-81f9-eb781835aee3",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/0ab53bea74601275ff4959cc28b52b4f518233f2ce52544eb4a0a8f5799ded7e/6d0c2fc2287dbb95be8d8eae0e7678ff162dddcea72d3cd0a40ad4abab3cfb5d.pdf",
+              "generation": "9af1e3ae-864d-4eab-b28a-aabe7b073706",
+              "sha256": "2469568bbbd21a7b860c97aefc9cf40b1b573415b2ce90d515cf996a9225154c",
+              "sizeBytes": 4290,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-schedulere-IDEM-e745c4429e1e0cce8542b688.pdf",
+              "createdAt": "2026-10-02T10:49:50.197Z",
+              "reportBinding": "4a2ca3af9b3f085a9b411c868620eeb0075870392a701de0167ae3a8631e4404",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:50.275Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867ddd52",
+            "sourceId": "RPT-schedulere-IDEM-e745c4429e1e0cce8542b688",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "local-7e3eb43a-db2c-45d7-8809-e8adb2602d63"
+          },
+          {
+            "id": "6abf8eb04921ad93867ddd59",
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "local-5a4150b0-4462-494e-948b-a7704313c91c"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-schedulere-IDEM-e745c4429e1e0cce8542b688",
+            "pdfSha256": "2469568bbbd21a7b860c97aefc9cf40b1b573415b2ce90d515cf996a9225154c",
+            "providerMessageId": "local-7e3eb43a-db2c-45d7-8809-e8adb2602d63"
+          },
+          {
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "pdfSha256": "55a6f53d38a7e65a5b56d88d6d167fd6bfc86e7c893ad298141be0484b9b1aa5",
+            "providerMessageId": "local-5a4150b0-4462-494e-948b-a7704313c91c"
+          }
+        ]
+      },
+      "manualWindow": {
+        "from": 1790935200000,
+        "to": 1790938800000
+      },
+      "distinction": "Manual and scheduled same interval are distinct intended run identities; same manual key replays one frozen run after clock advance."
+    },
+    {
+      "name": "crash-claim",
+      "tenantId": "scheduler-30c8e34a-1d08-4363-bf08-e076f81a78b0",
+      "status": "passed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "automatic": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-scheduler3-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "010275384b273997dca98e3e87095f729d2539c0fa713e623529762760ea7952",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:51.298Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-30c8e34a-1d08-4363-bf08-e076f81a78b0",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/616d2eb53293d96ed22074b45fe467b499c763c6780e3262ff55b87398f47d8c/95a8e81a4217b20ba7e0155137dd0e12f82904834f4a34c1b09431aa7a68e991.pdf",
+              "generation": "4f4407a0-1e1e-4a83-adc3-cfbad4844bcb",
+              "sha256": "4491ac9ab5a7027176c772893191bf0ea4e2ffe467828a95223c635fc548b098",
+              "sizeBytes": 4257,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-scheduler3-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:51.392Z",
+              "reportBinding": "04ca8cebdb850040d236067dc32c1afa33247677f3334504999c4ba8e94c75a6",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "0 * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:51.445Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf90184921ad93867de107",
+            "sourceId": "RPT-scheduler3-20261002T110000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "local-e1d61748-4776-444e-a4f8-05da4fc033be"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-scheduler3-20261002T110000-000",
+            "pdfSha256": "4491ac9ab5a7027176c772893191bf0ea4e2ffe467828a95223c635fc548b098",
+            "providerMessageId": "local-e1d61748-4776-444e-a4f8-05da4fc033be"
+          }
+        ]
+      },
+      "expectation": "Supported scheduler resumes the expired original due tick after a cold restart.",
+      "observed": "Original tick completed automatically with one unchanged firing interval, artifact, job and local effect.",
+      "generatedBeforeRestart": false,
+      "originalReportRunId": "RPT-scheduler3-20261002T110000-000"
+    },
+    {
+      "name": "crash-generation",
+      "tenantId": "scheduler-0e22397c-6f34-4282-9719-7834dc8de5ef",
+      "status": "passed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "automatic": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-scheduler0-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "d67aa22e2a3048ec6590446302d8c56ddbcc3da24889d50e2fca34a529b2a1cd",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:52.143Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-0e22397c-6f34-4282-9719-7834dc8de5ef",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/19256cbd80ee92aa122842228bcdf235321b581d1f44fb77bbbbd457445a3a49/92c452d1c143931c13b1d1f59468843a3eb02c1515eab003aa038686c907c803.pdf",
+              "generation": "72389cb9-e2a4-45b8-b609-58a2854e966e",
+              "sha256": "1016e31517f2474a1f58fe07c3f67885aeac41cb170f409cfe019c275bad7275",
+              "sizeBytes": 4256,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-scheduler0-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:52.221Z",
+              "reportBinding": "0ceecf42215dc1c632cb199d0910c64dda5e91933d076b698202c7796493fe9c",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "0 * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:52.506Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8c504921ad93867de377",
+            "sourceId": "RPT-scheduler0-20261002T110000-000",
+            "status": "sent",
+            "attemptCount": 1,
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "local-844f5435-8e21-420d-95a6-38fb7f48d833"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-scheduler0-20261002T110000-000",
+            "pdfSha256": "1016e31517f2474a1f58fe07c3f67885aeac41cb170f409cfe019c275bad7275",
+            "providerMessageId": "local-844f5435-8e21-420d-95a6-38fb7f48d833"
+          }
+        ]
+      },
+      "expectation": "Supported scheduler resumes the expired original due tick after a cold restart.",
+      "observed": "Original tick completed automatically with one unchanged firing interval, artifact, job and local effect.",
+      "generatedBeforeRestart": true,
+      "originalReportRunId": "RPT-scheduler0-20261002T110000-000"
+    },
+    {
+      "name": "send-idempotent",
+      "tenantId": "scheduler-e1deab9b-d62a-4663-97cf-7fd24ddd3a20",
+      "status": "passed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "before": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 0
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-schedulere-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "bac36d2a421e3b2481b044454f5b088a6a61686952cb3e96b3c8cef1ef05b386",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:53.074Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-e1deab9b-d62a-4663-97cf-7fd24ddd3a20",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/9c9653257e66b8dedde6af6dcdbd2f324f6d85cffe2beb7a2fe4a3170403a227/f9c79c685f7bcd49e0f5a12804ca97cfa3b9f8988e18162c6bb28612ac44f4cb.pdf",
+              "generation": "504f0e8b-e213-4611-a26a-7420991fcbc3",
+              "sha256": "1a6ea128dcdae53a8d1395699f92ff2fb3ef3ca2efc4980196e4fb3cafa0c218",
+              "sizeBytes": 4256,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-schedulere-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:53.154Z",
+              "reportBinding": "89ac5110ec7de638a01af5fc546668713f1d34dafc71d98e7225eaddf5b9a3bf",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:53.209Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867de6c3",
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "status": "sending",
+            "attemptCount": 1,
+            "providerAcceptanceState": "pending",
+            "claimExpiresAt": "2026-10-02T10:50:23.219Z"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "pdfSha256": "1a6ea128dcdae53a8d1395699f92ff2fb3ef3ca2efc4980196e4fb3cafa0c218",
+            "providerMessageId": "local-00b9196a-e9d0-44d8-bdcc-fde8fed1b3bd"
+          }
+        ]
+      },
+      "facts": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 2,
+          "effects": 1,
+          "lifecycleEvents": 2
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-schedulere-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "bac36d2a421e3b2481b044454f5b088a6a61686952cb3e96b3c8cef1ef05b386",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:53.074Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-e1deab9b-d62a-4663-97cf-7fd24ddd3a20",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/9c9653257e66b8dedde6af6dcdbd2f324f6d85cffe2beb7a2fe4a3170403a227/f9c79c685f7bcd49e0f5a12804ca97cfa3b9f8988e18162c6bb28612ac44f4cb.pdf",
+              "generation": "504f0e8b-e213-4611-a26a-7420991fcbc3",
+              "sha256": "1a6ea128dcdae53a8d1395699f92ff2fb3ef3ca2efc4980196e4fb3cafa0c218",
+              "sizeBytes": 4256,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-schedulere-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:53.154Z",
+              "reportBinding": "89ac5110ec7de638a01af5fc546668713f1d34dafc71d98e7225eaddf5b9a3bf",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:53.209Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867de6c3",
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "status": "sent",
+            "attemptCount": 2,
+            "providerAcceptanceState": "accepted",
+            "providerMessageId": "local-00b9196a-e9d0-44d8-bdcc-fde8fed1b3bd"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-schedulere-20261002T110000-000",
+            "pdfSha256": "1a6ea128dcdae53a8d1395699f92ff2fb3ef3ca2efc4980196e4fb3cafa0c218",
+            "providerMessageId": "local-00b9196a-e9d0-44d8-bdcc-fde8fed1b3bd"
+          }
+        ]
+      },
+      "semantics": "Controlled provider key replay returns the one persisted local effect receipt."
+    },
+    {
+      "name": "send-uncertain",
+      "tenantId": "scheduler-20979175-3773-4111-99aa-9f11abee4612",
+      "status": "passed",
+      "fixtureClock": "2026-10-02T11:00:00.000Z",
+      "before": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 0
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-scheduler2-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "1210a6b11f0b44faf9f996d26994f034415e80aa115f56cf4a5831dc4dd27ccc",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:53.957Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-20979175-3773-4111-99aa-9f11abee4612",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/15deb691a2f1346a3c65c29a2e8b876f5b06d0369016208c3652c84ee5304a5a/b253ffefb4a3d142b2da16ce4fed1d0260c63530b0bb22b46651beb5a9548209.pdf",
+              "generation": "c8aa98d0-4bc6-4256-b4e4-c06642b55950",
+              "sha256": "96f3f30b0050e886ef8dcb2ce66f83b01c16ed3b0c5edf61177e2d4327a94ad5",
+              "sizeBytes": 4257,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-scheduler2-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:54.026Z",
+              "reportBinding": "1ca1043ff97e3a0459fe7ba3908ad57579840ddd81e948c2078546e4cf2e355c",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:54.063Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867de994",
+            "sourceId": "RPT-scheduler2-20261002T110000-000",
+            "status": "sending",
+            "attemptCount": 1,
+            "providerAcceptanceState": "pending",
+            "claimExpiresAt": "2026-10-02T10:50:24.078Z"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-scheduler2-20261002T110000-000",
+            "pdfSha256": "96f3f30b0050e886ef8dcb2ce66f83b01c16ed3b0c5edf61177e2d4327a94ad5",
+            "providerMessageId": "local-6c67eb50-733f-44fe-aa43-96332f342f14"
+          }
+        ]
+      },
+      "facts": {
+        "counts": {
+          "runs": 1,
+          "artifacts": 1,
+          "objects": 1,
+          "ticks": 1,
+          "jobs": 1,
+          "attempts": 1,
+          "effects": 1,
+          "lifecycleEvents": 1
+        },
+        "runs": [
+          {
+            "reportRunId": "RPT-scheduler2-20261002T110000-000",
+            "scope": {
+              "site": "all",
+              "windowMs": 3600000,
+              "locale": "en",
+              "timezone": "UTC",
+              "from": 1790935200000,
+              "to": 1790938800000
+            },
+            "snapshotSha256": "1210a6b11f0b44faf9f996d26994f034415e80aa115f56cf4a5831dc4dd27ccc",
+            "frozenWindow": {
+              "from": "2026-10-02T10:00:00.000Z",
+              "to": "2026-10-02T11:00:00.000Z"
+            },
+            "sourceAudit": {
+              "version": "incident-source-audit-v1",
+              "mode": "legacy",
+              "selected": "legacy",
+              "capturedAt": "2026-10-02T10:49:53.957Z",
+              "semantics": {
+                "metric": "grouped_incidents",
+                "timeBasis": "detection_event_time",
+                "unit": "incidents_and_detections",
+                "lifecycle": "not_measured"
+              },
+              "comparison": {
+                "status": "not_requested",
+                "reasons": []
+              },
+              "sources": {
+                "legacy": {
+                  "contract": "alerts.incidents.journal.page.v1",
+                  "ownerRevision": 0,
+                  "completeness": "partial",
+                  "scope": {
+                    "tenantId": "scheduler-20979175-3773-4111-99aa-9f11abee4612",
+                    "siteId": "all",
+                    "cameraIds": [],
+                    "from": 1790935200000,
+                    "to": 1790938800000,
+                    "timezone": "UTC"
+                  }
+                }
+              }
+            },
+            "sourceAvailability": {
+              "scope": "unavailable",
+              "incidents": "partial",
+              "analytics": "unavailable",
+              "cameras": "snapshot",
+              "lpr": "unavailable",
+              "lprPolicies": "unavailable",
+              "lprDecisions": "unavailable",
+              "recordings": "unavailable",
+              "recordingMedia": "unavailable",
+              "recordingPlayback": "unavailable",
+              "watchlist": "unavailable",
+              "watchlistProfiles": "unavailable",
+              "notifications": "unavailable",
+              "forensics": "unavailable",
+              "systemHealth": "unavailable",
+              "forecast": "unavailable"
+            },
+            "artifact": {
+              "bucket": "fixture-scheduler-2acc3c41-f91c-484e-93f3-b40c7229e996",
+              "objectKey": "reports/15deb691a2f1346a3c65c29a2e8b876f5b06d0369016208c3652c84ee5304a5a/b253ffefb4a3d142b2da16ce4fed1d0260c63530b0bb22b46651beb5a9548209.pdf",
+              "generation": "c8aa98d0-4bc6-4256-b4e4-c06642b55950",
+              "sha256": "96f3f30b0050e886ef8dcb2ce66f83b01c16ed3b0c5edf61177e2d4327a94ad5",
+              "sizeBytes": 4257,
+              "contentType": "application/pdf",
+              "filename": "Veyviz_Report_RPT-scheduler2-20261002T110000-000.pdf",
+              "createdAt": "2026-10-02T10:49:54.026Z",
+              "reportBinding": "1ca1043ff97e3a0459fe7ba3908ad57579840ddd81e948c2078546e4cf2e355c",
+              "rendererVersion": "enterprise-pdf-v1:pdfkit"
+            },
+            "summarySaved": true
+          }
+        ],
+        "ticks": [
+          {
+            "tickKey": "* * * * *|UTC|2026-10-02T11:00",
+            "completedAt": "2026-10-02T10:49:54.063Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "6abf8eb04921ad93867de994",
+            "sourceId": "RPT-scheduler2-20261002T110000-000",
+            "status": "retry_dead",
+            "attemptCount": 1,
+            "providerAcceptanceState": "indeterminate"
+          }
+        ],
+        "effects": [
+          {
+            "sourceId": "RPT-scheduler2-20261002T110000-000",
+            "pdfSha256": "96f3f30b0050e886ef8dcb2ce66f83b01c16ed3b0c5edf61177e2d4327a94ad5",
+            "providerMessageId": "local-6c67eb50-733f-44fe-aa43-96332f342f14"
+          }
+        ]
+      },
+      "semantics": "Non-idempotent SMTP semantics hold uncertain acceptance without blind resend; final recipient outcome remains unproven."
+    }
+  ],
+  "stages": [
+    {
+      "stage": "retained source audit cold read",
+      "at": "2026-10-02T10:49:47.405Z"
+    },
+    {
+      "stage": "concurrent",
+      "at": "2026-10-02T10:49:47.463Z"
+    },
+    {
+      "stage": "manual",
+      "at": "2026-10-02T10:49:49.572Z"
+    },
+    {
+      "stage": "crash-claim",
+      "at": "2026-10-02T10:49:50.849Z"
+    },
+    {
+      "stage": "crash-generation",
+      "at": "2026-10-02T10:49:51.869Z"
+    },
+    {
+      "stage": "send-idempotent",
+      "at": "2026-10-02T10:49:52.849Z"
+    },
+    {
+      "stage": "send-uncertain",
+      "at": "2026-10-02T10:49:53.773Z"
+    }
+  ],
+  "sourceHashes": {
+    "services/reports/src/services/reports.service.ts": "f46edb66ed6108d05953f624c6cc955d4ea9574ef77a5a278277f7ed67375cb9",
+    "services/reports/src/services/delivery-outbox.service.ts": "99ebaa0fffd597ca03fb6c3c14cdf3d036b6ebf5e8e76ea5fd74768551afc914",
+    "services/reports/src/domains/reports/reports.service.ts": "1abe6bab6d2f3c0a8bad24874c8609ce59f5349db3abb9859053820721fbac33",
+    "services/reports/src/services/report-snapshots.service.ts": "f88b9a5b2cc096a62069810c7c793a1dbf78e345f36452a0fb0d3ab748a36ac2",
+    "services/reports/src/services/report-artifact.ts": "c1f36eecedc2ef00dac2f9fe9de5778dfec4bb9f502c08f94aec7c392470983f",
+    "services/reports/src/services/report-pdf.renderer.ts": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+    "services/reports/src/models/scheduled-report-tick.model.ts": "2a6ea4dd0e1783f0a77fc9cb1c1349a3235e05e32473cc1d33e8f617caba1eea",
+    "services/reports/src/models/delivery-job.model.ts": "5b79b7ac5b1548e16cd86eacb07faaed3bbd994d0018b2401284446cf016af18",
+    "services/alerts/src/app.service.ts": "adee9e4ac5b41dd3809c6a2695cd0ec94620701437fa020c90fb794c751e243c",
+    "services/alerts/src/services/alerts-incident-journal.service.ts": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+    "services/reports/dist/services/reports/src/services/reports.service.js": "e618b589743918f09a1a03365c05ad9850b8651c9361fdda7f482ba8f024497b",
+    "services/reports/dist/services/reports/src/services/delivery-outbox.service.js": "4c4c31bc95d4a8609c4c872432699dda25a0b8db99c03371dbc33cd1ab17cad8",
+    "services/reports/dist/services/reports/src/domains/reports/reports.service.js": "64d94fd52577854a344bece96af6ad801a8945be807a286f8f475564b42fb6d9",
+    "services/alerts/dist/app.service.js": "441e9c7e3bea7798ae2143e1c6e517a27b4717542b388cedcc8d795e3c4cccc4"
+  },
+  "limitations": [
+    "Owner functions and auth validators execute in process; Gateway/browser/TCP admission is outside this proof.",
+    "Fresh UUID tenants have genuinely empty Alerts journal and local input models; partial scope/Analytics/history stays explicit.",
+    "PDFKit is the actual supported reduced-fidelity renderer; enterprise Chromium layout is outside this proof.",
+    "The local Mongo conditional object leaf stores actual rendered PDF bytes; GCS generation/signing/network behavior is not proven.",
+    "The local persisted recipient sink proves fixture effects only, never email/WhatsApp delivery.",
+    "Restart seams recreate owners and Mongo connections; no physical process termination is claimed.",
+    "Internal old-tick replay is recorded separately from automatic runScheduled recovery; it cannot repair the automatic oracle."
+  ],
+  "harnessSha256": "dfcbfd1495778bfc57bb462063702a5f25155a45697b139490a34cace80c51f4",
+  "retainedSource": {
+    "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+    "reportRunId": "RPT-fixture-10c14c2b-71a5-41c2-8fb2-1eca1b673d20",
+    "snapshotSha256": "f39cc33d8153eacbf5a83b33c5523bf2dc1e8ad3138f9ea0f4bc6b07fea92563",
+    "sourceAudit": {
+      "version": "incident-source-audit-v1",
+      "mode": "shadow",
+      "selected": "legacy",
+      "capturedAt": "2026-10-02T04:44:01.918Z",
+      "semantics": {
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "unit": "incidents_and_detections",
+        "lifecycle": "not_measured"
+      },
+      "comparison": {
+        "status": "not_comparable",
+        "reasons": [
+          "different_revision_basis"
+        ],
+        "observedTotals": {
+          "legacy": {
+            "incidents": 84,
+            "detections": 168
+          },
+          "owner": {
+            "incidents": 84,
+            "detections": 168
+          }
+        }
+      },
+      "sources": {
+        "legacy": {
+          "contract": "alerts.incidents.journal.page.v1",
+          "ownerRevision": 168,
+          "completeness": "complete",
+          "scope": {
+            "tenantId": "tenant-a",
+            "siteId": "site-a",
+            "cameraIds": [
+              "resource-a",
+              "local-a"
+            ],
+            "from": 1783641600000,
+            "to": 1790899200000,
+            "timezone": "UTC"
+          }
+        },
+        "owner": {
+          "contract": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 168,
+          "completeness": "complete",
+          "scope": {
+            "tenantId": "tenant-a",
+            "siteId": "site-a",
+            "cameraIds": [
+              "resource-a",
+              "local-a"
+            ],
+            "from": 1783641600000,
+            "to": 1790899200000,
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    "copiedIntoNewTenant": false
+  },
+  "finishedAt": "2026-10-02T10:49:54.496Z"
+}

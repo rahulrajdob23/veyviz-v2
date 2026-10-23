@@ -16,6 +16,7 @@ test('a well formed row projects every field from the strict schema', () => {
     id: 'rec-1',
     cameraId: 'camera-1',
     cameraName: 'Main Gate',
+    location: { siteName: 'Aluva Distribution Centre' },
     startedAt: '2026-07-26T11:00:00.000Z',
     endedAt: '2026-07-26T11:05:00.000Z',
     durationSeconds: 305,
@@ -25,6 +26,7 @@ test('a well formed row projects every field from the strict schema', () => {
   assert.deepEqual(plain(item), {
     id: 'rec-1',
     cameraName: 'Main Gate',
+    siteName: 'Aluva Distribution Centre',
     startedAt: '2026-07-26T11:00:00.000Z',
     durationSeconds: 305,
     hasClip: true,
@@ -44,6 +46,7 @@ test('a row with no id is dropped rather than shown unopenable', () => {
 test('an unreadable camera name is null, never a fabricated placeholder string', () => {
   const item = m.projectRecording({ id: 'rec-2' });
   assert.equal(item.cameraName, null);
+  assert.equal(item.siteName, null);
   assert.equal(item.startedAt, null);
   assert.equal(item.durationSeconds, null);
 });
@@ -85,6 +88,14 @@ test('formatDuration never goes negative even on a bad value', () => {
   assert.equal(m.formatDuration(-30), '0:00');
 });
 
+test('recording labels and duration use the requested language without changing clip availability', () => {
+  const translate = (key) => ({ ready: 'جاهز', notReady: 'غير جاهز' })[key];
+  assert.equal(m.recordingAvailability({ hasClip: true }, translate).label, 'جاهز');
+  assert.equal(m.recordingAvailability({ hasClip: false }, translate).label, 'غير جاهز');
+  assert.equal(m.recordingAvailability({ hasClip: false }, translate).tone, 'neutral');
+  assert.equal(m.formatDuration(65, 'ar-EG'), '١:٠٥');
+});
+
 test('formatStartedAt falls back to an honest label rather than "Invalid Date"', () => {
   assert.equal(m.formatStartedAt(null), 'Time unknown');
   assert.equal(m.formatStartedAt('not-a-date'), 'Time unknown');
@@ -104,8 +115,12 @@ test('formatStartedAt names the year for a clip from an earlier year, so two cli
   const now = new Date(2026, 6, 28, 12, 0, 0);
   const thisJuly = new Date(2026, 6, 20, 21, 4, 0);
   const lastJuly = new Date(2025, 6, 20, 21, 4, 0);
-  assert.equal(m.formatStartedAt(thisJuly.toISOString(), now), '20 Jul · 21:04');
-  assert.equal(m.formatStartedAt(lastJuly.toISOString(), now), '20 Jul 2025 · 21:04');
+  const regionalDate = (date, includeYear) => new Intl.DateTimeFormat(undefined, {
+    calendar: 'gregory', day: 'numeric', month: 'short', ...(includeYear ? { year: 'numeric' } : {}),
+  }).format(date);
+  assert.equal(m.formatStartedAt(thisJuly.toISOString(), now), `${regionalDate(thisJuly, false)} \u00b7 21:04`);
+  assert.equal(m.formatStartedAt(lastJuly.toISOString(), now), `${regionalDate(lastJuly, true)} \u00b7 21:04`);
+  assert.notEqual(m.formatStartedAt(thisJuly.toISOString(), now), m.formatStartedAt(lastJuly.toISOString(), now));
 });
 
 test('formatStartedAt crosses the New Year without mixing a relative-day word with a bare year', () => {
@@ -115,7 +130,35 @@ test('formatStartedAt crosses the New Year without mixing a relative-day word wi
   // 'Yesterday' already says which day this is - stapling '2025' onto it reads
   // as a garbled date, not extra information, so the year is dropped here.
   assert.equal(m.formatStartedAt(yesterday.toISOString(), now), 'Yesterday · 21:04');
-  // Anything further back still gets the plain 'DD Mon' form, and it is from
-  // an earlier calendar year than 'now', so the year is still named.
-  assert.equal(m.formatStartedAt(earlierInDecember.toISOString(), now), '29 Dec 2025 · 21:04');
+  // Anything further back still names the year through the regional date formatter.
+  const earlierDate = new Intl.DateTimeFormat(undefined, {
+    calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(earlierInDecember);
+  assert.equal(m.formatStartedAt(earlierInDecember.toISOString(), now), `${earlierDate} \u00b7 21:04`);
+});
+
+test('prior-year recording dates preserve regional order, separators and localized year digits', () => {
+  const observed = '2025-07-20T21:04:37.000Z';
+  const now = new Date('2026-07-28T12:00:00.000Z');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'UTC' }), '20 Jul 2025 \u00b7 21:04');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-US', timeZone: 'UTC' }), 'Jul 20, 2025 \u00b7 21:04');
+  const arabic = m.formatStartedAt(observed, now, { locale: 'ar-EG', timeZone: 'UTC' });
+  const expectedDate = new Intl.DateTimeFormat('ar-EG', {
+    calendar: 'gregory', timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(observed));
+  const expectedTime = new Intl.DateTimeFormat('ar-EG', {
+    timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(observed));
+  assert.equal(arabic, `${expectedDate} \u00b7 ${expectedTime}`);
+  assert.match(arabic, /\u0662\u0660\u0662\u0665/);
+  assert.doesNotMatch(arabic, /2025|Jul|:\d{2}:\d{2}/);
+});
+
+test('year disambiguation and relative labels use the same explicit display timezone', () => {
+  const observed = '2026-01-01T01:00:00.000Z';
+  const now = new Date('2026-01-02T12:00:00.000Z');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'UTC' }), 'Yesterday \u00b7 01:00');
+  assert.equal(m.formatStartedAt(observed, now, { locale: 'en-GB', timeZone: 'America/Los_Angeles' }), '31 Dec 2025 \u00b7 17:00');
+  assert.equal(m.formatStartedAt(observed, now, { timeZone: 'Mars/Olympus' }), 'Time unknown');
+  assert.equal(m.formatStartedAt(observed, new Date('invalid')), 'Time unknown');
 });

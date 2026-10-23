@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const base='artifacts/workflow-recovery-20261001/execution/drawing/';
+const previous='apps/web/tests/e2e/drawing-localized-inputs-connected-owner.spec.ts';
+let spec=fs.readFileSync(previous,'utf8');
+const before="await expect(fresh.getByRole('button',{name:'حفظ المسودة',exact:true})).toBeEnabled();expect(stable((await cold(fresh.request)).draft)).toEqual(stable(named.cold.draft));";
+assert(spec.includes(before));
+const after="await expect(fresh.getByRole('button',{name:'حفظ المسودة',exact:true})).toBeEnabled();const localizedExpected=stable(named.cold.draft);expect(localizedExpected.validationErrors).toEqual([{code:'rule.intent_required',message:'Independent line needs an AI intent.',path:['rois.0.intent'],severity:'error'}]);localizedExpected.validationErrors[0].message='Independent line يحتاج غرض ذكاء.';expect(stable((await cold(fresh.request)).draft)).toEqual(localizedExpected);";
+spec=spec.replace(before,after);
+const next='apps/web/tests/e2e/drawing-validation-locale-inputs-connected-owner.spec.ts';fs.writeFileSync(next,spec,{flag:'wx'});
+const oldRunner=base+'D20-localized-inputs-connected-browser.cjs';
+const runner=fs.readFileSync(oldRunner,'utf8').replaceAll('drawing-localized-inputs-connected-owner.spec.ts','drawing-validation-locale-inputs-connected-owner.spec.ts').replaceAll('drawing-localized-inputs-','drawing-validation-locale-inputs-');
+const nextRunner=base+'D20-validation-locale-inputs-connected-browser.cjs';fs.writeFileSync(nextRunner,runner,{flag:'wx'});
+const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+fs.writeFileSync(base+'D20-validation-locale-inputs-preparation.json',JSON.stringify({beforeSpec:{path:previous,sha:sha(previous)},beforeRunner:{path:oldRunner,sha:sha(oldRunner)},afterSpec:{path:next,sha:sha(next)},afterRunner:{path:nextRunner,sha:sha(nextRunner)},retainedFailure:'drawing-localized-inputs-2026-10-02T22-46-57.077Z-814781cc-8142-41d4-b5dc-a03865ca0f24.json',reason:'Arabic native save correctly persists the same validation code/path/severity with localized text. Whole-draft equality now changes only exact observed translated message, all other bytes/geometry/fields/cold checks unchanged. No generic message removal or input change.'},null,2)+'\n',{flag:'wx'});
+console.log('New exact validation-locale oracle prepared; originals retained.');

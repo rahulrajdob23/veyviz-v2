@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useModalFocusReturn } from './use-modal-focus-return';
 
 const Drawer = DialogPrimitive.Root;
 const DrawerTrigger = DialogPrimitive.Trigger;
@@ -27,7 +28,9 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     side?: 'left' | 'right' | 'bottom';
   }
->(({ className, children, side = 'right', ...props }, ref) => (
+>(({ className, children, side = 'right', ...props }, ref) => {
+  const focusHandlers = useModalFocusReturn(props);
+  return (
   <DrawerPortal>
     <DrawerOverlay />
     <DialogPrimitive.Content
@@ -48,6 +51,7 @@ const DrawerContent = React.forwardRef<
         className,
       )}
       {...props}
+      {...focusHandlers}
     >
       {children}
       <DialogPrimitive.Close className="text-muted-foreground hover:bg-muted/50 focus-visible:ring-ring absolute right-4 top-4 rounded-full p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
@@ -56,7 +60,8 @@ const DrawerContent = React.forwardRef<
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DrawerPortal>
-));
+  );
+});
 DrawerContent.displayName = DialogPrimitive.Content.displayName;
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

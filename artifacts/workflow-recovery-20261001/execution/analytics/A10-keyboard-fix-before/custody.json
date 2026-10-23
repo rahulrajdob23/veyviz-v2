@@ -1,0 +1,21 @@
+{
+  "created": "2026-10-04T03:02:18.151Z",
+  "files": [
+    {
+      "path": "apps/web/app/[locale]/analytics/page.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/A10-keyboard-fix-before/page.tsx",
+      "sha256": "d48d1a6165e010f768b7eb8f34e6db9a06bc1035ce5d670740cc0b61fee58d9a",
+      "bytes": 140054,
+      "crlf": 0,
+      "lf": 3027
+    },
+    {
+      "path": "apps/web/tests/e2e/analytics-queue-breaches.spec.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/A10-keyboard-fix-before/analytics-queue-breaches.spec.ts",
+      "sha256": "f035c480522a1592dd7998b3fe67133e80936aab790c865f353fd969e4ab5b11",
+      "bytes": 16464,
+      "crlf": 0,
+      "lf": 448
+    }
+  ]
+}

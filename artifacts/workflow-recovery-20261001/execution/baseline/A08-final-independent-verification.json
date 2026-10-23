@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "family": "A08",
+  "capturedAt": "2026-10-03T14:32:08.356Z",
+  "frameCounts": {
+    "authorized": 1,
+    "otherSite": 0,
+    "empty": 0,
+    "foreign": 0
+  },
+  "sourceDistPairs": 62,
+  "collections": 19,
+  "rows": 28,
+  "artifacts": [
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/operator-fact-scope-real-owner-2026-10-02T15-53-57.522Z-d6091768-2601-48f1-8ce0-c33e94b24eac.json",
+      "sha256": "9df6bc634cc85e65b2163f804b9fc81d5bf0d61c29fbbc2b5c9d12d8a6cc6c4f"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/signed-cache-revocation-after-2026-10-02T17-50-53.073Z-2ca209e4-170c-4bfd-9542-40f4beb25734.json",
+      "sha256": "746278d362533348c2e5f8971a16c940dcf9d18261b9655db0a8bb29c73b9138"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-reviewed-run-2026-10-03T14-07-07.168Z-2d01bf634f364380b3a12812173f8f78.json",
+      "sha256": "45b4cf03173e3243717f1d7757d20155fecbd49cdd780ad9f2987434898561a3"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-reviewed-run-2026-10-03T14-07-07.168Z-2d01bf634f364380b3a12812173f8f78-independent-cold.json",
+      "sha256": "2802b67aebf4b53aae5ece72890f0da0e665dea60d7faf1a029b9caf57c6aa1a"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-reviewed-run-2026-10-03T14-07-07.168Z-2d01bf634f364380b3a12812173f8f78-root-complete-cold.json",
+      "sha256": "75463033a73ce467bc3576240f84acd88fe3ff78b534b11f5ee42ca8e6ec7b98"
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/analytics/A08-retained-core-readonly-review.json",
+      "sha256": "0e0def2ce4f0ab3e9cc38764349f60620eb98600e01aa45a9ca1d7ef3ffe9175"
+    }
+  ],
+  "qualifications": [
+    "Scope/cache use named retained local native receipts; current socket/cold use exact current198pairs; no whole-current cache re-execution claim.",
+    "Original socket EXIT1 due expected wrong alias retained; native owner uses Topology row.id, both native aliases authorized.",
+    "Original cold EXIT1 retains BSON Long/JS-number audit assumption; root exact integer comparison and whole raw Extended JSON after complete the remaining audit with no owner/publication replay.",
+    "All26 pre-publication rows retained, only2 legitimate Analytics recognition/visit additions;19collections28rows current unchanged.",
+    "Seeded human identity/count input; native IAM/Topology/Analytics/Redis/Gateway scopes execute. No OIDC/inference accuracy or Signaling drain claim."
+  ]
+}

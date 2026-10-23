@@ -13,9 +13,16 @@ export type TopologySyncEventType =
   | 'topology.camera.upsert'
   | 'topology.camera.delete'
   | 'topology.cameraCalibration.upsert'
-  | 'topology.cameraCalibration.delete';
+  | 'topology.cameraCalibration.delete'
+  | 'topology.aiRuleCriteria.upsert'
+  | 'topology.aiRuleCriteria.delete';
 
-export type TopologySyncEntityType = 'site' | 'zone' | 'camera' | 'cameraCalibration';
+export type TopologySyncEntityType =
+  | 'site'
+  | 'zone'
+  | 'camera'
+  | 'cameraCalibration'
+  | 'aiRuleCriteria';
 
 @Schema({ collection: 'topology_sync_events', versionKey: false })
 export class TopologySyncEventEntity {
@@ -39,11 +46,17 @@ export class TopologySyncEventEntity {
       'topology.camera.delete',
       'topology.cameraCalibration.upsert',
       'topology.cameraCalibration.delete',
+      'topology.aiRuleCriteria.upsert',
+      'topology.aiRuleCriteria.delete',
     ],
   })
   type!: TopologySyncEventType;
 
-  @Prop({ required: true, enum: ['site', 'zone', 'camera', 'cameraCalibration'], index: true })
+  @Prop({
+    required: true,
+    enum: ['site', 'zone', 'camera', 'cameraCalibration', 'aiRuleCriteria'],
+    index: true,
+  })
   entityType!: TopologySyncEntityType;
 
   @Prop({ required: true, index: true })

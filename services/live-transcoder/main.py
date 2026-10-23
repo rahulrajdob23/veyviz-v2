@@ -101,9 +101,9 @@ def transcode_decision_from_tracks(tracks: list[str] | None) -> tuple[bool, dict
         return True, {"codec_name": "hevc", "pix_fmt": "track_hint"}
     if first in {"h264", "avc", "avc1"}:
         # MediaMTX track names do not include pixel format/profile details.
-        # H264 still needs ffprobe so sd_h264 compatibility output does not
-        # pass through a browser-hostile source such as a non-yuv420p stream.
-        return None
+        # Re-encode the on-demand compatibility target instead of probing an
+        # authenticated RTSP source first; the probe is not a playback gate.
+        return True, {"codec_name": "h264", "pix_fmt": "track_hint"}
     return None
 
 

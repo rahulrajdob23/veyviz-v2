@@ -18,8 +18,10 @@
 //     yet; there is no by-location facet on the wire at all.
 //   - A per-visit plate search/list (that is the Plates tab, F5) and the
 //     "Mehta Group" tenant name (the scope carries ids, never a display name).
+import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '../i18n';
 import React from 'react';
-import { I18nManager, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
   AppShell,
@@ -63,7 +65,6 @@ import {
 import {
   insightsPeopleCopy,
   projectOperatorFacts,
-  resolveInsightsLanguage,
   type InsightsLanguage,
   type ProjectedCrossingValue,
   type ProjectedMissingSiteEstimate,
@@ -72,48 +73,8 @@ import {
 // The design's own card headings, with one substitution: it writes "Vehicle
 // activity (LNPR)" and the design system's language rule keeps that acronym off
 // screen, so the Plates tab's own heading is used instead.
-const SECTION_TITLE: Record<AnalyticsSectionName, string> = {
-  // Was "What changed" - there is no previous-window figure on the wire (see
-  // the file banner above), so the card under that heading is four current
-  // totals, never a delta. The heading must not promise a comparison the
-  // numbers cannot back up.
-  overview: 'Sampled movement history',
-  alerts: 'Alert analytics',
-  cameras: 'Camera availability',
-  lpr: 'Number plates',
-};
-
-const SAMPLED_MOVEMENT_COPY: Record<
-  InsightsLanguage,
-  { title: string; note: string; window: (selected: AnalyticsWindow) => string }
-> = {
-  en: {
-    title: 'Sampled movement history',
-    note: 'Approximate history from periodic samples. Do not use it as an exact entry, exit, or occupancy total.',
-    window: (selected) => `Last ${windowLabel(selected).toLowerCase()}`,
-  },
-  ar: {
-    title: 'سجل حركة تقريبي',
-    note: 'سجل تقريبي من عينات دورية. لا تستخدمه كإجمالي دقيق للدخول أو الخروج أو عدد الأشخاص الموجودين.',
-    window: (selected) =>
-      ({ '24h': 'آخر ٢٤ ساعة', '7d': 'آخر ٧ أيام', '30d': 'آخر ٣٠ يومًا' })[selected],
-  },
-};
-
-// The design's own two "Planned" panels (markup 674-681) are written in
-// developer language - an internal service name, "contract", "aggregates".
-// That is a bug in the design source, not something worth copying: this is
-// the owner-facing rewrite of the same two facts, with the same meaning.
-const PLANNED_PANELS = [
-  {
-    title: 'People watchlist analytics',
-    body: 'Watchlist analytics are not available on the phone yet. Watchlist matches still appear in your Alerts.',
-  },
-  {
-    title: 'Business & region comparison',
-    body: 'Comparing one site against another is not available on the phone yet.',
-  },
-];
+const SECTION_TITLE: Record<AnalyticsSectionName, string> = { overview: 'sampled.title', alerts: 'sections.alerts', cameras: 'sections.cameras', lpr: 'plates.title' };
+const PLANNED_PANELS = ['plannedWatchlist', 'plannedComparison'];
 
 // A stable empty map, so a screen rendered without one does not allocate a new
 // map on every render and re-run the camera grouping for nothing.
@@ -139,6 +100,7 @@ function Card({
   partial: boolean;
   children: React.ReactNode;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   return (
     <View style={cardStyle(theme)}>
@@ -153,7 +115,7 @@ function Card({
         >
           {title}
         </Text>
-        {partial ? <StatusPill icon="info" label="Partial" tone="warning" /> : null}
+        {partial ? <StatusPill icon="info" label={tx('partial')} tone="warning" /> : null}
       </View>
       {partial ? (
         <Text
@@ -163,7 +125,7 @@ function Card({
             fontSize: theme.fontSize.caption,
           }}
         >
-          Some of this could not be loaded.
+          {tx('partialBody')}
         </Text>
       ) : null}
       {children}
@@ -216,12 +178,15 @@ function Figure({ metric }: { metric: ProjectedMetric }) {
 const TREND_BAR_TRACK_HEIGHT = 56;
 
 function TrendBars({ points, color }: { points: ProjectedTrendPoint[]; color: string }) {
+  const { language } = useAppLanguage();
+  const number = (value: number) => new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en').format(value);
   const theme = useTheme();
   const largest = points.reduce((max, point) => Math.max(max, point.total), 0);
   return (
-    <View style={{ gap: theme.spacing.xxs }}>
+    <View testID="insights-trend-chart" style={{ direction: 'ltr', gap: theme.spacing.xxs }}>
       <View
         style={{
+          direction: 'ltr',
           alignItems: 'flex-end',
           flexDirection: 'row',
           gap: theme.spacing.xxs,
@@ -230,7 +195,7 @@ function TrendBars({ points, color }: { points: ProjectedTrendPoint[]; color: st
       >
         {points.map((point, index) => (
           <View
-            accessibilityLabel={`${point.label}: ${point.total}`}
+            accessibilityLabel={`${point.label}: ${number(point.total)}`}
             accessibilityRole="text"
             accessible
             key={`${point.label}-${index}`}
@@ -270,6 +235,8 @@ function TrendBars({ points, color }: { points: ProjectedTrendPoint[]; color: st
 // two facets of the same alerts, so they are two labelled groups - pouring them
 // into one list counts every alert twice.
 function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
+  const { language } = useAppLanguage();
+  const number = (value: number) => new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en').format(value);
   const theme = useTheme();
   return (
     <View style={{ gap: theme.spacing.sm }}>
@@ -303,6 +270,7 @@ function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
               </Text>
               <View
                 style={{
+                  direction: 'ltr',
                   backgroundColor: theme.color.surface2,
                   borderRadius: theme.radius.sm,
                   height: 6,
@@ -319,7 +287,7 @@ function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
                 />
               </View>
               <Text
-                accessibilityLabel={`${row.label}: ${row.count}`}
+                accessibilityLabel={`${row.label}: ${number(row.count)}`}
                 style={{
                   color: theme.color.text,
                   fontFamily: theme.fontFamily.bold,
@@ -328,7 +296,7 @@ function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
                   fontWeight: theme.fontWeight.bold,
                 }}
               >
-                {row.count}
+                {number(row.count)}
               </Text>
             </View>
           ))}
@@ -339,6 +307,7 @@ function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
 }
 
 function PlannedPanel({ title, body }: { title: string; body: string }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   return (
     <View
@@ -362,7 +331,7 @@ function PlannedPanel({ title, body }: { title: string; body: string }) {
         >
           {title}
         </Text>
-        <StatusPill icon="schedule" label="Planned" tone="neutral" />
+        <StatusPill icon="schedule" label={tx('planned')} tone="neutral" />
       </View>
       <Text
         style={{
@@ -382,17 +351,13 @@ function PlannedPanel({ title, body }: { title: string; body: string }) {
 function WindowControl({
   window,
   onSelect,
-  language,
 }: {
   window: AnalyticsWindow;
   onSelect: (next: AnalyticsWindow) => void;
-  language: InsightsLanguage;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
-  const labels: Record<AnalyticsWindow, string> =
-    language === 'ar'
-      ? { '24h': '٢٤ ساعة', '7d': '٧ أيام', '30d': '٣٠ يوماً' }
-      : { '24h': '24h', '7d': '7 days', '30d': '30 days' };
+  const labels = Object.fromEntries(ANALYTICS_WINDOWS.map(({ key }) => [key, windowLabel(key, tx)]));
   return (
     <View
       style={{
@@ -488,7 +453,7 @@ function CrossingPair({
   const theme = useTheme();
   const rtl = language === 'ar';
   return (
-    <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: theme.spacing.lg }}>
+    <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
       {[entries, exits].map((fact) => (
         <View key={fact.label} style={{ flex: 1 }}>
           <Text
@@ -531,9 +496,10 @@ function EstimateSetupNotice({
   message: string | null;
   testID: string;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   if (!message) return null;
-  const copy = insightsPeopleCopy(language);
+  const copy = insightsPeopleCopy(language, tx);
   const rtl = language === 'ar';
   return (
     <View
@@ -574,7 +540,7 @@ function MissingSiteEstimateCard({
       <View
         style={{
           alignItems: 'center',
-          flexDirection: rtl ? 'row-reverse' : 'row',
+          flexDirection: 'row',
           gap: theme.spacing.sm,
           justifyContent: 'space-between',
         }}
@@ -664,8 +630,9 @@ function PeopleCountsSection({
   state: ResourceState<MobileOperatorSiteFactSnapshot> & { refreshing?: boolean };
   language: InsightsLanguage;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
-  const copy = insightsPeopleCopy(language);
+  const copy = insightsPeopleCopy(language, tx);
   const rtl = language === 'ar';
 
   let message: string | null = null;
@@ -696,7 +663,7 @@ function PeopleCountsSection({
 
       {state.data
         ? (() => {
-            const projection = projectOperatorFacts(state.data, language);
+            const projection = projectOperatorFacts(state.data, language, tx);
             const noFacts = projection.areas.length === 0 && projection.boundaries.length === 0;
             return (
               <>
@@ -729,7 +696,7 @@ function PeopleCountsSection({
                       <View
                         style={{
                           alignItems: 'center',
-                          flexDirection: rtl ? 'row-reverse' : 'row',
+                          flexDirection: 'row',
                           gap: theme.spacing.sm,
                           justifyContent: 'space-between',
                         }}
@@ -814,7 +781,7 @@ function PeopleCountsSection({
                       <View
                         style={{
                           alignItems: 'center',
-                          flexDirection: rtl ? 'row-reverse' : 'row',
+                          flexDirection: 'row',
                           gap: theme.spacing.sm,
                           justifyContent: 'space-between',
                         }}
@@ -906,7 +873,7 @@ function PeopleCountsSection({
 
                       <View
                         style={{
-                          flexDirection: rtl ? 'row-reverse' : 'row',
+                          flexDirection: 'row',
                           flexWrap: 'wrap',
                           gap: theme.spacing.sm,
                         }}
@@ -997,8 +964,9 @@ function PeopleCountsSection({
 // The design's dot + "Updated 4 min ago · Complete". Both halves already existed
 // in analyticsProjection and were never called by anything.
 function FreshnessLine({ response }: { response: MobileAnalyticsResponse }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
-  const completeness = projectCompleteness(response);
+  const completeness = projectCompleteness(response, tx);
   return (
     <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xxs }}>
       <View
@@ -1016,7 +984,7 @@ function FreshnessLine({ response }: { response: MobileAnalyticsResponse }) {
           fontSize: theme.fontSize.caption,
         }}
       >
-        {`${updatedLabel(response.generatedAt)} · ${completeness.label}`}
+        {`${updatedLabel(response.generatedAt, new Date(), tx)} · ${completeness.label}`}
       </Text>
     </View>
   );
@@ -1031,6 +999,7 @@ function partialOf(section: MobileAnalyticsSection | undefined): boolean {
 // an error banner, but with no figures to draw. Never the section's own
 // reason string or key: that is a diagnostic value, not owner language.
 function UnavailableCard({ title }: { title: string }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
   return (
     <View style={cardStyle(theme)}>
@@ -1051,7 +1020,7 @@ function UnavailableCard({ title }: { title: string }) {
           fontSize: theme.fontSize.caption,
         }}
       >
-        This part could not be loaded right now.
+        {tx('sectionUnavailable')}
       </Text>
     </View>
   );
@@ -1093,21 +1062,23 @@ function InsightsCards({
   onReviewAlerts?: () => void;
   onViewPlates?: () => void;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
+  const number = (value: number) => new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en').format(value);
   const sections = data.sections;
 
-  const overview = projectOverview(sections.overview);
-  const overviewTrend = projectSampledMovementTrend(sections.overview);
-  const alerts = projectAlertAnalytics(sections.alerts);
-  const alertTrend = projectTrend(sections.alerts);
+  const overview = projectOverview(sections.overview, tx, language);
+  const overviewTrend = projectSampledMovementTrend(sections.overview, tx, language);
+  const alerts = projectAlertAnalytics(sections.alerts, tx, language);
+  const alertTrend = projectTrend(sections.alerts, tx, language);
   const cameras = projectCameraAvailability(sections.cameras);
-  const cameraSites = projectCameraSites(sections.cameras, siteNames);
-  const vehicles = projectVehicleActivity(sections.lpr);
+  const cameraSites = projectCameraSites(sections.cameras, siteNames, tx);
+  const vehicles = projectVehicleActivity(sections.lpr, tx, language);
   // The window the server actually answered for, not the one the control has
   // selected - if a request is still in flight the two disagree, and the figures
   // on screen belong to the answered one.
-  const answered = windowLabel(data.scope.window);
-  const sampledMovementCopy = SAMPLED_MOVEMENT_COPY[language];
+  const answered = windowLabel(data.scope.window, tx);
+
 
   // A section that failed to load still has something to show - its own
   // "could not load" card - so it must not be counted as "nothing at all".
@@ -1121,7 +1092,7 @@ function InsightsCards({
   const nothing =
     !overview && overviewTrend.length === 0 && !alerts && !cameras && !vehicles && !anyCouldNotLoad;
   if (nothing) {
-    const reason = analyticsEmptyReason(data);
+    const reason = analyticsEmptyReason(data, tx);
     return <EmptyState body={reason.body} icon="check-circle" title={reason.title} />;
   }
 
@@ -1144,11 +1115,11 @@ function InsightsCards({
   return (
     <View style={{ gap: theme.spacing.md }}>
       {overview || overviewTrend.length > 0 ? (
-        <Card partial={partialOf(sections.overview)} title={sampledMovementCopy.title}>
+        <Card partial={partialOf(sections.overview)} title={tx('sampled.title')}>
           <Text style={note} testID="insights-sampled-history-warning">
-            {sampledMovementCopy.note}
+            {tx('sampled.note')}
           </Text>
-          <Text style={note}>{sampledMovementCopy.window(data.scope.window)}</Text>
+          <Text style={note}>{tx('window.last', { window: answered })}</Text>
           {overview ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
               {overview.map((metric) => (
@@ -1166,39 +1137,39 @@ function InsightsCards({
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
               {onReviewAlerts ? (
                 <View style={{ flex: 1 }}>
-                  <PrimaryButton label="Review alerts" onPress={onReviewAlerts} />
+                  <PrimaryButton label={tx('reviewAlerts')} onPress={onReviewAlerts} />
                 </View>
               ) : null}
               {onViewPlates ? (
                 <View style={{ flex: 1 }}>
-                  <SecondaryButton label="View plates" onPress={onViewPlates} />
+                  <SecondaryButton label={tx('viewPlates')} onPress={onViewPlates} />
                 </View>
               ) : null}
             </View>
           ) : null}
         </Card>
       ) : sectionCouldNotLoad(sections.overview) ? (
-        <UnavailableCard title={SECTION_TITLE.overview} />
+        <UnavailableCard title={tx(SECTION_TITLE.overview)} />
       ) : null}
 
       {alerts ? (
-        <Card partial={partialOf(sections.alerts)} title={SECTION_TITLE.alerts}>
+        <Card partial={partialOf(sections.alerts)} title={tx(SECTION_TITLE.alerts)}>
           {/* Both figures below are window-scoped: `total` counts the alerts in
               the answered window, and "still open" counts the unfinished ones
               among those - not the account's whole backlog. Without this line the
               total reads as a lifetime sum, which is the exact defect the design
               brief names. */}
-          <Text style={note}>{`Covering the last ${answered.toLowerCase()}`}</Text>
+          <Text style={note}>{tx('window.covering', { window: answered })}</Text>
           <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
             {alerts.total ? (
               <Figure
-                metric={{ key: 'total', label: 'total', value: alerts.total, emphasis: false }}
+                metric={{ key: 'total', label: tx('total'), value: alerts.total, emphasis: false }}
               />
             ) : null}
             {alerts.activeNow === null ? null : (
               <View style={{ minWidth: 92 }}>
                 <Text
-                  accessibilityLabel={`Still open: ${alerts.activeNow}`}
+                  accessibilityLabel={tx('analytics.openA11y', { value: number(alerts.activeNow) })}
                   style={{
                     color: theme.color.danger,
                     fontFamily: theme.fontFamily.heavy,
@@ -1208,9 +1179,9 @@ function InsightsCards({
                     lineHeight: theme.lineHeight.display,
                   }}
                 >
-                  {alerts.activeNow}
+                  {number(alerts.activeNow)}
                 </Text>
-                <Text style={caption}>still open</Text>
+                <Text style={caption}>{tx('stillOpen')}</Text>
               </View>
             )}
           </View>
@@ -1219,15 +1190,15 @@ function InsightsCards({
           ) : null}
           {alerts.groups.length > 0 ? <ShareGroups groups={alerts.groups} /> : null}
           {onReviewAlerts ? (
-            <SecondaryButton label="Open filtered alerts" onPress={onReviewAlerts} />
+            <SecondaryButton label={tx('filteredAlerts')} onPress={onReviewAlerts} />
           ) : null}
         </Card>
       ) : sectionCouldNotLoad(sections.alerts) ? (
-        <UnavailableCard title={SECTION_TITLE.alerts} />
+        <UnavailableCard title={tx(SECTION_TITLE.alerts)} />
       ) : null}
 
       {cameras ? (
-        <Card partial={partialOf(sections.cameras)} title={SECTION_TITLE.cameras}>
+        <Card partial={partialOf(sections.cameras)} title={tx(SECTION_TITLE.cameras)}>
           {cameras.capped ? (
             // Every figure below the ring - the percentage, the offline count, the
             // fault count, the per-site breakdown - is counted from this same
@@ -1235,21 +1206,21 @@ function InsightsCards({
             // showing any of them would be a guess dressed up as a fact; only
             // the one honest thing survives.
             <Text style={note}>
-              {`At least ${cameras.total} cameras — this account has too many to show an exact available count on the phone.`}
+              {tx('analytics.capped', { total: number(cameras.total) })}
             </Text>
           ) : cameras.percentage === null ? (
             // Not one camera came back with a health state, so there is no share
             // for the ring to draw. Saying "0% available" here would report an
             // outage the wire never claimed.
             <Text style={note}>
-              {`${cameras.total} cameras — none of them reported whether it is working, so there is no availability figure to show.`}
+              {tx('analytics.noStatus', { total: number(cameras.total) })}
             </Text>
           ) : (
             <>
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
                 <View
                   accessible
-                  accessibilityLabel={`${cameras.percentage} percent available`}
+                  accessibilityLabel={tx('analytics.percentAvailable', { value: number(cameras.percentage) })}
                   style={{
                     alignItems: 'center',
                     aspectRatio: 1,
@@ -1272,7 +1243,7 @@ function InsightsCards({
                       fontWeight: theme.fontWeight.heavy,
                     }}
                   >
-                    {`${cameras.percentage}%`}
+                    {new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en', { style: 'percent' }).format(cameras.percentage / 100)}
                   </Text>
                 </View>
                 <View style={{ flex: 1, gap: theme.spacing.xxs }}>
@@ -1284,7 +1255,7 @@ function InsightsCards({
                       fontWeight: theme.fontWeight.semibold,
                     }}
                   >
-                    {`${cameras.available} of ${cameras.reported} cameras available`}
+                    {tx('analytics.availableOf', { available: number(cameras.available), reported: number(cameras.reported) })}
                   </Text>
                   {cameras.offline > 0 ? (
                     <Text
@@ -1294,7 +1265,7 @@ function InsightsCards({
                         fontSize: theme.fontSize.label,
                       }}
                     >
-                      {`${cameras.offline} offline`}
+                      {tx('analytics.offline', { value: number(cameras.offline) })}
                     </Text>
                   ) : null}
                   {cameras.notWorking > 0 ? (
@@ -1302,7 +1273,7 @@ function InsightsCards({
                     // (SiteOverviewScreen.tsx). "Paused, not down" claimed a
                     // deliberate, harmless choice for what is actually a fault - the
                     // two screens must describe the same camera the same way.
-                    <Text style={note}>{`${cameras.notWorking} more not working properly`}</Text>
+                    <Text style={note}>{tx('analytics.notWorking', { value: number(cameras.notWorking) })}</Text>
                   ) : null}
                   {cameras.statusNotReported > 0 ? (
                     // These are outside every figure above, including the
@@ -1311,7 +1282,7 @@ function InsightsCards({
                     // Home's own camera count looks like a different account's.
                     <Text
                       style={note}
-                    >{`${cameras.statusNotReported} of ${cameras.total} cameras did not report their status`}</Text>
+                    >{tx('analytics.statusNotReported', { value: number(cameras.statusNotReported), total: number(cameras.total) })}</Text>
                   ) : null}
                 </View>
               </View>
@@ -1325,7 +1296,7 @@ function InsightsCards({
                       fontWeight: theme.fontWeight.semibold,
                     }}
                   >
-                    By site
+                    {tx('bySite')}
                   </Text>
                   {cameraSites.map((site, index) => (
                     <View
@@ -1352,12 +1323,12 @@ function InsightsCards({
                         }}
                       >
                         {site.total > 0
-                          ? `${site.online} of ${site.total}`
+                          ? tx('analytics.of', { online: number(site.online), total: number(site.total) })
                           : // Nothing at this site reported. The row still has to
                             // appear - a named site silently missing from the
                             // list is worse than one that says why it has no
                             // figure - so it states the count instead of a share.
-                            `${site.statusNotReported} not reported`}
+                            tx('analytics.notReported', { value: number(site.statusNotReported) })}
                       </Text>
                     </View>
                   ))}
@@ -1367,23 +1338,23 @@ function InsightsCards({
           )}
         </Card>
       ) : sectionCouldNotLoad(sections.cameras) ? (
-        <UnavailableCard title={SECTION_TITLE.cameras} />
+        <UnavailableCard title={tx(SECTION_TITLE.cameras)} />
       ) : null}
 
       {vehicles ? (
-        <Card partial={partialOf(sections.lpr)} title={SECTION_TITLE.lpr}>
-          <Text style={note}>{`Covering the last ${answered.toLowerCase()}`}</Text>
+        <Card partial={partialOf(sections.lpr)} title={tx(SECTION_TITLE.lpr)}>
+          <Text style={note}>{tx('window.covering', { window: answered })}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
             {vehicles.map((metric) => (
               <Figure key={metric.key} metric={metric} />
             ))}
           </View>
           {onViewPlates ? (
-            <SecondaryButton label="Open plate activity" onPress={onViewPlates} />
+            <SecondaryButton label={tx('plateActivity')} onPress={onViewPlates} />
           ) : null}
         </Card>
       ) : sectionCouldNotLoad(sections.lpr) ? (
-        <UnavailableCard title={SECTION_TITLE.lpr} />
+        <UnavailableCard title={tx(SECTION_TITLE.lpr)} />
       ) : null}
     </View>
   );
@@ -1402,7 +1373,6 @@ export function InsightsHomeScreen({
   onReauthenticate,
   onReviewAlerts,
   onViewPlates,
-  languageOverride,
 }: {
   siteId: string | null | undefined;
   // A human site name. The overlay resolves it; an id never reaches this screen.
@@ -1426,14 +1396,12 @@ export function InsightsHomeScreen({
   // then switch tabs.
   onReviewAlerts?: () => void;
   onViewPlates?: () => void;
-  // Test/design review can pin a language. Normal use follows the device
-  // locale and the native RTL setting.
-  languageOverride?: InsightsLanguage;
 }) {
+  const { t: tx } = useTranslation('insights');
   const theme = useTheme();
-  const language = languageOverride ?? resolveInsightsLanguage(undefined, I18nManager.isRTL);
-  const scopeNotice = analyticsScopeNotice(siteId);
-  const emptyReason = analyticsEmptyReason(state.data);
+  const { language } = useAppLanguage();
+  const scopeNotice = analyticsScopeNotice(siteId, tx);
+  const emptyReason = analyticsEmptyReason(state.data, tx);
   // Pulling down on "Updated 4 min ago" used to do nothing - the design draws
   // it right at the top of a scroller, which is the one gesture an owner
   // reaching for a newer figure will try unprompted.
@@ -1444,7 +1412,7 @@ export function InsightsHomeScreen({
   const isStale = state.status === 'stale' || state.stale === true;
 
   return (
-    <AppShell onBack={onClose} title={language === 'ar' ? 'الرؤى' : 'Insights'}>
+    <AppShell onBack={onClose} title={tx('title')}>
       {/* The window switch and the freshness line used to live inside the
           ScrollView, so an owner who scrolled down to People counts and wanted
           the same numbers over 30 days had to scroll all the way back to the
@@ -1484,7 +1452,7 @@ export function InsightsHomeScreen({
           ) : null}
           {scopeNotice ? null : (
             <>
-              <WindowControl language={language} onSelect={onSelectWindow} window={window} />
+              <WindowControl onSelect={onSelectWindow} window={window} />
               {/* "Complete" describes the old payload's own section coverage -
                   true when it was fetched, but printed
                   beside "may be out of date" it reads as a contradictory
@@ -1531,9 +1499,9 @@ export function InsightsHomeScreen({
                       a working feature, and it must never sit under a loading
                       skeleton or a "could not load" error - the failure is
                       the thing the owner needs to see first. */}
-                  <SectionHeader title="Planned" />
+                  <SectionHeader title={tx('planned')} />
                   {PLANNED_PANELS.map((panel) => (
-                    <PlannedPanel body={panel.body} key={panel.title} title={panel.title} />
+                    <PlannedPanel body={tx(`${panel}.body`)} key={panel} title={tx(`${panel}.title`)} />
                   ))}
                 </>
               )}

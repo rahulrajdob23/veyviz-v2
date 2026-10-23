@@ -7,7 +7,11 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { AiInboxGrantSchema, AiWorkerIdentitySchema } from '@veyviz/contracts';
+import {
+  AiInboxGrantSchema,
+  AiWorkerIdentitySchema,
+  resolveAiServiceDeploymentMode,
+} from '@veyviz/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
@@ -55,7 +59,18 @@ export class AiJobsService implements OnModuleDestroy {
         'AI work requires its own authorized service certificate',
       );
     }
-    if (!['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? ''))
+    let deploymentMode: 'on_premise' | 'cloud';
+    try {
+      deploymentMode = resolveAiServiceDeploymentMode(
+        process.env.AI_SERVICE_DEPLOYMENT_MODE,
+      );
+    } catch {
+      throw new ServiceUnavailableException('AI work is unavailable');
+    }
+    if (
+      deploymentMode === 'cloud' &&
+      !['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')
+    )
       throw new ServiceUnavailableException('AI work is unavailable');
     // The current owner record determines the installation identity. Body lease fields never grant it.
     const registered = await this.available(() =>

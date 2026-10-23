@@ -1,0 +1,319 @@
+{
+  "at": "2026-10-04T12:14:00.649Z",
+  "preparedReadOnly": true,
+  "authorizedExecution": false,
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "reason": "Retained stopped W06 Keycloak container absent; deletion cause unknown",
+  "proposal": {
+    "container": {
+      "name": "workflow-w06-keycloak-26ad8a14",
+      "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+      "memoryMiB": 768,
+      "javaHeapMiB": 384,
+      "loopbackOnly": true
+    },
+    "realmNames": [
+      "f06-8c48a3cf",
+      "w06-foreign-26ad8a14"
+    ],
+    "humans": [
+      {
+        "key": "operator",
+        "realm": "f06-8c48a3cf",
+        "username": "w06-operator-26ad8a14",
+        "realmRole": "viewer"
+      },
+      {
+        "key": "viewer",
+        "realm": "f06-8c48a3cf",
+        "username": "w06-viewer-26ad8a14",
+        "realmRole": "viewer"
+      },
+      {
+        "key": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "username": "w06-foreign-26ad8a14",
+        "realmRole": "viewer"
+      }
+    ],
+    "webClients": 2,
+    "clientId": "hub-web",
+    "genuineAuthorizationCodeLogin": true,
+    "sameClone": "workflow_w06_26ad8a1446c443b1aafeb17999870e63",
+    "newClones": 0,
+    "newIAMRoles": 0,
+    "newIAMActions": 0,
+    "machineIdentityChanges": 0
+  },
+  "bindingChanges": [
+    {
+      "humanKey": "operator",
+      "username": "w06-operator-26ad8a14",
+      "tenantId": "f06-8c48a3cf",
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "roleId": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "oldPrincipalId": "e1c24432-8b1d-43d3-bc92-82bb20013ec7",
+      "rawBeforeSHA": "4c2936c2a98bbd29fb9bf99649fdf57152bb87a91793fbcb69b7f7cb2065f3fd",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    },
+    {
+      "humanKey": "operator",
+      "username": "w06-operator-26ad8a14",
+      "tenantId": "f06-8c48a3cf",
+      "bindingId": "35f15049-98a9-414a-a286-074db1d25804",
+      "roleId": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "scope": "global",
+      "scopeId": null,
+      "oldPrincipalId": "e1c24432-8b1d-43d3-bc92-82bb20013ec7",
+      "rawBeforeSHA": "75cfd0961a4d5b651dd4fa9a3b0460095639cf3a924022e1a68bf26ea509c768",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    },
+    {
+      "humanKey": "viewer",
+      "username": "w06-viewer-26ad8a14",
+      "tenantId": "f06-8c48a3cf",
+      "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "roleId": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "oldPrincipalId": "674ed24a-51c1-43f4-a3ad-e8ea8e2cef7c",
+      "rawBeforeSHA": "38cc4d8437f4576b8af96cfc4538e8b10306fcf5f2ecc263c2b5b8cfc85f8eb8",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    },
+    {
+      "humanKey": "viewer",
+      "username": "w06-viewer-26ad8a14",
+      "tenantId": "f06-8c48a3cf",
+      "bindingId": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+      "roleId": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "scope": "global",
+      "scopeId": null,
+      "oldPrincipalId": "674ed24a-51c1-43f4-a3ad-e8ea8e2cef7c",
+      "rawBeforeSHA": "b7b412d2f3dc5515b8f3dd2b444704b2ce928d9065c7a9efe6decc8627e2c860",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    },
+    {
+      "humanKey": "foreign",
+      "username": "w06-foreign-26ad8a14",
+      "tenantId": "w06-foreign-26ad8a14",
+      "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "roleId": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "scope": "site",
+      "scopeId": "W06-foreign-site-26ad8a14",
+      "oldPrincipalId": "9f6a42ed-5efa-4a62-9d39-ca83743be733",
+      "rawBeforeSHA": "e1eca10f73ed05bfa15494972f7f6d894d196d7cfce3424f8b517671009015e9",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    },
+    {
+      "humanKey": "foreign",
+      "username": "w06-foreign-26ad8a14",
+      "tenantId": "w06-foreign-26ad8a14",
+      "bindingId": "ed120b33-516e-495f-97de-70a03a34b62c",
+      "roleId": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+      "scope": "global",
+      "scopeId": null,
+      "oldPrincipalId": "9f6a42ed-5efa-4a62-9d39-ca83743be733",
+      "rawBeforeSHA": "d96af331b705ef50aa6c6a1368692d2626d0549a6bc067957093e116dfd7dfb4",
+      "replacement": "New genuine Keycloak sub returned for the SAME realm and username; UUID not yet allocated"
+    }
+  ],
+  "mutationContract": {
+    "command": "iam.bindings.upsert",
+    "controller": "services/iam/src/iam.controller.ts:453",
+    "owner": "services/iam/src/domain/iam.service.ts:1648",
+    "explicitExistingBindingId": true,
+    "permittedChangedFields": [
+      "principalId",
+      "native updatedAt"
+    ],
+    "normalNativeEffects": [
+      "policy-audit append",
+      "live-reader security invalidations for old and new subjects"
+    ],
+    "preserve": [
+      "tenantId",
+      "id",
+      "principalType=user",
+      "roleId",
+      "scope",
+      "scopeId",
+      "constraints"
+    ],
+    "directMongoWrites": false
+  },
+  "guards": {
+    "original26Whole": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "alert_incidents": {
+        "count": 1,
+        "sha256": "15495cde3f917496acb8d4e9335b428d92a3db1c47a7df07bef8a2fa81e0c79c"
+      },
+      "alert_types": {
+        "count": 1,
+        "sha256": "f1bf1db0a4ffae18c696d65b152ca20e71d088f3109563b04e05a76671400173"
+      },
+      "alerts": {
+        "count": 1,
+        "sha256": "fe4eb5cc351e01e0ad5d70b6608c60447f8d18f3e2c7432e52b3ab2a85b19cbf"
+      },
+      "alerts_daily": {
+        "count": 1,
+        "sha256": "ccd580a7bc9e2643645121cc70697d5ef2d61d2447cf65cb8b3f18b7f89870be"
+      },
+      "alerts_incident_journal": {
+        "count": 1,
+        "sha256": "66784a550b9db6eded990fbef5446fdf8ae10234f256ac612b5704f3124aa113"
+      },
+      "alerts_incident_journal_cursors": {
+        "count": 1,
+        "sha256": "6fced94333198508ae45044e57cf78497ed42c31e6b6b0e1159263757182416c"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "f06_live": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_occupancy": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_agents": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_cameras": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06physicalreportobjects": {
+        "count": 1,
+        "sha256": "b46724d5c30fd2352c5060535dbe5e87b6e0f04e7f366a064fe7d8c0271f81c8"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_permissions": {
+        "count": 6,
+        "sha256": "a0a2f1cd32595a7bba72ceb02c779e2e1c42960973170dca10d9c4455f0670dc"
+      },
+      "iam_principal_bindings": {
+        "count": 2,
+        "sha256": "19bc5fc314a9eaabad762ce55f8650722a754daf4c2ff19001553dedee06f907"
+      },
+      "iam_role_permissions": {
+        "count": 6,
+        "sha256": "cc85730292582db265c94be5f16e1dc4c894a571bfdbdeeb1c233553151e1006"
+      },
+      "iam_roles": {
+        "count": 1,
+        "sha256": "698b97b0e25bcca8cbdfd24b1438803e098f19e325ea51b31aa197c8833bb77a"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "032382fd7a18620ce0c3a2ffee2b5cee1fb849a52b0967f2f74c15c1d3c44a75"
+      },
+      "report_scheduled_ticks": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "count": 2,
+        "sha256": "ec9accbfae834188366c301c3281f069a963a59534049d0a242cdc3710a71573"
+      },
+      "sites": {
+        "count": 1,
+        "sha256": "da2ad6523d2c7440d5cf4fe0d6654e54208846d449a00916ba9b89a11deab95c"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    },
+    "cloneBefore": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "alert_types": {
+        "count": 1,
+        "sha256": "f1bf1db0a4ffae18c696d65b152ca20e71d088f3109563b04e05a76671400173"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_live_reader_security_outbox": {
+        "count": 6,
+        "sha256": "de949cb87aa8e45d5ba59d9159b73e79ba031b5de9dd9aceb4ac72a29b8d03c9"
+      },
+      "iam_permissions": {
+        "count": 11,
+        "sha256": "5099d259a8e69a9dd114d726b2b8ea31ff50c5f4d30337d2270e71b2e0a6d25d"
+      },
+      "iam_principal_bindings": {
+        "count": 6,
+        "sha256": "f6e07e5ff0f46dc127d0e88f9b33c961a9863b7405db061d2be6245fd96afcf6"
+      },
+      "iam_role_permissions": {
+        "count": 25,
+        "sha256": "3305eae9f52b515eeb50e0d9056e9411e4e209e28f99966085089de92bb90e6f"
+      },
+      "iam_roles": {
+        "count": 6,
+        "sha256": "f861b974adf8988e7c1c04abb4e34933d0ddbc7929259e0e9d5bd743114ea5b2"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "032382fd7a18620ce0c3a2ffee2b5cee1fb849a52b0967f2f74c15c1d3c44a75"
+      },
+      "session_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sites": {
+        "count": 2,
+        "sha256": "32cb1cf1889f86db97f8516f72ae49189d6af4f6f4e26a0293f37b9b70981ac8"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    },
+    "rolesBeforeSHA": "2dd02c0e0e57f241cc49e7c311946e5849984725ceb9bce454f5622355c5db7f",
+    "rolePermissionsBeforeSHA": "8569da408e330edc9fe0e4372118d6c5c47f3b25e606b3b343aa0c3d41990a36",
+    "bindingsBeforeSHA": "0e7f325808f71962a2515e685b3b470a23790ebb2bde7ca16d85869789ef2abf",
+    "after": "Original26 exact; same clone business/media and six role/action graphs exact; exactly six existing binding IDs reference the three new signed human subs, old subs resolve no grants; native audit/security appended only for six subject replacements; genuine viewer role/JWKS/revocation and owned/foreign camera ACL verified"
+  },
+  "sourcePins": {
+    "services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services/iam/src/domain/iam.service.ts": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+    "services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "services/iam/dist/domain/iam.service.js": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a"
+  },
+  "askText": "May I recreate only the missing isolated W06 Keycloak container using the same cached image/name, two realm names, three human usernames and two web clients, then replace the subjects on exactly six existing isolated W06 IAM bindings with the newly generated genuine user UUIDs through native IAM? This keeps the same clone, six roles, action/scope limits and all original identities/data unchanged, and includes normal native audit/security invalidations plus real browser login verification."
+}

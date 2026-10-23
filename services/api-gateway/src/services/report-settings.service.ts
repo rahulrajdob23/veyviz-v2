@@ -10,6 +10,7 @@ export type ReportEmailDeliverySettingsPayload = {
   enabled: boolean;
   recipients: string[];
   useConfiguredRecipients: boolean;
+  recipientSites?: { email: string; siteIds: string[] }[];
 };
 
 export type ReportDeliverySettingsPayload = {
@@ -44,6 +45,7 @@ export type ReportSettingsUpdatePayload = {
       enabled?: boolean;
       recipients?: string[];
       useConfiguredRecipients?: boolean;
+      recipientSites?: { email: string; siteIds: string[] }[];
     };
   };
 };

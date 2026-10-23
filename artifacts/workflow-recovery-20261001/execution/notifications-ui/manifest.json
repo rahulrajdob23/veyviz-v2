@@ -1,0 +1,31 @@
+{
+  "runId": "feb316d9161148208d804538d8994334",
+  "tenantId": "workflow-notify-feb316d91611",
+  "dbName": "workflow_notifications_ui_feb316d9161148208d804538d8994334",
+  "fixture": {
+    "httpLost": "owned-http-feb316d9161148208d804538d8994334",
+    "smtpLost": "owned-smtp-feb316d9161148208d804538d8994334",
+    "known": "owned-known-feb316d9161148208d804538d8994334",
+    "missingMedia": "owned-media-feb316d9161148208d804538d8994334"
+  },
+  "snapshots": {
+    "owned-http-feb316d9161148208d804538d8994334": {
+      "jobId": "6abf7b597812263739c5ea21",
+      "recipientHash": "sha256:ec29282cb39258fd1bb155db71dc219b4c9213ec9b7d13f0a9bc9fe34e1c87d0",
+      "payloadSummaryHash": "20e52b002c6c4a311cb40abdcc48c771fd14dfc07dcf45f0546dd8d5cafb8177"
+    },
+    "owned-smtp-feb316d9161148208d804538d8994334": {
+      "jobId": "6abf7b597812263739c5ea33",
+      "recipientHash": "sha256:2dc141d13366c95a0253d23e72bd7429ddba8302727702ab3a8f1fb2e7030c07",
+      "payloadSummaryHash": "5ac834e4678b12161af37aac513d5fc5ffaefe6c68b838eef5841095aca9a4c3"
+    },
+    "owned-known-feb316d9161148208d804538d8994334": {
+      "jobId": "6abf7b597812263739c5ea43",
+      "recipientHash": "sha256:ec29282cb39258fd1bb155db71dc219b4c9213ec9b7d13f0a9bc9fe34e1c87d0",
+      "payloadSummaryHash": "20e52b002c6c4a311cb40abdcc48c771fd14dfc07dcf45f0546dd8d5cafb8177"
+    }
+  },
+  "ownerPort": 52163,
+  "gatewayUrl": "http://127.0.0.1:3001",
+  "webUrl": "http://127.0.0.1:3100"
+}

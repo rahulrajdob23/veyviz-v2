@@ -1,8 +1,5 @@
-// Not mounted by any shell yet, and deliberately kept. This is the handler that
-// takes a tapped push notification through to the thing it names; wiring it is
-// blocked on the Expo project id and the FCM/APNs credentials the operator has
-// not supplied, so push registration returns immediately in every build this
-// repo can make. Delete it only with that decision, not as unused code.
+// Takes a tapped push notification through to its authorized resource.
+// RootNavigator owns native responses and maps only resolved targets to routes.
 import * as SecureStore from 'expo-secure-store';
 
 import type { MobileApiError } from './mobileApiClient';
@@ -93,13 +90,7 @@ const SCREEN_BY_RESOURCE: Record<NativeNavigableNotificationResource, ScreenId> 
   recording: 'g01-recordings-browser',
   lnpr: 'f04-plate-visit-detail-standard',
 };
-// NOT dropped when the selected server changes, and today nothing is under it to drop:
-// this runtime is never constructed anywhere (see the note at the top of the file), so the
-// key is never written. Whoever wires push must register clearDeferredTap() with
-// registerMobileServerSessionClear from wherever the runtime is built, for the same reason
-// the session is cleared - a tap deferred against one server names a notification that
-// only exists on that server, and resolving it at a box would ask the wrong machine about
-// somebody else's alert.
+// RootNavigator clears deferred and resolved taps when server authority changes.
 // ponytail: the registration cannot live in this constructor while
 // mobileNotificationTapRuntime.contract.test.mjs loads this file with `require: () => ({})`
 // - every import comes back empty there, so a top-level import of the endpoints module
@@ -253,7 +244,7 @@ export class NativeNotificationTapRuntime {
         return { status: 'ignored', reason: authorized.reason ?? 'no-permitted-target' };
       }
       const activeSiteId = normalizeIdentifier(explicitSiteId ?? this.currentSiteId?.(), 256);
-      if (authorized.target.siteId && authorized.target.siteId !== activeSiteId) {
+      if (authorized.target.siteId && activeSiteId && authorized.target.siteId !== activeSiteId) {
         return {
           status: 'site-switch-required',
           notificationId: pending.notificationId,

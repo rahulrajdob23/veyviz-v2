@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "checks": 7,
+  "execution": false,
+  "setupReplay": false,
+  "bindingUpdates": 0,
+  "nativeInitializerBeforeExistingAlertsOwner": true
+}

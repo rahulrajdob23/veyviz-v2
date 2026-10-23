@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-10-03T03:01:03.475Z",
+  "sourceFreeze": "DA05-SOURCE-FROZEN.json",
+  "summaryUnit": {
+    "count": 6,
+    "exitCode": 0,
+    "log": "DA05-summary-focused.log"
+  },
+  "typecheck": {
+    "command": "Current installed TypeScript via Node with --noEmit --incremental false",
+    "exitCode": 1,
+    "log": "DA05-web-typecheck-native-node.log",
+    "diagnostics": "Seven unrelated existing Drawing e2e type errors; no six-file DA05 diagnostics"
+  },
+  "browserSpec": "Requires root serial current Web build; unchanged original mock-only media UI regression extended with exact retry count/same incident sources/keyboard focus/long names/value+limit. Native proof independent.",
+  "afterPrepared": "NEW cloned drivers only, exact original native eighteen checks and detail goldens retained; new visible measurement/layout/first Escape strict checks. Root-reviewed F05/source/dist/BUILD_ID advancement pending. No runtime launch."
+}

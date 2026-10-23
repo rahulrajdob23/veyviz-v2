@@ -1,0 +1,12 @@
+{
+  "input": {
+    "slot": "declared JavaScript undefined"
+  },
+  "explicitDriverIgnoreUndefinedFalse": {
+    "slot": null
+  },
+  "explicitIgnoreUndefinedTrue": {},
+  "sourceFrozenShape": "R09-native-normalization-before.ejson",
+  "diagnostic": "R09-native-normalization-diagnostic.json",
+  "qualification": "The earlier diagnostic used BSON utility default, which omits undefined. This explicit option proof matches the actual persisted null slots observed in Mongo; original diagnostic unchanged."
+}

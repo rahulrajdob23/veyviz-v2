@@ -1,0 +1,24 @@
+{
+  "stage": "first_failure",
+  "completed": false,
+  "fullW06Accepted": false,
+  "authCalls": 0,
+  "codeFlows": 0,
+  "credentialRecoveries": 0,
+  "keycloakStarts": 0,
+  "browserStarts": 0,
+  "reportGenerations": 0,
+  "newFixtures": 0,
+  "pid": 35240,
+  "failedStage": "supervised_admission",
+  "error": {
+    "name": "TypeError",
+    "code": null,
+    "message": "require(...).supervision is not a function"
+  },
+  "outcomeBeforeCleanup": "W06-native-preauth-only-phase-2026-10-05T06-44-52.501Z.json",
+  "cleanup": [],
+  "resourcesClosed": true,
+  "nativeExit": 1,
+  "helperSHA256": "a25d84cd3f0f8e390515c033aae21efe98c8d5c4f4bdd1efcbe03a5b8eda8977"
+}

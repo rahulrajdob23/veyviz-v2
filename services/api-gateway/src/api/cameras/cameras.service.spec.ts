@@ -11,6 +11,17 @@ jest.mock('../../common/internal-tcp-client', () => ({
 }));
 
 describe('CamerasService stream policy owner command', () => {
+  it('carries trusted human authority outside the registration body and ignores forged body context', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    mockSend.mockReturnValue(of({ id: 'registry-a' }));
+    const body = { id: 'registry-a', authContext: { principalIds: ['forged'] } };
+    await new CamerasService().upsert(body, 'tenant-a', 'actor-a', 'Actor', { sourceIp: 'untrusted-audit-only', path: '/api/cameras/register', requestId: 'camera-request' },
+      { sub: 'actor-a', principalType: 'user', principalIds: ['group-a'] } as never, '203.0.113.9');
+    expect(mockSend).toHaveBeenCalledWith({ cmd: 'cameras.upsert' }, expect.objectContaining({
+      body, tenantId: 'tenant-a', authContext: { principalType: 'user', principalIds: ['actor-a', 'group-a'],
+        permissionId: 'camera.registry.write', sourceIp: '203.0.113.9' },
+    }));
+  });
   const originalEnv = { ...process.env };
   const originalFetch = global.fetch;
 

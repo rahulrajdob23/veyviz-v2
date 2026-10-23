@@ -164,3 +164,6 @@ libs/shared/src/**/*.d.ts.map
 # 287MB .archex/index.db + 74MB .tokensave/tokensave.db.
 .tokensave/
 .gstack/
+
+# Camera AI Reader rollout is tracked and deployed separately from the Hub source.
+tools/ai-reader_v2.zip

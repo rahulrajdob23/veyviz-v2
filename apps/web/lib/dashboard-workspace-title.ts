@@ -3,6 +3,16 @@ type DashboardWorkspaceTitleSnapshot = {
   mallName?: string | null;
 };
 
+export function resolveAuthenticatedDashboardWorkspaceTitle(
+  tenant: { realm?: string; displayName?: string } | null | undefined,
+  sessionTenant: string | null | undefined,
+): string {
+  if (!sessionTenant?.trim()) return '';
+  return tenant?.realm === sessionTenant
+    ? tenant.displayName?.trim() || sessionTenant
+    : sessionTenant;
+}
+
 /**
  * THE HEADING OVER A CUSTOMER'S DASHBOARD IS THEIR NAME, NEVER OURS.
  *

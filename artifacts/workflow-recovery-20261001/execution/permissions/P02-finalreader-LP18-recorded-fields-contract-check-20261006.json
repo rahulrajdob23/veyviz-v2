@@ -1,0 +1,21 @@
+{
+  "kind": "P02-finalreader-LP18-recorded-checkpoint-fields-contract",
+  "completed": true,
+  "actualPureAdapterInvoked": true,
+  "recordedIdentitySubsetAccepted": true,
+  "recordedFullMetadataAccepted": true,
+  "inventedHistoricalMetadataRejected": true,
+  "mismatchedCipherIdentityRejected": true,
+  "nativeDPAPIPlaintextAndKeyGuardsRetained": true,
+  "Forensics400AuthorityAckExactInverseAndDenominatorAssertionsPreserved": true,
+  "originalReaderOutcomePreservedWithoutPassAssumption": true,
+  "testMetadataSource": "Recorded LP17 native receipt; no LP18 result assumed.",
+  "sourceOnly": true,
+  "nativeImports": 0,
+  "owners": 0,
+  "auth": 0,
+  "cipherFileReads": 0,
+  "freezeWrites": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

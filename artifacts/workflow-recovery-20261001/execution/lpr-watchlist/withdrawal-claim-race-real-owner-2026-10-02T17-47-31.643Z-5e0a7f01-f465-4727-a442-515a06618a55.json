@@ -1,0 +1,131 @@
+{
+  "status": "passed",
+  "runId": "5e0a7f01-f465-4727-a442-515a06618a55",
+  "dbName": "watchlist_withdrawal_claim_5e0a7f01f4654727a442515a06618a55",
+  "tenantId": "withdrawal-6c112b5f-e15f-4dc8-a58e-94b4278b5127",
+  "personId": "da70dcdd-0d00-4e85-9697-d656ee15ac95",
+  "startedAt": "2026-10-02T17:47:00.728Z",
+  "pins": [
+    {
+      "source": "services/watchlist/src/models/watchlist-person.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-person.model.js",
+      "sourceSha256": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a",
+      "distSha256": "5dbef718dce5a4b34e992b6748791e90a42ba7238978ed99511d35987e0847d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-match.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-match.model.js",
+      "sourceSha256": "69259b7b6f784eb5ea549fde43d31d0dc0994a1aca784d69a2972f2f027a13ed",
+      "distSha256": "874c8bad069d616c5c03b4cf77dba68f282e90399829a2f4faa680d1d9cb966c"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-subscriber.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-subscriber.model.js",
+      "sourceSha256": "3e9c669ee68327e807168024e9902e7042015840620b82f12e96c6535ec39eac",
+      "distSha256": "4c2ad871201532b914a5b7955abab1fbae11b91e8877e140518ebe1fd4ecdc60"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-sync-config.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-sync-config.model.js",
+      "sourceSha256": "880af9e5014e9db6bec7b9d5c400e71e328fc5901c9c181272ea5cbeee77f05b",
+      "distSha256": "9200691d1b5fdd2d3c085816bdfa471cd448b945cdf955e17e76ff7adb81e6d3"
+    },
+    {
+      "source": "services/watchlist/src/models/watchlist-policy.model.ts",
+      "dist": "services/watchlist/dist/models/watchlist-policy.model.js",
+      "sourceSha256": "1824f496b1cbc56dd76f7b85bef0d2b0b524172ed33ddef7bc21c1979e26faf0",
+      "distSha256": "a3f2dbe6ee2392a3659774ee4167163951c0de6fa2dbea6022a0a5a2e65f46e6"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.store.ts",
+      "dist": "services/watchlist/dist/services/watchlist.store.js",
+      "sourceSha256": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "distSha256": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.service.ts",
+      "dist": "services/watchlist/dist/services/watchlist.service.js",
+      "sourceSha256": "62564084150f0749ea4f704ba273a00f25e6cb37521ef7c7033e83eefa78c55b",
+      "distSha256": "d937ac34777e35a3afa74bf82b3d3966a4befbcbf87a02520f5379bac9d7f477"
+    },
+    {
+      "source": "services/watchlist/src/services/storage.service.ts",
+      "dist": "services/watchlist/dist/services/storage.service.js",
+      "sourceSha256": "60c30951dade4cccf836fe2b8548584b2d6d912bf16204ba447b47a3df58d2eb",
+      "distSha256": "6797133779730b7ebfe1f255ccb476eb5922a8241d2cf750d6550f70c60925da"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.service.js",
+      "sourceSha256": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "distSha256": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.controller.js",
+      "sourceSha256": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "distSha256": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    }
+  ],
+  "checks": [
+    "Actual conditional Mongo claim owns attempt1 and a native BSON Date lease",
+    "Independent actual owner reclaims the genuinely expired lease as attempt2 with the same immutable event",
+    "Stale attempt1 real Redis transport failure cannot reset attempt2 status/lease/backoff or mutate the retained row",
+    "Replacement owner completes one real Redis withdrawal with exact immutable event identity and terminal PII-free row"
+  ],
+  "limitations": [
+    "Native Watchlist store/service/domain/controller, real Mongo and real Redis; synthetic initial profile/data URL with native storage disabled.",
+    "Fault disconnects only the first store-owned Redis client after its real Mongo deletion has completed, before native MULTI; no Redis reply or Mongo result fabrication.",
+    "Actual Alerts WatchlistEventsService current lookup/threshold RPC is separate from worker inference/application and a full qualifying Alert journey.",
+    "Snapshot content is inspected, not claimed worker-applied. No external storage/provider/messages, global Redis command, cleanup, database drop, or deployment.",
+    "Native owned pollers are paused so two explicit calls exercise the same production projectPendingWithdrawals claim path deterministically.",
+    "Lease expires with the actual native wall clock; no Date replacement or manual lease/completion/status writes. Only the old claimed owner Redis client is disconnected."
+  ],
+  "fixturesRetained": true,
+  "driverSha256": "0cb871782bae3867693275610d0c4ee8b8011645cba13643a9cadb060fa8157d",
+  "helperSha256": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+  "stage": "replacement actual Redis projection completes",
+  "firstClaim": {
+    "personId": "da70dcdd-0d00-4e85-9697-d656ee15ac95",
+    "eventId": "4a8ff00e-b299-4e54-9206-7c2a08a2b206",
+    "occurredAt": "2026-10-02T17:47:01.474Z",
+    "status": "projecting",
+    "attemptCount": 1,
+    "nextAttemptAt": "2026-10-02T17:47:01.474Z",
+    "leaseUntil": "2026-10-02T17:47:31.488Z"
+  },
+  "replacementClaim": {
+    "personId": "da70dcdd-0d00-4e85-9697-d656ee15ac95",
+    "eventId": "4a8ff00e-b299-4e54-9206-7c2a08a2b206",
+    "occurredAt": "2026-10-02T17:47:01.474Z",
+    "status": "projecting",
+    "attemptCount": 2,
+    "nextAttemptAt": "2026-10-02T17:47:01.474Z",
+    "leaseUntil": "2026-10-02T17:48:01.549Z"
+  },
+  "final": {
+    "withdrawal": {
+      "personId": "da70dcdd-0d00-4e85-9697-d656ee15ac95",
+      "eventId": "4a8ff00e-b299-4e54-9206-7c2a08a2b206",
+      "occurredAt": "2026-10-02T17:47:01.474Z",
+      "status": "projected",
+      "attemptCount": 2,
+      "nextAttemptAt": "2026-10-02T17:47:01.474Z",
+      "cursor": "1790963251596-0"
+    },
+    "deleteEvent": {
+      "cursor": "1790963251596-0",
+      "fields": {
+        "eventId": "4a8ff00e-b299-4e54-9206-7c2a08a2b206",
+        "schemaVersion": "1",
+        "type": "watchlist.person.delete",
+        "occurredAt": "2026-10-02T17:47:01.474Z",
+        "name": "",
+        "photos": "0",
+        "personId": "da70dcdd-0d00-4e85-9697-d656ee15ac95",
+        "tombstone": "{\"personId\":\"da70dcdd-0d00-4e85-9697-d656ee15ac95\"}"
+      }
+    }
+  },
+  "finishedAt": "2026-10-02T17:47:31.643Z"
+}

@@ -1,0 +1,30 @@
+
+[1A[2K[WebServer] (node:24072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+Running 1 test using 1 worker
+
+
+[1A[2K(node:16552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[WebServer] (node:24072) Warning: `--localstorage-file` was provided without a valid path
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K(node:16552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:556:5 › D08 undo to saved canonical content ignores the tool render color (routed API)
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+[1A[2K  1 passed (7.7s)

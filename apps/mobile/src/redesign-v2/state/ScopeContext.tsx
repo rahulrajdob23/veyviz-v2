@@ -10,6 +10,8 @@ import React, {
 
 import { createBiometricFlagStorage } from '../auth/protectedStorage';
 import { useOptionalServices } from './ServicesContext';
+import { useTranslation } from 'react-i18next';
+import { t as translate } from '../i18n/instance';
 
 export type Scope = { kind: 'all-sites' } | { kind: 'site'; siteId: string; siteName: string };
 
@@ -27,7 +29,6 @@ const RAW_ALL_SITES: RawScope = { kind: 'all-sites' };
 
 // Shown in place of a site's name only while the app is holding the owner's
 // saved filter and cannot yet name the place - see the reconciliation below.
-const UNNAMED_SAVED_SITE = 'Your saved site';
 
 type ScopeValue = {
   scope: Scope;
@@ -44,11 +45,9 @@ const ScopeContext = createContext<ScopeValue>({
   scopeNotice: null,
 });
 
-// A site belongs to one business, so the choice is stored per business. Sharing
-// one key would restore a site from the previous workspace after a switch and
-// show its name as the active filter for a business it is not in.
-function storageKeyFor(workspaceId: string | null): string {
-  return `${SCOPE_KEY}.${workspaceId ?? 'default'}`;
+// Scope preferences belong to the verified actor and workspace; another login cannot inherit them.
+function storageKeyFor(workspaceId: string | null, principalId: string | null = null): string {
+  return `${SCOPE_KEY}.${workspaceId ?? 'default'}${principalId ? `.${principalId}` : ''}`;
 }
 
 // Anything read back out of storage is untrusted: a half-written or older value
@@ -90,8 +89,8 @@ const primed = new Map<string, RawScope>();
 // to avoid, which is a great deal better than an app that never opens.
 const PRIME_READ_LIMIT_MS = 2000;
 
-export async function primeStoredScope(workspaceId: string | null): Promise<void> {
-  const key = storageKeyFor(workspaceId);
+export async function primeStoredScope(workspaceId: string | null, principalId: string | null = null): Promise<void> {
+  const key = storageKeyFor(workspaceId, principalId);
   let giveUp: ReturnType<typeof setTimeout> | undefined;
   try {
     const value = await Promise.race([
@@ -125,31 +124,36 @@ export function ScopeProvider({
   // only caller that can actually tell, and it always passes the real answer.
   sitesComplete?: boolean;
 }) {
+  const { t } = useTranslation('shell');
   const services = useOptionalServices();
   const sites = services?.sites ?? [];
-  const storageKey = storageKeyFor(services?.activeWorkspaceId ?? null);
-  const [raw, setRaw] = useState<RawScope>(() => primed.get(storageKey) ?? RAW_ALL_SITES);
+  const storageKey = storageKeyFor(services?.activeWorkspaceId ?? null, services?.session?.principalId?.trim() || null);
+  const [stored, setStored] = useState(() => ({ storageKey, raw: primed.get(storageKey) ?? RAW_ALL_SITES }));
+  // Never render another actor/workspace's held scope while the new storage read is pending.
+  const raw = stored.storageKey === storageKey ? stored.raw : primed.get(storageKey) ?? RAW_ALL_SITES;
   // A tap on the scope selector in the instant after launch must win over a
   // storage read already in flight for that same launch - without this, the
   // read resolves a moment later and silently overwrites the choice the
   // owner just made with whatever (or nothing) was saved last time.
-  const chosenRef = useRef(false);
+  const chosenRef = useRef({ storageKey, chosen: false });
 
   // The choice used to be forgotten on every relaunch, so the owner re-picked
   // their site each time the app opened. Device-local only - the server has no
   // mobile scope preference to read yet, so this does not follow them to
   // another phone. Storage being unavailable simply leaves the default.
   useEffect(() => {
-    // Already read for this business before the app painted; reading it again
-    // would only replace the value with itself.
-    if (primed.has(storageKey)) return undefined;
+    // Child mount effects may already have supplied an explicit choice for this identity.
+    if (chosenRef.current.storageKey !== storageKey) chosenRef.current = { storageKey, chosen: false };
+    if (primed.has(storageKey)) {
+      if (!chosenRef.current.chosen) setStored({ storageKey, raw: primed.get(storageKey)! });
+      return undefined;
+    }
     let cancelled = false;
-    chosenRef.current = false;
     void createBiometricFlagStorage()
       .getItemAsync(storageKey)
       .then((value) => {
-        if (cancelled || chosenRef.current) return;
-        setRaw(storedScope(value) ?? RAW_ALL_SITES);
+        if (cancelled || chosenRef.current.storageKey !== storageKey || chosenRef.current.chosen) return;
+        setStored({ storageKey, raw: storedScope(value) ?? RAW_ALL_SITES });
       })
       .catch(() => undefined);
     return () => {
@@ -159,12 +163,14 @@ export function ScopeProvider({
 
   const setScope = useCallback(
     (next: Scope) => {
-      chosenRef.current = true;
+      chosenRef.current = { storageKey, chosen: true };
       const chosen: RawScope =
         next.kind === 'site'
           ? { kind: 'site', siteId: next.siteId, lastKnownName: next.siteName }
           : RAW_ALL_SITES;
-      setRaw(chosen);
+      setStored({ storageKey, raw: chosen });
+      // Update an existing launch snapshot; an ordinary choice must not bypass the next storage read.
+      if (primed.has(storageKey)) primed.set(storageKey, chosen);
       // The switch the owner just made must not wait on, or be undone by, a
       // storage write that a device without a keystore will reject outright.
       void createBiometricFlagStorage()
@@ -189,7 +195,7 @@ export function ScopeProvider({
       return {
         scope: ALL_SITES,
         scopeNotice:
-          'The site you were viewing is no longer on your list, so this is showing all sites.',
+          t('scope.removed'),
       };
     }
     // Not being able to put a name to the saved site is a reason to say so, not
@@ -203,17 +209,17 @@ export function ScopeProvider({
       scope: {
         kind: 'site',
         siteId: raw.siteId,
-        siteName: raw.lastKnownName ?? UNNAMED_SAVED_SITE,
+        siteName: raw.lastKnownName ?? t('scope.savedSite'),
       },
       // Said plainly and without overclaiming: exactly a hundred sites may be
       // the whole list or the first hundred of more, and a site dropped for
       // having no readable name arrived on a list that loaded perfectly well.
       // "Did not load fully" asserted more than the app can actually tell.
       scopeNotice: raw.lastKnownName
-        ? 'We could not check your full list of sites, so this is still the site you were viewing.'
-        : 'We could not check your full list of sites, so this is still the site you were viewing. Its name is not available right now.',
+        ? t('scope.incomplete')
+        : t('scope.unnamed'),
     };
-  }, [raw, sites, sitesComplete]);
+  }, [raw, sites, sitesComplete, t]);
 
   const value = useMemo(() => ({ scope, setScope, scopeNotice }), [scope, setScope, scopeNotice]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
@@ -224,6 +230,6 @@ export function useScope() {
 }
 
 // Scope labels are always human names. Never render a tenant or site identifier.
-export function scopeLabel(scope: Scope, allSitesLabel = 'All sites'): string {
+export function scopeLabel(scope: Scope, allSitesLabel = translate('scope.allSites', {}, 'shell')): string {
   return scope.kind === 'all-sites' ? allSitesLabel : scope.siteName;
 }

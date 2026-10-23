@@ -1,0 +1,140 @@
+
+[1A[2K[WebServer] (node:18524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[WebServer] (node:15660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+
+[1A[2K(node:42240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[WebServer] (node:15660) Warning: `--localstorage-file` was provided without a valid path
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K(node:42240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[1/7] [chromium] › tests\e2e\dashboard-alerts-journey.spec.ts:6:5 › mobile navigation closes after following a link and restores focus after Escape
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+
+[1A[2K[WebServer] [auth-redis] connection unavailable: 
+[1A[2K  1) [chromium] › tests\e2e\dashboard-alerts-journey.spec.ts:6:5 › mobile navigation closes after following a link and restores focus after Escape 
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('dialog').getByRole('link', { name: 'Alerts', exact: true })[22m
+
+
+      19 |   await expect(trigger).toBeFocused();
+      20 |   await trigger.click();
+    > 21 |   await drawer.getByRole('link', { name: 'Alerts', exact: true }).click();
+         |                                                                   ^
+      22 |   await expect(page).toHaveURL(/\/en\/alerts/);
+      23 |   await expect(drawer).toBeHidden();
+      24 |   await page.locator('main').getByRole('button', { name: 'All', exact: true }).click();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\dashboard-alerts-journey.spec.ts:21:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\dashboard-alerts-journey-m-02d54-restores-focus-after-Escape-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\dashboard-alerts-journey-m-02d54-restores-focus-after-Escape-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\dashboard-alerts-journey-m-02d54-restores-focus-after-Escape-chromium\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\dashboard-alerts-journey-m-02d54-restores-focus-after-Escape-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\dashboard-alerts-journey-m-02d54-restores-focus-after-Escape-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+[1A[2K(node:35788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:35788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[2/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:241:7 › D0 fresh line is selected and keeps its real identity after mocked save/publish
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[3/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:241:7 › D0 fresh polygon is selected and keeps its real identity after mocked save/publish
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[4/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:530:5 › D08 undo restores the renamed rule and selection; redo restores the edit (routed API)
+
+[1A[2K[WebServer] [TypeError: fetch failed] {
+[WebServer]   [cause]: [Error: getaddrinfo ENOTFOUND api-gateway-core] {
+[WebServer]     errno: -3008,
+[WebServer]     code: 'ENOTFOUND',
+[WebServer]     syscall: 'getaddrinfo',
+[WebServer]     hostname: 'api-gateway-core'
+[WebServer]   }
+[WebServer] }
+[1A[2K[5/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:553:5 › D20 polygon can finish from the focused canvas keyboard (routed API)
+[1A[2K[6/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:580:5 › D20 touch drag changes the same normalized line vertex (routed API)
+[1A[2K[7/7] [chromium] › tests\e2e\drawing-ai-rules.spec.ts:635:5 › D01-D08 canonical shared-shape draft saves every rule and survives routed cold readback
+[1A[2K  1 failed
+    [chromium] › tests\e2e\dashboard-alerts-journey.spec.ts:6:5 › mobile navigation closes after following a link and restores focus after Escape 
+  6 passed (1.1m)

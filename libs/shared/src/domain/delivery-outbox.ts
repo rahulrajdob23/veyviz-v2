@@ -81,6 +81,7 @@ export function toCustomerDeliveryState(job: DeliveryProofStateInput): CustomerD
     return 'read';
   if (authenticatedCallback && callbackState === 'delivered' && Boolean(job.providerDeliveredAt))
     return 'delivered';
+  if (job.providerAcceptanceState === 'indeterminate') return 'unknown';
   if (status === 'queued') return 'queued';
   if (status === 'sending') return 'sending';
   if (status === 'retry_scheduled') return 'retrying';
@@ -138,11 +139,13 @@ export interface DeliveryProviderAdapter<
 
 export class DeliveryProviderError extends Error {
   readonly retryable: boolean;
+  readonly acceptanceIndeterminate: boolean;
 
-  constructor(message: string, options: { retryable?: boolean } = {}) {
+  constructor(message: string, options: { retryable?: boolean; acceptanceIndeterminate?: boolean } = {}) {
     super(message);
     this.name = 'DeliveryProviderError';
     this.retryable = options.retryable ?? true;
+    this.acceptanceIndeterminate = options.acceptanceIndeterminate ?? false;
   }
 }
 
@@ -332,6 +335,22 @@ export function summarizeDeliveryPayload(payload: unknown) {
   };
   if (typeof record.campaignName === 'string') {
     summary.campaignName = sanitizeDeliveryProofText(record.campaignName).slice(0, 120);
+  }
+  const presentation = record.presentation && typeof record.presentation === 'object'
+    ? record.presentation as Record<string, unknown> : undefined;
+  if (presentation) {
+    const template = presentation.template && typeof presentation.template === 'object'
+      ? presentation.template as Record<string, unknown> : undefined;
+    summary.presentationVersion = presentation.version;
+    summary.locale = presentation.locale;
+    summary.testReplay = presentation.testReplay === true;
+    summary.templateVersion = template?.version;
+    summary.hasIncidentLinkTemplate = Boolean(template &&
+      ((Array.isArray(template.parameters) && typeof presentation.alertUrl === 'string' &&
+        template.parameters.includes(presentation.alertUrl)) || template.urlButtonIndex !== undefined));
+    if (typeof presentation.templateUnavailableReason === 'string') {
+      summary.templateUnavailableReason = sanitizeDeliveryProofText(presentation.templateUnavailableReason).slice(0, 160);
+    }
   }
   const reportArtifact =
     record.reportArtifact && typeof record.reportArtifact === 'object'

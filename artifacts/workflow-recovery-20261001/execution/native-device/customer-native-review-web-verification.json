@@ -1,0 +1,15 @@
+{
+  "status": "pass",
+  "capturedAt": "2026-10-04T07:43:41.450Z",
+  "command": "pnpm --filter @veyviz/web... --workspace-concurrency=1 run build",
+  "exitCode": 0,
+  "hostAdmissionMiB": 1826,
+  "requiredMiB": 1536,
+  "heapMiB": 1536,
+  "buildId": "8pXbHmxjfSECxtY-alGc3",
+  "log": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-review-web-with-dependencies.log",
+  "logSha": "9bb7e361052d23b7c30941311feb6c982014e19f3b441feb7851b84b6bb101ef",
+  "sourcePublication": "Original six files9cba published; canonical two-file addition pending approval",
+  "deployment": false,
+  "externalSends": 0
+}

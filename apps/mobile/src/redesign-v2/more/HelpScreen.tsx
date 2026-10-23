@@ -1,13 +1,21 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { SectionHeader } from '../design-system/components/SectionHeader';
+import { SecondaryButton, SectionHeader } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
-import { getLastRequestId } from './supportReference';
+import { useCapability } from '../state/CapabilityContext';
+import { useServices } from '../state/ServicesContext';
+import { useSupportReference } from './supportReference';
+import type { MoreStackParamList } from './MoreNavigator';
 
-export function HelpScreen() {
+export function HelpScreen({ navigation }: NativeStackScreenProps<MoreStackParamList, 'Help'>) {
+  const { t } = useTranslation('more');
   const theme = useTheme();
-  const requestId = getLastRequestId();
+  const hasNotifications = useCapability('notifications');
+  const services = useServices();
+  const requestId = useSupportReference(services.session);
 
   return (
     <ScrollView
@@ -15,7 +23,7 @@ export function HelpScreen() {
       style={{ backgroundColor: theme.color.bg }}
     >
       <View>
-        <SectionHeader title="Support" />
+        <SectionHeader title={t('support')} />
         <Text
           style={{
             color: theme.color.text2,
@@ -23,12 +31,19 @@ export function HelpScreen() {
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          If something is not working, contact your site administrator or Veyviz support.
+          {t('supportBody')}
         </Text>
+        <SecondaryButton
+          label={hasNotifications ? t('reviewNotifications') : t('openSettings')}
+          onPress={() => {
+            if (hasNotifications) navigation.navigate('Notifications');
+            else navigation.navigate('Settings');
+          }}
+        />
       </View>
 
       <View>
-        <SectionHeader title="Support reference" />
+        <SectionHeader title={t('supportReference')} />
         <Text
           style={{
             color: theme.color.text2,
@@ -37,8 +52,8 @@ export function HelpScreen() {
           }}
         >
           {requestId
-            ? `Last request reference: ${requestId}`
-            : 'No request reference yet. This appears after something fails to load.'}
+            ? t('recentReference', { reference: '\u2066' + requestId + '\u2069' })
+            : t('noReference')}
         </Text>
       </View>
     </ScrollView>

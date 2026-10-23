@@ -1,0 +1,1067 @@
+{
+  "status": "failed",
+  "runId": "4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+  "dbName": "workflow_lpr_facts_4a86dda4d6484ffe8baa13a037fd8c70",
+  "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+  "foreignTenant": "fixture-other-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+  "fixturesRetained": true,
+  "expected": {
+    "periodVisits": 1,
+    "decisionEvents": 6,
+    "distinctDecidedVisits": 1,
+    "byDecision": {
+      "denied_entry": 1,
+      "authorized_once": 1,
+      "authorized_by_manager": 1,
+      "false_read": 1,
+      "escalated": 1,
+      "resolved": 1,
+      "unknown": 0
+    },
+    "policies": {
+      "total": 4,
+      "byMode": {
+        "log_only": 1,
+        "monitor": 1,
+        "restrict": 1,
+        "auto_allow": 1,
+        "unknown": 0
+      }
+    }
+  },
+  "window": {
+    "from": 1790976405864,
+    "to": 1790980005864,
+    "convention": "[from,to)"
+  },
+  "stages": [
+    {
+      "stage": "preflight",
+      "at": "2026-10-02T22:27:45.870Z"
+    },
+    {
+      "stage": "mongo_writer",
+      "at": "2026-10-02T22:27:49.477Z"
+    },
+    {
+      "stage": "mongo_cold",
+      "at": "2026-10-02T22:27:49.549Z"
+    },
+    {
+      "stage": "input_indexes",
+      "at": "2026-10-02T22:27:49.691Z"
+    },
+    {
+      "stage": "topology_tcp",
+      "at": "2026-10-02T22:27:51.229Z"
+    },
+    {
+      "stage": "lpr_read_tcp",
+      "at": "2026-10-02T22:27:51.906Z"
+    },
+    {
+      "stage": "actual_empty_alerts_journal",
+      "at": "2026-10-02T22:27:53.564Z"
+    },
+    {
+      "stage": "native_reports_freeze",
+      "at": "2026-10-02T22:27:54.304Z"
+    },
+    {
+      "stage": "cold_reopen_same_run",
+      "at": "2026-10-02T22:27:54.887Z"
+    },
+    {
+      "stage": "new_native_run_reads_owner_mutation",
+      "at": "2026-10-02T22:27:54.895Z"
+    },
+    {
+      "stage": "R04_native_policy_actor_admission",
+      "at": "2026-10-02T22:27:55.639Z"
+    },
+    {
+      "stage": "R04_independent_cold",
+      "at": "2026-10-02T22:27:55.701Z"
+    },
+    {
+      "stage": "cleanup",
+      "at": "2026-10-02T22:27:55.747Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-02T22:27:55.749Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-02T22:27:55.751Z"
+    },
+    {
+      "stage": "close_owner",
+      "at": "2026-10-02T22:27:55.753Z"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Native owner writes independently timed two visits, six unique in-window decision identities and exact-to excluded seventh",
+      "actual": {
+        "receipts": [
+          {
+            "decision": "denied_entry",
+            "actionId": "b1323762-3d3a-4556-a8fc-5a79cc0e03d3",
+            "occurredAt": "2026-10-02T21:26:46.864Z"
+          },
+          {
+            "decision": "authorized_once",
+            "actionId": "2915f180-da58-45f0-9eed-88ad41fa8e08",
+            "occurredAt": "2026-10-02T21:26:47.864Z"
+          },
+          {
+            "decision": "authorized_by_manager",
+            "actionId": "13172ab9-60a2-4dcd-a854-d6c19d201b01",
+            "occurredAt": "2026-10-02T21:26:48.864Z"
+          },
+          {
+            "decision": "false_read",
+            "actionId": "2da5a7b1-bf6f-42ad-aa3e-86adeca75ea0",
+            "occurredAt": "2026-10-02T21:26:49.864Z"
+          },
+          {
+            "decision": "escalated",
+            "actionId": "b73b412c-4c86-48a2-904d-bfd4f0282f3a",
+            "occurredAt": "2026-10-02T21:26:50.864Z"
+          },
+          {
+            "decision": "resolved",
+            "actionId": "996507fa-bd0b-4eba-b944-c16617dd924f",
+            "occurredAt": "2026-10-02T21:26:51.864Z"
+          }
+        ],
+        "exactToActionId": "bd75954c-6983-417e-a5c1-e032d0a44873",
+        "escalationSecondary": "pending_unserved_loopback"
+      }
+    },
+    {
+      "name": "Actual LPR TCP aggregation admits exact entry/decision separation, tenant-wide inventory and explicit retained coverage",
+      "actual": {
+        "visits": 1,
+        "events": 6,
+        "distinctVisits": 1,
+        "policyInventory": 4
+      }
+    },
+    {
+      "name": "Independent unrelated tenant control remains one current policy and zero selected-window visits/actions",
+      "actual": {
+        "policies": 1,
+        "visits": 0,
+        "decisions": 0
+      }
+    },
+    {
+      "name": "Native topology-backed wrong site/camera/empty permission and internal-token denial leave owner records unchanged",
+      "actual": {
+        "denied": [
+          "wrong-site",
+          "wrong-camera",
+          "empty-permission"
+        ]
+      }
+    },
+    {
+      "name": "Native Reports freezes owner LPR aggregate facts with correct time bases, partial coverage, current tenant policy separation and no source PII",
+      "actual": {
+        "reportRunId": "RPT-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "snapshotSha256": "e256c3aacb07cb68925ed821784d2481806a47a8d8e0aa5d635bf3ef8e3c5bbf",
+        "summaryInput": null
+      }
+    },
+    {
+      "name": "Supported LPR policy/action mutation changes new freeze; cold same-run reopen remains exact original without regeneration",
+      "actual": {
+        "originalSnapshotSha256": "e256c3aacb07cb68925ed821784d2481806a47a8d8e0aa5d635bf3ef8e3c5bbf",
+        "runs": 2,
+        "mutatedDecisionEvents": 7,
+        "mutatedDistinctVisits": 2,
+        "currentPolicyModes": {
+          "log_only": 1,
+          "monitor": 0,
+          "restrict": 2,
+          "auto_allow": 1,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "name": "Actual supported recognition writes retain four scoped period policy evaluations; before/exact-to/wrong-site/foreign evaluations excluded independently of inventory or decisions",
+      "actual": {
+        "policyHits": 4,
+        "byMode": {
+          "log_only": 1,
+          "monitor": 1,
+          "restrict": 1,
+          "auto_allow": 1
+        },
+        "decisions": 9,
+        "actors": 3
+      }
+    },
+    {
+      "name": "Native fresh Reports freezes aggregate facts without PII; independent cold owner retains new and original report facts exactly",
+      "actual": {
+        "runs": 3,
+        "gapSnapshotSha256": "a03c3bf12ef31a6f1022681f36cb3e93293632ee4145e0cab9ff95e90c5fdd38"
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic recognition inputs, trusted internal principal/camera grant envelope and input camera/site records; no physical recognition, human IAM or mTLS proof",
+    "Actual owner controller writes, Mongo records/aggregations, internal-token LPR/Topology/Alerts TCP and native Reports freeze; no canned product success or completed rows",
+    "An actual empty Alerts journal owner is required by Reports; escalation uses a separate genuinely unreachable loopback client and remains pending",
+    "Analytics, Watchlist and Recordings endpoints are genuinely unserved loopback ports; Forensics gateway is unset, so unavailable status and null summaryInput remain truthful",
+    "No summary model request, report delivery, PDF/storage/browser, physical policy effects, schedule or full R04 acceptance is claimed",
+    "Owner fixture clocks change only this runner process via the existing withClock helper; no host clock change or physical restart/crash proof"
+  ],
+  "sources": [
+    {
+      "source": "services/lpr/src/domains/lpr-read.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-read.service.js",
+      "sourceSha256": "07c56f55cb16bb5938c9a48aa300465e3c5c8179298094580069bc821831bc3f",
+      "distSha256": "64ab33131a8610ff605a5963316b8eac5a993dfe1043954f5b78f4b23de3d7db"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-read.controller.ts",
+      "dist": "services/lpr/dist/domains/lpr-read.controller.js",
+      "sourceSha256": "bf77338d590294646f209a1169a0b551533b25d279469d8d0493bd44bb62a885",
+      "distSha256": "f520447d6d5e348e1ef8bcc30a88f25f7412d717d6234fe2b4efe1af8c392650"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-read.schemas.ts",
+      "dist": "services/lpr/dist/domains/lpr-read.schemas.js",
+      "sourceSha256": "317fcc3a0bafe76d952f8d5d634e6d3d8fa59ff9f53b438d5d871555348ed639",
+      "distSha256": "893659073c05e602690c5085e049f83bb453f5720db0252d2ce4b840d2a50730"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-write.controller.ts",
+      "dist": "services/lpr/dist/domains/lpr-write.controller.js",
+      "sourceSha256": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a",
+      "distSha256": "7c9a75ec5666cfadf078c8d069e61b4e42386cbd8f03737304f347801f188730"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-authority.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-authority.service.js",
+      "sourceSha256": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+      "distSha256": "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-recognition-materializer.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-recognition-materializer.service.js",
+      "sourceSha256": "6e71a5a68a8e50bb655a1ef03507538357bed8ca51b36b42407026a99c7385f4",
+      "distSha256": "f25c921ce7709185ffd8b977d69f3555fd1567755287ed8d90ef82d317fe47ea"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-outbox.service.ts",
+      "dist": "services/lpr/dist/domains/lpr-outbox.service.js",
+      "sourceSha256": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069",
+      "distSha256": "a9281812a1b8320c4b343ceeaf594bac2af8a54270829984a6430a466f464655"
+    },
+    {
+      "source": "services/lpr/src/domains/lpr-outbox.schemas.ts",
+      "dist": "services/lpr/dist/domains/lpr-outbox.schemas.js",
+      "sourceSha256": "5e6e8b4487d31f64ec3978681cd2df20b1cdc4fc713e949eed39cc1e47b44a50",
+      "distSha256": "33f57565a0bf7d4497ccd944c209e106c12cc0c42717dc474fff6e1cb52260c8"
+    },
+    {
+      "source": "services/lpr/src/workflow/lpr-workflow.store.ts",
+      "dist": "services/lpr/dist/workflow/lpr-workflow.store.js",
+      "sourceSha256": "83f98cf7733f3e39c3f3bdfc9d3c6784c059b982620f7d58cad6a31e7be143df",
+      "distSha256": "ce0f8005c3aef0453cc2bd5f7f2b5ddca76da88e96eede2778b5d4d4fa3c0a75"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSha256": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSha256": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSha256": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSha256": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSha256": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSha256": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSha256": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "distSha256": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191"
+    },
+    {
+      "source": "services/topology/src/models/camera.model.ts",
+      "dist": "services/topology/dist/models/camera.model.js",
+      "sourceSha256": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSha256": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+    },
+    {
+      "source": "services/topology/src/models/site.model.ts",
+      "dist": "services/topology/dist/models/site.model.js",
+      "sourceSha256": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+      "distSha256": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "dist": "services/alerts/dist/app.service.js",
+      "sourceSha256": "e525da84bef8f9e73c4d122cd2ef8d26aab89aedeb32cfb0b9c8991c561d2cd3",
+      "distSha256": "8605b77067287a9d84b7f7be827989440153d6c53d338155b9a5749d83374113"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "sourceSha256": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "distSha256": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "sourceSha256": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSha256": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "sourceSha256": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "distSha256": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee"
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "sourceSha256": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "distSha256": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4"
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-journal.model.ts",
+      "dist": "services/alerts/dist/models/alerts-incident-journal.model.js",
+      "sourceSha256": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "distSha256": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74"
+    },
+    {
+      "source": "services/reports/src/services/reports.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/reports.service.js",
+      "sourceSha256": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788",
+      "distSha256": "b87dd62d316c3c3f5859141cf0021f5fb11a49e01f544759a33906bbf911c5a5"
+    },
+    {
+      "source": "services/reports/src/services/report-site-facts.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-site-facts.js",
+      "sourceSha256": "97352dbac40997eea76fe6a4d1a9ec258b724c735aee2aa50b8d2782c185dd6f",
+      "distSha256": "c1f7acc0fefba279502d729db596c8b2d6ec40cfb5ef821891053f3f31f8fdcb"
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-snapshots.service.js",
+      "sourceSha256": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "distSha256": "5cd2720468de8ef5e8ee8815e8202a733f24553dbd827e758d9137a83da35cb9"
+    },
+    {
+      "source": "services/reports/src/services/report-summary-facts.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-summary-facts.js",
+      "sourceSha256": "a0db5e83685acb995536d470f2e123f194d2a202d7e57c6b7fbdc61b52e8d5cc",
+      "distSha256": "32adaea55af5fec550deb57085439c1fefb73743f6f3bfa5cf86679365970c85"
+    },
+    {
+      "source": "services/reports/src/services/report-summary-llm.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-summary-llm.service.js",
+      "sourceSha256": "f32d06a640c98304e2bd48b11f821b49e5bbdeb99d3df9e33012bee16ba5ea6b",
+      "distSha256": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0"
+    },
+    {
+      "source": "services/reports/src/services/report-evidence.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-evidence.js",
+      "sourceSha256": "395f41c9f4fe8e37228de96b4affef8bd4053262f60cc44dbe9561ec72f583c5",
+      "distSha256": "61c262866cb046590ec3376fa2967bcb68b86d4c82700ba11819a499caa99236"
+    },
+    {
+      "source": "services/reports/src/services/report-settings.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-settings.service.js",
+      "sourceSha256": "ababe11b044cd4d2530eeebca3eb129fdaa3bacc9c9b2b09b285b4110006d437",
+      "distSha256": "4a9f66728c7110688d524316674367bf0c47f5afeb7ff3d184e1750b1981d956"
+    },
+    {
+      "source": "services/reports/src/models/report-run.model.ts",
+      "dist": "services/reports/dist/services/reports/src/models/report-run.model.js",
+      "sourceSha256": "62cd0db8c16648f9ec6955c46f428fcd3029e8ebc114ff8ecffe0bacc1176351",
+      "distSha256": "1cf2248a7925fcca0388cd1c7d0b43394272485fbf7333162e22426855959814"
+    },
+    {
+      "source": "services/reports/src/models/report-settings.model.ts",
+      "dist": "services/reports/dist/services/reports/src/models/report-settings.model.js",
+      "sourceSha256": "2745c265cc65e9d5f53e0a012a6572a76aa14191c7813ff41c18d1f12695eaa1",
+      "distSha256": "920092dd6794a9106186f33eebf3600b19d43c58908d250c1d2d97aed5859c9b"
+    },
+    {
+      "source": "libs/contracts/src/report-owner-summary.ts",
+      "dist": "libs/contracts/dist/report-owner-summary.js",
+      "sourceSha256": "401539494d18bfcf41eb7be5ce3eec1298841b959709faee05cf099bb9e5aee2",
+      "distSha256": "5c70c9e20dbdb0e076e756fded3ff1837c58d02dfd66331b4b8a5340f8db378f"
+    },
+    {
+      "source": "libs/shared/src/domain/report-owner-scope.ts",
+      "dist": "libs/shared/dist/domain/report-owner-scope.js",
+      "sourceSha256": "ace8adf4689ea3f41df1a900e50229f1a8a12e1ea454407216bdf8c735920289",
+      "distSha256": "a07ce9549ee8e28ec92d033714d9a4b278e566e624f201e03f147beea47b9a08"
+    }
+  ],
+  "harnessSha256": "39066e212eb5bf47b94242293a226c01dc284f1d5d4add9025806c3e43a57917",
+  "runtimeHelperSha256": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+  "portHelperSha256": "b163bfea009e7cf3ab4b2a2dba75ce7bb4b857efb71cb3e4c3ec490d619a2b53",
+  "nativeSummary": {
+    "scope": {
+      "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+      "siteId": "site-owned",
+      "cameraIds": [
+        "registry-camera"
+      ],
+      "from": 1790976405864,
+      "to": 1790980005864
+    },
+    "policies": {
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_policy_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 4,
+      "byMode": {
+        "log_only": 1,
+        "monitor": 1,
+        "restrict": 1,
+        "auto_allow": 1,
+        "unknown": 0
+      }
+    },
+    "visits": {
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "entry_time_retained_visits",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "total": 1
+    },
+    "decisions": {
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_operator_actions",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 6,
+      "distinctVisits": 1,
+      "byDecision": {
+        "denied_entry": 1,
+        "authorized_once": 1,
+        "authorized_by_manager": 1,
+        "false_read": 1,
+        "escalated": 1,
+        "resolved": 1,
+        "unknown": 0
+      }
+    }
+  },
+  "denials": [
+    {
+      "name": "wrong-site",
+      "error": {
+        "name": "Error",
+        "status": "error",
+        "message": "Internal server error"
+      }
+    },
+    {
+      "name": "wrong-camera",
+      "error": {
+        "name": "Error",
+        "status": "error",
+        "message": "Internal server error"
+      }
+    },
+    {
+      "name": "empty-permission",
+      "error": {
+        "name": "Error",
+        "status": "error",
+        "message": "Internal server error"
+      }
+    }
+  ],
+  "originalFreeze": {
+    "reportRunId": "RPT-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+    "snapshotSha256": "e256c3aacb07cb68925ed821784d2481806a47a8d8e0aa5d635bf3ef8e3c5bbf",
+    "sourceAvailability": {
+      "scope": "available",
+      "incidents": "complete",
+      "analytics": "unavailable",
+      "cameras": "snapshot",
+      "forensics": "unavailable",
+      "recordings": "unavailable",
+      "recordingMedia": "unavailable",
+      "recordingPlayback": "unavailable",
+      "watchlist": "unavailable",
+      "watchlistProfiles": "unavailable",
+      "notifications": "unavailable",
+      "lprPolicies": "available",
+      "lprDecisions": "partial",
+      "lpr": "partial",
+      "systemHealth": "partial",
+      "forecast": "unavailable"
+    },
+    "siteFacts": {
+      "scope": {
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "siteId": "site-owned",
+        "cameraIds": [
+          "registry-camera"
+        ],
+        "from": 1790976405864,
+        "to": 1790980005864
+      },
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "sources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+          "status": "available",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "complete",
+          "basis": "current_tenant_policy_inventory",
+          "reason": "current_tenant_policy_inventory",
+          "metrics": {
+            "policyInventory": 4,
+            "log_only": 1,
+            "monitor": 1,
+            "restrict": 1,
+            "auto_allow": 1,
+            "unknown": 0
+          },
+          "attribution": "tenant_wide"
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "decision_time_retained_operator_actions",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "decisionEvents": 6,
+            "distinctDecidedVisits": 1,
+            "denied_entry": 1,
+            "authorized_once": 1,
+            "authorized_by_manager": 1,
+            "false_read": 1,
+            "escalated": 1,
+            "resolved": 1,
+            "unknown": 0
+          }
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "entry_time_retained_visits",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "totalVisits": 1
+          }
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "observedFrom": null,
+          "dataThrough": null,
+          "basis": "retained_live_state_observations",
+          "timeBasis": "Retained camera status snapshot captured at 2026-10-02T22:26:46.864Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+        }
+      }
+    }
+  },
+  "newFreeze": {
+    "reportRunId": "RPT-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70-after-owner-mutation",
+    "siteFacts": {
+      "scope": {
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "siteId": "site-owned",
+        "cameraIds": [
+          "registry-camera"
+        ],
+        "from": 1790976405864,
+        "to": 1790980005864
+      },
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "sources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+          "status": "available",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "complete",
+          "basis": "current_tenant_policy_inventory",
+          "reason": "current_tenant_policy_inventory",
+          "metrics": {
+            "policyInventory": 4,
+            "log_only": 1,
+            "monitor": 0,
+            "restrict": 2,
+            "auto_allow": 1,
+            "unknown": 0
+          },
+          "attribution": "tenant_wide"
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "decision_time_retained_operator_actions",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "decisionEvents": 7,
+            "distinctDecidedVisits": 2,
+            "denied_entry": 1,
+            "authorized_once": 2,
+            "authorized_by_manager": 1,
+            "false_read": 1,
+            "escalated": 1,
+            "resolved": 1,
+            "unknown": 0
+          }
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "entry_time_retained_visits",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "totalVisits": 1
+          }
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "observedFrom": null,
+          "dataThrough": null,
+          "basis": "retained_live_state_observations",
+          "timeBasis": "Retained camera status snapshot captured at 2026-10-02T22:26:46.864Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+        }
+      }
+    },
+    "snapshotSha256": "f305f415116beadc91d9dad93b57388d5ef3683cba40015572adff9ae52cc113"
+  },
+  "gapInputs": {
+    "hitInputs": [
+      {
+        "id": "R04-log_only-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976435864,
+        "mode": "log_only",
+        "policyId": "6ac02fe7dc7de3b2ec05ce4c"
+      },
+      {
+        "id": "R04-monitor-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976436864,
+        "mode": "monitor",
+        "policyId": "6ac02fe7dc7de3b2ec05ce4f"
+      },
+      {
+        "id": "R04-restrict-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976437864,
+        "mode": "restrict",
+        "policyId": "6ac02fe7dc7de3b2ec05ce52"
+      },
+      {
+        "id": "R04-auto_allow-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976438864,
+        "mode": "auto_allow",
+        "policyId": "6ac02fe7dc7de3b2ec05ce55"
+      },
+      {
+        "id": "R04-before-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976405863,
+        "mode": "log_only",
+        "policyId": "6ac02fe7dc7de3b2ec05ce4c"
+      },
+      {
+        "id": "R04-exact-to-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790980005864,
+        "mode": "monitor",
+        "policyId": "6ac02fe7dc7de3b2ec05ce4f"
+      },
+      {
+        "id": "R04-wrong-site-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "other-camera",
+        "siteId": "site-other",
+        "ts": 1790976440864,
+        "mode": "restrict",
+        "policyId": "6ac02fe7dc7de3b2ec05ce52"
+      },
+      {
+        "id": "R04-foreign-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "tenantId": "fixture-other-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "cameraId": "registry-camera",
+        "siteId": "site-owned",
+        "ts": 1790976441864,
+        "mode": "monitor",
+        "policyId": "6ac02fe7dc7de3b2ec05ce58"
+      }
+    ],
+    "actorActionIds": [
+      "42158583-046f-4b3e-b78d-3bcca6ff5d42",
+      "ee99c20b-df9d-4de2-827b-a04655c559cc"
+    ],
+    "expectedPolicyHits": {
+      "total": 4,
+      "byMode": {
+        "log_only": 1,
+        "monitor": 1,
+        "restrict": 1,
+        "auto_allow": 1
+      }
+    },
+    "expectedActorAggregate": {
+      "decisionEvents": 9,
+      "distinctActors": 3,
+      "unknownActorEvents": 0
+    }
+  },
+  "gapNativeSummary": {
+    "scope": {
+      "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+      "siteId": "site-owned",
+      "cameraIds": [
+        "registry-camera"
+      ],
+      "from": 1790976405864,
+      "to": 1790980005864
+    },
+    "policies": {
+      "capturedAt": "2026-10-02T22:27:55.632Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_policy_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 4,
+      "byMode": {
+        "log_only": 1,
+        "monitor": 1,
+        "restrict": 1,
+        "auto_allow": 1,
+        "unknown": 0
+      }
+    },
+    "visits": {
+      "capturedAt": "2026-10-02T22:27:55.632Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "entry_time_retained_visits",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "total": 5
+    },
+    "decisions": {
+      "capturedAt": "2026-10-02T22:27:55.632Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_operator_actions",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 9,
+      "distinctVisits": 3,
+      "byDecision": {
+        "denied_entry": 1,
+        "authorized_once": 2,
+        "authorized_by_manager": 3,
+        "false_read": 1,
+        "escalated": 1,
+        "resolved": 1,
+        "unknown": 0
+      }
+    }
+  },
+  "gapFreeze": {
+    "reportRunId": "RPT-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70-R04-policy-actors",
+    "siteFacts": {
+      "scope": {
+        "tenantId": "fixture-lpr-facts-4a86dda4-d648-4ffe-8baa-13a037fd8c70",
+        "siteId": "site-owned",
+        "cameraIds": [
+          "registry-camera"
+        ],
+        "from": 1790976405864,
+        "to": 1790980005864
+      },
+      "capturedAt": "2026-10-02T22:26:46.864Z",
+      "sources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Current tenant-wide policy inventory at capture time; no selected-site attribution.",
+          "status": "available",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "complete",
+          "basis": "current_tenant_policy_inventory",
+          "reason": "current_tenant_policy_inventory",
+          "metrics": {
+            "policyInventory": 4,
+            "log_only": 1,
+            "monitor": 1,
+            "restrict": 1,
+            "auto_allow": 1,
+            "unknown": 0
+          },
+          "attribution": "tenant_wide"
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Operator decision events by decision time in [from,to); distinct visits counted separately.",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "decision_time_retained_operator_actions",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "decisionEvents": 9,
+            "distinctDecidedVisits": 3,
+            "denied_entry": 1,
+            "authorized_once": 2,
+            "authorized_by_manager": 3,
+            "false_read": 1,
+            "escalated": 1,
+            "resolved": 1,
+            "unknown": 0
+          }
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "partial",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "dataThrough": null,
+          "completeness": "partial",
+          "basis": "entry_time_retained_visits",
+          "reason": "Retained history has no completeness watermark or retention coverage proof.",
+          "metrics": {
+            "totalVisits": 5
+          }
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "capturedAt": "2026-10-02T22:26:46.864Z",
+          "observedFrom": null,
+          "dataThrough": null,
+          "basis": "retained_live_state_observations",
+          "timeBasis": "Retained camera status snapshot captured at 2026-10-02T22:26:46.864Z; available dated source observation times are unavailable; missing or invalid source observation times remain unknown; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This retained snapshot does not establish historical uptime or current connectivity."
+        }
+      }
+    },
+    "snapshotSha256": "a03c3bf12ef31a6f1022681f36cb3e93293632ee4145e0cab9ff95e90c5fdd38"
+  },
+  "missingDimensions": {
+    "ownerPolicyHits": null,
+    "ownerActors": null,
+    "reportPolicyHits": null,
+    "reportActors": null
+  },
+  "failure": {
+    "stage": "R04_independent_cold",
+    "name": "AssertionError",
+    "message": "R04 report omits policy-hit and actor availability/evidence despite actual retained owner inputs; inventory and decision totals cannot substitute"
+  },
+  "capturedAt": "2026-10-02T22:27:55.765Z"
+}

@@ -3,6 +3,11 @@ name: veyviz-business-event-chain
 description: Implement or validate Veyviz Drawing, AI-rule, Alert, Analytics, Operations Ledger, LPR, Watchlist, Report, and Forensics business chains. Use when a feature creates, transforms, audits, summarizes, or presents a business event.
 ---
 
+## Required execution location
+
+Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+
+
 # Veyviz Business Event Chain
 
 Prove the business outcome across every intended product surface.

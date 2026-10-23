@@ -1,0 +1,489 @@
+{
+  "at": "2026-10-05T10:46:54.229Z",
+  "mode": "main",
+  "packetSHA256": "c87400b4cd3a4e5874e76b725d5f31a76bb686f9a53528a9494aa0ee3e1a058c",
+  "completed": false,
+  "fullR08Accepted": false,
+  "contractDecision": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-existing-contracts-human-decision-20261005.json",
+    "sha256": "323259234caaf760502847aa11bda2f0f3c4170a886396d3283778ebee295ec2",
+    "questionItemId": "call_Ol6o8DH7lfw8EqaB6OKVZBcf",
+    "questionIndex": 0,
+    "directHumanReply": "Yes—test both existing contracts"
+  },
+  "authentication": "existing Reports local E2E audit seam; not human OIDC",
+  "humanCodeFlows": 0,
+  "newIamGrants": 0,
+  "newSecurityIdentities": 0,
+  "outputs": [],
+  "resources": [
+    {
+      "kind": "nativeTCP",
+      "port": 58310
+    },
+    {
+      "kind": "nativeTCP",
+      "port": 58312
+    },
+    {
+      "kind": "nativeTCP",
+      "port": 58317
+    },
+    {
+      "kind": "nativeGateway",
+      "port": 58322
+    },
+    {
+      "kind": "Web512",
+      "pid": 20636,
+      "port": 58323
+    },
+    {
+      "kind": "Playwright",
+      "pid": 29636
+    }
+  ],
+  "stage": "Web_iframe_PDF_missing_owner",
+  "supervision": {
+    "request": {
+      "mode": "business",
+      "pid": 30696,
+      "parentPid": 15068,
+      "nonce": "9810735a-7742-46f2-9af4-0da5423eccd8",
+      "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-launch-packet-20261005.json",
+      "freezeSHA": "c87400b4cd3a4e5874e76b725d5f31a76bb686f9a53528a9494aa0ee3e1a058c",
+      "wrapperSHA": "a378ae62217db8db4f838dff3b7925cd9210672b8238cd70d247b5579db2d33a",
+      "stdinTTY": true,
+      "streams": {
+        "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-final-source-main.runner.stdout.log",
+        "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-final-source-main.runner.stderr.log"
+      }
+    },
+    "ack": {
+      "admitted": true,
+      "nonce": "9810735a-7742-46f2-9af4-0da5423eccd8",
+      "pid": 30696,
+      "actualPty": true,
+      "dependencyProfile": "R08_host_only",
+      "freezeSHA": "c87400b4cd3a4e5874e76b725d5f31a76bb686f9a53528a9494aa0ee3e1a058c",
+      "mode": "business",
+      "fourStreamsEstablished": true,
+      "argvVerified": true,
+      "bounds": {
+        "hostAbortMiB": 512,
+        "maximumSeconds": 600,
+        "coldHeapMiB": 128,
+        "aggregateNodeRssMaximumMiB": 1536,
+        "sampleSeconds": 2,
+        "vmMinimumMiB": null,
+        "hostMinimumMiB": 1536,
+        "hostConsecutiveSamples": 2,
+        "eachNodeRssMaximumMiB": 850,
+        "heapMiB": 512
+      },
+      "hostFreeMiB": 1871,
+      "parentPid": 15068,
+      "actualVmFreeMiB": null,
+      "wrapperSHA": "a378ae62217db8db4f838dff3b7925cd9210672b8238cd70d247b5579db2d33a",
+      "creationDate": "2026-10-05T10:46:53.2177350Z"
+    }
+  },
+  "nativeContractCheck": {
+    "nativeExit": 0,
+    "namedExports": [
+      {
+        "service": "reports",
+        "file": "services/report-snapshots.service",
+        "name": "ReportSnapshotsService",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/reports.service",
+        "name": "ReportsService",
+        "arity": 18
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/reports.controller",
+        "name": "ReportsDomainController",
+        "arity": 2
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/reports.service",
+        "name": "ReportsDomainService",
+        "arity": 3
+      },
+      {
+        "service": "reports",
+        "file": "domains/reports/tenant-purge.service",
+        "name": "ReportsTenantPurgeService",
+        "arity": 2
+      },
+      {
+        "service": "topology",
+        "file": "domains/topology/topology.service",
+        "name": "TopologyDomainService",
+        "arity": 17
+      },
+      {
+        "service": "topology",
+        "file": "domains/topology/topology.controller",
+        "name": "TopologyDomainController",
+        "arity": 1
+      },
+      {
+        "service": "topology",
+        "file": "services/cameras.service",
+        "name": "CamerasService",
+        "arity": 5
+      },
+      {
+        "service": "topology",
+        "file": "services/sites.service",
+        "name": "SitesService",
+        "arity": 5
+      },
+      {
+        "service": "lpr",
+        "file": "domains/lpr-read.service",
+        "name": "LprReadService",
+        "arity": 8
+      },
+      {
+        "service": "lpr",
+        "file": "domains/lpr-read.controller",
+        "name": "LprReadController",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "api/reports/reports.controller",
+        "name": "ReportsController",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "services/reports.service",
+        "name": "ReportsService",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "services/report-settings.service",
+        "name": "ReportSettingsService",
+        "arity": 0
+      },
+      {
+        "service": "api-gateway",
+        "file": "i18n/app-i18n.service",
+        "name": "AppI18nService",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "i18n/request-language.resolver",
+        "name": "RequestLanguageResolver",
+        "arity": 0
+      },
+      {
+        "service": "api-gateway",
+        "file": "auth/roles.guard",
+        "name": "RolesGuard",
+        "arity": 1
+      },
+      {
+        "service": "api-gateway",
+        "file": "auth/permissions.guard",
+        "name": "PermissionsGuard",
+        "arity": 2
+      },
+      {
+        "service": "api-gateway",
+        "file": "common/problem.filter",
+        "name": "ProblemDetailsFilter",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/report-site-facts",
+        "name": "readSiteReportFacts",
+        "arity": 3
+      },
+      {
+        "service": "reports",
+        "file": "services/report-pdf.renderer",
+        "name": "renderReportPdf",
+        "arity": 1
+      },
+      {
+        "service": "reports",
+        "file": "services/report-pdf.renderer",
+        "name": "resolveReportRendererMode",
+        "arity": 0
+      }
+    ],
+    "schemaAndMethodShapeChecks": 6,
+    "actualRetainedLprAdapterShape": true,
+    "ownerCalls": 0,
+    "ownersStarted": 0,
+    "dbWrites": 0,
+    "auth": 0,
+    "browserStarts": 0,
+    "qualification": "Export presence/arity and native pure adapter result from retained genuine LPR response; runtime owners still independently verified during admitted main."
+  },
+  "originalGraphBefore": {
+    "agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alert_types": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "alerts_incident_journal_cursors": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "camera_live_states": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "cameras": {
+      "count": 3,
+      "sha256": "843832c524c3cdf4318d3437338c5ab38927ec8a6a3fcf47b687831c230e031f"
+    },
+    "iam_destroyed_principals": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_permissions": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "iam_principal_bindings": {
+      "count": 1,
+      "sha256": "80361d2949f93906def5064b21b014d983251ce65024e379997d52a3566aa0b6"
+    },
+    "iam_role_permissions": {
+      "count": 4,
+      "sha256": "fd59fa7ce6ef75b4f77790b3bc31ea43a60f8af60c3fde7e8dd5db773e5b6d00"
+    },
+    "iam_roles": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "occupancy_counts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeter_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "perimeters": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "recordings": {
+      "count": 3,
+      "sha256": "052eb63e7138febdfc21a3672406a4d72351148840facd58970901bf214efa12"
+    },
+    "report_agents": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_camera_copies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "report_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reportRuns": {
+      "count": 1,
+      "sha256": "d6fe852e8f1424b1fa36f68000f13e04621696f27155d16255b95fc70710e39f"
+    },
+    "scheduled_report_ticks": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sites": {
+      "count": 3,
+      "sha256": "03fe0ce4b1533bf356ab63d30f825594f2578d659c23e5a77cdcb034d83cc2aa"
+    },
+    "watchlist_matches": {
+      "count": 7,
+      "sha256": "ddc3d271f18f25442b1ff517b7458e340c137e9b236814694b46dd981a13ec62"
+    },
+    "watchlist_people": {
+      "count": 4,
+      "sha256": "4a0a8041a920c43f175baabd720012e213ef93898cb7aa9214cb239becd073ab"
+    },
+    "watchlist_policies": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_subscribers": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "watchlist_sync_configs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "zones": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "nativeLprResponse": {
+    "scope": {
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "siteId": "site-a",
+      "cameraIds": [
+        "resource-a"
+      ],
+      "from": 1790981320274,
+      "to": 1790981337324
+    },
+    "policies": {
+      "capturedAt": "2026-10-05T10:46:56.285Z",
+      "dataThrough": null,
+      "completeness": "complete",
+      "basis": "current_tenant_policy_inventory",
+      "reason": null,
+      "attribution": "tenant_wide",
+      "total": 0,
+      "byMode": {
+        "log_only": 0,
+        "monitor": 0,
+        "restrict": 0,
+        "auto_allow": 0,
+        "unknown": 0
+      }
+    },
+    "visits": {
+      "capturedAt": "2026-10-05T10:46:56.285Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "entry_time_retained_visits",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "total": 0
+    },
+    "decisions": {
+      "capturedAt": "2026-10-05T10:46:56.285Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_operator_actions",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctVisits": 0,
+      "byDecision": {
+        "denied_entry": 0,
+        "authorized_once": 0,
+        "authorized_by_manager": 0,
+        "false_read": 0,
+        "escalated": 0,
+        "resolved": 0,
+        "unknown": 0
+      }
+    },
+    "actors": {
+      "capturedAt": "2026-10-05T10:46:56.285Z",
+      "dataThrough": null,
+      "completeness": "partial",
+      "basis": "decision_time_retained_principals",
+      "reason": "Retained history has no completeness watermark or retention coverage proof.",
+      "events": 0,
+      "distinctActors": 0,
+      "unknownActorEvents": 0
+    },
+    "policyHits": {
+      "capturedAt": "2026-10-05T10:46:56.285Z",
+      "dataThrough": null,
+      "completeness": "unavailable",
+      "basis": "historical_policy_evaluations_not_retained",
+      "reason": "No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits."
+    }
+  },
+  "historicalRenderInput": {
+    "basis": "explicit_owner_backed_in_memory_render_audit_fixture",
+    "baseNativeSnapshotSHA256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176",
+    "nativeLprResponseSHA256": "6cea4e82e3fcb17c6703edd67e25f7deefb9184c96dc776b33c51b209bdbcc4e",
+    "changes": [
+      "siteFacts.sources.lpr*"
+    ],
+    "persisted": false,
+    "immutableNativeSnapshotClaim": false,
+    "noNewObservations": true,
+    "sha256": "83ea70ae2e458daafa4b658f6179387583d32151fd72b6098268560706cb77cd"
+  },
+  "buildTemplateDataSeam": "Admitted retained native facts selection only; native renderFrozenSnapshot, Web iframe and PDF renderer. Not full live owner-facts generation proof.",
+  "preWebStateOracles": [
+    {
+      "state": "missing_owner",
+      "reportRunId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+      "snapshotSHA256": "c28b91c35abf8ba9733dbff7b99fcd0fa79c7787c9720e4de9e5aa9edaf948ed"
+    },
+    {
+      "state": "valid_zero",
+      "reportRunId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+      "snapshotSHA256": "132716ae402c533234e3a389608abc4d9e2dc142a02d251489498c1194bc42d4"
+    },
+    {
+      "state": "stale_owner",
+      "reportRunId": "RPT-r09-dbb992c0-f799-4050-b552-ceaa7b6b9f7e-bson",
+      "snapshotSHA256": "d1c7d7a7b7e66bb57e9fdf22f7b79a8ed2b77cd25b6fd4bab9721f43ecab76cc"
+    },
+    {
+      "state": "partial_retained_history",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "snapshotSHA256": "7b31f23830655496964cb8253be962375fe048422562bb0af2e062110ec11176"
+    },
+    {
+      "state": "historical_lpr_unavailable",
+      "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+      "snapshotSHA256": "83ea70ae2e458daafa4b658f6179387583d32151fd72b6098268560706cb77cd"
+    }
+  ],
+  "error": {
+    "name": "AssertionError",
+    "message": "inspect_native_UI_failure\n\n1 !== 0\n",
+    "stack": [
+      "AssertionError [ERR_ASSERTION]: inspect_native_UI_failure",
+      "",
+      "1 !== 0",
+      "",
+      "    at run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-parity-tail.cjs:106:380)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    ]
+  },
+  "closedResources": [
+    "GatewaySettingsRPC",
+    "GatewayReportRPC",
+    "Gateway",
+    "TCP:58317",
+    "RPC:58312",
+    "TCP:58312",
+    "RPC:58310",
+    "TCP:58310",
+    "Mongo"
+  ],
+  "resourcesClosed": true,
+  "nativeExit": 1
+}

@@ -1,0 +1,43 @@
+﻿{
+    "pid":  19796,
+    "forcedPreservationUnverified":  false,
+    "closed":  true,
+    "samples":  [
+                    {
+                        "hostFreeMiB":  2466,
+                        "owned":  [
+                                      {
+                                          "workingSetMiB":  83.37,
+                                          "pid":  19796
+                                      },
+                                      {
+                                          "workingSetMiB":  9.6,
+                                          "pid":  19820
+                                      }
+                                  ],
+                        "elapsedSeconds":  0.5406065,
+                        "at":  "2026-10-05T05:29:33.4975390Z"
+                    },
+                    {
+                        "hostFreeMiB":  2549,
+                        "owned":  [
+
+                                  ],
+                        "elapsedSeconds":  3.0276185,
+                        "at":  "2026-10-05T05:29:35.8716664Z"
+                    }
+                ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "killed":  [
+
+               ],
+    "stdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI10-owned-cold-20261005T052932070.stdout.log",
+    "nativeExit":  0,
+    "creationDate":  "2026-10-05T05:29:32.7471530Z",
+    "phase":  "cold",
+    "stderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\AI10-owned-cold-20261005T052932070.stderr.log",
+    "parentPid":  22384,
+    "abortReason":  null
+}

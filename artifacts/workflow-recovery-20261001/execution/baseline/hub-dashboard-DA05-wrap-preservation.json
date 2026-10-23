@@ -1,0 +1,17 @@
+{
+  "beforeSha256": "d296efb66acb8b01eb8be587041ffcf39a5ce23e11632d4cf98242534193265f",
+  "afterSha256": "d155cb36063f2f992e8a07009a972a52e9ff8de592e26fec3bf74084864380c6",
+  "edits": [
+    {
+      "after": "<SheetDescription className=\"text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]\">",
+      "before": "<SheetDescription className=\"text-muted-foreground text-sm\">",
+      "count": 1
+    },
+    {
+      "after": "<Button\n                    asChild\n                    size=\"sm\"\n                    variant=\"outline\"\n                    className=\"h-auto min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]\"\n                  >",
+      "before": "<Button asChild size=\"sm\" variant=\"outline\">",
+      "count": 3
+    }
+  ],
+  "qualification": "Only exact description and three local action wrappers; reversing reproduces exact retained dirty before bytes; then existing period/report strict proof applies."
+}

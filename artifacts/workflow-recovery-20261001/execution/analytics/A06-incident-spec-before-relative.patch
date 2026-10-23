@@ -1,0 +1,49 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/analytics/A06-source-before/app.service.incident-analytics.spec.ts b/services/alerts/src/app.service.incident-analytics.spec.ts
+index 62607f996..ecfc21feb 100644
+--- a/artifacts/workflow-recovery-20261001/execution/analytics/A06-source-before/app.service.incident-analytics.spec.ts
++++ b/services/alerts/src/app.service.incident-analytics.spec.ts
+@@ -124,7 +124,7 @@ describe('Alerts-owned grouped incident analytics', () => {
+               $and: [
+                 '$metadataPresent',
+                 { $gte: ['$firstSeenAt', 100] },
+-                { $lte: ['$firstSeenAt', 200] },
++                { $lt: ['$firstSeenAt', 200] },
+               ],
+             },
+             1,
+@@ -208,7 +208,7 @@ describe('Alerts-owned grouped incident analytics', () => {
+     expect(pipeline[0].$match).toMatchObject({
+       tenantId: 'tenant-a',
+       siteId: 'site-a',
+-      ts: { $gte: 100, $lte: 200 },
++      ts: { $gte: 100, $lt: 200 },
+     });
+     const facets = pipeline.at(-1).$facet;
+     for (const [name, branch] of Object.entries(facets)) {
+@@ -250,7 +250,7 @@ describe('Alerts-owned grouped incident analytics', () => {
+       $match: {
+         tenantId: 'tenant-a',
+         cameraId: { $in: ['camera-a'] },
+-        ts: { $gte: 100, $lte: 200 },
++        ts: { $gte: 100, $lt: 200 },
+         incidentId: { $type: 'string', $ne: '' },
+         siteId: 'site-a',
+         floorId: 'floor-a',
+@@ -360,7 +360,7 @@ describe('Alerts-owned grouped incident analytics', () => {
+     expect(aggregate).not.toHaveBeenCalled();
+   });
+ 
+-  it('uses detection timestamps for a matching incident-list drilldown', async () => {
++  it('uses a half-open detection interval for a matching incident-list drilldown', async () => {
+     const distinct = jest.fn(() => ({
+       exec: jest.fn().mockResolvedValue(['incident-a']),
+     }));
+@@ -400,7 +400,7 @@ describe('Alerts-owned grouped incident analytics', () => {
+       tenantId: 'tenant-a',
+       cameraId: { $in: ['camera-a'] },
+       siteId: 'site-a',
+-      ts: { $gte: 100, $lte: 200 },
++      ts: { $gte: 100, $lt: 200 },
+       incidentId: { $type: 'string', $ne: '' },
+     });
+     expect(countDocuments).toHaveBeenCalledWith(

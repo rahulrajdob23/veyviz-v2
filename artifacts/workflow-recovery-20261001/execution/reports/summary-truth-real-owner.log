@@ -1,0 +1,165 @@
+[Nest] 16144  - 02/10/2026, 3:44:28 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'T', "There were"... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:28 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'T', "There were"... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:28 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'I', "Incidents "... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:28 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'I', "Incidents "... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: The operation was aborted due to timeout
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: The operation was aborted due to timeout
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'E', "English su"... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'E', "English su"... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'ت', "تم تسجيل 9"... is not valid JSON
+[Nest] 16144  - 02/10/2026, 3:44:29 pm    WARN [ReportSummaryLlmService] Report summary LLM request failed: Unexpected token 'ت', "تم تسجيل 9"... is not valid JSON
+{
+  "artifact": "summary-truth-real-owner-2026-10-02T10-14-30.007Z-548bb870-a511-4881-a90b-a39ab21cbfe4.json",
+  "completed": true,
+  "checks": [
+    {
+      "name": "R15 en: original actual unavailable-Analytics saved run stays null/no HTTP",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1"
+      }
+    },
+    {
+      "name": "R15 ar: original actual unavailable-Analytics saved run stays null/no HTTP",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6"
+      }
+    },
+    {
+      "name": "R16 en: AI-off persisted usable deterministic report with no model request",
+      "pass": true,
+      "actual": {
+        "metricHash": "8a02fe2b9de06283301f7257831bbafd04ce93a670b03789fb79dce5a07722b3"
+      }
+    },
+    {
+      "name": "R15 en: existing null-input unavailable-Analytics path never calls model",
+      "pass": true,
+      "actual": {
+        "sourceAvailability": {
+          "scope": "available",
+          "incidents": "complete",
+          "analytics": "unavailable",
+          "cameras": "snapshot",
+          "forensics": "unavailable",
+          "lpr": "unavailable",
+          "lprPolicies": "unavailable",
+          "lprDecisions": "unavailable",
+          "recordings": "unavailable",
+          "recordingMedia": "unavailable",
+          "recordingPlayback": "unavailable",
+          "watchlist": "unavailable",
+          "watchlistProfiles": "unavailable",
+          "notifications": "unavailable",
+          "systemHealth": "partial",
+          "forecast": "unavailable"
+        }
+      }
+    },
+    {
+      "name": "R16 ar: AI-off persisted usable deterministic report with no model request",
+      "pass": true,
+      "actual": {
+        "metricHash": "271fa619d2cbaf20570e143cdddb2fc7e95addb005c34ffca63c7bf1527411d0"
+      }
+    },
+    {
+      "name": "R15 ar: existing null-input unavailable-Analytics path never calls model",
+      "pass": true,
+      "actual": {
+        "sourceAvailability": {
+          "scope": "available",
+          "incidents": "complete",
+          "analytics": "unavailable",
+          "cameras": "snapshot",
+          "forensics": "unavailable",
+          "lpr": "unavailable",
+          "lprPolicies": "unavailable",
+          "lprDecisions": "unavailable",
+          "recordings": "unavailable",
+          "recordingMedia": "unavailable",
+          "recordingPlayback": "unavailable",
+          "watchlist": "unavailable",
+          "watchlistProfiles": "unavailable",
+          "notifications": "unavailable",
+          "systemHealth": "partial",
+          "forecast": "unavailable"
+        }
+      }
+    },
+    {
+      "name": "R15/R16 en fabricated-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en unsupported-cause: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en unsupported-forecast: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en malformed: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en wrong-ids: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en duplicate-ids: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en extra-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en timeout: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 en accepted-selection: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar english-model-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar arabic-fabricated-prose: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15/R16 ar arabic-selection: checked sentences/fallback; unchanged frozen numbers; cold persistence",
+      "pass": true
+    },
+    {
+      "name": "R15 source instructions/fabricated demand remain excluded from every model request",
+      "pass": true,
+      "actual": {
+        "requests": 24
+      }
+    },
+    {
+      "name": "R16 en: original owner snapshot/summary preserved byte-for-byte",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1",
+        "sourceHash": "54b52aebf3b1d2af465beaf536901cc88dfeccf737a197830556b9d7a063154e"
+      }
+    },
+    {
+      "name": "R16 ar: original owner snapshot/summary preserved byte-for-byte",
+      "pass": true,
+      "actual": {
+        "sourceRunId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6",
+        "sourceHash": "1f0df04b6754cea72a0cfd1b2b6c09247c6bb7ede4378ddc58ab92c8c4d09195"
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "kind": "P02-Web10-postLP10-observer-source-preparation10",
+  "completed": true,
+  "finalFreezeReady": true,
+  "freezeWritten": true,
+  "strictOriginalUnchangedPins": 184,
+  "explicitReviewedWebPins": 6,
+  "actualChangedWebHashes": 3,
+  "buildId": "B0F6jUoyWqt3KwiRTOOMD",
+  "pins": 216,
+  "pure": {
+    "kind": "P02-pure-native-observer-language-check09",
+    "completed": true,
+    "checks": 15,
+    "exactReceiverAndArguments": true,
+    "syncResultIdentity": true,
+    "promiseIdentity": true,
+    "errorIdentity": true,
+    "diagnosticFailureDoesNotAlterProductReturn": true,
+    "boundedMachineErrorCode": true,
+    "rawMessageSaved": false,
+    "nativeOwnersStarted": 0,
+    "nativeImports": 0,
+    "authFlows": 0,
+    "requests": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "productResponsesMocked": 0,
+    "productExecutionProven": false,
+    "familyAccepted": false
+  },
+  "source": {
+    "kind": "P02-native-observer-source-entry09",
+    "completed": true,
+    "selectedSources": 9,
+    "sourceSeams": 28,
+    "web10ExactReviewedPins": 6,
+    "originalCompositionLeaseConsumedVerified": true,
+    "ownersStarted": 0,
+    "nativeImports": 0,
+    "requests": 0,
+    "authFlows": 0,
+    "grants": 0,
+    "dataWrites": 0,
+    "actualInterceptionExecuted": false,
+    "familyAccepted": false
+  },
+  "nativeImports": 0,
+  "ownersStarted": 0,
+  "requests": 0,
+  "authFlows": 0,
+  "grants": 0,
+  "dataWrites": 0,
+  "familyAccepted": false,
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-launch-ready08-20261006.json",
+    "sha256": "430e3bb90b86070c11755d85b1197f9dcc36422981defa15402b31c9248dba72"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-native-post-LP10-Web10-observer-custody10-20261006.json",
+    "sha256": "fc413dd31e00498f30aed7a0b200c9605dbe1b55b0c9f793d2105c8f1c4128e5"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "d48a9071cc96c8d25d745445245b51e5303729c4524224e757acb3235c0cf625",
+    "bytes": 25510
+  },
+  "prefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\permissions\\P02-native-08-main"
+}

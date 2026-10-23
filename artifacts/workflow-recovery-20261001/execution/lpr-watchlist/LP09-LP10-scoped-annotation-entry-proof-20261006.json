@@ -1,0 +1,97 @@
+{
+  "kind": "LP09-LP10-scoped-annotation-composed-entry-before-effects",
+  "completed": true,
+  "entryProof": {
+    "completed": true,
+    "composedLeaseAndSourceAdmission": true,
+    "protectedEnvelopeAndSealedCredentialBinding": true,
+    "historicalRecoveryClientPinsPresent": true,
+    "retainedContainerBinding": true,
+    "ownerStarts": 0,
+    "auth": 0,
+    "grants": 0,
+    "fixtureWrites": 0,
+    "checkpointWrites": 0,
+    "builds": 0,
+    "nativeGlobalCatalogue": true,
+    "requiredCustomerKeys": [
+      "alerts.alerts.read",
+      "analytics.lnpr.read",
+      "camera.registry.read",
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate",
+      "recording.files.read",
+      "topology.agents.read",
+      "topology.sites.read",
+      "topology.zones.read"
+    ],
+    "existingRequiredRows": 7,
+    "preparedMissingDefinitions": [
+      "lpr.policies.read",
+      "lpr.policies.write",
+      "lpr.purposes.read",
+      "lpr.visits.annotate"
+    ],
+    "preparedMissingDefinitionCount": 4,
+    "allRequiredRowsAlreadyExist": false,
+    "allExistingRowsHaveNoTenantId": true,
+    "canonicalNativeRouteKeysVerified": true,
+    "customerCatalogueOmitsReserved": true,
+    "reservedKeysNotRequired": true,
+    "nativeFixtureSchemaVerified": true,
+    "globalCatalogueSHA256": "69964d908431edf781dd53351166eb8e6c31db0dc906822a216c6b99ad31076a",
+    "originalFourIAMCollectionsRawExact": true,
+    "originalSourceDatabaseRawExact": true,
+    "writes": 0
+  },
+  "ready": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-readiness-20261006.json",
+    "sha256": "023562eacd3a18153c5ca0d09c6540f368dceb1108d6f6079edbe7bf751abd71"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-runtime-descriptor-20261006.json",
+    "sha256": "2cf55300d8c238a25d218e9e5a1a016c55f4626cb9f026c1504fb6085ef4db02"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-freeze-20261006.json",
+    "sha256": "d286cc21580bc17521cb7295d413aeeead100f439a82ba16f095fba783c58f68"
+  },
+  "custody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-custody-20261006.json",
+    "sha256": "99b1b5d6856779c4e6a47adf90ec463bcb660408f5c784060480c669bbc5b21b"
+  },
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-run-packet-20261006.json",
+    "sha256": "749bfedb6557c85076ccb017f3e409cdababd3901b0ea84b83170701dfe2721a"
+  },
+  "review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/LP10-scoped-annotation-root-reviewed-delta-20261006.json",
+    "sha256": "1a92cc56bd9eb6aa223de333a86186bc3ab3c07a83f6335ce228c3ee83ffab5b"
+  },
+  "previousLPActualCleanup": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-global-catalogue-fixture-native-05-20261006.state.json",
+    "sha256": "c2b9ff259a043708e74769d0b5adb2dbad079d676c1516b6932fd2b514059183"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "8227eb5fa4e9e4f3478a9e5d8632b0c0158aa997d29a2728a6ad7547e3e2eccc",
+    "bytes": 23142,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "command": "rtk proxy node \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-private-launch-20261006.cjs\" --execute --lease \"E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-runtime-descriptor-20261006.json\"",
+  "prefix": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-scoped-annotation-native-06-20261006",
+  "owners": 0,
+  "auth": 0,
+  "grants": 0,
+  "writes": 0,
+  "runtimeExecuted": false,
+  "rootSoleTTYLaunch": true
+}

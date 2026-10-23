@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "stage": "owner_bootstrap_or_final_cleanup",
+  "errorName": "Error",
+  "message": "Partial/final fixture callbacks did not finish",
+  "driverHash": "d65e91b2c4cc4b7be647e8b0e63fa660b52f23b0d10d08138201813fe0a09c84",
+  "anchorsHash": "6d5ec8cd8ba7374dcc8dd8f68dbb81890a16777eaa212c1cfd9dfc0b70f8014b",
+  "capturedAt": "2026-10-02T19:20:18.354Z"
+}

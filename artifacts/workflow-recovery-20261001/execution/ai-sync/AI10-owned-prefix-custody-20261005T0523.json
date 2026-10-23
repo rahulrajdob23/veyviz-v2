@@ -1,0 +1,216 @@
+{
+  "scope": "read-only exact retained owned-prefix custody",
+  "priorReceipt": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI10-native-tail-5944f27c-d557-44ae-a9e8-dbfb7eb96adb.json",
+  "priorReceiptSha": "5d01a24b74c3c88d9fb7d2bd41c19797a99c7a1c0e35fb5dca201445d5b77957",
+  "resources": {
+    "denialDatabase": "workflow_ai10_denial_20261005",
+    "iamDatabase": "workflow_ai10_iam_20261005",
+    "auditDatabase": "workflow_ai10_audit_20261005",
+    "allowCloneOnlyDenialWrites": true,
+    "allowExpiredClientNegative": true
+  },
+  "previousHelperSha": "cf11cf4440436deda5adcefe06406a7c98b32f48fb08c6609156f0c522c8b96f",
+  "pg": {
+    "original": {
+      "device_identity_bootstrap_tokens": {
+        "count": 1,
+        "sha256": "c8816e4a5fb800a08b06c56c8d42ce0513f4a627aca664e7d961b84f285817cc"
+      },
+      "device_identity_certificate_authorities": {
+        "count": 1,
+        "sha256": "8b64746be026694a1e0c27054524af7e2b4818c66fc21e4b5f96be2da4114719"
+      },
+      "device_identity_device_certificates": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_devices": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_integration_subscriptions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_runtime_projection_outbox": {
+        "count": 1,
+        "sha256": "60c1c99d870d2fc1fcd389f868a3093b6de0cbbbcb1d49e2c597c6b40f6ef41f"
+      },
+      "device_identity_service_client_certificates": {
+        "count": 1,
+        "sha256": "125de1643d38c8791aed520cd2b5b9bdc9d4e41994c0712561443813c25fb4f8"
+      },
+      "device_identity_service_clients": {
+        "count": 1,
+        "sha256": "53f48e76a18978ff26d2d55940a91b0ddb47abda7d6fe8cf32665ffa3a5eb4da"
+      },
+      "device_identity_tenant_cutoffs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "denial": {
+      "device_identity_bootstrap_tokens": {
+        "count": 1,
+        "sha256": "c8816e4a5fb800a08b06c56c8d42ce0513f4a627aca664e7d961b84f285817cc"
+      },
+      "device_identity_certificate_authorities": {
+        "count": 1,
+        "sha256": "8b64746be026694a1e0c27054524af7e2b4818c66fc21e4b5f96be2da4114719"
+      },
+      "device_identity_device_certificates": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_devices": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_integration_subscriptions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "device_identity_runtime_projection_outbox": {
+        "count": 1,
+        "sha256": "60c1c99d870d2fc1fcd389f868a3093b6de0cbbbcb1d49e2c597c6b40f6ef41f"
+      },
+      "device_identity_service_client_certificates": {
+        "count": 1,
+        "sha256": "125de1643d38c8791aed520cd2b5b9bdc9d4e41994c0712561443813c25fb4f8"
+      },
+      "device_identity_service_clients": {
+        "count": 1,
+        "sha256": "53f48e76a18978ff26d2d55940a91b0ddb47abda7d6fe8cf32665ffa3a5eb4da"
+      },
+      "device_identity_tenant_cutoffs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "audit": {
+      "policy_audit_entries": {
+        "count": 7,
+        "sha256": "5d20503c0c8f7212f80aeebc08a4c93c68b55faa4e231e15c87aea3a191d5a36"
+      }
+    }
+  },
+  "mongo": {
+    "original": {
+      "agents": {
+        "count": 1,
+        "sha256": "56880cfa366c743e9a54cc8d5f346b02ffe757507b0f74b8b7293e91aec82421"
+      },
+      "ai_rule_criteria": {
+        "count": 12,
+        "sha256": "8ed57e9260d1bd2063d83d48637ad7f31944b8695b01a2dd42a30670c491f985"
+      },
+      "ai_sync_reports": {
+        "count": 2,
+        "sha256": "b846fa578f62904cc65597b4189d79afaa9b416db0edde740cf94b6cef7322be"
+      },
+      "alert_types": {
+        "count": 1,
+        "sha256": "c5a7ae9f9e19ff85ef392e3e24cfba12a00d9c93d9d429ee05dc2ad16d9707d5"
+      },
+      "camera_calibration_frames": {
+        "count": 1,
+        "sha256": "a26f7265447eca0a7bf5510591eae35128b5304d7003adba078b649477fea887"
+      },
+      "camera_calibrations": {
+        "count": 7,
+        "sha256": "0782928793904c444b479aac7b57a204db895cd320594fd82df553b67460c724"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "12ed810743ee1c0a1689d510a4280b5316da1d85a44ceede704621b359eb236e"
+      },
+      "drawing_rule_revisions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sites": {
+        "count": 1,
+        "sha256": "df3b9e2a035124f77a4f401f577b36ab2fa2599f7a64f059602d5476450f50c8"
+      },
+      "sync_counters": {
+        "count": 1,
+        "sha256": "e1612b7d069489f07ff428f4d0c53d8e13354c9fc8ca6f4172b8fef2d6950034"
+      },
+      "taxonomy_fences": {
+        "count": 1,
+        "sha256": "7fa17cbc836226ed3fd587c82fc646f13840b041b0b7922efdf21c0f4296d040"
+      },
+      "topology_sync_events": {
+        "count": 31,
+        "sha256": "33b33b3c87e37f995a8c6949f30df69df822d6ebe91a6c774c8738fd78e1b448"
+      },
+      "zones": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "iam": {
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_live_reader_security_outbox": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_permissions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_principal_bindings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_role_permissions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_roles": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "session_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  },
+  "indexHashes": {
+    "iam_destroyed_principals": "a4f03a81df9092979518a7817bbe99fa65f0e5e635714eacfbf8d67d87b7c2fe",
+    "iam_live_reader_security_outbox": "a4e36a1069b90211f5187790cf43c5db998072e3d30e0c6b0f3894ba2452b7e0",
+    "iam_permissions": "45ec7f4a00cb9ee2d08f87f8390941f11e3893806c52116dd3d2e3a488d41b31",
+    "iam_principal_bindings": "9a227a9767ae454e5425d586f1e3fe135d1d1b90fa2515bceba0dc3531a87b07",
+    "iam_role_permissions": "fd482de6ad4d62a71c154e03910b6c4536e6f22c85297bd42993a20cf7d27655",
+    "iam_roles": "1788f787258e2fd159611c975db12bf53c41423f02a05d32a699001dbdfb0839",
+    "session_revocations": "9017bfefc2271bc9dafcd45c39b777c1bd5f62cbf46d00753f8faa9c7d9dc837"
+  },
+  "auditIndexSha": "1f5368f370b7a2b4969395bb34c68489380d98e802ef80292121238132236ebe",
+  "originalPreservationExact": true,
+  "denialExactOriginal": true,
+  "iamZeroRows": true,
+  "auditLifecycleCounts": {
+    "/api/topology/ai-sync/association": 1,
+    "/api/topology/changes": 2,
+    "/api/topology/snapshot": 4
+  },
+  "auditLifecycleExactPriorNativeEvents": true,
+  "originalFilePinsExact": true,
+  "filePins": {
+    "active-config.json": "9fdac1d257db3ba38f8668eed29a2994da4f2c7cfe46ec9749b836c01f5a8bb8",
+    "issued-identity.dpapi": "73bb665937f40c6bbdb59eded81e30cf15d398286ce0f0de184f5e5a59cbe5e3"
+  },
+  "stateDirectory": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\applying-mock\\native-consumer-native-taxonomy-2026-10-03T17-19-57.062Z-cf3f25d4-88ae-470b-acf7-ab09f4bbf925-worker-state"
+}

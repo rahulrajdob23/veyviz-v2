@@ -1,0 +1,47 @@
+{
+  "capturedAt": "2026-10-03T07:40:40.147Z",
+  "status": "read_only_contract_preflight",
+  "runtimeStarted": false,
+  "files": [
+    {
+      "path": "apps/web/app/[locale]/reports/template/page.tsx",
+      "sha256": "0afc43a18837c1c97317014e6ecdddaba7c923fe68eea0efc6f688576230b394"
+    },
+    {
+      "path": "apps/web/app/[locale]/reports/page.tsx",
+      "sha256": "34a7189526cf73b4924fab5ffb33fd41a67881530cee3b48a43431d6c18b9903"
+    },
+    {
+      "path": "services/api-gateway/src/api/reports/reports.controller.ts",
+      "sha256": "3c2d207073c3b74f272aa3aa8093b0998339b65aa1f7213ca9a3a1f3da0be20f"
+    },
+    {
+      "path": "services/api-gateway/src/services/reports.service.ts",
+      "sha256": "69902fb0ac5cb23026388b07d6c4bee11ac780aae8bc909f3ad441420ed36066"
+    },
+    {
+      "path": "services/reports/src/domains/reports/reports.service.ts",
+      "sha256": "d6b475c7d77d0cf5e01850ef6d4660a5cc2fef0e6b963e958033a8ae2d3d1dd4"
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788"
+    },
+    {
+      "path": "services/reports/src/services/report-snapshots.service.ts",
+      "sha256": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/reports-connected-ui.cjs",
+      "sha256": "aa9a1f547a28c5d43359464aca5edc09eb8588bd41e788197a546aa54a834e6c"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/generation-delivery-connected-browser.cjs",
+      "sha256": "7dba25805d827b4c0fca70aa628351e925d7384ba197353ea256c5489763a823"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/recipient-site-authority-real-owner.cjs",
+      "sha256": "19c5f188b45289afb5e32ae8dbfaff136443a160aba1948a998f942cafcc57ed"
+    }
+  ]
+}

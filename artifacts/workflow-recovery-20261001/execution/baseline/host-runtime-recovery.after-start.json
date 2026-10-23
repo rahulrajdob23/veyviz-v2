@@ -1,0 +1,76 @@
+{
+  "capturedAt": "2026-10-02T16:45:53.217Z",
+  "status": "blocked_specific_inference_socket",
+  "authorizedAction": {
+    "command": "docker desktop start --timeout 45",
+    "attempts": 1,
+    "exitCode": 1,
+    "stdout": "Failed to start Docker Desktop; Docker Desktop is still starting: context deadline exceeded",
+    "sandbox": "outside sandbox"
+  },
+  "exactNativeCause": {
+    "source": "C:/Users/rahul/AppData/Local/Docker/log/host/com.docker.backend.exe.log",
+    "timestamp": "2026-10-02T16:43:50.033529800Z",
+    "message": "starting services: initializing Inference manager: listening on unix://<HOME>\\AppData\\Local\\Docker\\run\\dockerInference: remove <HOME>\\AppData\\Local\\Docker\\run\\dockerInference: The file cannot be accessed by the system. (listener: The filename, directory name, or volume label syntax is incorrect.)",
+    "endpoint": "C:/Users/rahul/AppData/Local/Docker/run/dockerInference",
+    "metadata": {
+      "mode": "-a---l",
+      "attributes": 1056,
+      "meaning": "Archive + ReparsePoint",
+      "length": 0,
+      "linkType": null,
+      "target": null
+    },
+    "readOnlyReparseQuery": {
+      "command": "fsutil reparsepoint query <exactendpoint>",
+      "exitCode": 1,
+      "error": "Error1920: The file cannot be accessed by the system"
+    }
+  },
+  "after": {
+    "dockerService": "Stopped",
+    "dockerProcesses": 0,
+    "wslDockerDesktop": "Stopped",
+    "enginePipe": "absent",
+    "postgres": {
+      "container": "workflow-forensics-pg-20261002",
+      "port": 51470,
+      "state": "ECONNREFUSED; container inaccessible without backend"
+    },
+    "redis": {
+      "container": "workflow-watchlist-redis-20261002",
+      "port": 51471,
+      "state": "ECONNREFUSED; container inaccessible without backend"
+    },
+    "mongo": {
+      "port": 51469,
+      "nativeAdminPing": {
+        "ok": 1
+      },
+      "unchanged": true
+    }
+  },
+  "narrowNextDecision": "Repair only the inaccessible zero-byte Docker inference IPC reparse endpoint outside this artifact-only lease, then one newly authorized backend start. No evidence supports volume reset/recreation.",
+  "preserved": {
+    "dataVhdx": true,
+    "volumes": true,
+    "containers": true,
+    "datasets": true,
+    "credentials": true,
+    "idlePty31124": true,
+    "productSources": true
+  },
+  "notPerformed": [
+    "Secondstart/restart/reset",
+    "IPCdeletion/renaming or settingchanges",
+    "Containerrecreation/datarestore/backfill",
+    "Dependencyinstallation",
+    "Unrelatedprocesskill",
+    "Externalmessages/deployment"
+  ],
+  "proofLimits": [
+    "Native PG/Redis cannot smoke while Docker backend aborts before startup",
+    "Native fallback binary scan found none in installed Windows/service/runtime locations",
+    "Initial engine ping failures alone were inconclusive; latest backend startup error supplies precise failing endpoint"
+  ]
+}

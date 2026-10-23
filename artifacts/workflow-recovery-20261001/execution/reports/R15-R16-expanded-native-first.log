@@ -1,0 +1,124 @@
+{
+  "artifact": "R15-R16-expanded-real-analytics-2026-10-02T23-39-13.600Z-73edf678-df91-450d-a0fa-7deeba156ded.json",
+  "completed": true,
+  "stage": "complete",
+  "checks": [
+    {
+      "name": "actual Topology policy/publication/readiness creates one derived count source",
+      "passed": true,
+      "calibrationVersion": 1,
+      "cursor": "2",
+      "configurationHash": "e9398485f466ab886fc97101539e4623f98618b5a07a73af7bc6c426edefc4c7"
+    },
+    {
+      "name": "actual count_zone TCP ingest is read as available7 by unchanged native operator-facts factory",
+      "passed": true,
+      "operatorFactHash": "fda5d273be3f672815e633e372e2f0f48a21465b110ce998130414538fbb483d",
+      "persistedEvents": 1,
+      "broadcasts": 1
+    },
+    {
+      "name": "R16 en: native available Analytics admits non-null summary input; AIoff noHTTP",
+      "passed": true,
+      "metricHash": "e51dccfc13a0b5d7408d1c40cdcf021b76c8090e7b62d8c415472c0a46f1f810",
+      "frozenInputHash": "23e18351a6666278d1a9d30242b24c28a63051b09d02b09660c2207a4065087f"
+    },
+    {
+      "name": "R15/R16 en accepted: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-accepted"
+    },
+    {
+      "name": "R15/R16 en prose-refused: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-prose-refused"
+    },
+    {
+      "name": "R15/R16 en malformed-json: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-malformed-json"
+    },
+    {
+      "name": "R15/R16 en invented-fact: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-invented-fact"
+    },
+    {
+      "name": "R15/R16 en extra-prose: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-extra-prose"
+    },
+    {
+      "name": "R15/R16 en duplicate-facts: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-duplicate-facts"
+    },
+    {
+      "name": "R15/R16 en wrong-locale: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-wrong-locale"
+    },
+    {
+      "name": "R15/R16 en timeout: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-en-timeout"
+    },
+    {
+      "name": "R16 ar: native available Analytics admits non-null summary input; AIoff noHTTP",
+      "passed": true,
+      "metricHash": "8fddf3b940b6861b7a7f67b312a2cfe9979a93ecb8650c6209584bf5b19bbda6",
+      "frozenInputHash": "0492b7a22963599424df980246c28b342a65b8d96c79a4d646071c8f59914905"
+    },
+    {
+      "name": "R15/R16 ar accepted: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-accepted"
+    },
+    {
+      "name": "R15/R16 ar prose-refused: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-prose-refused"
+    },
+    {
+      "name": "R15/R16 ar malformed-json: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-malformed-json"
+    },
+    {
+      "name": "R15/R16 ar invented-fact: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-invented-fact"
+    },
+    {
+      "name": "R15/R16 ar extra-prose: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-extra-prose"
+    },
+    {
+      "name": "R15/R16 ar duplicate-facts: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-duplicate-facts"
+    },
+    {
+      "name": "R15/R16 ar wrong-locale: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-wrong-locale"
+    },
+    {
+      "name": "R15/R16 ar timeout: actual native input selection/refusal; bytes unchanged; cold HTML",
+      "passed": true,
+      "reportRunId": "RPT-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded-ar-timeout"
+    },
+    {
+      "name": "R15 actual source label instructions excluded from every selector request",
+      "passed": true,
+      "modelRequests": 16
+    },
+    {
+      "name": "later actual owner count27 cannot rewrite any frozen count7/summary/HTML",
+      "passed": true,
+      "laterOperatorFactHash": "59bb3807baf5dda930a7bea6e4cbb4a7430bc4fb1c5ad54e3bda16b0a0067261",
+      "retainedRunCount": 16
+    }
+  ]
+}

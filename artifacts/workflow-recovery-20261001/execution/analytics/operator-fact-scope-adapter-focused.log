@@ -1,0 +1,13 @@
+PASS services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.spec.ts (8.979 s)
+  TopologyOperatorFactConfigurationOwner
+    √ requests the exact site from Topology and accepts an honest configuration-only reply (24 ms)
+    √ rejects another customer/site and malformed policy instead of trusting the service reply (36 ms)
+    √ forwards the exact authorized camera scope {"allowedCameraIds":[]} (4 ms)
+    √ forwards the exact authorized camera scope {"allowedCameraIds":["canonical-camera-a"]} (3 ms)
+    √ does not mistake absent owner records for zero or complete exterior coverage (3 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        9.437 s
+Ran all test suites within paths "services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.spec.ts".

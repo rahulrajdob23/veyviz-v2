@@ -28,6 +28,8 @@ function fakeKeycloak() {
   const failures: Array<{ match: RegExp; method: string; status: number }> = [];
   const transportFailures: Array<{ match: RegExp; method: string }> = [];
   const truncatedBodies: Array<{ match: RegExp; method: string }> = [];
+  let clientLocation = (realm: string, uuid: string): string | undefined =>
+    `http://keycloak.test/admin/realms/${realm}/clients/${uuid}`;
 
   /**
    * The client scopes the deployed Keycloak **26** realm ships with. Named rather than stubbed to one
@@ -164,10 +166,11 @@ function fakeKeycloak() {
     ],
   });
 
-  function respond(status: number, body?: unknown) {
+  function respond(status: number, body?: unknown, location?: string) {
     return {
       ok: status >= 200 && status < 300,
       status,
+      headers: new Headers(location ? { Location: location } : {}),
       json: async () => body,
       text: async () => JSON.stringify(body ?? ''),
     } as Response;
@@ -269,7 +272,8 @@ function fakeKeycloak() {
       segments[5] === 'models' &&
       method === 'GET'
     ) {
-      return respond(200, scopeMappers.get(decodeURIComponent(segments[3])) ?? []);
+      const id = decodeURIComponent(segments[3]);
+      return respond(200, scopeMappers.has(id) ? scopeMappers.get(id) : []);
     }
 
     // clients
@@ -285,7 +289,7 @@ function fakeKeycloak() {
       }
       if (segments.length === 3 && method === 'POST') {
         const key = `${realm}/${String(body?.clientId)}`;
-        const uuid = `uuid-${clientUuids.size + 1}`;
+        const uuid = `00000000-0000-4000-8000-${String(clientUuids.size + 1).padStart(12, '0')}`;
         clients.set(key, { ...body });
         clientUuids.set(uuid, key);
         // Keycloak materializes what the create representation carries: the client's own
@@ -309,7 +313,7 @@ function fakeKeycloak() {
             new Set(named.filter((name) => realmClientScopes.some((scope) => scope.name === name))),
           );
         }
-        return respond(201);
+        return respond(201, undefined, clientLocation(realm, uuid));
       }
       const uuid = segments.length >= 4 ? decodeURIComponent(segments[3]) : '';
       const key = clientUuids.get(uuid);
@@ -400,6 +404,14 @@ function fakeKeycloak() {
       failures.push({ match, method, status }),
     dropConnectionOn: (match: RegExp, method: string) => transportFailures.push({ match, method }),
     truncateBodyOn: (match: RegExp, method: string) => truncatedBodies.push({ match, method }),
+    clientLocation: (value: typeof clientLocation) => { clientLocation = value; },
+    removeRealmScope: (name: string) => {
+      const index = realmClientScopes.findIndex((scope) => scope.name === name);
+      if (index >= 0) realmClientScopes.splice(index, 1);
+    },
+    corruptScopeMappers: (name: string) => {
+      scopeMappers.set(`scope-${name}`, null as unknown as Array<Record<string, unknown>>);
+    },
     uuidOf: (realm: string, clientId: string) =>
       [...clientUuids].find(([, value]) => value === `${realm}/${clientId}`)?.[0] as string,
     mappersOf: (uuid: string) => mappers.get(uuid) ?? [],
@@ -747,6 +759,14 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
 
     const first = await world.service.ensureClients({ tenantId: 'acme' });
     expect(first.success).toBe(true);
+    expect(first.clientCreationReceipts).toHaveLength(4);
+    expect(new Set(first.clientCreationReceipts?.map(receipt => receipt.invocationId)).size).toBe(1);
+    for (const receipt of first.clientCreationReceipts ?? []) {
+      expect(receipt).toEqual({ realm: 'acme', clientId: receipt.clientId,
+        clientUuid: world.uuidOf('acme', receipt.clientId), invocationId: expect.any(String) });
+      expect(receipt.invocationId).toMatch(/^[0-9a-f-]{36}$/);
+    }
+    expect(JSON.stringify(first.clientCreationReceipts)).not.toMatch(/secret|password|token/i);
     expect(first.results.filter((row) => row.resource.startsWith('client:hub-'))).toEqual(
       expect.arrayContaining([
         { resource: 'client:hub-api', outcome: 'created' },
@@ -761,6 +781,62 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
 
     expect(second.results.every((row) => row.outcome === 'unchanged')).toBe(true);
     expect(world.writes()).toHaveLength(writesAfterCreate);
+    expect(second.clientCreationReceipts).toBeUndefined();
+  });
+
+  it.each([undefined, 'http://keycloak.test/admin/realms/other/clients/00000000-0000-4000-8000-000000000001',
+    'http://keycloak.test/admin/realms/acme/clients/not-a-uuid',
+    'http://keycloak.test/admin/realms/acme/clients/00000000-0000-4000-8000-000000000001?extra=true',
+    'http://keycloak.test/admin/realms/acme/clients/00000000-0000-4000-8000-000000000001#extra',
+    'http://keycloak.test/admin/realms/acme/clients/00000000-0000-4000-8000-000000000001/extra'])('refuses an unqualified native creation Location %s', async location => {
+    const world = fakeKeycloak();
+    world.clientLocation(() => location);
+    const result = await world.service.ensureClients({ tenantId: 'acme' });
+    expect(result).toMatchObject({ success: false, reason: 'client_creation_receipt_missing' });
+    expect(result.clientCreationReceipts).toBeUndefined();
+    expect(world.writes()).toHaveLength(1);
+  });
+
+  it('retains the native creation acknowledgement when readback fails, but never for a refused POST', async () => {
+    const partial = fakeKeycloak();
+    partial.truncateBodyOn(/clients\?clientId=hub-api$/, 'GET');
+    // The initial lookup must succeed; fail only the subsequent readback.
+    const session = await (partial.service as any).keycloak.openAdminSession();
+    const request = session.request;
+    let lookups = 0;
+    (partial.service as any).keycloak.openAdminSession = async () => ({ request: async (path: string, init: RequestInit) => {
+      if (path.endsWith('clients?clientId=hub-api') && ++lookups === 1) return new Response('[]');
+      return request(path, init);
+    } });
+    const result = await partial.service.ensureClients({ tenantId: 'acme' });
+    expect(result.success).toBe(false);
+    expect(result.clientCreationReceipts).toEqual([expect.objectContaining({
+      realm: 'acme', clientId: 'hub-api', clientUuid: partial.uuidOf('acme', 'hub-api'),
+    })]);
+    const refused = fakeKeycloak();
+    refused.failOn(/clients$/, 'POST', 409);
+    const refusedResult = await refused.service.ensureClients({ tenantId: 'acme' });
+    expect(refusedResult).toMatchObject({ success: false, reason: 'write_failed_post_409' });
+    expect(refusedResult.clientCreationReceipts).toBeUndefined();
+  });
+
+  it('refuses a different readback UUID while retaining the actual POST201 acknowledgement', async () => {
+    const world = fakeKeycloak();
+    const keycloak = (world.service as any).keycloak;
+    const session = await keycloak.openAdminSession();
+    let lookups = 0;
+    keycloak.openAdminSession = async () => ({ request: async (path: string, init: RequestInit) => {
+      if (path.endsWith('clients?clientId=hub-api') && ++lookups === 2) {
+        return new Response(JSON.stringify([{ id: '00000000-0000-4000-8000-000000000099' }]));
+      }
+      return session.request(path, init);
+    } });
+    const result = await world.service.ensureClients({ tenantId: 'acme' });
+    expect(result).toMatchObject({ success: false, reason: 'client_creation_read_back_mismatch' });
+    expect(result.clientCreationReceipts).toEqual([expect.objectContaining({
+      realm: 'acme', clientId: 'hub-api', clientUuid: world.uuidOf('acme', 'hub-api'),
+    })]);
+    expect(world.writes()).toHaveLength(1);
   });
 
   it('reports the client sub-resources it converges, not just the client', async () => {
@@ -1116,6 +1192,59 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
     }
   }, 10_000);
 
+  it('native-only maintenance creates only native client and preserves existing clients and mapper extras', async () => {
+    const world = fakeKeycloak();
+    await world.service.ensureClients({ tenantId: 'acme' });
+    const existing = ['hub-api', 'hub-web', 'hub-mobile', 'hub-bridge'].map((clientId) => world.uuidOf('acme', clientId));
+    for (const uuid of existing) {
+      for (const mapper of world.mappersOf(uuid)) {
+        mapper.config = { ...(mapper.config as Record<string, unknown>), 'introspection.token.claim': 'true' };
+      }
+    }
+    const before = existing.map((uuid) => JSON.stringify({ mappers: world.mappersOf(uuid), defaults: world.scopesOf('default', uuid), optional: world.scopesOf('optional', uuid) }));
+    world.calls.length = 0;
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
+    delete process.env.KEYCLOAK_CLIENT_SECRET_API;
+    delete process.env.KEYCLOAK_CLIENT_SECRET_WEB;
+    delete process.env.KEYCLOAK_CLIENT_SECRET_BRIDGE;
+    const first = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(first.success).toBe(true);
+    expect(first.clientCreationReceipts).toEqual([expect.objectContaining({ realm: 'acme', clientId: 'hub-mobile-native-direct' })]);
+    expect(world.writes()).toEqual([expect.objectContaining({ path: 'realms/acme/clients', method: 'POST', body: expect.objectContaining({ clientId: 'hub-mobile-native-direct', directAccessGrantsEnabled: true }) })]);
+    expect(world.calls.some((call) => existing.some((uuid) => call.path.includes(uuid)))).toBe(false);
+    expect(existing.map((uuid) => JSON.stringify({ mappers: world.mappersOf(uuid), defaults: world.scopesOf('default', uuid), optional: world.scopesOf('optional', uuid) }))).toEqual(before);
+    world.calls.length = 0;
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'different-mounted-secret';
+    const second = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(second.success).toBe(true);
+    expect(second.clientCreationReceipts).toBeUndefined();
+    expect(world.writes()).toEqual([]);
+  });
+
+  it.each(['missing', 'alien', 'unreadable', 'truncated', 'malformed'])('native-only shared-scope prerequisite %s fails before all client writes', async (failure) => {
+    const world = fakeKeycloak();
+    process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
+    if (failure === 'missing') world.removeRealmScope('offline_access');
+    if (failure === 'alien') world.injectScopeMapper('roles', { name: 'alien', protocolMapper: 'oidc-audience-mapper' });
+    if (failure === 'unreadable') world.failOn(/client-scopes$/, 'GET', 503);
+    if (failure === 'truncated') world.truncateBodyOn(/client-scopes\/scope-roles\/protocol-mappers\/models$/, 'GET');
+    if (failure === 'malformed') world.corruptScopeMappers('roles');
+    const result = await world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true });
+    expect(result.success).toBe(false);
+    expect(result.failedResource).toBe('client:hub-mobile-native-direct/prerequisites');
+    expect(world.writes()).toEqual([]);
+    expect(world.calls.some((call) => call.path.includes('/clients'))).toBe(false);
+  });
+
+  it('native-only refuses disabled native policy and missing secret without writes', async () => {
+    const world = fakeKeycloak();
+    await expect(world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: false })).rejects.toThrow('must be enabled');
+    delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET;
+    delete process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE;
+    await expect(world.service.ensureNativeClient({ tenantId: 'acme', nativeCredentialLoginEnabled: true })).rejects.toThrow('MOBILE_OIDC_NATIVE_CLIENT_SECRET');
+    expect(world.calls).toEqual([]);
+  });
+
   it('adds the AUTH-001 direct-grant client only where native credential login is enabled', async () => {
     const world = fakeKeycloak();
     process.env.MOBILE_OIDC_NATIVE_CLIENT_SECRET = 'native-secret';
@@ -1126,6 +1255,8 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
     });
 
     expect(result.results.map((row) => row.resource)).toContain('client:hub-mobile-native-direct');
+    expect(world.writes().filter((call) => call.path === 'realms/acme/clients' && call.method === 'POST').map((call) => call.body?.clientId))
+      .toEqual(['hub-api', 'hub-web', 'hub-mobile', 'hub-bridge', 'hub-mobile-native-direct']);
     const created = world
       .writes()
       .find((call) => call.body?.clientId === 'hub-mobile-native-direct');
@@ -1239,9 +1370,9 @@ describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
 
   it('keeps the client that landed when its mappers fail mid-converge', async () => {
     const world = fakeKeycloak();
-    // hub-api is converged first, so it is `uuid-1`; its mapper listing is the first call
+    // hub-api is converged first; its mapper listing is the first call
     // after the client itself has already been written.
-    world.dropConnectionOn(/uuid-1\/protocol-mappers\/models$/, 'GET');
+    world.dropConnectionOn(/00000000-0000-4000-8000-000000000001\/protocol-mappers\/models$/, 'GET');
 
     const result = await world.service.ensureClients({ tenantId: 'acme' });
 

@@ -23,6 +23,16 @@ test('a stored theme that is not one of the two schemes is ignored, never coerce
   }
 });
 
+test('translated settings keep semantic choices and supply numeric plural counts', () => {
+  const calls = [];
+  const translate = (key, options) => { calls.push([key, options]); return key === 'lightMode' ? 'الوضع الفاتح' : key; };
+  assert.equal(m.themeToggleLabel('dark', translate), 'الوضع الفاتح');
+  m.unlockDelayLabel('fiveMinutes', translate);
+  assert.equal(calls[1][0], 'delayMinute');
+  assert.equal(calls[1][1].count, 5);
+  assert.equal(m.nextTheme('dark'), 'light');
+});
+
 test('every unlock delay option has a human label with no raw key leaking through', () => {
   for (const option of m.UNLOCK_DELAY_OPTIONS) {
     const label = m.unlockDelayLabel(option);
@@ -68,9 +78,7 @@ test('every notification switch names a real server preference key, in plain wor
 });
 
 test('the notification section never claims anything will actually be delivered', () => {
-  // Nothing on this handset is registered for push yet. The note has to say so,
-  // or a switch left on is a promise the app cannot keep.
-  assert.ok(/not switched on yet/i.test(m.NOTIFICATION_DELIVERY_NOTE));
+  assert.ok(/does not confirm notification delivery/i.test(m.NOTIFICATION_DELIVERY_NOTE));
   assert.ok(!/will be sent|you will receive|delivered to you/i.test(m.NOTIFICATION_DELIVERY_NOTE));
 });
 
@@ -178,13 +186,13 @@ test('the Settings screen puts the chip back when the write did not land', async
   assert.match(source, /setUnlockDelay\(previous\);/);
   assert.match(
     source,
-    /Alert\.alert\(UNLOCK_DELAY_SAVE_FAILED_TITLE, UNLOCK_DELAY_SAVE_FAILED_BODY\)/,
+    /Alert\.alert\(t\('unlockSaveFailedTitle'\), t\('unlockSaveFailedBody'\)\)/,
   );
   // The old shape: fire and forget, failure discarded.
   assert.doesNotMatch(source, /setItemAsync\(UNLOCK_DELAY_KEY, option\)\.catch/);
   // An unreadable store is surfaced rather than painted as a choice.
   assert.match(source, /\{unlockDelayUnreadable \? \(/);
-  assert.match(source, /\{UNLOCK_DELAY_UNREADABLE_NOTE\}/);
+  assert.match(source, /\{t\('unlockUnreadable'\)\}/);
 });
 
 test('the app applies the same unlock delay the Settings chip shows', async () => {

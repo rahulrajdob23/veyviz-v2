@@ -1,0 +1,13 @@
+{
+  "files": {
+    "services/api-gateway/src/api/analytics/analytics.service.ts": "714a30e49da0fee41a68b3d1a4a179fa8e9b298483a4b3cd4f4138eb7eccace8",
+    "services/api-gateway/src/api/analytics/analytics.service.spec.ts": "6ce41eef93095a27022d6b2fc9e6382b724fbf1c38b1b51c52de9dd1bc563a15",
+    "services/alerts/src/app.service.ts": "b54a5bc1a2e939d2836f073b17640bc23c85b25c2e419ccf1e4ca2f3e8784dcc",
+    "services/alerts/src/app.service.incident-analytics.spec.ts": "f24037d4d563837a53245e0b142004727d7a366602190b2b4d8f572fa9149793"
+  },
+  "focused": {
+    "gateway": 25,
+    "alerts": 15
+  },
+  "frozenAt": "2026-10-03T00:54:07.864Z"
+}

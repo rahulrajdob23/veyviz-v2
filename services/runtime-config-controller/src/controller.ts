@@ -106,7 +106,23 @@ export class RuntimeConfigController {
 
   async publishTopologySnapshot(input: RuntimeConfigSnapshotEnvelope) {
     if (!this.authority) throw new Error('runtime_config_authority_store_not_configured');
-    return this.authority.publishSnapshot(input);
+    const result = await this.authority.publishSnapshot(input);
+    const associations =
+      (await this.authority.loadSnapshot()).aiWakeAssociations?.filter(
+        (association) => association.tenantId === input.tenantId && association.family === 'topology',
+      ) ?? [];
+    if (associations.length) {
+      if (!this.streamPolicyPublisher?.publishAiSyncChanged) {
+        throw new Error('runtime_config_ai_sync_publisher_missing');
+      }
+      // Upstream topology projection acknowledges only after this returns. Replays use the
+      // same source event ID, so the publisher derives the same notice ID and workers can
+      // safely coalesce the MQTT wake while still pulling the authoritative HTTPS snapshot.
+      for (const association of associations) {
+        await this.streamPolicyPublisher.publishAiSyncChanged(association, input.sourceEventId);
+      }
+    }
+    return result;
   }
 
   async setCameraStreamPolicy(input: CameraStreamPolicyWrite) {

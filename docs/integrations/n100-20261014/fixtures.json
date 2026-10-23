@@ -1,0 +1,258 @@
+{
+  "status": "NON_ISSUED",
+  "sourceRevision": "09e9906359af424f2a8d911c17661475b0bdf351",
+  "instructions": "Each payload is a separate inert example. Send only payload after binding all dynamic fields to authenticated current owner values and actual observations. Never submit these examples unchanged. No expectedResponse below is an observed receipt.",
+  "replaceBeforeUse": ["tenant/site/camera/registry/agent/client IDs", "association and calibration versions", "topology cursor and ACK revision", "rule/geometry/criteria IDs and hash", "event/source message/observation identities", "actual stream name", "observation/application times", "bucket/object locator", "person/search/task/job IDs", "source/face URLs", "processor ingress and callback bundle"],
+  "fixtures": [
+    {
+      "name": "count-positive",
+      "schema": "AiRuleCountMeasurementSchema",
+      "method": "POST",
+      "controllerPath": "/api/topology/ai-rule-measurements",
+      "permission": "topology.ai_rule_measurements.ingest",
+      "payload": {
+        "tenantId": "example-tenant",
+        "siteId": "example-site",
+        "cameraId": "example-camera",
+        "registryId": "example-registry",
+        "agentId": "example-agent",
+        "calibrationVersion": 1,
+        "topologyCursor": "1",
+        "ruleId": "example-count-rule",
+        "geometryId": "example-count-zone",
+        "criteriaHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "criteriaRevisionId": "example-criteria-revision",
+        "eventId": "example-count-positive",
+        "observationId": "example-observation-positive",
+        "occurredAt": "2026-10-14T12:00:00Z",
+        "sourceStreamName": "example-hd-ai-stream",
+        "sourceMessageId": "example-source-positive",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 3,
+        "subjectCount": 3,
+        "objectClass": "person"
+      },
+      "expectedResponseShape": { "data": { "accepted": true, "eventId": "OWNER_EVENT_ID", "downstream": "OWNER_OUTPUT_NOT_FIXED_HERE" } },
+      "runtimeAssertion": "Persisted positive occupancy in actual Analytics/Product UI cold read; no pass claimed"
+    },
+    {
+      "name": "count-zero",
+      "schema": "AiRuleCountMeasurementSchema",
+      "method": "POST",
+      "controllerPath": "/api/topology/ai-rule-measurements",
+      "permission": "topology.ai_rule_measurements.ingest",
+      "payload": {
+        "tenantId": "example-tenant",
+        "siteId": "example-site",
+        "cameraId": "example-camera",
+        "registryId": "example-registry",
+        "agentId": "example-agent",
+        "calibrationVersion": 1,
+        "topologyCursor": "1",
+        "ruleId": "example-count-rule",
+        "geometryId": "example-count-zone",
+        "criteriaHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "criteriaRevisionId": "example-criteria-revision",
+        "eventId": "example-count-zero",
+        "observationId": "example-observation-zero",
+        "occurredAt": "2026-10-14T12:00:01Z",
+        "sourceStreamName": "example-hd-ai-stream",
+        "sourceMessageId": "example-source-zero",
+        "kind": "count_data",
+        "intent": "count_zone",
+        "occupancy": 0,
+        "subjectCount": 0,
+        "objectClass": "person"
+      },
+      "runtimeAssertion": "A new actual zero observation replaces positive UI occupancy; no pass claimed"
+    },
+    {
+      "name": "topology-applied-ack",
+      "schema": "AiConfigurationAppliedRequestSchema",
+      "method": "POST",
+      "controllerPath": "/api/topology/ai-sync/applied",
+      "permission": "topology.sync.read",
+      "payload": {
+        "tenantId": "example-tenant",
+        "connectorAgentId": "example-agent",
+        "serviceClientId": "example-client",
+        "associationVersion": 1,
+        "family": "topology",
+        "revision": "example-owner-revision",
+        "cursor": "1",
+        "status": "applied"
+      },
+      "expectedResponseShape": { "accepted": true, "idempotent": false }
+    },
+    {
+      "name": "assignment-components-waiting",
+      "schema": "AiAssignmentReadinessSchema",
+      "method": "POST",
+      "controllerPath": "/api/topology/ai-sync/readiness",
+      "permission": "topology.calibration_readiness.write",
+      "payload": {
+        "association": { "tenantId": "example-tenant", "connectorAgentId": "example-agent", "serviceClientId": "example-client", "associationVersion": 1, "enabled": true },
+        "connector": { "state": "ready", "observedAt": "2026-10-14T12:00:00Z", "staleAfterMs": 60000 },
+        "mqttSubscription": { "state": "waiting", "observedAt": null, "staleAfterMs": 60000, "reason": "awaiting-actual-subscription" },
+        "localRelay": { "state": "waiting", "observedAt": null, "staleAfterMs": 60000 },
+        "aiWorker": { "state": "waiting", "observedAt": null, "staleAfterMs": 60000 },
+        "cameraInput": { "state": "waiting", "observedAt": null, "staleAfterMs": 60000 },
+        "appliedConfiguration": { "state": "waiting", "observedAt": null, "staleAfterMs": 60000 },
+        "result": { "state": "unknown", "observedAt": null, "staleAfterMs": 60000 },
+        "evidence": { "state": "unknown", "observedAt": null, "staleAfterMs": 60000 },
+        "pendingJobs": 0,
+        "effectiveMode": "unavailable"
+      },
+      "expectedResponseShape": { "accepted": true, "idempotent": false },
+      "runtimeAssertion": "Set each component from its actual observation; this mixed fixture does not assert whole-path readiness"
+    },
+    {
+      "name": "camera-ready-with-application-receipt",
+      "schema": "CameraCalibrationReadinessIngestSchema",
+      "method": "POST",
+      "controllerPath": "/api/topology/calibration-readiness",
+      "permission": "topology.calibration_readiness.write",
+      "payload": {
+        "siteId": "example-site",
+        "agentId": "example-agent",
+        "cameraId": "example-camera",
+        "registryId": "example-registry",
+        "status": "ready",
+        "calibrationVersion": 1,
+        "topologyCursor": "1",
+        "streamVariant": "hd_ai",
+        "checkedAt": "2026-10-14T12:00:01Z",
+        "appliedAt": "2026-10-14T12:00:00Z",
+        "processorGeneration": "example-worker-generation",
+        "errors": [],
+        "warnings": [],
+        "ruleReadiness": [{
+          "ruleId": "example-count-rule",
+          "geometryId": "example-count-zone",
+          "intent": "count_zone",
+          "status": "ready",
+          "criteriaRevisionId": "example-criteria-revision",
+          "criteriaHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "supportedMetricKinds": ["count"],
+          "checkedAt": "2026-10-14T12:00:01Z",
+          "errors": [],
+          "warnings": []
+        }]
+      },
+      "runtimeAssertion": "Registered camera, current publication/criteria and actual durable application receipt required"
+    },
+    {
+      "name": "watchlist-alert-snapshot-upload-request",
+      "schema": "AlertMediaUploadUrlSchema",
+      "method": "POST",
+      "controllerPath": "/api/media/alerts/upload-url",
+      "permission": "alerts.ingest.write",
+      "payload": { "alertId": "example-watchlist-alert", "kind": "snapshot", "contentType": "image/jpeg", "fileName": "snapshot.jpg", "ttlSeconds": 300 },
+      "expectedOwnerDecisionFields": ["bucket", "objectKey", "uploadUrl", "method", "expiresAt", "expiresInSeconds", "headers", "alertMedia"],
+      "runtimeAssertion": "Use issued PUT URL/Content-Type and returned durable bucket/objectKey; no live grant included"
+    },
+    {
+      "name": "watchlist-alert-ingest",
+      "schema": "AlertIngestSchema",
+      "method": "POST",
+      "controllerPath": "/api/media/alerts",
+      "permission": "alerts.ingest.write",
+      "payload": {
+        "alertId": "example-watchlist-alert",
+        "type": "watchlist_match",
+        "timestamp": 1791979200000,
+        "camera": { "id": "example-camera" },
+        "floor": { "id": "example-floor" },
+        "zone": { "id": "example-zone" },
+        "snapshot": { "bucket": "example-private-bucket", "objectKey": "tenants/example-tenant/alerts/example-watchlist-alert/snapshot.jpg" },
+        "watchlistPerson": { "id": "example-person", "name": "Example authorized profile" },
+        "metadata": { "similarity": 0.95, "watchlistThresholdApplied": 0.82, "watchlistThresholdSource": "person", "profileRevision": 1, "matcherVersion": "example-matcher" }
+      },
+      "runtimeAssertion": "Illustrative score/threshold only. Actual profile/policy threshold admits one alert and one private history entry; no acceptance claimed"
+    },
+    {
+      "name": "forensics-dispatch-to-external-processor",
+      "schema": "ProcessorRequest body using ForensicsSearchSourceSchema and ForensicsSearchPersonSchema",
+      "direction": "Product-to-N100",
+      "payload": {
+        "searchId": "example-search",
+        "taskId": "example-task",
+        "tenantId": "example-tenant",
+        "requestId": "example-request",
+        "callbackUrl": "https://ingest-staging.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
+        "source": {
+          "type": "recording",
+          "recordingId": "example-recording",
+          "cameraId": "example-camera",
+          "siteId": "example-site",
+          "zoneId": "example-zone",
+          "url": "https://example-source.test/non-issued-recording.mp4",
+          "recordingInterval": { "from": "2026-10-14T12:00:00Z", "to": "2026-10-14T12:00:10Z", "basis": "recordings_owner" }
+        },
+        "person": { "personId": "example-person", "personName": "Example authorized profile", "faceUrl": "https://example-source.test/non-issued-face.jpg", "similarityThreshold": 0.82 }
+      },
+      "externalAcceptanceExample": { "httpStatus": 202, "body": { "job_id": "example-stable-job" } },
+      "runtimeAssertion": "External ingress, reachable private inputs and durable external admission/restart proof required"
+    },
+    {
+      "name": "forensics-running-callback",
+      "schema": "Gateway and owner ForensicsCallbackSchema",
+      "method": "POST",
+      "controllerPath": "/api/forensics/callbacks/search-results",
+      "permission": "forensics.callbacks.write",
+      "payload": { "searchId": "example-search", "taskId": "example-task", "job_id": "example-stable-job", "eventId": "example-running-event", "dedupeKey": "example-running-event", "status": "running" }
+    },
+    {
+      "name": "forensics-positive-final-callback",
+      "schema": "Gateway and owner ForensicsCallbackSchema",
+      "method": "POST",
+      "controllerPath": "/api/forensics/callbacks/search-results",
+      "permission": "forensics.callbacks.write",
+      "payload": {
+        "searchId": "example-search",
+        "taskId": "example-task",
+        "job_id": "example-stable-job",
+        "eventId": "example-positive-final-event",
+        "dedupeKey": "example-positive-final-event",
+        "status": "done",
+        "results": [{
+          "externalId": "example-result",
+          "personId": "example-person",
+          "personName": "Example authorized profile",
+          "confidence": 0.95,
+          "capturedAt": "2026-10-14T12:00:03Z",
+          "cameraId": "example-camera",
+          "frameUrl": "https://storage.googleapis.com/example-private-bucket/tenants/example-tenant/forensics/example-search/example-task/example-result/frame.jpg"
+        }]
+      },
+      "runtimeAssertion": "Object must actually exist under selected scoped publisher; private reader/UI proof required"
+    },
+    {
+      "name": "forensics-empty-final-callback",
+      "schema": "Gateway and owner ForensicsCallbackSchema",
+      "method": "POST",
+      "controllerPath": "/api/forensics/callbacks/search-results",
+      "permission": "forensics.callbacks.write",
+      "payload": { "searchId": "example-negative-search", "taskId": "example-negative-task", "job_id": "example-negative-job", "eventId": "example-negative-final-event", "dedupeKey": "example-negative-final-event", "status": "done", "results": [] },
+      "runtimeAssertion": "Requires actual negative recording/person processing; schema example is not worker evidence"
+    }
+  ],
+  "negativeCases": [
+    { "base": "count-positive", "mutation": "Add unknown top-level property", "sourceExpectation": "Strict Zod rejection; Gateway problem status 400" },
+    { "base": "count-positive", "mutation": "Set occupancy to -1 or noninteger", "sourceExpectation": "Zod rejection; Gateway problem status 400" },
+    { "base": "count-positive", "mutation": "Set evidenceRefs.frameRefId to an arbitrary URL or image filename", "sourceExpectation": "Opaque evidence validator rejection" },
+    { "base": "count-positive", "mutation": "Current-issued event reused with changed body", "sourceExpectation": "Must not overwrite or duplicate accepted owner history; observe exact runtime response" },
+    { "base": "count-positive", "mutation": "Use stale calibration/criteria or wrong tenant/camera", "sourceExpectation": "Must not create accepted effect; inspect status AND body" },
+    { "base": "assignment-components-waiting", "mutation": "Set a component ready with null observedAt", "sourceExpectation": "Zod refinement rejection" },
+    { "base": "assignment-components-waiting", "mutation": "Use another/stale association version", "sourceExpectation": "Current association binding refusal" },
+    { "base": "topology-applied-ack", "mutation": "Change family to watchlist", "sourceExpectation": "Gateway service status 400; shared enum alone does not authorize family" },
+    { "base": "topology-applied-ack", "mutation": "Use canonical cursor outside retained/current range", "sourceExpectation": "410 topology_cursor_expired; fetch snapshot" },
+    { "base": "camera-ready-with-application-receipt", "mutation": "Omit processorGeneration while keeping appliedAt, or set future application/checked time", "sourceExpectation": "Owner status 400" },
+    { "base": "camera-ready-with-application-receipt", "mutation": "Supply ready rule identity from old criteria revision/hash", "sourceExpectation": "Owner status 400" },
+    { "base": "watchlist-alert-ingest", "mutation": "Use disabled/removed/wrong-tenant person or disabled global policy or below-current-threshold score", "sourceExpectation": "No unauthorized accepted incident/history; preserve suppression receipt" },
+    { "base": "forensics-positive-final-callback", "mutation": "Use arbitrary external frame host", "sourceExpectation": "Callback URL validator may accept but protected viewer cannot resolve it; not supported evidence" },
+    { "base": "forensics-positive-final-callback", "mutation": "Use wrong person/task/tenant, cancelled terminal task, or conflicting duplicate", "sourceExpectation": "Owner truthful refusal/no unauthorized effect; exact outcome requires runtime receipt" },
+    { "base": "forensics-positive-final-callback", "mutation": "Call callback with human/device identity or without forensics.callbacks.write", "sourceExpectation": "Unauthorized/forbidden client/grant refusal" }
+  ]
+}

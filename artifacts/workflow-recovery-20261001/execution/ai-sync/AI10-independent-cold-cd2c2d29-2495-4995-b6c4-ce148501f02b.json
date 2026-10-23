@@ -1,0 +1,12 @@
+{
+  "status": "pass",
+  "acceptance": false,
+  "main": "AI10-native-tail-3e23aafe-b25c-4e1d-9526-9661de9bc635.json",
+  "mainSha": "02fe851f3ed22cb3b276f8015ff6ec5fa6e28fb23ca93a8905e7afa59d0f66ee",
+  "checks": [
+    "original_and_owned_final_whole_state_exact",
+    "DPAPI_applied_state_source_helper_pins_exact",
+    "independent_actual_native_snapshot_cursor31_active_state_exact",
+    "all_owned_ports_closed"
+  ]
+}

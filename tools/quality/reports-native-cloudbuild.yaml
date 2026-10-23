@@ -1,0 +1,77 @@
+substitutions:
+  _ADMISSION_SHA256: ROOT_REQUIRED
+  _ARTIFACT_PREFIX: ROOT_REQUIRED
+serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
+timeout: 600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED
+steps:
+  - id: admit-native-test
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
+    entrypoint: /bin/sh
+    args:
+      - -ceu
+      - >-
+        selected_python=$$(gcloud info --format='value(basic.python_location)');
+        test -n "$$selected_python";
+        test -x "$$selected_python";
+        exec "$$selected_python" "$$@"
+      - sdk-observed-interpreter
+      - tools/quality/reports-native-cloud-consumer.py
+      - validate
+      - reports-native-admission.json
+      - '${_ADMISSION_SHA256}'
+      - '${BUILD_ID}'
+      - '${PROJECT_ID}'
+      - '${_ARTIFACT_PREFIX}'
+  - id: pull-exact-reports-image
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    timeout: 180s
+    args:
+      [
+        pull,
+        'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:8021d3b1523349eddb78e1637ce5f4a7465564984a857351cc45c6b88f7d2c67',
+      ]
+  - id: prepare-controlled-canaries
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
+    entrypoint: /bin/sh
+    args:
+      - -ceu
+      - >-
+        selected_python=$$(gcloud info --format='value(basic.python_location)');
+        test -n "$$selected_python";
+        test -x "$$selected_python";
+        exec "$$selected_python" "$$@"
+      - sdk-observed-interpreter
+      - tools/quality/reports-native-cloud-consumer.py
+      - prepare
+      - reports-native-admission.json
+      - '${_ADMISSION_SHA256}'
+      - '${BUILD_ID}'
+      - '${PROJECT_ID}'
+      - '${_ARTIFACT_PREFIX}'
+  - id: observe-exact-native-path
+    allowFailure: true
+    name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    timeout: 90s
+    entrypoint: bash
+    args: [tools/quality/reports-native-cloud-consumer.sh, '${BUILD_ID}']
+  - id: retain-sanitized-receipts
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
+    entrypoint: /bin/sh
+    args:
+      - -ceu
+      - >-
+        selected_python=$$(gcloud info --format='value(basic.python_location)');
+        test -n "$$selected_python";
+        test -x "$$selected_python";
+        exec "$$selected_python" "$$@"
+      - sdk-observed-interpreter
+      - tools/quality/reports-native-cloud-consumer.py
+      - upload
+      - reports-native-admission.json
+      - '${_ADMISSION_SHA256}'
+      - '${BUILD_ID}'
+      - '${PROJECT_ID}'
+      - '${_ARTIFACT_PREFIX}'

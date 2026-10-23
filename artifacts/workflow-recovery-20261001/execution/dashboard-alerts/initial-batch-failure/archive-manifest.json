@@ -1,0 +1,25 @@
+{
+  "reason": "Initial actual staging batch three failed checks; do not reuse deduped IDs as initial-broadcast proof",
+  "entries": [
+    {
+      "file": "staging-connected.cjs",
+      "sha256": "9bdbc5a0bd877b06cd186448bc755896a2cd754b0ce41158f5fdef289f2c027f"
+    },
+    {
+      "file": "staging-connected.json",
+      "sha256": "b6a01afb367c492c02ad91e066ebe072f63be417837ed55ec6fe239347231010"
+    },
+    {
+      "file": "owned-alert-manifest.json",
+      "sha256": "0a49812d7c216f5c0bc44f3aef042dd1255d0d70d2744df9e9057778e49f9205"
+    },
+    {
+      "file": "run-staging-connected.ps1",
+      "sha256": "03b66d64302697f45f3081be4e20a02e896fd51588f63049ba96daa23954c7c9"
+    },
+    {
+      "file": "PREPARED.md",
+      "sha256": "53f5397ee3e58f81ce05a57381bf0e6e9eb5e6f4412e8635dc02124c9a9f2ba5"
+    }
+  ]
+}

@@ -1,0 +1,477 @@
+{
+  "owner": "AlertTypesService.loadDefaults",
+  "tenantId": "f06-8c48a3cf",
+  "category": "all",
+  "response": {
+    "data": [
+      {
+        "id": "6ac28c32dc7de3b2ec05de33",
+        "key": "ai_rule_dwell_threshold",
+        "label": "Dwell threshold exceeded",
+        "category": "operational",
+        "description": "People or vehicles remained inside a dwell zone beyond the configured AI rule threshold.",
+        "thresholds": {
+          "low": 0,
+          "medium": 60,
+          "high": 300
+        },
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de32",
+        "key": "ai_rule_queue_threshold",
+        "label": "Queue threshold exceeded",
+        "category": "operational",
+        "description": "Queue depth crossed the rule threshold for a camera-assigned AI queue zone.",
+        "thresholds": {
+          "low": 0,
+          "medium": 10,
+          "high": 25
+        },
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de37",
+        "key": "cameras_offline",
+        "label": "Cameras offline",
+        "category": "operational",
+        "description": "Cameras at a site, or on one floor of it, stopped sending video. Above the medium threshold this notifies; below it the alert is still raised so the outage is visible in the product.",
+        "thresholds": {
+          "low": 0,
+          "medium": 50,
+          "high": 75
+        },
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true,
+        "notifications": {
+          "notifyOnSeverities": [
+            "high",
+            "critical"
+          ]
+        }
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de31",
+        "key": "crowd_threshold_exceeded",
+        "label": "Crowd threshold exceeded",
+        "category": "operational",
+        "description": "Occupancy exceeded the configured threshold.",
+        "thresholds": {
+          "low": 0,
+          "medium": 50,
+          "high": 80
+        },
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3c",
+        "key": "escalator",
+        "label": "Escalator anomaly",
+        "category": "operational",
+        "thresholds": {
+          "low": 0,
+          "medium": 25,
+          "high": 60
+        },
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac0a553a8cbfcb778dbd36f",
+        "key": "f06_context",
+        "label": "Synthetic Forensics context",
+        "category": "operational",
+        "defaultSeverity": "medium",
+        "isDefault": false,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3d",
+        "key": "lnpr_detection",
+        "label": "License plate detected",
+        "category": "operational",
+        "description": "Vehicle license plate recognized by LNPR AI pipeline.",
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3e",
+        "key": "lpr_monitored_vehicle",
+        "label": "Monitored vehicle detected",
+        "category": "operational",
+        "description": "Vehicle matched a monitored plate policy configured in Hub.",
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de36",
+        "key": "tamper",
+        "label": "Camera tamper",
+        "category": "operational",
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de30",
+        "key": "unattended_baggage",
+        "label": "Unattended baggage",
+        "category": "operational",
+        "description": "Abandoned bag or parcel detected.",
+        "defaultSeverity": "medium",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de38",
+        "key": "video_publishing_blocked",
+        "label": "Site cannot send video",
+        "category": "operational",
+        "description": "A site is being refused permission to send video, or has stopped asking for it. No camera at that site can reach the Live wall while this lasts.",
+        "defaultSeverity": "critical",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de34",
+        "key": "ai_rule_restricted_presence",
+        "label": "Restricted zone presence",
+        "category": "suspicious",
+        "description": "Presence was detected in a restricted AI rule zone during its active schedule.",
+        "thresholds": {
+          "low": 0,
+          "medium": 1,
+          "high": 3
+        },
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de2f",
+        "key": "fight",
+        "label": "Fight detected",
+        "category": "suspicious",
+        "description": "Violence detected by the video analytics pipeline.",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3b",
+        "key": "fire",
+        "label": "Fire / smoke",
+        "category": "suspicious",
+        "defaultSeverity": "critical",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3a",
+        "key": "glass_break",
+        "label": "Glass break",
+        "category": "suspicious",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de39",
+        "key": "intrusion",
+        "label": "Intrusion",
+        "category": "suspicious",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de40",
+        "key": "lpr_authority_flagged",
+        "label": "Vehicle flagged to authorities",
+        "category": "suspicious",
+        "description": "Operator requested authority notification for a vehicle visit from the LPR workflow.",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de3f",
+        "key": "lpr_restricted_vehicle",
+        "label": "Restricted vehicle detected",
+        "category": "suspicious",
+        "description": "Vehicle matched a restricted plate policy configured in Hub.",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de41",
+        "key": "lpr_visit_escalated",
+        "label": "Vehicle visit escalated",
+        "category": "suspicious",
+        "description": "Operator escalated a vehicle visit for response in the LPR workflow.",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c33dc7de3b2ec05de35",
+        "key": "perimeter",
+        "label": "Perimeter breach",
+        "category": "suspicious",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      },
+      {
+        "id": "6ac28c32dc7de3b2ec05de2e",
+        "key": "watchlist_match",
+        "label": "Watchlist match",
+        "category": "suspicious",
+        "description": "Face match with a configured watchlist entry.",
+        "defaultSeverity": "high",
+        "isDefault": true,
+        "enabled": true
+      }
+    ],
+    "meta": {
+      "category": "all",
+      "inserted": 0,
+      "existing": 20
+    }
+  },
+  "insertedKeys": [],
+  "watchlistMatchCount": 1,
+  "existingRowChanges": [
+    {
+      "id": "6ac28c32dc7de3b2ec05de2e",
+      "key": "watchlist_match",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "42277fb52e1d09404d8d70287a554398b3d09b115a52057c5a274bf763104629",
+      "afterSHA": "0e1090aaa091f0ca558b1abba716a85c5985bf63f26636aadc85357f6143017b",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.558Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.250Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de2f",
+      "key": "fight",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "77e39dddcfd9b805ce5bf143dc125d4247e514fc53a7a7debcaf766177c278cb",
+      "afterSHA": "28c3465c5048d750ef3667b2e749561833c43e6e16d52ca6f8f28ee8ad70ba82",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.567Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.257Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de30",
+      "key": "unattended_baggage",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "42d5d683fe81737ce2022f914a5e22e262480d0667b2253ef1aa0e15b49200b5",
+      "afterSHA": "a4445ce6acf0b66eaf3363fea3dcbca55944c5619633d44ddf9349bfaa481db7",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.573Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.260Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de31",
+      "key": "crowd_threshold_exceeded",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "16fb8d4036ae979b7300a7a7687d454bd4869291c658db342d77e6bff75260f9",
+      "afterSHA": "5756e23e79ba96f1de59e5ad4587f1965b4514fd8419b94b80e00da0ce677af1",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.578Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.264Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de32",
+      "key": "ai_rule_queue_threshold",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "c2a9bae92d40df531f9e6e429fc305844667768200d8b6d4a8897a17be96cebb",
+      "afterSHA": "516c7d216eb4f8cd583058699c129f3df3ffb7efd0dda6ada062d893b2d4bf49",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.584Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.269Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de33",
+      "key": "ai_rule_dwell_threshold",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "bcbd1a0db062f16067125113f6d9a6a41b366431f08312a2e8ef12a595f2755e",
+      "afterSHA": "2b30d774ea17787faa2885b289b7f2003d5b160980d19af0c5dae1223e69a083",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.589Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.273Z"
+    },
+    {
+      "id": "6ac28c32dc7de3b2ec05de34",
+      "key": "ai_rule_restricted_presence",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "3f4d63433e2420fb62f87b9a908ffce181543102bc948f147c811b498d79b823",
+      "afterSHA": "ba31e57bf475b99f297a509e7349a93681a3910c170faacc3fa472a3450fab81",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.597Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.279Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de35",
+      "key": "perimeter",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "ff8cb3623f15d50feefc6243621d02cc30e4c167a199789644dfded32b551017",
+      "afterSHA": "e0a6855134b34d15e0885e6419d965043b8c5dd06339ac53f69ae2023b7e97cb",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.602Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.284Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de36",
+      "key": "tamper",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "65eb3fa18bc4408a8aeb38b23bc61cd767040a0c3eff81d5ad1e9532d53ff231",
+      "afterSHA": "56c69124686130608f8a820aa1bcda0aa9762599e0298e0d43739ad5b8eec5c0",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.608Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.289Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de37",
+      "key": "cameras_offline",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "f276475ab2b4110b292b7c35d7ccafbc22e67eac5dd465bb9f747c3b9f1e5d30",
+      "afterSHA": "83684fbf1165fef5a3b16a7a605b2f066cb327d516607194b2261ad2fea3c8f6",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.612Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.293Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de38",
+      "key": "video_publishing_blocked",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "f62497495c0ce5583e8bcfaae0dd4bc4ac89e98c5b335aa437a5fb4f4dba5cc3",
+      "afterSHA": "a80e8db4b5207054c57f1934569f8cac2d8d62b376eb3fabef1eb4249003cb9d",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.617Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.297Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de39",
+      "key": "intrusion",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "220b7df1c9319f8c5d449188e6e50f0e50431ac9570397e2f5612e24d85fe424",
+      "afterSHA": "eb62267e5214fbe9303c20b36c4565d3fefb1025372b4113b16b2d5df395791e",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.622Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.300Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3a",
+      "key": "glass_break",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "63f61999fd9a6f4bdf94930dc9fbc1e52d0a0878be499d7b8c57e2089d1e6765",
+      "afterSHA": "72da355b89f7cf3d119f15bbc8210cfb320b76df6ffde5c298388d830729afc7",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.627Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.303Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3b",
+      "key": "fire",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "3aefc0f0f647340d7902581ec9acf1b811942b788d417bd968c6a8e45ada2d98",
+      "afterSHA": "28e17a0e3b4a4a56b2cc26917e70bd657afdf7723c851d2830c8fab0b6a9e3c1",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.632Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.307Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3c",
+      "key": "escalator",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "7713f9fff9071675954a2012cb95ac9e21cecdf6fee686806790149a3e5ef3fe",
+      "afterSHA": "f3bcc104c31cbc08856ae622d5a752c74d5ccfaf8874fe3f5fc0f666c242123e",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.637Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.311Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3d",
+      "key": "lnpr_detection",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "556254f88768d56a0592c15880a88db65c1b812c29a6850145e1c24ed753da7f",
+      "afterSHA": "b0304b5dd7fd3b27cefe537626edcab28a258d063627904d7b2841c6cad5ca5d",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.642Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.316Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3e",
+      "key": "lpr_monitored_vehicle",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "81aa37788610ba6a2c90178ff846a0f58537760393ee826204b95983ee3ed24a",
+      "afterSHA": "9a3d0c43d835f651efd801231ef7fd8e4a2b8bf269f625ef159e3484f4a6e70b",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.648Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.322Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de3f",
+      "key": "lpr_restricted_vehicle",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "18e78d7df4b25f50cfd4dbd95a24ab58b088ad1340222817f96470227a7dbd4d",
+      "afterSHA": "2f439032a23e15767a191c98a40b78258dbcd078e55433e02637fdffb90257a2",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.654Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.327Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de40",
+      "key": "lpr_authority_flagged",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "9f441ff03a601a3ff33ee7d872ae4ff99609830daa2740dcee075a2a582f9e89",
+      "afterSHA": "03f303c1df84dbab13ea564b617137edb841b87ee0f6640a599c1d2b237a9432",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.658Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.333Z"
+    },
+    {
+      "id": "6ac28c33dc7de3b2ec05de41",
+      "key": "lpr_visit_escalated",
+      "fields": [
+        "updatedAt"
+      ],
+      "beforeSHA": "eca67eaf60d1306b3269004c732eea073c2e1f555e1fdcbdc762d045b95854d3",
+      "afterSHA": "388881b913ee814a6474a0f158ce55803511c3860ad34f2fb1cf16de7d9ea115",
+      "beforeUpdatedAt": "2026-10-05T05:54:42.662Z",
+      "afterUpdatedAt": "2026-10-05T06:29:13.337Z"
+    }
+  ]
+}

@@ -1,0 +1,422 @@
+{
+  "runId": "19f6f504-f0ba-4bf9-8bb5-175587019c5a",
+  "checks": [
+    {
+      "name": "A→B→A→anonymous exact URL/default-cache isolation: collision resolves own tenant and content; anonymous zero",
+      "passed": true
+    }
+  ],
+  "observations": [
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "metadata",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 378,
+      "bodySha": "e501520202294970056e9a53122ae1c45a14eaa241c01f0eb937ea3595f6aee6",
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "owned": true,
+      "metadataIdentity": {
+        "id": "collision",
+        "tenantId": "v07-A-2a23f968-2499-42af-a4d4-4470c676f03d",
+        "cameraId": "resource-A"
+      }
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "clip",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "fetchStatus": 206,
+      "responseType": "basic",
+      "bodyBytes": 1024,
+      "bodySha": "eea4a53a7630e116041e22fbcb19541fe577230b1d58d55991ee2c1fbcfd89fb",
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "thumbnail",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 7693,
+      "bodySha": "5988adab05764b8e81e7137caced350d522bad85e61b40248de8145b54bebb6c",
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "B",
+      "id": "collision",
+      "kind": "metadata",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 378,
+      "bodySha": "6356071fd751cf94ceac099e6eaaf3b0b0b4a49d77e56ebd1ca81698375faae5",
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "owned": true,
+      "metadataIdentity": {
+        "id": "collision",
+        "tenantId": "v07-B-2a23f968-2499-42af-a4d4-4470c676f03d",
+        "cameraId": "resource-A"
+      }
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "B",
+      "id": "collision",
+      "kind": "clip",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "fetchStatus": 206,
+      "responseType": "basic",
+      "bodyBytes": 1024,
+      "bodySha": "c10bf310497f7c0c8586dd73e29c0153135361edd4bf96d47f126a571d452a47",
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/851140",
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "B",
+      "id": "collision",
+      "kind": "thumbnail",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 7682,
+      "bodySha": "513ca288ba7452449c1093f5242ee06f3e7c6872d250d66f41f6bab5921f74e4",
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "metadata",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 378,
+      "bodySha": "e501520202294970056e9a53122ae1c45a14eaa241c01f0eb937ea3595f6aee6",
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "owned": true,
+      "metadataIdentity": {
+        "id": "collision",
+        "tenantId": "v07-A-2a23f968-2499-42af-a4d4-4470c676f03d",
+        "cameraId": "resource-A"
+      }
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "clip",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "fetchStatus": 206,
+      "responseType": "basic",
+      "bodyBytes": 1024,
+      "bodySha": "eea4a53a7630e116041e22fbcb19541fe577230b1d58d55991ee2c1fbcfd89fb",
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "A",
+      "id": "collision",
+      "kind": "thumbnail",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 7693,
+      "bodySha": "5988adab05764b8e81e7137caced350d522bad85e61b40248de8145b54bebb6c",
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "owned": true
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "anonymous",
+      "id": "collision",
+      "kind": "metadata",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 307,
+      "fetchStatus": 0,
+      "responseType": "opaqueredirect",
+      "bodyBytes": 0,
+      "bodySha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cacheControl": null,
+      "contentRange": null,
+      "owned": false,
+      "foreignMetadataOrObjectBytes": 0
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "anonymous",
+      "id": "collision",
+      "kind": "clip",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 307,
+      "fetchStatus": 0,
+      "responseType": "opaqueredirect",
+      "bodyBytes": 0,
+      "bodySha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cacheControl": null,
+      "contentRange": null,
+      "owned": false,
+      "foreignMetadataOrObjectBytes": 0
+    },
+    {
+      "group": "A→B→A→anonymous cache/key-collision sequence",
+      "context": "anonymous",
+      "id": "collision",
+      "kind": "thumbnail",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 307,
+      "fetchStatus": 0,
+      "responseType": "opaqueredirect",
+      "bodyBytes": 0,
+      "bodySha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cacheControl": null,
+      "contentRange": null,
+      "owned": false,
+      "foreignMetadataOrObjectBytes": 0
+    },
+    {
+      "group": "copied A URLs and site/camera/tenant/ID matrix",
+      "context": "A",
+      "id": "A-only",
+      "kind": "metadata",
+      "url": "http://127.0.0.1:3100/web-api/recordings/A-only",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 372,
+      "bodySha": "7e6a859973596c5d56bfe18c1263acc03b05516547519d56b3a4e815c7def0fb",
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "owned": true,
+      "metadataIdentity": {
+        "id": "A-only",
+        "tenantId": "v07-A-2a23f968-2499-42af-a4d4-4470c676f03d",
+        "cameraId": "resource-A"
+      }
+    },
+    {
+      "group": "copied A URLs and site/camera/tenant/ID matrix",
+      "context": "A",
+      "id": "A-only",
+      "kind": "clip",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/A-only/clip",
+      "status": 206,
+      "fetchStatus": 206,
+      "responseType": "basic",
+      "bodyBytes": 1024,
+      "bodySha": "eea4a53a7630e116041e22fbcb19541fe577230b1d58d55991ee2c1fbcfd89fb",
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "owned": true
+    },
+    {
+      "group": "copied A URLs and site/camera/tenant/ID matrix",
+      "context": "A",
+      "id": "A-only",
+      "kind": "thumbnail",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/A-only/thumbnail",
+      "status": 200,
+      "fetchStatus": 200,
+      "responseType": "basic",
+      "bodyBytes": 7693,
+      "bodySha": "5988adab05764b8e81e7137caced350d522bad85e61b40248de8145b54bebb6c",
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "owned": true
+    }
+  ],
+  "network": [
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "range": "bytes=0-1023",
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "B",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "B",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/851140",
+      "range": "bytes=0-1023",
+      "fromServiceWorker": false
+    },
+    {
+      "context": "B",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 206,
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "range": "bytes=0-1023",
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 200,
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "anonymous",
+      "url": "http://127.0.0.1:3100/web-api/recordings/collision",
+      "status": 307,
+      "cacheControl": null,
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "anonymous",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/clip",
+      "status": 307,
+      "cacheControl": null,
+      "contentRange": null,
+      "range": "bytes=0-1023",
+      "fromServiceWorker": false
+    },
+    {
+      "context": "anonymous",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/collision/thumbnail",
+      "status": 307,
+      "cacheControl": null,
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/recordings/A-only",
+      "status": 200,
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/A-only/clip",
+      "status": 206,
+      "cacheControl": "private, no-store",
+      "contentRange": "bytes 0-1023/1137483",
+      "range": "bytes=0-1023",
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/media/recordings/A-only/thumbnail",
+      "status": 200,
+      "cacheControl": "private, no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    },
+    {
+      "context": "A",
+      "url": "http://127.0.0.1:3100/web-api/recordings/wrong-site",
+      "status": 404,
+      "cacheControl": "no-store",
+      "contentRange": null,
+      "range": null,
+      "fromServiceWorker": false
+    }
+  ],
+  "inputSeam": "Four independent actual Chromium contexts; declared synthetic human JWE only, viewer role and empty permissions. Actual BFF/Gateway/IAM/catalog/owner/GoogleSDK requests; no route fulfill or fabricated permissions.",
+  "limits": [
+    "No CDN scope; browser default fetch cache behavior and unchanged exact URLs exercise current local Web/BFF response isolation."
+  ],
+  "status": "failed",
+  "error": {
+    "name": "AssertionError",
+    "message": "The expression evaluated to a falsy value:\n\n  assert(!text.includes('resource-A')&&!text.includes('resource-siteB')&&!text.includes('resource-ungranted'))\n",
+    "stack": [
+      "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:",
+      "",
+      "  assert(!text.includes('resource-A')&&!text.includes('resource-siteB')&&!text.includes('resource-ungranted'))",
+      ""
+    ]
+  },
+  "cleanupClosed": true,
+  "capturedAt": "2026-10-03T13:53:10.684Z"
+}

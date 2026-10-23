@@ -1,0 +1,102 @@
+ Image workflow-recovery-local-forensics-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-iam-service Building 
+ Image workflow-recovery-local-forensics-migrate Building 
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-forensics-dependency-facade Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 4.16kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.69kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 0.4s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 14.02kB 0.0s done
+#7 DONE 0.0s
+
+#8 [builder  1/14] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#8 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#8 DONE 0.0s
+
+#9 [builder  6/14] COPY libs/shared/package.json libs/shared/package.json
+#9 CACHED
+
+#10 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#10 CACHED
+
+#11 [builder  5/14] COPY services/forensics/package.json services/forensics/package.json
+#11 CACHED
+
+#12 [builder 12/14] COPY services/forensics ./services/forensics
+#12 CACHED
+
+#13 [builder 13/14] RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/forensics build
+#13 CACHED
+
+#14 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile --config.auto-install-peers=false --filter @veyviz/shared... --filter @veyviz/forensics...
+#14 CACHED
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 CACHED
+
+#16 [builder 10/14] COPY libs/shared ./libs/shared
+#16 CACHED
+
+#17 [builder  3/14] WORKDIR /app
+#17 CACHED
+
+#18 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#18 CACHED
+
+#19 [builder  7/14] COPY libs/contracts/package.json libs/contracts/package.json
+#19 CACHED
+
+#20 [builder 11/14] COPY libs/contracts ./libs/contracts
+#20 CACHED
+
+#21 [builder  2/14] RUN corepack enable pnpm
+#21 CACHED
+
+#22 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --config.auto-install-peers=false --filter @veyviz/forensics deploy --prod /out   && sh /prune-node-runtime.sh /out
+#22 CACHED
+
+#23 [runner 4/5] COPY --from=builder /out ./
+#23 CACHED
+
+#24 [runner 3/5] WORKDIR /app
+#24 CACHED
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 CACHED
+
+#26 exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:dbf670aeea35ceb103b5c3e1346812b160d97e0d71872d3ab0feabaa950de896 0.0s done
+#26 exporting config sha256:5a712e8c1501d43b871377bb1dc5b78793d33968274e0b6e9f7ea97aeb0fb2cc 0.0s done
+#26 exporting attestation manifest sha256:b0866bbcbfa979efbed51c666df13adb152c0b5c360510f44bc60ec67c11bba1 0.0s done
+#26 exporting manifest list sha256:ba9623b8542f3e44104fce1712561776904744edd1c6c4563eb66eb2a57e6142 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-forensics-service:latest
+#26 naming to docker.io/library/workflow-recovery-local-forensics-service:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-forensics-service:latest done
+#26 DONE 0.1s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.0s
+ Image workflow-recovery-local-forensics-service Built 

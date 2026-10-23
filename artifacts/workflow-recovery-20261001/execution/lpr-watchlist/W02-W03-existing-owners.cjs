@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),r=require('../ai-sync/runtime.cjs');
+async function alertsOwners(runtime,cleanup,providerCalls){
+ const c=runtime.current().c,load=(owner,file)=>r.product(owner,file+'.js');
+ delete process.env.REDIS_URL;delete process.env.REDIS_URL_FILE;delete process.env.GCS_ALERTS_BUCKET;
+ const model=(name,file,schema)=>c.model('W02'+name,load('alerts',file)[schema]);
+ const alerts=model('Alerts','models/alert.model','AlertSchema'),incidents=model('Incidents','models/alert-incident.model','AlertIncidentSchema'),types=model('Types','models/alert-type.model','AlertTypeSchema'),workflows=model('Workflows','workflow/alerts-outbox.store','AlertsWorkflowOutboxSchema'),journal=model('Journal','models/alerts-incident-journal.model','AlertsIncidentJournalSchema'),jc=model('JCursor','models/alerts-incident-journal.model','AlertsIncidentJournalCursorSchema'),changes=model('Changes','models/alerts-incident-change.model','AlertsIncidentChangeSchema'),cc=model('CCursor','models/alerts-incident-change.model','AlertsIncidentChangeCursorSchema');
+ const mongoose=require('mongoose'),initial=name=>c.model('W02'+name,new mongoose.Schema({id:String},{strict:false,versionKey:false}),name),cameras=initial('cameras'),sites=initial('sites'),zones=initial('zones'),agents=initial('agents');
+ const {TopologyDomainService}=load('topology','domains/topology/topology.service'),{TopologyDomainController}=load('topology','domains/topology/topology.controller'),{CamerasService}=load('topology','services/cameras.service'),{SitesService}=load('topology','services/sites.service'),topologyPort=await r.freePort();
+ const topology=await r.tcpOwner([TopologyDomainController],[{provide:TopologyDomainService,useValue:new TopologyDomainService(undefined,new CamerasService(cameras),new SitesService(sites))}],topologyPort);cleanup.push(()=>topology.close());Object.assign(process.env,{TOPOLOGY_SERVICE_HOST:'127.0.0.1',TOPOLOGY_SERVICE_PORT:String(topologyPort),TOPOLOGY_SERVICE_TLS_ENABLED:'false'});
+ const {AlertTypesService}=load('alerts','services/alert-types.service'),taxonomy=new AlertTypesService(types);assert.equal(await types.countDocuments({tenantId:runtime.tenantId,key:'watchlist_match'}),1);
+ const {AppService}=load('alerts','app.service'),{AlertsDomainService}=load('alerts','domains/alerts/alerts.service'),{AlertsDomainController}=load('alerts','domains/alerts/alerts.controller'),{AlertsOutboxStore}=load('alerts','workflow/alerts-outbox.store'),{AlertsIncidentJournalService}=load('alerts','services/alerts-incident-journal.service'),{AlertsIncidentChangesService}=load('alerts','services/alerts-incident-changes.service'),{WatchlistEventsService}=load('alerts','services/watchlist-events.service');
+ const watchlist=new WatchlistEventsService();watchlist.onModuleInit();cleanup.push(()=>watchlist.onModuleDestroy());const outbox=new AlertsOutboxStore(workflows);
+ const service=new AppService(alerts,cameras,zones,agents,taxonomy,{isEnabled:()=>false},{notify:async event=>providerCalls.push({id:event.id,type:event.type,cameraId:event.cameraId})},watchlist,outbox,incidents,new AlertsIncidentJournalService(journal,jc),new AlertsIncidentChangesService(changes,cc,alerts));cleanup.push(()=>service.topologyClient.close());if(service.redis)cleanup.push(()=>service.redis.quit());
+ const domain=new AlertsDomainService(service,taxonomy,{},{},{}),controller=new AlertsDomainController(domain);await Promise.all([alerts,incidents,types,workflows,journal,jc,changes,cc].map(model=>model.init()));
+ return{alerts,incidents,types,workflows,service,controller,cameras,sites,agents,zones,watchlist,outbox};
+}
+module.exports={alertsOwners};

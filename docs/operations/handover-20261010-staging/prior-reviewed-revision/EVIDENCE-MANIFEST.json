@@ -1,0 +1,1404 @@
+﻿{
+    "schemaVersion":  1,
+    "kind":  "Staging completion planning source-custody and requirement snapshot; not acceptance evidence",
+    "generatedAtUtc":  "2026-10-09T18:53:26.6708592Z",
+    "authorScope":  "Only four new handoff documents; no runtime, SDK, credentials, fixture, browser, phone, builds or tests",
+    "deploymentTarget":  {
+                             "project":  "veyviz-staging",
+                             "cluster":  "veyviz-staging-gke-asia-south1",
+                             "namespace":  "veyviz-staging",
+                             "release":  "veyviz-staging",
+                             "app":  "https://staging.veyviz.com",
+                             "ingest":  "https://ingest-staging.veyviz.com",
+                             "entryPoint":  "tools/deploy/invoke-veyviz-staging-deploy.ps1"
+                         },
+    "rootReportedRelease":  {
+                                "branch":  "codex/release-v2",
+                                "commit":  "add0e00f084a4db71fcf2dbfdfa4bd7d214d1483",
+                                "checkout":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2",
+                                "freshGitVerifiedByThisAuthor":  false
+                            },
+    "authority":  {
+                      "laneLedger":  "E:/vw/veyviz-mobile-app-v2/context/ACCEPTANCE_LANES.json",
+                      "familyLedger":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+                      "thisFileIsCompetingLedger":  false,
+                      "rootMaintainsChangingState":  true
+                  },
+    "acceptance":  {
+                       "historicalPass":  111,
+                       "totalFamilies":  133,
+                       "historicalPercent":  83.46,
+                       "open":  22,
+                       "newClosures":  0,
+                       "freshAuditOfAllHistoricalPasses":  false,
+                       "expandedCaseTotalCertified":  false,
+                       "expandedCaseTotal":  null,
+                       "openIds":  [
+                                       "B01",
+                                       "B03",
+                                       "B04",
+                                       "B05",
+                                       "LP10",
+                                       "N09",
+                                       "V02",
+                                       "V05",
+                                       "V08",
+                                       "R18",
+                                       "P01",
+                                       "P02",
+                                       "P03",
+                                       "P05",
+                                       "P06",
+                                       "C01",
+                                       "C02",
+                                       "C03",
+                                       "C05",
+                                       "C06",
+                                       "C07",
+                                       "C08"
+                                   ],
+                       "packets":  [
+                                       "G0",
+                                       "G1",
+                                       "D0",
+                                       "D1",
+                                       "D2",
+                                       "D3",
+                                       "I1",
+                                       "L1",
+                                       "N1",
+                                       "M1",
+                                       "A1",
+                                       "R1",
+                                       "R2",
+                                       "R3",
+                                       "R4",
+                                       "R5",
+                                       "G2"
+                                   ],
+                       "currentStagingVerifiedCount":  null,
+                       "currentStagingVerifiedCountCertified":  false,
+                       "historical111ImpactAudit":  {
+                                                        "required":  true,
+                                                        "completedByThisHandoff":  false,
+                                                        "beforeCompletionOf":  [
+                                                                                   "B04",
+                                                                                   "G0",
+                                                                                   "G2"
+                                                                               ],
+                                                        "dispositions":  [
+                                                                             "unchanged-valid historical at original scope",
+                                                                             "affected: actual staging rerun required",
+                                                                             "disproved: reopen"
+                                                                         ],
+                                                        "transitiveSharedDependencies":  true,
+                                                        "existingLedgerOnly":  true,
+                                                        "blanketUnchangedRerun":  false,
+                                                        "denominatorRemains133":  true
+                                                    }
+                   },
+    "executionOverride":  {
+                              "windowsProductStackBeforeOrAfterRelease":  "forbidden by current human steering",
+                              "laptopRole":  "cloud command controller and actual physical phone only",
+                              "serverAcceptance":  "real qualified staging services after canonical deployment",
+                              "localVerificationPlacement":  "retired; equivalent required assertions move cloud/staging; no missing check promoted",
+                              "singleImageBug":  "build/sign/deploy only affected image; expand only with demonstrated dependency closure",
+                              "docsOnlyImages":  0,
+                              "unaffectedArtifacts":  "reuse qualified digests/signatures and per-component provenance in full manifest",
+                              "initialMissingEight":  "initial qualification only, not later full38 rebuild/resign authority",
+                              "runtimeAcceptanceThisTurn":  false
+                          },
+    "jobSnapshot":  {
+                        "freshNativeReadbackByAuthor":  false,
+                        "signing72History":  33,
+                        "signing72Effective":  30,
+                        "signing72Pending":  8,
+                        "signing72Completed":  false,
+                        "signing72ExitCode":  1,
+                        "alreadyAccepted":  [
+                                                {
+                                                    "currentStatus":  "Native SUCCESS captured by root metadata83; full object/policy qualification not yet established",
+                                                    "key":  "signaling-service",
+                                                    "id":  "2cfcfd26-d47b-40c9-ac23-5dd6a1356970",
+                                                    "lastRetainedStatus":  "SUCCESS",
+                                                    "nativeFinishTimeUtc":  "2026-10-09T17:52:04.702147Z"
+                                                },
+                                                {
+                                                    "currentStatus":  "Native SUCCESS captured by root metadata83; full object/policy qualification not yet established",
+                                                    "key":  "tailscale-operator",
+                                                    "id":  "4497a40d-648f-4bea-8485-6b7fe837b8c0",
+                                                    "lastRetainedStatus":  "SUCCESS",
+                                                    "nativeFinishTimeUtc":  "2026-10-09T17:52:16.581557Z"
+                                                }
+                                            ],
+                        "finalRequiredHistory":  39,
+                        "finalRequiredEffective":  38,
+                        "finalRuntimeSubmissionBudget":  0,
+                        "currentQualification":  {
+                                                     "qualified":  30,
+                                                     "nativeSuccessUnqualified":  2,
+                                                     "neverLaunched":  6,
+                                                     "metadata83ParentExit":  1,
+                                                     "source80NoJobCensusEstablished":  false,
+                                                     "currentSdkProcesses":  0,
+                                                     "physicalMutexAcquired":  true,
+                                                     "historicalGuardianReceiptAvailable":  false,
+                                                     "historicalRecordedVectorAvailable":  false,
+                                                     "resourceAdmissionQualified":  false,
+                                                     "nativeSession":  85204,
+                                                     "newSubmissions":  0,
+                                                     "runtimeWrites":  0
+                                                 }
+                    },
+    "review":  {
+                   "astraHighPlan":  "this authored plan; independent review receipt owned by root",
+                   "jev":  "root owns direct named evaluator receipt",
+                   "reviewPassedClaimed":  false,
+                   "runtimeAcceptanceByReview":  false
+               },
+    "privacy":  {
+                    "credentialValuesReadOrCopied":  false,
+                    "privateCheckpointPayloadsHashed":  false,
+                    "externalTransferPerformed":  false,
+                    "approvalReferences":  "Original approval accounting and N09 review07/08/09; actual remaining auth budgets unknown",
+                    "archiveLimit":  "Earlier evidence archive excluded engine stores and retained one unsealed active log; not a database backup"
+                },
+    "sources":  [
+                    {
+                        "id":  "primary-current-task",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/context/CURRENT_TASK.md",
+                        "exists":  true,
+                        "bytes":  53183,
+                        "observedSha256":  "9b011d043a48a1428d0121502361c2e71e951ef02598e7807d0f084f9ab12b35",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Changing root state; not immutable acceptance proof"
+                    },
+                    {
+                        "id":  "primary-project",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/context/PROJECT.md",
+                        "exists":  true,
+                        "bytes":  4803,
+                        "observedSha256":  "d123278934bfe4b916c4d781dcac200e040481e75c4f00009793a6493e84acf6",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Project constraints"
+                    },
+                    {
+                        "id":  "primary-runbook",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/context/RUNBOOK.md",
+                        "exists":  true,
+                        "bytes":  4570,
+                        "observedSha256":  "99d97f470b253e20b2cf2acdf2d875096faa17a0b3af9655005e730b9cd61cfd",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Canonical release and verification paths"
+                    },
+                    {
+                        "id":  "primary-decisions",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/context/DECISIONS.md",
+                        "exists":  true,
+                        "bytes":  60126,
+                        "observedSha256":  "d9ff0d492b5d90da48aa0c4652f2e2e0eacc2d540c5738c7e9f9e681febdffe5",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Product decisions and boundaries"
+                    },
+                    {
+                        "id":  "current-lane-ledger",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/context/ACCEPTANCE_LANES.json",
+                        "exists":  true,
+                        "bytes":  22102,
+                        "observedSha256":  "fd51f06ec17e4c4cea04309bc4989d98588430952b7fe4a7c3ae79fbe422fc8a",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Authoritative changing coordination ledger; snapshot can age"
+                    },
+                    {
+                        "id":  "historical-family-ledger",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+                        "exists":  true,
+                        "bytes":  695952,
+                        "observedSha256":  "92297fa0c63e6e2d953db62c68c3809e721eb61d917568574e3fe384af57fa3a",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Historical 133-family evidence ledger"
+                    },
+                    {
+                        "id":  "human-resume-attachment",
+                        "path":  "C:/Users/rahul/.codex/attachments/794754d5-91c7-43b2-b10b-f6d3f864e3b3/Pasted text.txt",
+                        "exists":  true,
+                        "bytes":  12867,
+                        "observedSha256":  "598e3656c0cbf54a7b7e30d280ffb4e61036c403206f0a9f8c97a93ff2234bea",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Earlier direct human instruction; latest root-relayed staging-only/AstraHIGH corrections supersede affected clauses"
+                    },
+                    {
+                        "id":  "open22-md",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/OPEN-22.md",
+                        "exists":  true,
+                        "bytes":  75077,
+                        "observedSha256":  "5df315a4fe8e615d34b59cbeb6e9e5e4b347508329ecc28f6fb23ce7902c6221",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Exact historical requirements and narrower proof"
+                    },
+                    {
+                        "id":  "open22-json",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/OPEN-22.json",
+                        "exists":  true,
+                        "bytes":  143168,
+                        "observedSha256":  "09649688f014573b5116f5e993abb5086ed18430d499464351343264f40e605f",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Verbatim22sequence/oracle source"
+                    },
+                    {
+                        "id":  "packets17",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/IMPLEMENTATION-PACKET-STATUS.md",
+                        "exists":  true,
+                        "bytes":  12943,
+                        "observedSha256":  "0eb5ed3df731cff48f727f1950c4387920958357e05495899a6e7e37277ac8ba",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "All17packet residual obligations"
+                    },
+                    {
+                        "id":  "source-recovery-md",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/SOURCE-ACCESS-RECOVERY.md",
+                        "exists":  true,
+                        "bytes":  25825,
+                        "observedSha256":  "bf9f9bc551b38e18d11d338f833c76e8c6fc13e39e7ddde91c5aebadabff50b6",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Preserved source/custody boundaries"
+                    },
+                    {
+                        "id":  "source-recovery-json",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/SOURCE-ACCESS-RECOVERY.json",
+                        "exists":  true,
+                        "bytes":  55898,
+                        "observedSha256":  "655ec7ac80dea2148734d2c610e5006ad47167cce027c48730b73c70d6834bb4",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Preserved source/custody inventory"
+                    },
+                    {
+                        "id":  "authorization-md",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/AUTHORIZATION-ACCOUNTING.md",
+                        "exists":  true,
+                        "bytes":  26583,
+                        "observedSha256":  "1f1033d48cb6a85b54a2c31b7d471db2c29236ff59d37422a1b10e4ab63a2551",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Approval lineage and unknown current balances"
+                    },
+                    {
+                        "id":  "authorization-json",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/AUTHORIZATION-ACCOUNTING.json",
+                        "exists":  true,
+                        "bytes":  22390,
+                        "observedSha256":  "0bcb86a8cc1896eb6692a29446bc5892cad355622f0647355eb436e0ec355209",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Approval references; no private payload included"
+                    },
+                    {
+                        "id":  "transfer",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/TRANSFER-AND-VERIFICATION.md",
+                        "exists":  true,
+                        "bytes":  4582,
+                        "observedSha256":  "e53245db1a66c50b39e174a4ed07704944eedd242fe027cee62d34f2c5f41d66",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Local custody; exclusions/unsealed log"
+                    },
+                    {
+                        "id":  "governing-connected",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/governing-plans/VEYVIZ-CONNECTED-WORKFLOW-FIX-PLAN.md",
+                        "exists":  true,
+                        "bytes":  34830,
+                        "observedSha256":  "8e4a68d9f3a7716f454e4d59339f17623957d1b9f9c549a4b3f67e7bc279ce61",
+                        "expectedSha256":  "8e4a68d9f3a7716f454e4d59339f17623957d1b9f9c549a4b3f67e7bc279ce61",
+                        "expectedMatches":  true,
+                        "scope":  "Full governing requirements"
+                    },
+                    {
+                        "id":  "governing-continuing",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/governing-plans/VEYVIZ-CONTINUING-IMPLEMENTATION-PLAN.md",
+                        "exists":  true,
+                        "bytes":  25509,
+                        "observedSha256":  "1c06c9d1973068fb922749cbbd00b51b7a817feea86eacf03c8653f5b80a2a35",
+                        "expectedSha256":  "1c06c9d1973068fb922749cbbd00b51b7a817feea86eacf03c8653f5b80a2a35",
+                        "expectedMatches":  true,
+                        "scope":  "Full governing requirements"
+                    },
+                    {
+                        "id":  "governing-preservation",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/handover-20261008/governing-plans/preservation.json",
+                        "exists":  true,
+                        "bytes":  761,
+                        "observedSha256":  "74bec834f404bc40875bc130226395af43d7c4a78e6bc9bacd66c79001ad2949",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Original hashes"
+                    },
+                    {
+                        "id":  "final-handover",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/FINAL-TEAM-HANDOVER-20261008.md",
+                        "exists":  true,
+                        "bytes":  30615,
+                        "observedSha256":  "8ed418e5d1a4b3c88581598460c72d9d0fddb80d516e3224882627ae17d3c6ed",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Historical handover"
+                    },
+                    {
+                        "id":  "consolidation-md",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/acceptance-source-consolidation-20261008.md",
+                        "exists":  true,
+                        "bytes":  10834,
+                        "observedSha256":  "a743df244b1e889d01fcd88b30aeef68e62636ae55e302bf73d6cefa16de7bbc",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Source/history distinction"
+                    },
+                    {
+                        "id":  "consolidation-json",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/docs/operations/acceptance-source-consolidation-20261008.json",
+                        "exists":  true,
+                        "bytes":  23068,
+                        "observedSha256":  "da880fced4a96b8022385d28e5cc06701bcffc5792d694c74cf3edfe79e30065",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Source/history mapping"
+                    },
+                    {
+                        "id":  "recovery-plan",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/IMPLEMENTATION-AND-RECOVERY-PLAN.md",
+                        "exists":  true,
+                        "bytes":  42601,
+                        "observedSha256":  "75e41812d0f099dad5bd75c2d3a2adf19a9cce3a6456aee02b70894b2ba3dbee",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "17packet contracts/invariants"
+                    },
+                    {
+                        "id":  "dynamic-matrix",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
+                        "exists":  true,
+                        "bytes":  40601,
+                        "observedSha256":  "b5773fcdc75f02aad69c6a9ea5d4e3a95bc11c3010caff7a3cce7de16a1ab5f5",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "133families/expanded variants/O1O2O3"
+                    },
+                    {
+                        "id":  "jev-plan",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/JEV-ORCHESTRATION-PLAN.md",
+                        "exists":  true,
+                        "bytes":  20044,
+                        "observedSha256":  "0832f2dd491af93adc9498da00691ca5970ace4be2e557c95b780d17c0b5b398",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Bounded judgment/evidence; current specifically requested AstraHIGH override"
+                    },
+                    {
+                        "id":  "final-transfer-receipt",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/STOPPED-HANDOVER-20261008/FINAL-TEAM-TRANSFER/FINAL-TRANSFER-RECEIPT.actual.json",
+                        "exists":  true,
+                        "bytes":  9776,
+                        "observedSha256":  "d4ba313b89bbfaf3c41c74b649c6e7a72026b8bd1972e9548025e1a8147ee438",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Actual earlier local archive/publication receipt; not database backup"
+                    },
+                    {
+                        "id":  "performance-supplement",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/performance-investigation-20261008-0930/REPORT.md",
+                        "exists":  true,
+                        "bytes":  9759,
+                        "observedSha256":  "9ec1d7347dc74511bd2d7c49b67f345d407795d0fb6999cabf66f339e1c073d9",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Separate later historical investigation; not assumed in earlier archive"
+                    },
+                    {
+                        "id":  "signing72-result",
+                        "path":  "C:/Users/rahul/.codex/worktrees/acceptance-integration/veyviz-mobile-app-v2/artifacts/deploy/veyviz-staging-greenfield/acceptance-20261009-400a92a6-r01/image-signing-builds/continuations/remaining-add0e00f-pair01-r52/result.json",
+                        "exists":  true,
+                        "bytes":  456909,
+                        "observedSha256":  "f886eb236dc8999a262ff6b2aa91b9e4e9ac381c0671606bd5a8b6d12a0d6007",
+                        "expectedSha256":  "f886eb236dc8999a262ff6b2aa91b9e4e9ac381c0671606bd5a8b6d12a0d6007",
+                        "expectedMatches":  true,
+                        "scope":  "Actual incomplete33history/30effective/pending8"
+                    },
+                    {
+                        "id":  "signing-next75",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/signing-next-pairs75/ROOT-HANDOFF75.md",
+                        "exists":  true,
+                        "bytes":  14085,
+                        "observedSha256":  "898950d55bbe58cd870d17cba964641a5b0d3596bf4f0658703683e4e0b38fa2",
+                        "expectedSha256":  "898950d55bbe58cd870d17cba964641a5b0d3596bf4f0658703683e4e0b38fa2",
+                        "expectedMatches":  true,
+                        "scope":  "Prepared sequential pairs/singletons; no provider outcome inferred"
+                    },
+                    {
+                        "id":  "signing-source-pins75",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/signing-next-pairs75/source-pins75.json",
+                        "exists":  true,
+                        "bytes":  22953,
+                        "observedSha256":  "43cf1d7729ffc09bf1cd0fa32f7a8ec8680c5db21d0e859bf8acb37ca94621b6",
+                        "expectedSha256":  "43cf1d7729ffc09bf1cd0fa32f7a8ec8680c5db21d0e859bf8acb37ca94621b6",
+                        "expectedMatches":  true,
+                        "scope":  "Prepared exact source inventory"
+                    },
+                    {
+                        "id":  "staging-execution79",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/permissions-product-execution79/STAGING-EXECUTION79.md",
+                        "exists":  true,
+                        "bytes":  9299,
+                        "observedSha256":  "9b0c9d47afbeba973b3550dbc24fbe42f502256a7bf09b6bd87d95281106089b",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Current staging command subset and full-runner portability gaps"
+                    },
+                    {
+                        "id":  "source-control70",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/permissions-route-execution68/source-control70-5e909f64-91f8-4f89-8e11-3b499bf43569.actual.json",
+                        "exists":  true,
+                        "bytes":  48047,
+                        "observedSha256":  "9c0c5c4226079b39211e3532091492de543fdd44b8ac1960fe04756eaa7aaa7c",
+                        "expectedSha256":  "9c0c5c4226079b39211e3532091492de543fdd44b8ac1960fe04756eaa7aaa7c",
+                        "expectedMatches":  true,
+                        "scope":  "Prepared31route/93request source controls only"
+                    },
+                    {
+                        "id":  "metadata83-signaling",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83-signaling.native.json",
+                        "exists":  true,
+                        "bytes":  27454,
+                        "observedSha256":  "0442eaabcf604fcb959de6bd166ff57461b4c355f896b44a0dbc6648cc8c62d8",
+                        "expectedSha256":  "0442eaabcf604fcb959de6bd166ff57461b4c355f896b44a0dbc6648cc8c62d8",
+                        "expectedMatches":  true,
+                        "scope":  "Fresh native job SUCCESS only; full object/policy qualification unrun"
+                    },
+                    {
+                        "id":  "metadata83-operator",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83-operator.native.json",
+                        "exists":  true,
+                        "bytes":  28160,
+                        "observedSha256":  "5cdd14bef79945b6e8e4cdf82527cc916189a72f03e0ac1207aa20c3aae39493",
+                        "expectedSha256":  "5cdd14bef79945b6e8e4cdf82527cc916189a72f03e0ac1207aa20c3aae39493",
+                        "expectedMatches":  true,
+                        "scope":  "Fresh native job SUCCESS only; full object/policy qualification unrun"
+                    },
+                    {
+                        "id":  "metadata83-census-empty",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83-uncertain-submit80-census.native.json",
+                        "exists":  true,
+                        "bytes":  0,
+                        "observedSha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Zero-byte failed census output; no no-job conclusion"
+                    },
+                    {
+                        "id":  "metadata83-census-failure",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83-uncertain-submit80-census.stderr.log",
+                        "exists":  true,
+                        "bytes":  68,
+                        "observedSha256":  "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Actual failed filter/redirection diagnostic"
+                    },
+                    {
+                        "id":  "metadata83-parent-failure",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83.stderr.log",
+                        "exists":  true,
+                        "bytes":  353,
+                        "observedSha256":  "b9e89e22eb4701cc73df54b237e0ee7de945013e561854923da7bf9c153d0d3e",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Actual parent missing-helper failure diagnostic"
+                    },
+                    {
+                        "id":  "metadata83-current-only-reconciliation",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/resume-20261008/deployment-metadata83.failure-reconciliation.actual.json",
+                        "exists":  true,
+                        "bytes":  1931,
+                        "observedSha256":  "88756d77df7e1527e7409a91ed876476194097fa26b6b250ac81345187b8787a",
+                        "expectedSha256":  "88756d77df7e1527e7409a91ed876476194097fa26b6b250ac81345187b8787a",
+                        "expectedMatches":  true,
+                        "scope":  "Current process/mutex only; historical guardian/vector unavailable, resourceAdmissionQualified=false"
+                    },
+                    {
+                        "id":  "c08-original-proposed-slo",
+                        "path":  "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/cross-feature/C08-20261008-parent11-SLO-DRAFT.json",
+                        "exists":  true,
+                        "bytes":  15994,
+                        "observedSha256":  "bffddc78f38a2d5fc0b6f787896c01d15fb3f6ee4e5375681e372227febc1744",
+                        "expectedSha256":  null,
+                        "expectedMatches":  null,
+                        "scope":  "Original proposed limits:2repeats/concurrency1/120-360s/8operations/max1persecond; sync/playback15s,outbox/cold75s,schedule90s; fresh root admission and actual producer settled before every inverse write"
+                    }
+                ],
+    "documentHashes":  [
+                           {
+                               "path":  "E:/vw/veyviz-mobile-app-v2/docs/operations/handover-20261010-staging/HANDOFF.md",
+                               "sha256":  "6ad1b23d5237dcd4d8fb0348abc8ae67b62b42af2e2d2c7d3b2cc57deae0669c",
+                               "bytes":  14713
+                           },
+                           {
+                               "path":  "E:/vw/veyviz-mobile-app-v2/docs/operations/handover-20261010-staging/STAGING-COMPLETION-PLAN.md",
+                               "sha256":  "217f47bf40e5ee17074f16094b3954c89ea525a26771add975b4af6db5799dbb",
+                               "bytes":  45091
+                           },
+                           {
+                               "path":  "E:/vw/veyviz-mobile-app-v2/docs/operations/handover-20261010-staging/REQUIREMENTS-CROSSWALK.md",
+                               "sha256":  "0fa03a15a27fa2a143e27a8379b27b1bbfdc1b4788f1d9787b9629f3b4393330",
+                               "bytes":  28245
+                           }
+                       ],
+    "exactOpenContracts":  [
+                               {
+                                   "id":  "B01",
+                                   "sequence":  "Record clean source and deployed digests → sign in → cold-open each affected route → reload",
+                                   "oracle":  "UI/backend revision maps to release manifest. Dirty local changes never counted as deployed.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "After exact held-chart and current runtime admission, deploy canonically and cold-open/reload every affected route on genuine sessions; reconcile UI/backend source and per-component digest manifest. No dirty source is deployment proof."
+                               },
+                               {
+                                   "id":  "B03",
+                                   "sequence":  "Logout → direct protected URL → login → intended destination; repeat expired session during read and write",
+                                   "oracle":  "Real auth status and scopes; no local seeded-session bypass. Unsaved action has clear recovery without duplicate save.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Run logout/direct-link/login return with exact filters, then genuine natural expiry during read and write, preserved recoverable draft and at most one durable save. Verify cold session, separate native credential-form sign-in, and both existing-tenant and future-tenant provisioning through maintained authorized flows with actual IAM readback; no local session reconstruction or one-tenant allowlist workaround."
+                               },
+                               {
+                                   "id":  "B04",
+                                   "sequence":  "Run baseline smoke/auth/matrix before and after slice → compare affected service restarts",
+                                   "oracle":  "Existing journeys remain functional; failures linked to exact revision and known cause. Health alone cannot accept feature.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Capture before/after canonical runtime/auth/matrix and affected user journeys, exact actual restarts, source/digests and attributable failures. Existing 15-UI/two-role smoke is a baseline subset, not full permission acceptance."
+                               },
+                               {
+                                   "id":  "B05",
+                                   "sequence":  "Narrow compatible rollback → reopen old and new persisted records → redeploy correction",
+                                   "oracle":  "Old records and newly written compatible data readable; no effect replay/duplication or stale code/digest ambiguity.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Use current verified compatible predecessor through canonical release tools; independently cold-read old and newly written compatible records, no effect replay, then redeploy correction and confirm exact digests."
+                               },
+                               {
+                                   "id":  "LP10",
+                                   "sequence":  "Assigned operator, viewer and other-site user invoke direct decision/policy routes",
+                                   "oracle":  "Exact grants enforced at backend; no writes or history leakage on denial; keyboard/phone confirmation and focus usable.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Adapt assertions to admitted staging operator/viewer/other-site humans and direct decision/policy APIs. Prove Cancel/Save actor/time/note/history, denial no write/leak, desktop keyboard and actual phone focus, media states and independent cold replay/inverse. Existing local clone guards are not removed."
+                               },
+                               {
+                                   "id":  "N09",
+                                   "sequence":  "Controlled actual email and WhatsApp to designated authorized recipients",
+                                   "oracle":  "Provider reference + authenticated callback where supported + recipient receipt evidence; delivery UI correct. No authorization means Blocked, not simulated Pass.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "After runtime/auth/custody/guard admission and current provider registration/exact approved template IMAGE-header proof, send only the original approved email and WhatsApp with exact JPEG/footer/template and actual event time \u003c120000ms. The retained error200/unverified lookup is not registration proof. Record IDs, provider reference, authenticated callbacks where supported, truthful UI and recipient confirmation; uncertain acceptance stops retries."
+                               },
+                               {
+                                   "id":  "V02",
+                                   "sequence":  "Play from Recordings, Dashboard detail, Alerts, LPR and Face Search",
+                                   "oracle":  "Same asset/camera/time; decoded frames, ready state and advancing position; event offset within configured tolerance.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Use one real owned indexed recording from all five entry points; retain same asset/camera/time, decoded frames, advancing position and configured event-offset tolerance; independent cold media/owner read."
+                               },
+                               {
+                                   "id":  "V05",
+                                   "sequence":  "Signed access expires before open and mid-play → owner refresh; revoked permission",
+                                   "oracle":  "Expiry can refresh via media owner; denial cannot bypass through cached/new URL; no raw storage path in UI/log/export.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Refresh current staging originals/admission. Test human private-proxy session expiry/revocation independently from SDK signed-link expiry/owner refresh. Denied cached/new access stays denied and no raw storage path leaks; no revived local owners."
+                               },
+                               {
+                                   "id":  "V08",
+                                   "sequence":  "Phone browser and affected native player background/foreground, orientation, slow network",
+                                   "oracle":  "Real playback/resume and accessible controls; report device/browser evidence separately.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Pin actual phone browser and installed native APK/certificate/source/server. Run actual playback background/resume, orientation, slow network and accessibility; keep device/browser/native results separate and cold launch independently."
+                               },
+                               {
+                                   "id":  "R18",
+                                   "sequence":  "Phone/RTL/long names/200% zoom/keyboard, screen reader, multi-page PDF",
+                                   "oracle":  "Scope, freshness, warnings, tables and download/send actions readable; PDF headings/page breaks and font glyphs usable.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Qualify exact deployed Reports principal/credentials/sandbox/effective egress, then generate fresh English/Arabic customer PDFs with retained14fact-family/23numeric-row fixture and every-page inspection. Prove scope/freshness/warnings/tables/actions at phone/RTL/long names/200%zoom/keyboard/screen reader; frozen owner facts and same-artifact byte identity."
+                               },
+                               {
+                                   "id":  "P01",
+                                   "sequence":  "Each real role opens sidebar, direct URL and read/write API for every applicable discipline",
+                                   "oracle":  "Expected grants from real IAM configuration; exact 2xx/denial status and schema; an authorized 403 fails, not “below 500 passes”.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Retain exact31route/93request operator/viewer/foreign baseline, menu/directURL and read/write schemas/status; add full-role catalogue variants. Use genuine staging session and IAM plus independent privileged read-only owner before/after/cold and supported inverse. Authorized403 fails; no URL swap or mocked success."
+                               },
+                               {
+                                   "id":  "P02",
+                                   "sequence":  "Assigned-site role guesses other-site/tenant IDs for rules/visits/jobs/media/reports; empty camera set",
+                                   "oracle":  "No record, count, cache or error detail leakage; all forbidden writes leave owner state unchanged.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Probe real wrong-site/tenant IDs and empty camera scopes for rules/visits/jobs/media/reports. Capture exact denial, count/cache/error/socket privacy and unchanged hidden owner state, cached grant/revoke behavior and independent cold reads; actor and verifier credentials remain separate."
+                               },
+                               {
+                                   "id":  "P03",
+                                   "sequence":  "Session expires/role revoked during edit, save, publish, download and socket stream",
+                                   "oracle":  "Clear auth recovery; stale grant cannot complete forbidden action; preserved recoverable draft, no duplicate resubmission.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Genuine expiry/revocation during edit/save/publish/download and actual socket stream; refuse stale grants, preserve draft, support recovery with one write/retry, observe actual socket drain and cold owner effects."
+                               },
+                               {
+                                   "id":  "P05",
+                                   "sequence":  "Keyboard/screen-reader journey through each changed confirmation/settings/detail panel",
+                                   "oracle":  "Labels, focus order/return, error announcement, status changes and visible actions work; automated accessibility scan plus observed task completion.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Inventory every changed confirmation/settings/detail panel. Run keyboard and actual screen-reader tasks for labels/focus/return/error/status/visible actions plus scan; cover Reports and native separately with observed task completion."
+                               },
+                               {
+                                   "id":  "P06",
+                                   "sequence":  "Multiple tabs, rapid scope switching, long content, RTL, zoom and phone touch",
+                                   "oracle":  "No stale-response cross-scope overwrite; no hidden primary action; consistent empty/loading/error/retry language and navigation.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Use distinct scopes/roles and multi-tab rapid site switching with delayed real responses, long text/ArabicRTL/200%zoom/actual phone touch. Prove no cross-scope stale overwrite or hidden primary action; cold tabs/owner state agree."
+                               },
+                               {
+                                   "id":  "C01",
+                                   "sequence":  "Create types → empty-camera Drawing → shared geometry/two rules → draft reload → publish → worker HTTPS apply → O1 → Alerts/detail/media → sandbox delivery → Analytics → frozen report",
+                                   "oracle":  "Single manifest proves all IDs/versions, independent counts, report values and scope. No mocked product response anywhere in path.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "One staging manifest from taxonomy/empty-camera/shared-geometry independent rules through draft/publish, registered worker actual MQTT+HTTPS apply/callback, exactO1, Alerts/media/sandbox delivery/Analytics/frozen report. Genuine owner APIs throughout and one independent cold identity/version/count/scope reconciliation."
+                               },
+                               {
+                                   "id":  "C02",
+                                   "sequence":  "C01 with connection loss after publish commit, worker offline/reconnect, duplicate ingress and delayed callbacks",
+                                   "oracle":  "Last valid revision remains active; one logical event/effect; truthful partial/stale/unknown states; final owner/UI/report reconciliation.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Repeat entire C01 under supported connection loss after commit, worker offline/reconnect, duplicate ingress and delayed callbacks. Retain last valid revision, one logical effect, truthful partial/stale/unknown and final cold owner/UI/report agreement."
+                               },
+                               {
+                                   "id":  "C03",
+                                   "sequence":  "LPR known visit → six decisions and policy lifecycle → effects failure/restart → clip handoff → Analytics → report",
+                                   "oracle":  "Decision/policy distinction, durable history, secondary-delivery truth and per-fact audit match across screens.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Join known visit, six decisions, separate policy lifecycle, actual effects interruption/restart, clip handoff, Analytics and frozen report. Preserve entry vs decision timestamps, distinct actors/per-fact audit/causation and exact durable IDs; independent cold and inverse."
+                               },
+                               {
+                                   "id":  "C05",
+                                   "sequence":  "Real clip ingest → index → Face Search job → partial/final/cancel/retry → exact playback → report",
+                                   "oracle":  "Same owned media bytes/offset; job/attempt lifecycle and availability/coverage figures agree.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Actual owned clip ingest/index→FaceSearch partial/final/cancel/retry/no-match/error/late result→exact playback→report. Prove immutable predecessor, stable lost-response retry, same bytes/offset and job/attempt/task/availability/coverage agreement with cold owner evidence."
+                               },
+                               {
+                                   "id":  "C06",
+                                   "sequence":  "C01–C05 permitted/denied portions by role, second tenant, phone/Arabic and affected native consumer",
+                                   "oracle":  "Explicit expanded coverage set; no administrator reused as viewer; device-specific results separate from responsive web.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Enumerate permitted and denied C01–C05 variants including current affected C04 Watchlist chain. Use separate full-role/two-tenant identities, Arabic/phone and actual native consumers; no admin-as-viewer or responsive-web-as-native substitution."
+                               },
+                               {
+                                   "id":  "C07",
+                                   "sequence":  "Concurrent editors/schedulers plus process crash at commit/claim boundary; narrow rollback/redeploy",
+                                   "oracle":  "No partial revision, lost decision, double delivery or unreadable report; exact compatibility evidence.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Use supported controlled staging fault mechanisms/canonical release for concurrent editors/schedulers and actual commit/claim process crash, compatible rollback and redeploy. Mere rollout or local clock/reconstruction is insufficient. If safe injection unavailable, hold that variant; cold exact identities/data/effects and cleanup mandatory."
+                               },
+                               {
+                                   "id":  "C08",
+                                   "sequence":  "Bounded repeat/soak across sync, outbox, playback and report schedules using isolated run data",
+                                   "oracle":  "Track failure rate, duplicate/lost IDs, backlog recovery and latency against predeclared SLOs; resource health supplemental. Stop criteria and cleanup explicit.",
+                                   "state":  "OPEN",
+                                   "stagingAction":  "Actual producer/scheduler under retained proposed bounds requiring fresh root admission:2repetitions/concurrency1/120–360s/max8operations/max1operation per second; sync/playback15s, outbox/cold75s, schedule90s; zero lost/duplicate/terminalfail/coldbacklog. Root review, current resource mapping, main/cold IDs/latency/backlog and exact inverse cleanup required; old rootReviewed=false is invalid. Stop/join every producer and verify actual settled state immediately before every inverse write; no Windows harness revival."
+                               }
+                           ],
+    "historicalFamilySnapshot":  [
+                                     {
+                                         "id":  "B01",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "B02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "B03",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "B04",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "B05",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "DA08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D09",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D10",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D11",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D12",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D13",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D14",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D15",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D16",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D17",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D18",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D19",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D20",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "D21",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "MR07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI09",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI10",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "AI11",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP09",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "LP10",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "N09",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "W06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V02",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V05",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "V08",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "F06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A09",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "A10",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R01",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R02",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R03",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R05",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R06",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R07",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R08",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R09",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R10",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R11",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R12",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R13",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R14",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R15",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R16",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R17",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "R18",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P01",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P02",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P03",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P05",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "P06",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C01",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C02",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C03",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C04",
+                                         "status":  "Pass",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C05",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C06",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C07",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     },
+                                     {
+                                         "id":  "C08",
+                                         "status":  "Not run",
+                                         "freshStagingAcceptanceClaimed":  false
+                                     }
+                                 ],
+    "validation":  {
+                       "families":  133,
+                       "historicalPass":  111,
+                       "open":  22,
+                       "packetCount":  17,
+                       "verbatimOpenSequencesOraclesCopied":  true,
+                       "sourceHashMismatches":  [
+
+                                                ],
+                       "missingSources":  [
+
+                                          ],
+                       "note":  "Deterministic documentation/custody check only; not execution, acceptance or review approval",
+                       "correctedSuppliedPinMapping":  "43cf1d... belongs source-pins75.json; ROOT-HANDOFF75.md actual898950d... verified independently; original files unchanged",
+                       "correctedC08Summary":  "Original SLO coldDeadline75000/maxOperationsPerSecond1/proposal-only restored; supplied cold90summary rejected; original unchanged"
+                   }
+}

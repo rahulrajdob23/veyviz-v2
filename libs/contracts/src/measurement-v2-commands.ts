@@ -1,12 +1,11 @@
 /**
- * Pack-14 V2 measurement internal-RPC command NAMES. Phase A: names only.
+ * Pack-14 V2 measurement internal-RPC command names.
  *
- * NOT IN THE GENERATED CATALOG, AND THAT IS CORRECT, NOT AN OVERSIGHT.
+ * Registered handlers and senders enter the generated catalog in their implementation slice.
  * `libs/contracts/src/generated/internal-command-catalog.ts` is derived from
  * `artifacts/architecture/latest/architecture-inventory.json`, which is built by scanning source
- * for registered HANDLERS and gateway SENDERS. Phase A registers neither — it ships no listener and
- * no caller — so these names are invisible to `contracts:catalog` and `contracts:check` stays
- * green. The catalog regenerates in the phase that adds the first handler, and the RPC adapter
+ * for registered HANDLERS and gateway SENDERS. A declaration alone ships no listener or caller.
+ * The catalog regenerates in the phase that adds a handler, and the RPC adapter
  * moves with it in the same change, per the repo's standing cross-service rule.
  *
  * They are declared now so the phase that DOES wire them cannot rename them by accident, and so
@@ -41,6 +40,8 @@ export const MEASUREMENT_V2_INGEST_COMMANDS = {
  */
 export const MEASUREMENT_V2_EPISODE_COMMANDS = {
   openEpisode: 'alerts.rule-episode.open',
+  /** A subsequent qualifying measurement updates the same episode without another notification. */
+  observeEpisode: 'alerts.rule-episode.observe',
   closeEpisode: 'alerts.rule-episode.close',
 } as const;
 

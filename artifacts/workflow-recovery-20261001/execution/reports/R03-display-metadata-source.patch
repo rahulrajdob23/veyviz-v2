@@ -1,0 +1,24 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/reports/R03-display-metadata-source-before/services/reports/src/services/reports.service.ts b/services/reports/src/services/reports.service.ts
+index 616377710..72eecb442 100644
+--- a/artifacts/workflow-recovery-20261001/execution/reports/R03-display-metadata-source-before/services/reports/src/services/reports.service.ts
++++ b/services/reports/src/services/reports.service.ts
+@@ -1774,7 +1774,9 @@ export class ReportsService implements OnModuleDestroy {
+       agents,
+       preparedForFallback: i18n.strings.preparedForFallback,
+     });
+-    const reportSiteName = reportIdentity.siteName;
++    const reportSiteName = context.site && context.site !== 'all'
++      ? context.site
++      : reportIdentity.siteName;
+     const operatorFacts = operatorFactsForReportWindow(
+       await this.readOperatorFacts(tenantId, site),
+       {
+@@ -1981,7 +1983,7 @@ export class ReportsService implements OnModuleDestroy {
+         dateFrom: context.from ?? new Date(from).toISOString(),
+         dateTo: context.to,
+         classification: i18n.strings.classification,
+-        window: i18n.formatTimeRange(context.from, context.to),
++        window: `${i18n.formatTimeRange(context.from, context.to, context.timezone)} (${context.timezone})`,
+         locale: i18n.locale,
+         direction: i18n.direction,
+         runContext: context,

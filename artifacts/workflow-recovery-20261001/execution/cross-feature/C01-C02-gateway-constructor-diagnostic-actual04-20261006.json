@@ -1,0 +1,24 @@
+{
+  "kind": "C01-C02-actual04-constructor-only-diagnostic",
+  "at": "2026-10-06T04:54:37.612Z",
+  "code": 1,
+  "signal": null,
+  "killed": false,
+  "originalGatewaySHA": "a6bd66662cd57e9a5153196d3505e00fafa88947d3dd935a7d5589861eb32576",
+  "entry": {
+    "kind": "native-compiled-Gateway-entry-admission",
+    "completed": false,
+    "error": {
+      "name": "Error",
+      "message": "ALERTS_SERVICE_HOST is required for alert ingest calls."
+    }
+  },
+  "stderr": "[Nest] 35624  - 06/10/2026, 10:24:37 am   ERROR [I18nService] No resolvers provided! nestjs-i18n won't work properly, please follow the quick-start guide: https://nestjs-i18n.com/quick-start\n",
+  "stdoutSHA": "62c5fc62c8c9ac1403e38cff6fa8cb9af33f21bdaba7fd89bc23cfdf6ef67306",
+  "stderrSHA": "d9ea23435d4c1fc715373a94466dad38d4e7d0c692f1efd024a024a1f31f54b8",
+  "applicationInitialized": false,
+  "listeners": 0,
+  "authFlows": 0,
+  "businessOwners": 0,
+  "productEdits": 0
+}

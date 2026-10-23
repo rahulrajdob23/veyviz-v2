@@ -1,0 +1,28 @@
+{
+  "scope": "Alerts opaque Watchlist person ID contract; isolated source and regression only",
+  "worktree": "E:/vw/wf-r17",
+  "commit": "97b9e621e61861d7de2d1457c37ea151a2cbe7b2",
+  "rootCause": "Alerts normalizeId trimmed and lowercased case-sensitive Watchlist owner IDs before exact owner lookup, admission revalidation, and projection.",
+  "fix": "Reuse existing nonblank stringField helper at seven payload alias extraction sites, DTO fallback, handleAlert revalidation, durable outbox, and immediate projection. Generic normalizeId is unchanged.",
+  "appServiceBeforeSha256": "4df1322643d42bb1ae04b7f575c6b304843f0c50082071923e01787b91f62669",
+  "appServiceAfterSha256": "0a4011e64cfd0489f698e49f1358db3a60b131c7a9e4aafbf1602c7760483e67",
+  "specSha256": "b439b53625f3b50426791f51a2598439357430abc56edba20063cb74668c25de",
+  "initialTransformFailure": { "receipt": "C04-ID-before-20261005.json", "exitCode": 1, "tests": 0, "reason": "Isolated imported enum decorator metadata unavailable" },
+  "before": { "receipt": "C04-ID-before-native-models-20261005.json", "exitCode": 1, "failed": 9, "passed": 20, "observedReason": "watchlist_person_not_found_or_wrong_tenant", "expectedReason": "watchlist_match_below_threshold" },
+  "after": { "receipt": "C04-ID-after-20261005.json", "exitCode": 0, "passed": 29 },
+  "checked": [
+    "DTO identity including empty payload fallback and all seven payload aliases preserve mixed case while trimming",
+    "Below-threshold decision has zero alert persistence, notification, outbox, and immediate projection",
+    "Matched alert preserves ID in column, payload, admission and notify revalidation owner/threshold calls",
+    "Notifier event, durable v2 projection, and immediate v2 projection retain exact owner ID",
+    "Existing unrelated idempotency/media/topology/unknown Watchlist rejection regression assertions pass",
+    "git diff --check passed; commit contains only app.service.ts and existing regression spec"
+  ],
+  "verificationMethod": "Reuse passing R17 isolated ts-jest CLI with unchanged retained model metadata. Raw source hashes and CRLF-normalized equality proof retained; source AppService executes real behavioral paths with existing mocked owners.",
+  "canonicalBuildExecuted": false,
+  "runtimeEffects": false,
+  "connectedC04Acceptance": false,
+  "pushExecuted": false,
+  "mainRepositoryEdited": false,
+  "next": "Coordinator-owned canonical Alerts build and connected C04 tail after memory admission. Historical actual failure graph and native Watchlist ID must remain unchanged."
+}

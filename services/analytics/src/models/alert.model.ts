@@ -6,6 +6,10 @@ export class AlertEntity {
   @Prop({ index: true })
   id?: string;
 
+  /** Shared Alerts owner identity. Missing on legacy alerts; never synthesize a group from other fields. */
+  @Prop()
+  incidentId?: string;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

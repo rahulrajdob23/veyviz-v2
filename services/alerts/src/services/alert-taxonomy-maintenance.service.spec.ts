@@ -133,6 +133,77 @@ describe('AlertTaxonomyMaintenanceService', () => {
       }),
     );
   });
+
+  it('publishes linked-alert category corrections in the category update transaction', async () => {
+    const session = {
+      withTransaction: async (operation: () => Promise<unknown>) => operation(),
+      endSession: jest.fn(async () => undefined),
+    };
+    const alert = {
+      id: 'detection-1',
+      tenantId: 'tenant-a',
+      dedupeKey: 'dedupe-1',
+      incidentId: 'incident-1',
+      cameraId: 'cam-1',
+      ts: Date.UTC(2026, 3, 13, 10, 0, 0),
+      type: 'watchlist_match',
+      category: 'operational',
+      severity: 'high',
+    };
+    const alertTypeModel = buildAlertTypeModel([
+      {
+        id: 'watchlist-match',
+        key: 'watchlist_match',
+        category: 'operational',
+      },
+    ]);
+    const updateOne = jest.fn(() => ({
+      exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+    }));
+    const alertModel = {
+      find: jest.fn().mockReturnValue({
+        sort: jest
+          .fn()
+          .mockReturnValue({ lean: jest.fn().mockResolvedValue([alert]) }),
+      }),
+      updateOne,
+      db: {
+        startSession: jest.fn(async () => session),
+        collection: jest.fn().mockReturnValue({
+          find: jest
+            .fn()
+            .mockReturnValue({ toArray: jest.fn().mockResolvedValue([]) }),
+          bulkWrite: jest.fn().mockResolvedValue(undefined),
+          deleteMany: jest.fn().mockResolvedValue(undefined),
+        }),
+      },
+    };
+    const appendInSession = jest.fn(async () => ({ eventId: 'change-1' }));
+    const service = new AlertTaxonomyMaintenanceService(
+      alertTypeModel as any,
+      alertModel as any,
+      { loadDefaults: jest.fn().mockResolvedValue({ data: [] }) } as any,
+      { appendInSession } as any,
+    );
+
+    await service.backfillTenant('tenant-a', { dryRun: false });
+
+    expect(updateOne).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', dedupeKey: 'dedupe-1' },
+      { $set: { category: 'suspicious' } },
+      { session },
+    );
+    expect(appendInSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        sourceEventId: 'detection-1',
+        operation: 'correct',
+        before: expect.objectContaining({ category: 'operational' }),
+        after: expect.objectContaining({ category: 'suspicious' }),
+      }),
+      session,
+    );
+  });
 });
 
 function buildAlertTypeModel(rows: Record<string, unknown>[] = []) {

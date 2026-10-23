@@ -1,0 +1,171 @@
+import { createConnection } from 'mongoose';
+import { randomUUID } from 'node:crypto';
+import { ConflictException } from '@nestjs/common';
+import { SiteEntity, SiteSchema } from '../models/site.model';
+import { CameraEntity, CameraSchema } from '../models/camera.model';
+import { AgentEntity, AgentSchema } from '../models/agent.model';
+import { ZoneEntity, ZoneSchema } from '../models/zone.model';
+import { TopologySyncEventEntity, TopologySyncEventSchema } from '../models/topology-sync-event.model';
+import { SyncCounterEntity, SyncCounterSchema } from '../models/sync-counter.model';
+import { SitesService } from './sites.service';
+import { CamerasService } from './cameras.service';
+import { AgentsService } from './agents.service';
+import { ZonesService } from './zones.service';
+import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { TopologyReferenceValidationService } from './topology-reference-validation.service';
+import type { AiCameraRegistryService } from './ai-camera-registry.service';
+import type { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
+
+const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
+(uri ? describe : describe.skip)('site archive with real Mongo owner transactions', () => {
+  jest.setTimeout(30_000);
+  async function fixture() {
+    const connection = await createConnection(uri!, { dbName: `site_archive_${randomUUID().replaceAll('-', '')}` }).asPromise();
+    const sites = connection.model(SiteEntity.name, SiteSchema);
+    const cameras = connection.model(CameraEntity.name, CameraSchema);
+    const agents = connection.model(AgentEntity.name, AgentSchema);
+    const zones = connection.model(ZoneEntity.name, ZoneSchema);
+    const events = connection.model(TopologySyncEventEntity.name, TopologySyncEventSchema);
+    const counters = connection.model(SyncCounterEntity.name, SyncCounterSchema);
+    await Promise.all([sites, cameras, agents, zones, events, counters].map((model) => model.init()));
+    await sites.create([{ tenantId: 'tenant-a', id: 'site-a', name: 'Historical Site' }, { tenantId: 'tenant-b', id: 'site-a', name: 'Other tenant' }]);
+    await agents.create({ tenantId: 'tenant-a', id: 'floor-a', siteId: 'site-a', name: 'Floor A', lastSeen: 1 });
+    await zones.create({ tenantId: 'tenant-a', id: 'zone-a', floorId: 'floor-a', name: 'Zone A', bounds: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } });
+    await cameras.create({ tenantId: 'tenant-a', id: 'camera-a', agentId: 'floor-a', cameraId: 'video-a', siteId: 'site-a', zoneId: 'zone-a', name: 'Camera A', rtspUrl: 'rtsp://example.invalid/a', permitted: true, lnprEnabled: true, enabledAiRuleIntents: ['queue_zone'], streamPolicy: { sdEnabled: true, aiHdEnabled: true, version: 7 } });
+    const outbox = new TopologySyncOutboxService(events, counters, agents);
+    const runtime = { requestRefresh: jest.fn().mockResolvedValue({ generation: 8 }), waitForAppliedGeneration: jest.fn().mockResolvedValue({ appliedGeneration: 8, targetStates: { acl: { state: 'Applied' }, processor: { state: 'Applied' }, transcoder: { state: 'Applied' } } }), confirmCameraWithdrawal: jest.fn().mockResolvedValue(false) };
+    const ai = { upsert: jest.fn().mockResolvedValue(undefined) };
+    const service = new SitesService(sites, agents, cameras, zones, outbox, ai as unknown as AiCameraRegistryService, runtime as unknown as RuntimeConfigRefreshService);
+    const recordingsArchive = jest.spyOn(service as unknown as { archiveRecordings(tenantId: string, siteId: string): Promise<{ state: 'pending' | 'applied'; uploadsExpireAt: number }> }, 'archiveRecordings')
+      .mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
+    const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
+    return { connection, sites, cameras, agents, zones, events, outbox, service, runtime, ai, actor, recordingsArchive };
+  }
+
+  it('retains identities and historical membership, disables new activity, and does not call pending publication applied', async () => {
+    const f = await fixture();
+    try {
+      const agentBefore = await f.agents.find({}).lean().exec();
+      const zonesBefore = await f.zones.find({}).lean().exec();
+      const otherBefore = await f.sites.findOne({ tenantId: 'tenant-b' }).lean().exec();
+      const result = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(result).toMatchObject({ id: 'site-a', status: 'archived', archivedBy: 'admin-a', archiveRuntime: { state: 'pending', generation: 8 } });
+      expect(await f.agents.find({}).lean().exec()).toEqual(agentBefore);
+      expect(await f.zones.find({}).lean().exec()).toEqual(zonesBefore);
+      expect(await f.sites.findOne({ tenantId: 'tenant-b' }).lean().exec()).toEqual(otherBefore);
+      expect(await f.cameras.findOne({ tenantId: 'tenant-a' }).lean().exec()).toMatchObject({ id: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', siteId: 'site-a', zoneId: 'zone-a', permitted: false, siteArchived: true, lnprEnabled: false, enabledAiRuleIntents: [], streamPolicy: { sdEnabled: false, aiHdEnabled: false, version: 8 } });
+      const journal = await f.events.find({}).sort({ seq: 1 }).lean().exec();
+      expect(journal.map((row) => row.type)).toEqual(['topology.camera.upsert', 'topology.site.upsert']);
+      expect(journal.some((row) => row.tombstone)).toBe(false);
+      const references = new TopologyReferenceValidationService(f.agents, f.cameras, f.sites, f.zones);
+      await expect(references.resolvePermissionContext('tenant-a', { cameraId: 'camera-a' }, 'user')).resolves.toMatchObject({ data: { siteId: 'site-a' } });
+      await expect(references.validateAiCameraScope('tenant-a', { connectorAgentId: 'floor-a', cameraRef: 'camera-a', scopeKind: 'zone', scopeRef: 'zone-a' })).resolves.toEqual({ valid: false });
+      await expect(f.service.assertActive('site-a', 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      const cameraWriter = new CamerasService(f.cameras, f.ai as unknown as AiCameraRegistryService, f.runtime as unknown as RuntimeConfigRefreshService, {} as never, f.outbox, f.service);
+      await expect(cameraWriter.upsert({ id: 'camera-a', siteId: 'site-a', agentId: 'floor-a', cameraId: 'video-a', name: 'Re-enabled', permitted: true }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      const agentWriter = new AgentsService(f.agents, f.cameras, f.zones, f.service, f.outbox);
+      await expect(agentWriter.create({ id: 'new-floor', siteId: 'site-a', name: 'New floor' }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      const zoneWriter = new ZonesService(f.zones, f.cameras, f.outbox, f.service);
+      await expect(zoneWriter.upsert({ id: 'new-zone', floorId: 'floor-a', name: 'New zone', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      expect(await f.agents.countDocuments({ id: 'new-floor' })).toBe(0);
+      expect(await f.zones.countDocuments({ id: 'new-zone' })).toBe(0);
+      const firstArchiveTime = result.archivedAt;
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      const settled = await f.service.delete('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
+      expect(settled).toMatchObject({ archivedAt: firstArchiveTime, archivedBy: 'admin-a', archiveRuntime: { state: 'applied', generation: 8 } });
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('rolls back every retained row when an outbox append fails', async () => {
+    const f = await fixture();
+    try {
+      const siteBefore = await f.sites.find({}).lean().exec();
+      const cameraBefore = await f.cameras.find({}).lean().exec();
+      jest.spyOn(f.outbox, 'appendCameraUpsert').mockRejectedValueOnce(new Error('injected owner journal failure'));
+      await expect(f.service.delete('site-a', 'tenant-a', f.actor)).rejects.toThrow('injected owner journal failure');
+      expect(await f.sites.find({}).lean().exec()).toEqual(siteBefore);
+      expect(await f.cameras.find({}).lean().exec()).toEqual(cameraBefore);
+      expect(await f.events.countDocuments()).toBe(0);
+      expect(f.ai.upsert).not.toHaveBeenCalled();
+      expect(f.runtime.requestRefresh).not.toHaveBeenCalled();
+      expect(f.recordingsArchive).not.toHaveBeenCalled();
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('refuses an active write from a snapshot started before archive publication', async () => {
+    const f = await fixture();
+    const session = await f.connection.startSession();
+    try {
+      session.startTransaction({ readConcern: { level: 'snapshot' } });
+      expect(await f.sites.findOne({ tenantId: 'tenant-a', id: 'site-a' }).session(session).lean().exec()).not.toHaveProperty('status', 'archived');
+      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await expect(f.service.assertActive('site-a', 'tenant-a', session)).rejects.toMatchObject({ code: 112 });
+      await session.abortTransaction();
+      await expect(f.service.assertActive('site-a', 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      expect(await f.cameras.findOne({ tenantId: 'tenant-a' }).lean().exec()).toHaveProperty('permitted', false);
+    } finally { if (session.inTransaction()) await session.abortTransaction(); await session.endSession(); await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('keeps runtime withdrawal independent of media outage and waits for upload expiry', async () => {
+    const f = await fixture();
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'))
+        .mockResolvedValue({ state: 'pending', uploadsExpireAt: Date.now() + 60_000 });
+      const unavailable = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(unavailable.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
+      expect(unavailable.archiveRuntime?.recordings).toBeUndefined();
+      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true, recordings: { state: 'pending' } });
+      f.recordingsArchive.mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
+      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(settled.archiveRuntime).toMatchObject({ state: 'applied', runtimeApplied: true, recordings: { state: 'applied', uploadsExpireAt: 0 } });
+      expect(settled.archivedAt).toBe(pending.archivedAt);
+      expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
+      expect(await f.events.countDocuments()).toBe(2);
+      await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(f.recordingsArchive).toHaveBeenCalledTimes(3);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('downgrades legacy applied truth on media outage and retries only the missing barrier', async () => {
+    const f = await fixture();
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await f.sites.updateOne({ tenantId: 'tenant-a', id: 'site-a' }, {
+        $unset: { 'archiveRuntime.recordings': '', 'archiveRuntime.runtimeApplied': '' },
+      }).exec();
+      f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'));
+      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
+      expect(pending.archiveRuntime?.recordings).toBeUndefined();
+      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(settled.archiveRuntime).toMatchObject({ state: 'applied', recordings: { state: 'applied' } });
+      expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('keeps a concurrently confirmed archive applied after a late pending reply', async () => {
+    const f = await fixture();
+    let release!: () => void;
+    let entered!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const wait = new Promise<void>(resolve => { release = resolve; });
+    try {
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      f.recordingsArchive.mockImplementationOnce(async () => {
+        entered(); await wait;
+        return { state: 'pending', uploadsExpireAt: Date.now() + 60_000 };
+      });
+      const delayed = f.service.delete('site-a', 'tenant-a', f.actor);
+      await started;
+      expect((await f.service.delete('site-a', 'tenant-a', f.actor)).archiveRuntime?.state).toBe('applied');
+      release();
+      expect((await delayed).archiveRuntime?.state).toBe('applied');
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { release(); await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+});

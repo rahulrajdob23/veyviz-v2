@@ -1,0 +1,42 @@
+{
+  "status": "passed",
+  "capturedAt": "2026-10-02T18:29:06.925Z",
+  "mongoDbName": "workflow_forensics_routing_51cb3b1228454992b10f1da96c57ab10",
+  "pgDbName": "workflow_forensics_ba3a7d561c25401cb6e6bfcfc6d6f2c1",
+  "buildId": "WtY7ywqyAn26xHMPFbyTa",
+  "variants": [
+    {
+      "id": "F03/body+anonymous+viewer+scope-denial",
+      "status": "Pass",
+      "statuses": [
+        400,
+        401,
+        403,
+        404
+      ],
+      "unchangedOwner": true
+    },
+    {
+      "id": "F03/cancel-lost-response+cold-reload",
+      "status": "Pass",
+      "ownerReadback": true
+    },
+    {
+      "id": "C05/F03/retry-lost-response+reload+previous-attempt",
+      "status": "Pass",
+      "retries": 1,
+      "newSearches": 1,
+      "unchangedPredecessor": true
+    }
+  ],
+  "limitations": [
+    "Native local E2E session and Gateway identity/IAM leaf seams; owner IAM/Topology permission checks are real",
+    "Recording storage signer, controlled synthetic worker and certificate-to-JWT edge adapters remain explicit upstream seams",
+    "Loopback Gateway/RPC is plaintext; no Keycloak, staging, native app or inference accuracy proof",
+    "Watchlist is real; unavailable unrelated route owners are not substituted with successful replies",
+    "Retained isolated records; no deployment or external message"
+  ],
+  "searchId": "afc093eb-6647-40fd-9c90-ddbba210c6f5",
+  "lastStep": "retry commit before lost response and replay after reload",
+  "retrySearchId": "3355a1ca-3591-426f-80de-9b6d774ce431"
+}

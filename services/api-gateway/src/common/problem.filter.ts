@@ -9,6 +9,7 @@ import {
 import { Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppI18nService } from '../i18n/app-i18n.service';
+import { MediaRangeNotSatisfiableException } from '../services/storage.service';
 import { sanitizeLogText } from './log-sanitization';
 
 type ProblemDetails = {
@@ -67,6 +68,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     // `removeHeader`, for a leak nobody can reach unauthenticated. Add it there if that route ever
     // fronts an unauthenticated door.
     response.setHeader('Cache-Control', 'no-store');
+    if (exception instanceof MediaRangeNotSatisfiableException && exception.contentRange) {
+      response.setHeader('Content-Range', exception.contentRange);
+      response.setHeader('Accept-Ranges', 'bytes');
+    }
     if (
       this.isIamUnavailable(exception) ||
       this.isDownstreamUnreachable(exception)

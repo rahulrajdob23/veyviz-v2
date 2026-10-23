@@ -1,0 +1,1927 @@
+{
+  "id": "69872911-e352-439d-a362-40ce96547055",
+  "mode": "D13",
+  "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+  "dbName": "workflow_taxonomy_69872911e352439da36240ce96547055",
+  "stage": "actual_browser",
+  "completed": false,
+  "taxonomyFaults": [
+    {
+      "attempt": 1,
+      "kind": "forwarded to actual Alerts owner"
+    },
+    {
+      "attempt": 2,
+      "kind": "forwarded to actual Alerts owner"
+    },
+    {
+      "attempt": 3,
+      "kind": "forwarded to actual Alerts owner"
+    },
+    {
+      "attempt": 4,
+      "kind": "forwarded to actual Alerts owner"
+    }
+  ],
+  "limits": [
+    "Native compiled Next/BFF and actual Gateway/Topology/Alerts owners over a fresh Mongo tenant. Success reads and Settings creates use the real routes and AlertTypesService; only the initial GET failure/delay is injected at the fixture Gateway provider.",
+    "Synthetic initial native camera, frame, mode-specific line draft and ignore region, with a real owned alert type mapping. Local E2E identity and narrowly declared Gateway/Topology permission leaves; no Keycloak/live IAM/mTLS proof.",
+    "D12 variants use explicitly declared direct Mongo historical stale-state fixtures (disabled, renamed, removed, or scoped away); they are not represented as supported owner mutations. The separate actual owner lifecycle receipt proves supported in-use disable/scope/key/delete operations refuse unchanged. D13 starts from an explicitly seeded schemaVersion-1 calibration without drawingRuleSet as historical input, then uses the actual owner to publish/read the untouched mapping and test refusal after clearing it. D13_CONDITION_ONLY covers an unmapped legacy restricted-zone rule and actual supported criteria owner writes/refusals with independent cold Mongo checks. No fixture write is represented as a supported owner mutation.",
+    "No real messages, live camera/inference, worker apply, PostgreSQL, deployment, or claim beyond the owned native local workflow."
+  ],
+  "buildId": "FK7_CfQ1UmOataQrIIxVS",
+  "hashes": {
+    "runner": "aa0c80fb9510c50b19a1c4b6aae9da0ea29269457debc4bd2f12513f67b6ba7b",
+    "spec": "b87f7520e0f07d869f5af4a30c367ea69f0d421eb662b3afdf795316c5099aa3",
+    "web": {
+      "app/[locale]/admin/tools/drawing/page.tsx": "7f6917bded415545f9cc5d72a66a2b6c34d5b05aa12b73ff0b0776177efcc44b",
+      "app/[locale]/settings/page.tsx": "eeda0e12817ed8b512f2f40b11d08725787d09487b8386667a2f080e3e3763d6",
+      "components/drawing/VideoCanvasOverlay.tsx": "60ea076020611e9921d70cbadaad13051a35b99e45b1f58d73000b3aa5c4ffd9",
+      "components/drawing/DrawingRuleSetEditor.tsx": "a315040ff11e309b51d0d46e695dfc60397e92f58e787110503c696165b47f63",
+      "i18n/messages/drawing.ts": "1c90592dad2384969d9f3628c6c948e2e37a0eeddf21810bfdf8f839320911fa",
+      "i18n/messages/en.json": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f",
+      "i18n/messages/ar.json": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71",
+      "lib/calibration/camera-calibration-client.ts": "0407c956f3b5f9e57435923a1541f5ab37ff39d47ba278ec3ebd3a82347598bd",
+      "lib/calibration/camera-calibration-mapper.ts": "8bee67fe68630171c213fe0ce5fe40710b6e9226fcc8885c22cd5bc1cc58157a"
+    },
+    "dnsLeaf": "02b8d23859530629ebe09a9cb7a374c028df0d54648d7771bee4da02e0a1a42f"
+  },
+  "webCompatibility": {
+    "manifest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-d12-d13-web-current-pins.json",
+    "manifestSha": "d8db143e6535b372dd90c7b199cae7833ae0e26aa8732d299cb6a51d656b6ad7",
+    "previousReceipt": {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/drawing-d10-timeout-2026-10-03T04-29-13.419Z-9e20f424-38ab-412b-bde1-0157491a8bd6.json",
+      "buildId": "O3mzf29wHckm3E5B8RgWM"
+    },
+    "currentBuildId": "FK7_CfQ1UmOataQrIIxVS",
+    "approvedDelta": [
+      {
+        "file": "i18n/messages/en.json",
+        "beforeArtifact": "artifacts/workflow-recovery-20261001/execution/owners/F05-Web-source-before/apps__web__i18n__messages__en.json",
+        "beforeSha256": "0073ade018192247c85da56b9dd69cc902c5d077616acde6aaff6a42d515cb49",
+        "currentSha256": "856c85d70d3a28d6cc2bde1d20f189ada1f494cb4fe6490e59555fce7cf8e52f"
+      },
+      {
+        "file": "i18n/messages/ar.json",
+        "beforeArtifact": "artifacts/workflow-recovery-20261001/execution/owners/F05-Web-source-before/apps__web__i18n__messages__ar.json",
+        "beforeSha256": "6be3fbae0e62607f072f7034495b59da3ef7ad4b0a73a1a9185e9d9f57b0971c",
+        "currentSha256": "f825ee5200445207077b202658b2c6f147b50eadc0835387088d84e9b9d72b71"
+      }
+    ],
+    "unchangedSincePreviousReceipt": [
+      "app/[locale]/admin/tools/drawing/page.tsx",
+      "app/[locale]/settings/page.tsx",
+      "components/drawing/VideoCanvasOverlay.tsx",
+      "components/drawing/DrawingRuleSetEditor.tsx",
+      "i18n/messages/drawing.ts",
+      "lib/calibration/camera-calibration-client.ts",
+      "lib/calibration/camera-calibration-mapper.ts"
+    ]
+  },
+  "ownedType": {
+    "id": "6ac09970ed5aa6cbe06f0d37",
+    "key": "d13-owned-type"
+  },
+  "replacementType": null,
+  "historicalLegacyInitial": {
+    "origin": "explicit native Mongo fixture seed as pre-V2 historical input; this is not represented as a supported current-owner write",
+    "schemaVersion": "1",
+    "hasDrawingRuleSet": false,
+    "alertTypeKey": "d13-owned-type"
+  },
+  "initialDraft": {
+    "schemaVersion": "1",
+    "id": "coordinate-camera:calibration:draft",
+    "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+    "registryId": "coordinate-camera",
+    "cameraId": "coordinate-video",
+    "agentId": "coordinate-agent",
+    "siteId": "coordinate-site",
+    "status": "draft",
+    "frame": {
+      "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+      "streamVariant": "hd_ai",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+    },
+    "entranceLines": [
+      {
+        "id": "independent-line",
+        "name": "Independent line",
+        "points": [
+          {
+            "x": 0.1,
+            "y": 0.85
+          },
+          {
+            "x": 0.9,
+            "y": 0.85
+          }
+        ],
+        "enabled": true,
+        "enterFrom": "left",
+        "rule": {
+          "ruleId": "independent-line",
+          "intent": "entry_line",
+          "objectClass": "person",
+          "countBehavior": "count_net",
+          "alertTypeKey": "d13-owned-type"
+        }
+      }
+    ],
+    "perimeterPolygons": [],
+    "ignoreRegions": [
+      {
+        "id": "independent-ignore",
+        "name": "Independent region",
+        "enabled": false,
+        "points": [
+          {
+            "x": 0.02,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.02
+          },
+          {
+            "x": 0.12,
+            "y": 0.12
+          }
+        ],
+        "rule": {
+          "ruleId": "independent-ignore",
+          "intent": "ignore_region"
+        }
+      }
+    ],
+    "detectionGate": {
+      "enabled": false
+    },
+    "validationErrors": [],
+    "audit": {
+      "createdAt": "2026-10-03T05:58:08.092Z",
+      "createdBy": "declared-historical-fixture",
+      "updatedAt": "2026-10-03T05:58:08.092Z",
+      "updatedBy": "declared-historical-fixture"
+    }
+  },
+  "initialEvents": 0,
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "legacyRuleShape": {
+    "schemaVersion": "1",
+    "hasDrawingRuleSet": false,
+    "alertTypeKey": "d13-owned-type"
+  },
+  "legacyPublishState": "Historical schemaVersion-1 draft remains unpublished until the actual browser owner-route publish; this prevents a fixture pre-publish from turning the UI action into a second-publish conflict.",
+  "preflight": [
+    {
+      "route": "/api/live/cameras",
+      "status": 200
+    },
+    {
+      "route": "/api/agents",
+      "status": 200
+    },
+    {
+      "route": "/api/zones",
+      "status": 200
+    },
+    {
+      "route": "/api/topology/cameras/coordinate-camera/calibration",
+      "status": 200
+    },
+    {
+      "route": "/api/topology/cameras/coordinate-camera/calibration-frame",
+      "status": 200
+    },
+    {
+      "route": "/api/topology/cameras/coordinate-camera/calibration-frame/image",
+      "status": 200
+    },
+    {
+      "route": "/api/topology/cameras/coordinate-camera/calibration-readiness",
+      "status": 200
+    },
+    {
+      "route": "/api/topology/cameras/coordinate-camera/ai-rule-criteria",
+      "status": 200
+    }
+  ],
+  "nativeTaxonomyInitial": [
+    {
+      "id": "6ac09970ed5aa6cbe06f0d37",
+      "key": "d13-owned-type",
+      "label": "D13 Owned Type",
+      "category": "operational",
+      "thresholds": {
+        "low": 0,
+        "medium": 50,
+        "high": 80
+      },
+      "defaultSeverity": "medium",
+      "isDefault": false,
+      "enabled": true,
+      "notifications": {
+        "whatsapp": [],
+        "email": [],
+        "notifyOnSeverities": []
+      }
+    }
+  ],
+  "commandCatalogBeforeBrowser": {
+    "source": "libs/contracts/src/generated/internal-command-catalog.ts",
+    "dist": "libs/contracts/dist/generated/internal-command-catalog.js",
+    "loaded": true,
+    "sourceSha": "f6c81e2cca3f11919cb7f16e908c0e531743ce74841ea547b5d16accd9d29b0d",
+    "distSha": "673ca2ab005e81db2c951ba2fa5ba02be091b69784fa7f41e2656ada5d104bc6",
+    "sourceMtimeMs": 1790999031811.802,
+    "distMtimeMs": 1790999144084.3242
+  },
+  "webReadinessAttempts": 5,
+  "lastWebReadinessError": {
+    "name": "TimeoutError",
+    "message": "The operation was aborted due to timeout"
+  },
+  "webReadiness": {
+    "path": "/api/auth/session",
+    "status": 200,
+    "body": "{}"
+  },
+  "ownerSaves": [
+    {
+      "registryId": "coordinate-camera",
+      "lineIds": [
+        "independent-line"
+      ],
+      "audit": {
+        "createdAt": "2026-10-03T05:58:08.092Z",
+        "createdBy": "declared-historical-fixture",
+        "updatedAt": "2026-10-03T05:58:27.834Z",
+        "updatedBy": "local-admin"
+      }
+    }
+  ],
+  "browserExit": 1,
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "retain_D13_failure_receipt\n\n1 !== 0\n"
+  },
+  "failureColdState": {
+    "nativeDraft": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:draft",
+      "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "draft",
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": true,
+          "lineType": "entrance",
+          "enterFrom": "left",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-line",
+            "alertTypeKey": null,
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-ignore",
+            "intent": "ignore_region"
+          }
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-03T05:58:08.092Z",
+        "createdBy": "declared-historical-fixture",
+        "updatedAt": "2026-10-03T05:58:27.834Z",
+        "updatedBy": "local-admin"
+      }
+    },
+    "nativePublished": {
+      "schemaVersion": "1",
+      "id": "coordinate-camera:calibration:v1",
+      "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+      "registryId": "coordinate-camera",
+      "cameraId": "coordinate-video",
+      "agentId": "coordinate-agent",
+      "siteId": "coordinate-site",
+      "status": "published",
+      "calibrationVersion": 1,
+      "frame": {
+        "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      },
+      "entranceLines": [
+        {
+          "id": "independent-line",
+          "name": "Independent line",
+          "enabled": true,
+          "lineType": "custom",
+          "enterFrom": "left",
+          "isMallEntry": false,
+          "isFloorEntry": false,
+          "isPassage": false,
+          "isStallEntry": false,
+          "points": [
+            {
+              "x": 0.1,
+              "y": 0.85
+            },
+            {
+              "x": 0.9,
+              "y": 0.85
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-line",
+            "alertTypeKey": "d13-owned-type",
+            "intent": "entry_line",
+            "objectClass": "person",
+            "countBehavior": "count_net"
+          }
+        }
+      ],
+      "perimeterPolygons": [],
+      "ignoreRegions": [
+        {
+          "id": "independent-ignore",
+          "name": "Independent region",
+          "enabled": false,
+          "points": [
+            {
+              "x": 0.02,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.02
+            },
+            {
+              "x": 0.12,
+              "y": 0.12
+            }
+          ],
+          "rule": {
+            "ruleId": "independent-ignore",
+            "intent": "ignore_region"
+          }
+        }
+      ],
+      "detectionGate": {
+        "enabled": false
+      },
+      "validationErrors": [],
+      "audit": {
+        "createdAt": "2026-10-03T05:58:27.303Z",
+        "createdBy": "local-admin",
+        "updatedAt": "2026-10-03T05:58:27.303Z",
+        "updatedBy": "local-admin",
+        "publishedAt": "2026-10-03T05:58:27.303Z",
+        "publishedBy": "local-admin"
+      }
+    },
+    "calibrations": [
+      {
+        "_id": "6ac09970ed5aa6cbe06f0d39",
+        "id": "coordinate-camera:calibration:draft",
+        "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+        "registryId": "coordinate-camera",
+        "cameraId": "coordinate-video",
+        "agentId": "coordinate-agent",
+        "siteId": "coordinate-site",
+        "status": "draft",
+        "schemaVersion": "1",
+        "frame": {
+          "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+        },
+        "entranceLines": [
+          {
+            "id": "independent-line",
+            "name": "Independent line",
+            "enabled": true,
+            "lineType": "entrance",
+            "enterFrom": "left",
+            "isMallEntry": false,
+            "isFloorEntry": false,
+            "isPassage": false,
+            "isStallEntry": false,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.85
+              },
+              {
+                "x": 0.9,
+                "y": 0.85
+              }
+            ],
+            "rule": {
+              "ruleId": "independent-line",
+              "alertTypeKey": null,
+              "intent": "entry_line",
+              "objectClass": "person",
+              "countBehavior": "count_net"
+            }
+          }
+        ],
+        "perimeterPolygons": [],
+        "ignoreRegions": [
+          {
+            "id": "independent-ignore",
+            "name": "Independent region",
+            "enabled": false,
+            "points": [
+              {
+                "x": 0.02,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.12
+              }
+            ],
+            "rule": {
+              "ruleId": "independent-ignore",
+              "intent": "ignore_region"
+            }
+          }
+        ],
+        "detectionGate": {
+          "enabled": false
+        },
+        "validationErrors": [],
+        "createdAt": "2026-10-03T05:58:08.092Z",
+        "createdBy": "declared-historical-fixture",
+        "updatedAt": "2026-10-03T05:58:27.834Z",
+        "updatedBy": "local-admin",
+        "lastPublishedDraftUpdatedAt": "2026-10-03T05:58:08.092Z",
+        "lastPublishedRequestId": "0ce136ba-9464-41a2-9f94-a410360c2c60",
+        "legacyAlertRuleIds": [
+          "independent-line"
+        ]
+      },
+      {
+        "_id": "6ac09983dc7de3b2ec05d9a9",
+        "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+        "id": "coordinate-camera:calibration:v1",
+        "agentId": "coordinate-agent",
+        "calibrationVersion": 1,
+        "cameraId": "coordinate-video",
+        "createdAt": "2026-10-03T05:58:27.303Z",
+        "createdBy": "local-admin",
+        "detectionGate": {
+          "enabled": false
+        },
+        "entranceLines": [
+          {
+            "id": "independent-line",
+            "name": "Independent line",
+            "enabled": true,
+            "lineType": "custom",
+            "enterFrom": "left",
+            "isMallEntry": false,
+            "isFloorEntry": false,
+            "isPassage": false,
+            "isStallEntry": false,
+            "points": [
+              {
+                "x": 0.1,
+                "y": 0.85
+              },
+              {
+                "x": 0.9,
+                "y": 0.85
+              }
+            ],
+            "rule": {
+              "ruleId": "independent-line",
+              "alertTypeKey": "d13-owned-type",
+              "intent": "entry_line",
+              "objectClass": "person",
+              "countBehavior": "count_net"
+            }
+          }
+        ],
+        "frame": {
+          "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+          "streamVariant": "hd_ai",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+        },
+        "ignoreRegions": [
+          {
+            "id": "independent-ignore",
+            "name": "Independent region",
+            "enabled": false,
+            "points": [
+              {
+                "x": 0.02,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.02
+              },
+              {
+                "x": 0.12,
+                "y": 0.12
+              }
+            ],
+            "rule": {
+              "ruleId": "independent-ignore",
+              "intent": "ignore_region"
+            }
+          }
+        ],
+        "perimeterPolygons": [],
+        "publicationResult": {
+          "schemaVersion": "1",
+          "id": "coordinate-camera:calibration:v1",
+          "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+          "registryId": "coordinate-camera",
+          "cameraId": "coordinate-video",
+          "agentId": "coordinate-agent",
+          "siteId": "coordinate-site",
+          "status": "published",
+          "calibrationVersion": 1,
+          "frame": {
+            "sourceFrameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+            "streamVariant": "hd_ai",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+          },
+          "entranceLines": [
+            {
+              "id": "independent-line",
+              "name": "Independent line",
+              "enabled": true,
+              "lineType": "custom",
+              "enterFrom": "left",
+              "isMallEntry": false,
+              "isFloorEntry": false,
+              "isPassage": false,
+              "isStallEntry": false,
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.85
+                },
+                {
+                  "x": 0.9,
+                  "y": 0.85
+                }
+              ],
+              "rule": {
+                "ruleId": "independent-line",
+                "alertTypeKey": "d13-owned-type",
+                "intent": "entry_line",
+                "objectClass": "person",
+                "countBehavior": "count_net"
+              }
+            }
+          ],
+          "perimeterPolygons": [],
+          "ignoreRegions": [
+            {
+              "id": "independent-ignore",
+              "name": "Independent region",
+              "enabled": false,
+              "points": [
+                {
+                  "x": 0.02,
+                  "y": 0.02
+                },
+                {
+                  "x": 0.12,
+                  "y": 0.02
+                },
+                {
+                  "x": 0.12,
+                  "y": 0.12
+                }
+              ],
+              "rule": {
+                "ruleId": "independent-ignore",
+                "intent": "ignore_region"
+              }
+            }
+          ],
+          "detectionGate": {
+            "enabled": false
+          },
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-03T05:58:27.303Z",
+            "createdBy": "local-admin",
+            "updatedAt": "2026-10-03T05:58:27.303Z",
+            "updatedBy": "local-admin",
+            "publishedAt": "2026-10-03T05:58:27.303Z",
+            "publishedBy": "local-admin"
+          }
+        },
+        "publishedAt": "2026-10-03T05:58:27.303Z",
+        "publishedBy": "local-admin",
+        "registryId": "coordinate-camera",
+        "reviewedPublication": {
+          "publishRequestId": "0ce136ba-9464-41a2-9f94-a410360c2c60",
+          "expectedDraftUpdatedAt": "2026-10-03T05:58:08.092Z",
+          "changeReason": "operator-ui-calibration-v1"
+        },
+        "schemaVersion": "1",
+        "siteId": "coordinate-site",
+        "status": "published",
+        "updatedAt": "2026-10-03T05:58:27.303Z",
+        "updatedBy": "local-admin",
+        "validationErrors": []
+      }
+    ],
+    "frames": [
+      {
+        "_id": "6ac0996eed5aa6cbe06f0d2e",
+        "frameId": "coordinate-camera:calibration-frame:c48a210f-89a3-4e2d-9418-503d43f897d0",
+        "tenantId": "d13-taxonomy-69872911-e352-439d-a362-40ce96547055",
+        "siteId": "coordinate-site",
+        "agentId": "coordinate-agent",
+        "cameraId": "coordinate-video",
+        "registryId": "coordinate-camera",
+        "streamVariant": "hd_ai",
+        "width": 640,
+        "height": 360,
+        "rotationDegrees": 0,
+        "mirrored": false,
+        "capturedAt": "2026-10-03T05:58:06.587Z",
+        "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+        "mimeType": "image/png",
+        "sizeBytes": 1754,
+        "createdAt": "2026-10-03T05:58:06.704Z",
+        "source": "hub-ui",
+        "status": "active",
+        "imageBase64Sha256": "8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b"
+      }
+    ]
+  },
+  "pins": [
+    {
+      "source": "services\\topology\\src\\models\\camera.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera.model.js",
+      "sourceSha": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSha": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+    },
+    {
+      "source": "services\\topology\\src\\models\\site.model.ts",
+      "dist": "services\\topology\\dist\\models\\site.model.js",
+      "sourceSha": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+      "distSha": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+    },
+    {
+      "source": "services\\topology\\src\\models\\agent.model.ts",
+      "dist": "services\\topology\\dist\\models\\agent.model.js",
+      "sourceSha": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+      "distSha": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250"
+    },
+    {
+      "source": "services\\topology\\src\\models\\zone.model.ts",
+      "dist": "services\\topology\\dist\\models\\zone.model.js",
+      "sourceSha": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+      "distSha": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration.model.js",
+      "sourceSha": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "distSha": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-frame.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-frame.model.js",
+      "sourceSha": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+      "distSha": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d"
+    },
+    {
+      "source": "services\\topology\\src\\models\\ai-rule-criteria.model.ts",
+      "dist": "services\\topology\\dist\\models\\ai-rule-criteria.model.js",
+      "sourceSha": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+      "distSha": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047"
+    },
+    {
+      "source": "services\\topology\\src\\models\\topology-sync-event.model.ts",
+      "dist": "services\\topology\\dist\\models\\topology-sync-event.model.js",
+      "sourceSha": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+      "distSha": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907"
+    },
+    {
+      "source": "services\\topology\\src\\models\\sync-counter.model.ts",
+      "dist": "services\\topology\\dist\\models\\sync-counter.model.js",
+      "sourceSha": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+      "distSha": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be"
+    },
+    {
+      "source": "services\\topology\\src\\models\\camera-calibration-readiness.model.ts",
+      "dist": "services\\topology\\dist\\models\\camera-calibration-readiness.model.js",
+      "sourceSha": "d42d6f14c7bf762964b50df860da0e71ae547d3ec256333dadc8859f5ccaf910",
+      "distSha": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb"
+    },
+    {
+      "source": "services\\topology\\src\\models\\taxonomy-fence.model.ts",
+      "dist": "services\\topology\\dist\\models\\taxonomy-fence.model.js",
+      "sourceSha": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd",
+      "distSha": "87f9362f90c6efbd1edea2b99ae82e2d43affb8642c425b644574f2f06884482"
+    },
+    {
+      "source": "services\\topology\\src\\models\\drawing-revisions.model.ts",
+      "dist": "services\\topology\\dist\\models\\drawing-revisions.model.js",
+      "sourceSha": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+      "distSha": "674a96ddc7c97dce86beb9ef5151eb9ba0bdcf37a01221685c0062f104d9ff70"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-frames.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-frames.service.js",
+      "sourceSha": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+      "distSha": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibrations.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibrations.service.js",
+      "sourceSha": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+      "distSha": "434c46bdc2161d35f211c7f1fd2c7c32bb5303467ac5814c5937fbdffc9682d1"
+    },
+    {
+      "source": "services\\topology\\src\\services\\topology-sync-outbox.service.ts",
+      "dist": "services\\topology\\dist\\services\\topology-sync-outbox.service.js",
+      "sourceSha": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+      "distSha": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a"
+    },
+    {
+      "source": "services\\topology\\src\\services\\ai-rule-criteria.service.ts",
+      "dist": "services\\topology\\dist\\services\\ai-rule-criteria.service.js",
+      "sourceSha": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+      "distSha": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024"
+    },
+    {
+      "source": "services\\topology\\src\\services\\taxonomy-fence.service.ts",
+      "dist": "services\\topology\\dist\\services\\taxonomy-fence.service.js",
+      "sourceSha": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59",
+      "distSha": "961131097fcbc2954beed372a1c26249fa724fda793600168876e5b49c4d71cc"
+    },
+    {
+      "source": "services\\alerts\\src\\models\\alert-type.model.ts",
+      "dist": "services\\alerts\\dist\\models\\alert-type.model.js",
+      "sourceSha": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "distSha": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd"
+    },
+    {
+      "source": "services\\alerts\\src\\services\\alert-types.service.ts",
+      "dist": "services\\alerts\\dist\\services\\alert-types.service.js",
+      "sourceSha": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "distSha": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.service.js",
+      "sourceSha": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "distSha": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+    },
+    {
+      "source": "services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+      "dist": "services\\alerts\\dist\\domains\\alerts\\alerts.controller.js",
+      "sourceSha": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSha": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+    },
+    {
+      "source": "services\\alerts\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\alerts\\dist\\http-rpc-exception.filter.js",
+      "sourceSha": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "distSha": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.service.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.service.js",
+      "sourceSha": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSha": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.controller.ts",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.controller.js",
+      "sourceSha": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSha": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services\\topology\\src\\http-rpc-exception.filter.ts",
+      "dist": "services\\topology\\dist\\http-rpc-exception.filter.js",
+      "sourceSha": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "distSha": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "source": "services\\topology\\src\\services\\cameras.service.ts",
+      "dist": "services\\topology\\dist\\services\\cameras.service.js",
+      "sourceSha": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "distSha": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+    },
+    {
+      "source": "services\\topology\\src\\services\\sites.service.ts",
+      "dist": "services\\topology\\dist\\services\\sites.service.js",
+      "sourceSha": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSha": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services\\topology\\src\\services\\agents.service.ts",
+      "dist": "services\\topology\\dist\\services\\agents.service.js",
+      "sourceSha": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17",
+      "distSha": "52962d2dfc64fb8a809ca5109118d2eaafdbc4e725a3ada57a1b22c4d593bb9b"
+    },
+    {
+      "source": "services\\topology\\src\\services\\zones.service.ts",
+      "dist": "services\\topology\\dist\\services\\zones.service.js",
+      "sourceSha": "7cd03abb915031d8dc2f9e3ca4a0f5f1ad4ab12895bfcafa2787cd41c9b39e23",
+      "distSha": "b4f895555a5f55972eadb780d818ae7f1002c58995ba08fcd74ebfeca2b862d7"
+    },
+    {
+      "source": "services\\topology\\src\\services\\camera-calibration-readiness.service.ts",
+      "dist": "services\\topology\\dist\\services\\camera-calibration-readiness.service.js",
+      "sourceSha": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+      "distSha": "fb9adaa0fd463d7595a2ec0c7f767b2ed5277bc47135d36fd5867f1971b7ae91"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\camera.model.ts",
+      "dist": "services\\analytics\\dist\\models\\camera.model.js",
+      "sourceSha": "8316b81f5715055362af71db07ac4ad18f5a0073c3c69b4b4c9efa32eb4b0e17",
+      "distSha": "4a6947ae9ba3df5be0ba42071d9c82e6b68c0338715276c19d53159d22f22711"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\agent.model.ts",
+      "dist": "services\\analytics\\dist\\models\\agent.model.js",
+      "sourceSha": "ceb5e71641d1459b585f2589ca83bebf6bb21453cf29829f2760912d312739c2",
+      "distSha": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\heartbeat.model.ts",
+      "dist": "services\\analytics\\dist\\models\\heartbeat.model.js",
+      "sourceSha": "df970a9b8992f2aea2ced0dada56980195aa7f3a7a9b4856d16e0097c47ab1be",
+      "distSha": "a849045333a958071986d4e73f2c6883fd15781313029fecb53cf1b1ce1cf53c"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\live-state.model.ts",
+      "dist": "services\\analytics\\dist\\models\\live-state.model.js",
+      "sourceSha": "8e871e3d5a4738ca1a42ab64d7141a219dd0a961c6ffaa3235428e7b091aa5fe",
+      "distSha": "5fad5944abc2aa4d79b5660b8f50482a874a85832c2f3d8945d8cb87bec431ed"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\perimeter.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter.model.js",
+      "sourceSha": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb",
+      "distSha": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c"
+    },
+    {
+      "source": "services\\analytics\\src\\models\\perimeter-event.model.ts",
+      "dist": "services\\analytics\\dist\\models\\perimeter-event.model.js",
+      "sourceSha": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5",
+      "distSha": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090"
+    },
+    {
+      "source": "services\\analytics\\src\\services\\operational-telemetry.service.ts",
+      "dist": "services\\analytics\\dist\\services\\operational-telemetry.service.js",
+      "sourceSha": "e256a3a3d6c44b8a8f89ddaaa75d0b69afa0e731c4f65608a4a8b48de9dcee87",
+      "distSha": "4aa6078fab90f9a6184c19457053318ad1e77a1cc915fcb8a10ddbd4127c2da3"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics\\analytics.service.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics\\analytics.service.js",
+      "sourceSha": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+      "distSha": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0"
+    },
+    {
+      "source": "services\\analytics\\src\\domains\\analytics-core\\analytics-core.controller.ts",
+      "dist": "services\\analytics\\dist\\domains\\analytics-core\\analytics-core.controller.js",
+      "sourceSha": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "distSha": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibrations.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibrations.controller.js",
+      "sourceSha": "82ac174a14fa95abf6d5d4c00d75e0d6e1c4cd682071cbc9d5d5497ca3f8ba68",
+      "distSha": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibrations.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibrations.service.js",
+      "sourceSha": "0c451251d9478dd849adf40160d5e37e0acbb36bbabbad4ede15953215196483",
+      "distSha": "957d9697385554a5cb29454e6f9e933bed99c9783e582f9eb6dee72c9e81f520"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-frames.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-frames.controller.js",
+      "sourceSha": "719264df50045adb097d27e6efb498a52a1c34236bb64b9c3a6c456d8854778c",
+      "distSha": "b1dfcd19049c7b319a26970d5e0248ec30ae32123e9bfa9be436566319fc05dd"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-frames.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-frames.service.js",
+      "sourceSha": "da4dd7e62b2af56c9535543663e11061ce87d179eba71d3c024411077aaad828",
+      "distSha": "6cb8405bbff0e05b74c279c2f38807060a12d78bad13f19aa028e8fc40a976d3"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-readiness.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-readiness.controller.js",
+      "sourceSha": "4c9fce49049dac5e86fdcb6fa22b021f8565a50159ca3f8700bc4fb21c36d6c7",
+      "distSha": "ac4f471236cd2927f24534ef923fa9c071bfc7919e1d3e570ca8acb2cbf89d92"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\camera-calibration-readiness.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\camera-calibration-readiness.service.js",
+      "sourceSha": "27b490e0e388b81ba4c18ceaae58cda0eac40bdc21cc86abb7ce5ab498ce7f03",
+      "distSha": "36fa6f5480ad7b4143206db5ac1104fbc839967477ae1e1cbbd807efeb8e0b22"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\ai-rule-criteria.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\ai-rule-criteria.controller.js",
+      "sourceSha": "763c8899fbc5788fb758c4a337b30e1ecc1ff832329730732236fc0d0c535cc9",
+      "distSha": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\ai-rule-criteria.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\ai-rule-criteria.service.js",
+      "sourceSha": "9f0220d5286c065ac9cd41836b348f9e19c08b1d785c9b33d6ca059a383e08d3",
+      "distSha": "ae9c2cb5ccfac5c550239a79a9541e046a1dc0061d061d3e06ae057c5ab760f9"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\agents\\agents.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\agents\\agents.controller.js",
+      "sourceSha": "2e56c5c7c79694719bcb031c9aa5fe03f06ebe4d2eb15e7fa3f8b1f01c5ab729",
+      "distSha": "24dec6ddc09271da723685c300c43b62fa1c34b94a3e846308eb2bb1e1e44648"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\agents\\agents.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\agents\\agents.service.js",
+      "sourceSha": "bd1f5b9f4b45b195d028e29fdfab5fa040dd94f1542b34c6072a25c0908b301b",
+      "distSha": "63d00290b7f4affbb01315d8384c0918f2858bc9c2bae9d1f39a81d7705df500"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\zones\\zones.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\zones\\zones.controller.js",
+      "sourceSha": "374741a127c5210131b73385b6bcf66098eff413d2fbcca1d1def9fed60dedb2",
+      "distSha": "b3cc665638ab48f3e4e45346c7aad736815b31b0b80445ee387037a2e47374da"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\zones\\zones.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\zones\\zones.service.js",
+      "sourceSha": "103eb1a3088a60e5bd0fbd1de3c317579b2b36815b0ce0c095cf9ead27f0a6e9",
+      "distSha": "7cf48d5079196cbdd5fc2acd23249a894994b4b936e447e37b507d29325f0827"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\sites\\sites.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\sites\\sites.controller.js",
+      "sourceSha": "45354f5cb293de9ad039d463164bc26a9e57e32ba847192d389c4c33184681f1",
+      "distSha": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\sites\\sites.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\sites\\sites.service.js",
+      "sourceSha": "ee1b3339965d4b00fc152c5c1bcb57531a9385dad6a56ab3b9145e7d692ea174",
+      "distSha": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5"
+    },
+    {
+      "source": "services\\api-gateway\\src\\services\\alert-types.service.ts",
+      "dist": "services\\api-gateway\\dist\\services\\alert-types.service.js",
+      "sourceSha": "44195456ee645384b746e7b1e3a33a990d003f6b0f6cf3a3cc09515b0be9ef96",
+      "distSha": "e2b2c0e9e2d9d9eb0d8476f09cd3c105d28f54edad7f5dbed6800915217a2163"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\alert-types\\alert-types.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\alert-types\\alert-types.controller.js",
+      "sourceSha": "1ddd4609c4625d0a07fe4ea3bb548d721fcea5e90ffd80754aa8c839c46b44da",
+      "distSha": "52780036e6d455a16f6af8344b61103aa98a2fe702e730bfc68c5638002a122e"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\alert-types\\alert-types.service-contract.ts",
+      "dist": "services\\api-gateway\\dist\\api\\alert-types\\alert-types.service-contract.js",
+      "sourceSha": "8c49f9bed6f46124ebfecee8d015e93a6dde17efef02dbfc0d88026bf18ec957",
+      "distSha": "677ac9492c95f38f4be54962fe0ecdbfc47c655d361aab33b031ae8bd8e48416"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\topology\\drawing-revisions.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\topology\\drawing-revisions.service.js",
+      "sourceSha": "702d1bed73e3fc968a98a53926b5283851c6c4e8a8d4035662fe66cb295b4edb",
+      "distSha": "bff5187e7402e3abb4dbb8c7a297796e58424c321fb8234d1748195d79537e20"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\live\\live.controller.ts",
+      "dist": "services\\api-gateway\\dist\\api\\live\\live.controller.js",
+      "sourceSha": "a311f939dc87c5b21d4b2aef34f88514440aa62adce97f815e59be4a853b4449",
+      "distSha": "9dca2becf8172854c865a9f7f414f6cce0f8d414f592f8e17dd8f9124cf97425"
+    },
+    {
+      "source": "services\\api-gateway\\src\\api\\live\\live.service.ts",
+      "dist": "services\\api-gateway\\dist\\api\\live\\live.service.js",
+      "sourceSha": "672706c1dbba690b60e1fb223cafcd26aa943b0ebdb89ae1f5cd6bc0f0bfef0b",
+      "distSha": "2380ff01451b0159d7600f8c17d66e7627e649bb7753b3344739dcffad25fc4a"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\permissions-resolver.service.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\permissions-resolver.service.js",
+      "sourceSha": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "distSha": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\roles.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\roles.guard.js",
+      "sourceSha": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741",
+      "distSha": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d"
+    },
+    {
+      "source": "services\\api-gateway\\src\\auth\\permissions.guard.ts",
+      "dist": "services\\api-gateway\\dist\\auth\\permissions.guard.js",
+      "sourceSha": "a83aa5c6da7f33d691ad6c980b567b7e0a2e53d5f46b66577d371bd641c1d6cf",
+      "distSha": "6d7a7bcaa33ab0d166d106a2e35beb113199bf2a9d6da4e5633934940396eaed"
+    },
+    {
+      "source": "services\\api-gateway\\src\\i18n\\app-i18n.service.ts",
+      "dist": "services\\api-gateway\\dist\\i18n\\app-i18n.service.js",
+      "sourceSha": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+      "distSha": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755"
+    },
+    {
+      "source": "services\\api-gateway\\src\\i18n\\request-language.resolver.ts",
+      "dist": "services\\api-gateway\\dist\\i18n\\request-language.resolver.js",
+      "sourceSha": "1d017a76cd7853558b8abe771fcb46720e772e03fd13d70f3a1f4b0f1d878fdf",
+      "distSha": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d"
+    },
+    {
+      "source": "services\\api-gateway\\src\\common\\problem.filter.ts",
+      "dist": "services\\api-gateway\\dist\\common\\problem.filter.js",
+      "sourceSha": "b8638c17ed36b5f5d61fd652805544304081fc986bbb0462c2d9ae3bd26ac125",
+      "distSha": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc"
+    },
+    {
+      "source": "services\\api-gateway\\src\\services\\storage.service.ts",
+      "dist": "services\\api-gateway\\dist\\services\\storage.service.js",
+      "sourceSha": "564edfd8df475bb12e1eb99606d126e7edd282a5bfb8f987f6d420a54971fed9",
+      "distSha": "15b14a61d71b7368261ac8066e451bad0f3fe3a5b6c7112a3d1675dff83c955d"
+    },
+    {
+      "source": "services\\api-gateway\\src\\utils\\storage.ts",
+      "dist": "services\\api-gateway\\dist\\utils\\storage.js",
+      "sourceSha": "fb45a97c6e3110e524948cdfe002145bf7b68031b118edcd0ff477dd4b33f560",
+      "distSha": "2a5a9db1f15f4bc00f31f6fbecb99e71e91dd751af9595d54a60903ca415d7a4"
+    }
+  ],
+  "nativePinAudit": {
+    "beforeManifest": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-d10-d11-2026-10-03T02-02-05.711Z-97181e38-c116-448e-bd91-6a9168bbb5c5.json",
+    "beforeManifestSha": "8fc1f1f139793896e01b946978cc229e5ec14d95f960b808719f84f47c4f0f4c",
+    "compatibilityManifest": "artifacts\\workflow-recovery-20261001\\execution\\analytics\\DA04-A06-compatible-native-pins.json",
+    "compatibilityManifestSha": "93c333ffeca8dd5ff040c44a6bc7ab77eea7f0b8b94de46e730a0821786faeaf",
+    "previousManifestSha": "90a9337e26b6e979fb9c9e2e2b5c761f267d7b539e1e0d99441408dd34127320",
+    "retainedBeforeSource": "artifacts/workflow-recovery-20261001/execution/analytics/A06-source-before/app.service.ts",
+    "checked": [
+      {
+        "source": "services/topology/src/models/camera.model.ts",
+        "before": {
+          "sourceSha": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+          "distSha": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+        },
+        "after": {
+          "sourceSha": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+          "distSha": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543"
+        }
+      },
+      {
+        "source": "services/topology/src/models/site.model.ts",
+        "before": {
+          "sourceSha": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+          "distSha": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+        },
+        "after": {
+          "sourceSha": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+          "distSha": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91"
+        }
+      },
+      {
+        "source": "services/topology/src/models/agent.model.ts",
+        "before": {
+          "sourceSha": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+          "distSha": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250"
+        },
+        "after": {
+          "sourceSha": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+          "distSha": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250"
+        }
+      },
+      {
+        "source": "services/topology/src/models/zone.model.ts",
+        "before": {
+          "sourceSha": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+          "distSha": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb"
+        },
+        "after": {
+          "sourceSha": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+          "distSha": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb"
+        }
+      },
+      {
+        "source": "services/topology/src/models/camera-calibration.model.ts",
+        "before": {
+          "sourceSha": "4f70ff586d95612c924d0c0444f856a5502eb0d9e9035c9b8073008b181161ac",
+          "distSha": "7056bb2e5ffeec671b2ac52f26f1a85f8c85a4b5a6b0d727883f2f34829aa6e4"
+        },
+        "after": {
+          "sourceSha": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+          "distSha": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f"
+        }
+      },
+      {
+        "source": "services/topology/src/models/camera-calibration-frame.model.ts",
+        "before": {
+          "sourceSha": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+          "distSha": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d"
+        },
+        "after": {
+          "sourceSha": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+          "distSha": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d"
+        }
+      },
+      {
+        "source": "services/topology/src/models/ai-rule-criteria.model.ts",
+        "before": {
+          "sourceSha": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+          "distSha": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047"
+        },
+        "after": {
+          "sourceSha": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+          "distSha": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047"
+        }
+      },
+      {
+        "source": "services/topology/src/models/topology-sync-event.model.ts",
+        "before": {
+          "sourceSha": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+          "distSha": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907"
+        },
+        "after": {
+          "sourceSha": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+          "distSha": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907"
+        }
+      },
+      {
+        "source": "services/topology/src/models/sync-counter.model.ts",
+        "before": {
+          "sourceSha": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+          "distSha": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be"
+        },
+        "after": {
+          "sourceSha": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+          "distSha": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be"
+        }
+      },
+      {
+        "source": "services/topology/src/models/camera-calibration-readiness.model.ts",
+        "before": {
+          "sourceSha": "d42d6f14c7bf762964b50df860da0e71ae547d3ec256333dadc8859f5ccaf910",
+          "distSha": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb"
+        },
+        "after": {
+          "sourceSha": "d42d6f14c7bf762964b50df860da0e71ae547d3ec256333dadc8859f5ccaf910",
+          "distSha": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb"
+        }
+      },
+      {
+        "source": "services/topology/src/models/taxonomy-fence.model.ts",
+        "before": {
+          "sourceSha": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd",
+          "distSha": "87f9362f90c6efbd1edea2b99ae82e2d43affb8642c425b644574f2f06884482"
+        },
+        "after": {
+          "sourceSha": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd",
+          "distSha": "87f9362f90c6efbd1edea2b99ae82e2d43affb8642c425b644574f2f06884482"
+        }
+      },
+      {
+        "source": "services/topology/src/models/drawing-revisions.model.ts",
+        "before": {
+          "sourceSha": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+          "distSha": "674a96ddc7c97dce86beb9ef5151eb9ba0bdcf37a01221685c0062f104d9ff70"
+        },
+        "after": {
+          "sourceSha": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+          "distSha": "674a96ddc7c97dce86beb9ef5151eb9ba0bdcf37a01221685c0062f104d9ff70"
+        }
+      },
+      {
+        "source": "services/topology/src/services/camera-calibration-frames.service.ts",
+        "before": {
+          "sourceSha": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+          "distSha": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607"
+        },
+        "after": {
+          "sourceSha": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+          "distSha": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607"
+        }
+      },
+      {
+        "source": "services/topology/src/services/camera-calibrations.service.ts",
+        "before": {
+          "sourceSha": "669cdd2519fd4982cd80de65a48a79f429fa7cf964ecb9e040c9b26100620a22",
+          "distSha": "fdc82c21a7a75acba3b2d1bb696051008089ddbd69f0c3ebff67dbb00d5314fe"
+        },
+        "after": {
+          "sourceSha": "57520165d6096b271d9ce705c6159ed8fb58858f9e0ee54431d8dbc6153f623d",
+          "distSha": "434c46bdc2161d35f211c7f1fd2c7c32bb5303467ac5814c5937fbdffc9682d1"
+        }
+      },
+      {
+        "source": "services/topology/src/services/topology-sync-outbox.service.ts",
+        "before": {
+          "sourceSha": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+          "distSha": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a"
+        },
+        "after": {
+          "sourceSha": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+          "distSha": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a"
+        }
+      },
+      {
+        "source": "services/topology/src/services/ai-rule-criteria.service.ts",
+        "before": {
+          "sourceSha": "17a2594cfc3dfd35f93d02d0d4586ebafd5471f6a698ffea5f313b56f8065ca2",
+          "distSha": "2a3eb8e4ed1a54e4f6f373d87b4a599c67df7cca743dbdbb8a999dd097db0633"
+        },
+        "after": {
+          "sourceSha": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+          "distSha": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024"
+        }
+      },
+      {
+        "source": "services/topology/src/services/taxonomy-fence.service.ts",
+        "before": {
+          "sourceSha": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59",
+          "distSha": "961131097fcbc2954beed372a1c26249fa724fda793600168876e5b49c4d71cc"
+        },
+        "after": {
+          "sourceSha": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59",
+          "distSha": "961131097fcbc2954beed372a1c26249fa724fda793600168876e5b49c4d71cc"
+        }
+      },
+      {
+        "source": "services/alerts/src/models/alert-type.model.ts",
+        "before": {
+          "sourceSha": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+          "distSha": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd"
+        },
+        "after": {
+          "sourceSha": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+          "distSha": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd"
+        }
+      },
+      {
+        "source": "services/alerts/src/services/alert-types.service.ts",
+        "before": {
+          "sourceSha": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+          "distSha": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18"
+        },
+        "after": {
+          "sourceSha": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+          "distSha": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18"
+        }
+      },
+      {
+        "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+        "before": {
+          "sourceSha": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+          "distSha": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+        },
+        "after": {
+          "sourceSha": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+          "distSha": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+        }
+      },
+      {
+        "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+        "before": {
+          "sourceSha": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+          "distSha": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+        },
+        "after": {
+          "sourceSha": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+          "distSha": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+        }
+      },
+      {
+        "source": "services/alerts/src/http-rpc-exception.filter.ts",
+        "before": {
+          "sourceSha": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+          "distSha": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+        },
+        "after": {
+          "sourceSha": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+          "distSha": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa"
+        }
+      },
+      {
+        "source": "services/topology/src/domains/topology/topology.service.ts",
+        "before": {
+          "sourceSha": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+          "distSha": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+        },
+        "after": {
+          "sourceSha": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+          "distSha": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+        }
+      },
+      {
+        "source": "services/topology/src/domains/topology/topology.controller.ts",
+        "before": {
+          "sourceSha": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+          "distSha": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+        },
+        "after": {
+          "sourceSha": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+          "distSha": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+        }
+      },
+      {
+        "source": "services/topology/src/http-rpc-exception.filter.ts",
+        "before": {
+          "sourceSha": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+          "distSha": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+        },
+        "after": {
+          "sourceSha": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+          "distSha": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+        }
+      },
+      {
+        "source": "services/topology/src/services/cameras.service.ts",
+        "before": {
+          "sourceSha": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+          "distSha": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+        },
+        "after": {
+          "sourceSha": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+          "distSha": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+        }
+      },
+      {
+        "source": "services/topology/src/services/sites.service.ts",
+        "before": {
+          "sourceSha": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+          "distSha": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+        },
+        "after": {
+          "sourceSha": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+          "distSha": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+        }
+      },
+      {
+        "source": "services/topology/src/services/agents.service.ts",
+        "before": {
+          "sourceSha": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17",
+          "distSha": "52962d2dfc64fb8a809ca5109118d2eaafdbc4e725a3ada57a1b22c4d593bb9b"
+        },
+        "after": {
+          "sourceSha": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17",
+          "distSha": "52962d2dfc64fb8a809ca5109118d2eaafdbc4e725a3ada57a1b22c4d593bb9b"
+        }
+      },
+      {
+        "source": "services/topology/src/services/zones.service.ts",
+        "before": {
+          "sourceSha": "7cd03abb915031d8dc2f9e3ca4a0f5f1ad4ab12895bfcafa2787cd41c9b39e23",
+          "distSha": "b4f895555a5f55972eadb780d818ae7f1002c58995ba08fcd74ebfeca2b862d7"
+        },
+        "after": {
+          "sourceSha": "7cd03abb915031d8dc2f9e3ca4a0f5f1ad4ab12895bfcafa2787cd41c9b39e23",
+          "distSha": "b4f895555a5f55972eadb780d818ae7f1002c58995ba08fcd74ebfeca2b862d7"
+        }
+      },
+      {
+        "source": "services/topology/src/services/camera-calibration-readiness.service.ts",
+        "before": {
+          "sourceSha": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+          "distSha": "fb9adaa0fd463d7595a2ec0c7f767b2ed5277bc47135d36fd5867f1971b7ae91"
+        },
+        "after": {
+          "sourceSha": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+          "distSha": "fb9adaa0fd463d7595a2ec0c7f767b2ed5277bc47135d36fd5867f1971b7ae91"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/camera.model.ts",
+        "before": {
+          "sourceSha": "8316b81f5715055362af71db07ac4ad18f5a0073c3c69b4b4c9efa32eb4b0e17",
+          "distSha": "4a6947ae9ba3df5be0ba42071d9c82e6b68c0338715276c19d53159d22f22711"
+        },
+        "after": {
+          "sourceSha": "8316b81f5715055362af71db07ac4ad18f5a0073c3c69b4b4c9efa32eb4b0e17",
+          "distSha": "4a6947ae9ba3df5be0ba42071d9c82e6b68c0338715276c19d53159d22f22711"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/agent.model.ts",
+        "before": {
+          "sourceSha": "ceb5e71641d1459b585f2589ca83bebf6bb21453cf29829f2760912d312739c2",
+          "distSha": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da"
+        },
+        "after": {
+          "sourceSha": "ceb5e71641d1459b585f2589ca83bebf6bb21453cf29829f2760912d312739c2",
+          "distSha": "f5eef948c62314525c7b49be4f62a57e352db1a81b09bb34551c959c3f6415da"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/heartbeat.model.ts",
+        "before": {
+          "sourceSha": "df970a9b8992f2aea2ced0dada56980195aa7f3a7a9b4856d16e0097c47ab1be",
+          "distSha": "a849045333a958071986d4e73f2c6883fd15781313029fecb53cf1b1ce1cf53c"
+        },
+        "after": {
+          "sourceSha": "df970a9b8992f2aea2ced0dada56980195aa7f3a7a9b4856d16e0097c47ab1be",
+          "distSha": "a849045333a958071986d4e73f2c6883fd15781313029fecb53cf1b1ce1cf53c"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/live-state.model.ts",
+        "before": {
+          "sourceSha": "8e871e3d5a4738ca1a42ab64d7141a219dd0a961c6ffaa3235428e7b091aa5fe",
+          "distSha": "5fad5944abc2aa4d79b5660b8f50482a874a85832c2f3d8945d8cb87bec431ed"
+        },
+        "after": {
+          "sourceSha": "8e871e3d5a4738ca1a42ab64d7141a219dd0a961c6ffaa3235428e7b091aa5fe",
+          "distSha": "5fad5944abc2aa4d79b5660b8f50482a874a85832c2f3d8945d8cb87bec431ed"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/perimeter.model.ts",
+        "before": {
+          "sourceSha": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb",
+          "distSha": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c"
+        },
+        "after": {
+          "sourceSha": "dc2de542d49959ae58d48f9eb06a4f14999b7edc01e3a5999fa0e950af6c0aeb",
+          "distSha": "f68a799cdd1d7e49d03bf6b561ef22f127ca84e9371cc381fe6cb52972f9fb5c"
+        }
+      },
+      {
+        "source": "services/analytics/src/models/perimeter-event.model.ts",
+        "before": {
+          "sourceSha": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5",
+          "distSha": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090"
+        },
+        "after": {
+          "sourceSha": "95be08eea50cf7cf4d2802015f1f50c4f599644295303a5ab6f623927cbe1ff5",
+          "distSha": "d2f81139f3c924584ea2e0b2fd4f2731ae0b6924120ac5aa732e033378478090"
+        }
+      },
+      {
+        "source": "services/analytics/src/services/operational-telemetry.service.ts",
+        "before": {
+          "sourceSha": "e256a3a3d6c44b8a8f89ddaaa75d0b69afa0e731c4f65608a4a8b48de9dcee87",
+          "distSha": "4aa6078fab90f9a6184c19457053318ad1e77a1cc915fcb8a10ddbd4127c2da3"
+        },
+        "after": {
+          "sourceSha": "e256a3a3d6c44b8a8f89ddaaa75d0b69afa0e731c4f65608a4a8b48de9dcee87",
+          "distSha": "4aa6078fab90f9a6184c19457053318ad1e77a1cc915fcb8a10ddbd4127c2da3"
+        }
+      },
+      {
+        "source": "services/analytics/src/domains/analytics/analytics.service.ts",
+        "before": {
+          "sourceSha": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+          "distSha": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0"
+        },
+        "after": {
+          "sourceSha": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+          "distSha": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0"
+        }
+      },
+      {
+        "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "before": {
+          "sourceSha": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+          "distSha": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88"
+        },
+        "after": {
+          "sourceSha": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+          "distSha": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibrations.controller.ts",
+        "before": {
+          "sourceSha": "82ac174a14fa95abf6d5d4c00d75e0d6e1c4cd682071cbc9d5d5497ca3f8ba68",
+          "distSha": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590"
+        },
+        "after": {
+          "sourceSha": "82ac174a14fa95abf6d5d4c00d75e0d6e1c4cd682071cbc9d5d5497ca3f8ba68",
+          "distSha": "56121a53f5deb27eb8d8d87992bff233fcce3f4d3c46d47a4254c48b5a454590"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibrations.service.ts",
+        "before": {
+          "sourceSha": "0c451251d9478dd849adf40160d5e37e0acbb36bbabbad4ede15953215196483",
+          "distSha": "957d9697385554a5cb29454e6f9e933bed99c9783e582f9eb6dee72c9e81f520"
+        },
+        "after": {
+          "sourceSha": "0c451251d9478dd849adf40160d5e37e0acbb36bbabbad4ede15953215196483",
+          "distSha": "957d9697385554a5cb29454e6f9e933bed99c9783e582f9eb6dee72c9e81f520"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibration-frames.controller.ts",
+        "before": {
+          "sourceSha": "719264df50045adb097d27e6efb498a52a1c34236bb64b9c3a6c456d8854778c",
+          "distSha": "b1dfcd19049c7b319a26970d5e0248ec30ae32123e9bfa9be436566319fc05dd"
+        },
+        "after": {
+          "sourceSha": "719264df50045adb097d27e6efb498a52a1c34236bb64b9c3a6c456d8854778c",
+          "distSha": "b1dfcd19049c7b319a26970d5e0248ec30ae32123e9bfa9be436566319fc05dd"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibration-frames.service.ts",
+        "before": {
+          "sourceSha": "da4dd7e62b2af56c9535543663e11061ce87d179eba71d3c024411077aaad828",
+          "distSha": "6cb8405bbff0e05b74c279c2f38807060a12d78bad13f19aa028e8fc40a976d3"
+        },
+        "after": {
+          "sourceSha": "da4dd7e62b2af56c9535543663e11061ce87d179eba71d3c024411077aaad828",
+          "distSha": "6cb8405bbff0e05b74c279c2f38807060a12d78bad13f19aa028e8fc40a976d3"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+        "before": {
+          "sourceSha": "4c9fce49049dac5e86fdcb6fa22b021f8565a50159ca3f8700bc4fb21c36d6c7",
+          "distSha": "ac4f471236cd2927f24534ef923fa9c071bfc7919e1d3e570ca8acb2cbf89d92"
+        },
+        "after": {
+          "sourceSha": "4c9fce49049dac5e86fdcb6fa22b021f8565a50159ca3f8700bc4fb21c36d6c7",
+          "distSha": "ac4f471236cd2927f24534ef923fa9c071bfc7919e1d3e570ca8acb2cbf89d92"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts",
+        "before": {
+          "sourceSha": "27b490e0e388b81ba4c18ceaae58cda0eac40bdc21cc86abb7ce5ab498ce7f03",
+          "distSha": "36fa6f5480ad7b4143206db5ac1104fbc839967477ae1e1cbbd807efeb8e0b22"
+        },
+        "after": {
+          "sourceSha": "27b490e0e388b81ba4c18ceaae58cda0eac40bdc21cc86abb7ce5ab498ce7f03",
+          "distSha": "36fa6f5480ad7b4143206db5ac1104fbc839967477ae1e1cbbd807efeb8e0b22"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/ai-rule-criteria.controller.ts",
+        "before": {
+          "sourceSha": "763c8899fbc5788fb758c4a337b30e1ecc1ff832329730732236fc0d0c535cc9",
+          "distSha": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f"
+        },
+        "after": {
+          "sourceSha": "763c8899fbc5788fb758c4a337b30e1ecc1ff832329730732236fc0d0c535cc9",
+          "distSha": "0924e50dd3536c0ec2c5ff8deebb249a5a693bd5030d16165439ec0e8f36150f"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/ai-rule-criteria.service.ts",
+        "before": {
+          "sourceSha": "9f0220d5286c065ac9cd41836b348f9e19c08b1d785c9b33d6ca059a383e08d3",
+          "distSha": "ae9c2cb5ccfac5c550239a79a9541e046a1dc0061d061d3e06ae057c5ab760f9"
+        },
+        "after": {
+          "sourceSha": "9f0220d5286c065ac9cd41836b348f9e19c08b1d785c9b33d6ca059a383e08d3",
+          "distSha": "ae9c2cb5ccfac5c550239a79a9541e046a1dc0061d061d3e06ae057c5ab760f9"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/agents/agents.controller.ts",
+        "before": {
+          "sourceSha": "2e56c5c7c79694719bcb031c9aa5fe03f06ebe4d2eb15e7fa3f8b1f01c5ab729",
+          "distSha": "24dec6ddc09271da723685c300c43b62fa1c34b94a3e846308eb2bb1e1e44648"
+        },
+        "after": {
+          "sourceSha": "2e56c5c7c79694719bcb031c9aa5fe03f06ebe4d2eb15e7fa3f8b1f01c5ab729",
+          "distSha": "24dec6ddc09271da723685c300c43b62fa1c34b94a3e846308eb2bb1e1e44648"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/agents/agents.service.ts",
+        "before": {
+          "sourceSha": "bd1f5b9f4b45b195d028e29fdfab5fa040dd94f1542b34c6072a25c0908b301b",
+          "distSha": "63d00290b7f4affbb01315d8384c0918f2858bc9c2bae9d1f39a81d7705df500"
+        },
+        "after": {
+          "sourceSha": "bd1f5b9f4b45b195d028e29fdfab5fa040dd94f1542b34c6072a25c0908b301b",
+          "distSha": "63d00290b7f4affbb01315d8384c0918f2858bc9c2bae9d1f39a81d7705df500"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/zones/zones.controller.ts",
+        "before": {
+          "sourceSha": "374741a127c5210131b73385b6bcf66098eff413d2fbcca1d1def9fed60dedb2",
+          "distSha": "b3cc665638ab48f3e4e45346c7aad736815b31b0b80445ee387037a2e47374da"
+        },
+        "after": {
+          "sourceSha": "374741a127c5210131b73385b6bcf66098eff413d2fbcca1d1def9fed60dedb2",
+          "distSha": "b3cc665638ab48f3e4e45346c7aad736815b31b0b80445ee387037a2e47374da"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/zones/zones.service.ts",
+        "before": {
+          "sourceSha": "103eb1a3088a60e5bd0fbd1de3c317579b2b36815b0ce0c095cf9ead27f0a6e9",
+          "distSha": "7cf48d5079196cbdd5fc2acd23249a894994b4b936e447e37b507d29325f0827"
+        },
+        "after": {
+          "sourceSha": "103eb1a3088a60e5bd0fbd1de3c317579b2b36815b0ce0c095cf9ead27f0a6e9",
+          "distSha": "7cf48d5079196cbdd5fc2acd23249a894994b4b936e447e37b507d29325f0827"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/sites/sites.controller.ts",
+        "before": {
+          "sourceSha": "45354f5cb293de9ad039d463164bc26a9e57e32ba847192d389c4c33184681f1",
+          "distSha": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7"
+        },
+        "after": {
+          "sourceSha": "45354f5cb293de9ad039d463164bc26a9e57e32ba847192d389c4c33184681f1",
+          "distSha": "e1a56d386db1eda8050b04c17daa99067961d1b7aae6fb6a484ffceb4fbe65c7"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/sites/sites.service.ts",
+        "before": {
+          "sourceSha": "ee1b3339965d4b00fc152c5c1bcb57531a9385dad6a56ab3b9145e7d692ea174",
+          "distSha": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5"
+        },
+        "after": {
+          "sourceSha": "ee1b3339965d4b00fc152c5c1bcb57531a9385dad6a56ab3b9145e7d692ea174",
+          "distSha": "cf8b0c462e31a945dd69405098438c00441b04d0fa2f26b81cebed8b7c90b0c5"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/services/alert-types.service.ts",
+        "before": {
+          "sourceSha": "44195456ee645384b746e7b1e3a33a990d003f6b0f6cf3a3cc09515b0be9ef96",
+          "distSha": "e2b2c0e9e2d9d9eb0d8476f09cd3c105d28f54edad7f5dbed6800915217a2163"
+        },
+        "after": {
+          "sourceSha": "44195456ee645384b746e7b1e3a33a990d003f6b0f6cf3a3cc09515b0be9ef96",
+          "distSha": "e2b2c0e9e2d9d9eb0d8476f09cd3c105d28f54edad7f5dbed6800915217a2163"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/alert-types/alert-types.controller.ts",
+        "before": {
+          "sourceSha": "1ddd4609c4625d0a07fe4ea3bb548d721fcea5e90ffd80754aa8c839c46b44da",
+          "distSha": "52780036e6d455a16f6af8344b61103aa98a2fe702e730bfc68c5638002a122e"
+        },
+        "after": {
+          "sourceSha": "1ddd4609c4625d0a07fe4ea3bb548d721fcea5e90ffd80754aa8c839c46b44da",
+          "distSha": "52780036e6d455a16f6af8344b61103aa98a2fe702e730bfc68c5638002a122e"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/alert-types/alert-types.service-contract.ts",
+        "before": {
+          "sourceSha": "8c49f9bed6f46124ebfecee8d015e93a6dde17efef02dbfc0d88026bf18ec957",
+          "distSha": "677ac9492c95f38f4be54962fe0ecdbfc47c655d361aab33b031ae8bd8e48416"
+        },
+        "after": {
+          "sourceSha": "8c49f9bed6f46124ebfecee8d015e93a6dde17efef02dbfc0d88026bf18ec957",
+          "distSha": "677ac9492c95f38f4be54962fe0ecdbfc47c655d361aab33b031ae8bd8e48416"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/topology/drawing-revisions.service.ts",
+        "before": {
+          "sourceSha": "702d1bed73e3fc968a98a53926b5283851c6c4e8a8d4035662fe66cb295b4edb",
+          "distSha": "bff5187e7402e3abb4dbb8c7a297796e58424c321fb8234d1748195d79537e20"
+        },
+        "after": {
+          "sourceSha": "702d1bed73e3fc968a98a53926b5283851c6c4e8a8d4035662fe66cb295b4edb",
+          "distSha": "bff5187e7402e3abb4dbb8c7a297796e58424c321fb8234d1748195d79537e20"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/live/live.controller.ts",
+        "before": {
+          "sourceSha": "a311f939dc87c5b21d4b2aef34f88514440aa62adce97f815e59be4a853b4449",
+          "distSha": "9dca2becf8172854c865a9f7f414f6cce0f8d414f592f8e17dd8f9124cf97425"
+        },
+        "after": {
+          "sourceSha": "a311f939dc87c5b21d4b2aef34f88514440aa62adce97f815e59be4a853b4449",
+          "distSha": "9dca2becf8172854c865a9f7f414f6cce0f8d414f592f8e17dd8f9124cf97425"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/api/live/live.service.ts",
+        "before": {
+          "sourceSha": "672706c1dbba690b60e1fb223cafcd26aa943b0ebdb89ae1f5cd6bc0f0bfef0b",
+          "distSha": "2380ff01451b0159d7600f8c17d66e7627e649bb7753b3344739dcffad25fc4a"
+        },
+        "after": {
+          "sourceSha": "672706c1dbba690b60e1fb223cafcd26aa943b0ebdb89ae1f5cd6bc0f0bfef0b",
+          "distSha": "2380ff01451b0159d7600f8c17d66e7627e649bb7753b3344739dcffad25fc4a"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+        "before": {
+          "sourceSha": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+          "distSha": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+        },
+        "after": {
+          "sourceSha": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+          "distSha": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/auth/roles.guard.ts",
+        "before": {
+          "sourceSha": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741",
+          "distSha": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d"
+        },
+        "after": {
+          "sourceSha": "f8379f5a4a250bedc92e05f5d598e6e74252a3955f766c62d0fdc3a8bba48741",
+          "distSha": "25c8ddba96c66529340470c745d3e6e15e3178df61ef81cc8fd371856741a51d"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/auth/permissions.guard.ts",
+        "before": {
+          "sourceSha": "b83d7541d0d222196b2ce551a09a49e71f066b22a3410bae8c06949cad8ff41c",
+          "distSha": "6cd2ae8caf9fc0b0fd2ad18d3ae184372e32c7df776b293554f548f332696ec4"
+        },
+        "after": {
+          "sourceSha": "a83aa5c6da7f33d691ad6c980b567b7e0a2e53d5f46b66577d371bd641c1d6cf",
+          "distSha": "6d7a7bcaa33ab0d166d106a2e35beb113199bf2a9d6da4e5633934940396eaed"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/i18n/app-i18n.service.ts",
+        "before": {
+          "sourceSha": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+          "distSha": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755"
+        },
+        "after": {
+          "sourceSha": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+          "distSha": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/i18n/request-language.resolver.ts",
+        "before": {
+          "sourceSha": "1d017a76cd7853558b8abe771fcb46720e772e03fd13d70f3a1f4b0f1d878fdf",
+          "distSha": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d"
+        },
+        "after": {
+          "sourceSha": "1d017a76cd7853558b8abe771fcb46720e772e03fd13d70f3a1f4b0f1d878fdf",
+          "distSha": "2420dedb43cb1c5ebf7710e6c07a6e15b0a9c6528af3f4f200471913179c8c2d"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/common/problem.filter.ts",
+        "before": {
+          "sourceSha": "32c33d7e3a85b4ee4bb093efffb2381eab2c12aff21bc3248dddfe6b36cb87e3",
+          "distSha": "1c54a884bdf1a1f7e36b9da74e9fe08d315e829d21ba35fd2601a0fcb88285f9"
+        },
+        "after": {
+          "sourceSha": "b8638c17ed36b5f5d61fd652805544304081fc986bbb0462c2d9ae3bd26ac125",
+          "distSha": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/services/storage.service.ts",
+        "before": null,
+        "after": {
+          "sourceSha": "564edfd8df475bb12e1eb99606d126e7edd282a5bfb8f987f6d420a54971fed9",
+          "distSha": "15b14a61d71b7368261ac8066e451bad0f3fe3a5b6c7112a3d1675dff83c955d"
+        }
+      },
+      {
+        "source": "services/api-gateway/src/utils/storage.ts",
+        "before": null,
+        "after": {
+          "sourceSha": "fb45a97c6e3110e524948cdfe002145bf7b68031b118edcd0ff477dd4b33f560",
+          "distSha": "2a5a9db1f15f4bc00f31f6fbecb99e71e91dd751af9595d54a60903ca415d7a4"
+        }
+      }
+    ],
+    "unreviewed": [],
+    "a06AlertsAppService": {
+      "loaded": false,
+      "before": {
+        "source": "services/alerts/src/app.service.ts",
+        "dist": "services/alerts/dist/app.service.js",
+        "sourceSha256": "b54a5bc1a2e939d2836f073b17640bc23c85b25c2e419ccf1e4ca2f3e8784dcc",
+        "distSha256": "8cd1b24c1948a95776c3729c2cb2339e351fbc91bc5151f33f42e9ffa49cc0a7"
+      },
+      "after": {
+        "source": "services/alerts/src/app.service.ts",
+        "dist": "services/alerts/dist/app.service.js",
+        "sourceSha256": "55fa47fc429e8243c9994f7fd22c6d32e35c3ecdf03d970418c8533ce47f92ef",
+        "distSha256": "40a2c2d9734dfd0cd7a36dfdcad48c4f5a6a5ca6cfde008c9a0a8dfedaec9b94"
+      }
+    },
+    "r04CamerasService": {
+      "loaded": true,
+      "manifest": {
+        "source": "services/topology/src/services/cameras.service.ts",
+        "dist": "services/topology/dist/services/cameras.service.js",
+        "sourceSha256": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+        "distSha256": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+      },
+      "after": {
+        "sourceSha": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+        "distSha": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387"
+      }
+    },
+    "ok": true
+  }
+}

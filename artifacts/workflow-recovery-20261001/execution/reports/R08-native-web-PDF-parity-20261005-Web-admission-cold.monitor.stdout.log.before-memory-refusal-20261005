@@ -1,0 +1,4 @@
+{"mode":"business","monitorPid":12936,"phase":"waiting_for_explicit_PTY_request"}
+{"dependencyProfile":"R08_host_only","phase":"fresh_admission_values","hostMinimumMiB":1536,"actualVmFreeMiB":null,"vmAdmission":"not_applicable_no_Docker_dependencies","hostFreeMiB":1489.0}
+{"error":"fresh1536_host_refusal","phase":"monitor_failure","abortReason":"fresh1536_host_refusal"}
+{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-cold.monitor.json","phase":"final_business_monitor_receipt","abortReason":"fresh1536_host_refusal","closed":true,"nativeExit":-1}

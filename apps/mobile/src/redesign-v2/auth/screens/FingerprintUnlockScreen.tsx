@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/screens/FingerprintUnlockScreen.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -40,32 +41,28 @@ const SENSOR_ICON_SIZE = 52;
 function fallbackCopy(reason: PasswordFallbackReason): string {
   switch (reason) {
     case 'cancelled':
-      return 'Use your password to continue.';
+    case 'use-password':
+      return 'usePassword';
     case 'lockout':
-      return 'Too many fingerprint attempts. Use your password to continue.';
+      return 'fingerprintLockout';
     case 'session-expired':
-      return 'Your fingerprint worked, but the sign-in it was holding has ended. Use your password to continue.';
+      return 'fingerprintExpired';
     case 'offline':
-      return 'Your fingerprint worked, but we could not reach Veyviz just now. Check your connection and try again, or use your password.';
+      return 'fingerprintOffline';
     default:
-      return 'We could not read your fingerprint. Use your password to continue.';
+      return 'fingerprintUnreadable';
   }
 }
 
 function reauthenticationCopy(reason: ReauthenticationReason): string {
   if (reason === 'enrollment-changed') {
-    return 'Your device fingerprints changed. Sign in with your password to continue.';
+    return 'fingerprintsChanged';
   }
-  // Android throws this key away by design the moment the fingerprints on the
-  // phone change, and hands the app back nothing at all rather than a reason -
-  // so "the data could not be read" was the app describing its own storage
-  // while the owner had no idea what they had done or how to undo it. Named as
-  // the thing that actually causes it nearly every time, without claiming to
-  // be certain, since a reinstall lands here too.
+  // A missing or unreadable saved sign-in does not establish why secure unlock was lost.
   if (reason === 'storage-failure') {
-    return 'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.';
+    return 'fingerprintRestore';
   }
-  return 'Fingerprint unlock could not be set up on this phone, so it is off for now. Sign in with your password and you can try turning it on again.';
+  return 'fingerprintSetupFailed';
 }
 
 // A plain text link, not a bordered SecondaryButton box. The design draws
@@ -118,7 +115,7 @@ export function FingerprintUnlockScreen({
   // `accountName` for callers, but it is never read in this component (see
   // the comment on the prop type below), and the repo's lint rule ignores
   // `_`-prefixed names rather than flagging an intentionally unused prop.
-  accountName: _accountName,
+  accountName,
   workspaceName,
   displayName,
   state,
@@ -152,14 +149,16 @@ export function FingerprintUnlockScreen({
   onRetry: () => void;
   onUsePassword: () => void;
   onSwitchAccount: () => void;
-  onSubmitPassword: (password: string) => Promise<{ ok: boolean; message?: string }>;
+  onSubmitPassword: (password: string, username?: string) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
 }) {
+  const { t } = useTranslation('auth');
   const theme = useTheme();
   // This screen fills the window edge to edge, so without these the logo and the top of the
   // owner's name sit under the status bar or the camera cutout, and "Switch account" lands in
   // the home-gesture strip where a press either misses or swipes the app away.
   const insets = useScreenInsets();
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(accountName);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -168,6 +167,7 @@ export function FingerprintUnlockScreen({
   const needsPassword =
     state.phase === 'password-fallback' || state.phase === 'reauthenticate-required';
   const unlocked = state.phase === 'unlocked';
+  const sessionUnavailable = state.phase === 'session-unavailable';
 
   // The design opens the sensor dialog as the owner arrives - they came back to the app to
   // use it, so asking them to press a button to be asked for a fingerprint is a step that
@@ -183,12 +183,13 @@ export function FingerprintUnlockScreen({
   }, [onRetry, state.phase]);
 
   async function submit() {
+    if (busy) return;
     setBusy(true);
     setError(undefined);
-    const result = await onSubmitPassword(password);
+    const result = await onSubmitPassword(password, username);
     setBusy(false);
     setPassword('');
-    if (!result.ok) setError(result.message ?? 'We could not sign you in. Please try again.');
+    if (!result.ok) setError(result.messageKey ?? 'signInFailure');
   }
 
   return (
@@ -279,7 +280,7 @@ export function FingerprintUnlockScreen({
                 textAlign: 'center',
               }}
             >
-              {reauthenticationCopy(state.reason)}
+              {t(reauthenticationCopy(state.reason))}
             </Text>
           ) : null}
 
@@ -292,22 +293,30 @@ export function FingerprintUnlockScreen({
                 textAlign: 'center',
               }}
             >
-              {fallbackCopy(state.reason)}
+              {t(fallbackCopy(state.reason))}
             </Text>
           ) : null}
 
-          {needsPassword ? (
+          {sessionUnavailable ? (
+            <>
+              <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body, textAlign: 'center' }}>
+                {t('resumeConnection')}
+              </Text>
+              <PrimaryButton label={t('retry')} onPress={onRetry} />
+            </>
+          ) : needsPassword ? (
             <View style={{ width: '100%', gap: theme.spacing.md }}>
+              <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="email" />
               <TextField
                 autoComplete="password"
-                error={error}
-                label="Password"
+                error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}
+                label={t('password')}
                 onChangeText={setPassword}
                 onToggleSecure={() => setSecure((value) => !value)}
                 secureTextEntry={secure}
                 value={password}
               />
-              <PrimaryButton busy={busy} label="Sign in" onPress={submit} />
+              <PrimaryButton busy={busy} label={t('signIn')} onPress={submit} />
             </View>
           ) : (
             <>
@@ -319,7 +328,7 @@ export function FingerprintUnlockScreen({
                   unlocked so a lingering render can't re-fire the gesture. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={unlocked ? 'Unlocked' : 'Touch to unlock'}
+                accessibilityLabel={unlocked ? t('unlocked') : t('touchUnlock')}
                 accessibilityState={{ disabled: unlocked }}
                 disabled={unlocked}
                 hitSlop={8}
@@ -344,7 +353,7 @@ export function FingerprintUnlockScreen({
                   fontFamily: theme.fontFamily.semibold,
                 }}
               >
-                {unlocked ? 'Unlocked' : 'Touch to unlock'}
+                {unlocked ? t('unlocked') : t('touchUnlock')}
               </Text>
             </>
           )}
@@ -353,7 +362,7 @@ export function FingerprintUnlockScreen({
         <View style={{ alignItems: 'center', gap: theme.spacing.xs }}>
           {!needsPassword ? (
             <TextLink
-              label="Use password instead"
+              label={t('passwordInstead')}
               onPress={onUsePassword}
               theme={theme}
               tone="primary"
@@ -367,13 +376,13 @@ export function FingerprintUnlockScreen({
               (see canRetryFingerprint), so this is never a door onto the same room. */}
           {needsPassword && canRetryFingerprint && state.phase === 'password-fallback' ? (
             <TextLink
-              label="Use fingerprint instead"
+              label={t('fingerprintInstead')}
               onPress={onRetry}
               theme={theme}
               tone="primary"
             />
           ) : null}
-          <TextLink label="Switch account" onPress={onSwitchAccount} theme={theme} tone="muted" />
+          <TextLink label={t('switchAccount')} onPress={onSwitchAccount} theme={theme} tone="muted" />
 
           <Text
             style={{
@@ -383,7 +392,7 @@ export function FingerprintUnlockScreen({
               marginTop: theme.spacing.xs,
             }}
           >
-            Your fingerprint stays on this device
+            {t('fingerprintPrivate')}
           </Text>
         </View>
       </ScrollView>

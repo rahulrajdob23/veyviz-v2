@@ -1,0 +1,93 @@
+{
+  "status": "passed-lp01-six-actions",
+  "startedAt": "2026-10-02T19:51:51.572Z",
+  "checks": [
+    {
+      "id": "LP01/LP02",
+      "variant": "denied_entry: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-denied_entry",
+        "actionId": "695170b1-34ef-4f6b-97b1-c0532a21107f",
+        "exactDecision": "denied_entry",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_once: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-authorized_once",
+        "actionId": "8dc2b8b7-71a9-4f5e-970a-d429ad14a8aa",
+        "exactDecision": "authorized_once",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "authorized_by_manager: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-authorized_by_manager",
+        "actionId": "6e51a97f-7f2c-40cf-89be-691d6835fbed",
+        "exactDecision": "authorized_by_manager",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "false_read: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-false_read",
+        "actionId": "93d563f3-acf5-4369-b456-b765878f42be",
+        "exactDecision": "false_read",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "escalated: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-escalated",
+        "actionId": "e2550137-93ef-4182-8290-0d81dbe54477",
+        "exactDecision": "escalated",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    },
+    {
+      "id": "LP01/LP02",
+      "variant": "resolved: Cancel no write, then real commit and reload",
+      "status": "pass",
+      "result": {
+        "visitId": "owned-resolved",
+        "actionId": "58929ad5-0290-44fd-bc85-5cd7ff9ddb1e",
+        "exactDecision": "resolved",
+        "durableActions": 1,
+        "actor": "e2e-admin"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "Six exact LP01 actions only; native local JWE/controlled IAM identity leaves, no Keycloak, external delivery or physical gate proof."
+  ],
+  "currentStep": "Open owned visit owned-resolved",
+  "finishedAt": "2026-10-02T19:52:09.198Z"
+}

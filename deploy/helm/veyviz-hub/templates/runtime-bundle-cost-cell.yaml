@@ -1,4 +1,57 @@
 {{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
+{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}
+{{- $measurementV2 := .Values.measurementV2 | default dict -}}
+{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}
+{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default "off" -}}
+{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}
+{{- if not (kindIs "bool" $measurementV2Enabled) -}}{{ fail "measurementV2.ingestEnabled must be boolean" }}{{- end -}}
+{{- if not (has $measurementV2Mode (list "off" "shadow" "active")) -}}{{ fail "measurementV2.ruleEngineMode must be off, shadow or active" }}{{- end -}}
+{{- if not (kindIs "slice" $measurementV2Tenants) -}}{{ fail "measurementV2.tenantAllowlist must be a list" }}{{- end -}}
+{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs "string" $tenant)) (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}$" $tenant)) -}}{{ fail "measurementV2 tenant IDs must be canonical realm IDs" }}{{- end -}}{{- end -}}
+{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail "measurementV2 tenant IDs must be unique" }}{{- end -}}
+{{- if and $measurementV2Enabled (or (eq $measurementV2Mode "off") (eq (len $measurementV2Tenants) 0)) -}}{{ fail "Enabled measurementV2 needs a mode and explicit tenant allowlist" }}{{- end -}}
+{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode "off") (ne (len $measurementV2Tenants) 0)) -}}{{ fail "Disabled measurementV2 must retain off mode and empty tenant allowlist" }}{{- end }}
+{{- $pushKeyEnabled := .Values.mobileApi.pushKeySecretEnabled | default false -}}
+{{- $pushKeyResource := .Values.mobileApi.pushKeySecretResource | default "" -}}
+{{- $pushKeyVersion := .Values.mobileApi.pushKeyVersion | default "" -}}
+{{- if not (kindIs "bool" $pushKeyEnabled) -}}{{ fail "mobileApi.pushKeySecretEnabled must be boolean" }}{{- end -}}
+{{- if $pushKeyEnabled -}}
+{{- if or (not (kindIs "string" $pushKeyResource)) (not (regexMatch "^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$" $pushKeyResource)) -}}{{ fail "mobileApi.pushKeySecretResource must pin a numeric Secret Manager version" }}{{- end -}}
+{{- if or (not (kindIs "string" $pushKeyVersion)) (not (regexMatch "^[a-zA-Z0-9_-]+$" $pushKeyVersion)) -}}{{ fail "mobileApi.pushKeyVersion is required" }}{{- end -}}
+{{- end }}
+{{- $pushTrialPolicyEnabled := .Values.mobileApi.pushTrialPolicySecretEnabled | default false -}}
+{{- $pushTrialPolicyResource := .Values.mobileApi.pushTrialPolicySecretResource | default "" -}}
+{{- $pushDispatchScope := "" -}}
+{{- if hasKey .Values.mobileApi "pushDispatchScope" -}}{{- $pushDispatchScope = .Values.mobileApi.pushDispatchScope -}}{{- end -}}
+{{- if or (not (kindIs "string" $pushDispatchScope)) (not (has $pushDispatchScope (list "" "ordinary" "restricted-trial"))) -}}{{ fail "mobileApi.pushDispatchScope must be empty, ordinary or restricted-trial" }}{{- end -}}
+{{- if and (eq $pushDispatchScope "ordinary") (or $pushTrialPolicyEnabled (ne $pushTrialPolicyResource "")) -}}{{ fail "Ordinary mobile push dispatch cannot configure a trial policy" }}{{- end -}}
+{{- if and (eq $pushDispatchScope "restricted-trial") (not $pushTrialPolicyEnabled) -}}{{ fail "Restricted mobile push dispatch requires the pinned trial policy secret" }}{{- end -}}
+{{- if not (kindIs "bool" $pushTrialPolicyEnabled) -}}{{ fail "mobileApi.pushTrialPolicySecretEnabled must be boolean" }}{{- end -}}
+{{- if $pushTrialPolicyEnabled -}}
+{{- if or (not (kindIs "string" $pushTrialPolicyResource)) (not (regexMatch "^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$" $pushTrialPolicyResource)) -}}{{ fail "mobileApi.pushTrialPolicySecretResource must pin a numeric Secret Manager version" }}{{- end -}}
+{{- end }}
+{{- $pushEmptyOnly := .Values.mobileApi.pushRegistrationMigrationEmptyOnly | default false -}}
+{{- $pushMigrationSource := .Values.mobileApi.pushRegistrationMigrationSourceSecretResource | default "" -}}
+{{- if not (kindIs "bool" $pushEmptyOnly) -}}{{ fail "mobileApi.pushRegistrationMigrationEmptyOnly must be boolean" }}{{- end -}}
+{{- if $pushEmptyOnly -}}
+{{- $pushHpa := index .Values.autoscaling.hpa.workloads "mobile-experience-service" | default dict -}}
+{{- $pushHpaMin := $pushHpa.minReplicas | default (.Values.autoscaling.hpa.defaults.minReplicas | default 1) -}}
+{{- $pushHpaMax := $pushHpa.maxReplicas | default (.Values.autoscaling.hpa.defaults.maxReplicas | default 3) -}}
+{{- if or (not .Values.autoscaling.hpa.enabled) (eq (toString $pushHpa.enabled) "false") (ne (toString $pushHpaMin) "1") (ne (toString $pushHpaMax) "1") (ne ($pushHpa.targetName | default "mobile-experience-service") "mobile-experience-service") (ne ($pushHpa.targetKind | default "Deployment") "Deployment") (ne ($pushHpa.targetApiVersion | default "apps/v1") "apps/v1") -}}{{ fail "Empty-only push initialization requires the existing ME Deployment HPA enabled with minReplicas=maxReplicas=1" }}{{- end -}}
+{{- if or (ne .Values.mobileApi.pushRegistrationMigrationEnabled true) (ne (.Values.mobileApi.pushRegistrationAuthority | default "alerts") "mobile-experience") (.Values.mobileApi.pushEnabled | default false) (ne (.Values.mobileApi.pushProviderMode | default "no-send") "no-send") -}}{{ fail "Empty-only push initialization requires migration enabled, ME authority and disabled/no-send push" }}{{- end -}}
+{{- if or (not (kindIs "string" $pushMigrationSource)) (not (regexMatch "^projects/[a-z0-9-]+/secrets/[a-zA-Z0-9_-]+/versions/[1-9][0-9]*$" $pushMigrationSource)) -}}{{ fail "mobileApi.pushRegistrationMigrationSourceSecretResource must pin a numeric Secret Manager version" }}{{- end -}}
+{{- else -}}
+{{- if $pushMigrationSource -}}{{ fail "Remove temporary push migration source resource after empty-only initialization" }}{{- end -}}
+{{- end }}
+{{- $pushStrategyBridge := .Values.mobileApi.pushBootstrapStrategyBridgeEnabled -}}
+{{- if not (kindIs "bool" $pushStrategyBridge) -}}{{ fail "mobileApi.pushBootstrapStrategyBridgeEnabled must be boolean" }}{{- end -}}
+{{- if $pushStrategyBridge -}}
+{{- if or (ne .Values.mobileApi.pushRegistrationMigrationEmptyOnly false) (ne .Values.mobileApi.pushRegistrationMigrationEnabled false) (ne (.Values.mobileApi.pushRegistrationAuthority | default "alerts") "alerts") (ne .Values.mobileApi.pushEnabled false) (ne (.Values.mobileApi.pushProviderMode | default "no-send") "no-send") (ne .Values.mobileApi.pushKeySecretEnabled false) (ne .Values.mobileApi.pushTrialPolicySecretEnabled false) $pushMigrationSource -}}{{ fail "Push strategy bridge requires migration/empty-only disabled, Alerts authority, no-send and no new key/policy/source wiring" }}{{- end -}}
+{{- $bridgeHpa := index .Values.autoscaling.hpa.workloads "mobile-experience-service" | default dict -}}
+{{- $bridgeMin := $bridgeHpa.minReplicas | default (.Values.autoscaling.hpa.defaults.minReplicas | default 1) -}}
+{{- $bridgeMax := $bridgeHpa.maxReplicas | default (.Values.autoscaling.hpa.defaults.maxReplicas | default 3) -}}
+{{- if or (not .Values.autoscaling.hpa.enabled) (and (hasKey $bridgeHpa "minReplicas") (ne (toString $bridgeHpa.minReplicas) "1")) (and (hasKey $bridgeHpa "maxReplicas") (ne (toString $bridgeHpa.maxReplicas) "1")) (eq (toString $bridgeHpa.enabled) "false") (ne (toString $bridgeMin) "1") (ne (toString $bridgeMax) "1") (ne ($bridgeHpa.targetName | default "mobile-experience-service") "mobile-experience-service") (ne ($bridgeHpa.targetKind | default "Deployment") "Deployment") (ne ($bridgeHpa.targetApiVersion | default "apps/v1") "apps/v1") -}}{{ fail "Push strategy bridge requires existing ME Deployment HPA enabled with minReplicas=maxReplicas=1" }}{{- end -}}
+{{- end }}
 # Generated by tools/deploy/render-helm-runtime-bundle.mjs.
 # Source: deploy/k8s/overlays/env/cost-cell. Regenerate instead of editing by hand.
 apiVersion: v1
@@ -672,7 +725,8 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
-  ALERTS_WHATSAPP_PROVIDER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider") | quote }}
+  ALERTS_WHATSAPP_PROVIDER: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) .Values.alertsRuntime.whatsappProvider | quote }}
+  ATTACH_IMAGE: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image")) .Values.alertsRuntime.attachImage | quote }}
   CONFIG_PROFILE: alerts
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
@@ -681,6 +735,7 @@ data:
   GCS_PUBLIC_READ: 'false'
   GCS_SIGNED_URL_TTL_SEC: '300'
   INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  META_WEBHOOK_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "meta-webhook-enabled") | quote }}
   MOBILE_PUSH_ENABLED: {{ ternary "true" "false" (.Values.mobileApi.pushEnabled | default false) | quote }}
   MONGO_ENDPOINT_REF: alerts-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-host") | quote }}
@@ -749,6 +804,7 @@ data:
   ANALYTICS_STREAM_KEY: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "optional-analytics-combined-stream-key") | quote }}
   CAMERA_ONLINE_THRESHOLD_MS: '60000'
   CONFIG_PROFILE: analytics
+  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
   FOOTFALL_STREAM_KEY: analytics:footfall
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
@@ -761,6 +817,7 @@ data:
   LNPR_REDIS_DURABLE_AUTHORITY: 'false'
   LNPR_STREAM_KEY: analytics:lnpr
   LNPR_STREAM_MAXLEN: '20000'
+  LPR_OPERATIONS_LEDGER_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-operations-ledger-enabled") | quote }}
   LPR_POLICY_AUTHORITY: managed-mongodb
   LPR_SERVICE_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-authority-enabled") | quote }}
   LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-authority-fallback-to-analytics") | quote }}
@@ -768,9 +825,9 @@ data:
   LPR_SERVICE_PORT: '7001'
   LPR_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "lpr-service-tls-enabled") | quote }}
   LPR_VISIT_SESSION_AUTHORITY: managed-mongodb
-  MEASUREMENT_V2_INGEST_ENABLED: 'false'
-  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'
-  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
+  MEASUREMENT_V2_INGEST_ENABLED: {{ ternary "true" "false" $measurementV2Enabled | squote }}
+  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}
+  MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}
   MONGO_ENDPOINT_REF: analytics-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-port") | quote }}
@@ -834,6 +891,7 @@ metadata:
 ---
 apiVersion: v1
 data:
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
   ALERT_TYPES_BROWSER_ROUTE_PREFIXES: /api/alert-types
   ALERTS_BROWSER_ROUTE_PREFIXES: /api/alerts,/api/alert-types
   ALERTS_MACHINE_INGEST_ROUTE_PREFIXES: /api/media/alerts
@@ -850,6 +908,10 @@ data:
   API_PORT: '3001'
   CONFIG_PROFILE: alerts
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}
+  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+{{- end }}
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
   ENABLE_GATEWAY_ALERTS_WS: 'false'
   FORENSICS_SERVICE_HOST: forensics-service
   FORENSICS_SERVICE_PORT: '7001'
@@ -923,6 +985,7 @@ metadata:
 ---
 apiVersion: v1
 data:
+  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
@@ -942,6 +1005,10 @@ data:
   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}
+  DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+{{- end }}
+  DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
   DEVICE_MTLS_ENFORCE: 'true'
   DEVICE_MTLS_REQUIRE_PERMISSION: 'true'
@@ -1134,6 +1201,9 @@ data:
   DEVICE_IDENTITY_DB_NAME: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-database") | quote }}
   DEVICE_IDENTITY_DB_SSLMODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-ssl-mode") | quote }}
   DEVICE_IDENTITY_DB_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-user") | quote }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
+{{- end }}
   DEVICE_IDENTITY_HOST: 0.0.0.0
   DEVICE_IDENTITY_PORT: '7012'
   DEVICE_IDENTITY_SERVICE_PORT: '7012'
@@ -1143,6 +1213,15 @@ data:
   FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-base-url") | quote }}
   FORENSICS_PROCESSOR_CALLBACK_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-callback-base-url") | quote }}
   FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled") | quote }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+  FORENSICS_SERVICE_HOST: forensics-service
+{{- end }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+  FORENSICS_SERVICE_PORT: '7001'
+{{- end }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+  FORENSICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-service-tls-enabled") | quote }}
+{{- end }}
   IAM_SERVICE_HOST: iam-service
   IAM_SERVICE_PORT: '7013'
   IAM_SERVICE_TLS_ENABLED: 'true'
@@ -1186,15 +1265,22 @@ metadata:
 apiVersion: v1
 data:
   CONFIG_PROFILE: forensics
-  FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-allow-internal-http-processor-urls") | quote }}
-  FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-processor-base-urls") | quote }}
-  FORENSICS_ALLOWED_SOURCE_HOSTS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-approved-source-hosts") | quote }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+  DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: /run/secrets/veyviz/DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET
+{{- end }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}
+  FORENSICS_AI_INBOX_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-ai-inbox-enabled") | quote }}
+{{- end }}
+  FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-allow-internal-http-processor-urls" "key" "allowInternalHttpProcessorUrls") | quote }}
+  FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-approved-processor-base-urls" "key" "allowedProcessorBaseUrls") | quote }}
+  FORENSICS_ALLOWED_SOURCE_HOSTS: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-approved-source-hosts" "key" "allowedSourceHosts") | quote }}
   FORENSICS_APPROVED_SOURCE_ALLOWLIST_REF: forensics-approved-source-hosts
   FORENSICS_APPROVED_SOURCE_POLICY: https-hostname-allowlist-no-localhost-no-ip-literals
   FORENSICS_AUDIT_AUTHORITY: cloud-sql-postgresql
   FORENSICS_CALLBACK_AUTHORITY: cloud-sql-postgresql
   FORENSICS_CALLBACK_CLIENT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-id") | quote }}
-  FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-callback-client-ids-by-tenant-json") | quote }}
+  FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-callback-client-ids-by-tenant-json" "key" "callbackClientIdsByTenantJson") | quote }}
+  FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-evidence-policy-bindings-json" "key" "evidencePolicyBindingsJson") | quote }}
   FORENSICS_CALLBACK_ROUTE_REF: /ingest-api/api/forensics/callbacks/search-results
   FORENSICS_DB_CA_CERT: /run/secrets/veyviz/FORENSICS_DB_CA_CERT
   FORENSICS_DB_CONNECT_TIMEOUT_MS: '10000'
@@ -1217,9 +1303,9 @@ data:
   FORENSICS_EVIDENCE_AUTHORITY: cloud-sql-postgresql
   FORENSICS_HOST: 0.0.0.0
   FORENSICS_PORT: '7001'
-  FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-base-url") | quote }}
+  FORENSICS_PROCESSOR_BASE_URL: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-processor-base-url" "key" "processorBaseUrl") | quote }}
   FORENSICS_PROCESSOR_CALLBACK_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-callback-base-url") | quote }}
-  FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled") | quote }}
+  FORENSICS_PROCESSOR_ENABLED: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "forensics-processor-enabled" "key" "processorEnabled") | quote }}
   FORENSICS_PROCESSOR_ENDPOINT_REF: forensics-processor-endpoint
   FORENSICS_PROCESSOR_RETRIES: '1'
   FORENSICS_PROCESSOR_TIMEOUT_MS: '15000'
@@ -1244,6 +1330,7 @@ data:
   PHASE1_DURABLE_AUTHORITY: cloud-sql-postgresql
   RECORDINGS_SERVICE_HOST: recordings-service
   RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}
   REDIS_DURABLE_AUTHORITY: 'false'
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
@@ -1252,7 +1339,9 @@ data:
   VV_TENANT_MENU_CONFIG_JSON: {{ include "veyviz-hub.tenantMenuConfigJson" . | quote }}
   WATCHLIST_SERVICE_HOST: watchlist-service
   WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -1311,6 +1400,7 @@ data:
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
 kind: ConfigMap
 metadata:
   annotations:
@@ -1375,6 +1465,17 @@ data:
   DB_NAME: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-database") | quote }}
   DB_SSL_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-ssl-mode") | quote }}
   KC_DB: postgres
+{{- if $reviewedKC.enabled }}
+{{- range $name := list "KC_DB_POOL_INITIAL_SIZE" "KC_DB_POOL_MAX_SIZE" "KC_DB_POOL_MIN_SIZE" }}
+{{- if hasKey ($reviewedKC.pool | default dict) $name }}
+  {{ $name }}: {{ index $reviewedKC.pool $name | quote }}
+{{- end }}
+{{- end }}
+{{- else }}
+  KC_DB_POOL_INITIAL_SIZE: '1'
+  KC_DB_POOL_MAX_SIZE: '10'
+  KC_DB_POOL_MIN_SIZE: '1'
+{{- end }}
   KC_DB_URL: jdbc:postgresql://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-host") }}:{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-port") }}/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "keycloak-postgres-database") }}
   KC_HEALTH_ENABLED: 'true'
   KC_HOSTNAME: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/keycloak
@@ -1599,6 +1700,7 @@ data:
   MQTT_USERNAME: veyviz-bridge
   SECRET_MOUNT_PATH: /run/secrets/veyviz/live-video
   SECRETS_DELIVERY_MODE: csi-file-mount-and-secret-sync-placeholder
+  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
   WS_QUEUE_MAX: '5'
 kind: ConfigMap
@@ -1725,6 +1827,9 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
 apiVersion: v1
 data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
@@ -1739,8 +1844,12 @@ data:
   GCS_REPORTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-gcs-bucket") | quote }}
   GCS_REPORTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-reports-prefix") | quote }}
   GCS_SIGNED_URL_TTL_SEC: '300'
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  LPR_SERVICE_HOST: lpr-service
+  LPR_SERVICE_PORT: '7001'
+  LPR_SERVICE_TLS_ENABLED: 'false'
   MONGO_ENDPOINT_REF: reports-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-port") | quote }}
@@ -1748,6 +1857,9 @@ data:
   NODE_EXTRA_CA_CERTS: /run/internal-http-pki/node-extra-ca-bundle.crt
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}
   REPORT_ARABIC_FONT_PATH: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-arabic-font-path") | quote }}
   REPORT_EMAIL_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-email-enabled") | quote }}
   REPORT_EMAIL_TO: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "report-email-to") | quote }}
@@ -1774,6 +1886,7 @@ data:
   REPORTS_DELIVERY_CALLBACK_V1_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled") | quote }}
   REPORTS_DELIVERY_CALLBACK_V1_KEY_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-key-id") | quote }}
   REPORTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-max-skew-seconds") | quote }}
+  REPORTS_GATEWAY_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-gateway-base-url") | quote }}
   REPORTS_HOST: 0.0.0.0
   REPORTS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-database") | quote }}
   REPORTS_PORT: '7001'
@@ -1785,6 +1898,9 @@ data:
   SMTP_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-host") | quote }}
   SMTP_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-port") | quote }}
   SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
+  WATCHLIST_SERVICE_HOST: watchlist-service
+  WATCHLIST_SERVICE_PORT: '7001'
+  WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
 kind: ConfigMap
 metadata:
@@ -1927,6 +2043,13 @@ metadata:
 ---
 apiVersion: v1
 data:
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}
+  ALERTS_SERVICE_HOST: alerts-service
+{{- end }}
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+{{- end }}
   CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE: 'false'
   CAMERA_HEALTH_TTL_MS: '60000'
   CAMERA_ONLINE_THRESHOLD_MS: '60000'
@@ -1944,8 +2067,14 @@ data:
   INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-sync-allowed-webhook-base-urls") | quote }}
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
-  MEASUREMENT_V2_INGEST_ENABLED: 'false'
-  MEASUREMENT_V2_TENANT_ALLOWLIST: ''
+  MEASUREMENT_V2_INGEST_ENABLED: {{ ternary "true" "false" $measurementV2Enabled | squote }}
+{{- if $measurementV2Enabled }}
+  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
+{{- end }}
+  MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}
   MONGO_ENDPOINT_REF: topology-mongodb
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-port") | quote }}
@@ -1973,6 +2102,7 @@ data:
   TOPOLOGY_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-database") | quote }}
   TOPOLOGY_PORT: '7001'
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-allowed-webhook-base-urls") | quote }}
+  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
 kind: ConfigMap
@@ -2095,6 +2225,7 @@ apiVersion: v1
 data:
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   CLAMAV_HOST: clamav
   CLAMAV_PORT: '3310'
   CLAMAV_REQUIRED: 'true'
@@ -2145,6 +2276,11 @@ data:
   WATCHLIST_THRESHOLD: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-threshold") | quote }}
   WATCHLIST_UPLOAD_STREAM: watchlist:upload:stream
   WORKLOAD_IDENTITY_REQUIRED: 'true'
+  AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  MQTT_BRIDGE_INTERNAL_BASE: http://mqtt-bridge:4000
 kind: ConfigMap
 metadata:
   annotations:
@@ -2749,18 +2885,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  annotations:
-    veyviz.io/gitops-entrypoint: env-cost-cell
-    veyviz.io/scaffold: 'true'
-    veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
   labels:
     app.kubernetes.io/component: runtime-config
     app.kubernetes.io/name: runtime-config-controller
     app.kubernetes.io/part-of: veyviz-hub
-    gitops.veyviz.com/environment: prod
-    gitops.veyviz.com/scope: environment
-    runtime.veyviz.com/phase: phase-1
-    veyviz.io/cost-cell: e2-standard-2
   name: runtime-config-controller
 spec:
   ports:
@@ -7237,9 +7365,10 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-alerts-service-config: sha256:6e9a5e8e33c59ef91e79d9200c77352747d34650a3757fe0ee21610cc2bd3578
-        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:be401f1664fe6429486d6bde0a70be83bb942e1a52ebc6b6e91ae8522309aff4
+        checksum.veyviz.com/configmap-alerts-service-config: sha256:2990dd83fad3ce674961b7ce07293be3b8c4ced1234d1ddc50ce9ff1d343dcc6
+        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:1feb5466aad7477a13f831eba5eee08a813482e053ce94bb98163ebde157e63e
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
@@ -7275,6 +7404,18 @@ spec:
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
             - name: AISENSY_API_CAMPAIGN_KEY_FILE
               value: /run/secrets/veyviz/AISENSY_API_CAMPAIGN_KEY
+            - name: META_WHATSAPP_TOKEN_FILE
+              value: /run/secrets/veyviz/META_WHATSAPP_TOKEN
+            - name: META_PHONE_NUMBER_ID_FILE
+              value: /run/secrets/veyviz/META_PHONE_NUMBER_ID
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "meta-webhook-enabled")) "true" }}
+            - name: META_APP_SECRET_FILE
+              value: /run/secrets/veyviz/META_APP_SECRET
+            {{ end }}
+            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "meta-webhook-enabled")) "true" }}
+            - name: META_WEBHOOK_VERIFY_TOKEN_FILE
+              value: /run/secrets/veyviz/META_WEBHOOK_VERIFY_TOKEN
+            {{ end }}
             {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled")) "true" }}
             - name: TWILIO_AUTH_TOKEN_FILE
               value: /run/secrets/veyviz/TWILIO_AUTH_TOKEN
@@ -7399,7 +7540,13 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-analytics-service-config: sha256:b55ec1a5a0ec0b1872c1b603d25d394a9de84980f2060958f2a870da7c0fb330
+        checksum.veyviz.com/configmap-analytics-service-config: sha256:590646f259356d121bc89a2eb3ccfb5132aa301ee83f7a7c6566fb6a69d2d1d4
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
+{{- if $measurementV2Enabled }}
+        checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants) | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:7b4d4814e3fdb28df1eef65be35a812ed462176ebe5339772d1bb4ac3062edc6
       labels:
         app.kubernetes.io/component: analytics
@@ -7427,6 +7574,12 @@ spec:
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: ANALYTICS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
+            - name: ANALYTICS_EXACT_CROSSING_ENABLED
+              value: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled") | quote }}
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_FILE
+              value: /run/config/exact-crossing/config.json
+            - name: ANALYTICS_EXACT_CROSSING_CONFIG_MAX_BYTES
+              value: '65536'
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
             - name: NODE_EXTRA_CA_CERTS
@@ -7467,6 +7620,9 @@ spec:
             - mountPath: /run/secrets/veyviz
               name: secret-manager-csi
               readOnly: true
+            - mountPath: /run/config/exact-crossing
+              name: exact-crossing-config
+              readOnly: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -7485,6 +7641,9 @@ spec:
             volumeAttributes:
               secretProviderClass: analytics-service-secret-manager-placeholder
           name: secret-manager-csi
+        - configMap:
+            name: analytics-exact-crossing-config
+          name: exact-crossing-config
   progressDeadlineSeconds: 4200
 {{- end }}
 ---
@@ -7541,8 +7700,9 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:69b25ce3db5beffe9bac5577feff882552f60afbc66134955bb44448506b7662
+        checksum.veyviz.com/configmap-api-gateway-alerts-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:77156c18350dbc5c050a300625834e42ab0e1ff6d31a945e7e849d16dd26d26b{{ else }}sha256:20f72fa67b1efe18eee8ac9b573d117f2ad4e04ccc9c2b5b97b442d67be89613{{ end }}'
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -7695,8 +7855,15 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:1cb71c49ec246b3cd902f1cbd6546f35b452e6f51e16cc14c9adc04e9cee5d4b
+        checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:329ca21215b5a76f091a35167c6e1977b9e675be76ec7d88d1b694d66ce435c6{{ else }}sha256:a34bc701ffef0a8165932b9746fb9d1c1482e4d6d9c2fb884af5cfba8b26440d{{ end }}'
+        {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}
+        testing.veyviz.com/n100-controlled-mock: "enabled"
+        {{ end }}
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -8135,8 +8302,8 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-device-identity-config: sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f
-        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d
+        checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:e839e3dcaf898e74c1b2c83da5d5c6be07c331dc8091ea29576b990f9bc3fa7e{{ else }}sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f{{ end }}'
+        checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d{{ else }}sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d{{ end }}'
       labels:
         app.kubernetes.io/component: platform-core
         app.kubernetes.io/name: device-identity-service
@@ -8298,8 +8465,13 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
+        checksum.veyviz.com/configmap-forensics-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b{{ else }}sha256:8e77aada4464b948b50e852c3b4736541010e33c5f23120e5695883d9eb36478{{ end }}{{ else }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:e5cf0ff3af44cf7380d1ec02eb28772184a9b73edea7e2e55b801b3fbcf825ca{{ else }}sha256:43182c73b51eab02bc585c9760ee22df879b3f87edef69e4c5984dfd2e618834{{ end }}{{ end }}'
+        {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}
+        testing.veyviz.com/n100-controlled-mock: "enabled"
+        {{ end }}
+        checksum.veyviz.com/forensics-owner-transport: {{ include "veyviz-hub.forensicsOwnerTransportChecksum" . | quote }}
+        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913{{ else }}sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9{{ end }}'
       labels:
         app.kubernetes.io/component: forensics
         app.kubernetes.io/name: forensics-service
@@ -8329,12 +8501,12 @@ spec:
                   key: FORENSICS_SERVICE_JWT_SECRETS
                   name: forensics-service-secrets-placeholder
                   optional: true
-            {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+            {{ if (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") }}
             - name: FORENSICS_PROCESSOR_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
                   key: FORENSICS_PROCESSOR_BEARER_TOKEN
-                  name: forensics-service-secrets-placeholder
+                  name: {{ index (default dict .Values.forensicsIntegration) "processorBearerSecretName" | default "forensics-service-secrets-placeholder" | quote }}
                   optional: true
             {{ end }}
           envFrom:
@@ -8443,7 +8615,8 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-integration-dispatcher-config: sha256:58b51ecee2e6a5ee872f09f4ec33013324bf903cc616da6a2c9f5e6449a11f65
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
+        checksum.veyviz.com/configmap-integration-dispatcher-config: sha256:e4767ac9c579d1962bfcaa58a989ecc20ad2b7944f6ae4e4e9966cc8be4e0226
       labels:
         app.kubernetes.io/component: integrations
         app.kubernetes.io/name: integration-dispatcher
@@ -8720,7 +8893,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/keycloak-admin-url: '{{ toJson (dict "hostname" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) "adminUrl" (include "veyviz-hub.keycloakAdminFrontendUrl" .)) | sha256sum }}'
-        checksum.veyviz.com/configmap-keycloak-config: sha256:91c0ef0a4f5af917fbd1f4dcbdec672a7ff203bf7d229f04eaf971044537ad5e
+        checksum.veyviz.com/configmap-keycloak-config: {{ if $reviewedKC.enabled }}{{ required "Reviewed live Keycloak checksum is required" $reviewedKC.checksum | quote }}{{ else }}sha256:c4d9604974f25dc1cac2c7640221815ea5a4cc1b8d625c21afcfed2139e6fe1d{{ end }}
       labels:
         app.kubernetes.io/component: phase-8jk-z-auth-bootstrap
         app.kubernetes.io/name: keycloak
@@ -9139,6 +9312,12 @@ metadata:
     veyviz.io/service-pack: platform-core
   name: mobile-experience-service
 spec:
+{{- if or $pushEmptyOnly $pushStrategyBridge }}
+  replicas: 1
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+{{- end }}
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -9161,6 +9340,12 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+{{- if or $pushKeyEnabled $pushTrialPolicyEnabled $pushEmptyOnly (ne $pushDispatchScope "") (eq (.Values.mobileApi.pushRegistrationAuthority | default "alerts") "mobile-experience") }}
+{{- $pushChecksum := dict "enabled" $pushKeyEnabled "resource" $pushKeyResource "version" $pushKeyVersion "trialPolicyEnabled" $pushTrialPolicyEnabled "trialPolicyResource" $pushTrialPolicyResource "emptyOnly" $pushEmptyOnly "migrationSource" $pushMigrationSource "migrationEnabled" .Values.mobileApi.pushRegistrationMigrationEnabled "authority" .Values.mobileApi.pushRegistrationAuthority -}}
+{{- if ne $pushDispatchScope "" -}}{{- $_ := set $pushChecksum "dispatchScope" $pushDispatchScope -}}{{- end }}
+        checksum.veyviz.com/mobile-push-key: '{{ toJson $pushChecksum | sha256sum }}'
+{{- end }}
+        rollout.veyviz.com/nonce: '{{ .Values.mobileApi.rolloutNonce | default "" }}'
         checksum.veyviz.com/configmap-mobile-experience-service-config: sha256:88e797cf38a6e61807a36662355135fb8035668917cdb31dfd6289a53e771a0e
         checksum.veyviz.com/secretproviderclass-mobile-experience-secret-manag-f876e01224da: sha256:249bf5526aa16f91c79cdb9c3f10e41049d7252ff958ab667eeae96b3736fd8e
       labels:
@@ -9185,6 +9370,26 @@ spec:
             {{- end }}
             - name: MOBILE_EXPERIENCE_MONGO_URI_FILE
               value: /run/secrets/veyviz/MOBILE_EXPERIENCE_MONGO_URI
+            {{- if $pushKeyEnabled }}
+            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_FILE
+              value: /run/secrets/veyviz/MOBILE_PUSH_TOKEN_ENCRYPTION_KEY
+            - name: MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION
+              value: {{ $pushKeyVersion | quote }}
+            {{- end }}
+            {{- if ne $pushDispatchScope "" }}
+            - name: MOBILE_PUSH_DISPATCH_SCOPE
+              value: {{ $pushDispatchScope | quote }}
+            {{- end }}
+            {{- if $pushTrialPolicyEnabled }}
+            - name: {{ ternary "MOBILE_PUSH_FRESH_EVENT_POLICY_FILE" "MOBILE_PUSH_TRIAL_POLICY_FILE" (eq $pushDispatchScope "restricted-trial") }}
+              value: /run/secrets/veyviz/MOBILE_PUSH_TRIAL_POLICY
+            {{- end }}
+            {{- if $pushEmptyOnly }}
+            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_EMPTY_ONLY
+              value: "true"
+            - name: MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI_FILE
+              value: /run/secrets/veyviz/MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: mobile-experience-service-config
@@ -9293,7 +9498,10 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:60f9b31d5b7fc3e4ac28e9eeb79c94d5d732d8f0618a53fb5b844cd5035c1354
+{{- if (.Values.topologySyncMqttEnabled | default false) }}
+        checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
+{{- end }}
+        checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:3ba7a374f43983664d0d421f9086f6f33b40ade018632075b9c3ae6585be3285
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
         checksum.veyviz.com/secretproviderclass-mqtt-bridge-inbound-secret-man-1269f0330f4f: sha256:71c365166cb028a0bcf893204e1938118a4c25cead5aee06b86c95d4d7e2b0ae
       labels:
@@ -9437,6 +9645,9 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
+{{- if .Values.operationsLedger.tenantConfigOverrides }}
+        checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
+{{- end }}
         checksum.veyviz.com/secretproviderclass-operations-ledger-service-secr-c3e43df3d931: sha256:0501f4d7b0a5d33f3926938a31a137769f899b50846f2065650dcca82e1080ac
       labels:
         app.kubernetes.io/component: platform-core
@@ -9665,6 +9876,8 @@ spec:
 {{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true" }}
+{{- $reportsPrinter := .Values.reportsPrinter | default dict }}
+{{- if and $reportsPrinter.enabled (not .Values.reportsSeccomp.enabled) }}{{ fail "Reports printer requires qualified Reports seccomp" }}{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9719,7 +9932,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-reports-service-config: sha256:53edd949f86badea1e6342d3250351cf453467fbc185ffa9958bfcbfd3733169
+        checksum.veyviz.com/configmap-reports-service-config: sha256:4c4b70f4e0596c12544652c672fbd686f02a166fce652c0b429d5bed90b81bb2
         checksum.veyviz.com/secretproviderclass-reports-service-secret-manager-placeholder: sha256:d22ddb642dda1fcf9f00f04347d6ad739d7521017c71f3a606f708b06e4ac08b
       labels:
         app.kubernetes.io/component: reports
@@ -9731,6 +9944,12 @@ spec:
         veyviz.io/capability-pack: reports
         veyviz.io/service-pack: reports
     spec:
+      {{- if .Values.reportsSeccomp.enabled }}
+      nodeSelector:
+        pool: app
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      {{- end }}
       automountServiceAccountToken: false
       containers:
         - env:
@@ -9779,6 +9998,15 @@ spec:
             tcpSocket:
               port: tcp
             timeoutSeconds: 1
+          {{- if $reportsPrinter.enabled }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          {{- else }}
           resources:
             limits:
               cpu: 750m
@@ -9786,7 +10014,13 @@ spec:
             requests:
               cpu: 25m
               memory: 128Mi
+          {{- end }}
           securityContext:
+            {{- if .Values.reportsSeccomp.enabled }}
+            seccompProfile:
+              type: Localhost
+              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json
+            {{- end }}
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -9801,6 +10035,41 @@ spec:
             - mountPath: /run/secrets/veyviz
               name: secret-manager-csi
               readOnly: true
+        {{- if $reportsPrinter.enabled }}
+        - name: reports-printer
+          image: '{{ include "veyviz-hub.image" (dict "root" . "name" "reports-service" "default" "reports-service:phase-1-scaffold") }}'
+          command:
+            - /app/printer/launcher
+          stdin: false
+          tty: false
+          env: []
+          envFrom: []
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: Localhost
+              localhostProfile: veyviz-reports/{{ required "Qualified Reports profile required" (.Files.Get "files/reports-seccomp.json") | sha256sum }}.json
+          resources:
+            requests:
+              cpu: 15m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: reports-printer-tmp
+              mountPath: /tmp
+            - name: reports-printer-no-token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+        {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -9808,6 +10077,16 @@ spec:
           type: RuntimeDefault
       serviceAccountName: reports-service
       volumes:
+        {{- if $reportsPrinter.enabled }}
+        - name: reports-printer-tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+        - name: reports-printer-no-token
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        {{- end }}
         - emptyDir: {}
           name: tmp
         - name: internal-http-pki
@@ -10183,6 +10462,10 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+            {{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "tenancyNativeCredential")) "true" }}
+            - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED
+              value: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialLoginEnabled | default false) | quote }}
+            {{ end }}
             - name: TENANCY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
@@ -10297,7 +10580,14 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-topology-service-config: sha256:66d221c5667812d8f645e35fc7f5d33c3e6310aa230e8bb0850416617c17a3e0
+{{- if (.Values.topologySyncMqttEnabled | default false) }}
+        checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
+{{- end }}
+        checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
+        checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
+{{- if $measurementV2Enabled }}
+        checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/secretproviderclass-topology-service-secret-manager-owner-v2: sha256:aa7ad8ee9d0b27fd9e199e343096974512f0e4d54eec1c510aed863171ffdfae
       labels:
         app.kubernetes.io/component: platform-core
@@ -10323,6 +10613,8 @@ spec:
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
             - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
             - name: SERVICE_CLIENT_CA_CERT_PATH
@@ -10623,8 +10915,10 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-watchlist-service-config: sha256:680e772e482a1fcec2babe0452beecd9b93ef1c3ed93f9627053154c62668b26
-        checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:8ef7482fa1db4f09fe64bbab7ccbb73abe22cc1aafe7105f8643ff1c34359e9e
+        checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
+        checksum.veyviz.com/configmap-watchlist-service-config: sha256:1e49188a6fdf45a46a97c7ddf15c303174cc5bd637fcc6bc776a9bb191389d0e
+        checksum.veyviz.com/watchlist-alerts-transport: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
+        checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:efd53a91e8aa1682b4ace7d0fa2f82bffa4a78430a020e58ff179eb069e1d5fa
       labels:
         app.kubernetes.io/component: watchlist
         app.kubernetes.io/name: watchlist-service
@@ -10644,6 +10938,10 @@ spec:
               value: /run/secrets/veyviz/MONGO_URI
             - name: WATCHLIST_REDIS_URL_FILE
               value: /run/secrets/veyviz/WATCHLIST_REDIS_URL
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
           envFrom:
             - configMapRef:
                 name: watchlist-service-config
@@ -11073,8 +11371,8 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-forensics-service-config: sha256:3f63eef41ac18b994e7027383c2822fff025b1e1ad8ca6d137eda32c57abc054
-        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9
+        checksum.veyviz.com/configmap-forensics-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:36e3e6a51cba8c9cade53a4a4b46cdaf8ba5d8c0bd0330cbd69adb8a1f224f4b{{ else }}sha256:8e77aada4464b948b50e852c3b4736541010e33c5f23120e5695883d9eb36478{{ end }}{{ else }}{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "forensicsAiInbox")) "true" }}sha256:e5cf0ff3af44cf7380d1ec02eb28772184a9b73edea7e2e55b801b3fbcf825ca{{ else }}sha256:43182c73b51eab02bc585c9760ee22df879b3f87edef69e4c5984dfd2e618834{{ end }}{{ end }}'
+        checksum.veyviz.com/secretproviderclass-forensics-service-secret-manag-a228b10a2c41: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:84963920608cea47ec0ce5e799f16d1f09c456902403096a82e8c2cc8204a913{{ else }}sha256:305d23397b3b907b241b6cdb57c84e1a4078ff7f1bead0ecef857b2ef82082a9{{ end }}'
       labels:
         app.kubernetes.io/component: forensics
         app.kubernetes.io/name: forensics-migrate
@@ -11211,6 +11509,15 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: watchlist-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: lpr-service
       ports:
         - port: 7001
           protocol: TCP
@@ -11252,6 +11559,9 @@ metadata:
 spec:
   ingress:
     - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api-gateway-core
@@ -11450,6 +11760,15 @@ metadata:
   name: forensics-ingress-boundary
 spec:
   ingress:
+    {{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - port: 7001
+          protocol: TCP
+    {{ end }}
     - from:
         - podSelector:
             matchLabels:
@@ -11832,7 +12151,7 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: approved-webhook-egress
-  ingress: []
+  # Explicit Ingress denies inbound traffic; omit API-omitted empty rules.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: integration-dispatcher
@@ -12623,6 +12942,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mobile-experience-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP
@@ -12957,6 +13279,11 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: iam-service
+{{- if .Values.mobileApi.enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
+{{- end }}
       ports:
         - port: 7015
           protocol: TCP
@@ -12996,6 +13323,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reports-service
       ports:
         - port: 7001
           protocol: TCP
@@ -13066,6 +13396,18 @@ spec:
       {{ end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-aisensy-api-campaign-key/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "AISENSY_API_CAMPAIGN_KEY"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-whatsapp-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_WHATSAPP_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-phone-number-id/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_PHONE_NUMBER_ID"
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "meta-webhook-enabled")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-app-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_APP_SECRET"
+      {{ end }}
+      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "meta-webhook-enabled")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-meta-webhook-verify-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "META_WEBHOOK_VERIFY_TOKEN"
+      {{ end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-alerts-smtp-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "SMTP_PASSWORD"
       {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-enabled")) "true" }}
@@ -13232,6 +13574,10 @@ spec:
         path: "DEVICE_IDENTITY_DB_URL"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "DEVICE_IDENTITY_DB_PASSWORD"
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+{{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
@@ -13276,6 +13622,10 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_DB_PASSWORD"
+{{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-forensics-validation-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET"
+{{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-db-ca-cert/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_DB_CA_CERT"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-service-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
@@ -13284,7 +13634,7 @@ spec:
         path: "FORENSICS_SERVICE_JWT_SECRETS"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-dependency-jwt-secret/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_DEPENDENCY_JWT_SECRET"
-      {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+      {{ if and (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") (not (index (default dict .Values.forensicsIntegration) "processorBearerSecretName")) }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-forensics-processor-bearer-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "FORENSICS_PROCESSOR_BEARER_TOKEN"
       {{ end }}
@@ -13299,7 +13649,7 @@ spec:
           objectName: FORENSICS_SERVICE_JWT_SECRETS
         - key: FORENSICS_DEPENDENCY_JWT_SECRET
           objectName: FORENSICS_DEPENDENCY_JWT_SECRET
-        {{ if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "forensics-processor-enabled")) "true" }}
+        {{ if and (eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true") (not (index (default dict .Values.forensicsIntegration) "processorBearerSecretName")) }}
         - key: FORENSICS_PROCESSOR_BEARER_TOKEN
           objectName: FORENSICS_PROCESSOR_BEARER_TOKEN
         {{ end }}
@@ -13446,6 +13796,18 @@ spec:
       {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-experience-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MOBILE_EXPERIENCE_MONGO_URI"
+      {{- if $pushKeyEnabled }}
+      - resourceName: {{ $pushKeyResource | quote }}
+        path: "MOBILE_PUSH_TOKEN_ENCRYPTION_KEY"
+      {{- end }}
+      {{- if $pushTrialPolicyEnabled }}
+      - resourceName: {{ $pushTrialPolicyResource | quote }}
+        path: "MOBILE_PUSH_TRIAL_POLICY"
+      {{- end }}
+      {{- if $pushEmptyOnly }}
+      - resourceName: {{ $pushMigrationSource | quote }}
+        path: "MOBILE_PUSH_REGISTRATION_MIGRATION_SOURCE_URI"
+      {{- end }}
   provider: gke
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
@@ -13771,6 +14133,8 @@ spec:
         path: "MONGO_URI"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-watchlist-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "WATCHLIST_REDIS_URL"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
   provider: gke
 {{- end }}
 ---

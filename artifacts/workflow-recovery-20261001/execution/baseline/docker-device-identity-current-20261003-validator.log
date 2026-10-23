@@ -1,0 +1,185 @@
+ Image workflow-recovery-local-device-identity-migrate Building 
+ Image workflow-recovery-local-policy-audit-service Building 
+ Image workflow-recovery-local-device-identity-service Building 
+ Image workflow-recovery-local-iam-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.43kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.69kB 0.0s done
+#2 DONE 0.1s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.5s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.21kB done
+#6 DONE 0.1s
+
+#7 [internal] load build context
+#7 ...
+
+#8 [builder  1/12] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#8 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#8 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 5.33MB 5.0s
+#7 transferring context: 6.13MB 5.9s done
+#7 DONE 5.9s
+
+#9 [builder  2/12] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/12] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/12] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/12] COPY services/device-identity/package.json services/device-identity/package.json
+#12 DONE 0.1s
+
+#13 [builder  6/12] COPY libs/contracts/package.json libs/contracts/package.json
+#13 DONE 0.1s
+
+#14 [builder  7/12] COPY tsconfig.base.json ./tsconfig.base.json
+#14 DONE 0.1s
+
+#15 [builder  8/12] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile     --filter @veyviz/contracts...     --filter @veyviz/device-identity...
+#15 1.295 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#15 5.682 Scope: 2 of 3 workspace projects
+#15 6.014 Lockfile is up to date, resolution step is skipped
+#15 6.246 Progress: resolved 1, reused 0, downloaded 0, added 0
+#15 6.781 .                                        | +465 ++++++++++++++++++++++++++++++++
+#15 7.260 Progress: resolved 465, reused 0, downloaded 0, added 0
+#15 8.269 Progress: resolved 465, reused 463, downloaded 0, added 6
+#15 8.443 
+#15 8.443    ╭──────────────────────────────────────────────────────────────────╮
+#15 8.443    │                                                                  │
+#15 8.443    │                Update available! 9.12.3 → 12.8.1.                │
+#15 8.443    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#15 8.443    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#15 8.443    │                                                                  │
+#15 8.443    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#15 8.443    │                                                                  │
+#15 8.443    ╰──────────────────────────────────────────────────────────────────╯
+#15 8.443 
+#15 9.269 Progress: resolved 465, reused 463, downloaded 0, added 81
+#15 10.27 Progress: resolved 465, reused 463, downloaded 0, added 208
+#15 11.29 Progress: resolved 465, reused 463, downloaded 0, added 359
+#15 12.28 Progress: resolved 465, reused 463, downloaded 2, added 464
+#15 12.80 Progress: resolved 465, reused 463, downloaded 2, added 465, done
+#15 13.51 . prepare$ husky install
+#15 13.82 . prepare: husky - install command is DEPRECATED
+#15 13.83 . prepare: HUSKY=0 skip install
+#15 13.84 . prepare: Done
+#15 13.85 Done in 8.9s
+#15 DONE 14.6s
+
+#16 [builder  9/12] COPY libs/contracts ./libs/contracts
+#16 DONE 0.5s
+
+#17 [builder 10/12] COPY services/device-identity ./services/device-identity
+#17 DONE 0.7s
+
+#18 [builder 11/12] RUN pnpm --filter @veyviz/contracts build   && pnpm --filter @veyviz/device-identity build
+#18 1.500 
+#18 1.500 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#18 1.500 > tsc -p tsconfig.build.json
+#18 1.500 
+#18 12.77 
+#18 12.77 > @veyviz/device-identity@0.0.1 build /app/services/device-identity
+#18 12.77 > pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json
+#18 12.77 
+#18 13.44 
+#18 13.44 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#18 13.44 > tsc -p tsconfig.build.json
+#18 13.44 
+#18 DONE 26.0s
+
+#19 [builder 12/12] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/device-identity deploy --prod /out   && sh /prune-node-runtime.sh /out
+#19 1.392 Packages are copied from the content-addressable store to the virtual store.
+#19 1.392   Content-addressable store is at: /pnpm/store/v3
+#19 1.392   Virtual store is at:             ../out/node_modules/.pnpm
+#19 1.505 Progress: resolved 1, reused 0, downloaded 0, added 0
+#19 2.511 Progress: resolved 3, reused 1, downloaded 2, added 0
+#19 3.394 .                                        |  WARN  deprecated eslint@8.57.1
+#19 3.510 Progress: resolved 16, reused 1, downloaded 15, added 0
+#19 4.510 Progress: resolved 25, reused 1, downloaded 24, added 0
+#19 5.510 Progress: resolved 26, reused 1, downloaded 25, added 0
+#19 6.510 Progress: resolved 55, reused 1, downloaded 53, added 0
+#19 7.512 Progress: resolved 152, reused 1, downloaded 150, added 0
+#19 8.512 Progress: resolved 247, reused 1, downloaded 245, added 0
+#19 9.514 Progress: resolved 362, reused 1, downloaded 360, added 0
+#19 10.51 Progress: resolved 370, reused 1, downloaded 367, added 0
+#19 11.02 services/device-identity                 |  WARN  deprecated nats@2.29.3
+#19 11.52 Progress: resolved 381, reused 1, downloaded 373, added 0
+#19 12.52 Progress: resolved 427, reused 1, downloaded 419, added 0
+#19 13.52 Progress: resolved 453, reused 1, downloaded 451, added 0
+#19 14.52 Progress: resolved 465, reused 1, downloaded 463, added 0
+#19 14.67  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#19 14.70 .                                        | +220 ++++++++++++++++++++++
+#19 15.21 Progress: resolved 466, reused 1, downloaded 464, added 220, done
+#19 15.29 .../node_modules/protobufjs postinstall$ node scripts/postinstall
+#19 15.31 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#19 15.37 .../node_modules/protobufjs postinstall: Done
+#19 15.76 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#19 15.76 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#19 15.76 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#19 15.76 .../node_modules/@nestjs/core postinstall:                                          
+#19 15.76 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#19 15.76 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#19 15.81 .../node_modules/@nestjs/core postinstall:                              Annual budget: $122,507
+#19 15.81 .../node_modules/@nestjs/core postinstall:                              Current balance: $20,833
+#19 15.81 .../node_modules/@nestjs/core postinstall:                                          
+#19 15.81 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#19 15.81 .../node_modules/@nestjs/core postinstall:                                          
+#19 15.82 .../node_modules/@nestjs/core postinstall: Done
+#19 16.16 . prepare$ husky install
+#19 16.24 . prepare: husky - install command is DEPRECATED
+#19 16.25 . prepare: HUSKY=0 skip install
+#19 16.25 . prepare: Done
+#19 DONE 24.8s
+
+#20 [runner 2/7] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#20 CACHED
+
+#21 [runner 3/7] WORKDIR /app
+#21 CACHED
+
+#22 [runner 4/7] COPY --from=builder /out ./
+#22 DONE 5.6s
+
+#23 [runner 5/7] COPY --from=builder /app/services/device-identity/dist ./dist
+#23 DONE 0.8s
+
+#24 [runner 6/7] COPY --from=builder /app/services/device-identity/migrations ./migrations
+#24 DONE 0.3s
+
+#25 [runner 7/7] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 1.3s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 4.2s done
+#26 exporting manifest sha256:69da9af50205af3a07f080d8f7bffb34696de515b89c92465da415f82bf98052 0.1s done
+#26 exporting config sha256:db65ff3713a7638aba0cf9280704a1df79abf8b051aa764cd8e8312f3049f1d9 0.0s done
+#26 exporting attestation manifest sha256:a4317a230f02b6073312b3f549ff97c7b95c45d04752079f5f45cb88d23b7217 0.1s done
+#26 exporting manifest list sha256:ce89bd19a9be9961e79600c3bd29ece1e712238f4ed4dbe98673e0362c719af9 0.1s done
+#26 naming to docker.io/library/workflow-recovery-local-device-identity-service:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-device-identity-service:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-device-identity-service:latest 2.1s done
+#26 DONE 6.8s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.5s
+ Image workflow-recovery-local-device-identity-service Built 

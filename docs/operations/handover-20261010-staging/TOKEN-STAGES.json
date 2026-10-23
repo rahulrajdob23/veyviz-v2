@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-09T19:00:18.0553326Z",
+  "scope": "Completed planning and independent review stages; root coordination excluded",
+  "counting": "Cached input is a subset of input; reasoning is a subset of output. Do not add either subset again. Maximum observed last usage is a native reported request metric, not an independent context-limit guarantee.",
+  "stages": [
+    {
+      "stage": "Astra High handoff",
+      "source": "C:/Users/rahul/.codex/sessions/2026/10/10/rollout-2026-10-10T00-07-24-01a121f4-a8e1-79b0-80d8-7a14306bc9b5.jsonl",
+      "asOf": "2026-10-09T18:55:13.295Z",
+      "inputTokens": 5049500,
+      "cachedInputTokens": 4882944,
+      "outputTokens": 37705,
+      "reasoningOutputSubset": 2706,
+      "totalTokens": 5087205,
+      "uncachedInputPlusOutput": 204261,
+      "maximumObservedLastUsageTokens": 163618
+    },
+    {
+      "stage": "Astra High independent review",
+      "source": "C:/Users/rahul/.codex/sessions/2026/10/10/rollout-2026-10-10T00-09-09-01a121f6-42c0-7793-a808-ba2e756afa63.jsonl",
+      "asOf": "2026-10-09T18:55:06.057Z",
+      "inputTokens": 9628301,
+      "cachedInputTokens": 9440256,
+      "outputTokens": 17344,
+      "reasoningOutputSubset": 3418,
+      "totalTokens": 9645645,
+      "uncachedInputPlusOutput": 205389,
+      "maximumObservedLastUsageTokens": 203122
+    }
+  ],
+  "jev": {
+    "model": "typesafe/jev-1.13-20260917",
+    "inputTokens": 21632,
+    "outputTokens": 164,
+    "totalTokens": 21796,
+    "returnedCost": 0.000908544,
+    "provider": "TypeSafe"
+  },
+  "ultraUsed": false,
+  "acceptanceClosures": 0
+}

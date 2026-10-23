@@ -1,0 +1,67 @@
+FAIL components/dashboard/hub-dashboard.spec.ts
+  ● HubDashboardExperience › uses the sole authorized site for All sites and asks for a site when All is ambiguous
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "hasAccess(access, { any: ['analytics.history.read'] })"
+    Received string:    "const operatorFactsSiteId = useMemo(() => {
+        if (siteFilterId !== 'all') return siteFilterId;
+        return sites.length === 1 ? (sites[0]?.id ?? null) : null;
+      }, [siteFilterId, sites]);
+      const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
+      const canReadSiteEstimateHistory = canReadDashboardStatsForSite(access, operatorFactsSiteId);
+      "
+
+      122 |     expect(siteScope).toContain('sites.length === 1 ? (sites[0]?.id ?? null) : null');
+      123 |     expect(siteScope).toContain("siteFilterId === 'all' && sites.length > 1");
+    > 124 |     expect(siteScope).toContain("hasAccess(access, { any: ['analytics.history.read'] })");
+          |                       ^
+      125 |     expect(source).toContain('canReadSiteEstimateHistory ? operatorFactsSiteId : null');
+      126 |     expect(source).toContain('siteSelectionRequired={siteSelectionRequired}');
+      127 |     expect(source).toContain("t('occupancy.selectSiteTitle')");
+
+      at Object.<anonymous> (components/dashboard/hub-dashboard.spec.ts:124:23)
+
+FAIL i18n/messages/analytics.spec.ts
+  ● Analytics people-count copy › labels every legacy crossing surface as sampled while keeping direct readings distinct
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "Sampled"
+    Received string:    "Store entry crossings · rolling 24h"
+
+      74 |     expect(english.measurementTrust.sampledNotice).toContain('cannot be audited');
+      75 |     expect(english.leaderboards.labels.flow).toContain('Sampled');
+    > 76 |     expect(english.leaderboards.labels.conversion).toContain('Sampled');
+         |                                                    ^
+      77 |     expect(english.leaderboards.labels.dwell).toContain('Sampled');
+      78 |     expect(english.directory.storeEntries).toContain('Sampled');
+      79 |     expect(english.directory.sampledEntries).toContain('Sampled');
+
+      at Object.<anonymous> (i18n/messages/analytics.spec.ts:76:52)
+
+  ● Analytics people-count copy › provides the same sampled and unavailable meanings in Arabic
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "غير متاح"
+    Received string:    "تقدير من الإشغال وعمليات الدخول المرصودة بالعينة خلال آخر ٢٤ ساعة؛ وقد يكون أقل من الواقع."
+
+      86 |     const arabic = ANALYTICS_MESSAGES.ar;
+      87 |     expect(arabic.measurementTrust.sampledNotice).toContain('بالعينة');
+    > 88 |     expect(arabic.measurementTrust.rateUnavailable).toContain('غير متاح');
+         |                                                     ^
+      89 |     expect(arabic.directory.sampledEntries).toContain('بالعينة');
+      90 |     expect(arabic.camera.sampledCrossings).toContain('بالعينة');
+      91 |     expect(arabic.measurementTrust.exactDayLabel).not.toBe(
+
+      at Object.<anonymous> (i18n/messages/analytics.spec.ts:88:53)
+
+PASS lib/dashboard-alert-count.spec.ts
+PASS lib/incident-period.spec.ts
+
+Test Suites: 2 failed, 2 passed, 4 total
+Tests:       3 failed, 40 passed, 43 total
+Snapshots:   0 total
+Time:        1.116 s
+Ran all test suites within paths "lib/incident-period.spec.ts", "components/dashboard/hub-dashboard.spec.ts", "lib/dashboard-alert-count.spec.ts", "i18n/messages/analytics.spec.ts".

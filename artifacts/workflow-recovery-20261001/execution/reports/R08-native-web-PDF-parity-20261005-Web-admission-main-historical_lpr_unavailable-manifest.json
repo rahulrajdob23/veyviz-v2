@@ -1,0 +1,14 @@
+{
+  "state": "historical_lpr_unavailable",
+  "site": "site-a",
+  "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+  "windowMs": 17050,
+  "reportRunId": "RPT-R05-c5a106f6-4cf2-4f2b-bf0e-d7d1b21fe866",
+  "warningOracles": [
+    "C-003 has no usable evidence source.",
+    "C-004 has no usable evidence source.",
+    "C-005 has no usable evidence source.",
+    "No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits."
+  ],
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-Web-admission-main-historical_lpr_unavailable-ui"
+}

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
+import { MetaDeliveryCallbackController } from '../domains/meta-delivery-callback.controller';
 import { AppService } from '../app.service';
 import { NotificationService } from '../notification.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -18,16 +20,20 @@ import { AlertsMediaOwnerController } from '../domains/media-owner.controller';
 import { AlertsMediaOwnerService } from '../services/media-owner.service';
 import { AlertsWatchlistProjectionDispatcher } from '../services/alerts-watchlist-projection-dispatcher';
 import { WatchlistMatchReconciliationService } from '../services/watchlist-match-reconciliation.service';
+import { AlertsIncidentJournalService } from '../services/alerts-incident-journal.service';
+import { AlertsIncidentChangesService } from '../services/alerts-incident-changes.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    MetaDeliveryCallbackController,
     AlertsDomainController,
     AlertsHealthController,
     AlertsDeliveryMetricsController,
     AlertsMediaOwnerController,
   ],
   providers: [
+    TaxonomyOperationService,
     AppService,
     NotificationService,
     StorageService,
@@ -42,6 +48,8 @@ import { WatchlistMatchReconciliationService } from '../services/watchlist-match
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
     WatchlistMatchReconciliationService,
+    AlertsIncidentJournalService,
+    AlertsIncidentChangesService,
   ],
 })
 export class AlertsCoreModule {}

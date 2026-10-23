@@ -1,0 +1,28 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 654ms
+[auth] keycloak tenant=master base=http://localhost:8080 public=http://localhost:8080
+[auth-redis] connection unavailable: 
+(node:31472) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2 base=http://localhost:8080 public=http://localhost:8080
+[auth-redis] connection unavailable: 
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-03T18:03:55.621Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3d4e2c2d-cf45-4966-909e-ca6e9d540d41","method":"GET","routePath":"/web-api/live/cameras","upstreamPath":"/api/live/cameras","upstreamGroup":"core","statusCode":200,"durationMs":53.822}
+{"ts":"2026-10-03T18:03:55.642Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"74dafcdb-6f11-4bc1-b079-24856e48d055","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":200,"durationMs":37.978}
+{"ts":"2026-10-03T18:03:55.651Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"ce29d724-0089-4366-a4b5-b7a24744db99","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":200,"durationMs":31.598}
+{"ts":"2026-10-03T18:03:55.663Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"991905b0-0954-4326-beb4-2fdf5aa2aaea","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":13.714}
+{"ts":"2026-10-03T18:03:55.671Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"a779959b-f68e-4d61-bbdd-f8e575dd207e","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":34.45}
+{"ts":"2026-10-03T18:03:55.701Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"67385459-1575-4a9d-bc54-47ef5db0914f","method":"POST","routePath":"/web-api/live/sd-demand-leases","upstreamPath":"/api/live/sd-demand-leases","upstreamGroup":"core","statusCode":500,"durationMs":30.829}
+{"ts":"2026-10-03T18:03:55.710Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"42cde220-24a9-4d76-ba1a-decd4b87a61a","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":9.934}
+{"ts":"2026-10-03T18:03:55.722Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"d768dc0d-82d9-40aa-b21d-5ac28626e745","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":2.865}
+[auth-redis] connection unavailable: 
+{"ts":"2026-10-03T18:03:56.933Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"67356a7a-12c5-4976-b82f-4694412ca0da","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":12.177}
+{"ts":"2026-10-03T18:03:57.075Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"15af2318-cd52-42df-a25a-9c373850b9e2","method":"GET","routePath":"/web-api/operations-ledger/areas","upstreamPath":"/api/operations-ledger/areas","upstreamGroup":"core","statusCode":404,"durationMs":19.884}
+{"ts":"2026-10-03T18:03:57.082Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5efd8e27-86a1-4a35-b052-fb47a3afacb4","method":"GET","routePath":"/web-api/operations-ledger/rules","upstreamPath":"/api/operations-ledger/rules","upstreamGroup":"core","statusCode":404,"durationMs":19.825}
+[auth-redis] connection unavailable: 

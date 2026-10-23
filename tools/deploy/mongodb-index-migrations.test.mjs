@@ -649,6 +649,46 @@ test('the shipped declaration matches the schemas it claims to migrate', () => {
   }
 });
 
+test('incident enrichment index belongs only to the Alerts authority', () => {
+  const payload = migrationPayloadFor('alerts-incidents');
+  assert.deepEqual(payload.migrations, [
+    {
+      id: '20261008-alerts-incident-latest-v1',
+      collections: [
+        {
+          name: 'alerts',
+          indexes: [
+            {
+              name: 'alerts_incident_latest_v1',
+              key: [
+                ['tenantId', 1],
+                ['incidentId', 1],
+                ['ts', -1],
+                ['_id', -1],
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+  for (const authority of ['alerts', 'reports', 'mobile-experience']) {
+    assert.ok(
+      migrationPayloadFor(authority).migrations.every(
+        (migration) => !migration.collections.some((collection) => collection.name === 'alerts'),
+      ),
+      `${authority} shared outbox declaration must not acquire incident indexes`,
+    );
+  }
+  const script = renderMigrationJob().spec.template.spec.containers[0].args[0];
+  assert.match(script, /ALERTS_URI/);
+  assert.ok(
+    fs
+      .readFileSync('services/alerts/src/models/alert.model.ts', 'utf8')
+      .includes("name: 'alerts_incident_latest_v1'"),
+  );
+});
+
 test('the Job runs before application pods roll, and is credential-scoped per authority', () => {
   const job = renderMigrationJob();
   assert.equal(job.metadata.annotations['helm.sh/hook'], 'pre-upgrade');

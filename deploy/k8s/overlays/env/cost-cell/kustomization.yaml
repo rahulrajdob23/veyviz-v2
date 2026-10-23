@@ -207,6 +207,15 @@ patches:
                   limits:
                     cpu: 300m
                     memory: 384Mi
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: keycloak-config
+      data:
+        KC_DB_POOL_INITIAL_SIZE: '1'
+        KC_DB_POOL_MIN_SIZE: '1'
+        KC_DB_POOL_MAX_SIZE: '10'
   - target:
       kind: Deployment
       name: keycloak

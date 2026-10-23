@@ -1,0 +1,158 @@
+timeout: 1200s
+serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _EXECUTOR_COMMIT: REQUIRED_PUBLISHED_COMMIT
+  _SOURCE_BUNDLE_URI: REQUIRED_AUTHENTIC_GIT_BUNDLE_URI
+  _SOURCE_BUNDLE_SHA256: REQUIRED_SHA256
+steps:
+  - id: stage-authentic-git-history
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        umask 077
+        mkdir -p /cloud-private
+        chmod 700 /cloud-private
+        gcloud storage cp '${_SOURCE_BUNDLE_URI}' /cloud-private/source.bundle --quiet
+        gcloud builds describe '$BUILD_ID' --project=veyviz-staging --region=asia-south1 --format=json > /cloud-private/qualification-build.actual.json
+        printf '%s  %s\n' '${_SOURCE_BUNDLE_SHA256}' /cloud-private/source.bundle | sha256sum --check --strict
+        printf '%s' "$$1" "$$2" > /cloud-private/reports-fixture.b64
+      - reports-fixture-parts
+      - UEsDBBQAAAAIABWXSl1TQ8GsdQcAAM0oAAAVAAAAZXhwZWN0ZWQtcHJvZmlsZS5qc29u3Zpfjxu3EcDf71MIes7Dne5yOfvNcI0WiNO0ToAWKAqCR86uWC3JPZKrOyHwdy/IlXSaPzrXCJykNmDD+5vZIYcccoZc/XKxWCwtdHoayhtTXAzL14vlT29/+Jt68/Zn9e7Dh7/+uPymKulk1q6AKVOCvHy9+NfFYrE4qH54+xf1z7tbdXvTlCkX4PVqebFY/LuZzrts9DA8W/2l/btYLIP2J401pI2BsewtnpAbinJGxP6nOA9PiA06+VNw74JFz2lz+mi0WUMuGrVu9NgDJZmQtXUJAx9RS2YdHwMD1yuEhmg2au/IWcFxCk5EPZQ6aWe4euE1uam9QHon6BDzADC+IJIbzLShDCrp0GMcQwCDBzeOO9W5QdJOgCfLTqhfdhrRCNtpvD59hjEOg2pW4By/EgRlEKGKg+WC8VG7cgavOJe1K2XmtxBKJyFs9gnMFjjBIwdPpNknV1SfIh7Qbl54+NUjRM122m5dJmFwhIryYYiGzEKnQyyu2ymv8Trt2Hrr2IKbCenonuF+sqXZCWtzZtRcwIHQAHHM6qLzLhgEeyhPuhTswuCyRKPBvkcyFgl83AJ/MUtt0M2tAdLjikTYZQFRPepqSVNgE3uA5OWp4P27AZXgYYIJuIDvMjOnK+iZbiW8oaadBxLhPRQzTpQ8ooDroVgIJUsM97KHAr2zAsIxV+HE9SZBj5uTrLXlnEXIdF0dBhQ8PZQRINWUTTFvfuzTSBFXElByMbmyIzjpYCNK5XNq4w3PkLmTIPOhnCHXHZzHEdRDUSneT7moukqp/pQ1zks9lMxay9FshMGrOI6subJOoK3SCTQRFWa5TlXsrKajxj2W3GW7xIHhNeD2m7G2Vj3qYtaS0AU8cKf8ShIkLxiLyuhgAO2tLpKs66KykEuKyGsXa/HS0iAKdBfV+GmBsKW4WEOyGhUoKQNngjNmZdM9iSc3ok1y4wbk2qCD3Zd8VqVpAFE4lydNTvpxVEl1gJwpKsPQIQ2W9GaCg2OQomNwYUOfcaTUJQLYuMvFxykwNcH6HhKTorIahgyAe3MmHXJFKT8O2deZbsOlJGHthvLR1jGnsnz+RZJ1G8Bh5ufCCCHw9zolh3dhD76zQsk68wwm4VjwLpiYsOqGVE8N4C76TcD1VANEh9YmDawY0Ti6vR5VXmsbH1UumljweqTP2OCYYj2kIvZQJy1DoQPvH9S8zRAYRxye/qEtfJvAgMOlMhEJG8RBIwM+W55y+bUp0LXkE9AByKDx6OWebIQ+92R38rlPBtU6PveZdI9Wan4KbD5nROdvCqSTNaupEtW67jugcJSIB8YAj/s6E63nAI8ZBjK9dLbqM35vJihORj3h1TQ621k28zNtU5RdH/BQj24kJkbAjWxgp9rJhdEuATAoBW893aFnEQgBNCYSB2MtGKgOaLvlBHsx1zv0zVjPdMonGECToZzn6FZiUkcfkysi2woIda12lj7rtQDpQjowHCdsNBIY9twlXGhW5n3uJSZ420RUu2557QZj1D1OHGfS1QmmLtASciaSFlkStRjQqaj9bRwSeZIRUoYH9Fzq+tDzBSLjIwTrQi8IUjRe5w2XtCOdC13kogRlSkIrecq1IS5o2yw99BGRNFNFlf5cV7JZg61pRXddLV53spBM21Ew6qS9KFGHE47y+ulTGi6IGu0/04ALg1maUjPhQoG0xduZqCCMy6yXX3JdyLVHwRnX84vd3jnAd1sZjIke5QyeGTJ4sgdm8CQXZvCRmPEtKs5RaURI2NXnupwlxt+km0djHBUcf1A6ero9MFykN0pOegfGNLlFyR6/JzhCpsvvCWoM8Hakg32uR3Cu2hhriJ/2j1DS5SMinfYbllRFTXYvkM/fC9R4Z3aFs34+f9ZvImfrKTCRrx31mMmsS31mmeXAcMLIa88AXVprb6kKXWvrqVhyrqxpYyis0J+rLXx5fWB4BclZRMwTdXih0OQ201HjDJfHwRm8gkk1yg9p/BJUugOtjB12K8Tb/c7TomWPSC9ImV6fz3wNqSLSvV2mia3gurT09PKBfhFq61s4cM7cwgAS76HELaQ0BVEmNyJ+dppF+dw7+ew74jH5IDnXh2eRbPFcP55F/D00JYWNt3BBLt+PT+Ld5ESXxkQrRH7OnAkOtCnVTTre41epsw0Ecj1+hELunK/TT8mWfsLYer4Ya812QwHe8SohF8jtCMHAtn6Jrn/a1+jGNf8U/ub9+x//MWt+/OaTX6nnTeUzDD9rpB7bOjTTpC5YeFq+Xlw+O1FHSA8TLF8vru8QjuOxofr3/c+H/iwWHw89+4M79Oolh979/f/OoZvLlxz686+ZoRFSjkEPtYj6jb26/GKz9Ds6dfc1OnV1fXX53epr9ezuqwzEm9Wrm1e3361effvlvNtf5229Eq4EjzLhVq4kbeALJND6czPF7jB9tPWr4GDLF2jSDDHAbz25q6urm8vby9Xdi9vND29++v7dn37dHJvq3vX/5N/zz/6aBqQU4gcorcL4vNHEJ8uACr0p5LXGn57MOsX4+XNbf0l48fHiv1BLAwQUAAAACAAVl0pdV3KH2N0CAAAtBgAAGgAAAHByZXBhcmUtcmVuZGVyLWZpeHR1cmUubWpznVTbbtw2EH3frxgIDqhFJC1aFEXhxT4EBpL0lgax++QaBZccrQhTJMsZrb3Y7L8XFKXYThPE6Js0w5lz5szF9MFHhpagjb4H4bzG85bEemGyRxJhevDgzZYVcTSKxXqR/xv8Z5C2DNErJGqCldz62FfCGjfci0pcWD9o8M4exHK9UN4Rg5M9bgRjn54jrYxjjE7aumMOdbg1zUH2VszPt5Jw01ITUerXxuLlwalSqE5GrpNvJV6mjJUYuP0poTyh9uXAz2KqlKcSHzAVTxAkqw56eQDnGaRljPD+159hppxAVit4BRoZY2+cITYKlB2IMdbW+9shQGvueYgIIeIeHRO8RdvDDt3FK4jSad+7pBlcdYbAUMooQ7AGs17AHrJ6EZ3GCMoHg1SBwz1G4A5BY7D+ILcWgVjuUMNYXDMJl3lsxPFYwxneJ5JuB+ebyQHF/rsCiktUEbmA5gNalITNO9kjBakQzmj0JQPUp9PnXU+iNRSs4TJnXDYW3Y676vtPvZ5EmEhoyTIR0EYxFE/7rmSjIhdQFuSHqLBOItRTfAEfYfvjD+jUEoo0jzXec5S1kvV2cNriM2Pr0+kvl6hE6XZjgXFvFCZO8zelRyPbv5OZkCfeZYjGcQvFC8poc8TyWbjfSnmLh/+TEp1+qOpJl7PICaeY4HIPWx/L3JzrDFFpJL4B38L19aO9EpXIk5f/bqrJ+WBX0mmj00Lc3CyPC2ipUWHcskeJq2NENUQyezznOOBpuV5Axr8z3F1JYx3yZqqwiRisVFj+Z2pFBaPNtHAWURt6P2ytoQ7jG8l4Jw9Tpree+Gt6F2NgHebIepdDa86xdecpjdG3AT4+uw/pWCRl7qJh/HSGkjIvxXyGxk2aK8+7VD0SZ7lcL07jQnmLjfW78pfLP9416Ra7nWkP5THcmqvpOP3pVJeGW49qV09O1G9j6tdZ6tk/35CL1NzfvTatQX3eSkt4Ssj/AlBLAwQUAAAACAAVl0pdzud3/VkAAABrAAAAGAAAAHByb2ZpbGUtZ2VuZXJhdG9yL2dvLm1vZE3GwQ2AIAwAwH+nYAGqkhjnwVq1iVCtQKLT+/Vel3SpB7vGT5PXG59q5fY3E2k6/VXjIatQLKIZYFM3YBixBzC+qhi7TcpeZyRNHWkuUTLb8m8LrgUMOMEHUEsDBBQAAAAIABWXSl0nX1diSQIAALwEAAAZAAAAcHJvZmlsZS1nZW5lcmF0b3IvbWFpbi5nb42UTW+cMBCG7yvtf5j1oQGJZatqFVVEHDZpmlZpmqip2kPbg9cM4CzYZAxpI8J/r2xgP6qoygnme97HhoqLDc8QSi7VdDKdyLLSVIM3nQBDJXQiVba4M1ox69HGPahRtSzRvWeyzpt1KHS5EFrVXCqkZP/14Y2zSK4XBoXQZfXiumqTLTZICosHJCP7JUyFwhzU68puOhSaxbDd3CYuXPY802w68a2+tFHCifV8aKcTkCkM+eHF9fUtzGJghVTNHwZPT3uh1ZezDy7Iy+R4yaCFiispPPbJJoPzwn3DC5lKwWupFRDeN5IwYT500wnoTQBIBFEMB5rCC0JeI53b6q85V95h+NJZ33qr7a1oGcAVv9MUve38XoVtPYtBycIuPtOb3Yqn3GAhFQ5zYU1ciRwSmaZIBlLSJei1QXrABC4uz4e8Ye/KbjycXPgOU94U9Q3pVBbovXJ4w9sKRXtDWqAx0eAbzPaMV3wtC1lL3MYcs/1Ae6obZa9a9OOXqUmqrO26bpS2HbsSDuws7i9BuBL1OZHSO6lD4jxB9QjrUbfIucq2BzG6g+E07O0OrziZnBcfVYKq9qqAsYABMP/kH7bjJCTqu/XhWJvwO8ka31ssbBwRui8n4FWFKvG2g49+qiM/eH28XPonSDSLXeddY4c9vH00gheFiYfynSfYwzj42s+8RLPDx0ShFbKAGayVYQFrlMk5WY/ISeuadUGPM9qyXBWF/u2gV/35WkJR/H8+vf5nJTyLhtD+YMx8vFEHhMa5LwDUTSd/AVBLAwQUAAAACAAVl0pdQUv/pwIEAAByCAAAEQAAAHF1YWxpZnktY2hhcnQubWpzpVXbbuM2EH33V3CBYCltdLFjb9LI0BaLTQq0QLJp3D4UltOlqZHMmiJVknKsevPvBXVxnGyTFuibNXN85nZmyIpSKoMyjTIlC4SFTCHKNJ4OWOshWoMFPHpbS6iNYtTg6aD9DuDPinCnVJKC1kHJicmkKjzMmai22MOfuKxSJAWvsTsdUCm0QamkVQHC6DhjHOIPAu7RFSmdTAcKSPoD4zCrBXWs18OVyb7DbqCg5ISCEyYqEWHu4URgN9AlZ8YJ73zfT/S7o7Bwg4xxA8rZxh/CuzUTaRQWgQFtnK3rBgUprWc3QG0qFhBvg4IYunI6fKLfOcns2A0L9/tgPlp4ghRwAELIGr6BTQdd1xzL8vatBblTBaZSAs2/HO2s+SE82lnHwxdvGxjFCsddTAcP7r43S8ikgnjfIge3lqAmBceulzJNlhzSQ0Rv6zEgvoF0pg6xn14KUF42E+w5vDachy86A8qAmEoBKiptUKlAg9oAgg2oGknFciYIR3RF1ONgbYRMKqcpab6G2tsQXsFCZl197q5rVZ/XimhnDbXrTllmf7yJY3wBJZe15QsVWFVq38ZmFLD7RH09SQ6mIWmjefhXoYATA+mz9OynyCGNED62+OlD13zYGkV0PA+CoOdcQ60dd3GgqjfdQGzKWzu4p7k0FAEHkZuV937v7h1aFmBZtnEc42tSgC4JhXAD9Yb95WtDciZyv6/Xbp6vgVaKmRq7r7PN2uZ8pFRWBz0rlbSL5DOhDeEc1L/xXBAopJjB/6C4BnMv1fpGckbrl2n8FETtE85f4QvvPkmRsfyKlMmBDiiVRenPiZ8N/fPFbnzycBTu13y/TR0+PlTIq7raT7Nd9s7vhVxSwldSm5u2hgh1E+sQSTgi6fg8TWGyJGfDk+GIDNPlhML4dDKekDSj5+nohJLJ2XJ5Sof0bDIevR+S05P0dEmy8XAySYI/tBThixl0JffxE5HoY1OXEKHbShhWwAVkpOLmZQYrphlwoEaq9v+llDxCpCybr3W1BCXAgA6YTEKpI9Rc8X9yEkVXESJFejoJH+96I5xnzf4vYjq4FsjA1iCZoTkuFdswDs2iZoRrwB4mnMv7m95xqSnhxDApHhH2BfkseH0rpbEvia61gSJCRlUNQWVkYffj6bb8ItdwQBJuiAo5W4a2bA6m736/p10teNEdIqctPWCC8ioF7dgqDjT95rkfz36b/f7x4urHayv9Jxek5+qem0Z0xKyiMHe/fp0v3P62jLq+Sw4Bl7nz0+zzdWCfZ5GzrHZ2zc2bUVnCzxXhLGOQRrYJnoD7W9CyUhR01G6b113Eyy3Thok8mr+2JQtPtZK7zDKgRkdDTxDDNtCJ8zFe08/mdfsbUEsDBBQAAAAIABWXSl2mYCPFWgMAACcHAAALAAAAcXVhbGlmeS5tanOVVNFu4zYQfPdX+CmUAIVWbMXu2dABQZriUNxd2rhAH4risCZXFnMUqeNSiVXD/17Qsi0ndyjSN5s7OzOrWVJVtXV+WNCwcLYaMmMlzgtii4HqKvZFxZ5VavDleS3876vCtbW35/XupEcAEQbpHtGdjMg7JXwP3AqH4PEBvzXK4e68o7Ky0cgWg66V47cGdFQ7K5CI1xp8YV2VMK1Ms2EJu9W2kUOyjRM4DFhVKAFeWTO0RrcsXgyENeSHrhPLX0hHnSFeoQfeOH1Cb5UhD1rv8kNfxPiIPKxRjiTW2rajEnU1esL2Sf1zWTarUaE00shhIKRLQiFsVV8eeNBx8Ui9mxUQ5r8u7z/zGhxhVBB3CPIXpXHZGhGx2tlAeLlGgw68daPQopVB/kjWsLinaj1S/gaCV9YOPMkBeO5mT3kSwE2NwqPMybtG+MahvNXWYBQcxYtjmVNLArQmXjdURlsDFdL8LyYCliWM0BtiCWsMleDCiSidtZ79nYAIgc3Z8vbTb19ubv/4cvPx4/2fbBef1kAi1nfHVQh2k6NsvHi9KaHMJRbQaH+zZ0565ruHh8/3IYeu64Q/mSdbYbTJ32/4fgCujNCNRIq6QSYsvrjY8M5xnuevmUMRnTP2AX2e55Of+qCkciGm6qv0WNX7lMIN449WmcgS91UtlYvihB2TOmZ4ljaVkHf3jneb/AGojBiVML6espg3tQR/TJBLtUbyEStx0898+FJUQsKuQE7eSYnZCmbpOL2CVK4ygZNpNslAFuKdvBoLyGar1VSkYpZNrq5TmI7ldAXFJM0y
+      - 9qOI9uLJdxt5TOw4Vr/I3rXbwbAb0INbo88P9yaSyiUdH5XwKusfY5KOIV4Mhi/QBXHy4PdeDhBeWYkXqZ3NZklqsyw7a/Kls88URXH+/nsdljLusEbw0TSLwwjDgnhjtDJfzwUWQbStTsdshF6MaiB6luxk9C2KYbL/lHl2yuPpY3eFhElVFOjQePa/ZHaFMqB1uw0hVnvGgNk6FI0j9YRz7xpMCutE93MXL3b7DbUaubbraP+ahHffrFXRRtvuhf69e6BRdv2HRVh+uBlfT+dhIXEDwi+7u/gzag9ve0AMePWESzByZTe9SAGaMHGN8arCu6JA4Wme7sKE/wJQSwMEFAAAAAgAFZdKXTxBTLCfBgAAig8AACsAAAByZXBvcnRzLXNlY2NvbXAtcmVzb3VyY2UtYWRtaXNzaW9uLnRlc3QubWpzrVZtb+M2Ev7uX8FvlBBZbnLdRSFDQdPs3jWH3W0u7h5wcI0DQ44sbiiSJSnHPkH//UBSspWXu26LfrAhiqOZ4fPMPEPeaGUccmAdqoxqEJaKQeHXeDnjcZdYC+bJfnyzsM5wOjGk5qCdmhrGNyeLLn55B35lV0CpavQdWNUaCtdKc7CIWERroA8Z7DVQB2ywvpHWESHAjPa2H0LlCxNN5jZ6nJvBZE5Yw63lSubNF4uXsxg/h19bIhJtFAVrcy2Iq5RpMiy4bPc4w3etRFyia6Fahn5ouWBISXHA6XJGlbQOaaMqLqDEQxyqpDOEuvmw8YvEGR8Tfml13PJ2NbF1GZHKqQHi4Edi6wTbmly8eYvTvNWMOEgG12nO+BasS3AN+1NGvCFbKDGxnMytal19PmeKPoDJ9cM2Z7Bb7OCw4/+ZW0e2XG6H5QQ6s+MUvo9RC3yGCc4NaCAuefvtMYx1oG25xluQYIiDOSWa3HPB3WEOjXaHcEjCJRg2goEzPDzNGQhH5kSyuV/ag3XQHGGxOMM1iGY+wGVAMjDzgHyGYe+RozUx7sSvpUoD3ixnVSup40qiiu9dayBJuxmKKd9DpQyU645o/k8wvhoKTLS2i905zh64ZAV+B1qoQwPS4awBRxhxpOgkaaDAzxDCfWY10KJz0PjKgaKLawu0NdwdrpV0sHfhha/G23j2onMHDYWvLccbeAcVaYXDfZ8dEbPF+n/EzAK9BVaCzSP9OHsRjwihHm8N33EBW3hvKRHEY1JURFjIjkxxsEXHjNLFGl99+IA3fd/7X589geiEzrWSFd9+JPolOK004EFguM/ie23AZw2siJThvt8sRy5I5cCU1pmWepbYtVASkshQmmnFymCx/maTe1DzEeOwWs6QViz3yrICAdQpU3ZaKRHoxBl+aO/BSHBgc64WyuLi2NFPt4ihNS4wadjbb3E/+D3R4MPHfgr/y5e7z7DPn1JdDlR/UJSIWnmyxPg4VgMe2nFgeoHPvA6c4fyLVTLkFJDIdWvrJM/z31TDUR9OupOmJ9xHHSy7SOlzxdRG7bg34HI798x7eq0m9JTpIBw4I4z5PEbVbqUr3mQazCfF4JhO0Rn4tQXrbNFR3Rb4/JvGl0+jzKHAf7n4yHGfCd7wicHU4vziO2/SZ8OxilFDJsJa4OMjHu1WP155/fJgZjGVf7RE8IrT2AtYEsd3gF/bDEp/w4pRrwctwdmA1k1owlATnqBhFHBpy+4F+FmMU/x99dOn3E9KueXVIen4K+6tI661BV59vr5+v1r5F6BtEf7zhuiEs/LSf/rCsk/TPvW5GHCtkaiLrZSF2sk0oQ8QhMh3C7CQf2BmOn9vJ9QXx0LxyHNp++WsP4mraWVSpd0QLIzppBuiVHl8yGIKP3tJenb4Kh87PeT3uknYSrNR4m3hG6y8DHaaGAuJf5EGXPbl5Xqf+4o+wwt8ts9Hecp9+Wb7jfdD2C2XheayvKxyf6a15nLTp8t+5i86CfZndjZMeBQkCw1NFhhuGzBIi9aiiu8AhYnD0DE9nCVpefnkXhFQGsdQmod2yd74bqyUSWLVrEOCTeuIgw1SFVrP0Pqkpgj23Dout4jWRG4BZ5XPPorj+SYPZzwqbYmjFcObzLuBvTPkmOL02ygngwbcKQE/cMlCU78U9lFxcN+n0S9rtfCtAv/H93NtH5O+2KSDFz1OKIYm7TvxQ1wyP09fGQC/IcInx6UzLcRo90YRhrzyosZL1VdG2inRNmA91kG1iatzTVxd4sWOmIXg9ws/UgS4AfMQQYJ7VObhK2P4Tz7FLyYJX93eIKceQH6lF9I6FU62ineFK0r96mfvYuI21sT0DvCnYD516Cu9XOPVv1b/vnr38eYT3gwUtGwLDnHpb7cW/lDcY7/lcWbkcU6U+PxvfGDgOLGQVoLTA3rkDLyoPWmei81JJAS5B2HXWLkaDN6Uof92HB5PnbQ1YC3SYAZZfJH8xZB8tCzXXT+c+qgdnyX19ycJ7Ekir15x/tA1YxKgH2M3936NuOSOEzF3tYFBu4YkoljnT0dD7pRWQm0PV5KIg+PUXqtGKwnS3UFroeyGAK30SscrDgzd+6k5euXS5nHylb9n8v316ubD57v34+Rbb0bJGeaqV2IH0qGG24Y4Wk/jDTZnJXak0WCO7BGmtDtJ6bFAwsfdOI2ibk10avlE0KYb/vSbNE4NA1+AOovwWZByPwW6qO1VeVT/ZVT4pEqXw4hwtVGPNvHmcZqmyz5dzv4LUEsDBBQAAAAIABWXSl26b6h/XQMAAMgIAAAfAAAAb3BlcmF0aW9ucy1jaGFydC1iYXNlbGluZS5wYXRjaNVUwW7jNhC9+ysIoUU2cCiLEkWROaUotoeiixbYYu9DcmgLS1FakXKaOv73wpaTeHfToN2gh+oiQXp6897M49jWOULpuk0EVhYH39+tNui71Rbvtu2fdDPpVcJu8JAwrsYppLZDqqdgPVLTx0QNep/fQeeJfiXBog0W/yASkVXW8bIRlRGqKKum5sbWpuDKKFmXjEvFtc1z02CNNVeCSSl146zmDYIQ0lS8dLyU3KnG6pKwohCcLyilr3a5WC6Xr3d6c0NowxW7EmR5vCtyc0PigOZ6QR4us0HzMU5dPhfITd890g4eDG56b3GM1+RityOp/zn2geQfwE8Y8xPwtzMcuSdxA2Ut4tSR/f7i5UoJA4REDSTw/frZGjPkxxnx79hNH1y77mCgEMDfpdZEGnHctubQq8O36xPdda0KwYUra1XVwrKSaSMVlKgrY5yuWVUCVAVDlJVroDGiFsJpAULZ0jLLF8vdjpLWPcruBxwhtX2Iv6Bd4/jg41j21y2OY2sxkv1+sXzJwhMN9Uce+tCyk/7djgxjG5Ij2cnK9zEjb9pg/GSRZE+5+UrS72eKDi3PSH7e30tyTz5NfcKjyIM9DPbwTE5Wv+sQ4jRihyF9KN8G0B5nwEuOzn6i2/Kzkb+xrUkka8MaYzrxZX9TJhsnj2/Dug34rrf4JezwjmRzr37wvr/1bUxfguYGxMuvU3Xm9niKBFdXiiwbUZdX4h+eov822yf2uVfU9h20Ya7xOXk+f4r5jCT3xKKDySeSZd98moaWriHhLdxR8Dim+BjHg4DWEfz0fARPC+MnhDSN+Dji0+DHvk+HEGYBOsxIZiFudA+jfZ8gxfdpROiyy0uSpXHCjOz3p8RrxUGwsmLCFBxdJbnjwmEtC8VUgcoZXtuCa+FMbXhdgyqMLhoNwKRtuN7tCPqIT4RccywqyVXT2IIXVhtERIkN48KiYo7xhikuWN3oWpZNpbEoZOWwKSvBtD0QHtNzsaDfvBfo/2Ev0PO98JLgiGbENIz9trU4Gg8xPpejGUY7CHAw1d8GHI9r4mTiMGbrSi2hEqWoUDjVVLJyUpuaS6exlrrgAmtwIFwl0fKistCoiiFjSj+I9KDRx7MTDMOQf5w0jgETxrztV6bvhj5gSNdkFrf4C1BLAQIUABQAAAAIABWXSl1TQ8GsdQcAAM0oAAAVAAAAAAAAAAAAAACAAQAAAABleHBlY3RlZC1wcm9maWxlLmpzb25QSwECFAAUAAAACAAVl0pdV3KH2N0CAAAtBgAAGgAAAAAAAAAAAAAAgAGoBwAAcHJlcGFyZS1yZW5kZXItZml4dHVyZS5tanNQSwECFAAUAAAACAAVl0pdzud3/VkAAABrAAAAGAAAAAAAAAAAAAAAgAG9CgAAcHJvZmlsZS1nZW5lcmF0b3IvZ28ubW9kUEsBAhQAFAAAAAgAFZdKXSdfV2JJAgAAvAQAABkAAAAAAAAAAAAAAIABTAsAAHByb2ZpbGUtZ2VuZXJhdG9yL21haW4uZ29QSwECFAAUAAAACAAVl0pdQUv/pwIEAAByCAAAEQAAAAAAAAAAAAAAgAHMDQAAcXVhbGlmeS1jaGFydC5tanNQSwECFAAUAAAACAAVl0pdpmAjxVoDAAAnBwAACwAAAAAAAAAAAAAAgAH9EQAAcXVhbGlmeS5tanNQSwECFAAUAAAACAAVl0pdPEFMsJ8GAACKDwAAKwAAAAAAAAAAAAAAgAGAFQAAcmVwb3J0cy1zZWNjb21wLXJlc291cmNlLWFkbWlzc2lvbi50ZXN0Lm1qc1BLAQIUABQAAAAIABWXSl26b6h/XQMAAMgIAAAfAAAAAAAAAAAAAACAAWgcAABvcGVyYXRpb25zLWNoYXJ0LWJhc2VsaW5lLnBhdGNoUEsFBgAAAAAIAAgANgIAAAIgAAAAAA==
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+  - id: actual-cloud-source-runtime-controls
+    name: mcr.microsoft.com/powershell:7.5-ubuntu-24.04
+    entrypoint: bash
+    env:
+      - PATH=/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    args:
+      - -ceu
+      - |
+        umask 077
+        bash tools/deploy/cloud-runtime/install-toolchain.sh
+        git clone --quiet /cloud-private/source.bundle /cloud-private/authentic-source
+        test "$$(git -C /cloud-private/authentic-source rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git -C /cloud-private/authentic-source rev-parse --is-shallow-repository)" = false
+        test -d .git && test ! -L .git
+        test "$$(git rev-parse --show-toplevel)" = /workspace
+        test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test -z "$$(git status --porcelain --untracked-files=all)"
+        printf '{"kind":"verified-native-connected-source-before-full-history","head":"%s","tree":"%s","shallow":"%s","clean":true}\n' "$$(git rev-parse HEAD)" "$$(git rev-parse HEAD^{tree})" "$$(git rev-parse --is-shallow-repository)" > /cloud-private/connected-source.before.actual.json
+        test ! -e /cloud-private/connected-source.git
+        mv .git /cloud-private/connected-source.git
+        chmod -R go-rwx /cloud-private/connected-source.git
+        cp -a /cloud-private/authentic-source/.git .git
+        git remote set-url origin https://github.com/accumenbridge/veyviz-mobile-app-v2.git
+        test "$$(git rev-parse HEAD)" = '${_EXECUTOR_COMMIT}'
+        test "$$(git rev-parse HEAD^{tree})" = "$$(git -C /cloud-private/authentic-source rev-parse HEAD^{tree})"
+        test "$$(git rev-parse --is-shallow-repository)" = false
+        test -z "$$(git status --porcelain --untracked-files=all)"
+        printf 'Verified exact clean connected source and installed authentic full Git history; original connected metadata retained privately\n'
+        node -e 'const fs=require("fs"),a=require("assert/strict"),b=JSON.parse(fs.readFileSync("/cloud-private/qualification-build.actual.json"));a.equal(b.id,"$BUILD_ID");a.equal(b.projectId,"veyviz-staging");a.equal(b.name,"projects/687844045024/locations/asia-south1/builds/$BUILD_ID");a.equal(b.source.connectedRepository.revision,"${_EXECUTOR_COMMIT}");a.equal(b.serviceAccount,"projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com");a.equal(b.status,"WORKING");console.log("Actual native connected source and staging build identity verified")'
+        pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-runtime-portability.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+        pwsh -NoProfile -File tools/deploy/cloud-runtime/cloud-source-provenance.test.ps1 -SourcePath tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1
+        node --test --test-name-pattern='reviewed.*render|unsigned native|unsigned runtime|retained native Tail|initialized owner controls|observed owner closure|selected source controls|held.*operation|identity.*operation' tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs tools/deploy/topology-analytics-component-reuse.test.mjs
+        for source in tools/deploy/cloud-runtime/*.mjs tools/deploy/cloud-runtime/*.cjs; do node --check "$$source"; done
+        pwsh -NoProfile -Command '$$files=@("tools/deploy/cloud-runtime.ps1")+@(Get-ChildItem tools/deploy/cloud-runtime/*.ps1); foreach($$file in $$files){$$tokens=$$null;$$errors=$$null;[System.Management.Automation.Language.Parser]::ParseFile([string]$$file,[ref]$$tokens,[ref]$$errors)|Out-Null;if($$errors.Count){throw ($$errors|Out-String)}}'
+        node --input-type=module -e 'import {releaseIntegrationControlFiles as files} from "./tools/deploy/release-source-inventory.mjs";import {execFileSync} from "node:child_process";for(const file of files.filter(x=>/\.(mjs|cjs)$/.test(x)))execFileSync("node",["--check",file],{stdio:"inherit"});'
+        node --test tools/deploy/release-source-inventory.test.mjs tools/deploy/ordinary-component-reuse.test.mjs tools/deploy/identity-component-reuse.test.mjs tools/deploy/gateway-component-reuse.test.mjs tools/deploy/topology-analytics-component-reuse.test.mjs tools/deploy/reports-component-profile.test.mjs tools/deploy/reports-seccomp-custody.test.mjs tools/deploy/reports-seccomp-resource-admission.test.mjs tools/deploy/helm-runtime-bundle-parity.test.mjs
+        node --test tools/deploy/cloud-runtime/*.test.mjs
+        mkdir -p /cloud-private/reports-qualification
+        python3 -c 'import base64,io,zipfile;zipfile.ZipFile(io.BytesIO(base64.b64decode(open("/cloud-private/reports-fixture.b64","rb").read()))).extractall("/cloud-private/reports-qualification")'
+        git archive a62b651e99271d291988a9ba4d2e88ea1ffab867 deploy/helm/veyviz-hub | tar -x -C /cloud-private/reports-qualification
+        cd /cloud-private/reports-qualification
+        git apply --unsafe-paths --directory=/cloud-private/reports-qualification operations-chart-baseline.patch
+        mv deploy/helm/veyviz-hub chart-base
+        mkdir -p staged/deploy/helm
+        cp -a /workspace/deploy/helm/veyviz-hub staged/deploy/helm/veyviz-hub
+        cmp expected-profile.json staged/deploy/helm/veyviz-hub/files/reports-seccomp.json
+        cp -a staged/deploy/helm/veyviz-hub chart
+        node prepare-render-fixture.mjs
+
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+
+  - id: generate-capability-empty-containerd-profile
+    name: golang@sha256:54b6b88db6fe375c6676625d87d668273f85c6d09153635d0cbba89cba7a207a
+    dir: /cloud-private/reports-qualification/profile-generator
+    entrypoint: sh
+    env:
+      - PATH=/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    args:
+      - -ceu
+      - |
+        go version
+        go mod tidy
+        go mod verify
+        go run .
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+
+  - id: profile-delta-and-filesystem-contracts
+    name: mcr.microsoft.com/powershell:7.5-ubuntu-24.04
+    dir: /cloud-private/reports-qualification
+    entrypoint: sh
+    env:
+      - PATH=/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    args:
+      - -ceu
+      - |
+        node qualify.mjs
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+
+  - id: helm-source-render-only
+    name: mcr.microsoft.com/powershell:7.5-ubuntu-24.04
+    dir: /cloud-private/reports-qualification
+    entrypoint: sh
+    env:
+      - PATH=/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    args:
+      - -ceu
+      - |
+        helm lint chart --namespace veyviz-staging --values chart/veyviz-staging-premium-shared-cost.yaml --set reportsSeccomp.enabled=true
+        helm template veyviz-staging render-base --namespace veyviz-staging --values chart-base/veyviz-staging-premium-shared-cost.yaml > before.yaml
+        helm template veyviz-staging render-candidate --namespace veyviz-staging --values chart/veyviz-staging-premium-shared-cost.yaml > disabled.yaml
+        helm template veyviz-staging render-candidate --namespace veyviz-staging --values chart/veyviz-staging-premium-shared-cost.yaml --set reportsSeccomp.enabled=true > enabled.yaml
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+
+  - id: exact-chart-resource-scope
+    name: mcr.microsoft.com/powershell:7.5-ubuntu-24.04
+    dir: /cloud-private/reports-qualification
+    entrypoint: sh
+    env:
+      - PATH=/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    args:
+      - -ceu
+      - |
+        node qualify-chart.mjs
+        sha256sum profile-generator/reports-seccomp.json expected-profile.json
+        mkdir -p /workspace/qualification-public
+        cp profile-generator/reports-seccomp.json profile-generator/baseline.json profile-generator/go.mod profile-generator/go.sum before.yaml disabled.yaml enabled.yaml /workspace/qualification-public/
+    volumes:
+      - {name: private-input, path: /cloud-private}
+      - {name: qualification-tools, path: /tools}
+
+artifacts:
+  objects:
+    location: gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/reports-profile-integrated/$BUILD_ID/
+    paths:
+      - qualification-public/reports-seccomp.json
+      - qualification-public/baseline.json
+      - qualification-public/go.mod
+      - qualification-public/go.sum
+      - qualification-public/before.yaml
+      - qualification-public/disabled.yaml
+      - qualification-public/enabled.yaml

@@ -1,9 +1,9 @@
+import { resolveAlertDisplayLabel, withTestReplay, operatorTerm, isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { selectAlertTypeForScope, type AlertTypeScopeSelector } from '@veyviz/shared/dist/domain/alert-type-scope';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
   MobileV1AnalyticsResponseSchema,
-  type MobileV1AnalyticsResponse,
-  MobileAnalyticsResponseSchema,
   MobileAlertDetailSchema,
   MobileAlertListItemSchema,
   MobileCameraSummarySchema,
@@ -13,11 +13,13 @@ import {
   MobileV1LprAggregateSchema,
   MobileV1LprTriageReceiptSchema,
   type MobileV1AlertAggregate,
+  type MobileV1RawAlertAggregate,
 } from '@veyviz/contracts';
 import {
   type MobileAlertAcknowledgeRequest,
   type MobileAnalyticsRequest,
   type MobileAlertsRequest,
+  type MobileAlertAggregateRequest,
   type MobileBaseRequest,
   type MobileListQuery,
   type MobileListRequest,
@@ -45,6 +47,7 @@ import {
   type ProjectedRecording,
   OWNER_COMMANDS,
   ownerAlertAggregateResponseSchema,
+  ownerGroupedIncidentAggregateResponseSchema,
   ownerObjectResponseSchema,
 } from './contracts';
 import { resolveTimezone, todayWindow } from './dayWindow';
@@ -76,6 +79,7 @@ const MAX_AUTHORIZED_CAMERAS = 2_000;
 @Injectable()
 export class MobileExperienceService {
   private readonly logger = new Logger(MobileExperienceService.name);
+  private readonly pendingAlertStats = new Map<string, Promise<unknown>>();
   constructor(
     private readonly clients: MobileOwnerClients,
     private readonly policy: MobileExperiencePolicy,
@@ -85,8 +89,8 @@ export class MobileExperienceService {
     @Optional() private readonly pushRegistrationMigration?: MobilePushRegistrationMigrationService,
   ) {}
 
-  me(request: MobileBaseRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async me(request: MobileBaseRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const principal = request.principal;
     return {
       id: principal.sub,
@@ -119,7 +123,7 @@ export class MobileExperienceService {
   }
 
   async sites(request: MobileBaseRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return [];
     const response = await this.clients.send<unknown>('topology', OWNER_COMMANDS.sites, {
       tenantId: request.tenantId,
@@ -128,18 +132,18 @@ export class MobileExperienceService {
     return responseRows(response, request.tenantId).slice(0, 100).map(projectSite);
   }
 
-  preferences(request: MobilePreferencesGetRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async preferences(request: MobilePreferencesGetRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     return this.preferencesStore.get(preferenceScope(request));
   }
 
-  updatePreferences(request: MobilePreferencesUpdateRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+  async updatePreferences(request: MobilePreferencesUpdateRequest) {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     return this.preferencesStore.update(preferenceScope(request), request);
   }
 
   async selectPreferenceSite(request: MobilePreferencesSelectSiteRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const sites = await this.sites(request);
     if (!sites.some((site) => site.id === request.siteId)) {
       throw new RpcException({ statusCode: 404, code: 'MOBILE_SITE_NOT_FOUND' });
@@ -148,7 +152,7 @@ export class MobileExperienceService {
   }
 
   async cameras(request: MobileListRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'camera.registry.read', true);
     const legacy = paginateProjectedCameras(scope.rows, request.query);
     const p0 = projectP0Rows(legacy.rows, (row) => p0CameraSummary(row, request.tenantId));
@@ -159,9 +163,41 @@ export class MobileExperienceService {
   }
 
   async alerts(request: MobileAlertsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
     return this.alertsForCameraIds(request, scope.cameraIds, scope.rows, true);
+  }
+
+  async alertAggregate(request: MobileAlertAggregateRequest): Promise<MobileV1AlertAggregate> {
+    await this.policy.assertAvailable(request.tenantId, request.principal);
+    const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
+    if (scope.cameraIds.length === 0) {
+      if (request.query.view === 'incidents') {
+        return {
+          total: 0,
+          metric: 'grouped_incidents',
+          timeBasis: 'detection_event_time',
+          from: request.query.from!,
+          to: request.query.to!,
+          generatedAt: new Date().toISOString(),
+          completeness: 'unavailable',
+        };
+      }
+      return emptyAlertsList(request.query).meta.aggregate;
+    }
+    const statsPayload = alertStatsPayload(request, scope.cameraIds, request.query.view);
+    const ownerResponse = await this.alertStats(statsPayload);
+    // This response is a distinct owner metric. Never synthesize its status or
+    // severity facets from raw detections, and never compare it to a raw window.
+    if (request.query.view === 'incidents') {
+      return projectGroupedIncidentAggregate(ownerResponse, request);
+    }
+    const aggregate = projectAlertAggregate(ownerResponse, request.tenantId);
+    // An all-time aggregate has no preceding window to compare.
+    const previousWindow = aggregate.from === 0
+      ? undefined
+      : await this.previousWindowTotal(request.tenantId, statsPayload, aggregate);
+    return previousWindow ? { ...aggregate, previousWindow } : aggregate;
   }
 
   /**
@@ -217,7 +253,7 @@ export class MobileExperienceService {
     const to = aggregate.from;
     const from = Math.max(0, to - duration);
     try {
-      const previous = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
+      const previous = await this.alertStats({
         ...statsPayload,
         from,
         to,
@@ -248,40 +284,28 @@ export class MobileExperienceService {
       floorId: request.query.floorId,
       zoneId: request.query.zoneId,
       query: request.query.search,
+      searchTypeAliases: request.query.searchTypeAliases,
       from: request.query.from,
       to: request.query.to,
       order: request.query.order,
     };
-    const statsPayload = {
-      tenantId: request.tenantId,
-      cameraIds,
-      // Severity cards are an overview of the current scope. The result list applies
-      // the selected severity, but the distribution must remain stable while switching cards.
-      severity: 'all',
-      status: request.query.status,
-      type: request.query.type,
-      category: request.query.category,
-      floorId: request.query.floorId,
-      zoneId: request.query.zoneId,
-      query: request.query.search,
-      from: request.query.from,
-      to: request.query.to,
-    };
+    const statsPayload = alertStatsPayload(request, cameraIds);
     const [listResponse, statsResponse] = await Promise.all([
       this.clients.send<unknown>('alerts', OWNER_COMMANDS.alerts, {
         tenantId: request.tenantId,
         query: ownerQuery,
       }),
-      this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, statsPayload),
+      this.alertStats(statsPayload),
     ]);
     const projected = projectAlertAggregate(statsResponse, request.tenantId);
     const previousWindow = includePreviousWindow
       ? await this.previousWindowTotal(request.tenantId, statsPayload, projected)
       : undefined;
-    const aggregate: MobileV1AlertAggregate = previousWindow
+    const aggregate: MobileV1RawAlertAggregate = previousWindow
       ? { ...projected, previousWindow }
       : projected;
     const page = boundedOwnerPage(listResponse, request, projectAlert);
+    page.rows = await this.withConfiguredAlertLabels(request.tenantId, page.rows);
     let presentationCameraRows = cameraRows;
     if (page.rows.length > 0 && presentationCameraRows.length === 0) {
       presentationCameraRows = await this.resolvePresentationCameraRows(
@@ -304,8 +328,40 @@ export class MobileExperienceService {
     };
   }
 
+  private async withConfiguredAlertLabels<T extends { typeKey?: string; typeLabel?: string; cameraId?: string | null; siteId?: string | null; floorId?: string | null; zoneId?: string | null }>(tenantId: string, rows: T[]): Promise<T[]> {
+    if (!rows.some(row => row.typeKey)) return rows;
+    try {
+      const response = await this.clients.send<unknown>('alerts', 'alert-types.list', { tenantId });
+      const definitions = responseRows(response, tenantId) as Array<Record<string, unknown> & { scope?: AlertTypeScopeSelector }>;
+      return rows.map(row => {
+        const definition = selectAlertTypeForScope(definitions.filter(entry => entry.key === row.typeKey), {
+          cameraId: row.cameraId ?? undefined, siteId: row.siteId ?? undefined,
+          floorId: row.floorId ?? undefined, zoneId: row.zoneId ?? undefined,
+        });
+        return { ...row, typeLabel: definition ? stringField(definition, 'label') : undefined };
+      });
+    } catch {
+      // A failed current taxonomy read cannot turn a stored label into current truth.
+      return rows.map(row => ({ ...row, typeLabel: undefined }));
+    }
+  }
+
+  private async alertStats(payload: Record<string, unknown>): Promise<unknown> {
+    // Pages share only an active owner read; settled results are never cached.
+    const key = JSON.stringify(payload);
+    const pending = this.pendingAlertStats.get(key);
+    if (pending) return pending;
+    const response = this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, payload);
+    this.pendingAlertStats.set(key, response);
+    try {
+      return await response;
+    } finally {
+      this.pendingAlertStats.delete(key);
+    }
+  }
+
   async alertDetail(request: MobileObjectRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return null;
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertDetail, {
@@ -322,7 +378,8 @@ export class MobileExperienceService {
       { ...request, query: { page: 1, limit: 100 } },
       'alerts.alerts.read',
     );
-    const alert = withAlertCamera(projectAlert(row), presentationCameraRows);
+    const [labelled] = await this.withConfiguredAlertLabels(request.tenantId, [projectAlert(row)]);
+    const alert = withAlertCamera(labelled, presentationCameraRows);
     const legacy = {
       id: alert.id ?? request.id,
       alert,
@@ -346,7 +403,7 @@ export class MobileExperienceService {
   }
 
   async acknowledgeAlert(request: MobileAlertAcknowledgeRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertAcknowledge, {
@@ -375,13 +432,13 @@ export class MobileExperienceService {
   }
 
   async recordings(request: MobileRecordingsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'recording.files.read');
     return this.recordingsForCameraIds(request, scope.cameraIds, true);
   }
 
   async recordingDetail(request: MobileObjectRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     if (emptyCameraScope(request.principal)) return null;
     const response = ownerObjectResponseSchema.parse(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingDetail, {
@@ -435,7 +492,7 @@ export class MobileExperienceService {
   }
 
   async requestRecordingExport(request: MobileRecordingExportRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     return projectExportJob(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingExportRequest, {
@@ -450,7 +507,7 @@ export class MobileExperienceService {
   }
 
   async recordingExport(request: MobileObjectRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'recordingExport');
     if (emptyCameraScope(request.principal)) throw objectNotFound();
     return projectExportJob(
       await this.clients.send<unknown>('recordings', OWNER_COMMANDS.recordingExportRead, {
@@ -464,7 +521,7 @@ export class MobileExperienceService {
   }
 
   async lprVisits(request: MobileLprListRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     // requireRows: true because LPR rows are keyed by source cameraId while
     // access scope carries the registry id. Both identities resolve to the
     // same cameras, so this is not a wider scope grant — it just matches the
@@ -501,7 +558,7 @@ export class MobileExperienceService {
   }
 
   async lprVisit(request: MobileObjectRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scopedRequest = { ...request, query: { page: 1, limit: 1 } };
     const scope = await this.resolveCameraScope(scopedRequest, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return null;
@@ -520,7 +577,7 @@ export class MobileExperienceService {
   }
 
   async lprVisitHistory(request: MobileLprHistoryRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return emptyList(request.query);
     const detailResponse = ownerObjectResponseSchema.parse(
@@ -540,7 +597,7 @@ export class MobileExperienceService {
   }
 
   async lprPlateHistory(request: MobileLprPlateHistoryRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     if (scope.cameraIds.length === 0) return emptyList(request.query);
     return this.lprHistoryForPlate(request, request.query.plateText, scope.cameraIds);
@@ -572,7 +629,7 @@ export class MobileExperienceService {
   }
 
   async lprTriage(request: MobileLprTriageRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
     if (!hasPrincipalPermission(request.principal, 'lpr.visits.annotate')) {
       throw new RpcException({ statusCode: 403, message: 'mobile_lpr_triage_forbidden' });
     }
@@ -605,7 +662,7 @@ export class MobileExperienceService {
   }
 
   async dashboard(request: MobileListRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'dashboard.snapshots.read', true);
     if (scope.cameraIds.length === 0) {
       const legacy = emptyDashboard(request.query, ['camera_scope_empty']);
@@ -796,7 +853,7 @@ export class MobileExperienceService {
   }
 
   async analytics(request: MobileAnalyticsRequest) {
-    this.policy.assertAvailable(request.tenantId, request.principal);
+    await this.policy.assertAvailable(request.tenantId, request.principal);
     const scopeRequest: MobileListRequest = {
       ...request,
       query: { page: 1, limit: 100, siteId: request.query.siteId },
@@ -824,7 +881,7 @@ export class MobileExperienceService {
           ]),
         ),
       });
-      return { ...legacy, contractVersion: 'mobile.v1.p0', p0: p0Analytics(legacy) };
+      return legacy;
     }
 
     const analyticsCameraIds = cameraIdsForPermissionInResolvedScope(
@@ -938,31 +995,62 @@ export class MobileExperienceService {
         lpr: lprSection,
       },
     });
-    return { ...legacy, contractVersion: 'mobile.v1.p0', p0: p0Analytics(legacy) };
+    return legacy;
   }
 
   ingestNotification(request: MobileNotificationIngestRequest) {
     return this.notificationInbox.ingest(request.tenantId, request.event);
   }
 
-  listNotifications(request: MobileNotificationsListRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
-    return this.notificationInbox.list(
+  async listNotifications(request: MobileNotificationsListRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
+    const page = await this.notificationInbox.list(
       notificationScope(request.tenantId, request.principal),
       request.query,
     );
+    const legacy = page.rows.filter(row => row.type !== 'report-delivery' && row.testReplay === undefined);
+    const replayUnavailable = new Set(legacy.map(row => row.id));
+    if (legacy.length) {
+      try {
+        const response = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alerts, {
+          tenantId: request.tenantId, query: {
+            alertIds: legacy.map(row => row.resource.resourceId),
+            cameraIds: notificationScope(request.tenantId, request.principal).allowedCameraIds,
+            page: 1, limit: 100,
+          },
+        });
+        const current = responseRows(response, request.tenantId);
+        for (const row of legacy) {
+          const event = current.find(value => stringField(value, 'id', '_id', 'alertId') === row.resource.resourceId && stringField(value, 'cameraId') === row.scope.cameraId);
+          if (!event) continue;
+          row.testReplay = isTestReplay(event);
+          row.alertType = stringField(event, 'type', 'typeKey') ?? row.alertType;
+          replayUnavailable.delete(row.id);
+        }
+      } catch {
+        // The response explicitly signals unavailable replay context for legacy rows.
+      }
+    }
+    const labels = await this.withConfiguredAlertLabels(request.tenantId, page.rows.map(row => ({
+      ...row.scope, typeKey: row.alertType, typeLabel: row.typeLabel,
+    })));
+    return { ...page, rows: page.rows.map((row, index) => row.type === 'report-delivery' ? row : {
+      ...row, typeLabel: labels[index].typeLabel, replayContextUnavailable: replayUnavailable.has(row.id),
+      title: withTestReplay(resolveAlertDisplayLabel({ key: row.alertType, configuredLabel: labels[index].typeLabel }), row.testReplay === true),
+    }) };
+
   }
 
-  markNotificationsRead(request: MobileNotificationsReadRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+  async markNotificationsRead(request: MobileNotificationsReadRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     return this.notificationInbox.markRead(
       notificationScope(request.tenantId, request.principal),
       request.notificationIds,
     );
   }
 
-  markAllNotificationsRead(request: MobileNotificationsReadAllRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+  async markAllNotificationsRead(request: MobileNotificationsReadAllRequest) {
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     return this.notificationInbox.markAllRead(
       notificationScope(request.tenantId, request.principal),
       request.cutoff,
@@ -970,7 +1058,7 @@ export class MobileExperienceService {
   }
 
   async resolveNotification(request: MobileNotificationResolveRequest) {
-    this.assertNotificationAccess(request.tenantId, request.principal);
+    await this.assertNotificationAccess(request.tenantId, request.principal);
     const scope = notificationScope(request.tenantId, request.principal);
     const notification = await this.notificationInbox.authorizedNotification(
       scope,
@@ -1008,8 +1096,12 @@ export class MobileExperienceService {
     ) {
       throw objectNotFound();
     }
+    const [labelled] = await this.withConfiguredAlertLabels(request.tenantId, [{
+      ...notification.scope, typeKey: stringField(row, 'type', 'typeKey') ?? notification.alertType, typeLabel: notification.typeLabel,
+    }]);
     return {
-      notification,
+      notification: { ...notification, typeLabel: labelled.typeLabel, testReplay: isTestReplay(row),
+        title: withTestReplay(resolveAlertDisplayLabel({ key: labelled.typeKey, configuredLabel: labelled.typeLabel }), isTestReplay(row)) },
       target: {
         resourceType: 'alert' as const,
         resourceId: notification.resource.resourceId,
@@ -1024,8 +1116,8 @@ export class MobileExperienceService {
     return this.pushDevices;
   }
 
-  private assertNotificationAccess(tenantId: string, principal: MobilePrincipal) {
-    this.policy.assertAvailable(tenantId, principal);
+  private async assertNotificationAccess(tenantId: string, principal: MobilePrincipal) {
+    await this.policy.assertAvailable(tenantId, principal);
     if (
       principal.principalType !== 'user' ||
       !hasPrincipalPermission(principal, 'alerts.alerts.read')
@@ -1038,7 +1130,7 @@ export class MobileExperienceService {
   }
 
   async listPushDevices(request: MobilePushDevicesListRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     return {
       data: await this.requirePushDevices().list(
@@ -1050,7 +1142,7 @@ export class MobileExperienceService {
   }
 
   async registerPushDevice(request: MobilePushDeviceRegisterRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     if (!request.principal.permissions.includes('alerts.alerts.read')) {
       throw new RpcException({ statusCode: 403, message: 'mobile_push_permission_required' });
@@ -1069,7 +1161,7 @@ export class MobileExperienceService {
   }
 
   async unregisterPushDevice(request: MobilePushDeviceUnregisterRequest) {
-    this.policy.assertCapability(request.tenantId, request.principal, 'push');
+    await this.policy.assertCapability(request.tenantId, request.principal, 'push');
     await this.assertPushRegistrationTargetAuthority();
     return this.requirePushDevices().unregister({
       tenantId: request.tenantId,
@@ -1254,11 +1346,30 @@ function emptyList(query: MobileListQuery) {
   };
 }
 
+function alertStatsPayload(request: MobileAlertsRequest, cameraIds: string[], view?: 'incidents' | 'detections') {
+  return {
+    tenantId: request.tenantId,
+    cameraIds,
+    ...(view ? { view } : {}),
+    // Severity cards describe the scope while the list applies the selected severity.
+    severity: view ? request.query.severity : 'all',
+    status: request.query.status,
+    type: request.query.type,
+    category: request.query.category,
+    floorId: request.query.floorId,
+    zoneId: request.query.zoneId,
+    query: request.query.search,
+    searchTypeAliases: request.query.searchTypeAliases,
+    from: request.query.from,
+    to: request.query.to,
+  };
+}
+
 function emptyAlertsList(query: MobileAlertsRequest['query']) {
   const now = Date.now();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
-  const aggregate: MobileV1AlertAggregate = {
+  const aggregate: MobileV1RawAlertAggregate = {
     total: 0,
     byStatus: [],
     bySeverity: [],
@@ -1277,9 +1388,32 @@ function emptyAlertsList(query: MobileAlertsRequest['query']) {
   };
 }
 
+// Grouped incident totals must arrive certified by the Alerts owner. A raw
+// aggregate lacks these literals and is rejected, even if its numeric total is
+// plausible. In particular, openTotal is the owner's grouped incident count.
+function projectGroupedIncidentAggregate(value: unknown, request: MobileAlertAggregateRequest): MobileV1AlertAggregate {
+  const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
+  assertOwnerTenant([row], request.tenantId);
+  const parsed = ownerGroupedIncidentAggregateResponseSchema.parse(row);
+  if (parsed.from !== request.query.from || parsed.to !== request.query.to) {
+    throw new RpcException({ statusCode: 502, message: 'mobile_owner_aggregate_window_mismatch' });
+  }
+  return {
+    total: parsed.total,
+    metric: parsed.metric,
+    timeBasis: parsed.timeBasis,
+    ...(parsed.detectionTotal === undefined ? {} : { detectionTotal: parsed.detectionTotal }),
+    ...(parsed.openTotal === undefined ? {} : { openTotal: parsed.openTotal }),
+    from: parsed.from,
+    to: parsed.to,
+    generatedAt: parsed.generatedAt,
+    completeness: parsed.completeness,
+  };
+}
+
 // Typed against the wire contract the gateway strict-parses, so a producer-side
 // field the contract does not carry fails here rather than at the gateway.
-function projectAlertAggregate(value: unknown, tenantId: string): MobileV1AlertAggregate {
+function projectAlertAggregate(value: unknown, tenantId: string): MobileV1RawAlertAggregate {
   const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
   assertOwnerTenant([row], tenantId);
   const parsed = ownerAlertAggregateResponseSchema.parse(row);
@@ -1824,47 +1958,6 @@ function p0Dashboard(legacy: P0DashboardSource, tenantId: string) {
     ),
   });
 }
-function p0Analytics(legacy: MobileV1AnalyticsResponse) {
-  const section = (value: MobileV1AnalyticsResponse['sections']['overview']) => ({
-    availability: value.status,
-    completeness: value.status === 'available' ? ('complete' as const) : value.status,
-    metrics: value.metrics.map((metric) => ({
-      key: metric.key,
-      value: typeof metric.value === 'number' ? metric.value : null,
-      unit: metric.unit,
-    })),
-    ...(value.reason
-      ? {
-          reasonCode:
-            value.reason === 'forbidden'
-              ? 'permission_denied'
-              : value.reason === 'disabled'
-                ? 'capability_disabled'
-                : value.reason,
-        }
-      : {}),
-  });
-  return MobileAnalyticsResponseSchema.parse({
-    contractVersion: 'mobile.v1.p0',
-    scope: { tenantId: legacy.scope.tenantId, siteId: legacy.scope.siteId ?? undefined },
-    freshness: {
-      generatedAt: legacy.generatedAt,
-      completeness: Object.values(legacy.sections).every((value) => value.status === 'available')
-        ? 'complete'
-        : 'partial',
-      reasonCode: Object.values(legacy.sections).every((value) => value.status === 'available')
-        ? undefined
-        : 'section_incomplete',
-    },
-    sections: {
-      overview: section(legacy.sections.overview),
-      alerts: section(legacy.sections.alerts),
-      cameras: section(legacy.sections.cameras),
-      occupancy: section(legacy.sections.occupancy),
-      lpr: section(legacy.sections.lpr),
-    },
-  });
-}
 function p0Freshness(
   completeness: 'complete' | 'partial' | 'unavailable',
   reasonCode?: string,
@@ -1974,11 +2067,7 @@ function p0AlertListItem(row: ProjectedAlert, tenantId: string) {
       ? 'resolved'
       : 'open';
   const category = row.category ?? row.title ?? 'operational';
-  const rawTitle = row.title;
-  const title =
-    !rawTitle || rawTitle === row.id || /^alert[-_:]/i.test(rawTitle)
-      ? humanizeAlertLabel(category)
-      : humanizeAlertLabel(rawTitle);
+  const title = withTestReplay(resolveAlertDisplayLabel({ key: row.typeKey, configuredLabel: row.typeLabel }), row.testReplay === true);
   return MobileAlertListItemSchema.parse({
     alertId: row.id,
     camera: {
@@ -1990,9 +2079,11 @@ function p0AlertListItem(row: ProjectedAlert, tenantId: string) {
     },
     location: p0Location(row),
     title,
+    typeLabel: row.typeLabel,
+    testReplay: row.testReplay,
     severity,
     status,
-    category: humanizeAlertLabel(category),
+    category: operatorTerm(category),
     occurredAt: row.occurredAt,
     evidence: {
       state: row.hasPreview || row.hasClip ? 'available' : 'missing',
@@ -2016,11 +2107,6 @@ function p0AlertDetail(row: ProjectedAlert, tenantId: string, alertId: string) {
     description: row.description,
     recordingId: row.recordingId,
   });
-}
-function humanizeAlertLabel(value: string) {
-  const normalized = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!normalized || normalized.length > 120) return 'Alert';
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
 function p0RecordingSummary(row: ProjectedRecording) {

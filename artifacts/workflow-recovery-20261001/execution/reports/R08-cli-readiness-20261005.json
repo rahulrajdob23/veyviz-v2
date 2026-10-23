@@ -1,0 +1,24 @@
+{
+  "completed": true,
+  "nativeExit": 0,
+  "defaultRunnerPreparationExit": 0,
+  "exactToolCommandsParsed": 2,
+  "missingRootAdmissionRefusal": {
+    "nativeExit": 1,
+    "error": "ENOENT: R08-parity-tail-root-admission-20261005.json absent",
+    "beforeNativeImports": true,
+    "ownersStarted": 0,
+    "authCalls": 0
+  },
+  "playwrightDiscovery": {
+    "firstNativeExit": 1,
+    "firstFailure": "Requiring @playwright/test second time: root package and apps/web package loaded by external artifact and existing app helper",
+    "repair": "Artifact import explicitly selects apps/web/node_modules/@playwright/test, same package as existing helper and CLI",
+    "finalNativeExit": 0,
+    "listedTests": 1,
+    "executedTests": 0,
+    "browserStarts": 0
+  },
+  "productEdits": 0,
+  "dbWrites": 0
+}

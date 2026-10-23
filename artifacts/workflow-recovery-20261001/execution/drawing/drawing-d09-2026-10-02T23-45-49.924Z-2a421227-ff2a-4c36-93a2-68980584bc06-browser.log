@@ -1,0 +1,82 @@
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:6196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:6196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish
+[1A[2K  1) [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 5[39m
+
+    [33m@@ -11,11 +11,11 @@[39m
+    [2m        "id": "independent-line",[22m
+    [2m        "isFloorEntry": false,[22m
+    [2m        "isMallEntry": false,[22m
+    [2m        "isPassage": false,[22m
+    [2m        "isStallEntry": false,[22m
+    [32m-       "lineType": "custom",[39m
+    [31m+       "lineType": "entrance",[39m
+    [2m        "name": "Independent line",[22m
+    [2m        "points": Array [[22m
+    [2m          Object {[22m
+    [2m            "x": 0.1,[22m
+    [2m            "y": 0.85,[22m
+    [33m@@ -60,10 +60,14 @@[39m
+    [2m          Object {[22m
+    [2m            "x": 0.12,[22m
+    [2m            "y": 0.12,[22m
+    [2m          },[22m
+    [2m        ],[22m
+    [31m+       "rule": Object {[39m
+    [31m+         "intent": "ignore_region",[39m
+    [31m+         "ruleId": "rule_independent-ignore",[39m
+    [31m+       },[39m
+    [2m      },[22m
+    [2m    ],[22m
+    [2m    "perimeterPolygons": Array [],[22m
+    [2m    "registryId": "coordinate-camera",[22m
+    [2m    "schemaVersion": "1",[22m
+
+      73 |   if(explicitCancelObserved){if(destructiveDialogs>0&&cancelButtons>0)await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();await expect(deleteSelected).toBeEnabled();await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(page.getByLabel('Rule name',{exact:true})).toHaveValue('Independent line');}
+      74 |   else{await expect(deleteSelected).toBeDisabled();await page.getByRole('button',{name:'Undo',exact:true}).click();await expect(page.getByLabel('Rule name',{exact:true})).toHaveValue('Independent line');}  const blank=await bounds(page);await page.mouse.click(blank.x+blank.width*.5,blank.y+blank.height*.5);await expect(deleteSelected).toBeDisabled();await expect(canvas).toBeFocused();
+    > 75 |   const saved=await save(page);expect(stable(saved.cold.draft)).toEqual(stable(original.draft));expect(saved.cold.published).toBeNull();expect(writes).toHaveLength(1);expect(publishes).toEqual([]);
+         |                                                                 ^
+      76 |   await page.reload({waitUntil:'domcontentloaded'});await expect(canvas).toBeVisible();const reloaded=await cold(page.request);expect(stable(reloaded.draft)).toEqual(stable(original.draft));expect(reloaded.published).toBeNull();expect(publishes).toEqual([]);
+      77 |   writeFileSync(fixture.evidencePrefix+'-d09-native-oracle.json',JSON.stringify({nativeOracleChecksPassed:true,familyAcceptanceComplete:explicitCancelObserved,sequence:['incomplete line then Escape','Delete key while Rule name had focus',explicitCancelObserved?'Delete Selected then explicit Cancel':'Delete Selected has no explicit cancel; Undo restores the deletion, recorded separately','clear canvas selection/focus','native Save Draft and cold owner reload'],initial:original,afterCancel:saved.cold,afterReload:reloaded,destructiveCancel:{dialogs:destructiveDialogs,cancelButtons,nativeDialogs,explicitCancelObserved},putCount:writes.length,publishRequestCount:publishes.length},null,2),{flag:'wx'});
+      78 |  }finally{await context.close();}
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-d09-connected-owner.spec.ts:75:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-45-49.924Z-2a421227-ff2a-4c36-93a2-68980584bc06-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-45-49.924Z-2a421227-ff2a-4c36-93a2-68980584bc06-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\drawing-d09-2026-10-02T23-45-49.924Z-2a421227-ff2a-4c36-93a2-68980584bc06-test-results\drawing-d09-connected-owne-b461b-d-leaves-no-partial-publish-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:21072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:21072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2/2] [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:80:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-d09-connected-owner.spec.ts:61:5 › D09 native Escape/Delete/cancel preserves the saved drawing and leaves no partial publish 
+  1 passed (20.9s)

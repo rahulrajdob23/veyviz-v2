@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-03T05:32:41.911Z",
+  "approval": "drawing/D13-criteria-root-source-frozen.json",
+  "delta": [
+    {
+      "source": "services/topology/src/services/ai-rule-criteria.service.ts",
+      "dist": "services/topology/dist/services/ai-rule-criteria.service.js",
+      "beforeSourceSha256": "17a2594cfc3dfd35f93d02d0d4586ebafd5471f6a698ffea5f313b56f8065ca2",
+      "beforeDistSha256": "2a3eb8e4ed1a54e4f6f373d87b4a599c67df7cca743dbdbb8a999dd097db0633",
+      "afterSourceSha256": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+      "afterDistSha256": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024",
+      "sourceBefore": "artifacts/workflow-recovery-20261001/execution/drawing/D13-root-source-before/services__topology__src__services__ai-rule-criteria.service.ts"
+    }
+  ],
+  "remaining305Unchanged": true
+}

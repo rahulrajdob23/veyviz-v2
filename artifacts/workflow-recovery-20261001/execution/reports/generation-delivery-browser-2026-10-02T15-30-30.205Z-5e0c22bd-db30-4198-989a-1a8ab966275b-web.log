@@ -1,0 +1,180 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 458ms
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+(node:27564) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[auth-redis] connection unavailable: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:38.167Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8b5da1a4-49ed-4191-a329-db81492ef8b5","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":75.203}
+{"ts":"2026-10-02T15:30:38.192Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"46095ad2-bf9a-4834-bbc3-40c4a218249a","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":68.747}
+{"ts":"2026-10-02T15:30:38.204Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e2983342-79f7-42ad-9077-300c6affbe57","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":40.689}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:38.239Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"74a9003a-e270-4965-94b2-6e05b3b72975","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":12.339}
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:39.282Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c383ee1e-1666-4856-aaaa-24a56df57d0a","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":13.441}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:39.385Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"08ac7886-1560-45d0-8a8f-3247a807fa9f","method":"GET","routePath":"/web-api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamPath":"/api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamGroup":"core","statusCode":200,"durationMs":17.632}
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T15:30:42.381Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"d30b7944-3a74-4be5-bbf5-29de24e687eb","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":85.827}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:42.503Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3c823585-7972-4e56-844c-ea3f4ebe9e05","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":80.268}
+{"ts":"2026-10-02T15:30:42.507Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"37baa0f7-fbbc-4918-8d82-9ec50b38c61f","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":68.844}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:42.604Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"b5c27a85-a82f-4e49-bc76-839aa904e8b5","method":"GET","routePath":"/web-api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamPath":"/api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamGroup":"core","statusCode":200,"durationMs":81.814}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:42.636Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"f1b6825e-ef45-4805-93ae-ffb655712bd2","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":15.741}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T15:30:42.954Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"163e4270-85a7-40dc-82e8-32e7363c116f","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":34.037}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:43.040Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0c44c37f-d9f7-4254-93c4-6dc4d1e2896b","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":34.209}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:43.059Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"68a8f2d7-4983-4074-a4e0-99d15d5424ca","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":31.632}
+{"ts":"2026-10-02T15:30:43.104Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"00d0f74c-e2b7-4c62-8c51-d13571402781","method":"GET","routePath":"/web-api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamPath":"/api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamGroup":"core","statusCode":200,"durationMs":50.01}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:43.139Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"9684715c-e8b1-48ef-a7fd-18261a2d9e7a","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":15.477}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+{"ts":"2026-10-02T15:30:43.756Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"36c7e6aa-c5f5-4c04-a0cd-ac725dddd44f","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":45.012}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:43.829Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"775e355a-d619-452d-909d-a06f041b7103","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":16.365}
+{"ts":"2026-10-02T15:30:43.840Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3b1b9923-4abc-41bb-bcd9-4e2e4b2cc759","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":33.049}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:43.912Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"0eed2a9f-a15f-4074-9f49-87c818ce28af","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":18.875}
+{"ts":"2026-10-02T15:30:43.933Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5bec16d2-de21-49fc-a74a-cf84cd3209b6","method":"GET","routePath":"/web-api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamPath":"/api/reports/RPT-generation-IDEM-07353417df599758e9df7853/artifact","upstreamGroup":"core","statusCode":200,"durationMs":33.862}
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.341Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"78bc9950-7cd6-4907-a857-2277d367d6c9","method":"GET","routePath":"/web-api/agents","upstreamPath":"/api/agents","upstreamGroup":"topology","statusCode":404,"durationMs":14.277}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.372Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"ac0346d7-7c0f-4eff-a7a6-e25c2f190039","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":22.63}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.388Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"f0492f1b-6578-40ca-a87b-f1bf6f309a93","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":404,"durationMs":32.365}
+{"ts":"2026-10-02T15:30:45.393Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"9a88955c-a9e6-42e6-b946-9ce64764d5be","method":"GET","routePath":"/web-api/alerts/taxonomy","upstreamPath":"/api/alerts/taxonomy","upstreamGroup":"alerts","statusCode":404,"durationMs":28.971}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.406Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"04e4b255-18a6-43bb-9a18-51f3c76ca10a","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":23.722}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.435Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"f94f616d-1d2c-46c0-9783-babcc388210d","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":32.205}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.446Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e419ed65-7b6e-42ff-96f9-77b60479e5bc","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":27.081}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:45.465Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"e29bc900-9393-4c13-ae7b-397590e5e4aa","method":"GET","routePath":"/web-api/dashboard/snapshot","upstreamPath":"/api/dashboard/snapshot","upstreamGroup":"core","statusCode":404,"durationMs":34.691}
+{"ts":"2026-10-02T15:30:45.473Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"a661d597-286e-4ada-885c-02a215e817c3","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":39.406}
+{"ts":"2026-10-02T15:30:45.475Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"c3c14680-0be2-45c4-8970-92685d479866","method":"GET","routePath":"/web-api/zones","upstreamPath":"/api/zones","upstreamGroup":"core","statusCode":404,"durationMs":32.729}
+{"ts":"2026-10-02T15:30:45.491Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"4732a865-7e56-43f5-bb72-2976f35073be","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":35.69}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:46.013Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"5bd2ef5c-0b1f-41a7-8f07-1970c41de580","method":"GET","routePath":"/web-api/alerts","upstreamPath":"/api/alerts","upstreamGroup":"alerts","statusCode":404,"durationMs":51.813}
+{"ts":"2026-10-02T15:30:46.018Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"357a2f25-c886-4ba2-8c84-829f5aee9a8b","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":48.166}
+{"ts":"2026-10-02T15:30:46.022Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"f241a9d0-52ae-48bd-a6ba-f0858132445e","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":24.55}
+{"ts":"2026-10-02T15:30:46.025Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"cc336bd3-04ff-4dc0-b743-b53112cb594c","method":"GET","routePath":"/web-api/alerts/stats","upstreamPath":"/api/alerts/stats","upstreamGroup":"alerts","statusCode":404,"durationMs":15.771}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:46.421Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"545a8a40-0d35-4dc1-ab3c-4f9241d353d1","method":"GET","routePath":"/web-api/reports/RPT-generation-20261002T153046-091-7d8db46b-1af2-40ec-826d-120e7d992faa/artifact","upstreamPath":"/api/reports/RPT-generation-20261002T153046-091-7d8db46b-1af2-40ec-826d-120e7d992faa/artifact","upstreamGroup":"core","statusCode":200,"durationMs":19.248}
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth] keycloak tenant=generation-ui-5e0c22bd-db30-4198-989a-1a8ab966275b base=http://localhost:8080 public=http://localhost:8080
+[web-rate-limit] Redis unavailable; failing open: connect ECONNREFUSED 127.0.0.1:51471
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[auth-discovery] tenant catalog unavailable; refusing rather than guessing
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:49.420Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"8591ad9e-8808-4256-bf1a-dd86421aa4df","method":"GET","routePath":"/web-api/reports/history","upstreamPath":"/api/reports/history","upstreamGroup":"core","statusCode":200,"durationMs":63.209}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:49.472Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"15cd7f3b-95b9-433a-9457-f7a36afb783f","method":"GET","routePath":"/web-api/sites","upstreamPath":"/api/sites","upstreamGroup":"topology","statusCode":200,"durationMs":56.877}
+{"ts":"2026-10-02T15:30:49.500Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"34cacf18-5e81-4a8f-9236-cabb2446a8ab","method":"GET","routePath":"/web-api/cameras/registry","upstreamPath":"/api/cameras/registry","upstreamGroup":"topology","statusCode":404,"durationMs":49.654}
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+[web-rate-limit] Redis command failed; failing open: Stream isn't writeable and enableOfflineQueue options is false
+{"ts":"2026-10-02T15:30:49.564Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"f3d15efe-e686-4131-86ea-06c217435b14","method":"GET","routePath":"/web-api/cameras","upstreamPath":"/api/cameras","upstreamGroup":"topology","statusCode":404,"durationMs":21.472}
+{"ts":"2026-10-02T15:30:49.597Z","service":"web-bff","level":"info","event":"web_bff_proxy_complete","requestId":"3cf06299-68db-4393-af6e-df2423d51496","method":"GET","routePath":"/web-api/reports/RPT-generation-20261002T153046-091-7d8db46b-1af2-40ec-826d-120e7d992faa/artifact","upstreamPath":"/api/reports/RPT-generation-20261002T153046-091-7d8db46b-1af2-40ec-826d-120e7d992faa/artifact","upstreamGroup":"core","statusCode":200,"durationMs":34.847}

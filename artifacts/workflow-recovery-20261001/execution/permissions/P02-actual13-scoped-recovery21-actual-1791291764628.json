@@ -1,0 +1,18 @@
+{
+  "kind": "P02-actual13-scoped-root-recovery21-actual",
+  "completed": false,
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual13-scoped-recovery21-DRAFT-1791291150649.json",
+    "sha256": "e2205211b19fa85248e3f5c433f48b2de0702eff057b9f479bb169cfbcab7906"
+  },
+  "results": {},
+  "crossStoreAtomicity": false,
+  "partialRecoveryDisclosed": true,
+  "originalFailed13Preserved": true,
+  "authFlows": 0,
+  "newIdentities": 0,
+  "realmRoleMutations": 0,
+  "originalSourceWholeExact": false,
+  "currentCheckpointUnchanged": false,
+  "familyAccepted": false
+}

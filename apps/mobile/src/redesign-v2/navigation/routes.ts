@@ -2,7 +2,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
-  Discovery: undefined;
+  Discovery: { email?: string } | undefined;
   Password: { tenantId: string; tenantLabel: string; email: string };
   Enrollment: undefined;
   Unlock: undefined;
@@ -63,7 +63,7 @@ export const TAB_ICONS: Record<keyof TabParamList, string> = {
 // notification destination is allowed to point at (linking.ts), so a
 // destination can never name a screen nothing mounts.
 export const REGISTERED_ROUTES = {
-  Alerts: ['AlertsList', 'AlertDetail'],
+  Alerts: ['AlertsList', 'AlertDetail', 'IncidentDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
   Plates: ['PlatesList', 'VehicleVisitDetail'],
   More: [

@@ -172,10 +172,14 @@ export class SitesService {
     );
   }
 
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    if (!user?.sub?.trim() || user.tenantId !== tenantId || (user.principalType ?? 'user') !== 'user')
+      throw new ForbiddenException('Site archive requires an authenticated user in this tenant');
     const payload: SitesCommandMessage = withInternalToken({
       tenantId,
       id,
+      actor: { id: user.sub.trim(), tenantId, principalType: 'user' },
+      authContext: { principalType: 'user', principalIds: getPrincipalIds(user), permissionId: 'topology.sites.delete', sourceIp: sourceIp?.trim() || undefined },
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.delete' }, payload),

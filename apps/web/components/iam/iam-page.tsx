@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
   CheckCircle2,
@@ -28,13 +28,14 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { useInventoryCameras, useSites, useZonesRegistry } from '@/hooks/use-mock-data';
 import {
+  formatIamRoleDisplayName,
   formatIamBindingLabel,
   groupUserBindingsByPrincipal,
   listMachineBindings,
 } from '@/lib/iam-bindings';
 import { invalidateEffectiveAccessAfterIamMutation } from '@/components/providers/effective-access-cache';
 import { useEffectiveAccessContext } from '@/components/providers/effective-access-provider';
-import { canRevokeIamBindings } from '@/lib/access-control';
+import { canRevokeIamBindings, hasAccess, IAM_NAV_ACCESS } from '@/lib/access-control';
 import {
   buildServiceClientMachinePrincipalOptions,
   normalizeServiceClientCollection,
@@ -155,6 +156,7 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function IamPage() {
   const t = useTranslations('iam');
+  const tServiceClients = useTranslations('settings.serviceClients');
   const { data: session } = useSession();
   const { access } = useEffectiveAccessContext();
   const { cameras: inventoryCameras } = useInventoryCameras();
@@ -187,11 +189,22 @@ export function IamPage() {
   const [selectedCameraScopeIds, setSelectedCameraScopeIds] = useState<string[]>([]);
 
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  const roleModalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const roleModalWasOpenRef = useRef(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [roleName, setRoleName] = useState('');
   const [roleDescription, setRoleDescription] = useState('');
   const [rolePermissionIds, setRolePermissionIds] = useState<string[]>([]);
   const [permissionFilter, setPermissionFilter] = useState('');
+
+  useEffect(() => {
+    if (isRoleModalOpen) {
+      roleModalWasOpenRef.current = true;
+    } else if (!loading && roleModalWasOpenRef.current) {
+      roleModalTriggerRef.current?.focus();
+      roleModalWasOpenRef.current = false;
+    }
+  }, [isRoleModalOpen, loading]);
 
   const [permissionDraft, setPermissionDraft] = useState({ service: '', resource: '', action: '' });
   const [revocationMode, setRevocationMode] = useState<'sid' | 'jti'>('sid');
@@ -206,6 +219,17 @@ export function IamPage() {
   const [machineConstraintsText, setMachineConstraintsText] = useState('');
   const [machineCameraSearch, setMachineCameraSearch] = useState('');
   const canRevokeBindings = canRevokeIamBindings(access, session?.roles);
+  const canAccessIam = hasAccess(access, IAM_NAV_ACCESS);
+  const canReadUsers = canAccessIam && hasAccess(access, { any: ['iam.bindings.read'] });
+  const canReadRoles = canAccessIam && hasAccess(access, { any: ['iam.roles.read', 'iam.permissions.read'] });
+  const canReadSecurity = canAccessIam && hasAccess(access, { any: ['iam.revocations.read', 'iam.audit.read'] });
+
+  useEffect(() => {
+    if ((activeTab === 'users' && canReadUsers) ||
+      (activeTab === 'roles' && canReadRoles) ||
+      (activeTab === 'sessionSecurity' && canReadSecurity)) return;
+    setActiveTab(canReadUsers ? 'users' : canReadRoles ? 'roles' : 'sessionSecurity');
+  }, [activeTab, canReadUsers, canReadRoles, canReadSecurity]);
 
   const readApiJson = useCallback(
     <T,>(url: string, init?: RequestInit): Promise<T> => {
@@ -238,45 +262,57 @@ export function IamPage() {
       const sections = [
         {
           key: 'permissions',
+          permission: 'iam.permissions.read',
           load: () => readApiJson<unknown>('/web-api/iam/permissions'),
           apply: (value: unknown) => setPermissions(asArray<Permission>(value)),
         },
         {
           key: 'roles',
+          permission: 'iam.roles.read',
           load: () => readApiJson<unknown>('/web-api/iam/roles'),
           apply: (value: unknown) => setRoles(asArray<Role>(value)),
         },
         {
           key: 'bindings',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/iam/bindings'),
           apply: (value: unknown) => setBindings(asArray<Binding>(value)),
         },
         {
           key: 'revocations',
+          permission: 'iam.revocations.read',
           load: () => readApiJson<unknown>('/web-api/iam/revocations'),
           apply: (value: unknown) => setRevocations(asArray<Revocation>(value)),
         },
         {
           key: 'audit',
+          permission: 'iam.audit.read',
           load: () => readApiJson<unknown>('/web-api/iam/audit?limit=200'),
           apply: (value: unknown) => setAuditRows(asArray<AuditRow>(value)),
         },
         {
           key: 'users',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/iam/principals/users?limit=200'),
           apply: (value: unknown) => setUsers(asArray<UserPrincipal>(value)),
         },
         {
           key: 'serviceClients',
+          permission: 'iam.bindings.read',
           load: () => readApiJson<unknown>('/web-api/service-clients/principal-options'),
           apply: (value: unknown) => setServiceClients(normalizeServiceClientCollection(value)),
         },
       ] as const;
 
-      const results = await Promise.allSettled(sections.map((section) => section.load()));
+      const authorizedSections = sections.filter((section) => {
+        const allowed = canAccessIam && hasAccess(access, { any: [section.permission] });
+        if (!allowed) section.apply(undefined);
+        return allowed;
+      });
+      const results = await Promise.allSettled(authorizedSections.map((section) => section.load()));
       const failedSections: string[] = [];
       results.forEach((result, index) => {
-        const section = sections[index];
+        const section = authorizedSections[index];
         section.apply(result.status === 'fulfilled' ? result.value : undefined);
         if (result.status === 'rejected') {
           failedSections.push(t(`page.sections.${section.key}`));
@@ -290,7 +326,7 @@ export function IamPage() {
     } finally {
       setLoading(false);
     }
-  }, [readApiJson, t]);
+  }, [access, canAccessIam, readApiJson, t]);
 
   useEffect(() => {
     void loadAll();
@@ -298,9 +334,14 @@ export function IamPage() {
 
   const roleNameById = useMemo(() => {
     const map = new Map<string, string>();
-    roles.forEach((role) => map.set(role.id, role.name));
+    roles.forEach((role) =>
+      map.set(
+        role.id,
+        formatIamRoleDisplayName(role, (key) => t(key as never)),
+      ),
+    );
     return map;
-  }, [roles]);
+  }, [roles, t]);
 
   const bindingLabelOptions = useMemo(
     () => ({
@@ -381,8 +422,11 @@ export function IamPage() {
   const machineBindings = useMemo(() => listMachineBindings(bindings), [bindings]);
 
   const serviceClientMachineOptions = useMemo(
-    () => buildServiceClientMachinePrincipalOptions(serviceClients),
-    [serviceClients],
+    () =>
+      buildServiceClientMachinePrincipalOptions(serviceClients, (key) =>
+        tServiceClients(key as never),
+      ),
+    [serviceClients, tServiceClients],
   );
 
   const filteredMachineCameras = useMemo(() => {
@@ -600,7 +644,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.roleSaveFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -689,7 +732,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.roleAssignmentFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -728,7 +770,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.permissionSaveFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -763,7 +804,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.bindingDeleteFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -831,7 +871,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.machineBindingFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -890,7 +929,6 @@ export function IamPage() {
         setSessionLookupFailed(true);
         toast({
           title: t('toasts.loadUserSessionsFailed'),
-          description: error instanceof Error ? error.message : undefined,
           variant: 'destructive',
         });
       } finally {
@@ -921,7 +959,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.terminateUserSessionsFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -950,7 +987,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.terminateAllSessionsFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -980,7 +1016,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.disableUserFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -1011,7 +1046,6 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.deleteUserFailed'),
-        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     } finally {
@@ -1028,6 +1062,7 @@ export function IamPage() {
     return counts;
   }, [bindings]);
 
+  if (!canAccessIam) return null;
   if (loading) {
     return (
       <div className="text-muted-foreground grid h-full place-items-center text-sm">
@@ -1059,7 +1094,7 @@ export function IamPage() {
         )}
 
         <div className="border-border mb-6 flex gap-1 overflow-x-auto border-b pb-1">
-          <button
+          {canReadUsers && <button
             onClick={() => setActiveTab('users')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1070,8 +1105,8 @@ export function IamPage() {
           >
             <Users size={18} />
             <span>{t('tabs.users')}</span>
-          </button>
-          <button
+          </button>}
+          {canReadRoles && <button
             onClick={() => setActiveTab('roles')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1082,8 +1117,8 @@ export function IamPage() {
           >
             <Shield size={18} />
             <span>{t('tabs.rolesPermissions')}</span>
-          </button>
-          <button
+          </button>}
+          {canReadSecurity && <button
             onClick={() => setActiveTab('sessionSecurity')}
             className={cn(
               'flex items-center space-x-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
@@ -1094,7 +1129,7 @@ export function IamPage() {
           >
             <Key size={18} />
             <span>{t('tabs.sessionSecurity')}</span>
-          </button>
+          </button>}
         </div>
 
         {activeTab === 'users' && (
@@ -1443,7 +1478,9 @@ export function IamPage() {
                         <Shield size={24} />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-lg font-semibold">{role.name}</h3>
+                        <h3 className="text-lg font-semibold">
+                          {formatIamRoleDisplayName(role, (key) => t(key as never))}
+                        </h3>
                         {role.builtIn ? (
                           <span className="bg-muted text-muted-foreground inline-flex rounded-full px-2 py-0.5 text-xs font-medium">
                             {t('roles.builtInBadge')}
@@ -1465,6 +1502,7 @@ export function IamPage() {
                     <div className="flex items-center gap-2">
                       {!role.builtIn ? (
                         <button
+                          ref={editingRole?.id === role.id ? roleModalTriggerRef : undefined}
                           className="text-primary text-sm font-medium hover:underline"
                           onClick={() => {
                             setEditingRole(role);
@@ -1495,6 +1533,7 @@ export function IamPage() {
                 </div>
               ))}
               <button
+                ref={editingRole ? undefined : roleModalTriggerRef}
                 className="bg-muted/30 border-border text-muted-foreground hover:text-primary hover:border-primary/40 flex min-h-[200px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-all"
                 onClick={() => {
                   setEditingRole(null);
@@ -1657,7 +1696,7 @@ export function IamPage() {
                     <option value="">{t('common.select.role')}</option>
                     {roles.map((role) => (
                       <option key={role.id} value={role.id}>
-                        {role.name} ({role.id})
+                        {formatIamRoleDisplayName(role, (key) => t(key as never))} ({role.id})
                       </option>
                     ))}
                   </select>
@@ -2146,7 +2185,7 @@ export function IamPage() {
                 <option value="">{t('common.select.role')}</option>
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>
-                    {role.name}
+                    {formatIamRoleDisplayName(role, (key) => t(key as never))}
                   </option>
                 ))}
               </select>
@@ -2349,7 +2388,13 @@ export function IamPage() {
       </Dialog>
 
       <Dialog open={isRoleModalOpen} onOpenChange={setIsRoleModalOpen}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent
+          className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            roleModalTriggerRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {editingRole ? t('roleDialog.title.edit') : t('roleDialog.title.create')}

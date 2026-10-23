@@ -26,6 +26,6 @@ test('the "no other visits" sentence is only printed when the read succeeded', (
   const screen = source('./VehicleVisitDetailScreen.tsx');
   assert.match(
     screen,
-    /model\.historyUnavailable\s*\?[\s\S]{0,120}could not be loaded[\s\S]{0,120}:\s*'No other visits are recorded/,
+    /\{model\.historyUnavailable\s*\?\s*tx\('visit\.historyFailed'\)\s*:\s*tx\('visit\.noHistory'\)\}/,
   );
 });

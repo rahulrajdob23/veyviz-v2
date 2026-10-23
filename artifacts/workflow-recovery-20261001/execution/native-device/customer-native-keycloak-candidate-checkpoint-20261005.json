@@ -1,0 +1,20 @@
+{
+  "status": "LOCAL_CANDIDATE_COMMITTED_NOT_PUBLISHED_NOT_BUILT_NOT_DEPLOYED",
+  "worktree": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+  "commit": "be7bb2631",
+  "files": ["docker/keycloak/Dockerfile", "cloudbuild.sign-image.yaml", "tools/deploy/validate-supply-chain-signing-config.test.mjs"],
+  "vendorTag": "26.7.5",
+  "vendorIndexDigest": "sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85",
+  "vendorLinuxAmd64Digest": "sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d",
+  "vendorInventorySource": "https://quay.io/api/v1/repository/keycloak/keycloak/manifest/sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d/security?vulnerabilities=true",
+  "vendorInventoryStatus": "scanned",
+  "vendorInventoryPackages": {"io.netty:netty-handler":"4.1.138.Final", "bcprov":"1.86", "pcre2":"10.40-6.el9"},
+  "removedKeycloakExceptions": 7,
+  "additionalRemovedExpiredExceptions": 9,
+  "renewedExceptions": 0,
+  "severityThresholdAndOnlyFixedUnchanged": true,
+  "focusedTests": {"total":15,"passed":15,"failed":0,"actualExit":0,"qualification":"Static exception configuration only. Normal fresh scan must still block the retained fixable Critical Tailscale findings; no severity/fix-policy change or exception renewal."},
+  "remainingProof": ["Fresh scan/SBOM of derived replacement digest", "Real vendor-patch authentication compatibility", "Unchanged signing gates pass", "Separate source-publication and staging-rollout approval"],
+  "releaseNotes": "https://github.com/keycloak/keycloak/releases/tag/26.7.5",
+  "qualification": "Vendor package inventory confirms candidate dependency versions. It does not prove the derived replacement image is built, scanned, signed or compatible with live authentication. No cloud build, signing, exception renewal, push or rollout occurred."
+}

@@ -1,0 +1,91 @@
+{
+  "accepted": 60,
+  "open": 73,
+  "astra": {
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "review": "Supported opaque IDs must be preserved; one native case-collision discriminator before choosing legacy policy. Complete DA07, A08, LP08 from existing helpers. Further agent review blocked by thread limit."
+  },
+  "jev": {
+    "v07Collision": [
+      {
+        "model": "typesafe/jev-1.13-20260917",
+        "answers": {
+          "next": {
+            "type": "choice",
+            "choice": "collision",
+            "probabilities": {
+              "lower_fixture": 0,
+              "insufficient_evidence": 0,
+              "collision": 0.99,
+              "trim_only": 0,
+              "marker": 0.01,
+              "none_match": 0
+            },
+            "confidence": 0.98
+          }
+        },
+        "usage": {
+          "input_tokens": 815,
+          "output_tokens": 68,
+          "cost": 0.00003423
+        },
+        "id": "gen-dec-1791021710-p0hOovYAiobdsHfiifP1",
+        "provider": "TypeSafe"
+      }
+    ],
+    "da07Stop": [
+      {
+        "model": "typesafe/jev-1.13-20260917",
+        "answers": {
+          "next": {
+            "type": "choice",
+            "choice": "cold",
+            "probabilities": {
+              "none_match": 0,
+              "insufficient_evidence": 0,
+              "cold": 1,
+              "discard": 0,
+              "replay": 0
+            },
+            "confidence": 1
+          }
+        },
+        "usage": {
+          "input_tokens": 770,
+          "output_tokens": 60,
+          "cost": 0.00003234
+        },
+        "id": "gen-dec-1791022289-Je9ReXwauTHclJL3XHfl",
+        "provider": "TypeSafe"
+      }
+    ],
+    "lp08Host": [
+      {
+        "model": "typesafe/jev-1.13-20260917",
+        "answers": {
+          "gate": {
+            "type": "choice",
+            "choice": "one_run",
+            "probabilities": {
+              "stop_access": 0.01,
+              "insufficient_evidence": 0,
+              "new_plan": 0,
+              "none_match": 0,
+              "one_run": 0.99
+            },
+            "confidence": 0.98
+          }
+        },
+        "usage": {
+          "input_tokens": 800,
+          "output_tokens": 63,
+          "cost": 0.0000336
+        },
+        "id": "gen-dec-1791022910-f1AKPlRDOh9ESNSjnEth",
+        "provider": "TypeSafe"
+      }
+    ]
+  },
+  "policy": "Judgments guide ordering; actual owner/browser/cold evidence determines acceptance."
+}

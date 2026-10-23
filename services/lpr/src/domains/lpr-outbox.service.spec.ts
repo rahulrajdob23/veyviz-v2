@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { LprOutboxService } from './lpr-outbox.service';
 
 describe('LprOutboxService', () => {
@@ -136,6 +136,29 @@ describe('LprOutboxService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it.each([{ records: [] }, { records: [{ eventId: 'legacy-event' }] }])('reads an existing command with exact scope and a bound of two (%j)', async ({ records }) => {
+    const exec = jest.fn().mockResolvedValue(records), lean = jest.fn(() => ({ exec }));
+    const limit = jest.fn(() => ({ lean })), model = { find: jest.fn(() => ({ limit })), updateOne: jest.fn() };
+    const service = new LprOutboxService(model as never);
+    const scope = {
+      tenantId: 'tenant-a', eventType: 'lpr.visit-session.decision.requested',
+      aggregateType: 'lpr.visit-session', aggregateId: 'visit-1', idempotencyKey: 'original-key',
+    };
+    await expect(service.findExistingCommand(scope)).resolves.toEqual(records[0] ?? null);
+    expect(model.find).toHaveBeenCalledWith(scope);
+    expect(limit).toHaveBeenCalledWith(2);
+    expect(model.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([{ records: [{ eventId: 'event-1' }, { eventId: 'event-2' }] }, { records: [{ eventId: '' }] }])('refuses an ambiguous existing command instead of choosing a receipt (%j)', async ({ records }) => {
+    const model = { find: jest.fn(() => ({ limit: () => ({ lean: () => ({ exec: async () => records }) }) })) };
+    const service = new LprOutboxService(model as never);
+    await expect(service.findExistingCommand({
+      tenantId: 'tenant-a', eventType: 'lpr.visit-session.decision.requested',
+      aggregateType: 'lpr.visit-session', aggregateId: 'visit-1', idempotencyKey: 'original-key',
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it('claims only due summary facts and marks successful delivery published', async () => {
     const event = {
       eventId: 'fact-1',
@@ -144,6 +167,7 @@ describe('LprOutboxService', () => {
       status: 'processing',
       attemptCount: 1,
       maxAttempts: 5,
+      nextAttemptAt: new Date('2026-07-11T00:00:30.000Z'),
     };
     const exec = jest.fn().mockResolvedValue(event);
     const model = {
@@ -174,7 +198,13 @@ describe('LprOutboxService', () => {
       { new: true, sort: { nextAttemptAt: 1, occurredAt: 1 }, lean: true },
     );
     expect(model.updateOne).toHaveBeenCalledWith(
-      { eventId: 'fact-1', tenantId: 'tenant-a', status: 'processing' },
+      {
+        eventId: 'fact-1',
+        tenantId: 'tenant-a',
+        status: 'processing',
+        attemptCount: 1,
+        nextAttemptAt: { $eq: event.nextAttemptAt, $gt: now },
+      },
       {
         $set: { status: 'published', publishedAt: now },
         $unset: { lastError: '', nextAttemptAt: '' },
@@ -186,7 +216,12 @@ describe('LprOutboxService', () => {
     const model = { updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }) };
     const service = new LprOutboxService(model as never);
     const now = new Date('2026-07-11T00:00:00.000Z');
-    const base = { eventId: 'fact-1', tenantId: 'tenant-a', maxAttempts: 5 };
+    const base = {
+      eventId: 'fact-1',
+      tenantId: 'tenant-a',
+      maxAttempts: 5,
+      nextAttemptAt: new Date('2026-07-11T00:00:30.000Z'),
+    };
 
     await service.markDeliveryFailed(
       { ...base, attemptCount: 1 } as never,
@@ -199,6 +234,20 @@ describe('LprOutboxService', () => {
       now,
     );
 
+    expect(model.updateOne.mock.calls[0][0]).toEqual({
+      eventId: 'fact-1',
+      tenantId: 'tenant-a',
+      status: 'processing',
+      attemptCount: 1,
+      nextAttemptAt: { $eq: base.nextAttemptAt, $gt: now },
+    });
+    expect(model.updateOne.mock.calls[1][0]).toEqual({
+      eventId: 'fact-1',
+      tenantId: 'tenant-a',
+      status: 'processing',
+      attemptCount: 5,
+      nextAttemptAt: { $eq: base.nextAttemptAt, $gt: now },
+    });
     expect(model.updateOne.mock.calls[0][1].$set).toMatchObject({
       status: 'pending',
       lastError: 'analytics unavailable',

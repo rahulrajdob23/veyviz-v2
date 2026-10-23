@@ -1,0 +1,16 @@
+{
+  "stage": "Root documentation instruction update",
+  "startUserMessageUtc": "2026-10-09T19:25:10.209Z",
+  "baselineNativeRecordUtc": "2026-10-09T19:22:35.332Z",
+  "asOfNativeRecordUtc": "2026-10-09T19:32:00.649Z",
+  "inputTokens": 1501898,
+  "cachedInputSubset": 1469440,
+  "outputTokens": 13083,
+  "reasoningOutputSubset": 3601,
+  "totalTokens": 1514981,
+  "uncachedInputPlusOutput": 45541,
+  "maximumObservedNativeLastUsageTokens": 162752,
+  "scope": "Exact native counter difference through stated cutoff; excludes this receipt tool result and final response",
+  "ultraUsed": false,
+  "counting": "Cached input and reasoning output are subsets and are not added twice"
+}

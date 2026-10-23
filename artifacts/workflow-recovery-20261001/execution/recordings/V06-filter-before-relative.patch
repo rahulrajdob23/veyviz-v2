@@ -1,0 +1,23 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/recordings/V06-source-before/problem.filter.ts b/services/api-gateway/src/common/problem.filter.ts
+index 721a06f51..60abb9aeb 100644
+--- a/artifacts/workflow-recovery-20261001/execution/recordings/V06-source-before/problem.filter.ts
++++ b/services/api-gateway/src/common/problem.filter.ts
+@@ -9,6 +9,7 @@ import {
+ import { Request, Response } from 'express';
+ import { ZodError } from 'zod';
+ import { AppI18nService } from '../i18n/app-i18n.service';
++import { MediaRangeNotSatisfiableException } from '../services/storage.service';
+ import { sanitizeLogText } from './log-sanitization';
+ 
+ type ProblemDetails = {
+@@ -67,6 +68,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
+     // `removeHeader`, for a leak nobody can reach unauthenticated. Add it there if that route ever
+     // fronts an unauthenticated door.
+     response.setHeader('Cache-Control', 'no-store');
++    if (exception instanceof MediaRangeNotSatisfiableException && exception.contentRange) {
++      response.setHeader('Content-Range', exception.contentRange);
++      response.setHeader('Accept-Ranges', 'bytes');
++    }
+     if (
+       this.isIamUnavailable(exception) ||
+       this.isDownstreamUnreachable(exception)

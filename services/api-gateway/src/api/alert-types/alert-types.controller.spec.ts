@@ -192,6 +192,47 @@ describe('AlertTypesController', () => {
     expect(service.delete).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [{ enabled: false }, 'disable, remap, or change scope for'],
+    [{ scope: { siteIds: ['site-b'] } }, 'disable, remap, or change scope for'],
+    [{ key: 'renamed_type' }, 'disable, remap, or change scope for'],
+  ])(
+    'refuses unsafe updates to an alert type with active rules (%j)',
+    async (patch, action) => {
+      const service = {
+        list: jest
+          .fn()
+          .mockResolvedValue([{ id: 'type-1', key: 'crowd_threshold' }]),
+        update: jest.fn(),
+      };
+      const drawingRules = {
+        alertTypeReferences: jest.fn().mockResolvedValue({
+          data: [
+            { ruleId: 'rule-a', registryId: 'agent-1-cam-01', name: 'Lobby' },
+          ],
+        }),
+      };
+      const controller = new AlertTypesController(
+        service as unknown as AlertTypesGatewayContract,
+        drawingRules as unknown as DrawingRevisionsService,
+      );
+
+      await expect(
+        controller.update({ id: 'type-1' }, patch as any, 'tenant-a'),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'alert_type_referenced',
+          message: expect.stringContaining(action),
+        },
+      });
+      expect(drawingRules.alertTypeReferences).toHaveBeenCalledWith(
+        'tenant-a',
+        'crowd_threshold',
+      );
+      expect(service.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('fails closed when the rules owner cannot be asked', async () => {
     const service = {
       list: jest

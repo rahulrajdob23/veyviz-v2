@@ -1,0 +1,324 @@
+{
+  "capturedAt": "2026-10-02T18:29:38.833Z",
+  "checks": [
+    {
+      "name": "DA02 cold explicit owned scope: URL, visible controls and remembered state",
+      "status": "pass",
+      "actual": {
+        "url": {
+          "cameraId": "workflow-owner-20261002-fde507d6-camera",
+          "category": "operational",
+          "from": "1790921215999",
+          "limit": "25",
+          "page": "2",
+          "severity": "high",
+          "siteId": "workflow-owner-20261002-fde507d6-site",
+          "sort": "camera",
+          "sortDirection": "asc",
+          "to": "1790921217001",
+          "type": "workflow-owner-20261002-fde507d6-alerts-second",
+          "view": "events"
+        },
+        "ownedScope": true,
+        "visibleCategory": "Operational",
+        "nonemptyOwnedTypeCamera": true,
+        "timeInputs": [
+          "2026-10-02",
+          "11:36",
+          "2026-10-02",
+          "11:36"
+        ]
+      }
+    },
+    {
+      "name": "DA02 real previous-page control, browser Back and Forward restore pagination",
+      "status": "pass",
+      "actual": {
+        "previous": "2",
+        "current": "1",
+        "backForwardExact": true
+      }
+    },
+    {
+      "name": "DA02 actual category, severity, type, camera, time, search and sort controls converge",
+      "status": "pass",
+      "actual": {
+        "controls": [
+          "category",
+          "severity",
+          "type",
+          "camera",
+          "time",
+          "search",
+          "sort"
+        ],
+        "url": {
+          "category": "operational",
+          "from": "1790962182150",
+          "limit": "25",
+          "query": "workflow-navigation-owned",
+          "severity": "high,critical",
+          "siteId": "workflow-owner-20261002-fde507d6-site",
+          "sort": "camera",
+          "to": "1790965782150",
+          "view": "events"
+        }
+      }
+    },
+    {
+      "name": "DA02 site control availability is inspected without inventing an Alerts site selector",
+      "status": "pass",
+      "actual": {
+        "explicitOwnedSite": true,
+        "alertsSiteSelectorCount": 0,
+        "globalSiteShowsAll": true
+      }
+    },
+    {
+      "name": "DA02 Analytics/sidebar return and reload restore exact remembered filters",
+      "status": "pass",
+      "actual": {
+        "sidebarClick": true,
+        "reloadExact": true,
+        "url": {
+          "category": "operational",
+          "from": "1790962182150",
+          "limit": "25",
+          "query": "workflow-navigation-owned",
+          "severity": "high,critical",
+          "siteId": "workflow-owner-20261002-fde507d6-site",
+          "sort": "camera",
+          "to": "1790965782150",
+          "view": "events"
+        }
+      }
+    },
+    {
+      "name": "DA03 actual Dashboard explicit System Incidents link overrides conflicting memory",
+      "status": "pass",
+      "actual": {
+        "actualClickedLink": true,
+        "incoming": {
+          "from": "1790879400000",
+          "timeBasis": "detection_event_time",
+          "to": "1790965740000",
+          "view": "incidents"
+        },
+        "overrodeConflictingMemory": true
+      }
+    },
+    {
+      "name": "DA03 inspect actual Analytics explicit Alerts link, click only if naturally rendered",
+      "status": "pass",
+      "actual": {
+        "explicitAlertsLinks": 0,
+        "notManufactured": true
+      }
+    },
+    {
+      "name": "DA03 Reset, sidebar return and cold reload clear URL/memory/page without resurrecting old state",
+      "status": "pass",
+      "actual": {
+        "urlClear": true,
+        "memoryClear": true,
+        "pageDefault": true
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "id": "DA02",
+      "variant": "site control",
+      "reason": "Alerts filter panel has no site selector; global site preference is separate from URL site scope",
+      "source": "apps/web/app/[locale]/alerts/page.tsx:620-856; siteId parsed347/query1037"
+    },
+    {
+      "id": "DA03",
+      "variant": "Analytics explicit Alerts link",
+      "reason": "No naturally rendered query-scoped Alerts anchor; current Analytics source has no Alerts route/link builder",
+      "source": "apps/web/app/[locale]/analytics/page.tsx; no /alerts route construction"
+    }
+  ],
+  "responses": [
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "2",
+        "severity": "high",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "type": "workflow-owner-20261002-fde507d6-alerts-second",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "1",
+        "severity": "high",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "type": "workflow-owner-20261002-fde507d6-alerts-second",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "2",
+        "severity": "high",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "type": "workflow-owner-20261002-fde507d6-alerts-second",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "1",
+        "severity": "high",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "type": "workflow-owner-20261002-fde507d6-alerts-second",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "1",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "type": "workflow-owner-20261002-fde507d6-alerts-second",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "cameraId": "workflow-owner-20261002-fde507d6-camera",
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "1",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "category": "operational",
+        "from": "1790921215999",
+        "limit": "25",
+        "page": "1",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790921217001",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "category": "operational",
+        "from": "1790962182150",
+        "limit": "25",
+        "page": "1",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790965782150",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "category": "operational",
+        "from": "1790962182150",
+        "limit": "25",
+        "page": "1",
+        "query": "workflow-navigation-owned",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790965782150",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "category": "operational",
+        "from": "1790962182150",
+        "limit": "25",
+        "page": "1",
+        "query": "workflow-navigation-owned",
+        "severity": "high,critical",
+        "siteId": "workflow-owner-20261002-fde507d6-site",
+        "to": "1790965782150",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "from": "1790879400000",
+        "limit": "200",
+        "page": "1",
+        "to": "1790965740000",
+        "view": "incidents"
+      }
+    },
+    {
+      "status": 200,
+      "params": {
+        "from": "1790879400000",
+        "limit": "50",
+        "page": "1",
+        "timeBasis": "detection_event_time",
+        "to": "1790965740000",
+        "view": "incidents"
+      }
+    }
+  ],
+  "blockedMutations": 15,
+  "businessWrites": 0,
+  "mockedProductReplies": false,
+  "limits": [
+    "Actual deployed staging and authorized human session; no unreleased local source acceptance. Isolated browser preferences only. No customer rows, raw bodies, screenshots, traces, cookies or credentials exported. Actual control labels are retained only if standard copy or owned fixture labels. No denominator changes or business writes."
+  ],
+  "currentStep": "DA03 Reset, sidebar return and cold reload clear URL/memory/page without resurrecting old state",
+  "completed": true,
+  "matrixComplete": false,
+  "finishedAt": "2026-10-02T18:29:50.452Z",
+  "sourceAuditHashes": {
+    "apps/web/app/[locale]/alerts/page.tsx": "c228fb4731a0ed5c37762356900948ae073223bb855ab4be9b6904d28083dfde",
+    "apps/web/lib/alerts-url-state.ts": "445661feb38c5462ef71d947b66a85eee61c33ef43eb48ff109f922aa257ebd5",
+    "apps/web/app/[locale]/analytics/page.tsx": "4e259f9ea505f61595ef2e7ec31767ae9333318926443374ba9d417bd874a843",
+    "apps/web/components/dashboard/hub-dashboard.tsx": "36509e4c9252b754fdfbde4d02df315343975fe5603d7767eafeb543baca689f"
+  }
+}

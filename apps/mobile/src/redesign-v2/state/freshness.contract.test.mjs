@@ -49,8 +49,33 @@ test('whenExact() names today and yesterday before it falls back to a date', () 
   assert.equal(whenExact(dayBefore.toISOString(), local), `Yesterday \u00b7 ${pad(dayBefore)}`);
   assert.equal(
     whenExact(twoDaysBefore.toISOString(), local),
-    `24 Jul \u00b7 ${pad(twoDaysBefore)}`,
+    `${new Intl.DateTimeFormat(undefined, { calendar: 'gregory', day: 'numeric', month: 'short' }).format(twoDaysBefore)} \u00b7 ${pad(twoDaysBefore)}`,
   );
+});
+
+test('exact dates follow regional month order and digits while preserving the compact clock', () => {
+  const instant = '2026-07-24T12:04:37.000Z';
+  const reference = new Date('2026-07-26T15:00:00.000Z');
+  assert.equal(whenExact(instant, reference, { locale: 'en-GB', timeZone: 'UTC' }), '24 Jul \u00b7 12:04');
+  assert.equal(whenExact(instant, reference, { locale: 'en-US', timeZone: 'UTC' }), 'Jul 24 \u00b7 12:04');
+  const arabic = whenExact(instant, reference, { locale: 'ar-EG', timeZone: 'UTC' });
+  assert.match(arabic, /\u0662\u0664/);
+  assert.match(arabic, /\u0661\u0662:\u0660\u0664/);
+  assert.doesNotMatch(arabic, /Jul|12:04|37/);
+});
+
+test('an explicit display timezone determines civil-day labels across midnight and DST', () => {
+  const newYear = new Date('2026-12-31T20:00:00.000Z');
+  const observed = '2026-12-31T17:00:00.000Z';
+  assert.equal(whenExact(observed, newYear, { locale: 'en-GB', timeZone: 'Asia/Kolkata' }), 'Yesterday \u00b7 22:30');
+  assert.equal(whenExact(observed, newYear, { locale: 'en-GB', timeZone: 'UTC' }), 'Today \u00b7 17:00');
+  assert.equal(whenExact('2026-03-28T23:30:00.000Z', new Date('2026-03-29T22:30:00.000Z'), { locale: 'en-GB', timeZone: 'Europe/London' }), 'Yesterday \u00b7 23:30');
+});
+
+test('invalid reference times or explicit zones never fabricate a local clock', () => {
+  const instant = '2026-07-24T12:04:37.000Z';
+  assert.equal(whenExact(instant, new Date('invalid')), 'Time unknown');
+  assert.equal(whenExact(instant, now, { timeZone: 'Mars/Olympus' }), 'Time unknown');
 });
 
 test('whenExact() never shows seconds and has one word for a missing time', () => {
@@ -65,3 +90,14 @@ function pad(d) {
   const two = (n) => String(n).padStart(2, '0');
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
+
+test('Arabic freshness translates unavailable, relative-day and plural forms with Arabic digits', () => {
+  const context = { locale: 'ar-EG', timeZone: 'UTC' };
+  assert.equal(age(null, now, context), 'الوقت غير معروف');
+  assert.equal(age('2026-07-26T11:56:00.000Z', now, context), '٤ د');
+  assert.equal(formatFreshness('2026-07-26T11:58:00.000Z', now, context), 'آخر ظهور قبل دقيقتين');
+  assert.equal(formatFreshness('2026-07-26T11:56:00.000Z', now, context), 'آخر ظهور قبل ٤ دقائق');
+  assert.equal(whenExact('2026-07-26T11:56:00.000Z', now, context), 'اليوم · ١١:٥٦');
+  assert.equal(whenExact('2026-07-25T11:56:00.000Z', now, context), 'أمس · ١١:٥٦');
+  assert.equal(formatFreshness(null, now, context), 'آخر ظهور — غير معروف');
+});

@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-10-03T02:24:35.129Z",
+  "status": "failed",
+  "oracle": "Human evidence access must recheck current owner scope through authenticated product proxy after permission revocation",
+  "searchId": "4b921b9f-fae6-48c4-a06f-e37f81a8070f",
+  "taskId": "3d1f1cea-0c1e-4d9b-aa7f-7c329bfa3e0f",
+  "searchStatus": "running",
+  "nativePublicFrameUrlIsExternal": true,
+  "nativePublicReadAfterMidRunRevocation": 404,
+  "cachedMediaBefore": {
+    "status": 200,
+    "bytes": 5068
+  },
+  "cachedMediaAfterRevocation": {
+    "status": 200,
+    "bytes": 5068
+  },
+  "actualPersistedResults": 1,
+  "inputLimits": "Trusted synthetic principal/callback and controlled TLS external evidence storage. Real native IAM/Topology/Forensics owner, callback validation and PG persistence. No staging mutation, OIDC, inference or external messaging claim."
+}

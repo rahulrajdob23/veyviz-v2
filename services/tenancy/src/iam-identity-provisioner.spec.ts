@@ -153,19 +153,71 @@ test('provision-identity sends the three live IAM commands against the realm, wh
   assert.deepEqual(sent[2].message.body, { roles: [...TENANT_REALM_ROLES] });
 });
 
-// AUTH-001 keeps the confidential direct-grant client default-off behind an explicit tenant
-// allowlist. A newly created tenant must not get one by inheriting a default from its own creation.
-test('ensure-clients never asks for the native credential login client', async () => {
-  const adapter = provisioner(() => converged('client:hub-web'));
+test('customer ensure-clients follows the strict default-off native sign-in policy', async () => {
+  const original = process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED;
+  try {
+    for (const value of [undefined, 'false', 'TRUE', 'true']) {
+      restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', value);
+      const native = 'client:hub-mobile-native-direct';
+      const adapter = provisioner(() => value === 'true'
+        ? converged(native, `${native}/protocol-mappers`, `${native}/default-client-scopes`, `${native}/optional-client-scopes`)
+        : converged('client:hub-web'));
+      await adapter.ensureClients(REQUEST);
+      assert.deepEqual(sent[0].message.body, { nativeCredentialLoginEnabled: value === 'true' });
+      assert.equal(sent[0].message.tenantId, REQUEST.slug);
+      await adapter.onModuleDestroy();
+    }
+  } finally {
+    restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', original);
+  }
+});
 
-  await adapter.ensureClients(REQUEST);
 
-  assert.deepEqual(sent[0].message.body, {});
-  assert.equal(
-    JSON.stringify(sent[0].message).includes('nativeCredentialLogin'),
-    false,
-    'the direct-grant client must not be requested at provisioning time, in any form',
-  );
+test('native-enabled customer creation refuses success missing any required native completion receipt', async () => {
+  const previous = process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED;
+  const native = 'client:hub-mobile-native-direct';
+  const required = [native, `${native}/protocol-mappers`, `${native}/default-client-scopes`, `${native}/optional-client-scopes`];
+  process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+  try {
+    for (const resources of [[], ['client:hub-web'], ...required.map((omitted) => required.filter((resource) => resource !== omitted))]) {
+      const adapter = provisioner(() => converged(...resources));
+      try {
+        const error = await stepErrorFrom(() => adapter.ensureClients(REQUEST));
+        assert.equal(error.code, TENANCY_OPERATION_ERROR_CODES.identityConvergeFailed);
+        assert.equal(error.detailSafe, TENANCY_DETAIL_CODES.iamConvergeIncomplete);
+        assert.equal(error.retryable, true);
+      } finally {
+        await adapter.onModuleDestroy();
+      }
+    }
+  } finally {
+    restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', previous);
+  }
+});
+
+test('native-enabled customer creation accepts completed resources without creation-only receipts', async () => {
+  const previous = process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED;
+  const native = 'client:hub-mobile-native-direct';
+  const required = [native, `${native}/protocol-mappers`, `${native}/default-client-scopes`, `${native}/optional-client-scopes`];
+  process.env.MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED = 'true';
+  try {
+    for (const outcome of ['created', 'converged', 'unchanged']) {
+      const adapter = provisioner(() => ({
+        success: true,
+        realm: REQUEST.slug,
+        results: required.map((resource) => ({ resource, outcome })),
+      }));
+      try {
+        await adapter.ensureClients(REQUEST);
+        assert.equal(sent[0].message.tenantId, REQUEST.slug);
+        assert.deepEqual(sent[0].message.body, { nativeCredentialLoginEnabled: true });
+      } finally {
+        await adapter.onModuleDestroy();
+      }
+    }
+  } finally {
+    restoreEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED', previous);
+  }
 });
 
 /* ---------------------------------------------------------------------------------------------

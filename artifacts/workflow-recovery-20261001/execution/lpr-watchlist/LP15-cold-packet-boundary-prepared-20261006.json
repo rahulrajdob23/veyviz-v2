@@ -1,0 +1,103 @@
+{
+  "kind": "LP15-advanced-IPC-cold-packet-live-NestApplication-boundary-fix-source-only",
+  "completed": true,
+  "originalActual": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006.state.json",
+    "sha256": "5ba576bcc805dc115a0d186d39c052578863ed21f64b14d5eb0dee42470b5d68"
+  },
+  "originalFailure": {
+    "name": "Error",
+    "message": "#<NestApplication> could not be cloned."
+  },
+  "priorDescriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-14-20261006-runtime-descriptor.json",
+    "sha256": "2772c81932930577bfde39b6ab387abdcb5f91f936061481625c72f4206cac72"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "33d3fbec417066f9ed1ac43bdccd745c7c814c884a67b8d726e565a85f9630ee",
+    "bytes": 26294,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 3,
+    "samePrivateFileUpdated": true
+  },
+  "all256PriorPinsUnchanged": true,
+  "changes": [
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail14-main-20261006.cjs",
+        "sha256": "75ac08833791d546433488646a3d882dc1f0203bff7e5f43c2a997b7744a05fa"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-main-20261006.cjs",
+        "sha256": "a6cbd1fe941fc567254c0bdd87d768d06b5d8ffb930ac7744f10cb41a688025e"
+      },
+      "deltas": [
+        {
+          "before": "async function childCold({input,fault,receipt}){",
+          "after": "function coldInput(input){\n const{retainedCheckpointInput,currentCheckpoint,keycloakBase,iamPort,actorId,admin,humans,decision,media,uiRateLimitRetryUsed,expiredStorageState,sourcePins}=input,{webUrl,nextAuthSecret,authRedisUrl}=input.http;\n return structuredClone({retainedCheckpointInput,currentCheckpoint,http:{webUrl,nextAuthSecret,authRedisUrl},keycloakBase,iamPort,actorId,admin,humans,decision,media,uiRateLimitRetryUsed,expiredStorageState,sourcePins});\n}\nasync function childCold({input,fault,receipt}){\n input=coldInput(input);",
+          "count": 1
+        },
+        {
+          "before": "module.exports={runMain,runCold,coldLp10,childCold};",
+          "after": "module.exports={runMain,runCold,coldLp10,childCold,coldInput};",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "before": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail14-private-launch-20261006.cjs",
+        "sha256": "ea9f8a84998684be50716e10730693002cff426b3e7489b099c3ba04ff1c702e"
+      },
+      "after": {
+        "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail15-private-launch-20261006.cjs",
+        "sha256": "0c650a55fbd7431392f59c75161df3fc84b41e0fc06bd11cf137daf0b1168861"
+      },
+      "deltas": [
+        {
+          "before": "LP09-LP10-native-postA09-tail14-main-20261006.cjs",
+          "after": "LP09-LP10-native-postA09-tail15-main-20261006.cjs",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "exactFault": {
+    "caller": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-tail14-main-20261006.cjs",
+    "callerLine": 18,
+    "field": "input.http = state.http",
+    "producer": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-checkpoint-http-20261005.cjs",
+    "producerLine": 40,
+    "liveField": "http.gateway",
+    "cloneCall": "child.send({type: cold_input, input}) with advanced V8 serialization",
+    "cloneCallLine": 11
+  },
+  "correction": "Project the 13 existing cold packet data fields and the 3 HTTP string fields; structuredClone before child fork. Live gateway/state/services never enter the packet.",
+  "unchanged": [
+    "native main business assertions",
+    "all independent cold assertions",
+    "private IPC transport and credentials scope",
+    "source availability six reviewed changes",
+    "retry limits and supervision bounds",
+    "original LP14 error and closed cleanup"
+  ],
+  "retainedActualCurrentSource": {
+    "missingNativeMetadata": true,
+    "missingUiBadgeAndNoPlayLink": true,
+    "privateProxy404": true,
+    "renewedSameOwnedClipDecoded": true
+  },
+  "actualMainTailClaim": false,
+  "independentColdStillPending": true,
+  "deferredBinding": "Latest root closed LP14 monitor/custody required before a new descriptor; old ae14 checkpoint must never be restored.",
+  "checkpointWrites": 0,
+  "owners": 0,
+  "auth": 0,
+  "runtimeExecuted": false,
+  "familyAccepted": false
+}

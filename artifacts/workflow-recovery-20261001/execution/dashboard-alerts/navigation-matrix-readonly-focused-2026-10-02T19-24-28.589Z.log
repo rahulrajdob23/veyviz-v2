@@ -1,0 +1,267 @@
+[1A[2K[2m[WebServer] [22m(node:25496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m[Error: Could not find a production build in the '.next' directory. Try building your app with 'next build' before starting the production server. https://nextjs.org/docs/messages/production-start-no-build-id]
+
+
+Running 6 tests using 1 worker
+
+[1A[2K(node:27340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:27340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant
+[1A[2K  1) [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/login
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/login", waiting until "domcontentloaded"[22m
+
+
+      193 |   const rememberedUrlKey = `veyviz:alerts:last-url:${encodeURIComponent(user.tenant.trim().toLowerCase())}`;
+      194 |   await mockAlertsApis(page);
+    > 195 |   await page.goto('/en/login', { waitUntil: 'domcontentloaded' });
+          |              ^
+      196 |   await page.evaluate(({ key }) => localStorage.setItem(key, 'siteId=site-old&severity=high'), {
+      197 |     key: rememberedUrlKey,
+      198 |   });
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:195:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--54231--entry-restores-this-tenant-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:31244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:31244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[2/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:222:5 › local site scope survives cold unknown scope and browser history without changing global context
+[1A[2K  2) [chromium] › tests\e2e\alerts-url-state.spec.ts:222:5 › local site scope survives cold unknown scope and browser history without changing global context 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/alerts?siteId=site-unavailable&severity=critical
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/alerts?siteId=site-unavailable&severity=critical", waiting until "domcontentloaded"[22m
+
+
+      226 |   await mockAlertsApis(page);
+      227 |   await page.setViewportSize({ width: 1920, height: 1080 });
+    > 228 |   await page.goto('/en/alerts?siteId=site-unavailable&severity=critical', {
+          |              ^
+      229 |     waitUntil: 'domcontentloaded',
+      230 |   });
+      231 |   const siteScope = page.getByTestId('alerts-site-scope');
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:228:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-local-sit-9bf4e-out-changing-global-context-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-local-sit-9bf4e-out-changing-global-context-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-local-sit-9bf4e-out-changing-global-context-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-local-sit-9bf4e-out-changing-global-context-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:16220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:16220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[3/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:249:5 › explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters
+[1A[2K  3) [chromium] › tests\e2e\alerts-url-state.spec.ts:249:5 › explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/analytics
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/analytics", waiting until "domcontentloaded"[22m
+
+
+      253 |   await mockAlertsApis(page, true);
+      254 |   await page.setViewportSize({ width: 1920, height: 1080 });
+    > 255 |   await page.goto('/en/analytics', { waitUntil: 'domcontentloaded' });
+          |              ^
+      256 |   const rememberedUrlKey = `veyviz:alerts:last-url:${encodeURIComponent(user.tenant.trim().toLowerCase())}`;
+      257 |   await page.evaluate((key) => localStorage.setItem(key, 'siteId=old-site&severity=critical&query=old&page=9'), rememberedUrlKey);
+      258 |   await page.getByRole('combobox').filter({ hasText: 'All sites' }).click();
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:255:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--5a82b-s-remembered-Alerts-filters-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--5a82b-s-remembered-Alerts-filters-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--5a82b-s-remembered-Alerts-filters-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-explicit--5a82b-s-remembered-Alerts-filters-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:19472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:19472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[4/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:285:5 › an unavailable camera scope stays selected and reports an error
+[1A[2K  4) [chromium] › tests\e2e\alerts-url-state.spec.ts:285:5 › an unavailable camera scope stays selected and reports an error 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/alerts?cameraId=camera-from-another-site
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/alerts?cameraId=camera-from-another-site", waiting until "domcontentloaded"[22m
+
+
+      287 |   await mockAlertsApis(page);
+      288 |
+    > 289 |   await page.goto('/en/alerts?cameraId=camera-from-another-site', {
+          |              ^
+      290 |     waitUntil: 'domcontentloaded',
+      291 |   });
+      292 |
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:289:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-an-unavai-be85d-lected-and-reports-an-error-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-an-unavai-be85d-lected-and-reports-an-error-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-an-unavai-be85d-lected-and-reports-an-error-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-an-unavai-be85d-lected-and-reports-an-error-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:28780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:28780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[5/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:298:5 › direct Alerts links and browser history restore filters, sort and pagination
+[1A[2K  5) [chromium] › tests\e2e\alerts-url-state.spec.ts:298:5 › direct Alerts links and browser history restore filters, sort and pagination 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=1790744400000&to=1790751600000&query=Gate&page=1&limit=25&sort=severity&sortDirection=asc
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=1790744400000&to=1790751600000&query=Gate&page=1&limit=25&sort=severity&sortDirection=asc", waiting until "domcontentloaded"[22m
+
+
+      303 |   await page.setViewportSize({ width: 1440, height: 900 });
+      304 |
+    > 305 |   await page.goto(
+          |              ^
+      306 |     `/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=${eventTime - 3_600_000}&to=${eventTime + 3_600_000}&query=Gate&page=1&limit=25&sort=severity&sortDirection=asc`,
+      307 |     { waitUntil: 'domcontentloaded' },
+      308 |   );
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:305:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-direct-Al-56372-filters-sort-and-pagination-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-direct-Al-56372-filters-sort-and-pagination-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-direct-Al-56372-filters-sort-and-pagination-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-direct-Al-56372-filters-sort-and-pagination-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K(node:28472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:28472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[6/6] [chromium] › tests\e2e\alerts-url-state.spec.ts:352:5 › alert actions keep filter context and link to the exact event recording window
+[1A[2K  6) [chromium] › tests\e2e\alerts-url-state.spec.ts:352:5 › alert actions keep filter context and link to the exact event recording window 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3100/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=1790744400000&to=1790751600000&query=Gate
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:3100/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=1790744400000&to=1790751600000&query=Gate", waiting until "domcontentloaded"[22m
+
+
+      356 |   await mockAlertsApis(page);
+      357 |   await page.setViewportSize({ width: 1440, height: 900 });
+    > 358 |   await page.goto(
+          |              ^
+      359 |     `/en/alerts?category=operational&severity=critical&siteId=kgf-studio&cameraId=cam-05&type=queue_threshold_exceeded&from=${eventTime - 3_600_000}&to=${eventTime + 3_600_000}&query=Gate`,
+      360 |     { waitUntil: 'domcontentloaded' },
+      361 |   );
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\alerts-url-state.spec.ts:358:14
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-alert-act-29ca1-xact-event-recording-window-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-alert-act-29ca1-xact-event-recording-window-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-alert-act-29ca1-xact-event-recording-window-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\dashboard-alerts\navigation-matrix-readonly-focused-2026-10-02T19-24-28.589Z-results\alerts-url-state-alert-act-29ca1-xact-event-recording-window-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  6 failed
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:189:5 › explicit Dashboard scopes override remembered state; unscoped entry restores this tenant 
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:222:5 › local site scope survives cold unknown scope and browser history without changing global context 
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:249:5 › explicit Analytics navigation carries chosen list scope and overrides remembered Alerts filters 
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:285:5 › an unavailable camera scope stays selected and reports an error 
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:298:5 › direct Alerts links and browser history restore filters, sort and pagination 
+    [chromium] › tests\e2e\alerts-url-state.spec.ts:352:5 › alert actions keep filter context and link to the exact event recording window 

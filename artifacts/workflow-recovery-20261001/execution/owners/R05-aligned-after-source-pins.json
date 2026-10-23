@@ -1,0 +1,555 @@
+{
+  "priorReceipt": "F01/F02 current fixture reused as input/dispatch boundary only; aligned R05 is independent",
+  "reviewedAdvance": "Root canonical full Forensics build4732 EXIT0; only Store authoritative result join pair advanced, both existing direct duplicate references retained. Original1/1/2/native cold goldens unchanged.",
+  "sourcePins": [
+    {
+      "source": "services\\iam\\src\\iam.controller.ts",
+      "sourceHash": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+      "dist": "services\\iam\\dist\\iam.controller.js",
+      "distHash": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\iam.service.ts",
+      "sourceHash": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+      "dist": "services\\iam\\dist\\domain\\iam.service.js",
+      "distHash": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a"
+    },
+    {
+      "source": "services\\iam\\src\\clients\\topology-camera-references.client.ts",
+      "sourceHash": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+      "dist": "services\\iam\\dist\\clients\\topology-camera-references.client.js",
+      "distHash": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d"
+    },
+    {
+      "source": "services\\iam\\src\\domain\\authorization-snapshot-signer.ts",
+      "sourceHash": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+      "dist": "services\\iam\\dist\\domain\\authorization-snapshot-signer.js",
+      "distHash": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.controller.ts",
+      "sourceHash": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.controller.js",
+      "distHash": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services\\topology\\src\\domains\\topology\\topology.service.ts",
+      "sourceHash": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "dist": "services\\topology\\dist\\domains\\topology\\topology.service.js",
+      "distHash": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services\\topology\\src\\services\\iam-authorization.client.ts",
+      "sourceHash": "3e594ae75faab89e9f8e40e3495e0191052c2ca8cc2bfffecb92719b9471cc7c",
+      "dist": "services\\topology\\dist\\services\\iam-authorization.client.js",
+      "distHash": "7f2246f39f15398bd52b115b2645310e0c6255967dbc80530387ef840ef0f0ab"
+    },
+    {
+      "source": "services\\topology\\src\\services\\cameras.service.ts",
+      "sourceHash": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "dist": "services\\topology\\dist\\services\\cameras.service.js",
+      "distHash": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191"
+    },
+    {
+      "source": "services\\topology\\src\\services\\sites.service.ts",
+      "sourceHash": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "dist": "services\\topology\\dist\\services\\sites.service.js",
+      "distHash": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.controller.ts",
+      "sourceHash": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.controller.js",
+      "distHash": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    },
+    {
+      "source": "services\\watchlist\\src\\domains\\watchlist\\watchlist.service.ts",
+      "sourceHash": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "dist": "services\\watchlist\\dist\\domains\\watchlist\\watchlist.service.js",
+      "distHash": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.service.ts",
+      "sourceHash": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.service.js",
+      "distHash": "e8b9ecd03d55b56ae34c833df485e25d8cd8fdedbbc2744a47ff3b5a4fbbae88"
+    },
+    {
+      "source": "services\\watchlist\\src\\services\\watchlist.store.ts",
+      "sourceHash": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "dist": "services\\watchlist\\dist\\services\\watchlist.store.js",
+      "distHash": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.controller.ts",
+      "sourceHash": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.controller.js",
+      "distHash": "61c74ac473acff4d3d7a05bf7b54efe72a142f84fcd0bb957bf17f5d09ffc2a2"
+    },
+    {
+      "source": "services\\recordings\\src\\domains\\recordings\\recordings.service.ts",
+      "sourceHash": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+      "dist": "services\\recordings\\dist\\domains\\recordings\\recordings.service.js",
+      "distHash": "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba"
+    },
+    {
+      "source": "services\\recordings\\src\\services\\recordings.service.ts",
+      "sourceHash": "0e2b08889c7f8779bedebee2a64249d8d735a747e11255413000560baab45796",
+      "dist": "services\\recordings\\dist\\services\\recordings.service.js",
+      "distHash": "408830b2a912ce23cda17bf589322337c2f62aabec5469b69058e3ad118f663c"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.controller.ts",
+      "sourceHash": "118dd4e565632272e6d2d7d2eb7919bc1c5a273a50b7ab0caac6dbce718f1cc6",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.controller.js",
+      "distHash": "81deea108807ff2c9d59347102ccc8c351eef56c881ba46cf9b90d996efef264"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\dependency-facade.service.ts",
+      "sourceHash": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd",
+      "dist": "services\\forensics\\dist\\dependencies\\dependency-facade.service.js",
+      "distHash": "70a09598de69b60569a28b097e7e7e91b479794b8fa3bb4fc6fa7dd27fc2c923"
+    },
+    {
+      "source": "services\\forensics\\src\\dependencies\\forensics-dependency.client.ts",
+      "sourceHash": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7",
+      "dist": "services\\forensics\\dist\\dependencies\\forensics-dependency.client.js",
+      "distHash": "6f0423bca0b7c9c8d2b23fc1a67bf8ae9352d01baa8ba43fc236c9e59655b99f"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics-owner.facade.ts",
+      "sourceHash": "0760ae753448c5531d9551669968f6536ff3634b8762f55372710322a05d03ed",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js",
+      "distHash": "1142a5a0a1c3444ec083615e9ae1a2ccfd4519b4ee01697ae41574959f1acd55"
+    },
+    {
+      "source": "services\\forensics\\src\\http-rpc-exception.filter.ts",
+      "sourceHash": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "dist": "services\\forensics\\dist\\http-rpc-exception.filter.js",
+      "distHash": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "source": "services\\forensics\\src\\persistence\\forensics-db.service.ts",
+      "sourceHash": "5c1f92e39ef5edc722a814b51a475a0dceb89be3f18220fb4ade6557b2a5808f",
+      "dist": "services\\forensics\\dist\\persistence\\forensics-db.service.js",
+      "distHash": "baa173599943f6426a769cf315eb7f7f6ba59cf9cfe87f62c7dc38e10f7cd442"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\forensics.store.ts",
+      "sourceHash": "69c8930d11ce6878ed5513e9f65c79ccfd3b70d4cbe5a3d844186feb6b15f62a",
+      "dist": "services\\forensics\\dist\\services\\forensics.store.js",
+      "distHash": "688c7290805f64ef0054dffdff6823930ff00b4ca98f66aea788c9422f482b43"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\ai-inbox.store.ts",
+      "sourceHash": "b902d4d0b652ff6931d994ef6ec970d1e3b03b219a8884c846330824588af08d",
+      "dist": "services\\forensics\\dist\\services\\ai-inbox.store.js",
+      "distHash": "59d9e359dd2371a992b13053c1fa221d74ef1cf2342b7ae046c765309b3e1f72"
+    },
+    {
+      "source": "services\\forensics\\src\\orchestrator\\forensics-outbox.store.ts",
+      "sourceHash": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9",
+      "dist": "services\\forensics\\dist\\orchestrator\\forensics-outbox.store.js",
+      "distHash": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.service.ts",
+      "sourceHash": "24f89ba1db48d94c9962cc192fbc86cda34a370e86be94833a8c6a6ffe88ae24",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.service.js",
+      "distHash": "d042ad5abf49fc6697bb1134a1f66af28cc458b8a6ab0716bb50d42a6d6fcd53"
+    },
+    {
+      "source": "services\\forensics\\src\\domains\\forensics\\forensics.controller.ts",
+      "sourceHash": "f2cc8ca1485db3b1d0fe5967a6737565ae27c7cc16555c98cd813d4fdda42044",
+      "dist": "services\\forensics\\dist\\domains\\forensics\\forensics.controller.js",
+      "distHash": "850a91d91df78edb682702b5c576c0ab2cba08caf62a3d9f345a3d675b1132cf"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-adapter.service.ts",
+      "sourceHash": "58a4558df6efedd499652e3adbf83b37da1a131a396f152e81448fbec808f75b",
+      "dist": "services\\forensics\\dist\\services\\processor-adapter.service.js",
+      "distHash": "71a0a5941058f4fd4758de8d471551ba6ae92de3d1612832ccef847cc505ac12"
+    },
+    {
+      "source": "services\\forensics\\src\\services\\processor-config.service.ts",
+      "sourceHash": "fa2033642325616a6730d025998c753cba72ce3c653cb42ba7d0ee4201fd8264",
+      "dist": "services\\forensics\\dist\\services\\processor-config.service.js",
+      "distHash": "ad9f5aade9214f260fa689181fa813e032fec3b076a120d154e022f5334392c0"
+    },
+    {
+      "source": "services\\forensics\\src\\workers\\forensics-dispatch.worker.ts",
+      "sourceHash": "c16efed2e0f7632d8c934a5fe04e8f4891785e75b00bc4c9571352b5d2d40bb5",
+      "dist": "services\\forensics\\dist\\workers\\forensics-dispatch.worker.js",
+      "distHash": "e6d59d12d3fe3564d2046af2d4ffcd774541bdad60c2fac4e7b7169d9ee02bbb"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\device-identity-postgres.service.ts",
+      "sourceHash": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+      "dist": "services\\device-identity\\dist\\persistence\\device-identity-postgres.service.js",
+      "distHash": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80"
+    },
+    {
+      "source": "services\\device-identity\\src\\persistence\\integration-subscription.store.ts",
+      "sourceHash": "e870933b4b91a473f1bed473f4391565abdb239596b13e3335a50d73f91a7436",
+      "dist": "services\\device-identity\\dist\\persistence\\integration-subscription.store.js",
+      "distHash": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\integration-subscriptions.service.ts",
+      "sourceHash": "9d0e396ea98df380381e55e4481c81cde5a754e498718f16eebc3d83591c85ba",
+      "dist": "services\\device-identity\\dist\\domain\\integration-subscriptions.service.js",
+      "distHash": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\service-client-lifecycle-owner.service.ts",
+      "sourceHash": "217ed4aa875453fe2042c8ec0470157f8a6386c2c9d2d9c847cef9a193b84dc7",
+      "dist": "services\\device-identity\\dist\\domain\\service-client-lifecycle-owner.service.js",
+      "distHash": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity.controller.ts",
+      "sourceHash": "75c791b4f00ea7494297d999984d0f0eccbe45a333d312505c3171137a04fd17",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity.controller.js",
+      "distHash": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de"
+    },
+    {
+      "source": "services\\device-identity\\src\\domain\\device-identity-authority.service.ts",
+      "sourceHash": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+      "dist": "services\\device-identity\\dist\\domain\\device-identity-authority.service.js",
+      "distHash": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f"
+    },
+    {
+      "source": "services/iam/src/iam.controller.ts",
+      "sourceHash": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+      "dist": "services/iam/dist/iam.controller.js",
+      "distHash": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1"
+    },
+    {
+      "source": "services/iam/src/domain/iam.service.ts",
+      "sourceHash": "62d241ba288bf2b2bef4d7016ab8c3ddec5afda44684d4650b7e31182375e5db",
+      "dist": "services/iam/dist/domain/iam.service.js",
+      "distHash": "021df803385d6bd45895a448159ee99d04ca9674e6aaeba16c1ada98a6090c6a"
+    },
+    {
+      "source": "services/iam/src/clients/topology-camera-references.client.ts",
+      "sourceHash": "3b38261c8de5db1210fd0331e03be6490ea8efa06a48c694aa2e761d65825a67",
+      "dist": "services/iam/dist/clients/topology-camera-references.client.js",
+      "distHash": "bd900b821ba8a80b3f74578d444c5e2e0c7428b342902d13bce5391674943e2d"
+    },
+    {
+      "source": "services/iam/src/domain/authorization-snapshot-signer.ts",
+      "sourceHash": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+      "dist": "services/iam/dist/domain/authorization-snapshot-signer.js",
+      "distHash": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "sourceHash": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "distHash": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5"
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "sourceHash": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "distHash": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae"
+    },
+    {
+      "source": "services/topology/src/services/iam-authorization.client.ts",
+      "sourceHash": "3e594ae75faab89e9f8e40e3495e0191052c2ca8cc2bfffecb92719b9471cc7c",
+      "dist": "services/topology/dist/services/iam-authorization.client.js",
+      "distHash": "7f2246f39f15398bd52b115b2645310e0c6255967dbc80530387ef840ef0f0ab"
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "sourceHash": "c37ed71b9598d4c8316d59a9c22d8abaf293b936f25ec9ed988099f81319e8a3",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "distHash": "91cce13a10b9150df67f283ea36ee3202b147ffdd09ba23782573e6c84723191"
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "sourceHash": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "distHash": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "sourceHash": "6642c04e9a19b430b8e9e35d1af7a7d81d1004da3194e2266afd93f8b58c94f9",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.controller.js",
+      "distHash": "285b4a562e07a4d7eb13a0250799a48538b43e05d861f568ad5a11f5171e22cd"
+    },
+    {
+      "source": "services/watchlist/src/domains/watchlist/watchlist.service.ts",
+      "sourceHash": "ea80f4fc3f1ba9629b62e77c968de76fc0f5f6ca22debd41d9d68c8325e93787",
+      "dist": "services/watchlist/dist/domains/watchlist/watchlist.service.js",
+      "distHash": "877718db486a85b3d1202f7232f456ffc68fad10872201a4b3b156e52c57bbf7"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.service.ts",
+      "sourceHash": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2",
+      "dist": "services/watchlist/dist/services/watchlist.service.js",
+      "distHash": "e8b9ecd03d55b56ae34c833df485e25d8cd8fdedbbc2744a47ff3b5a4fbbae88"
+    },
+    {
+      "source": "services/watchlist/src/services/watchlist.store.ts",
+      "sourceHash": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee",
+      "dist": "services/watchlist/dist/services/watchlist.store.js",
+      "distHash": "9690e0ec25ddb17828ec3284c915ebae796411dc671f4aaed028bf686081a7b0"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "sourceHash": "8b604fe90a5905a7c20cfbec4e7edea427f9cb7f3d509cd60157b408d5af4cb2",
+      "dist": "services/recordings/dist/domains/recordings/recordings.controller.js",
+      "distHash": "61c74ac473acff4d3d7a05bf7b54efe72a142f84fcd0bb957bf17f5d09ffc2a2"
+    },
+    {
+      "source": "services/recordings/src/domains/recordings/recordings.service.ts",
+      "sourceHash": "ac52b4c86dd7bf87ef3f7df67e2ed35d55beb02eecd077467f73bd989272935c",
+      "dist": "services/recordings/dist/domains/recordings/recordings.service.js",
+      "distHash": "ba3cf0171506a44731e71972c7c37a06159f432952a4c390814f479afd98c9ba"
+    },
+    {
+      "source": "services/recordings/src/services/recordings.service.ts",
+      "sourceHash": "0e2b08889c7f8779bedebee2a64249d8d735a747e11255413000560baab45796",
+      "dist": "services/recordings/dist/services/recordings.service.js",
+      "distHash": "408830b2a912ce23cda17bf589322337c2f62aabec5469b69058e3ad118f663c"
+    },
+    {
+      "source": "services/forensics/src/dependencies/dependency-facade.controller.ts",
+      "sourceHash": "118dd4e565632272e6d2d7d2eb7919bc1c5a273a50b7ab0caac6dbce718f1cc6",
+      "dist": "services/forensics/dist/dependencies/dependency-facade.controller.js",
+      "distHash": "81deea108807ff2c9d59347102ccc8c351eef56c881ba46cf9b90d996efef264"
+    },
+    {
+      "source": "services/forensics/src/dependencies/dependency-facade.service.ts",
+      "sourceHash": "05cb352d0d029fad385dd27fb44a6df95e14ba04b77205a0c160e5b916bedabd",
+      "dist": "services/forensics/dist/dependencies/dependency-facade.service.js",
+      "distHash": "70a09598de69b60569a28b097e7e7e91b479794b8fa3bb4fc6fa7dd27fc2c923"
+    },
+    {
+      "source": "services/forensics/src/dependencies/forensics-dependency.client.ts",
+      "sourceHash": "734de3758747d750e6b78254d3ffa87523399f4ec74d2e884992dfdc6c6e5cb7",
+      "dist": "services/forensics/dist/dependencies/forensics-dependency.client.js",
+      "distHash": "6f0423bca0b7c9c8d2b23fc1a67bf8ae9352d01baa8ba43fc236c9e59655b99f"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics-owner.facade.ts",
+      "sourceHash": "0760ae753448c5531d9551669968f6536ff3634b8762f55372710322a05d03ed",
+      "dist": "services/forensics/dist/domains/forensics/forensics-owner.facade.js",
+      "distHash": "1142a5a0a1c3444ec083615e9ae1a2ccfd4519b4ee01697ae41574959f1acd55"
+    },
+    {
+      "source": "services/forensics/src/http-rpc-exception.filter.ts",
+      "sourceHash": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+      "dist": "services/forensics/dist/http-rpc-exception.filter.js",
+      "distHash": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec"
+    },
+    {
+      "source": "services/forensics/src/persistence/forensics-db.service.ts",
+      "sourceHash": "5c1f92e39ef5edc722a814b51a475a0dceb89be3f18220fb4ade6557b2a5808f",
+      "dist": "services/forensics/dist/persistence/forensics-db.service.js",
+      "distHash": "baa173599943f6426a769cf315eb7f7f6ba59cf9cfe87f62c7dc38e10f7cd442"
+    },
+    {
+      "source": "services/forensics/src/services/forensics.store.ts",
+      "sourceHash": "69c8930d11ce6878ed5513e9f65c79ccfd3b70d4cbe5a3d844186feb6b15f62a",
+      "dist": "services/forensics/dist/services/forensics.store.js",
+      "distHash": "688c7290805f64ef0054dffdff6823930ff00b4ca98f66aea788c9422f482b43"
+    },
+    {
+      "source": "services/forensics/src/services/ai-inbox.store.ts",
+      "sourceHash": "b902d4d0b652ff6931d994ef6ec970d1e3b03b219a8884c846330824588af08d",
+      "dist": "services/forensics/dist/services/ai-inbox.store.js",
+      "distHash": "59d9e359dd2371a992b13053c1fa221d74ef1cf2342b7ae046c765309b3e1f72"
+    },
+    {
+      "source": "services/forensics/src/orchestrator/forensics-outbox.store.ts",
+      "sourceHash": "a9aec80397556aa25a913f758fa52b0c903cc6597adad3e4de61fc3b5c39d9c9",
+      "dist": "services/forensics/dist/orchestrator/forensics-outbox.store.js",
+      "distHash": "e969aaf939463301c6dd26e2df758bcb1930abd37951ab2ab8dfe2ad60791372"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics.service.ts",
+      "sourceHash": "24f89ba1db48d94c9962cc192fbc86cda34a370e86be94833a8c6a6ffe88ae24",
+      "dist": "services/forensics/dist/domains/forensics/forensics.service.js",
+      "distHash": "d042ad5abf49fc6697bb1134a1f66af28cc458b8a6ab0716bb50d42a6d6fcd53"
+    },
+    {
+      "source": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "sourceHash": "f2cc8ca1485db3b1d0fe5967a6737565ae27c7cc16555c98cd813d4fdda42044",
+      "dist": "services/forensics/dist/domains/forensics/forensics.controller.js",
+      "distHash": "850a91d91df78edb682702b5c576c0ab2cba08caf62a3d9f345a3d675b1132cf"
+    },
+    {
+      "source": "services/forensics/src/services/processor-adapter.service.ts",
+      "sourceHash": "58a4558df6efedd499652e3adbf83b37da1a131a396f152e81448fbec808f75b",
+      "dist": "services/forensics/dist/services/processor-adapter.service.js",
+      "distHash": "71a0a5941058f4fd4758de8d471551ba6ae92de3d1612832ccef847cc505ac12"
+    },
+    {
+      "source": "services/forensics/src/services/processor-config.service.ts",
+      "sourceHash": "fa2033642325616a6730d025998c753cba72ce3c653cb42ba7d0ee4201fd8264",
+      "dist": "services/forensics/dist/services/processor-config.service.js",
+      "distHash": "ad9f5aade9214f260fa689181fa813e032fec3b076a120d154e022f5334392c0"
+    },
+    {
+      "source": "services/forensics/src/workers/forensics-dispatch.worker.ts",
+      "sourceHash": "c16efed2e0f7632d8c934a5fe04e8f4891785e75b00bc4c9571352b5d2d40bb5",
+      "dist": "services/forensics/dist/workers/forensics-dispatch.worker.js",
+      "distHash": "e6d59d12d3fe3564d2046af2d4ffcd774541bdad60c2fac4e7b7169d9ee02bbb"
+    },
+    {
+      "source": "services/device-identity/src/persistence/device-identity-postgres.service.ts",
+      "sourceHash": "c53ace1a677a8a65cbf170b68d29dd7ea05865ee3dcf581959a0cc574281066a",
+      "dist": "services/device-identity/dist/persistence/device-identity-postgres.service.js",
+      "distHash": "ffc8e5e60825103d971c5706989761ad7997f95fcc4a350493993d5e3b96ee80"
+    },
+    {
+      "source": "services/device-identity/src/persistence/integration-subscription.store.ts",
+      "sourceHash": "e870933b4b91a473f1bed473f4391565abdb239596b13e3335a50d73f91a7436",
+      "dist": "services/device-identity/dist/persistence/integration-subscription.store.js",
+      "distHash": "89bee3b645f189e1c44d4f9ceeaa44aa7d6fc87317bc6502a842dd04911b01f4"
+    },
+    {
+      "source": "services/device-identity/src/domain/integration-subscriptions.service.ts",
+      "sourceHash": "9d0e396ea98df380381e55e4481c81cde5a754e498718f16eebc3d83591c85ba",
+      "dist": "services/device-identity/dist/domain/integration-subscriptions.service.js",
+      "distHash": "32f27eb317e1b2ae8c22c0d37daf29aeaa32a31058d36874ec845f5749ddf2ed"
+    },
+    {
+      "source": "services/device-identity/src/domain/service-client-lifecycle-owner.service.ts",
+      "sourceHash": "217ed4aa875453fe2042c8ec0470157f8a6386c2c9d2d9c847cef9a193b84dc7",
+      "dist": "services/device-identity/dist/domain/service-client-lifecycle-owner.service.js",
+      "distHash": "38f2bb7a3ab3c6c7508014c440ba6149fa87292da3d719ba90c97c44cacac77d"
+    },
+    {
+      "source": "services/device-identity/src/domain/device-identity.controller.ts",
+      "sourceHash": "75c791b4f00ea7494297d999984d0f0eccbe45a333d312505c3171137a04fd17",
+      "dist": "services/device-identity/dist/domain/device-identity.controller.js",
+      "distHash": "2f363d6036a658f21b3d8e18c3d0d7de0978976a578edf49484ca6eb09e5c2de"
+    },
+    {
+      "source": "services/device-identity/src/domain/device-identity-authority.service.ts",
+      "sourceHash": "cde156087eb51691523ad4b805e41c4b02ced6f6555e84b64ff62d160e0070f4",
+      "dist": "services/device-identity/dist/domain/device-identity-authority.service.js",
+      "distHash": "60b210c8b8e2834807d251eced04616cf36c28acead69a8756ec140ec0b42d4f"
+    },
+    {
+      "source": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "sourceHash": "6bc52af13dcb28f90ff2c9c62c6f4c19651f215180d5887086977e9d548485c8",
+      "dist": "services/api-gateway/dist/api/forensics/forensics.service.js",
+      "distHash": "cfa8cf397cb5b9c5b9af232d1a40dad64d7de720cc7acf6f1525089f55487bf9"
+    },
+    {
+      "source": "services/api-gateway/src/api/forensics/forensics-report-summary.internal.controller.ts",
+      "sourceHash": "d4433ca1ed27079a9b9de3be66fa5249a7f8a83df68c22b0777bfda29dd4097f",
+      "dist": "services/api-gateway/dist/api/forensics/forensics-report-summary.internal.controller.js",
+      "distHash": "a5a115e5cbae2e42c8ede793bdc1e14175829265eec4f3ac66b048ca122a16fa"
+    },
+    {
+      "source": "services/api-gateway/src/auth/internal-service.guard.ts",
+      "sourceHash": "2d1100d104cf491fab8987d230b6ae17057f161718e3581f54bdf6fd112c7136",
+      "dist": "services/api-gateway/dist/auth/internal-service.guard.js",
+      "distHash": "be0b5c71507209b1547e01191b7d72a9e0a6462c6e993c935f55aaee7ae0368c"
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "sourceHash": "e525da84bef8f9e73c4d122cd2ef8d26aab89aedeb32cfb0b9c8991c561d2cd3",
+      "dist": "services/alerts/dist/app.service.js",
+      "distHash": "8605b77067287a9d84b7f7be827989440153d6c53d338155b9a5749d83374113"
+    },
+    {
+      "source": "services/alerts/src/services/alert-types.service.ts",
+      "sourceHash": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "dist": "services/alerts/dist/services/alert-types.service.js",
+      "distHash": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18"
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "sourceHash": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "distHash": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "sourceHash": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "distHash": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b"
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "sourceHash": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "distHash": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251"
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "sourceHash": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "distHash": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4"
+    },
+    {
+      "source": "services/alerts/src/models/alert-type.model.ts",
+      "sourceHash": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "dist": "services/alerts/dist/models/alert-type.model.js",
+      "distHash": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd"
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-journal.model.ts",
+      "sourceHash": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "dist": "services/alerts/dist/models/alerts-incident-journal.model.js",
+      "distHash": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74"
+    },
+    {
+      "source": "services/reports/src/services/reports.service.ts",
+      "sourceHash": "86ada49fe9c7912e7ba30e5506128d0b55b28786832bd3d8643c4027567a5788",
+      "dist": "services/reports/dist/services/reports/src/services/reports.service.js",
+      "distHash": "b87dd62d316c3c3f5859141cf0021f5fb11a49e01f544759a33906bbf911c5a5"
+    },
+    {
+      "source": "services/reports/src/services/report-snapshots.service.ts",
+      "sourceHash": "a17cb767aef400f047bad2e560a7b0789a846b2a4b2f75b8d812eba0205a8b18",
+      "dist": "services/reports/dist/services/reports/src/services/report-snapshots.service.js",
+      "distHash": "5cd2720468de8ef5e8ee8815e8202a733f24553dbd827e758d9137a83da35cb9"
+    },
+    {
+      "source": "services/reports/src/services/report-settings.service.ts",
+      "sourceHash": "ababe11b044cd4d2530eeebca3eb129fdaa3bacc9c9b2b09b285b4110006d437",
+      "dist": "services/reports/dist/services/reports/src/services/report-settings.service.js",
+      "distHash": "4a9f66728c7110688d524316674367bf0c47f5afeb7ff3d184e1750b1981d956"
+    },
+    {
+      "source": "services/reports/src/services/report-summary-llm.service.ts",
+      "sourceHash": "f32d06a640c98304e2bd48b11f821b49e5bbdeb99d3df9e33012bee16ba5ea6b",
+      "dist": "services/reports/dist/services/reports/src/services/report-summary-llm.service.js",
+      "distHash": "be60634534143d0e076c8dd2cff5c11081bead0c33bb2d5f8dcbf6b6015a12b0"
+    },
+    {
+      "source": "services/reports/src/models/report-run.model.ts",
+      "sourceHash": "62cd0db8c16648f9ec6955c46f428fcd3029e8ebc114ff8ecffe0bacc1176351",
+      "dist": "services/reports/dist/services/reports/src/models/report-run.model.js",
+      "distHash": "1cf2248a7925fcca0388cd1c7d0b43394272485fbf7333162e22426855959814"
+    },
+    {
+      "source": "services/reports/src/models/report-settings.model.ts",
+      "sourceHash": "2745c265cc65e9d5f53e0a012a6572a76aa14191c7813ff41c18d1f12695eaa1",
+      "dist": "services/reports/dist/services/reports/src/models/report-settings.model.js",
+      "distHash": "920092dd6794a9106186f33eebf3600b19d43c58908d250c1d2d97aed5859c9b"
+    }
+  ],
+  "supportPins": {
+    "artifacts/workflow-recovery-20261001/execution/owners/f03-current-native-journey.cjs": "ae6402c5583f7f0bfabe2cb82aba1c426c131b818a5b36fb9695a8ec50ae65c3",
+    "artifacts/workflow-recovery-20261001/execution/owners/forensics-retry-interval-checks.cjs": "37995292ee4c93584db47917ac9dda0b84aa4be55926d9ed1bd7c12183334700",
+    "artifacts/workflow-recovery-20261001/execution/owners/forensics-cancel-checks.cjs": "9b55f99bfd76fca073160f6e71ca06fdd14e5275bcbbd4910c41a1b1a21a79a2",
+    "artifacts/workflow-recovery-20261001/execution/owners/forensics-controlled-worker.py": "92c1a5210dd82cc2ebfc055c3a7a6d1bd49603b6b35128e47e5a4fb91090f0b2",
+    "artifacts/workflow-recovery-20261001/execution/owners/workflow-face-20261002-b2923808-synthetic.jpg": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "artifacts/workflow-recovery-20261001/execution/owners/f03-current-native-2026-10-02T18-26-52.983Z-f3adee07-cfb0-4a0e-9ecd-16cf9f391d57.json": "e6ee6921dfeaaeb318b93a6b4f53088db98505ce66e3ec3fa0f7fc61c09b1edd",
+    "artifacts/workflow-recovery-20261001/execution/fixtures/synthetic-people-vehicles.mp4": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "artifacts/workflow-recovery-20261001/execution/owners/f04-current-loaded-preflight.json": "caacf1e83ee197aac7d7b026c23938ea906a11e60dad0cf807e4282236c58554",
+    "artifacts/workflow-recovery-20261001/execution/owners/f04-current-loaded-source-pins.json": "25470b49a4f5572a917a8238cbc1b6bd735c590e891bfa10141e4709e9470b13",
+    "artifacts\\workflow-recovery-20261001\\execution\\owners\\f04-current-order-after-loaded-source-pins.json": "a5ce7fb14bc2e63488484b24a1e11a4430d571361259d6cd8306b95c4f7434d6",
+    "artifacts/workflow-recovery-20261001/execution/owners/f04-current-order-after-cancel-checks.cjs": "79c07dc2b77a3d165175da0ce4c612d2a8938ab004c13bddf05e6c423b7770fa",
+    "artifacts\\workflow-recovery-20261001\\execution\\owners\\f01-f02-current-loaded-source-pins.json": "72ab4480930a6581889535ab0341387f2b9e1cc0eb6221052a726a3c67286163",
+    "artifacts/workflow-recovery-20261001/execution/reports/R05-aligned-after-support.cjs": "da9c67d589cdf29382ad44f389ee145c2dfd0f4ab77fc71a5400d10eb3e39f26"
+  }
+}

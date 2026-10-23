@@ -1,0 +1,69 @@
+import {MeasurementV2Service} from './measurement-v2.service';
+import {MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
+import {projectionFixture} from './__fixtures__/measurement-config.fixture';
+import type {MeasurementConfigProjectionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+async function collect<T>(rows:AsyncIterable<T>){const result:T[]=[];for await(const row of rows)result.push(row);return result;}
+
+describe('Measurement V2 analytics reads',()=>{
+  const oldEnv={...process.env};
+  beforeEach(()=>{process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_TENANT_ALLOWLIST='tenant-a';});
+  afterAll(()=>{process.env=oldEnv;});
+  function fixture(){
+    const p=projectionFixture() as MeasurementConfigProjectionV2;p.rules=[];p.geometryRevisionIdByRuleId={};
+    p.bindings=p.bindings.map(b=>({...b,currentAnalyticsEnabled:true,historyAnalyticsEnabled:true}));
+    const observation=(index:number,value:number)=>{
+      const b=p.bindings[index];return {geometryId:b.geometryId,measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,objectClass:b.objectClass,measurementKind:b.measurementKind,...(index?{occupancy:value}:{queueDepth:value})};
+    };
+    const states=p.bindings.map((b,index)=>({tenantId:p.tenantId,registryId:p.registryId,geometryId:b.geometryId,measurementKind:b.measurementKind,measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,projectionSeq:p.projectionSeq,analyticsEnabled:true,occurredAt:Date.now()-1000,observation:observation(index,index?0:8)}));
+    const history=states.map((s,index)=>({...s,eventId:`event-${index}`}));
+    const tables={ [MeasurementConfigProjectionEntity.name]:[{tenantId:p.tenantId,registryId:p.registryId,projection:p}],MeasurementCurrentState:states,MeasurementHistory:history };
+    const models=Object.fromEntries(Object.entries(tables).map(([name,rows])=>[name,{find:jest.fn().mockImplementation(()=>({lean:async()=>rows,sort:()=>({lean:()=>({cursor:()=>({async *[Symbol.asyncIterator](){yield* rows;},close:async()=>{}})})})}))}]));
+    return {p,states,history,models,service:new MeasurementV2Service({model:(name:string)=>models[name]} as never)};
+  }
+  it('reads rule-OFF binding-ON sibling measurements independently and preserves measured zero',async()=>{
+    const {service}=fixture();
+    const rows=await service.readCurrentAnalytics('tenant-a',['resource-a']);
+    expect(rows.map(r=>[r.measurementBindingId,r.value])).toEqual([['queue',8],['crowd',0]]);
+    expect(new Set(rows.map(r=>r.id)).size).toBe(2);
+    expect(rows.every(r=>r.bindingRevisionId&&r.bindingHash)).toBe(true);
+  });
+  it.each([
+    ['stale',{occurredAt:Date.now()-120_000}],['future',{occurredAt:Date.now()+180_000}],
+    ['old projection',{projectionSeq:0}],['wrong revision',{bindingRevisionId:'old'}],
+    ['wrong hash',{bindingHash:'sha256:wrong'}],['disabled stored visibility',{analyticsEnabled:false}],
+    ['wrong observation',{observation:{measurementKind:'occupancy',occupancy:99}}],
+  ])('makes %s current evidence unavailable',async(_name,patch)=>{
+    const {service,states}=fixture();Object.assign(states[1],patch);
+    expect((await service.readCurrentAnalytics('tenant-a',['resource-a'])).find(r=>r.measurementBindingId==='crowd')?.value).toBeNull();
+  });
+  it('withholds disabled/current-OFF/withdrawn values without exposing stale observations',async()=>{
+    const {service,p}=fixture();p.bindings[0].enabled=false;p.bindings[1].currentAnalyticsEnabled=false;
+    let rows=await service.readCurrentAnalytics('tenant-a',['resource-a']);
+    expect(rows.every(r=>r.value===null&&!r.observation)).toBe(true);
+    p.bindings=[];p.geometryRevisionIdByMeasurementBindingId={};
+    rows=await service.readCurrentAnalytics('tenant-a',['resource-a']);
+    expect(rows).toHaveLength(2);expect(rows.every(r=>!r.enabled&&r.value===null)).toBe(true);
+  });
+  it('reads history when current visibility is OFF and keeps the original historical revision/hash',async()=>{
+    const {service,p,history}=fixture();p.bindings[1].currentAnalyticsEnabled=false;
+    history[1].bindingRevisionId='historical-revision';history[1].observation.bindingRevisionId='historical-revision';
+    const rows=await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now(),'crowd'));
+    expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({value:0,bindingRevisionId:'historical-revision'});
+    expect(rows[0]).not.toHaveProperty('projectionSeq');expect(rows[0]).not.toHaveProperty('calibrationVersion');
+    p.bindings[1].historyAnalyticsEnabled=false;
+    p.bindings=[];process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
+    history[1].observation.objectClass='vehicle';
+    expect(await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now(),'crowd'))).toEqual([expect.objectContaining({value:0,objectClass:'vehicle',bindingRevisionId:'historical-revision'})]);
+  });
+  it('scopes both stores by exact tenant/canonical camera and fails closed for empty or foreign scopes',async()=>{
+    const {service,models}=fixture();
+    expect(await service.readCurrentAnalytics('tenant-a',[])).toEqual([]);
+    expect(await service.readCurrentAnalytics('tenant-b',['resource-a'])).toEqual([]);
+    expect(await service.readCurrentAnalytics('tenant-a',['foreign-resource'])).toEqual([]);
+    await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now()));
+    expect(models.MeasurementHistory.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant-a',registryId:{$in:['resource-a']}}));
+    process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
+    expect((await service.readCurrentAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null)).toBe(true);
+    expect(await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now()))).toHaveLength(2);
+  });
+});

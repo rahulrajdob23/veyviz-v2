@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-03T05:11:01.779Z",
+  "records": [
+    {
+      "file": "apps/web/app/[locale]/alerts/page.tsx",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-selection-source-before/apps__web__app__[locale]__alerts__page.tsx",
+      "sha256": "de6dac1654b7c2229332c281ab62066b29da0944b4c386bb7a5a6197e86048d1"
+    },
+    {
+      "file": "apps/web/tests/e2e/alerts-media-dialog.spec.ts",
+      "copy": "artifacts/workflow-recovery-20261001/execution/analytics/DA05-media-selection-source-before/apps__web__tests__e2e__alerts-media-dialog.spec.ts",
+      "sha256": "37a17de6be07a23f3d8222474cb3b7f595c6c38e9d30691534e111744e5b0cb1"
+    }
+  ],
+  "cause": "Actual fresh Arabic media/focus passed, same-ID English cached detail retained stripped URLs after actual owner read canonical refs. useAlerts strips media URLs in persisted cache; selectedAlert snapshot did not follow current combinedAlerts same-ID row."
+}

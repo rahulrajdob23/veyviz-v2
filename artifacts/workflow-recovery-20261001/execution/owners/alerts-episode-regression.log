@@ -1,0 +1,43 @@
+FAIL src/app.service.incidents.spec.ts
+  ● Test suite failed to run
+
+    src/app.service.incidents.spec.ts:184:42 - error TS2493: Tuple type '[]' of length '0' has no element at index '0'.
+
+    184     expect(appendInSession.mock.calls[0][0]).toMatchObject({
+                                                 ~
+
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\schemas\alert.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\delivery-outbox-hash.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\alert-type-scope.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+PASS src/domains/alerts/alerts.service.spec.ts (5.781 s)
+PASS src/app.service.create-redrive.spec.ts
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:56 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+PASS src/app.service.incident-analytics.spec.ts
+PASS src/domains/alerts/alerts-owner-commands.spec.ts
+
+Test Suites: 1 failed, 4 passed, 5 total
+Tests:       41 passed, 41 total
+Snapshots:   0 total
+Time:        15.04 s
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
+[Nest] 18544  - 02/10/2026, 8:18:57 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.

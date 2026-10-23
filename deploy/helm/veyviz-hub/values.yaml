@@ -13,6 +13,30 @@ runtimeBundle:
   sourceOverlay: deploy/k8s/overlays/env/prod
   generatedBy: tools/deploy/render-helm-runtime-bundle.mjs
 
+aiService:
+  deploymentMode: on_premise
+
+# Canonical measurements remain off until a reviewed tenant-scoped Helm override.
+measurementV2:
+  ingestEnabled: false
+  ruleEngineMode: off
+  tenantAllowlist: []
+
+# Alert-only runtime overrides keep WhatsApp routing changes from restarting every service.
+# Complete feature bindings stay enabled on fresh deployments. A reviewed
+# incremental release may defer their introduction to held service images.
+runtimeFeatures:
+  dashboardStatsStream: true
+  topologyAlerts: true
+  deviceForensicsValidation: true
+  forensicsAiInbox: true
+  facadeIam: true
+  tenancyNativeCredential: true
+
+alertsRuntime:
+  whatsappProvider: ''
+  attachImage: 'true'
+
 # A deliberate fresh-install reset may remove the controller-owned ConfigMaps that
 # normally survive a Helm uninstall. It is off unless an environment explicitly
 # opts in; ordinary installs and upgrades preserve controller-owned state.
@@ -194,9 +218,21 @@ mobileApi:
   pushEnabled: false
   # Operator-owned provider/key material is intentionally absent by default.
   pushProviderMode: no-send
+  # Empty preserves the legacy exact-notification trial/no-send contract.
+  pushDispatchScope: ''
   alertFactConsumerEnabled: false
   pushKeySecretEnabled: false
+  # Full Secret Manager resource pinned to a numeric version; never a key payload.
+  pushKeySecretResource: ''
+  # Cipher version must match retained canonical encrypted registrations.
+  pushKeyVersion: ''
+  pushTrialPolicySecretEnabled: false
+  pushTrialPolicySecretResource: ''
   pushRegistrationMigrationEnabled: false
+  pushRegistrationMigrationEmptyOnly: false
+  pushBootstrapStrategyBridgeEnabled: false
+  # Temporary pinned Alerts URI secret resource; remove after canonical cutover.
+  pushRegistrationMigrationSourceSecretResource: ''
   # Alerts remains authoritative until copy/readback proof and an explicit
   # reviewed cutover select mobile-experience.
   pushRegistrationAuthority: alerts
@@ -395,6 +431,8 @@ tenantCatalog:
   # with adminPasswordSecret, viewerPasswordSecret, and workloadServiceAccount.
   # Both password references are required together; plaintext is never accepted here.
   defaultMenuConfig: {}
+  # Explicit menu policy for existing tenants; does not provision catalog resources.
+  additionalMenuConfigs: {}
   tenants:
     - realm: veyviz-prod
       displayName: Veyviz Production
@@ -856,6 +894,21 @@ mongodbIndexMigrations:
                     - [expiresAt, 1]
                   options:
                     expireAfterSeconds: 0
+    # Separate authority entry keeps this alerts-only index out of the shared
+    # delivery-outbox migration anchor used by reports and mobile-experience.
+    - name: alerts-incidents
+      secretPath: ALERTS_URI
+      migrations:
+        - id: 20261008-alerts-incident-latest-v1
+          collections:
+            - name: alerts
+              indexes:
+                - name: alerts_incident_latest_v1
+                  key:
+                    - [tenantId, 1]
+                    - [incidentId, 1]
+                    - [ts, -1]
+                    - [_id, -1]
     - name: reports
       secretPath: REPORTS_URI
       migrations: *deliveryOutboxIndexMigrations
@@ -1141,7 +1194,15 @@ mediaProofPublisher:
   width: 640
   height: 360
 
+analyticsExactCrossing:
+  config: {}
+
+topologySyncMqttEnabled: false
+
 runtimePlaceholders:
+  analytics-exact-crossing-enabled: 'false'
+  dashboard-stats-stream-enabled: '0'
+  dashboard-stats-trial-scope: ''
   env: prod
   project-id: surveillance-demo-490508
   gcs-project-id: surveillance-demo-490508
@@ -1153,6 +1214,7 @@ runtimePlaceholders:
   tenant-realm-overlay: veyviz-prod
   keycloak-allowed-tenants-overlay: veyviz-prod
   topology-sync-outbox-non-transactional-fallback: 'false'
+  topology-sync-mqtt-enabled: 'false'
   runtime-config-refresh-wait-poll-ms: '500'
   runtime-config-refresh-wait-timeout-ms: '120000'
   alerts-gcs-bucket: veyviz-prod-alerts
@@ -1170,6 +1232,7 @@ runtimePlaceholders:
   report-summary-llm-base-url: ''
   report-summary-llm-model: ''
   report-summary-llm-provider: ''
+  reports-gateway-base-url: ''
   integration-sync-allowed-webhook-base-urls: ''
   topology-sync-allowed-webhook-base-urls: ''
   watchlist-sync-allowed-webhook-base-urls: ''
@@ -1178,6 +1241,7 @@ runtimePlaceholders:
   analytics-service-tls-enabled: 'true'
   lpr-service-authority-enabled: 'false'
   lpr-service-authority-fallback-to-analytics: 'false'
+  lpr-operations-ledger-enabled: 'false'
   lpr-service-tls-enabled: 'true'
   mobile-experience-service-tls-enabled: 'true'
   operations-ledger-service-tls-enabled: 'true'
@@ -1268,6 +1332,7 @@ runtimePlaceholders:
   provider-delivery-callback-v1-enabled: 'false'
   provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
   provider-delivery-callback-v1-max-skew-seconds: '300'
+  meta-webhook-enabled: 'false'
   alerts-email-enabled: 'false'
   alerts-twilio-enabled: 'false'
   alerts-notification-provider-mode: ''
@@ -1313,11 +1378,13 @@ runtimePlaceholders:
   forensics-postgres-sslmode: disable
   forensics-postgres-search-retention-ms: '2592000000'
   forensics-processor-enabled: 'false'
+  forensics-ai-inbox-enabled: 'false'
   forensics-processor-base-url: https://forensics-processor.disabled.invalid/api
   forensics-approved-processor-base-urls: https://forensics-processor.disabled.invalid/api
   forensics-processor-callback-base-url: https://hubingest.veyviz.com
   forensics-callback-client-id: pending-forensics-processor
   forensics-callback-client-ids-by-tenant-json: '{}'
+  forensics-evidence-policy-bindings-json: '{}'
   forensics-approved-source-hosts: disabled.invalid
   forensics-allow-internal-http-processor-urls: 'false'
   forensics-service-jwt-issuer: api-gateway-core
@@ -1362,3 +1429,7 @@ workloadIdentity:
     - watchlist-service
     - web
   googleServiceAccounts: {}
+
+# Enable only after the immutable node profile is qualified.
+reportsSeccomp:
+  enabled: false

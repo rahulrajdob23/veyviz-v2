@@ -1,0 +1,5 @@
+{
+  "hubPermission": "const canReadSiteEstimateHistory = canReadDashboardStatsForSite(access, operatorFactsSiteId);",
+  "englishConversion": "Store entry crossings · rolling 24h",
+  "arabicRate": "تقدير من الإشغال وعمليات الدخول المرصودة بالعينة خلال آخر ٢٤ ساعة؛ وقد يكون أقل من الواقع."
+}

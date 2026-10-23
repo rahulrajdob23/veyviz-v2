@@ -2,6 +2,7 @@ import { ReportsDomainService } from './reports.service';
 import type { ReportSettingsService } from '../../services/report-settings.service';
 import type { ReportsService } from '../../services/reports.service';
 import type { DeliveryOutboxService } from '../../services/delivery-outbox.service';
+import { createReportsServiceFixture, FIXED_NOW } from '../../services/__fixtures__/reports-service.fixture';
 
 function createService(reportSettings: object, reports: object, deliveryOutbox: object = {}) {
   return new ReportsDomainService(
@@ -12,15 +13,111 @@ function createService(reportSettings: object, reports: object, deliveryOutbox: 
 }
 
 describe('ReportsDomainService', () => {
+  it('validates explicit assignments with actual owner authority before saving and retains emails-only semantics', async () => {
+    const reportSettings = { setSettings: jest.fn(async (_tenant: string, value: unknown) => value) };
+    const reports = { validateReportRecipientSites: jest.fn(async () => undefined) };
+    const service = createService(reportSettings, reports);
+    const input = { internalToken: 'test-token', tenantId: 'tenant-1', emails: ['ops@example.com'],
+      delivery: { email: { recipientSites: [{ email: ' Ops@Example.com ', siteIds: ['site-b', 'site-a', 'site-a'] }] } } };
+    await service.reportSettingsSet(input);
+    expect(reports.validateReportRecipientSites).toHaveBeenCalledWith('tenant-1', [
+      { email: 'ops@example.com', siteIds: ['site-a', 'site-b'] },
+    ]);
+    expect(reports.validateReportRecipientSites.mock.invocationCallOrder[0]).toBeLessThan(
+      reportSettings.setSettings.mock.invocationCallOrder[0]);
+    reports.validateReportRecipientSites.mockRejectedValueOnce(new Error('Site inventory unavailable'));
+    await expect(service.reportSettingsSet(input)).rejects.toThrow('Site inventory unavailable');
+    expect(reportSettings.setSettings).toHaveBeenCalledTimes(1);
+    await service.reportSettingsSet({ internalToken: 'test-token', tenantId: 'tenant-1', emails: ['ops@example.com'] });
+    expect(reports.validateReportRecipientSites).toHaveBeenCalledTimes(2);
+    expect(reportSettings.setSettings.mock.calls[1][1]).not.toHaveProperty('delivery.email.recipientSites');
+  });
+
+  it('retains explicit versus configured recipient selection through the owner run', async () => {
+    const reports = { run: jest.fn(async (..._args: Parameters<ReportsService['run']>) => ({ok: true})) };
+    const service = createService({getEmails: jest.fn(async () => ['ops@example.com'])}, reports);
+    const input = {internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', email: true};
+    await service.run(input);
+    expect(reports.run.mock.calls[0]).toHaveLength(9);
+    expect(reports.run.mock.calls[0][8]).toBe('configured');
+    await service.run({...input, recipients: ['ops@example.com'], delivery: {email: {recipients: []}}});
+    expect(reports.run.mock.calls[1][8]).toBe('explicit');
+  });
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalIncidentSource = process.env.REPORTS_INCIDENT_SOURCE_MODE;
 
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    // These historical preview fixtures supply the legacy incident source explicitly.
+    process.env.REPORTS_INCIDENT_SOURCE_MODE = 'legacy';
   });
 
   afterEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
+    if (originalIncidentSource === undefined) delete process.env.REPORTS_INCIDENT_SOURCE_MODE;
+    else process.env.REPORTS_INCIDENT_SOURCE_MODE = originalIncidentSource;
     jest.restoreAllMocks();
+  });
+
+  it('artifact access requires authenticated internal scope and never accepts a caller site/storage key', async () => {
+    const reports = {readArtifact: jest.fn().mockResolvedValue({reportId: 'run-a'}),
+      artifactHistory: jest.fn().mockResolvedValue({data: []})};
+    const service = createService({}, reports);
+    const input = {internalToken: 'test-token', tenantId: 'tenant-a', reportRunId: 'run-a',
+      allowedCameraIds: ['registry-a'], includeBytes: false};
+    await expect(service.artifactRead(input)).resolves.toEqual({reportId: 'run-a'});
+    expect(reports.readArtifact).toHaveBeenCalledWith('tenant-a', 'run-a', ['registry-a'], false);
+    expect(() => service.artifactRead({...input, internalToken: 'wrong'})).toThrow();
+    expect(() => service.artifactRead({...input, site: 'site-a'})).toThrow();
+    expect(() => service.artifactRead({...input, objectKey: 'private'})).toThrow();
+    expect(() => service.artifactRead({...input, allowedCameraIds: undefined})).toThrow();
+    await service.artifactHistory({internalToken: 'test-token', tenantId: 'tenant-a', allowedCameraIds: []});
+    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', []);
+    expect(reports.readArtifact).toHaveBeenCalledTimes(1);
+  });
+
+  it('R01 returns preview data and HTML from one frozen run despite a later owner read', async () => {
+    const fixture = createReportsServiceFixture();
+    jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const service = createService({}, fixture.service);
+    const preview = await service.templateData({
+      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
+    });
+    expect(preview).toHaveProperty('html');
+    expect((preview as { html?: string }).html).toContain(preview.data.meta.reportId);
+    expect(fixture.operatorFactsSend).toHaveBeenCalledTimes(1);
+    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+  });
+
+  it('R02 reuses the frozen relative window after a delayed identical retry and rejects a changed scope', async () => {
+    const fixture = createReportsServiceFixture();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+    const reports = {
+      buildTemplateData: fixture.service.buildTemplateData.bind(fixture.service),
+      renderTemplateHtml: fixture.service.renderTemplateHtml.bind(fixture.service),
+      run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
+        args[0], args[1], args[3], args[5], args[6],
+      ),
+    };
+    const service = createService({}, reports);
+    const request = {
+      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
+      idempotencyKey: 'delayed-retry-42', email: false, timezone: 'UTC', locale: 'en',
+    };
+    const preview = await service.templateData(request);
+    const first = await service.run(request);
+    expect(first).toEqual(preview.data);
+    clock.mockReturnValue(FIXED_NOW + 30_000);
+    expect(await service.run(request)).toEqual(first);
+    const summary = await service.summary(request);
+    expect(summary.window).toEqual({
+      from: Date.parse(preview.data.meta.runContext!.from!), to: Date.parse(preview.data.meta.runContext!.to!),
+    });
+    await expect(service.run({ ...request, site: 'site-b' })).rejects.toThrow('different report scope');
+    await expect(service.run({ ...request, windowMs: 60_000 })).rejects.toThrow('different report scope');
+    await expect(service.run({ ...request, locale: 'ar' })).rejects.toThrow('different report scope');
+    await expect(service.run({ ...request, timezone: 'Asia/Kolkata' })).rejects.toThrow('different report scope');
+    expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
   });
 
   it('returns Arabic display text from localized template data', async () => {
@@ -31,6 +128,7 @@ describe('ReportsDomainService', () => {
     const reports = {
       aggregate: jest.fn(async () => ({ alerts: [], occupancy: [], uptime: [] })),
       buildTemplateData: jest.fn(async () => ({
+        meta: {},
         summary: {
           status: 'لقطة تشغيلية',
           text: 'هذا ملخص عربي مولّد لتقرير التشغيل.',
@@ -144,6 +242,7 @@ describe('ReportsDomainService', () => {
         tenantId: 'tenant-1',
         source: 'authenticated-tenant-context',
       }),
+      'configured',
     );
   });
 
@@ -330,6 +429,30 @@ describe('ReportsDomainService', () => {
     expect(reports.sendAttachmentOnlyEmail).not.toHaveBeenCalled();
   });
 
+  it.each(['upload', 'sendAttachment'] as const)('%s forwards verified tenant context to attachment delivery', async (method) => {
+    const buffer = Buffer.from('%PDF-1.4 attachment fixture');
+    const reports = {
+      storePdf: jest.fn(async () => 'https://files/report.pdf'),
+      sendAttachmentOnlyEmail: jest.fn(async () => undefined),
+    };
+    const service = createService({ getEmails: jest.fn(async () => ['ops@example.com']) }, reports);
+    // PDF decoding is independent of this caller-to-owner authority regression.
+    jest.spyOn(service as unknown as {
+      decodeUploadedPdf: (...args: unknown[]) => Promise<{ buffer: Buffer }>;
+    }, 'decodeUploadedPdf').mockResolvedValue({ buffer });
+    const payload = {
+      internalToken: 'test-token', tenantId: 'tenant-1', email: true,
+      filename: 'report.pdf', site: 'site-a', pdfBase64: buffer.toString('base64'),
+    };
+
+    await service[method](payload);
+
+    expect(reports.sendAttachmentOnlyEmail).toHaveBeenCalledWith(
+      'report.pdf', buffer, 'site-a', ['ops@example.com'], payload,
+      { tenantId: 'tenant-1', reportRunId: 'report.pdf' },
+    );
+  });
+
   it('lists report delivery proof only inside the authenticated tenant', async () => {
     const deliveryOutbox = {
       listForTenant: jest.fn(async () => [{ id: 'delivery-1' }]),
@@ -439,5 +562,17 @@ describe('ReportsDomainService', () => {
     expect(replay.reportRunId).toBe(first.reportRunId);
     expect(otherTenant.reportRunId).not.toBe(first.reportRunId);
     expect(first.reportRunId).toMatch(/^RPT-tenant1-IDEM-[a-f0-9]{24}$/);
+  });
+  it('ignores a caller-forged relative marker and run identity inside context', () => {
+    const service = createService({}, {});
+    const build = (service as any).buildExecutionContext.bind(service);
+    const context = build({tenantId:'tenant-1',site:'site-a',windowMs:60_000,
+      context:{relativeWindow:true,reportRunId:'RPT-tenant1-IDEM-0123456789abcdef01234567'}});
+    expect(context).not.toHaveProperty('relativeWindow');
+    expect(context.reportRunId).not.toContain('-IDEM-');
+    const keyed = build({tenantId:'tenant-1',site:'site-a',windowMs:60_000,idempotencyKey:'trusted-top-level-key',
+      context:{relativeWindow:false,reportRunId:'forged'}});
+    expect(keyed.relativeWindow).toBe(true);
+    expect(keyed.reportRunId).toMatch(/^RPT-tenant1-IDEM-[a-f0-9]{24}$/);
   });
 });

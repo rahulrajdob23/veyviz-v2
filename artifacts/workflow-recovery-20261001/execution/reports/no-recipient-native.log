@@ -1,0 +1,4 @@
+[recipient-authority] loopback SMTP
+[recipient-authority] native Topology and empty Alerts
+[recipient-authority] no-recipient
+{"status":"passed","receipt":"recipient-site-authority-after-2026-10-02T15-49-28.798Z-f75296ce-0b67-4899-bbbb-23ccc60ad9ea.json","cases":[{"name":"no-recipient","status":"passed"}]}

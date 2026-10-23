@@ -15,6 +15,22 @@ describe('WatchlistService', () => {
     process.env = originalEnv;
   });
 
+  it.each([true, false])('rejects invalid create and update photos before writes with storage enabled=%s', async (enabled) => {
+    const store = { createPerson: jest.fn(), updatePerson: jest.fn() };
+    const storage = { isEnabled: () => enabled, uploadDataUrl: jest.fn() };
+    const service = new WatchlistService(store as any, storage as any);
+    for (const dataUrl of ['data:image/png;base64,bm90LWFuLWltYWdl', 'data:text/html;base64,PHNjcmlwdD4=']) {
+      const faces = [{ dataUrl }];
+      await expect(service.create('tenant-a', { name: 'Synthetic', riskLevel: 'low', faces } as any))
+        .rejects.toMatchObject({ status: 400 });
+      await expect(service.update('tenant-a', 'person-a', { facesToAdd: faces }))
+        .rejects.toMatchObject({ status: 400 });
+    }
+    expect(store.createPerson).not.toHaveBeenCalled();
+    expect(store.updatePerson).not.toHaveBeenCalled();
+    expect(storage.uploadDataUrl).not.toHaveBeenCalled();
+  });
+
   it('scopes uploaded face objects by tenant and person', async () => {
     const storage = {
       isEnabled: jest.fn().mockReturnValue(true),
@@ -126,7 +142,7 @@ describe('WatchlistService', () => {
         {
           id: 'face-1',
           label: 'Alice',
-          dataUrl: 'data:image/png;base64,AAAA',
+          dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
         },
       ],
     } as any);
@@ -136,7 +152,7 @@ describe('WatchlistService', () => {
         {
           id: 'face-2',
           label: 'Bob',
-          dataUrl: 'data:image/png;base64,BBBB',
+          dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
         },
       ],
     } as any);
@@ -145,7 +161,7 @@ describe('WatchlistService', () => {
       1,
       'watchlist-bucket',
       'tenant/tenant-a/watchlist/person-1',
-      'data:image/png;base64,AAAA',
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
       'Alice',
       'face-1',
     );
@@ -153,7 +169,7 @@ describe('WatchlistService', () => {
       2,
       'watchlist-bucket',
       'tenant/tenant-b/watchlist/person-2',
-      'data:image/png;base64,BBBB',
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
       'Bob',
       'face-2',
     );
@@ -325,7 +341,7 @@ describe('WatchlistService', () => {
       attachments: [
         {
           id: 'face-1',
-          url: 'data:image/png;base64,AAAA',
+          url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
           uploadedAt: '2026-05-11T00:00:00.000Z',
         },
       ],
@@ -337,7 +353,7 @@ describe('WatchlistService', () => {
 
     const result = await service.getById('tenant-a', 'person-1');
 
-    expect(result.data.attachments?.[0].url).toBe('data:image/png;base64,AAAA');
+    expect(result.data.attachments?.[0].url).toBe('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=');
     expect(
       (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
     ).toBeUndefined();
@@ -524,7 +540,7 @@ describe('WatchlistService', () => {
         {
           id: 'face-1',
           label: 'Alice',
-          dataUrl: 'data:image/png;base64,AAAA',
+          dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jrSEAAAAASUVORK5CYII=',
         },
       ],
     } as any);
@@ -553,5 +569,30 @@ describe('WatchlistService', () => {
     ).rejects.toThrow(/WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS/i);
 
     delete process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS;
+  });
+
+  it('allows on-premise sync without an inbound AI URL and requires one only in cloud mode', async () => {
+    const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
+    const store = {
+      getSyncConfig: jest.fn().mockResolvedValue(null),
+      upsertSyncConfig: jest.fn(async (_tenant, _client, config) => config),
+    };
+    const service = new WatchlistService(store as never, {} as never);
+    try {
+      delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      await expect(service.upsertSyncConfig('tenant-a', 'client-a', { enabled: true })).resolves.toMatchObject({ data: { enabled: true } });
+      process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
+      await expect(service.upsertSyncConfig('tenant-a', 'client-a', { enabled: true })).rejects.toThrow('webhookUrl is required');
+    } finally {
+      if (originalMode === undefined) delete process.env.AI_SERVICE_DEPLOYMENT_MODE;
+      else process.env.AI_SERVICE_DEPLOYMENT_MODE = originalMode;
+    }
+  });
+
+  it('keeps policy and cursor available to HTTPS polling after a missed MQTT wake', async () => {
+    const snapshot = { people: [], nextCursor: '10-0', policy: { enabled: false } };
+    const store = { getSnapshot: jest.fn().mockResolvedValue(snapshot) };
+    const service = new WatchlistService(store as never, { isEnabled: jest.fn().mockReturnValue(false) } as never);
+    expect(await service.getSnapshot('tenant-a')).toEqual({ data: snapshot });
   });
 });

@@ -1,7 +1,9 @@
+import type { TFunction } from 'i18next';
+import { localizedNumber } from '../../../src/redesign-v2/state/localizedFormatting';
 // apps/mobile/tests/render/v2/portfolio-home.render.test.tsx
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { fontFamily } from '../../../src/redesign-v2/design-system/tokens';
@@ -9,9 +11,19 @@ import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityCon
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { PortfolioHomeScreen } from '../../../src/redesign-v2/home/PortfolioHomeScreen';
+import { i18n } from '../../../src/redesign-v2/i18n/instance';
 
+const mockScrollTo = jest.fn();
+jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return { __esModule: true, default: React.forwardRef((props: { children: React.ReactNode }, ref: React.Ref<unknown>) => {
+    React.useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return React.createElement(View, props, props.children);
+  }) };
+});
 const model = {
-  summary: '1 thing needs your attention.',
+  summaryForLanguage: (t: TFunction<'home'>, locale: string) => t('attentionSummary', { count: 1, number: localizedNumber(1, locale) }) + '.', summary: '1 thing needs your attention.',
   attention: [
     {
       id: 'alert-1',
@@ -21,7 +33,7 @@ const model = {
       siteId: 'site-1',
       occurredAt: null,
       severityRank: 0,
-      evidence: { label: 'Video + still evidence', icon: 'videocam' },
+      evidence: { labelKey: 'videoStill', label: 'Video + still evidence', icon: 'videocam' },
       target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
     },
   ],
@@ -71,13 +83,13 @@ const services = {
 // font size, which is the setting this screen deliberately lays out differently.
 // Pinning it to the ordinary setting keeps every other test here describing the
 // phone as most owners hold it; the one test about large type sets its own.
-function setFontScale(fontScale: number) {
+function setFontScale(fontScale: number, width = 393) {
   jest
     .spyOn(Dimensions, 'get')
-    .mockReturnValue({ width: 393, height: 851, scale: 3, fontScale } as never);
+    .mockReturnValue({ width, height: 851, scale: 3, fontScale } as never);
 }
 
-beforeEach(() => setFontScale(1));
+beforeEach(() => { setFontScale(1); mockScrollTo.mockClear(); });
 afterEach(() => jest.restoreAllMocks());
 
 const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
@@ -92,7 +104,135 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   );
 
 describe('PortfolioHomeScreen', () => {
-  it('leads with what needs attention, not with a grid of statistics', () => {
+  it('puts portfolio status before attention and offers the full route before one intact leading card', () => {
+    const onOpenAttention = jest.fn();
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenAttention={onOpenAttention} onOpenAttentionCentre={onOpenAttentionCentre} state={{ status: 'ready', data: {
+      ...model, attention: [model.attention[0], { ...model.attention[0], id: 'alert-2', title: 'Second attention item' }, { ...model.attention[0], id: 'alert-3', title: 'Third attention item' }],
+    }, error: null, truncated: null }} />);
+    const text = view.UNSAFE_getAllByType(Text).map((node) => node.props.children);
+    expect(text.indexOf('Portfolio status')).toBeLessThan(text.indexOf('Needs your attention'));
+    expect(text.indexOf('See everything needing attention')).toBeLessThan(text.indexOf('Perimeter breach'));
+    expect(view.queryByText('Second attention item')).toBeNull();
+    expect(view.queryByText('Third attention item')).toBeNull();
+    fireEvent.press(view.getByLabelText('See everything needing attention'));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByText('Perimeter breach'));
+    expect(onOpenAttention).toHaveBeenCalledWith(model.attention[0]);
+  });
+  it('scrolls View sites to the existing section after layout and retains site navigation', () => {
+    const onOpenSite = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenSite={onOpenSite} state={{ status: 'ready', data: model, error: null, truncated: null }} />);
+    const layout = (id: string, y: number) => fireEvent(view.getByTestId(id), 'layout', { nativeEvent: { layout: { x: 0, y, width: 360, height: 200 } } });
+    layout('home-resource-section', 180);
+    layout('home-summary-sections', 24);
+    layout('home-sites-section', 630);
+    fireEvent.press(view.getByLabelText('View sites'));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 834, animated: true });
+    expect(onOpenSite).not.toHaveBeenCalled();
+    layout('home-sites-section', 900); // A larger font or longer location moves this section.
+    fireEvent.press(view.getByLabelText('View sites'));
+    expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 1104, animated: true });
+    fireEvent.press(view.getByText('Warehouse'));
+    expect(onOpenSite).toHaveBeenCalledWith(model.sites[0]);
+  });
+  it('does not offer a sites jump when no site cards could be named', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: { ...model, sites: [], unavailable: ['sites'] }, error: null, truncated: null }} />);
+    expect(view.queryByLabelText('View sites')).toBeNull();
+    expect(view.getByText('Sites could not be named.')).toBeTruthy();
+  });
+
+  it('opens today and open today with separate intent even when the open total is unavailable', () => {
+    const onOpenIncidents = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenIncidents={onOpenIncidents} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: null,
+    }, error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText("Incidents today: 217. Opens today's incidents"));
+    fireEvent.press(view.getByLabelText("Open incidents today: Unavailable. Opens today's open incidents"));
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('uses balanced cards and explains a missing today count only once', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'partial', data: {
+      ...model, summaryForLanguage: (t: TFunction<'home'>) => t('incidentLoadFailure'), summary: 'We couldn’t load today’s incident count', incidentsToday: null, openIncidentsToday: null,
+      unavailable: ['incident totals today', 'cameras'],
+    }, error: null, truncated: null }} />);
+    expect(view.getByText('We couldn’t load today’s incident count')).toBeTruthy();
+    expect(view.queryByText('Incident totals today could not be loaded.')).toBeNull();
+    expect(view.getByText('Cameras could not be loaded.')).toBeTruthy();
+    expect(within(view.getByTestId('home-metric-row-0')).getByText('Incidents today')).toBeTruthy();
+    expect(within(view.getByTestId('home-metric-row-1')).getByText('Open incidents today')).toBeTruthy();
+  });
+
+  it.each(['en', 'ar'])('places four %s metric doors in two explicit rows and preserves all four destinations', async (language) => {
+    await act(async () => { await i18n.changeLanguage(language); });
+    const onOpenCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenCameras={onOpenCameras} onOpenIncidents={onOpenIncidents} onOpenAttentionCentre={onOpenAttentionCentre}
+      state={{ status: 'ready', data: { ...model, incidentsToday: 217, openIncidentsToday: null }, error: null, truncated: null }} />);
+    try {
+      const first = view.getByTestId('home-metric-row-0');
+      const second = view.getByTestId('home-metric-row-1');
+      const tx = i18n.getFixedT(language, 'home');
+      for (const row of [first, second]) {
+        expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+        expect(within(row).getAllByRole('button')).toHaveLength(2);
+      }
+      const camera = within(first).getByRole('button', { name: new RegExp(`^${tx('camerasOnline')}:`) });
+      fireEvent.press(camera);
+      fireEvent.press(within(first).getByRole('button', { name: new RegExp(`^${tx('incidentsToday')}:`) }));
+      fireEvent.press(within(second).getByRole('button', { name: new RegExp(`^${tx('openIncidentsToday')}:`) }));
+      fireEvent.press(within(second).getByRole('button', { name: new RegExp(`^${tx('sitesNeedAttention')}:`) }));
+      expect(onOpenCameras).toHaveBeenCalledTimes(1);
+      expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+      expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+      expect(StyleSheet.flatten(camera.props.style)).toEqual(expect.objectContaining({ flex: 1, minWidth: 0 }));
+      expect(StyleSheet.flatten(camera.props.style).flexBasis).toBeUndefined();
+    } finally { view.unmount(); await act(async () => { await i18n.changeLanguage('en'); }); }
+  });
+
+  it.each([
+    ['en', 320, 1], ['ar', 320, 1], ['en', 393, 1.3], ['ar', 393, 1.3],
+  ] as const)('stacks every %s metric at width %s and font scale %s without dropping its doors', async (language, width, fontScale) => {
+    setFontScale(fontScale, width);
+    await act(async () => { await i18n.changeLanguage(language); });
+    const view = wrap(<PortfolioHomeScreen {...props} onOpenIncidents={jest.fn()}
+      state={{ status: 'ready', data: { ...model, incidentsToday: 217, openIncidentsToday: 3 }, error: null, truncated: null }} />);
+    try {
+      for (const id of ['home-metric-row-0', 'home-metric-row-1']) {
+        const row = view.getByTestId(id);
+        expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('column');
+        const doors = within(row).getAllByRole('button');
+        expect(doors).toHaveLength(2);
+        for (const door of doors) expect(StyleSheet.flatten(door.props.style).flex).toBeUndefined();
+      }
+    } finally { view.unmount(); await act(async () => { await i18n.changeLanguage('en'); }); }
+  });
+  it('labels grouped today counts and keeps raw detections and unsupported urgency separate', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
+      ...model, incidentsToday: 217, openIncidentsToday: 3, openAlerts: 54884, urgentCount: 3553,
+    }, error: null, truncated: null }} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.getByText('Alerts and camera issues')).toBeTruthy();
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
+    expect(view.queryByText('3553 urgent')).toBeNull();
+    expect(view.queryByLabelText('Open alerts: 54884. Opens alerts')).toBeNull();
+    expect(view.queryByLabelText(/Incidents today.*Opens alerts/)).toBeNull();
+  });
+
+  it('shows known online cameras without claiming unreported statuses are offline', () => {
+    const view = wrap(<PortfolioHomeScreen {...props} state={{ status: 'ready', data: {
+      ...model, camerasOnline: null, camerasTotal: 14, camerasKnownOnline: 9, camerasStatusNotReported: 5,
+    }, error: null, truncated: null }} />);
+    expect(view.getByText('Known online')).toBeTruthy();
+    expect(view.getByText('9')).toBeTruthy();
+    expect(view.getByText('of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(view.queryByText('Cameras online')).toBeNull();
+  });
+
+  it('keeps the human greeting, summary and attention entry', () => {
     const view = wrap(
       <PortfolioHomeScreen
         {...props}
@@ -156,7 +296,7 @@ describe('PortfolioHomeScreen', () => {
         {...props}
         state={{
           status: 'ready',
-          data: { ...model, sitesNeedingAttention: null },
+          data: { ...model, sites: model.sites.map((site) => ({ ...site, tone: 'unknown' as const })), sitesNeedingAttention: null },
           error: null,
           truncated: null,
         }}
@@ -168,6 +308,35 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('Sites need attention')).toBeTruthy();
     // A portfolio nobody could read is not a portfolio with nothing wrong in it.
     expect(view.queryByText('0')).toBeNull();
+    expect(view.getByText('Unavailable')).toBeTruthy();
+  });
+
+  it('shows a lower bound when known affected sites exist and keeps the attention route', () => {
+    const onOpenAttentionCentre = jest.fn();
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        onOpenAttentionCentre={onOpenAttentionCentre}
+        state={{
+          status: 'partial',
+          data: {
+            ...model,
+            sites: [
+              { ...model.sites[0], tone: 'danger' },
+              { ...model.sites[0], id: 'site-2', name: 'Aluva', tone: 'warning' },
+              { ...model.sites[0], id: 'site-3', name: 'Depot', tone: 'unknown' },
+            ],
+            sitesNeedingAttention: null,
+          },
+          error: null,
+          truncated: { shown: 3 },
+        }}
+      />,
+    );
+    expect(view.getByText('At least 2 sites')).toBeTruthy();
+    expect(view.getByText('The total isn’t available yet.')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Sites need attention: At least 2 sites The total isn’t available yet. Opens everything needing attention'));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
   });
 
   it('reassures rather than alarms when nothing needs attention', () => {
@@ -176,7 +345,7 @@ describe('PortfolioHomeScreen', () => {
         {...props}
         state={{
           status: 'ready',
-          data: { ...model, attention: [], summary: 'All 4 sites look normal.' },
+          data: { ...model, attention: [], summaryForLanguage: (t: TFunction<'home'>, locale: string) => t('sitesNormal', { count: 4, number: localizedNumber(4, locale) }), summary: 'All 4 sites look normal.' },
           error: null,
           truncated: null,
         }}
@@ -195,7 +364,7 @@ describe('PortfolioHomeScreen', () => {
           data: {
             ...model,
             attention: [],
-            summary: 'Some information could not be loaded, so this is not the full picture.',
+            summaryForLanguage: (t: TFunction<'home'>) => t('informationIncomplete'), summary: 'Some information could not be loaded, so this is not the full picture.',
             openAlerts: null,
             unavailable: ['alerts'],
           },
@@ -208,7 +377,7 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
     expect(view.getByText('Alerts could not be loaded.')).toBeTruthy();
     // An unknown count is a dash, never a zero.
-    expect(view.getByText('—')).toBeTruthy();
+    expect(view.getByText('Unavailable')).toBeTruthy();
     // The one line that admits a number is missing was set in the system font too.
     const warning = StyleSheet.flatten(
       view.getByText('Alerts could not be loaded.').props.style,
@@ -336,6 +505,8 @@ describe('PortfolioHomeScreen', () => {
         .style,
     ) as { flex?: number };
     expect(tile.flex).toBe(1);
+    expect(within(view.getByTestId('home-metric-row-0')).getAllByRole('button')).toHaveLength(3);
+    expect(view.queryByTestId('home-metric-row-1')).toBeNull();
   });
 
   // A tenant slug in this header - "Sites in kgf-studio" - breaks the register of the
@@ -416,4 +587,41 @@ describe('PortfolioHomeScreen', () => {
     );
     expect(view.getByText("You're offline")).toBeTruthy();
   });
+});
+
+it.each(['error', 'incomplete'] as const)('Home gives the correct action for a %s count without inventing zero', (incidentCountState) => {
+  const onRetry = jest.fn();
+  const onOpenIncidents = jest.fn();
+  const summary = incidentCountState === 'error' ? 'We couldn’t load today’s incident count' : 'Today’s incident count is incomplete';
+  const view = wrap(<PortfolioHomeScreen {...props} onRetry={onRetry} onOpenIncidents={onOpenIncidents}
+    state={{ status: 'ready', data: { ...model, summaryForLanguage: (t: TFunction<'home'>) => t(incidentCountState === 'error' ? 'incidentLoadFailure' : 'incidentIncomplete'), summary, incidentsToday: null, openIncidentsToday: null, incidentCountState, incidentCountRetryable: incidentCountState === 'error' }, error: null, truncated: null }} />);
+  expect(view.getByText(summary)).toBeTruthy();
+  expect(view.getByLabelText("Incidents today: Unavailable. Opens today's incidents")).toBeTruthy();
+  fireEvent.press(view.getByText('View incidents'));
+  expect(onOpenIncidents.mock.calls).toEqual([[false]]);
+  if (incidentCountState === 'error') {
+    fireEvent.press(view.getByText('Try again'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  } else {
+    expect(view.queryByText('Try again')).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
+  }
+});
+
+it.each([
+  ['en', 'Active incidents and camera issues', 'View active incidents and camera issues', 'Active incidents could not be loaded.'],
+  ['ar', 'الحوادث النشطة ومشكلات الكاميرات', 'عرض الحوادث النشطة ومشكلات الكاميرات', 'تعذّر تحميل الحوادث النشطة.'],
+])('Home names the active grouped lifecycle separately from Today in %s', async (language, heading, action, warning) => {
+  const previous = i18n.language;
+  await act(async () => { await i18n.changeLanguage(language); });
+  const onOpenAttentionCentre = jest.fn();
+  const view = wrap(<PortfolioHomeScreen {...props} onOpenAttentionCentre={onOpenAttentionCentre}
+    state={{ status: 'ready', data: { ...model, activeIncidentTotal: null, incidentsToday: 217, openIncidentsToday: 3, unavailable: ['active incidents'] }, error: null, truncated: null }} />);
+  try {
+    expect(view.getByText(heading)).toBeTruthy();
+    expect(view.getByText(warning)).toBeTruthy();
+    fireEvent.press(view.getByLabelText(action));
+    expect(onOpenAttentionCentre).toHaveBeenCalledTimes(1);
+    expect(view.queryByText('Alert totals could not be loaded.')).toBeNull();
+  } finally { view.unmount(); await act(async () => { await i18n.changeLanguage(previous); }); }
 });

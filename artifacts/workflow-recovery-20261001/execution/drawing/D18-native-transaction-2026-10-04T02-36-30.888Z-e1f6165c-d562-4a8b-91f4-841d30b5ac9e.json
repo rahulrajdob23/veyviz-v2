@@ -1,0 +1,82 @@
+{
+  "id": "e1f6165c-d562-4a8b-91f4-841d30b5ac9e",
+  "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2",
+  "sourceDb": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+  "registryId": "coordinate-camera",
+  "status": "pass",
+  "checks": [
+    {
+      "name": "independent whole original and cloned database read agrees with retained tail",
+      "passed": true
+    },
+    {
+      "name": "fresh native owner snapshot feed and exact reviewed publication agree after recovery",
+      "passed": true
+    },
+    {
+      "name": "independent read causes no state changes and current source pins match",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Unchanged native Drawing/Topology transaction owners and real Mongo collection validation errors in a new owned clone.",
+    "No browser, deployed worker application, provider delivery, or full Docker-stack claim. Existing original fixture is read only."
+  ],
+  "main": {
+    "path": "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D18-native-transaction-2026-10-04T02-36-08.956Z-fcea067c-62d9-47f5-ba90-19d833eedd65.json",
+    "sha": "4fa12d7aae46c035f074e3aa4379767a44e85bd1ce77a9f44d94b3fb74333c3d"
+  },
+  "pins": {
+    "services\\topology\\dist\\models\\camera.model.js": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "services\\topology\\src\\models\\camera.model.ts": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "services\\topology\\dist\\models\\site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "services\\topology\\src\\models\\site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services\\topology\\dist\\models\\zone.model.js": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb",
+    "services\\topology\\src\\models\\zone.model.ts": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+    "services\\topology\\dist\\models\\agent.model.js": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250",
+    "services\\topology\\src\\models\\agent.model.ts": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+    "services\\topology\\dist\\models\\camera-calibration.model.js": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f",
+    "services\\topology\\src\\models\\camera-calibration.model.ts": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+    "services\\topology\\dist\\models\\camera-calibration-frame.model.js": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d",
+    "services\\topology\\src\\models\\camera-calibration-frame.model.ts": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+    "services\\topology\\dist\\models\\ai-rule-criteria.model.js": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047",
+    "services\\topology\\src\\models\\ai-rule-criteria.model.ts": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+    "services\\topology\\dist\\models\\topology-sync-event.model.js": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907",
+    "services\\topology\\src\\models\\topology-sync-event.model.ts": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+    "services\\topology\\dist\\models\\sync-counter.model.js": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be",
+    "services\\topology\\src\\models\\sync-counter.model.ts": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+    "services\\topology\\dist\\models\\drawing-revisions.model.js": "674a96ddc7c97dce86beb9ef5151eb9ba0bdcf37a01221685c0062f104d9ff70",
+    "services\\topology\\src\\models\\drawing-revisions.model.ts": "9948564e7fe677afae66639dd1ac235faa4a95317356ba9d2d15dd241108ea27",
+    "services\\topology\\dist\\models\\taxonomy-fence.model.js": "87f9362f90c6efbd1edea2b99ae82e2d43affb8642c425b644574f2f06884482",
+    "services\\topology\\src\\models\\taxonomy-fence.model.ts": "58140e02372b58c8d717abdb8e673132b1e3966a3f5f9597c636912eb2e975fd",
+    "services\\topology\\dist\\services\\camera-calibrations.service.js": "3c14cc5934872d0bcb6069b6fffc44ac0a78d074b5c2de587584a2879a9677c3",
+    "services\\topology\\src\\services\\camera-calibrations.service.ts": "6fec3a1a028d9e27ef0e2fe6312dad97e0a59f8b0d7d7af88732ce1669eed1ec",
+    "services\\topology\\dist\\services\\taxonomy-fence.service.js": "961131097fcbc2954beed372a1c26249fa724fda793600168876e5b49c4d71cc",
+    "services\\topology\\src\\services\\taxonomy-fence.service.ts": "c85287e397fae7e8777d726561fca99c90417bc73d4b6325dcdae54b98c25e59",
+    "services\\topology\\dist\\services\\topology-sync-outbox.service.js": "2b67d6cf7f7e8f2eedb2860ecd5f539cc0bc6926a2e6adf90f14618684fe620a",
+    "services\\topology\\src\\services\\topology-sync-outbox.service.ts": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+    "services\\topology\\dist\\services\\runtime-config-device-identity.source.js": "985ac3644ee8073e3494be4c2d46e9a1297df448c0f09743c1f9029c79988501",
+    "services\\topology\\src\\services\\runtime-config-device-identity.source.ts": "13cd4031bf8d00633d623d2dec71077575a540980a96cd2f339a2cb2102ccbc4",
+    "services\\topology\\dist\\services\\topology-sync-notice.js": "86c29a36a212090dd1be19f8b5273924153d8445325a436cd826004c78796cd2",
+    "services\\topology\\src\\services\\topology-sync-notice.ts": "a9c1af6558654310b05880963a41e95a446ead8d1dc86d7291899c920657516b",
+    "services\\topology\\dist\\services\\topology-sync.utils.js": "0f5205907e8d5f1fa951212cbd8a26baea327d03b5449c99997cc054f3427ac7",
+    "services\\topology\\src\\services\\topology-sync.utils.ts": "67ede904bd11e408bad0653020acb0764162f3e4b69da988162a4307d8c27b1e",
+    "services\\topology\\dist\\services\\policy-audit.service.js": "61dbeb6e4be8148d3fb9311c670ed36f05f067684d53b88218188296b86af648",
+    "services\\topology\\src\\services\\policy-audit.service.ts": "c6f7001c39df36632d4b8e8282e69bf1eb15fa89f7757c6fab5c07f6174e7aac",
+    "services\\topology\\dist\\services\\camera-registry-lookup.js": "9c079c25f323c39698c019b69be6691540a104f4786dbd36c587733036869451",
+    "services\\topology\\src\\services\\camera-registry-lookup.ts": "71fe6b254423f2a1a758646cd14894a3b7a91de149aa6c85e4d0a859a3b44a4c",
+    "services\\topology\\dist\\services\\camera-calibration-frames.service.js": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607",
+    "services\\topology\\src\\services\\camera-calibration-frames.service.ts": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+    "services\\topology\\dist\\services\\ai-rule-criteria.service.js": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024",
+    "services\\topology\\src\\services\\ai-rule-criteria.service.ts": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+    "services\\topology\\dist\\services\\forbidden-content.js": "d644a12b0ebcd015829c2c528e119f2645adb6496bf93e0a84c7c24c5739a1b9",
+    "services\\topology\\src\\services\\forbidden-content.ts": "4d0695f12b193aa721361bcc407966ee8129f96b2992abeb2711c3cc43f735bc",
+    "services\\topology\\dist\\services\\drawing-revisions.service.js": "aec60f2edaabb0c461ebc3bb20f9108531e6f307395fdf2004724f32e7cc8628",
+    "services\\topology\\src\\services\\drawing-revisions.service.ts": "65208118e4fc46f046f8268d15a5f427b0ff6beb44784d0a4f82f38d0199ff3f",
+    "services\\topology\\dist\\services\\measurement-config-delivery.service.js": "990b254d92723449dbfeb7254ed57773aac63f54c8a30bd77abfd4f9de0e117b",
+    "services\\topology\\src\\services\\measurement-config-delivery.service.ts": "01189fdd00bc5c216d28ca3416dc4e5662b8e070e34a1b493fb870490a0f0b52",
+    "services\\topology\\dist\\services\\topology-sync.service.js": "97257dfb461e0f485b7869f63facd668e2642145e8617e55140516035e4d698a",
+    "services\\topology\\src\\services\\topology-sync.service.ts": "8f07d9610e91fe92b008c32f6d07ced3a3d2118dabc972b2680e26122ab817be",
+    "artifacts\\workflow-recovery-20261001\\execution\\drawing\\D18-native-transaction.cjs": "646b4219a0e7e75aecfa836109abc877975f1373c77e28bc047ffbfaaa03926d"
+  }
+}

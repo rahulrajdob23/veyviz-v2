@@ -1,0 +1,356 @@
+{
+  "extractors": {
+    "pypdf": "6.10.0",
+    "pdfplumber": "0.11.9",
+    "pdfium": "installed pypdfium2"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 1356,
+      "measuredGlyphs": 1317,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 2,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 824,
+      "measuredGlyphs": 804,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 3,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 2312,
+      "measuredGlyphs": 2282,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 4,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 790,
+      "measuredGlyphs": 764,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 5,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 170,
+      "measuredGlyphs": 167,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 6,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 1203,
+      "measuredGlyphs": 1148,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    },
+    {
+      "page": 7,
+      "width": 595.91998,
+      "height": 842.88,
+      "textChars": 1292,
+      "measuredGlyphs": 1239,
+      "outsidePageGlyphs": 0,
+      "outsideSamples": []
+    }
+  ],
+  "fonts": [
+    {
+      "page": 1,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 1,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 1,
+      "resource": "/F18",
+      "baseFont": "/CAAAAA+Consolas-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 1,
+      "resource": "/F23",
+      "baseFont": "/DAAAAA+SegoeUIBlack",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 1,
+      "resource": "/F24",
+      "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 2,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 2,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 2,
+      "resource": "/F24",
+      "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 3,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 3,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 4,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 4,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 5,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 5,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 5,
+      "resource": "/F83",
+      "baseFont": "/FAAAAA+Consolas",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 6,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 6,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 6,
+      "resource": "/F23",
+      "baseFont": "/DAAAAA+SegoeUIBlack",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 6,
+      "resource": "/F24",
+      "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 7,
+      "resource": "/F12",
+      "baseFont": "/AAAAAA+SegoeUI-Bold",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 7,
+      "resource": "/F13",
+      "baseFont": "/BAAAAA+SegoeUI",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 7,
+      "resource": "/F23",
+      "baseFont": "/DAAAAA+SegoeUIBlack",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 7,
+      "resource": "/F24",
+      "baseFont": "/EAAAAA+TimesNewRomanPS-BoldMT",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    },
+    {
+      "page": 7,
+      "resource": "/F83",
+      "baseFont": "/FAAAAA+Consolas",
+      "subtype": "/Type0",
+      "unicodeMap": true,
+      "embedded": true
+    }
+  ],
+  "arabicGlyphCodepoints": 7567,
+  "replacementGlyphs": 0,
+  "textCharacters": 7953,
+  "textSha256": "7f6d56066a3bcc08df5828720e68a279dfd469630fb31d1abdba7b3fb4e57dee",
+  "outsidePageGlyphs": 0,
+  "numericTokens": [
+    "0",
+    "00",
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "02",
+    "1",
+    "10",
+    "11",
+    "2026",
+    "3",
+    "30.000",
+    "4",
+    "44",
+    "464",
+    "76",
+    "88434",
+    "9",
+    "٠",
+    "٠٠",
+    "٠١",
+    "٠٥",
+    "١",
+    "١١",
+    "٢",
+    "٢٠",
+    "٦٢٠٢",
+    "٧"
+  ],
+  "textFile": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-text.txt",
+  "previews": [
+    {
+      "page": 1,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-01.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "2f7ab8a4f5b841d0e3bb84151ef3b119248fdc6ae01238f300dcc6b69dc67230"
+    },
+    {
+      "page": 2,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-02.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "c4a8fff63cbce97d79fd15e06178e5308da04b29207561105fa05609e0a396f7"
+    },
+    {
+      "page": 3,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-03.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "fec4c08271e3380218f9d4aa020994855c2c4a89fdb3b053fabb53ccb8f822cb"
+    },
+    {
+      "page": 4,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-04.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "f288a112b92d9c79846369cec48e2c61ac1577e1ecd746a2f231acccbbec4ef5"
+    },
+    {
+      "page": 5,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-05.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "63085c4a9250b1babd1647158f3f49fbbfff256259b67a4fa12999f71d672516"
+    },
+    {
+      "page": 6,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-06.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "857a699169325fe3e3d995dcd7f43803e43108303337e1ab1dc653cdbfb633ac"
+    },
+    {
+      "page": 7,
+      "filename": "enterprise-pdf-frozen-2026-10-02T12-48-22.149Z-a81e4e59-9b1e-4ad7-8c26-d28faa6b27b5-ar-page-07.png",
+      "width": 745,
+      "height": 1054,
+      "sha256": "31887de3b6145784ccc8c94246679c45e9e234b806254b5d2a4f54601bd8a39f"
+    }
+  ],
+  "visualReview": "pending_all_page_PNG_review"
+}

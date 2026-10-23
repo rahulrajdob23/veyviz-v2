@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { PoolClient } from 'pg';
 import {
   buildForensicsCallbackDedupeKey,
@@ -11,6 +12,7 @@ import {
   deriveSearchAggregateOutcome,
   mapInternalTaskStatusToPublicStatus,
   normalizeInternalTaskStatus,
+  isTerminalInternalTaskStatus,
 } from '../orchestrator/forensics-state-machine';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import {
@@ -40,6 +42,7 @@ type SearchRow = {
   tenant_id: string;
   status: ForensicsSearchStatus;
   request_id: string | null;
+  predecessor_search_id: string | null;
   source_json: unknown;
   requested_by_json: unknown;
   errors_json: unknown;
@@ -56,6 +59,53 @@ type CallbackEventRow = {
   event_json: unknown;
   received_at: Date | string;
   processed_at: Date | string | null;
+};
+
+export type ForensicsSiteSummary = {
+  tenantId: string;
+  siteRef: string;
+  cameraRefs: string[];
+  interval: { from: string; to: string };
+  capturedAt: string;
+  retainedCoverage: {
+    earliestEventAt: string | null;
+    latestEventAt: string | null;
+    basis: 'retained_search_rows';
+    complete: false;
+  };
+  searches: {
+    total: number;
+    queued: number;
+    running: number;
+    completed: number;
+    failed: number;
+  };
+  personTasks: {
+    total: number;
+    pending: number;
+    completed: number;
+    failed: number;
+    completedWithResults: number;
+    completedWithoutResults: number;
+  };
+  resultCount: number;
+};
+
+type ForensicsSiteSummaryRow = {
+  retained_earliest: Date | string | null;
+  retained_latest: Date | string | null;
+  search_total: string | number;
+  search_queued: string | number;
+  search_running: string | number;
+  search_completed: string | number;
+  search_failed: string | number;
+  task_total: string | number;
+  task_pending: string | number;
+  task_completed: string | number;
+  task_failed: string | number;
+  task_completed_with_results: string | number;
+  task_completed_without_results: string | number;
+  result_count: string | number;
 };
 
 export type TimedOutTaskRef = {
@@ -77,6 +127,8 @@ export type ForensicsAuditEventInput = {
 export type UpdateSearchOptions = {
   callbackEvent?: ForensicsCallbackEvent;
   auditEvent?: ForensicsAuditEventInput;
+  auditEvents?: ForensicsAuditEventInput[];
+  skipIfNull?: boolean;
 };
 
 @Injectable()
@@ -95,6 +147,100 @@ export class ForensicsStore {
     return this.db.withClient((client) => this.getSearchTx(client, tenantId, id));
   }
 
+  async getSiteSummary(input: {
+    tenantId: string;
+    siteRef: string;
+    cameraRefs: string[];
+    from: string;
+    to: string;
+  }): Promise<ForensicsSiteSummary> {
+    const result = await this.db.query<ForensicsSiteSummaryRow>(
+      `
+        WITH scoped_searches AS (
+          SELECT search_id, status, created_at
+          FROM forensics_searches
+          WHERE tenant_id = $1
+            AND ($2 = 'all' OR source_json ->> 'siteId' = $2)
+            AND source_json ->> 'cameraId' = ANY($3::text[])
+            AND created_at >= $4::timestamptz
+            AND created_at < $5::timestamptz
+        ), retained AS (
+          SELECT MIN(created_at) AS earliest, MAX(created_at) AS latest
+          FROM forensics_searches
+          WHERE tenant_id = $1
+            AND ($2 = 'all' OR source_json ->> 'siteId' = $2)
+            AND source_json ->> 'cameraId' = ANY($3::text[])
+        ), task_results AS (
+          SELECT t.task_id, t.status, COUNT(r.result_row_id)::bigint AS result_count
+          FROM forensics_search_tasks t
+          JOIN scoped_searches s ON s.search_id = t.search_id
+          LEFT JOIN forensics_results r
+            ON r.task_id = t.task_id AND r.tenant_id = $1
+          WHERE t.tenant_id = $1
+          GROUP BY t.task_id, t.status
+        ), task_totals AS (
+          SELECT
+            COUNT(*)::bigint AS total,
+            COUNT(*) FILTER (WHERE status IN ('queued', 'running'))::bigint AS pending,
+            COUNT(*) FILTER (WHERE status = 'done')::bigint AS completed,
+            COUNT(*) FILTER (WHERE status = 'error')::bigint AS failed,
+            COUNT(*) FILTER (WHERE status = 'done' AND result_count > 0)::bigint AS completed_with_results,
+            COUNT(*) FILTER (WHERE status = 'done' AND result_count = 0)::bigint AS completed_without_results,
+            COALESCE(SUM(result_count) FILTER (WHERE status = 'done'), 0)::bigint AS result_count
+          FROM task_results
+        )
+        SELECT
+          retained.earliest AS retained_earliest,
+          retained.latest AS retained_latest,
+          (SELECT COUNT(*) FROM scoped_searches)::bigint AS search_total,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'queued')::bigint AS search_queued,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'running')::bigint AS search_running,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'done')::bigint AS search_completed,
+          (SELECT COUNT(*) FROM scoped_searches WHERE status = 'error')::bigint AS search_failed,
+          task_totals.total AS task_total,
+          task_totals.pending AS task_pending,
+          task_totals.completed AS task_completed,
+          task_totals.failed AS task_failed,
+          task_totals.completed_with_results AS task_completed_with_results,
+          task_totals.completed_without_results AS task_completed_without_results,
+          task_totals.result_count AS result_count
+        FROM retained CROSS JOIN task_totals
+      `,
+      [input.tenantId, input.siteRef, input.cameraRefs, input.from, input.to],
+    );
+    const row = result.rows[0];
+    if (!row) throw new Error('Forensics site summary query returned no aggregate row');
+    return {
+      tenantId: input.tenantId,
+      siteRef: input.siteRef,
+      cameraRefs: [...input.cameraRefs],
+      interval: { from: input.from, to: input.to },
+      capturedAt: new Date().toISOString(),
+      retainedCoverage: {
+        earliestEventAt: row.retained_earliest ? asIsoString(row.retained_earliest) : null,
+        latestEventAt: row.retained_latest ? asIsoString(row.retained_latest) : null,
+        basis: 'retained_search_rows',
+        complete: false,
+      },
+      searches: {
+        total: numberCount(row.search_total),
+        queued: numberCount(row.search_queued),
+        running: numberCount(row.search_running),
+        completed: numberCount(row.search_completed),
+        failed: numberCount(row.search_failed),
+      },
+      personTasks: {
+        total: numberCount(row.task_total),
+        pending: numberCount(row.task_pending),
+        completed: numberCount(row.task_completed),
+        failed: numberCount(row.task_failed),
+        completedWithResults: numberCount(row.task_completed_with_results),
+        completedWithoutResults: numberCount(row.task_completed_without_results),
+      },
+      resultCount: numberCount(row.result_count),
+    };
+  }
+
   async updateSearch(
     tenantId: string,
     id: string,
@@ -102,30 +248,75 @@ export class ForensicsStore {
     options?: UpdateSearchOptions,
   ): Promise<ForensicsSearchRecord | null> {
     return this.withTransaction(async (client) => {
-      const current = await this.getSearchTx(client, tenantId, id);
+      const current = await this.getSearchForUpdateTx(client, tenantId, id);
       if (!current) {
         return null;
       }
 
+      const baseline = ForensicsSearchRecordSchema.parse(cloneSearch(current));
+      const mutation = mutator(cloneSearch(baseline));
+      if (options?.skipIfNull && mutation == null) return current;
+      const updated = ForensicsSearchRecordSchema.parse(mutation ?? baseline);
       let callbackEventId: string | undefined;
       if (options?.callbackEvent) {
         callbackEventId = await this.insertCallbackEventTx(client, tenantId, options.callbackEvent);
       }
 
-      const updated = ForensicsSearchRecordSchema.parse(mutator(cloneSearch(current)) ?? current);
-      await this.saveSearchTx(client, updated);
+      if (!isDeepStrictEqual(updated, baseline)) {
+        await this.saveSearchTx(client, updated);
+      }
 
       if (callbackEventId) {
         await this.markCallbackEventProcessedTx(client, tenantId, callbackEventId);
       }
-      if (options?.auditEvent) {
+      for (const auditEvent of [...(options?.auditEvent ? [options.auditEvent] : []), ...(options?.auditEvents ?? [])]) {
         await this.insertAuditEntryTx(client, {
-          ...options.auditEvent,
-          tenantId: options.auditEvent.tenantId,
-          searchId: options.auditEvent.searchId ?? updated.id,
+          ...auditEvent,
+          tenantId: auditEvent.tenantId,
+          searchId: auditEvent.searchId ?? updated.id,
         });
       }
 
+      return this.getSearchTx(client, tenantId, id);
+    });
+  }
+
+  async cancelSearch(tenantId: string, id: string, actorId: string, reason?: string) {
+    return this.withTransaction(async (client) => {
+      const current = await this.getSearchForUpdateTx(client, tenantId, id);
+      if (!current) return null;
+      const active = current.tasks.filter((task) => !isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task)));
+      if (!active.length) return current;
+      const now = new Date().toISOString();
+      for (const task of active) {
+        task.internalStatus = 'cancelled';
+        task.status = 'error';
+        task.cancelledAt = now;
+        task.cancelledBy = actorId;
+        task.cancellationReason = reason;
+        task.updatedAt = now;
+        task.completedAt = now;
+        task.error = 'Search cancelled by user';
+        task.errorDetail = { message: task.error, code: 'user_cancelled', source: 'service',
+          retryable: false, taskId: task.taskId, searchId: id, at: now };
+      }
+      current.updatedAt = now;
+      current.status = derivePublicSearchStatus(current.tasks);
+      current.results = flattenForensicsResults(current.tasks);
+      current.errors = current.tasks.filter((task) => Boolean(task.error)).map((task) => ({
+        taskId: task.taskId, personId: task.personId, status: task.status,
+        message: task.error!, code: task.errorDetail?.code, errorDetail: task.errorDetail,
+      }));
+      await this.saveSearchTx(client, current);
+      await client.query(
+        `UPDATE forensics_dispatch_attempts SET status='dead',last_error='user_cancelled',
+         lease_until=NULL,completed_at=NOW(),updated_at=NOW()
+         WHERE tenant_id=$1 AND search_id=$2 AND task_id=ANY($3::text[])
+         AND status IN ('pending','retry','processing')`,
+        [tenantId, id, active.map((task) => task.taskId)],
+      );
+      await this.insertAuditEntryTx(client, { tenantId, searchId: id, actorId, actorType: 'requester',
+        eventType: 'forensics.search.cancelled', detail: { taskIds: active.map((task) => task.taskId), reason } });
       return this.getSearchTx(client, tenantId, id);
     });
   }
@@ -158,6 +349,22 @@ export class ForensicsStore {
     return this.db.transaction(handler);
   }
 
+  async findRetrySearch(tenantId: string, predecessorId: string, retryKey: string, actorId: string) {
+    return this.withTransaction(client => this.findRetrySearchTx(client, tenantId, predecessorId, retryKey, actorId));
+  }
+
+  async findRetrySearchTx(client: PoolClient, tenantId: string, predecessorId: string, retryKey: string, actorId: string) {
+    const receipt = (await client.query<{ search_id: string; actor_sub: string }>(
+      `SELECT search_id,actor_sub FROM forensics_retry_receipts
+       WHERE tenant_id=$1 AND predecessor_search_id=$2 AND retry_key=$3`, [tenantId, predecessorId, retryKey],
+    )).rows[0];
+    if (!receipt) return null;
+    if (receipt.actor_sub !== actorId) throw new ConflictException('Forensics retry key belongs to another requester');
+    const search = await this.getSearchTx(client, tenantId, receipt.search_id);
+    if (!search) throw new ConflictException('Forensics retry receipt has no committed search');
+    return search;
+  }
+
   async saveSearchTx(client: PoolClient, record: ForensicsSearchRecord) {
     const validated = reconcileSearchRecord(record);
     const searchMutation = await client.query<{ tenant_id: string }>(
@@ -173,9 +380,10 @@ export class ForensicsStore {
           created_at,
           updated_at,
           completed_at,
+          predecessor_search_id,
           updated_row_at
         )
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, NOW())
+        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9, $10, $11, NOW())
         ON CONFLICT (search_id) DO UPDATE SET
           tenant_id = EXCLUDED.tenant_id,
           status = EXCLUDED.status,
@@ -186,6 +394,7 @@ export class ForensicsStore {
           created_at = EXCLUDED.created_at,
           updated_at = EXCLUDED.updated_at,
           completed_at = EXCLUDED.completed_at,
+          predecessor_search_id = EXCLUDED.predecessor_search_id,
           updated_row_at = NOW()
         WHERE forensics_searches.tenant_id = EXCLUDED.tenant_id
         RETURNING tenant_id
@@ -201,6 +410,7 @@ export class ForensicsStore {
         toDate(validated.createdAt),
         toDate(validated.updatedAt),
         isTerminalStatus(validated.status) ? toDate(validated.updatedAt) : null,
+        validated.predecessorSearchId ?? null,
       ],
     );
     assertTenantScopedMutation(searchMutation, 'forensics_searches', {
@@ -404,6 +614,7 @@ export class ForensicsStore {
           tenant_id,
           status,
           request_id,
+          predecessor_search_id,
           source_json,
           requested_by_json,
           errors_json,
@@ -436,7 +647,7 @@ export class ForensicsStore {
           SELECT task_json AS payload_json
           FROM forensics_search_tasks
           WHERE tenant_id = $1 AND search_id = $2
-          ORDER BY submitted_at ASC, created_at ASC
+          ORDER BY submitted_at ASC, created_at ASC, task_id ASC
         `,
         [tenantId, id],
       ),
@@ -475,6 +686,7 @@ export class ForensicsStore {
       createdAt: asIsoString(searchRow.created_at),
       updatedAt: asIsoString(searchRow.updated_at),
       requestId: searchRow.request_id ?? undefined,
+      predecessorSearchId: searchRow.predecessor_search_id ?? undefined,
       source: ForensicsSearchSourceSchema.parse(searchRow.source_json),
       requestedBy:
         (searchRow.requested_by_json as ForensicsSearchRecord['requestedBy']) ?? undefined,
@@ -494,6 +706,18 @@ export class ForensicsStore {
         ),
       })),
     }) as ForensicsSearchRecord;
+  }
+
+  async getSearchForUpdateTx(
+    client: PoolClient,
+    tenantId: string,
+    id: string,
+  ): Promise<ForensicsSearchRecord | null> {
+    const locked = await client.query(
+      'SELECT search_id FROM forensics_searches WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE',
+      [tenantId, id],
+    );
+    return locked.rows.length ? this.getSearchTx(client, tenantId, id) : null;
   }
 
   async insertAuditEntryTx(client: PoolClient, input: ForensicsAuditEventInput) {
@@ -559,7 +783,7 @@ export class ForensicsStore {
           event_json
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
-        ON CONFLICT (search_id, dedupe_key) DO UPDATE SET
+        ON CONFLICT (search_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO UPDATE SET
           event_id = EXCLUDED.event_id,
           processor_job_id = EXCLUDED.processor_job_id,
           callback_status = EXCLUDED.callback_status,
@@ -623,6 +847,14 @@ export class ForensicsStore {
   flattenResults(tasks: Array<{ results?: ForensicsResult[] }>): ForensicsResult[] {
     return flattenForensicsResults(tasks);
   }
+}
+
+function numberCount(value: string | number): number {
+  const count = Number(value);
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error('Forensics aggregate count is invalid');
+  }
+  return count;
 }
 
 export function aggregateForensicsStatus(statuses: ForensicsSearchStatus[]): ForensicsSearchStatus {
@@ -853,6 +1085,15 @@ function collectEvidenceArtifacts(
     }
   }
   return evidence;
+}
+
+export function retryablePersonIds(record: ForensicsSearchRecord): string[] {
+  if (!record.tasks.length || record.tasks.some(task => !isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task)))) {
+    throw new ConflictException('Forensics retry requires a terminal search');
+  }
+  const people = record.tasks.filter(task => ['failed', 'timed_out', 'cancelled'].includes(normalizeInternalTaskStatus(task))).map(task => task.personId);
+  if (!people.length) throw new ConflictException('Forensics search has no failed or cancelled tasks to retry');
+  return [...new Set(people)];
 }
 
 function assertTenantId(

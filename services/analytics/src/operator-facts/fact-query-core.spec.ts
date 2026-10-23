@@ -93,6 +93,7 @@ function setup(
   clock = () => now,
   queryLimits = limits,
   durableCheckpoints: ReportingDayCheckpoint[] = [],
+  cutoff?: string | null,
 ) {
   const reading: DirectAreaObservation = {
     ...directRequest,
@@ -173,7 +174,7 @@ function setup(
       crossings: { totals },
       latestCrossing: { read: latestCrossing },
       checkpoints: { readLatest, seal },
-      coverage: { read: coverage },
+      coverage: { read: coverage, ...(cutoff === undefined ? {} : { latest: async () => cutoff }) },
     },
     queryLimits,
     clock,
@@ -207,6 +208,47 @@ async function evidenceOverride(
 }
 
 describe('pure operator fact query core', () => {
+  it('uses verified source cutoff for current site balance instead of wall clock', async () => {
+    const cutoff = '2026-09-06T07:00:45.000Z';
+    const s = setup(authority(), () => now, limits, [], cutoff);
+    s.latestCrossing.mockImplementation(async (range) => ({
+      range, observedAt: '2026-09-06T07:00:30.000Z', entryDelta: 3,
+      exitDelta: 1, methodVersion: 'operator-first.exact-crossing.v2',
+    }));
+    const approved = { ...approval(s.owner),
+      openingBaseline: { value: 10, asOf: '2026-09-06T07:00:00.000Z' } };
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), approved);
+    expect(result.mallEstimate).toMatchObject({ status: 'available', value: 12, observedAt: cutoff });
+    expect(s.totals).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toExclusive: cutoff }));
+  });
+
+  it('withholds current balance when every entrance stopped progressing', async () => {
+    const readAt = new Date('2026-09-06T07:10:00.000Z');
+    const s = setup(authority(), () => readAt, limits, [], '2026-09-06T07:04:00.000Z');
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), {
+      ...approval(s.owner),
+      openingBaseline: { value: 10, asOf: '2026-09-06T07:00:00.000Z' },
+    });
+    expect(result.mallEstimate).toMatchObject({ status: 'unavailable', value: null,
+      reason: 'crossing_coverage_stale' });
+    expect(s.totals).not.toHaveBeenCalled();
+  });
+
+  it('can qualify a post-start baseline while day totals remain unavailable', async () => {
+    const cutoff = '2026-09-06T07:00:45.000Z';
+    const baselineAt = '2026-09-06T07:00:20.000Z';
+    const s = setup(authority(), () => now, limits, [], cutoff);
+    const original = s.coverage.getMockImplementation()!;
+    s.coverage.mockImplementation(async (range) =>
+      range.fromInclusive < baselineAt ? null : original(range));
+    const approved = { ...approval(s.owner), openingBaseline: { value: 10, asOf: baselineAt } };
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), approved);
+    expect(result.entries).toMatchObject({ status: 'unavailable', value: null });
+    expect(result.mallEstimate).toMatchObject({ status: 'available', value: 12, observedAt: cutoff });
+    expect(s.totals).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      fromInclusive: baselineAt, toExclusive: cutoff,
+    }));
+  });
   it('rejects stale calibration readings while allowing the applied version', async () => {
     const s = setup();
     Object.assign(s.owner.areas[0], { calibrationVersion: 4, calibrationId: 'geometry-a' });

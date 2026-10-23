@@ -7,6 +7,6 @@ import { RuntimeConfigDeviceIdentitySource } from '../services/runtime-config-de
 @Module({
   imports: [MongooseModule.forFeature([{ name: CameraEntity.name, schema: CameraSchema }])],
   providers: [RuntimeConfigDeviceIdentitySource, RuntimeConfigRefreshService],
-  exports: [RuntimeConfigRefreshService],
+  exports: [RuntimeConfigRefreshService, RuntimeConfigDeviceIdentitySource],
 })
 export class RuntimeConfigBoundaryModule {}

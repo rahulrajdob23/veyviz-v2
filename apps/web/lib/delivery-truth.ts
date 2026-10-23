@@ -13,6 +13,7 @@ export type CustomerDeliveryTruth = {
   state?: string;
   status?: string;
   dryRun?: boolean;
+  providerAcceptanceState?: string;
   providerMessageId?: string;
   callbackEvidence?: {
     authenticatedCallback?: boolean;
@@ -69,6 +70,7 @@ export function customerDeliveryState(delivery: CustomerDeliveryTruth): Customer
   ) {
     return 'delivered';
   }
+  if (state === 'unknown' || delivery.providerAcceptanceState === 'indeterminate') return 'unknown';
   if (state === 'queued' || status === 'queued') return 'queued';
   if (state === 'sending' || status === 'sending') return 'sending';
   if (state === 'retrying' || status === 'retry_scheduled') return 'retrying';

@@ -14,7 +14,9 @@ import { ApiTags } from '@nestjs/swagger';
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import {
   CameraCalibrationDraftInputSchema,
+  CameraCalibrationPublishInputSchema,
   type CameraCalibrationDraftInput,
+  type CameraCalibrationPublishInput,
 } from '@veyviz/shared/dist/domain/camera-calibration';
 import type { Request } from 'express';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -59,10 +61,17 @@ export class CameraCalibrationsController {
   @RequirePermission('topology.polygons.write')
   publish(
     @Param('registryId') registryId: string,
+    @Body(new ZodValidationPipe(CameraCalibrationPublishInputSchema))
+    body: CameraCalibrationPublishInput,
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.cameraCalibrations.publish(tenantId, registryId, req.user?.sub);
+    return this.cameraCalibrations.publish(
+      tenantId,
+      registryId,
+      req.user?.sub,
+      body,
+    );
   }
 
   @Delete(':registryId/calibration')

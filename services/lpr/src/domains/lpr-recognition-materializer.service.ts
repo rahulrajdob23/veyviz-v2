@@ -1,21 +1,28 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional, ServiceUnavailableException, type OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import type { ClientProxy } from '@nestjs/microservices';
 import { createHash } from 'node:crypto';
-import type { Model } from 'mongoose';
+import { readFileSync } from 'node:fs';
+import { Types, type Model } from 'mongoose';
+import { firstValueFrom, timeout } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import {
   LNPR_EVENT_MODEL,
   LPR_VEHICLE_POLICY_MODEL,
   LPR_VISIT_SESSION_MODEL,
+  LPR_POLICY_EVALUATION_INDEX,
+  LprPolicyEvaluationSchema,
 } from './lpr-read.schemas';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
 
 type LprDoc = Record<string, unknown>;
 
 @Injectable()
-export class LprRecognitionMaterializer {
+export class LprRecognitionMaterializer implements OnModuleDestroy {
   constructor(
     @InjectModel(LNPR_EVENT_MODEL)
     private readonly lnprEventModel: Model<LprDoc>,
@@ -24,9 +31,22 @@ export class LprRecognitionMaterializer {
     @Optional()
     @InjectModel(LPR_VEHICLE_POLICY_MODEL)
     private readonly vehiclePolicyModel?: Model<LprDoc>,
-  ) {}
+    @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+  ) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({
+      hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'], portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service',
+    });
+  }
+
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  onModuleDestroy() { (this.topologyClient as ClientProxy).close?.(); }
 
   async materialize(payload: Record<string, unknown>) {
+    return this.materializeRecognition(payload);
+  }
+
+  private async materializeRecognition(payload: Record<string, unknown>, retained = false) {
     const event = this.normalizePayload(payload);
     const tenantId = this.nonEmpty(event.tenantId);
     const plateText = this.resolvePlateText(event);
@@ -46,7 +66,39 @@ export class LprRecognitionMaterializer {
     }
 
     const normalizedPlateText = normalizePlateText(plateText);
-    const policy = await this.findMatchingPolicy(tenantId, normalizedPlateText, ts);
+    let inputDigest = createHash('sha256').update(JSON.stringify([
+      tenantId, cameraId, agentId ?? '', normalizedPlateText, ts, this.nonEmpty(event.siteId) ?? '',
+      this.nonEmpty(event.cameraId) ?? this.referenceId(event.camera) ?? '',
+    ])).digest('hex');
+    const existing = await this.lnprEventModel.find({ tenantId, sourceEventId }).limit(2).lean();
+    if (existing.length > 1) throw new ConflictException('Recognition identity is ambiguous');
+    let stored = existing[0];
+    let policy: LprDoc | null = null;
+    let canonical: { cameraId: string; agentId: string; siteId: string; localCameraId: string } | undefined;
+    let evaluation: LprDoc | undefined;
+    if (!stored) {
+      await this.requireEvaluationIndex();
+      if (!this.vehiclePolicyModel) throw new ServiceUnavailableException('Policy evaluation owner is not wired');
+      canonical = await this.resolveCamera(tenantId, cameraId, agentId);
+      if (this.nonEmpty(event.siteId) && event.siteId !== canonical.siteId) {
+        throw new ConflictException('Recognition site conflicts with Topology');
+      }
+      const suppliedCamera = this.nonEmpty(event.cameraId) ?? this.referenceId(event.camera);
+      if (suppliedCamera && ![canonical.cameraId, canonical.localCameraId].includes(suppliedCamera)) {
+        throw new ConflictException('Recognition camera aliases conflict with Topology');
+      }
+      policy = await this.findMatchingPolicy(tenantId, normalizedPlateText, ts);
+      evaluation = this.validateEvaluation({
+        schemaVersion: 1, basis: 'current_policy_at_first_recognition_commit',
+        scopeBasis: 'topology_at_first_processing', evaluatedAt: new Date().toISOString(), inputDigest,
+        outcome: policy ? 'matched' : 'no_match', ...this.policyFields(policy),
+      });
+    } else {
+      if (retained && stored.policyEvaluation) inputDigest = String(this.validateEvaluation(stored.policyEvaluation).inputDigest);
+      this.assertAssociation(stored, { inputDigest, cameraId, agentId, normalizedPlateText, ts, siteId: event.siteId });
+      // Legacy rows keep their compatible visit projection, but never gain evaluation evidence.
+      if (!stored.policyEvaluation) policy = await this.findMatchingPolicy(tenantId, normalizedPlateText, ts);
+    }
     const snapshotUrl = this.resolveMediaUrl(event.snapshot) ?? this.nonEmpty(event.snapshotUrl);
     const recordingUrl = this.resolveMediaUrl(event.recording) ?? this.nonEmpty(event.recordingUrl);
     const snapshotId =
@@ -63,11 +115,11 @@ export class LprRecognitionMaterializer {
       this.nonEmpty(event.recordingMimeType);
     const common = {
       tenantId,
-      siteId: this.nonEmpty(event.siteId),
-      cameraId,
-      registryId: this.nonEmpty(event.registryId) ?? cameraId,
+      siteId: canonical?.siteId ?? this.nonEmpty(event.siteId),
+      cameraId: canonical?.cameraId ?? cameraId,
+      registryId: canonical?.cameraId ?? this.nonEmpty(event.registryId) ?? cameraId,
       cameraName: this.nonEmpty(event.cameraName) ?? this.referenceName(event.camera),
-      agentId,
+      agentId: canonical?.agentId ?? agentId,
       zoneId: this.nonEmpty(event.zoneId) ?? this.referenceId(event.zone),
       zoneName: this.nonEmpty(event.zoneName) ?? this.referenceName(event.zone),
       plateText,
@@ -103,50 +155,51 @@ export class LprRecognitionMaterializer {
       recordingMimeType,
     };
 
-    const lnprResult = await this.lnprEventModel.updateOne(
-      { tenantId, sourceEventId },
-      {
-        $setOnInsert: {
-          ...common,
-          ts,
-        },
-      },
-      { upsert: true },
-    );
+    let lnprUpserted = 0;
+    if (!stored) {
+      const insertedId = new Types.ObjectId();
+      try {
+        stored = await this.lnprEventModel.findOneAndUpdate(
+          { tenantId, sourceEventId },
+          { $setOnInsert: { _id: insertedId, ...common, ts, policyEvaluation: evaluation } },
+          { upsert: true, new: true },
+        ).lean();
+        lnprUpserted = String(stored?._id) === String(insertedId) ? 1 : 0;
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000) throw error;
+        const winners = await this.lnprEventModel.find({ tenantId, sourceEventId }).limit(2).lean();
+        if (winners.length !== 1) throw new ConflictException('Recognition commit winner is ambiguous');
+        stored = winners[0];
+      }
+      if (!stored) throw new ServiceUnavailableException('Recognition commit did not return its durable record');
+      this.assertAssociation(stored, { inputDigest, cameraId, agentId, normalizedPlateText, ts, siteId: event.siteId });
+    }
+    const savedEvaluation = stored.policyEvaluation ? this.validateEvaluation(stored.policyEvaluation) : undefined;
+    const { _id, ts: savedTs, policyEvaluation: _evaluation, ...savedCommon } = stored;
+    const fields = savedEvaluation ? this.evaluationFields(savedEvaluation) : this.policyFields(policy);
 
     const sessionResult = await this.visitSessionModel.updateOne(
       { tenantId, sourceEventId },
       {
         $setOnInsert: {
-          ...common,
+          ...savedCommon,
           id: sourceEventId,
-          entryAt: ts,
-          firstDetectionAt: ts,
-          latestDetectionAt: ts,
+          entryAt: savedTs,
+          firstDetectionAt: savedTs,
+          latestDetectionAt: savedTs,
           detectionCount: 1,
           status: 'open',
-          policyStatus: this.derivePolicyMode(policy),
-          policyId: this.policyId(policy),
-          alertOnDetection: policy?.alertOnDetection === true || policy?.mode === 'monitor',
-          automateGateAccess: policy?.automateGateAccess === true || policy?.mode === 'auto_allow',
-          restrictEntry: policy?.restrictEntry === true || policy?.mode === 'restrict',
-          alertTypeKey: this.nonEmpty(policy?.alertTypeKey),
-          severity: this.nonEmpty(policy?.severity),
-          policyNotes: this.nonEmpty(policy?.notes),
-          policyExpiresAt:
-            typeof policy?.expiresAt === 'number' && Number.isFinite(policy.expiresAt)
-              ? policy.expiresAt
-              : undefined,
-          snapshots: snapshotUrl ? [{ tag: 'entry', ts, imageUrl: snapshotUrl }] : [],
-          entrySnapshot: snapshotUrl ? { tag: 'entry', ts, imageUrl: snapshotUrl } : undefined,
-          recording: recordingUrl
+          ...fields,
+          snapshots: savedCommon.snapshotUrl ? [{ tag: 'entry', ts: savedTs, imageUrl: savedCommon.snapshotUrl }] : [],
+          entrySnapshot: savedCommon.snapshotUrl ? { tag: 'entry', ts: savedTs, imageUrl: savedCommon.snapshotUrl } : undefined,
+          recording: savedCommon.recordingUrl
             ? {
                 source: 'ai-service',
-                url: recordingUrl,
+                url: savedCommon.recordingUrl,
                 playable: true,
                 downloadable: true,
-                mimeType: recordingMimeType,
-                durationSeconds: recordingDurationSeconds,
+                mimeType: savedCommon.recordingMimeType,
+                durationSeconds: savedCommon.recordingDurationSeconds,
               }
             : undefined,
           visitorLog: [],
@@ -159,7 +212,7 @@ export class LprRecognitionMaterializer {
     return {
       materialized: true,
       sourceEventIdHash: this.shortHash(sourceEventId),
-      lnprUpserted: this.changedCount(lnprResult),
+      lnprUpserted,
       visitSessionUpserted: this.changedCount(sessionResult),
     };
   }
@@ -271,7 +324,7 @@ export class LprRecognitionMaterializer {
   private normalizePayload(payload: Record<string, unknown>): Record<string, unknown> {
     const body = payload.body;
     if (body && typeof body === 'object' && !Array.isArray(body)) {
-      return { ...payload, ...(body as Record<string, unknown>) };
+      return { ...payload, ...(body as Record<string, unknown>), tenantId: payload.tenantId };
     }
     return payload;
   }
@@ -292,9 +345,90 @@ export class LprRecognitionMaterializer {
 
   private async materializeBatch(events: LprDoc[]) {
     for (const event of events) {
-      await this.materialize(event);
+      await this.materializeRecognition(event, true);
     }
     return events.length;
+  }
+
+  private async requireEvaluationIndex() {
+    const indexes = await this.lnprEventModel.collection.indexes();
+    if (!indexes.some(index => index.name === LPR_POLICY_EVALUATION_INDEX && index.unique === true &&
+      JSON.stringify(index.key) === JSON.stringify({ tenantId: 1, sourceEventId: 1 }) &&
+      JSON.stringify(index.partialFilterExpression) === JSON.stringify({ 'policyEvaluation.schemaVersion': 1 }))) {
+      throw new ServiceUnavailableException('Immutable policy evaluation identity index is unavailable');
+    }
+  }
+
+  private async resolveCamera(tenantId: string, cameraId: string, agentId?: string) {
+    const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
+      tenantId, internalToken: resolveSecretEnvValue({
+        fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
+        readFile: path => readFileSync(path, 'utf8'),
+      }) || undefined,
+      query: { page: 1, limit: 2, cameraRef: cameraId, ...(agentId ? { agentId } : {}) },
+    }).pipe(timeout(2_000))) as { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
+    if (!Array.isArray(reply?.data) || reply.data.length > 2 || reply.meta?.page !== 1 || reply.meta.limit !== 2) {
+      throw new ServiceUnavailableException('Invalid bounded Topology camera reply');
+    }
+    if (reply.data.length !== 1) throw new ConflictException('Recognition camera is missing or ambiguous');
+    const camera = reply.data[0], id = this.nonEmpty(camera?.id), localId = this.nonEmpty(camera?.cameraId);
+    if (!id || !localId || !this.nonEmpty(camera.agentId) || !this.nonEmpty(camera.siteId) ||
+      camera.tenantId !== tenantId || (agentId && camera.agentId !== agentId) || (id !== cameraId && localId !== cameraId)) {
+      throw new ConflictException('Foreign or malformed Topology camera');
+    }
+    return { cameraId: String(camera.id), localCameraId: String(camera.cameraId), agentId: String(camera.agentId), siteId: String(camera.siteId) };
+  }
+
+  private validateEvaluation(value: unknown): LprDoc {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ConflictException('Invalid retained policy evaluation');
+    const input = value as LprDoc;
+    if (input.schemaVersion !== 1 || typeof input.evaluatedAt !== 'string' ||
+      typeof input.inputDigest !== 'string' || ['alertOnDetection', 'automateGateAccess', 'restrictEntry'].some(key => typeof input[key] !== 'boolean')) {
+      throw new ConflictException('Invalid retained policy evaluation');
+    }
+    try {
+      if (Object.keys(input).some(key => !LprPolicyEvaluationSchema.path(key)) ||
+        input.basis !== 'current_policy_at_first_recognition_commit' || input.scopeBasis !== 'topology_at_first_processing' ||
+        !Number.isFinite(Date.parse(input.evaluatedAt as string)) || new Date(input.evaluatedAt as string).toISOString() !== input.evaluatedAt ||
+        !/^[a-f0-9]{64}$/.test(input.inputDigest as string) || !['matched', 'no_match'].includes(String(input.outcome)) ||
+        !['log_only', 'monitor', 'restrict', 'auto_allow', 'unconfigured'].includes(String(input.policyStatus)) ||
+        ['policyId', 'alertTypeKey', 'severity', 'policyNotes'].some(key => input[key] !== undefined && typeof input[key] !== 'string') ||
+        (input.policyExpiresAt !== undefined && (typeof input.policyExpiresAt !== 'number' || !Number.isFinite(input.policyExpiresAt)))) {
+        throw new Error('Invalid evaluation fields');
+      }
+      if ((input.outcome === 'matched' && (!this.nonEmpty(input.policyId) || input.policyStatus === 'unconfigured')) ||
+        (input.outcome === 'no_match' && (input.policyId !== undefined || input.policyStatus !== 'unconfigured' ||
+          input.alertOnDetection || input.automateGateAccess || input.restrictEntry))) throw new Error('Inconsistent evaluation outcome');
+      return input;
+    } catch { throw new ConflictException('Invalid retained policy evaluation'); }
+  }
+
+  private assertAssociation(stored: LprDoc, input: { inputDigest: string; cameraId: string; agentId?: string; normalizedPlateText: string; ts: number; siteId: unknown }) {
+    if (stored.policyEvaluation) {
+      if (this.validateEvaluation(stored.policyEvaluation).inputDigest !== input.inputDigest) throw new ConflictException('Recognition identity conflicts with committed input');
+    } else if (stored.ts !== input.ts || stored.cameraId !== input.cameraId ||
+      normalizePlateText(String(stored.normalizedPlateText ?? stored.plateText ?? '')) !== input.normalizedPlateText ||
+      (stored.agentId && input.agentId && stored.agentId !== input.agentId) ||
+      (stored.siteId && input.siteId && stored.siteId !== input.siteId)) {
+      throw new ConflictException('Legacy recognition identity conflicts with retained input');
+    }
+  }
+
+  private policyFields(policy: LprDoc | null) {
+    return {
+      policyStatus: this.derivePolicyMode(policy), policyId: this.policyId(policy),
+      alertOnDetection: policy?.alertOnDetection === true || policy?.mode === 'monitor',
+      automateGateAccess: policy?.automateGateAccess === true || policy?.mode === 'auto_allow',
+      restrictEntry: policy?.restrictEntry === true || policy?.mode === 'restrict',
+      alertTypeKey: this.nonEmpty(policy?.alertTypeKey), severity: this.nonEmpty(policy?.severity),
+      policyNotes: this.nonEmpty(policy?.notes),
+      policyExpiresAt: typeof policy?.expiresAt === 'number' && Number.isFinite(policy.expiresAt) ? policy.expiresAt : undefined,
+    };
+  }
+
+  private evaluationFields(evaluation: LprDoc) {
+    const { schemaVersion, basis, scopeBasis, evaluatedAt, inputDigest, outcome, ...fields } = evaluation;
+    return fields;
   }
 
   private nonEmpty(value: unknown): string | undefined {
@@ -344,10 +478,13 @@ export class LprRecognitionMaterializer {
   }
 
   private resolveMediaUrl(value: unknown) {
-    return (
+    const publicUrl =
       this.nonEmpty(this.recordValue(value, 'publicUrl')) ??
-      this.nonEmpty(this.recordValue(value, 'url'))
-    );
+      this.nonEmpty(this.recordValue(value, 'url'));
+    if (publicUrl) return publicUrl;
+    const bucket = this.nonEmpty(this.recordValue(value, 'bucket'));
+    const objectKey = this.nonEmpty(this.recordValue(value, 'objectKey'));
+    return bucket && objectKey ? `gs://${bucket}/${objectKey}` : undefined;
   }
 
   private deriveSourceEventId(input: {

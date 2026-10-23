@@ -8,10 +8,12 @@ import {
   parseNumber,
   probeState,
   processSubscription,
+  resolveAiServiceDeploymentMode,
 } from './lib.mjs';
 import { createInternalRpcClient } from './rpc-client.mjs';
 
 const pollMs = parseNumber(process.env.INTEGRATION_DISPATCHER_POLL_MS, 1000);
+const aiDeploymentMode = resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE);
 const httpPort = parseNumber(process.env.INTEGRATION_DISPATCHER_HTTP_PORT, 4012);
 const maxRetryWindowMs = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS, 86400000);
 const maxAttempts = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_ATTEMPTS, 20);
@@ -107,6 +109,11 @@ let cachedSubscriptionsAt = 0;
  * admin UI can keep delivering for up to one TTL (default 30 s).
  */
 async function loadSubscriptions(nowMs) {
+  if (aiDeploymentMode === 'on_premise') {
+    status.configLoadedAt = new Date(nowMs).toISOString();
+    status.configSubscriptions = 0;
+    return [];
+  }
   if (cachedSubscriptionsAt && nowMs - cachedSubscriptionsAt < configTtlMs) {
     return cachedSubscriptions;
   }
@@ -189,12 +196,26 @@ async function runOnce(db, redis) {
 
   for (const subscription of subscriptions) {
     await processSubscription(db, redis, subscription, {
+      aiDeploymentMode,
       maxAttempts,
       maxRetryWindowMs,
       requestTimeoutMs,
       status,
       watchlistChangeStream,
       topologySyncChanges: (payload) => topologyRpc.send('topology.sync.changes', payload),
+      acquireTopologyWebhookDelivery: async (selected) => {
+        if (requestTimeoutMs > 60000) throw new Error('topology webhook timeout exceeds transport lease window');
+        const lease = await deviceIdentityRpc.send('integration.subscriptions.topology-delivery.acquire', {
+          tenantId: selected.tenantId, clientId: selected.clientId, body: { updatedAt: selected.updatedAt },
+        });
+        if (!lease) return null;
+        if (typeof lease.id !== 'string' || typeof lease.expiresAt !== 'string')
+          throw new Error('topology transport lease is unavailable');
+        return { expiresAt: lease.expiresAt, release: () =>
+          deviceIdentityRpc.send('integration.subscriptions.topology-delivery.release', {
+            tenantId: selected.tenantId, clientId: selected.clientId, body: { leaseId: lease.id },
+          }) };
+      },
       reportDeliveryState: (subscriptionRow, deliveryState) =>
         deviceIdentityRpc.send('integration.subscriptions.report-delivery-state', {
           tenantId: subscriptionRow.tenantId,

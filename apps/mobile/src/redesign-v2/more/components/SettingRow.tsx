@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 
@@ -36,6 +37,7 @@ export function SettingRow({
   onValueChange?: (next: boolean) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation('more');
   const theme = useTheme();
   const isToggle = typeof value === 'boolean' && Boolean(onValueChange);
   const glyph = <Icon color={theme.color.text2} name={icon} size={iconTile ? 20 : 22} />;
@@ -47,7 +49,7 @@ export function SettingRow({
       // toggle row - giving the wrapping Pressable the same label too would
       // leave two elements answering to one accessible name. The badge is read
       // out as part of the row's name, not as a bare number floating beside it.
-      accessibilityLabel={isToggle ? undefined : badge ? `${label}, ${badge} unread` : label}
+      accessibilityLabel={isToggle ? undefined : badge ? t('unreadBadge', { label, badge }) : label}
       accessibilityState={{ disabled }}
       disabled={disabled || isToggle}
       onPress={onPress}

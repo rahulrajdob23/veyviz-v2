@@ -1,0 +1,7 @@
+{
+  "appWindowFlags": [
+    "81812100"
+  ],
+  "FLAG_SECURE_mask": "0x2000",
+  "allCapturedAppWindowsSecure": true
+}

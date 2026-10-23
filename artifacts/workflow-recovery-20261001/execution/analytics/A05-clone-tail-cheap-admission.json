@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "configFile": "A05-native-config-00000000-0000-4000-8000-000000000005.json",
+  "source": {
+    "artifacts/workflow-recovery-20261001/execution/analytics/A05-source-events-clone-tail.cjs": "5bd1442a1cda927634d028fc81a6943fdb83968e8a8e93f2fdad631788a5fdee",
+    "services/analytics/dist/config/analytics-database.js": "a763a8356fcbfea2556ab4bb26fa91630164612c7641600d12097b0990f72821",
+    "services/analytics/dist/operator-facts/crossing-progress.store.js": "3f211c714317d4a89d13ca3672f0d61f4b1e42046aabefe527829c50fbe58d88",
+    "services/analytics/dist/operator-first/exact-crossing-bridge-adapter.js": "05d89cfe02048406c9fc128c6438031ead47a68c16cb53c3251beff9ad0f2526",
+    "services/analytics/dist/operator-first/exact-crossing-consumer.js": "fb6d13690392574802795ed3614feec918253147d544bc3607568308d228b36a",
+    "services/analytics/dist/operator-first/exact-crossing-ledger.js": "45c591812560eaade4443738ce01a54a21b19d0c7af66f5b1a11b5b23ba81f5f",
+    "services/analytics/dist/operator-first/exact-crossing-metrics.js": "581abb388c182dd1b977ec8bec8ef9cd08687ba228d5958da5684865d6635f29",
+    "services/analytics/src/config/analytics-database.ts": "64102f972414d7a2ecbd5c70c66d503158d0a4b3fd6b0f04e92583f758ab4981",
+    "services/analytics/src/operator-facts/crossing-progress.store.ts": "fc9a3e7d14d3c98413e07abedb125dd23dde5f1ab784401943943a2b27bde20c",
+    "services/analytics/src/operator-first/exact-crossing-bridge-adapter.ts": "fc14c552c1b9b0483015b2d0ee4cc25f4051a0f9e7a9f34a6331dbfe81fcb8f5",
+    "services/analytics/src/operator-first/exact-crossing-consumer.ts": "d6b350a8f65cecfa2d3357d3df3aa27675e3889335b61848a6245c6a81a5d6b5",
+    "services/analytics/src/operator-first/exact-crossing-ledger.ts": "c43e07f37b78a2f115edffeddbeb2348c16dc334a4db886ef14e8d603bebf8b3",
+    "services/analytics/src/operator-first/exact-crossing-metrics.ts": "6f3b5b57f9b110993eca080d61e45276e0ba4e69c69f7bd990e02a490ed3f231"
+  },
+  "nativeLoaderAccepted": true,
+  "networkStarted": false,
+  "dbMutation": false,
+  "coverageStatus": "collecting",
+  "seal": null,
+  "originalReadOnly": true,
+  "targetDatabase": "workflow_a05_clone_00000000000040008000000000000005"
+}

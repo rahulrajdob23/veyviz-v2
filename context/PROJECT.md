@@ -1,10 +1,11 @@
+> EXECUTION RULE: Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+
 # Project
 
 ## What This Repo Is
 
 - `veyviz-hub` is a private monorepo for the Veyviz Hub product.
 - The workspace uses `pnpm` and is organized under `apps/*`, `services/*`, and `libs/*`.
-- Docker Compose is a local/legacy mirror for focused developer validation only.
 - **THE ONLY DEPLOYMENT TARGET IS `veyviz-staging`. THERE IS NO PRODUCTION.** Corrected 2026-08-09
   on the owner's direct instruction, after the previous wording here repeatedly caused agents to
   frame work around production and waste the owner's time. The previous wording was: _"The active
@@ -23,10 +24,6 @@
 
 ## Primary Operational Surfaces
 
-- Local compose profile:
-  - Env file: `.env.local.vm`
-  - Compose file: `docker-compose.vm.yml`
-  - Verification entry point: `pnpm run release:docker:verify`
 - Staging GKE profile — **the only deployment target**:
   - Project: `veyviz-staging`
   - Cluster: `veyviz-staging-gke-asia-south1`

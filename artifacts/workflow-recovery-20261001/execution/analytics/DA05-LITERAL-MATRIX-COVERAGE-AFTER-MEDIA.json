@@ -1,0 +1,87 @@
+{
+  "recordedAt": "2026-10-03T06:06:04.345Z",
+  "matrix": "DYNAMIC-ACCEPTANCE-MATRIX.md:69 DA05; DA08:72 separate",
+  "receipts": [
+    {
+      "file": "DA05-detail-after-localized-native-2026-10-03T03-21-04.667Z-19c39b26-6d6f-42b1-875d-c0a577628c4c.json",
+      "sha256": "95657fbb7f21de17dc8935e0c8950dcd4a728134b90dd7c5e76cf82acb947e55"
+    },
+    {
+      "file": "DA05-detail-after-localized-native-2026-10-03T03-21-04.667Z-19c39b26-6d6f-42b1-875d-c0a577628c4c-independent-audit.json",
+      "sha256": "51c6b48874c732e431bd16fddf9b4c0415595ddae658c639a845f04f894aed6f"
+    },
+    {
+      "file": "DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135.json",
+      "sha256": "2c18f0d5ed1f0678f4c32cda5ce5abcf1eef7e81d9b3f8f03e5b9f737aaea52c"
+    },
+    {
+      "file": "DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135-independent-audit.json",
+      "sha256": "223440c49962e9ad8e366ea0cf20dfbdb0290ff0c8e3b11fccff5200095c6690"
+    }
+  ],
+  "covered": [
+    {
+      "requirement": "Repeated detections; correct incident summary/value/limit; long rule/camera text; owner history refresh",
+      "receipt": "DA05-detail-after-localized-native-2026-10-03T03-21-04.667Z-19c39b26-6d6f-42b1-875d-c0a577628c4c.json",
+      "nativeChecks": 18,
+      "browserChecks": [
+        {
+          "name": "Native same incident detail contains exact three source events",
+          "passed": true
+        },
+        {
+          "name": "Actual repeated incident count, visible owner12/limit11 and initially collapsed technical IDs",
+          "passed": true
+        },
+        {
+          "name": "Long camera/rule detail content fits without horizontal clipping",
+          "passed": true
+        },
+        {
+          "name": "Owner refresh after failed detail history reads exact intended incident sources",
+          "passed": true
+        },
+        {
+          "name": "Keyboard Escape closes and returns focus to intended incident trigger",
+          "passed": true
+        },
+        {
+          "name": "Phone English/Arabic RTL and 200 percent CSS zoom detail remains readable, same owner sources, camera/window action URLs and keyboard focus",
+          "passed": true
+        }
+      ],
+      "actual": "Exact same incident contains E-Q1/E-Q2/E-Q3; visible actual count12, configured limit11, repeated count3; initially collapsed technical IDs; long names fit; native detail history read fault then explicitRetry recovers exactsame incident/source membership. Historical accepted source/build qualified; later local media/focus/selection patches preserve these rendering paths."
+    },
+    {
+      "requirement": "Missing/denied/network/expired-read transport evidence reflects actual openability; explicit bounded retry",
+      "receipt": "DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135.json",
+      "actual": "Real Google SDK+Gateway media owner reads bounded loopback external transport:404missing,403denied/expired-read mappednative503,network503 mappednative500; actual IMG/VIDEOerror precedes translatedunavailable UI. ExactoneRetry heals externally then sameowner/path?retry=1 PNG1x1 and MP4width1280/height720/errornull/ready>=2. No successful product response fulfilled."
+    },
+    {
+      "requirement": "Pending read truth and URL metadata behavior",
+      "receipt": "DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135.json",
+      "actual": "Actual1200ms external read displays Loading media untilPNGdecode; no processing state invented. Initial expired-looking legacy vendor URL is declared isolated initialinput; actualAlertowner read sanitizes it to canonicalprivateproxy and currentlyhealthySDKread200, so no stale rawURL is replayed."
+    },
+    {
+      "requirement": "Same-ID current retained owner after cache revisit, English/Arabic evidence controls and keyboard",
+      "receipt": "DA05-media-linked-read-ready-after-native-2026-10-03T06-01-14.339Z-709d5338-6e27-4bfc-a517-7b5314450135.json",
+      "actual": "9variants=7originalEN+freshfirstARmissing+samecontextafterENARmissing; all exactlinked200ownerIDs/camera/tenant/canonicalpreview+clip; freshsame-ID cachedmetadata followed; all initiatingbuttons focusreturnedafterEscape. ProductResponsesFulfilled0,110SDKrequests,306native/30WebcurrentfreshFK7 guards; independentwholecoldA6/3/8/6/1+M7equal; allownedlistenersclosed."
+    }
+  ],
+  "uncoveredDA05Only": [
+    {
+      "variant": "Owner metadata explicitly marks evidence Processing",
+      "reason": "Current actual Alert owner DTO/schema/read fields retain canonical media URL/bucket/object refs but no authoritative processing enum. Pendingread/loading is covered and never relabeled ownerprocessing. No policy/status was invented."
+    },
+    {
+      "variant": "Cryptographically real previously issued signed credential expires by time; owner reissues and playback recovers",
+      "reason": "Expired-looking initialvendorURL and externallydeclaredexpired-read403 are covered. This run doesnotprove elapsed-time expiration of actualSDK-issuedcredential or expiry-specific ownerenum; externalcontrolled403 is documented."
+    }
+  ],
+  "separateDA08NotAReasonToHoldDA05": [
+    "Actualcamera/rule/Recordingdestinationhandoffs",
+    "Browser-menu200%zoom (historicalCSSzoom2 only)",
+    "Mixed-case siteselector/canonicalscope diagnosis and futurebefore/after"
+  ],
+  "sourceMutationDuringTheseRuns": false
+}

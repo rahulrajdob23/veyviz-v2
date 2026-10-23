@@ -1,6 +1,12 @@
 import { RecordingSchema } from './recording.model';
 
 describe('RecordingSchema (recordings)', () => {
+  it('allows only optional owner provenance version 1 without defaulting historical rows', () => {
+    const path = RecordingSchema.path('identityVersion');
+    expect(path.options.enum).toEqual([1]);
+    expect(path.options.default).toBeUndefined();
+    expect(path.options.required).toBeUndefined();
+  });
   it('enforces uniqueness by tenantId + id and not by id alone', () => {
     const indexes = RecordingSchema.indexes();
 

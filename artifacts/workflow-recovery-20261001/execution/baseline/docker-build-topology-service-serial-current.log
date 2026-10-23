@@ -1,0 +1,196 @@
+ Image workflow-recovery-local-topology-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 679B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.66kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.0s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#5 DONE 0.0s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2.32kB 0.0s done
+#6 DONE 0.0s
+
+#7 [builder  1/14] FROM docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+#7 resolve docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 0.0s done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 1.54MB 0.1s done
+#8 DONE 0.1s
+
+#9 [builder  2/14] RUN corepack enable pnpm
+#9 CACHED
+
+#10 [builder  3/14] WORKDIR /app
+#10 CACHED
+
+#11 [builder  4/14] COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+#11 CACHED
+
+#12 [builder  5/14] COPY services/topology/package.json services/topology/package.json
+#12 DONE 0.0s
+
+#13 [builder  6/14] COPY libs/contracts/package.json libs/contracts/package.json
+#13 DONE 0.0s
+
+#14 [builder  7/14] COPY libs/shared/package.json libs/shared/package.json
+#14 DONE 0.0s
+
+#15 [builder  8/14] COPY tsconfig.base.json ./tsconfig.base.json
+#15 DONE 0.0s
+
+#16 [builder  9/14] RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store   pnpm install --no-frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/topology...
+#16 0.447 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-9.12.3.tgz
+#16 3.443 Scope: 3 of 4 workspace projects
+#16 3.704 Lockfile is up to date, resolution step is skipped
+#16 3.843 Progress: resolved 1, reused 0, downloaded 0, added 0
+#16 4.277 .                                        | +832 ++++++++++++++++++++++++++++++++
+#16 4.847 Progress: resolved 832, reused 455, downloaded 0, added 0
+#16 5.468 
+#16 5.468    ╭──────────────────────────────────────────────────────────────────╮
+#16 5.468    │                                                                  │
+#16 5.468    │                Update available! 9.12.3 → 12.8.1.                │
+#16 5.468    │   Changelog: https://github.com/pnpm/pnpm/releases/tag/v12.8.1   │
+#16 5.468    │         Run "corepack install -g pnpm@12.8.1" to update.         │
+#16 5.468    │                                                                  │
+#16 5.468    │         Follow @pnpmjs for updates: https://x.com/pnpmjs         │
+#16 5.468    │                                                                  │
+#16 5.468    ╰──────────────────────────────────────────────────────────────────╯
+#16 5.468 
+#16 5.849 Progress: resolved 832, reused 812, downloaded 0, added 373
+#16 6.850 Progress: resolved 832, reused 812, downloaded 0, added 831
+#16 6.932 Progress: resolved 832, reused 812, downloaded 0, added 832, done
+#16 7.600 . prepare$ husky install
+#16 7.744 . prepare: husky - install command is DEPRECATED
+#16 7.750 . prepare: HUSKY=0 skip install
+#16 7.751 . prepare: Done
+#16 7.769 Done in 4.8s
+#16 DONE 8.7s
+
+#17 [builder 10/14] COPY libs/contracts ./libs/contracts
+#17 DONE 0.8s
+
+#18 [builder 11/14] COPY libs/shared ./libs/shared
+#18 DONE 0.2s
+
+#19 [builder 12/14] COPY services/topology ./services/topology
+#19 DONE 0.2s
+
+#20 [builder 13/14] RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/topology build
+#20 1.089 
+#20 1.089 > @veyviz/contracts@0.0.1 build /app/libs/contracts
+#20 1.089 > tsc -p tsconfig.build.json
+#20 1.089 
+#20 8.800 
+#20 8.800 > @veyviz/shared@0.0.1 build /app/libs/shared
+#20 8.800 > tsc -p tsconfig.build.json
+#20 8.800 
+#20 14.45 
+#20 14.45 > @veyviz/topology@0.0.1 build /app/services/topology
+#20 14.45 > nest build
+#20 14.45 
+#20 DONE 27.3s
+
+#21 [builder 14/14] RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh   pnpm --filter @veyviz/topology deploy --prod --no-optional /out   && sh /prune-node-runtime.sh /out
+#21 3.094 Packages are copied from the content-addressable store to the virtual store.
+#21 3.094   Content-addressable store is at: /pnpm/store/v3
+#21 3.094   Virtual store is at:             ../out/node_modules/.pnpm
+#21 3.228 Progress: resolved 1, reused 0, downloaded 0, added 0
+#21 4.203 services/topology                        |  WARN  deprecated eslint@8.57.1
+#21 4.232 Progress: resolved 15, reused 2, downloaded 13, added 0
+#21 5.233 Progress: resolved 24, reused 2, downloaded 22, added 0
+#21 6.234 Progress: resolved 33, reused 2, downloaded 31, added 0
+#21 7.234 Progress: resolved 35, reused 2, downloaded 33, added 0
+#21 8.233 Progress: resolved 37, reused 2, downloaded 35, added 0
+#21 9.233 Progress: resolved 62, reused 2, downloaded 60, added 0
+#21 10.23 Progress: resolved 134, reused 2, downloaded 131, added 0
+#21 11.23 Progress: resolved 215, reused 2, downloaded 212, added 0
+#21 12.23 Progress: resolved 288, reused 2, downloaded 286, added 0
+#21 13.23 Progress: resolved 359, reused 2, downloaded 356, added 0
+#21 14.24 Progress: resolved 440, reused 2, downloaded 436, added 0
+#21 15.24 Progress: resolved 496, reused 2, downloaded 493, added 0
+#21 16.24 Progress: resolved 566, reused 2, downloaded 562, added 0
+#21 18.03 Progress: resolved 582, reused 2, downloaded 578, added 0
+#21 19.06 Progress: resolved 589, reused 2, downloaded 585, added 0
+#21 20.12 Progress: resolved 596, reused 2, downloaded 592, added 0
+#21 21.12 Progress: resolved 604, reused 2, downloaded 600, added 0
+#21 22.16 Progress: resolved 608, reused 2, downloaded 604, added 0
+#21 23.56 Progress: resolved 615, reused 2, downloaded 611, added 0
+#21 24.57 Progress: resolved 666, reused 2, downloaded 660, added 0
+#21 25.58 Progress: resolved 718, reused 2, downloaded 714, added 0
+#21 26.58 Progress: resolved 719, reused 2, downloaded 715, added 0
+#21 27.92 Progress: resolved 725, reused 2, downloaded 720, added 0
+#21 28.92 Progress: resolved 735, reused 2, downloaded 730, added 0
+#21 29.93 Progress: resolved 738, reused 2, downloaded 732, added 0
+#21 30.15 services/topology                        |  WARN  deprecated nats@2.29.3
+#21 30.93 Progress: resolved 747, reused 2, downloaded 737, added 0
+#21 31.93 Progress: resolved 755, reused 2, downloaded 742, added 0
+#21 32.93 Progress: resolved 809, reused 2, downloaded 785, added 0
+#21 33.93 Progress: resolved 825, reused 2, downloaded 798, added 0
+#21 34.93  WARN  6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @ungap/structured-clone@1.3.0, git-raw-commits@4.0.0, glob@10.5.0, rimraf@3.0.2
+#21 34.97 Progress: resolved 831, reused 2, downloaded 813, added 0
+#21 35.00 .                                        | +112 +++++++++++
+#21 35.97 Progress: resolved 831, reused 2, downloaded 815, added 110
+#21 37.52 Progress: resolved 831, reused 2, downloaded 815, added 111
+#21 38.31 Progress: resolved 831, reused 2, downloaded 815, added 112, done
+#21 38.42 .../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+#21 39.36 .../node_modules/@nestjs/core postinstall:                            Thanks for installing nest 
+#21 39.36 .../node_modules/@nestjs/core postinstall:                  Please consider donating to our open collective
+#21 39.36 .../node_modules/@nestjs/core postinstall:                         to help us maintain this package.
+#21 39.36 .../node_modules/@nestjs/core postinstall:                                          
+#21 39.37 .../node_modules/@nestjs/core postinstall:                         Number of contributors: undefined
+#21 39.37 .../node_modules/@nestjs/core postinstall:                              Number of backers: 1220
+#21 39.43 .../node_modules/@nestjs/core postinstall:                              Annual budget: $127,113
+#21 39.43 .../node_modules/@nestjs/core postinstall:                              Current balance: $19,512
+#21 39.43 .../node_modules/@nestjs/core postinstall:                                          
+#21 39.43 .../node_modules/@nestjs/core postinstall:              Become a partner: https://opencollective.com/nest/donate
+#21 39.43 .../node_modules/@nestjs/core postinstall:                                          
+#21 39.56 .../node_modules/@nestjs/core postinstall: Done
+#21 39.89  WARN  Failed to create bin at /app/services/out/node_modules/.bin/acorn. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/acorn@8.15.0/node_modules/acorn/bin/acorn'
+#21 39.89  WARN  Failed to create bin at /app/services/out/node_modules/.bin/webpack. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/webpack@5.104.1_@swc+core@1.15.21/node_modules/webpack/bin/webpack.js'
+#21 39.89  WARN  Failed to create bin at /app/services/out/node_modules/.bin/browserslist. ENOENT: no such file or directory, open '/out/node_modules/.pnpm/browserslist@4.28.1/node_modules/browserslist/cli.js'
+#21 40.01 . prepare$ husky install
+#21 40.13 . prepare: husky - install command is DEPRECATED
+#21 40.14 . prepare: HUSKY=0 skip install
+#21 40.14 . prepare: Done
+#21 DONE 53.4s
+
+#22 [runner 2/5] RUN apk add --no-cache       'libcrypto3=3.5.9-r0'       'libssl3=3.5.9-r0'
+#22 CACHED
+
+#23 [runner 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [runner 4/5] COPY --from=builder /out ./
+#24 DONE 3.8s
+
+#25 [runner 5/5] RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh   sh /strip-package-managers.sh
+#25 DONE 0.6s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 1.9s done
+#26 exporting manifest sha256:65907ca2ee61eab5e035c57ce65d0ee17aa5ec60906b1852c7e228da7912ce10 0.0s done
+#26 exporting config sha256:502e8754609d44cb98a3bdca7f74ca95bdf37ab0f396ea2df96046e92458cc52 0.0s done
+#26 exporting attestation manifest sha256:5dc4668d03c79a5715d48e8f4ba0c50272dba55f3e54de7862fbbf198f8a2ace 0.0s done
+#26 exporting manifest list sha256:ec9b95c1b0bd74ff4cde0ef11ffd1aca4257724be8b7d36a4a2510695eed498a
+#26 exporting manifest list sha256:ec9b95c1b0bd74ff4cde0ef11ffd1aca4257724be8b7d36a4a2510695eed498a 0.0s done
+#26 naming to docker.io/library/workflow-recovery-local-topology-service:latest done
+#26 unpacking to docker.io/library/workflow-recovery-local-topology-service:latest
+#26 unpacking to docker.io/library/workflow-recovery-local-topology-service:latest 1.5s done
+#26 DONE 3.7s
+
+#27 resolving provenance for metadata file
+#27 DONE 0.0s
+ Image workflow-recovery-local-topology-service Built 

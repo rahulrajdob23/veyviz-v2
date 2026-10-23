@@ -1,0 +1,16 @@
+Index: services/alerts/src/app.service.ts
+===================================================================
+--- services/alerts/src/app.service.ts
++++ services/alerts/src/app.service.ts
+@@ -3989,9 +3989,10 @@
+     cameraId: string,
+     siteId: string | undefined,
+     type: string,
+   ) {
+-    // Only missing top-level references are filled; persisted episode facts stay immutable.
++    // Canonical episode evidence keeps its existing first-commit/replay contract.
++    if (existing.ruleEpisodePayloadHash) return existing;
+     const retained = existing as unknown as Record<string, unknown>;
+     const payload = toPlainPayload(existing.payload);
+     const incoming = dto as unknown as Record<string, unknown>;
+     const updates: Record<string, unknown> = {};

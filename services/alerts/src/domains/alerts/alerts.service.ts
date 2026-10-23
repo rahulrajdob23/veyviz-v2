@@ -7,12 +7,19 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
+import { z } from 'zod';
+import {
+  RuleEpisodeOpenSchema,
+  RuleEpisodeObserveSchema,
+  RuleEpisodeCloseSchema,
+} from '../../dto/rule-episode.dto';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
+import type { AlertsDailyHistoryRequest } from '@veyviz/contracts/dist/alerts-incident-history';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
-import { AppService } from '../../app.service';
+import { AppService, type IncidentAnalyticsQuery } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
 import { AlertEntity } from '../../models/alert.model';
 import { AlertTypeEntity } from '../../models/alert-type.model';
@@ -32,11 +39,15 @@ import {
 } from '../internal-auth';
 import { sanitizeObjectKey } from '../../utils/storage';
 import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
+import { AlertsIncidentChangesService } from '../../services/alerts-incident-changes.service';
 
 type ListAlertsMessage = InternalMessage & {
+  requestId?: string;
   query: {
     page: number;
     limit: number;
+    alertId?: string;
+    alertIds?: string[];
     cameraId?: string;
     cameraIds?: string[];
     type?: string;
@@ -47,10 +58,14 @@ type ListAlertsMessage = InternalMessage & {
     floorId?: string;
     zoneId?: string;
     query?: string;
+    searchTypeAliases?: string[];
     order?: 'occurredAt_desc' | 'occurredAt_asc';
     from?: number;
     to?: number;
     view?: 'events' | 'incidents';
+    projection?: 'summary';
+    timeBasis?: 'last_seen' | 'detection_event_time';
+    siteId?: string;
   };
 };
 
@@ -65,6 +80,14 @@ type CameraIncidentCountsMessage = InternalMessage & {
 };
 
 type StatsMessage = InternalMessage & {
+  view?: 'events' | 'detections' | 'incidents';
+  includeBuckets?: boolean;
+  siteId?: string;
+  cameraId?: string;
+  ruleIntent?: string;
+  ruleId?: string;
+  geometryId?: string;
+  calibrationVersion?: string;
   from?: number;
   to?: number;
   severity?: string;
@@ -74,8 +97,29 @@ type StatsMessage = InternalMessage & {
   floorId?: string;
   zoneId?: string;
   query?: string;
+  searchTypeAliases?: string[];
   cameraIds?: string[];
   agentId?: string;
+};
+
+type IncidentJournalPageMessage = InternalMessage & {
+  afterRevision?: number;
+  limit?: number;
+  throughRevision?: number;
+};
+
+type IncidentChangePageMessage = InternalMessage & {
+  afterRevision?: number;
+  limit?: number;
+  throughRevision?: number;
+};
+
+type IncidentChangeSnapshotMessage = InternalMessage;
+type IncidentChangeSnapshotPageMessage = InternalMessage & {
+  afterId?: string;
+  throughRevision?: number;
+  capturedAt?: string;
+  limit?: number;
 };
 
 type AlertObjectScopeMessage = InternalMessage & {
@@ -119,6 +163,8 @@ type CreateMessage = InternalMessage & {
   };
 };
 
+type RuleEpisodeMessage = InternalMessage & Record<string, unknown>;
+
 type NotifyMessage = InternalMessage & Record<string, unknown>;
 
 type AlertTypePayload = InternalMessage & {
@@ -161,6 +207,8 @@ export class AlertsDomainService {
     @Optional()
     @InjectModel(AlertTypeEntity.name)
     private readonly alertTypeModel?: Model<AlertTypeEntity>,
+    @Optional()
+    private readonly incidentChanges?: AlertsIncidentChangesService,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -172,14 +220,55 @@ export class AlertsDomainService {
     return this.appService.create(payload.body, tenantId);
   }
 
+  private parseRuleEpisode<TSchema extends z.ZodTypeAny>(
+    schema: TSchema,
+    payload: RuleEpisodeMessage,
+  ): z.infer<TSchema> {
+    requireInternalServiceToken(payload);
+    const facts = { ...payload };
+    delete facts.internalToken;
+    const parsed = schema.safeParse(facts);
+    if (!parsed.success)
+      throw new BadRequestException('Invalid canonical rule episode request');
+    return parsed.data;
+  }
+
+  openRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.openRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeOpenSchema, payload),
+    );
+  }
+
+  observeRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.observeRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeObserveSchema, payload),
+    );
+  }
+
+  closeRuleEpisode(payload: RuleEpisodeMessage) {
+    return this.appService.closeRuleEpisode(
+      this.parseRuleEpisode(RuleEpisodeCloseSchema, payload),
+    );
+  }
+
   async list(payload: ListAlertsMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const query = payload.query;
+    if (
+      query?.projection !== undefined &&
+      (query.projection !== 'summary' || query.view !== 'incidents')
+    ) {
+      throw new BadRequestException(
+        'summary projection requires the incidents view',
+      );
+    }
     return this.appService.list(
       {
         page: Number(query?.page ?? 1),
         limit: Number(query?.limit ?? 50),
+        alertId: query?.alertId,
+        alertIds: query?.alertIds,
         cameraId: query?.cameraId,
         type: query?.type,
         severity: query?.severity,
@@ -189,15 +278,20 @@ export class AlertsDomainService {
         floorId: query?.floorId,
         zoneId: query?.zoneId,
         query: query?.query,
+        searchTypeAliases: query?.searchTypeAliases,
         order: query?.order,
         from: query?.from,
         to: query?.to,
         view: query?.view,
+        projection: query?.projection,
+        timeBasis: query?.timeBasis,
+        siteId: query?.siteId,
         cameraIds: Array.isArray(query?.cameraIds)
           ? query.cameraIds
           : undefined,
       },
       tenantId,
+      this.optionalString(payload.requestId, 'requestId', 200),
     );
   }
 
@@ -263,10 +357,37 @@ export class AlertsDomainService {
   async stats(payload: StatsMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.view === 'incidents') {
+      if (payload.searchTypeAliases) throw new BadRequestException('Incident analytics does not support classification search aliases');
+      const query: IncidentAnalyticsQuery = {
+        tenantId,
+        cameraIds: this.requireCameraScope(payload.cameraIds!),
+        from: this.requireFiniteNumber(payload.from, 'from'),
+        to: this.requireFiniteNumber(payload.to, 'to'),
+        severity: this.optionalString(payload.severity, 'severity', 500),
+      };
+      for (const key of [
+        'siteId',
+        'floorId',
+        'agentId',
+        'zoneId',
+        'cameraId',
+        'ruleIntent',
+        'ruleId',
+        'geometryId',
+        'calibrationVersion',
+        'type',
+      ] as const) {
+        query[key] = this.optionalString(payload[key], key, 500);
+      }
+      query.includeBuckets = payload.includeBuckets === true;
+      return this.appService.incidentAnalytics(query);
+    }
     return this.appService.stats({
       tenantId,
       from: payload.from,
       to: payload.to,
+      siteId: payload.siteId,
       severity: payload.severity,
       status: payload.status,
       type: payload.type,
@@ -274,11 +395,87 @@ export class AlertsDomainService {
       floorId: payload.floorId,
       zoneId: payload.zoneId,
       query: payload.query,
+      searchTypeAliases: payload.searchTypeAliases,
       agentId: payload.agentId,
       cameraIds: Array.isArray(payload.cameraIds)
         ? payload.cameraIds
         : undefined,
     });
+  }
+
+  async incidentJournalPage(payload: IncidentJournalPageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const afterRevision =
+      payload.afterRevision === undefined
+        ? 0
+        : this.requireFiniteNumber(payload.afterRevision, 'afterRevision');
+    const limit =
+      payload.limit === undefined
+        ? 100
+        : this.requireFiniteNumber(payload.limit, 'limit');
+    const throughRevision =
+      payload.throughRevision === undefined
+        ? undefined
+        : this.requireFiniteNumber(payload.throughRevision, 'throughRevision');
+    const page = await this.appService.readIncidentJournalPage(
+      tenantId,
+      afterRevision,
+      limit,
+      throughRevision,
+    );
+    return {
+      ...page,
+      sourceContractVersion: 'alerts.incidents.journal.page.v1',
+    };
+  }
+
+  async incidentChangePage(payload: IncidentChangePageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) {
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
+    }
+    const afterRevision = payload.afterRevision ?? 0;
+    const limit = payload.limit ?? 100;
+    const throughRevision = payload.throughRevision;
+    return this.incidentChanges.readPage(
+      tenantId,
+      afterRevision,
+      limit,
+      throughRevision,
+    );
+  }
+
+  async incidentChangeSnapshot(payload: IncidentChangeSnapshotMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) {
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
+    }
+    return this.incidentChanges.readSnapshot(tenantId);
+  }
+
+  async incidentChangeSnapshotPage(payload: IncidentChangeSnapshotPageMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges)
+      throw new ServiceUnavailableException(
+        'Alerts incident change journal is unavailable',
+      );
+    return this.incidentChanges.readSnapshotPage(tenantId, payload);
+  }
+
+  async incidentDailyHistory(payload: InternalMessage & AlertsDailyHistoryRequest) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    if (!this.incidentChanges) throw new ServiceUnavailableException('Alerts incident history is unavailable');
+    return this.incidentChanges.readDailyHistory({ tenantId, siteId: payload.siteId, cameraIds: payload.cameraIds,
+      timezone: payload.timezone, from: payload.from, to: payload.to, expectedRevision: payload.expectedRevision });
   }
 
   async notify(payload: NotifyMessage) {
@@ -417,6 +614,19 @@ export class AlertsDomainService {
     }
     await this.assertRecipientsFromAddressBook(tenantId, payload.body);
     return this.alertTypes.update(payload.id, payload.body as never, tenantId);
+  }
+
+  async taxonomyMutationStatus(
+    payload: InternalMessage & { operationId?: string },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const operationId = this.requireString(
+      payload.operationId,
+      'operationId',
+      200,
+    );
+    return this.alertTypes.taxonomyOperationStatus(tenantId, operationId);
   }
 
   /**
@@ -641,6 +851,84 @@ export class AlertsDomainService {
     };
   }
 
+  async summarizeNotificationDeliveries(
+    payload: InternalMessage & {
+      siteId?: string;
+      cameraIds?: string[];
+      from?: number;
+      to?: number;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireString(payload.siteId, 'siteId', 200);
+    if (
+      !Array.isArray(payload.cameraIds) ||
+      payload.cameraIds.length > 10_000
+    ) {
+      throw new BadRequestException(
+        'cameraIds must be an array of at most 10000 items',
+      );
+    }
+    const cameraIds = [
+      ...new Set(this.requireCameraScope(payload.cameraIds)),
+    ].sort();
+    const from = this.requireFiniteNumber(payload.from, 'from');
+    const to = this.requireFiniteNumber(payload.to, 'to');
+    if (from >= to)
+      throw new BadRequestException('Report window must use from < to');
+    const scope = { tenantId, siteId, cameraIds, from, to };
+    if (cameraIds.length === 0) {
+      return {
+        scope,
+        coverage: 'retained_owner_records' as const,
+        sourceAlertCount: 0,
+        unlinkedSourceAlerts: 0,
+        ...(await this.deliveryOutbox.summarizeForSources({
+          tenantId,
+          sourceDomain: 'alerts',
+          sourceIds: [],
+        })),
+      };
+    }
+    if (!this.alertModel) {
+      throw new ServiceUnavailableException(
+        'Alert owner storage is unavailable',
+      );
+    }
+    const alertRows = await this.alertModel
+      .find({
+        tenantId,
+        cameraId: { $in: cameraIds },
+        ts: { $gte: from, $lt: to },
+      })
+      .select({ id: 1, _id: 1 })
+      .lean()
+      .exec();
+    const sourceIds = new Set<string>();
+    let unlinkedSourceAlerts = 0;
+    for (const row of alertRows) {
+      const record = row as unknown as Record<string, unknown>;
+      const sourceId = String(record.id ?? record._id ?? '').trim();
+      if (!sourceId) {
+        unlinkedSourceAlerts++;
+      } else {
+        sourceIds.add(sourceId);
+      }
+    }
+    return {
+      scope,
+      coverage: 'retained_owner_records' as const,
+      sourceAlertCount: alertRows.length,
+      unlinkedSourceAlerts,
+      ...(await this.deliveryOutbox.summarizeForSources({
+        tenantId,
+        sourceDomain: 'alerts',
+        sourceIds: [...sourceIds],
+      })),
+    };
+  }
+
   async retryNotificationDeliveries(
     payload: InternalMessage & {
       sourceDomain?: 'alerts' | 'reports';
@@ -726,7 +1014,7 @@ export class AlertsDomainService {
   }
 
   /**
-   * `alerts.tenant.purge` — deletes every `alerts` and `alert_types` row scoped to this tenant.
+   * `alerts.tenant.purge` — deletes tenant alerts, taxonomy rows and the owner change journal.
    *
    * `alertTypes.tenantId` is OPTIONAL on the model: global (non-tenant) alert type rows carry no
    * `tenantId` at all. `deleteMany({tenantId})` on an exact string only ever matches documents whose
@@ -741,15 +1029,21 @@ export class AlertsDomainService {
     if (!this.alertModel || !this.alertTypeModel) {
       return { ok: false, reason: 'alerts_purge_service_not_wired' };
     }
-    const [alerts, alertTypes] = await Promise.all([
+    if (!this.incidentChanges && process.env.NODE_ENV === 'production') {
+      return { ok: false, reason: 'alerts_purge_change_journal_not_wired' };
+    }
+    const [alerts, alertTypes, taxonomyOperations] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
+      this.alertTypes.purgeTaxonomyOperations(tenantId),
+      this.incidentChanges?.purgeTenant(tenantId) ?? Promise.resolve(undefined),
     ]);
     return {
       ok: true,
       deleted: {
         alerts: alerts.deletedCount ?? 0,
         alertTypes: alertTypes.deletedCount ?? 0,
+        taxonomyOperations: taxonomyOperations.deletedCount ?? 0,
       },
     };
   }

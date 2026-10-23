@@ -1,0 +1,37 @@
+{
+  "completed": false,
+  "runId": "a96d593a-21b1-4804-86d3-c0b41a5fc3b6",
+  "containerName": "workflow-native-keycloak-a96d593a-21b1-4804-86d3-c0b41a5fc3b6",
+  "imageTag": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/keycloak:customer-native-keycloak-5abc28be4-20261006-build01",
+  "imageDigest": "sha256:a8ef580d1b49bab60215a97131248447a720cec14e1c9e4b9789cfb1b47ea45f",
+  "hostPort": 65286,
+  "memoryBytes": 805306368,
+  "javaHeap": "-Xms384m -Xmx384m",
+  "volumes": [],
+  "externalNetworkPublished": false,
+  "secretValuesInFilesLogsArtifacts": false,
+  "generatedClientSecretKeys": [
+    "KEYCLOAK_CLIENT_SECRET_API",
+    "KEYCLOAK_CLIENT_SECRET_WEB",
+    "KEYCLOAK_CLIENT_SECRET_BRIDGE",
+    "MOBILE_OIDC_NATIVE_CLIENT_SECRET"
+  ],
+  "stage": "create_container",
+  "cleanup": {
+    "createAttempted": true,
+    "created": false,
+    "started": false,
+    "stopped": false,
+    "otherContainersTouched": false,
+    "containerRemoved": false
+  },
+  "freeMemoryBytesAtGate": 2495680512,
+  "memoryBasis": "host_at_least_1_5GiB",
+  "checker": "keycloak-2675-human-connected-20261006.cjs",
+  "baseUrl": "http://127.0.0.1:65286/keycloak",
+  "error": {
+    "name": "Error",
+    "code": "docker_create_failed"
+  },
+  "failedStage": "create_container"
+}

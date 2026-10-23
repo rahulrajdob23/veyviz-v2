@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(__dirname, '..', '..');
@@ -39,12 +40,29 @@ export async function buildArchitectureInventory(repoRoot = defaultRepoRoot, opt
   const files = await walk(repoRoot);
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const sharedCommandConstants = await scanSharedInternalCommandConstants(repoRoot, files);
+  const unresolvedCommandReferences = [];
 
   return {
     generatedAt,
     services: await listWorkspaceServices(repoRoot),
-    messagePatterns: await scanMessagePatterns(repoRoot, files, sharedCommandConstants),
-    gatewayClientSends: await scanGatewayClientSends(repoRoot, files, sharedCommandConstants),
+    messagePatterns: await scanMessagePatterns(
+      repoRoot,
+      files,
+      sharedCommandConstants,
+      unresolvedCommandReferences,
+    ),
+    gatewayClientSends: await scanGatewayClientSends(
+      repoRoot,
+      files,
+      sharedCommandConstants,
+      unresolvedCommandReferences,
+    ),
+    unresolvedCommandReferences: unresolvedCommandReferences.sort(
+      (left, right) =>
+        left.file.localeCompare(right.file) ||
+        left.source.localeCompare(right.source) ||
+        left.reference.localeCompare(right.reference),
+    ),
     unsafeEnvFallbacks: await scanUnsafeEnvFallbacks(repoRoot, files),
     sharedMongoDefaults: await scanSharedMongoDefaults(repoRoot, files),
     loosePayloadTypes: await scanLoosePayloadTypes(repoRoot, files),
@@ -75,7 +93,8 @@ ${mdTable(
   [
     ['Services', inventory.services.length],
     ['MessagePattern commands', inventory.messagePatterns.length],
-    ['Gateway direct client.send commands', inventory.gatewayClientSends.length],
+    ['Resolved Gateway client-send commands', inventory.gatewayClientSends.length],
+    ['Unresolved command constant references', inventory.unresolvedCommandReferences.length],
     [
       'Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts',
       inventory.unsafeEnvFallbacks.length,
@@ -124,6 +143,18 @@ ${mdTable(
 ${mdTable(
   ['Command', 'File'],
   inventory.gatewayClientSends.map((item) => [item.command, item.file]),
+)}
+
+## Unresolved Command Constant References
+
+${mdTable(
+  ['File', 'Source', 'Reference', 'Unresolved target'],
+  inventory.unresolvedCommandReferences.map((item) => [
+    item.file,
+    item.source,
+    item.reference,
+    item.unresolvedTarget ?? '',
+  ]),
 )}
 
 ## Unsafe ALERTS_HOST / ALERTS_PORT Fallbacks Outside Alerts
@@ -273,9 +304,6 @@ async function listWorkspaceServices(repoRoot) {
 
 async function scanSharedInternalCommandConstants(repoRoot, files) {
   const constants = new Map();
-  const groupPattern =
-    /export const ([A-Z][A-Z0-9_]*_INTERNAL_COMMANDS)\s*=\s*\{([\s\S]*?)\}\s*as const;/g;
-  const memberPattern = /^\s*([A-Za-z_$][\w$]*)\s*:\s*['"`]([^'"`]+)['"`]\s*,?\s*$/gm;
 
   for (const file of files) {
     const rel = toRepoPath(repoRoot, file);
@@ -283,10 +311,22 @@ async function scanSharedInternalCommandConstants(repoRoot, files) {
       continue;
     }
     const text = await safeRead(file);
-    for (const groupMatch of text.matchAll(groupPattern)) {
-      const groupName = groupMatch[1];
-      for (const memberMatch of groupMatch[2].matchAll(memberPattern)) {
-        constants.set(`${groupName}.${memberMatch[1]}`, memberMatch[2]);
+    const sourceFile = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true);
+    for (const statement of sourceFile.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        const initializer = declaration.initializer
+          ? unwrapCommandConstantInitializer(declaration.initializer)
+          : undefined;
+        if (
+          !ts.isIdentifier(declaration.name) ||
+          !declaration.name.text.endsWith('_COMMANDS') ||
+          !initializer ||
+          !ts.isObjectLiteralExpression(initializer)
+        ) {
+          continue;
+        }
+        collectInternalCommandConstants(initializer, declaration.name.text, sourceFile, constants);
       }
     }
   }
@@ -294,14 +334,73 @@ async function scanSharedInternalCommandConstants(repoRoot, files) {
   return constants;
 }
 
-function commandFromMatch(match, sharedCommandConstants) {
-  return match[1] ?? sharedCommandConstants.get(match[2]);
+function collectInternalCommandConstants(objectLiteral, prefix, sourceFile, constants) {
+  for (const property of objectLiteral.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    const key = commandConstantPropertyName(property.name);
+    if (key === null) continue;
+    const path = `${prefix}.${key}`;
+    const initializer = unwrapCommandConstantInitializer(property.initializer);
+    if (ts.isObjectLiteralExpression(initializer)) {
+      collectInternalCommandConstants(initializer, path, sourceFile, constants);
+    } else if (ts.isStringLiteral(initializer) || ts.isNoSubstitutionTemplateLiteral(initializer)) {
+      constants.set(path, { kind: 'literal', value: initializer.text });
+    } else {
+      // Keep aliases, unresolved names, and unsupported expressions as evidence. The resolver
+      // below follows known aliases and returns the original expression when it cannot resolve it.
+      constants.set(path, { kind: 'reference', value: initializer.getText(sourceFile).trim() });
+    }
+  }
 }
 
-async function scanMessagePatterns(repoRoot, files, sharedCommandConstants) {
+function commandConstantPropertyName(name) {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+    return name.text;
+  }
+  return null;
+}
+
+function unwrapCommandConstantInitializer(initializer) {
+  let current = initializer;
+  while (ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function resolveSharedCommandConstant(path, constants) {
+  const visited = new Set();
+  let currentPath = path;
+  while (constants.has(currentPath)) {
+    if (visited.has(currentPath)) {
+      return { unresolvedReference: path, unresolvedTarget: currentPath };
+    }
+    visited.add(currentPath);
+    const entry = constants.get(currentPath);
+    if (entry.kind === 'literal') return { command: entry.value };
+    if (!constants.has(entry.value)) {
+      return { unresolvedReference: path, unresolvedTarget: entry.value };
+    }
+    currentPath = entry.value;
+  }
+  return { unresolvedReference: path };
+}
+
+function commandFromMatch(match, sharedCommandConstants) {
+  if (match[1]) return { command: match[1] };
+  const reference = match[2].replace(/\s*\.\s*/g, '.');
+  return resolveSharedCommandConstant(reference, sharedCommandConstants);
+}
+
+async function scanMessagePatterns(
+  repoRoot,
+  files,
+  sharedCommandConstants,
+  unresolvedCommandReferences,
+) {
   const findings = [];
   const pattern =
-    /@MessagePattern\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+))\s*\}/g;
+    /@MessagePattern\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))\s*,?\s*\}/g;
 
   for (const file of files) {
     const rel = toRepoPath(repoRoot, file);
@@ -311,11 +410,19 @@ async function scanMessagePatterns(repoRoot, files, sharedCommandConstants) {
 
     const text = await safeRead(file);
     for (const match of text.matchAll(pattern)) {
-      const command = commandFromMatch(match, sharedCommandConstants);
-      if (!command) continue;
+      const resolution = commandFromMatch(match, sharedCommandConstants);
+      if (!resolution.command) {
+        unresolvedCommandReferences.push({
+          file: rel,
+          source: 'messagePattern',
+          reference: resolution.unresolvedReference,
+          unresolvedTarget: resolution.unresolvedTarget,
+        });
+        continue;
+      }
       findings.push({
         file: rel,
-        command,
+        command: resolution.command,
       });
     }
   }
@@ -323,29 +430,147 @@ async function scanMessagePatterns(repoRoot, files, sharedCommandConstants) {
   return findings.sort(compareByCommandThenFile);
 }
 
-async function scanGatewayClientSends(repoRoot, files, sharedCommandConstants) {
+async function scanGatewayClientSends(
+  repoRoot,
+  files,
+  sharedCommandConstants,
+  unresolvedCommandReferences,
+) {
   const findings = [];
-  const pattern =
-    /\.send(?:<[^>]+>)?\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+))\s*\}/g;
+  const sendPattern =
+    /\.send(?:<[^>]+>)?\(\s*\{\s*cmd:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))\s*,?\s*\}\s*,?/g;
+  const shorthandPattern = /\.send(?:<[^>]+>)?\(\s*\{\s*cmd\s*\}\s*,?/g;
 
   for (const file of files) {
     const rel = toRepoPath(repoRoot, file);
-    if (!rel.startsWith('services/api-gateway/') || !rel.endsWith('.ts')) {
-      continue;
-    }
+    if (!rel.startsWith('services/api-gateway/') || !rel.endsWith('.ts')) continue;
 
     const text = await safeRead(file);
-    for (const match of text.matchAll(pattern)) {
-      const command = commandFromMatch(match, sharedCommandConstants);
-      if (!command) continue;
-      findings.push({
+    for (const match of text.matchAll(sendPattern)) {
+      const resolution = commandFromMatch(match, sharedCommandConstants);
+      const dynamicCommands = resolution.command
+        ? []
+        : resolveAuditedDynamicGatewayCommand(rel, text, match[2], match.index ?? 0);
+      const commands = resolution.command ? [resolution.command] : dynamicCommands;
+      if (commands.length > 0) {
+        for (const command of commands) findings.push({ file: rel, command });
+      } else {
+        unresolvedCommandReferences.push({
+          file: rel,
+          source: 'gatewayClientSend',
+          reference: resolution.unresolvedReference,
+          unresolvedTarget: resolution.unresolvedTarget,
+        });
+      }
+    }
+
+    for (const match of text.matchAll(shorthandPattern)) {
+      unresolvedCommandReferences.push({
         file: rel,
-        command,
+        source: 'gatewayClientSend',
+        reference: 'cmd',
       });
+    }
+
+    for (const command of scanAuditedGatewayHelperCalls(rel, text, sharedCommandConstants)) {
+      findings.push({ file: rel, command });
     }
   }
 
   return findings.sort(compareByCommandThenFile);
+}
+
+function resolveAuditedDynamicGatewayCommand(file, source, reference, usageIndex) {
+  const normalized = file.replace(/\\/g, '/');
+  if (
+    normalized.endsWith('services/api-gateway/src/ws/dashboard-stats-subscriptions.ts') &&
+    reference === 'command'
+  ) {
+    const initializer = findLocalVariableInitializer(source, reference, usageIndex);
+    return initializer
+      ? [
+          ...new Set(
+            [...initializer.matchAll(/[\'"`]([A-Za-z0-9_:-]+(?:\.[A-Za-z0-9_:-]+)+)[\'"`]/g)].map(
+              (match) => match[1],
+            ),
+          ),
+        ]
+      : [];
+  }
+
+  if (
+    normalized.endsWith('services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts') &&
+    reference === 'purpose'
+  ) {
+    const initializer = findLocalVariableInitializer(source, reference, usageIndex);
+    const template = initializer?.match(/`([^`]*)\$\{\s*([A-Za-z_$][\w$]*)\s*\}([^`]*)`/);
+    if (!template) return [];
+    const [, prefix, variable, suffix] = template;
+    const parameterTypes = [
+      ...source
+        .slice(0, usageIndex)
+        .matchAll(new RegExp(`\\b${escapeRegExp(variable)}\\s*:\\s*([A-Za-z_$][\\w$]*)`, 'g')),
+    ];
+    const typeName = parameterTypes.at(-1)?.[1];
+    if (!typeName) return [];
+    const typeAlias = source.match(
+      new RegExp(`\\btype\\s+${escapeRegExp(typeName)}\\s*=\\s*([^;]+);`),
+    );
+    const values = typeAlias
+      ? [...typeAlias[1].matchAll(/[\'"`]([^\'"`]+)[\'"`]/g)].map((match) => match[1])
+      : [];
+    return values.map((value) => `${prefix}${value}${suffix}`);
+  }
+
+  return [];
+}
+
+function findLocalVariableInitializer(source, name, usageIndex) {
+  if (!name || !/^[A-Za-z_$][\w$]*$/.test(name)) return undefined;
+  const declarationPattern = new RegExp(`\\b(?:const|let)\\s+${escapeRegExp(name)}\\s*=\\s*`, 'g');
+  let declaration;
+  for (const match of source.matchAll(declarationPattern)) {
+    if ((match.index ?? 0) >= usageIndex) break;
+    declaration = match;
+  }
+  if (!declaration) return undefined;
+  const start = (declaration.index ?? 0) + declaration[0].length;
+  const end = source.indexOf(';', start);
+  return source.slice(start, end < 0 ? undefined : end).trim();
+}
+
+function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
+  const normalized = file.replace(/\\/g, '/');
+  const helperNames = normalized.endsWith('services/api-gateway/src/api/device/device.service.ts')
+    ? ['sendTopology', 'rawSendTopology']
+    : normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts')
+      ? ['sendIdentity']
+      : [];
+  const commands = [];
+  // Audited Forensics adapters sign the human purpose, validate the payload and
+  // forward via sendPublicStatus; mutations reuse that same sender.
+  if (normalized.endsWith('services/api-gateway/src/api/forensics/forensics.service.ts')) {
+    const pattern = /\bthis\.(?:sendPublicStatus|mutateSearch)\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS(?:\s*\.\s*[A-Za-z_$][\w$]*)+)/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1].replace(/\s*\.\s*/g, '.'), sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
+  // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
+  // Only static commands in the audited V2 Gateway service are resolved here.
+  if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts')) {
+    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*command:\s*(['"`])([^'"`]+)\1/g;
+    for (const match of source.matchAll(pattern)) commands.push(match[2]);
+  }
+  for (const name of helperNames) {
+    const pattern = new RegExp(`\\b${name}\\b[^\\(]{0,300}\\(\\s*(['"\\x60])([^'"\\x60]+)\\1`, 'g');
+    for (const match of source.matchAll(pattern)) commands.push(match[2]);
+  }
+  return commands;
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 async function scanUnsafeEnvFallbacks(repoRoot, files) {

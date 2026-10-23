@@ -11,12 +11,13 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 26 |
-| MessagePattern commands | 342 |
-| Gateway direct client.send commands | 75 |
-| Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
+| MessagePattern commands | 425 |
+| Resolved Gateway client-send commands | 168 |
+| Unresolved command constant references | 59 |
+| Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 1 |
 | Shared Mongo default findings | 6 |
 | Loose @Payload() types | 1 |
-| TCP-only health check findings | 29 |
+| TCP-only health check findings | 30 |
 
 
 ## Services
@@ -55,31 +56,36 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | File | Command count |
 | --- | --- |
-| services/topology/src/domains/topology/topology.controller.ts | 53 |
+| services/topology/src/domains/topology/topology.controller.ts | 55 |
+| services/device-identity/src/domain/device-identity.controller.ts | 39 |
+| services/alerts/src/domains/alerts/alerts.controller.ts | 38 |
 | services/iam/src/iam.controller.ts | 38 |
 | services/mobile-experience/src/mobile-experience.controller.ts | 30 |
-| services/alerts/src/domains/alerts/alerts.controller.ts | 28 |
+| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 26 |
 | services/operations-ledger/src/operations-ledger-command.controller.ts | 25 |
-| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 23 |
-| services/reports/src/domains/reports/reports.controller.ts | 18 |
+| services/reports/src/domains/reports/reports.controller.ts | 20 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
-| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 16 |
+| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 17 |
 | services/tenancy/src/tenancy-command.controller.ts | 15 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
+| services/forensics/src/domains/forensics/forensics.controller.ts | 10 |
+| services/lpr/src/domains/lpr-read.controller.ts | 9 |
 | services/lpr/src/domains/lpr-write.controller.ts | 9 |
-| services/lpr/src/domains/lpr-read.controller.ts | 8 |
+| services/recordings/src/domains/recordings/recordings.controller.ts | 9 |
 | services/recordings/src/domains/recording-exports/recording-exports.controller.ts | 8 |
-| services/recordings/src/domains/recordings/recordings.controller.ts | 8 |
 | services/policy-audit/src/policy-audit.controller.ts | 7 |
+| services/device-identity/src/domain/ai-worker.controller.ts | 5 |
+| services/forensics/src/services/ai-inbox.controller.ts | 5 |
 | services/integration-hub/src/billing-command.controller.ts | 5 |
 | services/legal/src/legal-command.controller.ts | 5 |
-| services/device-identity/src/domain/device-identity.controller.ts | 4 |
-| services/forensics/src/domains/forensics/forensics.controller.ts | 4 |
+| services/analytics/src/operator-facts/operator-fact.controller.ts | 3 |
 | services/device-identity/src/device-identity-policy.controller.ts | 3 |
+| services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts | 3 |
+| services/alerts/src/domains/meta-delivery-callback.controller.ts | 2 |
+| services/analytics/src/dashboard-stream/dashboard-stream.controller.ts | 2 |
 | services/tenancy/src/tenant-scoped-command.controller.ts | 2 |
 | services/alerts/src/domains/media-owner.controller.ts | 1 |
 | services/forensics/src/dependencies/dependency-facade.controller.ts | 1 |
-| services/recordings/src/domains/media-owner.controller.ts | 1 |
 
 
 ## MessagePattern Command Inventory
@@ -106,10 +112,17 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alerts.acknowledge | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.create | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.detail | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.incidents.camera_counts | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.incidents.changes.page.v2 | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.incidents.changes.snapshot.v2 | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.incidents.detail | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.incidents.journal.page.v1 | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.ingest | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.list | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_metadata | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.media_upload_url | services/alerts/src/domains/media-owner.controller.ts |
+| alerts.meta-webhook.ingest | services/alerts/src/domains/meta-delivery-callback.controller.ts |
+| alerts.meta-webhook.verify | services/alerts/src/domains/meta-delivery-callback.controller.ts |
 | alerts.notification-deliveries.callback.ingest.v1 | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-deliveries.callback.record | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.notification-facts.ack | services/alerts/src/domains/alerts/alerts.controller.ts |
@@ -118,11 +131,16 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | alerts.notify | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.outbox.failed | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.outbox.health | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.rule-episode.close | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.rule-episode.observe | services/alerts/src/domains/alerts/alerts.controller.ts |
+| alerts.rule-episode.open | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.stats | services/alerts/src/domains/alerts/alerts.controller.ts |
 | alerts.tenant.purge | services/alerts/src/domains/alerts/alerts.controller.ts |
 | analytics.ai_rule_measurements.ingest | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.camera_analytics | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.conversion | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| analytics.dashboard.areas.history | services/analytics/src/dashboard-stream/dashboard-stream.controller.ts |
+| analytics.dashboard.site.history | services/analytics/src/dashboard-stream/dashboard-stream.controller.ts |
 | analytics.delete_perimeter | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.directory | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.floor_traffic | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
@@ -149,6 +167,12 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | analytics.lpr_visit_sessions.rebuild | services/analytics/src/domains/lpr/lpr.controller.ts |
 | analytics.lpr_visit_sessions.visitor_log | services/analytics/src/domains/lpr/lpr.controller.ts |
 | analytics.lpr_visit_summary | services/analytics/src/domains/lpr/lpr.controller.ts |
+| analytics.measurement-capabilities.read | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| analytics.measurement-config.project | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| analytics.measurement-frame.submit | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
+| analytics.operator_facts.correct | services/analytics/src/operator-facts/operator-fact.controller.ts |
+| analytics.operator_facts.correction_context | services/analytics/src/operator-facts/operator-fact.controller.ts |
+| analytics.operator_facts.current | services/analytics/src/operator-facts/operator-fact.controller.ts |
 | analytics.perimeters | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.queue_breaches | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | analytics.reset_camera | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
@@ -174,11 +198,39 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | cameras.live-reference.resolve | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.registry | services/topology/src/domains/topology/topology.controller.ts |
 | cameras.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| device_identity.ai-associations.runtime_snapshot | services/device-identity/src/domain/ai-worker.controller.ts |
+| device_identity.ai-notice.authorize | services/device-identity/src/domain/ai-worker.controller.ts |
+| device_identity.ai-request.authorize | services/device-identity/src/domain/ai-worker.controller.ts |
+| device_identity.ai-request.resolve | services/device-identity/src/domain/ai-worker.controller.ts |
+| device_identity.ai-worker.resolve | services/device-identity/src/domain/ai-worker.controller.ts |
 | device-identity.references.validate | services/topology/src/domains/topology/topology.controller.ts |
 | device-identity.tenant.purge | services/device-identity/src/domain/device-identity.controller.ts |
+| device.bootstrap-cert | services/device-identity/src/domain/device-identity.controller.ts |
 | device.bootstrap-token.issue | services/device-identity/src/device-identity-policy.controller.ts |
+| device.bootstrap-token.issue | services/device-identity/src/domain/device-identity.controller.ts |
+| device.ca | services/device-identity/src/domain/device-identity.controller.ts |
 | device.certificate.active | services/device-identity/src/device-identity-policy.controller.ts |
+| device.certificate.active | services/device-identity/src/domain/device-identity.controller.ts |
+| device.certificate.revoke-active | services/device-identity/src/domain/device-identity.controller.ts |
+| device.certificates.list | services/device-identity/src/domain/device-identity.controller.ts |
+| device.csr | services/device-identity/src/domain/device-identity.controller.ts |
+| device.delete | services/device-identity/src/domain/device-identity.controller.ts |
+| device.enroll | services/device-identity/src/domain/device-identity.controller.ts |
+| device.get | services/device-identity/src/domain/device-identity.controller.ts |
+| device.list | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.add-agents | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.add-cameras | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.conflicts | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.get | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.remove-agent | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.remove-camera | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.replace | services/device-identity/src/domain/device-identity.controller.ts |
+| device.mappings.resolve | services/device-identity/src/domain/device-identity.controller.ts |
 | device.mappings.violations | services/device-identity/src/device-identity-policy.controller.ts |
+| device.mappings.violations | services/device-identity/src/domain/device-identity.controller.ts |
+| device.rotate-cert | services/device-identity/src/domain/device-identity.controller.ts |
+| device.rtsp.publish-authorize | services/device-identity/src/domain/device-identity.controller.ts |
+| device.rtsp.publish-paths | services/device-identity/src/domain/device-identity.controller.ts |
 | drawing-geometry.activate | services/topology/src/domains/topology/topology.controller.ts |
 | drawing-geometry.list | services/topology/src/domains/topology/topology.controller.ts |
 | drawing-rule.activate | services/topology/src/domains/topology/topology.controller.ts |
@@ -190,9 +242,21 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | features.create | services/topology/src/domains/topology/topology.controller.ts |
 | features.delete | services/topology/src/domains/topology/topology.controller.ts |
 | features.list | services/topology/src/domains/topology/topology.controller.ts |
+| forensics.ai-assignment.validate | services/forensics/src/services/forensics-assignment-validation.controller.ts |
+| forensics.ai-jobs.accept | services/forensics/src/services/ai-inbox.controller.ts |
+| forensics.ai-jobs.claim | services/forensics/src/services/ai-inbox.controller.ts |
+| forensics.ai-jobs.reject | services/forensics/src/services/ai-inbox.controller.ts |
+| forensics.ai-jobs.renew | services/forensics/src/services/ai-inbox.controller.ts |
+| forensics.ai-jobs.result | services/forensics/src/services/ai-inbox.controller.ts |
 | forensics.callbacks.ingest | services/forensics/src/domains/forensics/forensics.controller.ts |
 | forensics.dependencies.execute | services/forensics/src/dependencies/dependency-facade.controller.ts |
+| forensics.execution-config.current.get | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.execution-config.revise | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.execution-config.revoke | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.report.site-summary | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.searches.cancel | services/forensics/src/domains/forensics/forensics.controller.ts |
 | forensics.searches.get | services/forensics/src/domains/forensics/forensics.controller.ts |
+| forensics.searches.retry | services/forensics/src/domains/forensics/forensics.controller.ts |
 | forensics.searches.start | services/forensics/src/domains/forensics/forensics.controller.ts |
 | forensics.tenant.purge | services/forensics/src/domains/forensics/forensics.controller.ts |
 | iam.allowed_cameras.resolve | services/iam/src/iam.controller.ts |
@@ -250,6 +314,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr.purposes.list | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.purposes.replace | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.recognitions.ingest | services/lpr/src/domains/lpr-write.controller.ts |
+| lpr.report_summary | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.tenant.purge | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.vehicle_policies.delete | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.vehicle_policies.list | services/lpr/src/domains/lpr-read.controller.ts |
@@ -302,6 +367,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | notification-deliveries.resend | services/reports/src/domains/reports/reports.controller.ts |
 | notification-deliveries.retry | services/alerts/src/domains/alerts/alerts.controller.ts |
 | notification-deliveries.retry | services/reports/src/domains/reports/reports.controller.ts |
+| notification-deliveries.summary | services/alerts/src/domains/alerts/alerts.controller.ts |
 | notification-routing.get | services/alerts/src/domains/alerts/alerts.controller.ts |
 | notification-routing.set | services/alerts/src/domains/alerts/alerts.controller.ts |
 | operations-ledger.tenant.purge | services/operations-ledger/src/operations-ledger-command.controller.ts |
@@ -353,6 +419,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | recordings.list | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.media_metadata | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.media_upload_url | services/recordings/src/domains/media-owner.controller.ts |
+| recordings.report_summary | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.signed_url | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.tenant.purge | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.thumbnail_metadata | services/recordings/src/domains/recordings/recordings.controller.ts |
@@ -371,6 +438,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | redis-publisher-access.runtime-status | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts |
 | report-settings.getEmails | services/reports/src/domains/reports/reports.controller.ts |
 | report-settings.setEmails | services/reports/src/domains/reports/reports.controller.ts |
+| reports.artifact.history | services/reports/src/domains/reports/reports.controller.ts |
+| reports.artifact.read | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-deliveries.callback.ingest.v1 | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-deliveries.callback.record | services/reports/src/domains/reports/reports.controller.ts |
 | reports.notification-facts.ack | services/reports/src/domains/reports/reports.controller.ts |
@@ -385,9 +454,24 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | reports.tenant.purge | services/reports/src/domains/reports/reports.controller.ts |
 | reports.upload | services/reports/src/domains/reports/reports.controller.ts |
 | runtime-config.acl.device-identity-projection | services/topology/src/domains/topology/topology.controller.ts |
+| service-client.bootstrap-cert | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.bootstrap-token.issue | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.certificate.revoke-active | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.certificates.list | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.integration-subscription.get | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.integration-subscription.upsert | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.registry.create | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.registry.get | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.registry.list | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.registry.update | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.rotate-cert | services/device-identity/src/domain/device-identity.controller.ts |
+| service-client.webhook-policy.get | services/device-identity/src/domain/device-identity.controller.ts |
 | sites.delete | services/topology/src/domains/topology/topology.controller.ts |
 | sites.list | services/topology/src/domains/topology/topology.controller.ts |
 | sites.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| taxonomy.mutation.finish | services/topology/src/domains/topology/topology.controller.ts |
+| taxonomy.mutation.reserve | services/topology/src/domains/topology/topology.controller.ts |
+| taxonomy.mutation.status | services/alerts/src/domains/alerts/alerts.controller.ts |
 | tenancy.catalog.get | services/tenancy/src/tenancy-command.controller.ts |
 | tenancy.component-status.report | services/tenancy/src/tenant-scoped-command.controller.ts |
 | tenancy.entitlements.resolve | services/tenancy/src/tenant-scoped-command.controller.ts |
@@ -405,7 +489,11 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | tenancy.tenant.reactivate | services/tenancy/src/tenancy-command.controller.ts |
 | tenancy.tenant.retry | services/tenancy/src/tenancy-command.controller.ts |
 | tenancy.tenant.suspend | services/tenancy/src/tenancy-command.controller.ts |
+| topology.ai-sync.report | services/topology/src/domains/topology/ai-sync-report.controller.ts |
 | topology.iam-camera-references.list | services/topology/src/domains/topology/topology.controller.ts |
+| topology.operator_facts.configuration | services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts |
+| topology.operator_facts.configuration.admin.get | services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts |
+| topology.operator_facts.configuration.admin.save | services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts |
 | topology.sync.changes | services/topology/src/domains/topology/topology.controller.ts |
 | topology.sync.snapshot | services/topology/src/domains/topology/topology.controller.ts |
 | topology.tenant.purge | services/topology/src/domains/topology/topology.controller.ts |
@@ -420,6 +508,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | watchlist.policy.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.policy.update | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.projection.health | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
+| watchlist.report_summary | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.snapshot | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.upsert | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
@@ -434,30 +523,36 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | File | Command count |
 | --- | --- |
+| services/api-gateway/src/api/analytics/analytics.service.ts | 29 |
+| services/api-gateway/src/api/device/device.service.ts | 23 |
+| services/api-gateway/src/api/service-clients/service-clients.service.ts | 12 |
 | services/api-gateway/src/api/topology/drawing-revisions.service.ts | 12 |
-| services/api-gateway/src/api/analytics/analytics.service.ts | 10 |
-| services/api-gateway/src/api/alerts/alerts.service.ts | 7 |
+| services/api-gateway/src/api/alerts/alerts.service.ts | 10 |
+| services/api-gateway/src/services/reports.service.ts | 10 |
+| services/api-gateway/src/api/forensics/forensics.service.ts | 9 |
+| services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts | 6 |
+| services/api-gateway/src/api/sites/sites.service.ts | 5 |
 | services/api-gateway/src/api/agents/agents.service.ts | 4 |
 | services/api-gateway/src/api/cameras/cameras.service.ts | 4 |
 | services/api-gateway/src/api/polygons/polygons.service.ts | 4 |
 | services/api-gateway/src/api/dashboard/dashboard.service.ts | 3 |
 | services/api-gateway/src/api/features/features.service.ts | 3 |
-| services/api-gateway/src/api/sites/sites.service.ts | 3 |
+| services/api-gateway/src/api/live/live.service.ts | 3 |
 | services/api-gateway/src/api/topology/ai-rule-criteria.service.ts | 3 |
+| services/api-gateway/src/api/topology/ai-rule-measurements.service.ts | 3 |
 | services/api-gateway/src/api/topology/camera-calibration-frames.service.ts | 3 |
 | services/api-gateway/src/api/zones/zones.service.ts | 3 |
-| services/api-gateway/src/api/topology/ai-rule-measurements.service.ts | 2 |
+| services/api-gateway/src/ws/dashboard-stats-subscriptions.ts | 3 |
+| services/api-gateway/src/api/alerts/meta-webhook.controller.ts | 2 |
+| services/api-gateway/src/api/topology/ai-sync.service.ts | 2 |
 | services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts | 2 |
 | services/api-gateway/src/api/topology/topology-sync.service.ts | 2 |
 | services/api-gateway/src/auth/revocations-resolver.service.ts | 2 |
-| services/api-gateway/src/api/device/device.service.ts | 1 |
 | services/api-gateway/src/api/heartbeats/heartbeats.service.ts | 1 |
 | services/api-gateway/src/api/live/live-state.service.ts | 1 |
 | services/api-gateway/src/auth/permissions-resolver.service.ts | 1 |
 | services/api-gateway/src/auth/tenant-state.ts | 1 |
 | services/api-gateway/src/health/gateway-health.controller.ts | 1 |
-| services/api-gateway/src/services/report-settings.service.ts | 1 |
-| services/api-gateway/src/services/reports.service.ts | 1 |
 
 
 ## Gateway Direct client.send Command Inventory
@@ -474,17 +569,45 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | ai-rule-criteria.list | services/api-gateway/src/api/topology/ai-rule-criteria.service.ts |
 | ai-rule-measurements.validate | services/api-gateway/src/api/topology/ai-rule-measurements.service.ts |
 | alerts.acknowledge | services/api-gateway/src/api/alerts/alerts.service.ts |
+| alerts.create | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.detail | services/api-gateway/src/api/alerts/alerts.service.ts |
+| alerts.incidents.camera_counts | services/api-gateway/src/api/live/live.service.ts |
+| alerts.incidents.detail | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.list | services/api-gateway/src/api/alerts/alerts.service.ts |
+| alerts.meta-webhook.ingest | services/api-gateway/src/api/alerts/meta-webhook.controller.ts |
+| alerts.meta-webhook.verify | services/api-gateway/src/api/alerts/meta-webhook.controller.ts |
 | alerts.notification-deliveries.callback.ingest.v1 | services/api-gateway/src/api/alerts/alerts.service.ts |
 | alerts.stats | services/api-gateway/src/api/alerts/alerts.service.ts |
+| alerts.stats | services/api-gateway/src/api/analytics/analytics.service.ts |
 | alerts.stats | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.ai_rule_measurements.ingest | services/api-gateway/src/api/topology/ai-rule-measurements.service.ts |
 | analytics.camera_analytics | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.conversion | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.dashboard.areas.history | services/api-gateway/src/ws/dashboard-stats-subscriptions.ts |
+| analytics.dashboard.site.history | services/api-gateway/src/ws/dashboard-stats-subscriptions.ts |
 | analytics.delete_perimeter | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.history | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.infrastructure | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lnpr_events | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lnpr_stats | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_purposes.list | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_purposes.replace | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_recognitions.ingest | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_vehicle_policies.delete | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_vehicle_policies.list | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_vehicle_policies.upsert | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_session | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_sessions | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_sessions.authority_flag | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_sessions.decision | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_sessions.rebuild | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_sessions.visitor_log | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.lpr_visit_summary | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.measurement-frame.submit | services/api-gateway/src/api/topology/ai-rule-measurements.service.ts |
+| analytics.operator_facts.correct | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.operator_facts.correction_context | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.operator_facts.current | services/api-gateway/src/api/analytics/analytics.service.ts |
+| analytics.operator_facts.current | services/api-gateway/src/ws/dashboard-stats-subscriptions.ts |
 | analytics.perimeters | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.reset_camera | services/api-gateway/src/api/analytics/analytics.service.ts |
 | analytics.trends | services/api-gateway/src/api/analytics/analytics.service.ts |
@@ -501,6 +624,28 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | dashboard.events | services/api-gateway/src/api/dashboard/dashboard.service.ts |
 | dashboard.history | services/api-gateway/src/api/dashboard/dashboard.service.ts |
 | dashboard.snapshot | services/api-gateway/src/api/dashboard/dashboard.service.ts |
+| device.bootstrap-cert | services/api-gateway/src/api/device/device.service.ts |
+| device.bootstrap-token.issue | services/api-gateway/src/api/device/device.service.ts |
+| device.ca | services/api-gateway/src/api/device/device.service.ts |
+| device.certificate.active | services/api-gateway/src/api/device/device.service.ts |
+| device.certificate.revoke-active | services/api-gateway/src/api/device/device.service.ts |
+| device.certificates.list | services/api-gateway/src/api/device/device.service.ts |
+| device.certificates.list | services/api-gateway/src/api/device/device.service.ts |
+| device.csr | services/api-gateway/src/api/device/device.service.ts |
+| device.delete | services/api-gateway/src/api/device/device.service.ts |
+| device.enroll | services/api-gateway/src/api/device/device.service.ts |
+| device.list | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.add-agents | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.add-cameras | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.conflicts | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.get | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.remove-agent | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.remove-camera | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.replace | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.resolve | services/api-gateway/src/api/device/device.service.ts |
+| device.mappings.violations | services/api-gateway/src/api/device/device.service.ts |
+| device.rotate-cert | services/api-gateway/src/api/device/device.service.ts |
+| device.rtsp.publish-authorize | services/api-gateway/src/api/device/device.service.ts |
 | drawing-geometry.activate | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
 | drawing-geometry.list | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
 | drawing-rule.activate | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
@@ -512,13 +657,31 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | features.create | services/api-gateway/src/api/features/features.service.ts |
 | features.delete | services/api-gateway/src/api/features/features.service.ts |
 | features.list | services/api-gateway/src/api/features/features.service.ts |
+| forensics.ai-jobs.accept | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| forensics.ai-jobs.claim | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| forensics.ai-jobs.reject | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| forensics.ai-jobs.renew | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| forensics.ai-jobs.result | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| forensics.callbacks.ingest | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.execution-config.current.get | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.execution-config.revise | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.execution-config.revoke | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.report.site-summary | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.searches.cancel | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.searches.get | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.searches.retry | services/api-gateway/src/api/forensics/forensics.service.ts |
+| forensics.searches.start | services/api-gateway/src/api/forensics/forensics.service.ts |
 | iam.revocations.check | services/api-gateway/src/auth/revocations-resolver.service.ts |
 | iam.revocations.check | services/api-gateway/src/auth/revocations-resolver.service.ts |
 | live_state.upsert | services/api-gateway/src/api/live/live-state.service.ts |
+| live.cameras | services/api-gateway/src/api/live/live.service.ts |
 | measurement-binding.activate | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
 | measurement-binding.deactivate | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
 | measurement-binding.list | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
 | measurement-config-projection.read | services/api-gateway/src/api/topology/drawing-revisions.service.ts |
+| notification-deliveries.list | services/api-gateway/src/api/alerts/alerts.service.ts |
+| notification-deliveries.list | services/api-gateway/src/services/reports.service.ts |
+| notification-deliveries.retry | services/api-gateway/src/services/reports.service.ts |
 | notification-routing.get | services/api-gateway/src/api/alerts/alerts.service.ts |
 | notification-routing.set | services/api-gateway/src/api/alerts/alerts.service.ts |
 | policy-audit.record | services/api-gateway/src/auth/permissions-resolver.service.ts |
@@ -528,11 +691,36 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | polygons.upsert | services/api-gateway/src/api/polygons/polygons.service.ts |
 | publish_ticket.record | services/api-gateway/src/api/device/device.service.ts |
 | report-settings.setEmails | services/api-gateway/src/services/report-settings.service.ts |
+| reports.artifact.history | services/api-gateway/src/services/reports.service.ts |
+| reports.artifact.read | services/api-gateway/src/services/reports.service.ts |
 | reports.notification-deliveries.callback.ingest.v1 | services/api-gateway/src/services/reports.service.ts |
+| reports.run | services/api-gateway/src/services/reports.service.ts |
+| reports.summary | services/api-gateway/src/services/reports.service.ts |
+| reports.template_data | services/api-gateway/src/services/reports.service.ts |
+| reports.template_html | services/api-gateway/src/services/reports.service.ts |
+| reports.upload | services/api-gateway/src/services/reports.service.ts |
+| service-client.bootstrap-cert | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.bootstrap-token.issue | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.certificate.revoke-active | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.certificates.list | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.integration-subscription.get | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.integration-subscription.upsert | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.registry.create | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.registry.get | services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts |
+| service-client.registry.get | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.registry.get | services/api-gateway/src/api/topology/ai-sync.service.ts |
+| service-client.registry.list | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.registry.update | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.rotate-cert | services/api-gateway/src/api/service-clients/service-clients.service.ts |
+| service-client.webhook-policy.get | services/api-gateway/src/api/service-clients/service-clients.service.ts |
 | sites.delete | services/api-gateway/src/api/sites/sites.service.ts |
+| sites.list | services/api-gateway/src/api/live/live.service.ts |
 | sites.list | services/api-gateway/src/api/sites/sites.service.ts |
 | sites.upsert | services/api-gateway/src/api/sites/sites.service.ts |
 | tenancy.catalog.get | services/api-gateway/src/auth/tenant-state.ts |
+| topology.ai-sync.report | services/api-gateway/src/api/topology/ai-sync.service.ts |
+| topology.operator_facts.configuration.admin.get | services/api-gateway/src/api/sites/sites.service.ts |
+| topology.operator_facts.configuration.admin.save | services/api-gateway/src/api/sites/sites.service.ts |
 | topology.sync.changes | services/api-gateway/src/api/topology/topology-sync.service.ts |
 | topology.sync.snapshot | services/api-gateway/src/api/topology/topology-sync.service.ts |
 | watchlist.projection.health | services/api-gateway/src/health/gateway-health.controller.ts |
@@ -541,9 +729,76 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | zones.upsert | services/api-gateway/src/api/zones/zones.service.ts |
 
 
+## Unresolved Command Constant References
+
+| File | Source | Reference | Unresolved target |
+| --- | --- | --- | --- |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | ALERTS_DISPATCHER_HEALTH_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | ALERTS_DISPATCHER_RUN_ONCE_PROOF_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | ALERTS_DISPATCHER_SYNTHETIC_PROOF_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | ALERTS_REPLAY_FAILED_PROOF_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/alerts/src/health/alerts-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/alerts/src/observability/delivery-metrics.controller.ts | messagePattern | ALERTS_DELIVERY_METRICS_COMMAND |  |
+| services/analytics/src/health/analytics-health.controller.ts | messagePattern | DASHBOARD_PROJECTION_REBUILD_PROOF_COMMAND |  |
+| services/api-gateway/src/api/analytics/analytics.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/device/device.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/api/forensics/forensics.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/forensics/forensics.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/iam/iam.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/api/legal/legal.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/api/mobile/mobile-experience.client.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/api/recordings/recordings.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/redis-publishers/redis-publishers.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/api/topology/camera-calibrations.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/api/watchlist/watchlist.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/auth/mtls-certificate-status.service.ts | gatewayClientSend | cmd |  |
+| services/api-gateway/src/auth/permissions-resolver.service.ts | gatewayClientSend | command |  |
+| services/api-gateway/src/common/internal-rpc-client.ts | gatewayClientSend | request.command |  |
+| services/device-identity/src/health/device-identity-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/device-identity/src/health/device-identity-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/device-identity/src/health/device-identity-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/forensics/src/health/forensics-health.controller.ts | messagePattern | FORENSICS_HEALTH_DEEP_COMMAND |  |
+| services/forensics/src/health/forensics-health.controller.ts | messagePattern | FORENSICS_HEALTH_LIVE_COMMAND |  |
+| services/forensics/src/health/forensics-health.controller.ts | messagePattern | FORENSICS_HEALTH_READY_COMMAND |  |
+| services/iam/src/iam.controller.ts | messagePattern | IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND |  |
+| services/iam/src/iam.controller.ts | messagePattern | IAM_DEVICE_RUNTIME_DELETE_COMMAND |  |
+| services/iam/src/iam.controller.ts | messagePattern | IAM_DEVICE_RUNTIME_RECONCILE_COMMAND |  |
+| services/integration-hub/src/health/integration-hub-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/integration-hub/src/health/integration-hub-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/integration-hub/src/health/integration-hub-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_METRICS_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_READ_MODEL_REBUILD_PROOF_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_READ_MODEL_SYNTHETIC_REBUILD_PROOF_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_WORKFLOW_DISPATCHER_RUN_ONCE_PROOF_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_WORKFLOW_HEALTH_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_WORKFLOW_REPLAY_FAILED_PROOF_COMMAND |  |
+| services/lpr/src/health/lpr-health.controller.ts | messagePattern | LPR_WORKFLOW_SYNTHETIC_PROOF_COMMAND |  |
+| services/recordings/src/health/recordings-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/recordings/src/health/recordings-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/recordings/src/health/recordings-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/redis-publisher-lifecycle/src/health/redis-publisher-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/reports/src/health/reports-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/reports/src/health/reports-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/reports/src/health/reports-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/reports/src/observability/delivery-metrics.controller.ts | messagePattern | REPORTS_DELIVERY_METRICS_COMMAND |  |
+| services/tenancy/src/health/tenancy-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/tenancy/src/health/tenancy-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/tenancy/src/health/tenancy-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+| services/topology/src/health/topology-health.controller.ts | messagePattern | HEALTH_DEEP_COMMAND |  |
+| services/topology/src/health/topology-health.controller.ts | messagePattern | HEALTH_LIVE_COMMAND |  |
+| services/topology/src/health/topology-health.controller.ts | messagePattern | HEALTH_READY_COMMAND |  |
+
+
 ## Unsafe ALERTS_HOST / ALERTS_PORT Fallbacks Outside Alerts
 
-_None found._
+| File | ALERTS_HOST fallback | ALERTS_PORT fallback |
+| --- | --- | --- |
+| services/api-gateway/src/api/live/live.service.ts | yes | yes |
 
 
 ## Shared Mongo Defaults
@@ -562,7 +817,7 @@ _None found._
 
 | File | any payloads | Record<string, unknown> payloads |
 | --- | --- | --- |
-| services/reports/src/domains/reports/reports.controller.ts | 0 | 7 |
+| services/reports/src/domains/reports/reports.controller.ts | 0 | 9 |
 
 
 ## TCP-only Health Check Findings
@@ -570,6 +825,7 @@ _None found._
 | File | tcpSocket probe | node net.connect healthcheck |
 | --- | --- | --- |
 | artifacts/media/turn-baseline-20260814/raw/06-turn-deploy.yaml | yes | no |
+| artifacts/workflow-recovery-20261001/execution/drawing/taxonomy-staging-render.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/forensics-dependency-facade.yaml | yes | no |
 | deploy/helm/veyviz-hub/templates/legal-service.yaml | yes | no |

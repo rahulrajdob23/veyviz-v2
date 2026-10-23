@@ -36,6 +36,7 @@ const testFacade = () =>
       sub: 'forensics-callback',
       principalType: 'client' as const,
     }),
+    configuredCallbackClient: () => 'forensics-callback',
     recordPolicyAudit: async () => undefined,
     publishSearch: async () => undefined,
   }) as unknown as ForensicsOwnerFacade;
@@ -47,6 +48,7 @@ describe('ForensicsDomainService', () => {
   const recordedAudits: unknown[] = [];
 
   const store = {
+    findRetrySearch: jest.fn(async () => null as ForensicsSearchRecord | null),
     createSearchId: jest.fn(() => 'search-1'),
     getSearch: jest.fn(async () => currentSearch),
     withTransaction: jest.fn(async <T>(handler: (client: never) => Promise<T>) =>
@@ -72,15 +74,16 @@ describe('ForensicsDomainService', () => {
           return null;
         }
         const next = mutator(currentSearch);
+        if (options?.skipIfNull && next == null) return currentSearch;
         if (!next) {
           return next;
         }
         if (options?.callbackEvent) {
           recordedEvents.push(options.callbackEvent);
         }
-        if (options?.auditEvent) {
-          recordedAudits.push(options.auditEvent);
-          await store.insertAuditEntryTx({} as never, options.auditEvent);
+        for (const audit of [...(options?.auditEvent ? [options.auditEvent] : []), ...(options?.auditEvents ?? [])]) {
+          recordedAudits.push(audit);
+          await store.insertAuditEntryTx({} as never, audit);
         }
 
         const callbackHistory = buildForensicsCallbackHistorySummary(
@@ -142,12 +145,14 @@ describe('ForensicsDomainService', () => {
         'https://issuer.example/realms/demo/protocol/openid-connect/certs',
       FORENSICS_ALLOW_LEGACY_PREHYDRATED_START: 'true',
       FORENSICS_CALLBACK_CLIENT_ID: 'forensics-callback',
+      AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       NODE_ENV: 'test',
     };
     currentSearch = undefined;
     recordedEvents.length = 0;
     recordedAudits.length = 0;
     jest.clearAllMocks();
+    store.findRetrySearch.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -424,6 +429,143 @@ describe('ForensicsDomainService', () => {
     expect(currentSearch!.callbackHistory!.total).toBe(1);
   });
 
+  it.each([undefined, 'Worker display name'])('uses committed callback context when optional personName is %s', async (suppliedName) => {
+    currentSearch = buildSearchRecord({ searchId: 'search-1', taskId: 'task-1', personId: 'person-1', personName: 'Person 1', status: 'queued' });
+    currentSearch.source = { type: 'recording', recordingId: 'recording-1', cameraId: 'camera-1', siteId: 'site-1' };
+    const facade = testFacade();
+    const project = jest.spyOn(facade, 'project');
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, facade, {} as never);
+    const body = { searchId: 'search-1', taskId: 'task-1', status: 'done', results: [{ personId: 'person-1',
+      ...(suppliedName ? { personName: suppliedName } : {}), frameUrl: 'https://allowed.example.com/frame.jpg' }] };
+    await service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body });
+    const expectedName = suppliedName ?? 'Person 1';
+    expect(currentSearch!.results[0]).toMatchObject({ personId: 'person-1', personName: expectedName, taskId: 'task-1' });
+    expect(recordedEvents[0].results?.[0]).toMatchObject({ personId: 'person-1', personName: expectedName, taskId: 'task-1' });
+    expect(recordedEvents[0].requestSnapshot?.person).toMatchObject({ personId: 'person-1', personName: 'Person 1' });
+    expect(recordedEvents[0].payloadSnapshot).toEqual(body);
+    expect(project.mock.calls[0][0].results[0].personName).toBe(expectedName);
+    const eventId = recordedEvents[0].eventId, resultId = currentSearch!.results[0].id;
+    await service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body });
+    expect(recordedEvents).toHaveLength(1);
+    expect(recordedEvents[0].eventId).toBe(eventId);
+    expect(currentSearch!.results).toHaveLength(1);
+    expect(currentSearch!.results[0].id).toBe(resultId);
+  });
+
+  it.each([
+    ['person', { results: [{ personId: 'other-person' }] }],
+    ['camera', { results: [{ personId: 'person-1', cameraId: 'other-camera' }] }],
+    ['site', { results: [{ personId: 'person-1', siteId: 'other-site' }] }],
+    ['zone', { results: [{ personId: 'person-1', zoneId: 'other-zone' }] }],
+    ['task', { results: [{ personId: 'person-1', taskId: 'other-task' }] }],
+    ['recording', { results: [{ personId: 'person-1', sourceSnapshot: { sourceType: 'recording', recordingId: 'other-recording' } }] }],
+    ['source type', { sourceSnapshot: { sourceType: 'approvedUrl' } }],
+    ['outer source', { sourceSnapshot: { sourceType: 'recording', cameraId: 'other-camera' } }],
+    ['face subject', { results: [{ personId: 'person-1', faceRefs: [{ personId: 'other-person' }] }] }],
+    ['outer face subject', { faceRefs: [{ personId: 'other-person' }] }],
+    ['evidence subject', { evidenceRefs: [{ evidenceId: 'evidence-1', kind: 'frame', personId: 'other-person' }] }],
+    ['evidence task', { results: [{ personId: 'person-1', evidenceRefs: [{ evidenceId: 'evidence-1', kind: 'frame', taskId: 'other-task' }] }] }],
+    ['tenant', { tenantId: 'other-tenant' }],
+    ['request person', { requestSnapshot: { person: { personId: 'other-person', personName: 'Other', faceUrl: 'https://allowed.example.com/other.jpg' } } }],
+    ['timestamp', { results: [{ personId: 'person-1', capturedAt: 'not-a-timestamp' }] }],
+    ['source timestamp', { sourceSnapshot: { sourceType: 'recording', capturedAt: 'not-a-timestamp' } }],
+  ] as Array<[string, Record<string, unknown>]>)('refuses wrong callback %s before any writes', async (_name, fields) => {
+    currentSearch = buildSearchRecord({ searchId: 'search-1', taskId: 'task-1', personId: 'person-1', personName: 'Person 1', status: 'queued' });
+    currentSearch.source = { type: 'recording', recordingId: 'recording-1', cameraId: 'camera-1', siteId: 'site-1', zoneId: 'zone-1' };
+    const before = JSON.stringify(currentSearch);
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, testFacade(), { purgeTenant: jest.fn() } as never);
+
+    await expect(service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token',
+      body: { searchId: 'search-1', taskId: 'task-1', status: 'done', ...fields },
+    })).rejects.toThrow(/Callback/);
+
+    expect(JSON.stringify(currentSearch)).toBe(before);
+    expect(store.updateSearch).not.toHaveBeenCalled();
+    expect(store.insertCallbackEventTx).not.toHaveBeenCalled();
+    expect(store.insertAuditEntryTx).not.toHaveBeenCalled();
+    expect(recordedEvents).toHaveLength(0);
+    expect(recordedAudits).toHaveLength(0);
+  });
+
+  it('accepts declared source correlation and leaves a sibling task unchanged', async () => {
+    currentSearch = buildSearchRecord({ searchId: 'search-1', taskId: 'task-1', personId: 'person-1', personName: 'Person 1', status: 'queued' });
+    currentSearch.source = { type: 'recording', recordingId: 'recording-1', cameraId: 'camera-1', siteId: 'site-1', zoneId: 'zone-1' };
+    const sibling = { ...currentSearch.tasks[0], taskId: 'task-2', personId: 'person-2', personName: 'Person 2' };
+    currentSearch.tasks.push(sibling);
+    currentSearch.people.push({ personId: 'person-2', personName: 'Person 2', faceUrl: 'https://allowed.example.com/face2.jpg' });
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, testFacade(), { purgeTenant: jest.fn() } as never);
+    const body = { searchId: 'search-1', taskId: 'task-1', status: 'done', results: [{ personId: 'person-1', cameraId: 'camera-1', siteId: 'site-1', zoneId: 'zone-1',
+      capturedAt: '2026-04-18T00:00:02.000Z', sourceSnapshot: { sourceType: 'recording', recordingId: 'recording-1' }, faceRefs: [{ personId: 'person-1' }] }] };
+    await service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body });
+    await service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body });
+    await service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body: { searchId: 'search-1', taskId: 'task-1', status: 'running', results: [] } });
+    const read = await service.getSearch({ tenantId: 'tenant-a', internalToken: 'jwt-token', searchId: 'search-1' });
+    expect(read.data?.tasks[0].status).toBe('done');
+    expect(read.data?.items ?? currentSearch.results).toHaveLength(1);
+    expect(currentSearch.tasks[1].status).toBe(sibling.status);
+    expect(currentSearch.tasks[1].results).toEqual([]);
+    expect(recordedEvents).toHaveLength(2);
+  });
+
+  it.each(['running', 'done', 'error'])('refuses a late %s callback to a cancelled task before receipt or result writes', async (status) => {
+    currentSearch = buildSearchRecord({ searchId: 'search-1', taskId: 'task-1', personId: 'person-1', personName: 'Person 1', status: 'error' });
+    currentSearch.tasks[0].internalStatus = 'cancelled';
+    currentSearch.tasks[0].cancelledAt = '2026-04-18T00:01:00.000Z';
+    const before = JSON.stringify(currentSearch);
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, testFacade(), { purgeTenant: jest.fn() } as never);
+    await expect(service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body: {
+      searchId: 'search-1', taskId: 'task-1', status, results: [{ personId: 'person-1' }],
+    } })).rejects.toThrow('Forensics task is cancelled');
+    expect(JSON.stringify(currentSearch)).toBe(before);
+    expect(recordedEvents).toHaveLength(0);
+    expect(recordedAudits).toHaveLength(0);
+  });
+
+  it.each(['2026-04-17T23:59:59.999Z', '2026-04-18T00:00:10.000Z'])('refuses capturedAt %s outside owner [from,to) before any writes', async (capturedAt) => {
+    currentSearch = buildSearchRecord({ searchId: 'search-1', taskId: 'task-1', personId: 'person-1', personName: 'Person 1', status: 'queued' });
+    currentSearch.source = { type: 'recording', recordingId: 'recording-1', recordingInterval: {
+      from: '2026-04-18T00:00:00.000Z', to: '2026-04-18T00:00:10.000Z', basis: 'recordings_owner' } };
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, testFacade(), {} as never);
+    await expect(service.ingestCallback({ tenantId: 'tenant-a', internalToken: 'jwt-token', body: {
+      searchId: 'search-1', taskId: 'task-1', status: 'done', results: [{ personId: 'person-1', capturedAt }],
+    } })).rejects.toThrow('outside the committed recording interval');
+    expect(store.updateSearch).not.toHaveBeenCalled(); expect(recordedEvents).toHaveLength(0); expect(recordedAudits).toHaveLength(0);
+  });
+
+  it('retries only failed siblings using fresh owner hydration and immutable predecessor; durable replay does not hydrate or dispatch again', async () => {
+    const old = buildSearchRecord({ searchId: 'previous', taskId: 'old-task', personId: 'person-1', personName: 'Person 1', status: 'error' });
+    old.source = { type: 'recording', recordingId: 'recording-1', cameraId: 'camera-1', url: 'https://expired.example/old.mp4' };
+    old.tasks.push({ ...old.tasks[0], taskId: 'done-task', personId: 'person-2', status: 'done', internalStatus: 'completed' });
+    currentSearch = old; const immutable = JSON.stringify(old);
+    const facade = Object.assign(testFacade(), { authorizeMutation: jest.fn(async () => undefined), hydrateStart: jest.fn(async () => ({
+      source: { type: 'recording' as const, recordingId: 'recording-1', cameraId: 'camera-1', url: 'https://current.example/fresh.mp4' },
+      people: [{ personId: 'person-1', personName: 'Person 1', faceUrl: 'https://current.example/fresh-face.jpg' }], requestedBy: { sub: 'user-a', principalType: 'user' as const },
+    })) });
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, facade, {} as never);
+    const humanClaims = { tenantId: 'tenant-a', requestedBy: { sub: 'user-a', principalType: 'user' } } as never;
+    jest.mocked(requireInternalServiceJwt).mockResolvedValueOnce(humanClaims);
+    const retried = await service.retrySearch({ tenantId: 'tenant-a', internalToken: 'jwt-token', id: 'previous', body: { retryKey: 'double-click' } });
+    expect(retried.data.predecessorSearchId).toBe('previous');
+    expect(retried.data.tasks).toHaveLength(1); expect(retried.data.tasks[0].taskId).not.toBe('old-task');
+    expect(retried.data.source).toMatchObject({ url: 'https://current.example/fresh.mp4' });
+    expect(facade.hydrateStart).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ request: { personIds: ['person-1'], source: { type: 'recording', recordingId: 'recording-1' } } }));
+    expect(JSON.stringify(old)).toBe(immutable);
+    store.findRetrySearch.mockResolvedValue(currentSearch!);
+    jest.mocked(requireInternalServiceJwt).mockResolvedValueOnce(humanClaims);
+    const replay = await service.retrySearch({ tenantId: 'tenant-a', internalToken: 'jwt-token', id: 'previous', body: { retryKey: 'double-click' } });
+    expect(replay.data.id).toBe(retried.data.id);
+    expect(facade.hydrateStart).toHaveBeenCalledTimes(1); expect(dispatchOutbox.persistSearchAndDispatches).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses retry for a legacy URL source instead of copying old media authority', async () => {
+    currentSearch = buildSearchRecord({ searchId: 'previous', taskId: 'old-task', personId: 'person-1', personName: 'Person 1', status: 'error' });
+    const facade = Object.assign(testFacade(), { authorizeMutation: jest.fn(async () => undefined) });
+    const service = new ForensicsDomainService(store as never, processor as never, dispatchOutbox as never, facade, {} as never);
+    jest.mocked(requireInternalServiceJwt).mockResolvedValueOnce({ tenantId: 'tenant-a', requestedBy: { sub: 'user-a', principalType: 'user' } } as never);
+    await expect(service.retrySearch({ tenantId: 'tenant-a', internalToken: 'jwt-token', id: 'previous', body: { retryKey: 'click' } })).rejects.toThrow('legacy URL sources cannot be rehydrated');
+    expect(dispatchOutbox.persistSearchAndDispatches).not.toHaveBeenCalled();
+  });
+
   it('stores rejection history when a callback targets an unknown task', async () => {
     currentSearch = buildSearchRecord({
       searchId: 'search-1',
@@ -467,6 +609,43 @@ describe('ForensicsDomainService', () => {
       }),
     );
   });
+
+  it.each(['done', 'error'] as const)(
+    'keeps a zero-result %s callback distinct from a match',
+    async (status) => {
+      currentSearch = buildSearchRecord({
+        searchId: 'search-empty',
+        taskId: 'task-empty',
+        personId: 'person-1',
+        personName: 'Person 1',
+        status: 'running',
+      });
+      const service = new ForensicsDomainService(
+        store as never,
+        processor as never,
+        dispatchOutbox as never,
+        testFacade(),
+        { purgeTenant: jest.fn() } as never,
+      );
+      await service.ingestCallback({
+        tenantId: 'tenant-a',
+        internalToken: 'jwt-token',
+        body: {
+          searchId: 'search-empty',
+          taskId: 'task-empty',
+          status,
+          results: [],
+          ...(status === 'error' ? { error: 'processor unavailable' } : {}),
+        },
+      });
+      expect(currentSearch.tasks[0].status).toBe(status);
+      expect(currentSearch.tasks[0].results).toEqual([]);
+      expect(currentSearch.tasks[0].error).toBe(
+        status === 'error' ? 'processor unavailable' : undefined,
+      );
+      expect(currentSearch.publicStatus?.truthfulStatus).toBe(status);
+    },
+  );
 
   it('preserves partial results on error callbacks', async () => {
     currentSearch = buildSearchRecord({

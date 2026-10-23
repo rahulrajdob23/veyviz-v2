@@ -7,16 +7,16 @@ import {
 } from '@veyviz/shared/dist/domain/delivery-outbox';
 
 const DELIVERY_PROOF_TEXT_FIELDS = [
-  'id',
-  'tenantId',
   'sourceDomain',
-  'sourceId',
   'channel',
   'provider',
   'status',
-  'providerMessageId',
+  'state',
+  'providerAcceptanceState',
   'lastProviderStatus',
 ] as const;
+
+const DELIVERY_PROOF_ID_FIELDS = ['id', 'tenantId', 'sourceId', 'providerMessageId'] as const;
 
 const DELIVERY_PROOF_NUMBER_FIELDS = [
   'attemptCount',
@@ -29,6 +29,9 @@ const DELIVERY_PROOF_TIMESTAMP_FIELDS = [
   'lastAttemptAt',
   'attemptedAt',
   'acceptedAt',
+  'submittedAt',
+  'deliveredAt',
+  'readAt',
   'failedAt',
   'createdAt',
   'updatedAt',
@@ -57,6 +60,11 @@ export function sanitizeDeliveryProofResponse(response: unknown) {
 function sanitizeDeliveryProof(record: Record<string, unknown>) {
   const result: Record<string, unknown> = {};
 
+  for (const field of DELIVERY_PROOF_ID_FIELDS) {
+    const value = safeIdentifier(record[field]);
+    if (value) result[field] = value;
+  }
+
   for (const field of DELIVERY_PROOF_TEXT_FIELDS) {
     const value = safeText(record[field]);
     if (value) result[field] = value;
@@ -83,7 +91,32 @@ function sanitizeDeliveryProof(record: Record<string, unknown>) {
   const failureReason = safeText(record.failureReason);
   if (failureReason) result.failureReason = failureReason.slice(0, 500);
 
+  if (typeof record.dryRun === 'boolean') result.dryRun = record.dryRun;
+  const callback = record.callbackEvidence;
+  if (callback && typeof callback === 'object' && !Array.isArray(callback)) {
+    const evidence = callback as Record<string, unknown>;
+    if (
+      evidence.authenticatedCallback === true &&
+      (evidence.state === 'delivered' || evidence.state === 'read')
+    ) {
+      result.callbackEvidence = {
+        authenticatedCallback: true,
+        state: evidence.state,
+        ...(safeTimestamp(evidence.occurredAt) !== undefined
+          ? { occurredAt: safeTimestamp(evidence.occurredAt) }
+          : {}),
+      };
+    }
+  }
+
   return result;
+}
+
+function safeIdentifier(value: unknown) {
+  // Identity fields must stay exact; free-text phone redaction corrupts UUIDs and Mongo IDs.
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(value)
+    ? value
+    : undefined;
 }
 
 function safeRecipientHash(value: unknown) {

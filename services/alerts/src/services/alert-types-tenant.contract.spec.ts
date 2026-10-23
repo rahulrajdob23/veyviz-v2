@@ -27,7 +27,10 @@ describe('Alert types persistence tenant contract', () => {
 
   it('applies tenant-scoped query filters for update/delete writes', async () => {
     const model = buildMockModel();
-    const service = new AlertTypesService(model as any);
+    const existing = { _id: '000000000000000000000001', tenantId: 'tenant-a', key: 'intrusion' };
+    model.findOne.mockReturnValue({ lean: () => ({ exec: async () => existing }) });
+    const taxonomy = { mutate: jest.fn().mockResolvedValue({ deleted: true }) };
+    const service = new AlertTypesService(model as any, taxonomy as any);
 
     await service.update('type-1', { label: 'Updated' }, 'tenant-a');
     await service.delete('type-1', 'tenant-a');
@@ -40,10 +43,12 @@ describe('Alert types persistence tenant contract', () => {
       { $set: { label: 'Updated' } },
       { new: true },
     );
-    expect((model as any).findOneAndDelete).toHaveBeenCalledWith({
+    expect((model as any).findOne).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
       $or: [{ id: 'type-1' }, { key: 'type-1' }],
     });
+    expect(taxonomy.mutate).toHaveBeenCalledWith('tenant-a', existing, 'delete');
+    expect(model.findOneAndDelete).not.toHaveBeenCalled();
   });
 
   it('loads defaults explicitly and scopes list reads to the tenant', async () => {

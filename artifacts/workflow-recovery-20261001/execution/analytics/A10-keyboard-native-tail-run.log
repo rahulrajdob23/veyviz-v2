@@ -1,0 +1,1 @@
+{"receipt":"A10-keyboard-native-tail-2026-10-04T03-35-34.663Z-6ca8d167-c71c-4563-aaec-7dc94eefa84c.json","completed":false,"stage":"actual_browser","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Expected values to be strictly equal:\n\n2 !== 0\n"}}

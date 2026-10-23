@@ -1,0 +1,5 @@
+'jest' is not recognized as an internal or external command,
+operable program or batch file.
+undefined
+E:\vw\veyviz-mobile-app-v2\services\topology:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runInBand services/camera-calibrations.service.spec.ts services/ai-rule-criteria.service.spec.ts

@@ -1,7 +1,22 @@
 import { z } from 'zod';
 import { ZodValidationPipe } from './zod.pipe';
+import { TopologySyncSnapshotQuerySchema } from '../dto/topology-sync.dto';
 
 describe('ZodValidationPipe', () => {
+  it('validates and transforms strict boolean query input', () => {
+    const pipe = new ZodValidationPipe(TopologySyncSnapshotQuerySchema);
+    const metadata = { type: 'query' as const, metatype: Object, data: '' };
+
+    expect(pipe.transform({ includeMeasurementConfig: 'true' }, metadata)).toEqual({
+      includeMeasurementConfig: true,
+    });
+    expect(pipe.transform({ includeMeasurementConfig: 'false' }, metadata)).toEqual({
+      includeMeasurementConfig: false,
+    });
+    expect(pipe.transform(undefined, metadata)).toEqual({});
+    expect(() => pipe.transform({ includeMeasurementConfig: 'yes' }, metadata)).toThrow();
+  });
+
   it('drops unexpected object fields so controllers only receive allowlisted input', () => {
     const pipe = new ZodValidationPipe(
       z.object({

@@ -1,0 +1,22 @@
+{
+  "schema": "veyviz.b03.staging-auth-navigation.v1",
+  "status": "incomplete",
+  "environment": "staging.veyviz.com",
+  "mode": "fresh isolated Playwright browser context; real OIDC; read-only protected route",
+  "startedAt": "2026-10-03T14:52:24.416Z",
+  "targetPath": "/en/alerts?severity=high",
+  "redirectChecks": [],
+  "authChecks": [],
+  "safeReadResponses": [],
+  "signOuts": [],
+  "buildQualification": {
+    "captured": [],
+    "sourceMapping": "not established unless staging exposes a release/commit identifier"
+  },
+  "limitations": [
+    "No natural token/session clock expiry was waited for or asserted."
+  ],
+  "failureStage": "startup",
+  "failureClass": "Error",
+  "completedAt": "2026-10-03T14:52:24.428Z"
+}

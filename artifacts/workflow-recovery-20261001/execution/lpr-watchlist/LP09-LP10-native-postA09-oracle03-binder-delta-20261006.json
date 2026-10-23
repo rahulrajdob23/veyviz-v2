@@ -1,0 +1,38 @@
+{
+  "before": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-contract02-bind-20261006.cjs",
+    "sha256": "c23419a3cd586668fbf9841750555b413768cc89448193ba6419cbac40c85427"
+  },
+  "after": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-oracle03-bind-20261006.cjs",
+    "sha256": "d7fe589d9dfcffa7233521e867a551d0744069d426c06a69d5394706ce92279a"
+  },
+  "replacements": [
+    {
+      "before": "qualified='LP09-LP10-native-postA09-contract02-'",
+      "after": "qualified='LP09-LP10-native-postA09-oracle03-'",
+      "count": 1
+    },
+    {
+      "before": "LP09-LP10-native-remaining-main-2026-10-06T04-16-44.870Z.json",
+      "after": "LP09-LP10-native-remaining-main-2026-10-06T04-27-08.748Z.json",
+      "count": 2
+    },
+    {
+      "before": "LP09-LP10-native-postA09-contract02-descriptor-contract-20261006.cjs",
+      "after": "LP09-LP10-native-postA09-oracle03-descriptor-contract-20261006.cjs",
+      "count": 1
+    }
+  ],
+  "review": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-oracle03-exact-helper-delta-20261006.json",
+    "sha256": "0f3bf176dba1e59b865bee67cbc24519def9fce2517e4bfbd1304be750563ef0"
+  },
+  "postLPClosed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-remaining-main-2026-10-06T04-27-08.748Z.json",
+    "sha256": "0fe713c41979d4d7d3863dcd71ae83af80a4e5a7bb09bed4231a71a5daede81c"
+  },
+  "owners": 0,
+  "auth": 0,
+  "checkpointWrites": 0
+}

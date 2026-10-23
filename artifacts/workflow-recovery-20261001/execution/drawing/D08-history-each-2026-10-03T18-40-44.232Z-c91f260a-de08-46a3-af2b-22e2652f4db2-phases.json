@@ -1,0 +1,422 @@
+{
+  "artifact": "D08-history-each-incremental-phases",
+  "startedAt": "2026-10-03T18:40:46.972Z",
+  "steps": [
+    {
+      "at": "2026-10-03T18:40:46.973Z",
+      "name": "native_baseline_read",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:46.980Z",
+      "name": "native_baseline_read",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:46.981Z",
+      "name": "assert:current_owned_D08_draft_exact",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:46.982Z",
+      "name": "assert:current_owned_D08_draft_exact",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:46.983Z",
+      "name": "assert:D06_v4_exact",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:46.984Z",
+      "name": "assert:D06_v4_exact",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:47.208Z",
+      "name": "navigate_to_owned_drawing",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:47.463Z",
+      "name": "navigate_to_owned_drawing",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:48.069Z",
+      "name": "assert:real_BFF_initial_owner_read",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.070Z",
+      "name": "assert:real_BFF_initial_owner_read",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.073Z",
+      "name": "expect:toBeVisible at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.171Z",
+      "name": "expect:toBeVisible at Proxy.<anonymous> (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\D08-history-each-browser.cjs:4:157)",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.172Z",
+      "name": "select_existing_owned_rule_option",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.245Z",
+      "name": "select_existing_owned_rule_option",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:48.245Z",
+      "name": "activate_select_tool",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.353Z",
+      "name": "activate_select_tool",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:48.384Z",
+      "name": "assert:original_rule_present_in_selector",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.385Z",
+      "name": "assert:original_rule_present_in_selector",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.385Z",
+      "name": "capture_actual_initial_dirty_and_save_state",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.385Z",
+      "name": "snapshot:before_new_shape",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.921Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.922Z",
+      "name": "assert:raster_capture_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.923Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.923Z",
+      "name": "assert:raster_capture_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.937Z",
+      "name": "snapshot:before_new_shape",
+      "state": "after",
+      "detail": {
+        "label": "before_new_shape",
+        "editorVisible": true,
+        "selectedRuleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3",
+        "optionValues": [
+          "",
+          "rule_30bd7a54-48bb-4f99-bc2f-47576f1f6151",
+          "rule_bcafa3c4-bf41-47ca-bfca-77f24738befa",
+          "rule_e5d24cba-57e8-4b1e-a669-37ce3d8decea",
+          "rule_effc568f-56e1-4ce5-b4fd-6c152b9e3836",
+          "rule_17dcd79a-a92b-4bf5-9557-ec1c7f2f02d9",
+          "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3"
+        ],
+        "ruleName": "D08 final schedule disabled",
+        "shapeName": "D08 owned shape edit",
+        "threshold": "29",
+        "shapeNamePresent": true,
+        "ruleNamePresent": true,
+        "thresholdPresent": true,
+        "geometryId": "6c05af11-7bed-4e3c-b2f0-1e4a06dadbec",
+        "visibleControlNames": [
+          "Select drawing rule",
+          "Shape name",
+          "Measurement enabled",
+          "Measured floor",
+          "Rule name",
+          "Rule enabled",
+          "Review status",
+          "Alert Type",
+          "Severity override",
+          "Condition operator",
+          "Condition kind",
+          "Comparison",
+          "Threshold",
+          "Incident schedule",
+          "Timezone",
+          "Start time",
+          "End time",
+          "Clear duration seconds",
+          "Cooldown seconds",
+          "Evidence loss grace seconds",
+          "Add measurement binding",
+          "Measurement kind",
+          "Object class",
+          "Binding enabled",
+          "Current analytics",
+          "History analytics",
+          "Site occupancy contribution",
+          "Freshness threshold seconds",
+          "Required capabilities (comma separated)"
+        ],
+        "dirty": false,
+        "saveDraftDisabled": false,
+        "undoEnabled": false,
+        "redoEnabled": false,
+        "canvasFingerprint": "442x318:b5723d15",
+        "shapeNameMissingReason": null
+      }
+    },
+    {
+      "at": "2026-10-03T18:40:48.937Z",
+      "name": "capture_actual_initial_dirty_and_save_state",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:48.938Z",
+      "name": "initial_save_dirty_actual_state",
+      "state": "evidence",
+      "detail": {
+        "dirty": false,
+        "saveDraftDisabled": false,
+        "selectedRuleId": "rule_93a2f94e-2cb1-43a7-b16a-5cb638a4a4f3"
+      }
+    },
+    {
+      "at": "2026-10-03T18:40:48.938Z",
+      "name": "assert:saved_source_initially_clean",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.939Z",
+      "name": "assert:saved_source_initially_clean",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.940Z",
+      "name": "assert:initial_selection_is_existing_owned_rule",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:48.940Z",
+      "name": "assert:initial_selection_is_existing_owned_rule",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:48.941Z",
+      "name": "no_draw_layout_sample_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.445Z",
+      "name": "assert:no_draw_1_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.446Z",
+      "name": "assert:no_draw_1_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:49.447Z",
+      "name": "assert:no_draw_1_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.447Z",
+      "name": "assert:no_draw_1_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:49.447Z",
+      "name": "no_draw_layout_sample_1",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:49.448Z",
+      "name": "no_draw_layout_sample_1_evidence",
+      "state": "evidence",
+      "detail": {
+        "viewport": {
+          "width": 1280,
+          "height": 1000
+        },
+        "box": {
+          "x": 391,
+          "y": 429,
+          "width": 442,
+          "height": 318
+        },
+        "raster": {
+          "width": 442,
+          "height": 318
+        }
+      }
+    },
+    {
+      "at": "2026-10-03T18:40:49.449Z",
+      "name": "no_draw_layout_sample_2",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.944Z",
+      "name": "assert:no_draw_2_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.944Z",
+      "name": "assert:no_draw_2_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:49.945Z",
+      "name": "assert:no_draw_2_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:49.946Z",
+      "name": "assert:no_draw_2_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:49.946Z",
+      "name": "no_draw_layout_sample_2",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:49.947Z",
+      "name": "no_draw_layout_sample_2_evidence",
+      "state": "evidence",
+      "detail": {
+        "viewport": {
+          "width": 1280,
+          "height": 1000
+        },
+        "box": {
+          "x": 391,
+          "y": 429,
+          "width": 442,
+          "height": 318
+        },
+        "raster": {
+          "width": 442,
+          "height": 318
+        }
+      }
+    },
+    {
+      "at": "2026-10-03T18:40:49.948Z",
+      "name": "no_draw_layout_sample_3",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.411Z",
+      "name": "assert:no_draw_3_canvas_box_available",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.412Z",
+      "name": "assert:no_draw_3_canvas_box_available",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.412Z",
+      "name": "assert:no_draw_3_canvas_box_stable_after_sidebar_collapse",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.413Z",
+      "name": "assert:no_draw_3_canvas_box_stable_after_sidebar_collapse",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.413Z",
+      "name": "no_draw_layout_sample_3",
+      "state": "after"
+    },
+    {
+      "at": "2026-10-03T18:40:50.414Z",
+      "name": "no_draw_layout_sample_3_evidence",
+      "state": "evidence",
+      "detail": {
+        "viewport": {
+          "width": 1280,
+          "height": 1000
+        },
+        "box": {
+          "x": 391,
+          "y": 429,
+          "width": 442,
+          "height": 318
+        },
+        "raster": {
+          "width": 442,
+          "height": 318
+        }
+      }
+    },
+    {
+      "at": "2026-10-03T18:40:50.414Z",
+      "name": "assert:no_draw_layout_box_sample_2_matches_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.415Z",
+      "name": "assert:no_draw_layout_box_sample_2_matches_1",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.416Z",
+      "name": "assert:no_draw_layout_box_sample_3_matches_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.416Z",
+      "name": "assert:no_draw_layout_box_sample_3_matches_1",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.417Z",
+      "name": "assert:no_draw_layout_raster_sample_2_matches_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.418Z",
+      "name": "assert:no_draw_layout_raster_sample_2_matches_1",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.418Z",
+      "name": "assert:no_draw_layout_raster_sample_3_matches_1",
+      "state": "before"
+    },
+    {
+      "at": "2026-10-03T18:40:50.419Z",
+      "name": "assert:no_draw_layout_raster_sample_3_matches_1",
+      "state": "passed"
+    },
+    {
+      "at": "2026-10-03T18:40:50.419Z",
+      "name": "D08_no_draw_actual_canvas_layout_seam",
+      "state": "passed"
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 // ever set it. The exceptions matter as much as the rule, so they are proved
 // here too - an ended session and a different question both still take the
 // screen rather than leaving old rows sitting under a soft banner.
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Pressable, Text } from 'react-native';
 
@@ -24,6 +24,14 @@ type Rows = LoaderResult<string[]>;
 function sequence(...results: Rows[]) {
   let index = 0;
   return async () => results[Math.min(index++, results.length - 1)];
+}
+
+function deferred() {
+  let resolve!: (result: Rows) => void;
+  const promise = new Promise<Rows>((settle) => {
+    resolve = settle;
+  });
+  return { loader: jest.fn((_signal: AbortSignal) => promise), resolve };
 }
 
 const CAMERAS: Rows = { ok: true, data: ['Front gate', 'Reception'] };
@@ -89,10 +97,32 @@ describe('useResource when a refresh fails', () => {
 
     // A new search term or a different site is a different request; its failure
     // must read as a failure, not as stale answers to the question before it.
-    view.rerender(<Probe loader={sequence(failure('upstream', 500, true))} />);
+    const pending = deferred();
+    view.rerender(<Probe loader={pending.loader} />);
+
+    expect(view.getByText('loading')).toBeTruthy();
+    expect(view.getByText('no rows')).toBeTruthy();
+    expect(view.queryByText('Front gate, Reception')).toBeNull();
+
+    await act(async () => pending.resolve(failure('upstream', 500, true)));
 
     await waitFor(() => expect(view.getByText('error')).toBeTruthy());
     expect(view.getByText('no rows')).toBeTruthy();
+  });
+
+  it('keeps the same question rows during a pending refresh', async () => {
+    const pending = deferred();
+    let calls = 0;
+    const loader = (signal: AbortSignal) =>
+      ++calls === 1 ? Promise.resolve(CAMERAS) : pending.loader(signal);
+    const view = render(<Probe loader={loader} />);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+
+    fireEvent.press(view.getByRole('button', { name: 'Refresh' }));
+
+    expect(view.getByText('ready')).toBeTruthy();
+    expect(view.getByText('Front gate, Reception')).toBeTruthy();
+    await act(async () => pending.resolve(CAMERAS));
   });
 });
 
@@ -120,6 +150,15 @@ describe('useResource when a further page fails', () => {
     // Not 'stale': nothing on screen went out of date. The rows are exactly as
     // fresh as they were, and the page the owner asked for is what is missing.
     expect(view.getByText('ready')).toBeTruthy();
+
+    const pending = deferred();
+    view.rerender(<Probe loader={pending.loader} resourceKey="reception" />);
+
+    expect(view.getByText('loading')).toBeTruthy();
+    expect(view.getByText('no rows')).toBeTruthy();
+    expect(view.getByText('more-ok')).toBeTruthy();
+    await act(async () => pending.resolve({ ok: true, data: ['Reception only'] }));
+    await waitFor(() => expect(view.getByText('Reception only')).toBeTruthy());
   });
 
   it('still shows the failure when the question itself changed', async () => {
@@ -128,13 +167,37 @@ describe('useResource when a further page fails', () => {
 
     // A different site, camera or search term. Leaving the old rows up here
     // would answer the new question with the old question's answer.
-    view.rerender(
-      <Probe extending loader={sequence(failure('upstream', 500, true))} resourceKey="reception" />,
-    );
+    const pending = deferred();
+    view.rerender(<Probe extending loader={pending.loader} resourceKey="reception" />);
+
+    expect(view.getByText('loading')).toBeTruthy();
+    expect(view.getByText('no rows')).toBeTruthy();
+    await act(async () => pending.resolve(failure('upstream', 500, true)));
 
     await waitFor(() => expect(view.getByText('error')).toBeTruthy());
     expect(view.getByText('no rows')).toBeTruthy();
     expect(view.getByText('more-ok')).toBeTruthy();
+  });
+
+  it('ignores a late cancelled response after the next question has loaded', async () => {
+    const view = render(<Probe loader={sequence(CAMERAS)} resourceKey="front-gate" />);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+
+    const oldPage = deferred();
+    view.rerender(<Probe extending loader={oldPage.loader} resourceKey="front-gate" />);
+    expect(view.getByText('Front gate, Reception')).toBeTruthy();
+
+    const nextSite = deferred();
+    view.rerender(<Probe loader={nextSite.loader} resourceKey="reception" />);
+    expect(view.getByText('no rows')).toBeTruthy();
+    expect(oldPage.loader.mock.calls[0][0].aborted).toBe(true);
+
+    await act(async () => nextSite.resolve({ ok: true, data: ['Reception only'] }));
+    await waitFor(() => expect(view.getByText('Reception only')).toBeTruthy());
+    await act(async () => oldPage.resolve(CAMERAS));
+
+    expect(view.getByText('Reception only')).toBeTruthy();
+    expect(view.queryByText('Front gate, Reception')).toBeNull();
   });
 });
 
@@ -157,7 +220,13 @@ describe('useResource when the business changes underneath it', () => {
     await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
     expect(view.getByText('Front gate, Reception')).toBeTruthy();
 
-    view.rerender(inBusiness('mehta-group', sequence(failure('upstream', 500, true))));
+    const pending = deferred();
+    view.rerender(inBusiness('mehta-group', pending.loader));
+
+    expect(view.getByText('loading')).toBeTruthy();
+    expect(view.getByText('no rows')).toBeTruthy();
+    expect(view.queryByText('Front gate, Reception')).toBeNull();
+    await act(async () => pending.resolve(failure('upstream', 500, true)));
 
     await waitFor(() => expect(view.getByText('error')).toBeTruthy());
     expect(view.getByText('no rows')).toBeTruthy();

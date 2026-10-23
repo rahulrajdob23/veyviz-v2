@@ -3,6 +3,11 @@ import { ViewerCapabilityPayloadSchema, ViewerMediaRouteSchema } from './media-e
 const id = z.string().trim().min(1).max(256);
 const label = z.string().trim().min(1).max(256);
 const iso = z.string().datetime();
+// Hub frame receipt, never a response-generation or camera capture timestamp.
+export const LastFrameAtSchema = iso.refine((value) => {
+  const epoch = Date.parse(value);
+  return epoch > 0 && new Date(epoch).toISOString() === value;
+}, { message: 'expected a canonical UTC frame receipt timestamp' });
 const reason = z
   .string()
   .trim()
@@ -135,6 +140,7 @@ export const MobileLiveTargetSchema = z
   .object({
     identity: MobileLiveIdentitySchema,
     location: MobileDisplayLocationSchema,
+    lastFrameAt: LastFrameAtSchema.optional(),
     sourceStatus: z.enum(['online', 'offline', 'unknown']),
     healthState: z
       .enum(['idle', 'starting', 'streaming', 'stream_fault', 'offline', 'status_unavailable'])
@@ -300,6 +306,8 @@ export const MobileAlertListItemSchema = z
     camera: MobileIdentitySchema,
     location: MobileDisplayLocationSchema,
     title: label,
+    typeLabel: label.optional(),
+    testReplay: z.boolean().optional(),
     severity: z.enum(['info', 'low', 'medium', 'high', 'critical']),
     status: z.enum(['open', 'acknowledged', 'resolved']),
     category: label,

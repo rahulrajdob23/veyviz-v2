@@ -1,0 +1,231 @@
+VEYVIZ INTELLIGENCE REPORT
+Multi-site Operations, Security & Infrastructure
+Report
+ﻣﻠﺨﺺ ﺗﺤﻠﻴلات اﻟﻔﻴﺪﻳﻮ والأﻣﻦ اﻟﻤﺆﺗﻤﺖ
+REPORTING WINDOW
+١٤:٦١ - ١٤:٥١
+REPORT ID
+RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-accepted
+PREPARED FOR
+أﺻﺤﺎب اﻟﻤﺼﻠﺤﺔ ﻓﻲ اﻟﻤﺮﻛﺰ اﻟﺘﺠﺎري
+EXECUTIVE SUMMARY
+ ﻛﺎﻣﻴﺮات ﻣﻬﻴﺄة ﻣﺘﻮﻗﻔﺔ ﺑﺸﻜﻞ ﻣﺆﻛﺪ ﻋﻨﺪ اﻟﺘﻘﺎط1 ﻣﻦ0ﺗﻐﻄﻴﺔ اﻟﻤﺼﺪر ﺟﺰﺋﻴﺔ؛ الأﻋﺪاد اﻟﻤﺘﺎﺣﺔ ﻟﻴﺴﺖ إﺟﻤﺎﻟﻴﺎت ﻛﺎﻣﻠﺔ
+ ﺣﺎدﺛﺔ ﻣﺠﻤﻌﺔ وﻓﻖ0. ﻫﺬه ﻟﻘﻄﺔ آﻧﻴﺔ ولا ﺗﺜﺒﺖ اﻟﺘﻮاﻓﺮ اﻟﺘﺎرﻳﺨﻲ. ﺗﻢ ﺗﺴﺠﻴﻞ02T11:11:30.000Z-10-2026اﻟﺤﺎﻟﺔ ﻓﻲ
+(. إﺟﻤﺎﻟﻲ اﻟﺪﺧﻮل ﻟﻴﻮم اﻟﺘﻘﺮﻳﺮ02T10:11:30.000Z, 2026-10-02T11:11:30.000Z-10-2026وﻗﺖ اﻟﻜﺸﻒ ﺧلال اﻟﻔﺘﺮة
+ﻏﻴﺮ ﻣﺘﺎح. ﺗﻘﺪﻳﺮ ﻋﺪد الأﺷﺨﺎص ﻏﻴﺮ ﻣﺘﺎح.
+DATA QUALITY SNAPSHOT
+CAMERA HEALTH
+-
+OFFLINE CAMERAS
+٠
+FLOORS MONITORED
+-
+ACTIVE ZONES
+-
+Report Confidence: Partial
+Some report sections were omitted because the window had sparse data. Pre-
+.cutover crossing history is sampled, can undercount, and is not auditable
+data 50%
+coverage
+Key Metrics at a Glance
+.Only show metrics that are valid for the current report windowداﺧﻠﻲ /  ﺳﺮي
+دﺧﻮل ﻳﻮم اﻟﺘﻘﺎرﻳﺮ
+ﻣﺘﺎح  ﻏﯿﺮ
+إﺟﻤﺎﻟﻲ اﻟﺪﺧﻮل اﻟﻤﺤﻔﻮظ ﻟﻴﻮم اﻟﻌﻤﻞ اﻟﻤﺒﻴّﻦ
+ﺗﻘﺪﻳﺮ الأﺷﺨﺎص ﻓﻲ اﻟﻤﺮﻛﺰ
+ﻣﺘﺎح  ﻏﯿﺮ
+اﻟﺮﺻﻴﺪ الاﻓﺘﺘﺎﺣﻲ + اﻟﺪﺧﻮل
+إﺟﻤﺎﻟﻲ اﻟﺘﻨﺒﻴﻬﺎت
+٠
+Grouped incidents with detections in the selected window
+اﻟﻜﺎﻣﻴﺮات اﻟﻤﺘﺼﻠﺔ
+١ / ٠
+.unreported ١, confirmed offline ٠, degraded ٠: Partial snapshot
+ﻣﺪة اﻟﺘﺸﻐﻴﻞ
+-
+Historical uptime; unavailable without historical data
+Operational Highlights
+.Human-readable takeaways placed before the detailed tables
+ﺗﻌﺪاد الأﺷﺨﺎص
+لا ﺗﻮﺟﺪ ﺣﺪود دﺧﻮل وﺧﺮوج ﻣﻬﻴﺄة ﻟﻬﺬا اﻟﻤﻮﻗﻊ.
+Alerts
+.No alerts were recorded in the selected window
+Infrastructure
+.Camera health evidence is unavailable
+ﺗﻌﺪاد الأﺷﺨﺎص اﻟﻤﻮﺛّﻖ
+ﻟﻘﻄﺔ ﺣﺎﻟﻴﺔ ﻣﻮﺛّﻘﺔ، ﻣﻨﻔﺼﻠﺔ ﻋﻦ ﻓﺘﺮة الاﺗﺠﺎه اﻟﻤﺤﺪدة ﻓﻲ اﻟﺘﻘﺮﻳﺮ. ﺗُﻌﺮض اﻟﻘﺮاءات واﻟﺤﺮﻛﺔ والإﺟﻤﺎﻟﻴﺎت ﺑﺘﺴﻤﻴﺎت ﻣﻨﻔﺼﻠﺔ.
+00:00· UTC · 02-10-2026 ﻳﻮم اﻟﺘﻘﺎرﻳﺮ
+Owned count area
+الأﺷﺨﺎص اﻟﻤﻮﺟﻮدون الآن
+٧
+ﻗﺮاءة ﻣﺒﺎشرة ﻟﻠﻤﻨﻄﻘﺔ
+اﻟﺤﻘﻞاﻟﻘﻴﻤﺔ
+ﻟﻘﻄﺔ ﺳﺠﻞ اﻟﺘﻨﺒﻴﻬﺎتﻣﻜﺘﻤﻞ
+وﻗﺖ الاﻟﺘﻘﺎط٠٠:٠٠ ﻏﺮﻳﻨﺘﺶ+١١:١١، ٦٢٠٢ /٠١ /٢٠
+اﻟﻤﻨﻄﻘﺔ اﻟﺰﻣﻨﻴﺔ ﻟﻠﺘﻘﺮﻳﺮUTC
+اﻟﻔﺘﺮة٠٠:٠٠ ﻏﺮﻳﻨﺘﺶ+١١:١١، ٦٢٠٢ /٠١ /٢٠ – ٠٠:٠٠ ﻏﺮﻳﻨﺘﺶ+١١:٠١، ٦٢٠٢ /٠١ /٢٠
+اﻟﻜﺎﻣﻴﺮات٢
+اﻟﻜﺘﻞ اﻟﺴﺎﻋﻴﺔﻣﺘﺎح
+اﻟﻜﺘﻞ اﻟﻴﻮﻣﻴﺔﻣﺘﺎح
+اﻟﻤﺮاﺟﻌﺎت اﻟﻤﺜﺒﺘﺔ٠ إﻟﻰ ٠ﻣﻦ 
+ﺗﻐﻄﻴﺔ اﻟﺘﻨﺒﻴﻬﺎت اﻟﻘﺪﻳﻤﺔﻣﻜﺘﻤﻠﺔ
+ﺣﺎﻟﺔ ﺗﺤﺪﻳﺚ الإﺳﻘﺎطﻏﻴﺮ ﻣﺘﺎح
+ﺗﻢ اﻟﺘﺤﻘﻖ ﻓﻲﻏﻴﺮ ﻣﺘﺎح
+ﻣﺮاﺟﻌﺔ اﻟﻤﺎﻟﻚﻏﻴﺮ ﻣﺘﺎح
+ﺳﺒﺐ الاﺳﺘﻌﺎدةﻏﻴﺮ ﻣﺘﺎح
+(UTCاﻟﺤﻮادث وﻋﻤﻠﻴﺎت اﻟﻜﺸﻒ ﺑﺎﻟﺴﺎﻋﺔ
+ﺗُﺤﺘﺴﺐ ﻛﻞ ﺣﺎدﺛﺔ ﻣﺮة واﺣﺪة ﻟﻜﻞ ﻛﺘﻠﺔ. وﻗﺪ ﺗﻈﻬﺮ اﻟﺤﺎدﺛﺔ اﻟﻤﻤﺘﺪة ﻋﺒﺮ ﻛﺘﻞ ﻣﺘﻌﺪدة ﻓﻲ ﻛﻞ ﻣﻨﻬﺎ، ﻟﺬﻟﻚ ﻗﺪ ﻳﺘﺠﺎوز ﻣﺠﻤﻮع اﻟﻜﺘﻞ إﺟﻤﺎﻟﻲ
+اﻟﺤﻮادث اﻟﻤﻤﻴﺰة ﻟﻠﻔﺘﺮة.
+(UTCاﻟﺤﻮادث وﻋﻤﻠﻴﺎت اﻟﻜﺸﻒ ﺑﺎﻟﻴﻮم
+ﺗُﺤﺘﺴﺐ ﻛﻞ ﺣﺎدﺛﺔ ﻣﺮة واﺣﺪة ﻟﻜﻞ ﻛﺘﻠﺔ. وﻗﺪ ﺗﻈﻬﺮ اﻟﺤﺎدﺛﺔ اﻟﻤﻤﺘﺪة ﻋﺒﺮ ﻛﺘﻞ ﻣﺘﻌﺪدة ﻓﻲ ﻛﻞ ﻣﻨﻬﺎ، ﻟﺬﻟﻚ ﻗﺪ ﻳﺘﺠﺎوز ﻣﺠﻤﻮع اﻟﻜﺘﻞ إﺟﻤﺎﻟﻲ
+اﻟﺤﻮادث اﻟﻤﻤﻴﺰة ﻟﻠﻔﺘﺮة.
+ﺗﻮﻗﻌﺎت ﻋﺪد اﻟﺮﺻﺪ اﻟﻴﻮﻣﻲ
+اﻟﺘﻮﻗﻊ ﻏﻴﺮ ﻣﺘﺎح: ﻳﻠﺰم ﺳﺠﻞ ﻛﺎﻣﻞ ﻣﻮﺛﻖ ﻟﻠﻤﺼﺪر واﺧﺘﺒﺎر ﻣﻘﺒﻮل
+ﺣﻘﺎﺋﻖ اﻟﻤﺼﺎدر وﻧﻄﺎﻗﻬﺎ
+-10-2026(. وﻗﺖ الاﻟﺘﻘﺎط02T10:11:30.000Z, 2026-10-02T11:11:30.000Z-10-2026 ﻛﺎﻣﻴﺮات ﻣﺴﺠﻠﺔ. اﻟﻔﺘﺮة1؛site-aاﻟﻤﻮﻗﻊ
+.02T11:11:30.000Z
+ﺣﻘﺎﺋﻖ اﻟﺒﺤﺚ اﻟﺠﻨﺎﺋﻲ — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Forensics searches created in the half-open report window [from,
+.to); owner snapshot capturedAt
+زﻳﺎرات اﻟﻤﺮﻛﺒﺎت ﺣﺴﺐ وﻗﺖ اﻟﺪﺧﻮل — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+.(to
+ﻣﺨﺰون ﺳﻴﺎﺳﺎت اﻟﻤﺮﻛﺒﺎت ﻋﻠﻰ ﻣﺴﺘﻮى اﻟﻤﺴﺘﺄﺟﺮ — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+.(to
+ﻗﺮارات اﻟﻤﺸﻐﻞ ﺣﺴﺐ وﻗﺖ اﻟﻘﺮار — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Visits whose entry time falls in the half-open report window [from,
+.(to
+ﺗﻐﻄﻴﺔ اﻟﺘﺴﺠﻴلات اﻟﻤﻔﻬﺮﺳﺔ — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+.(to
+ﺗﻮاﻓﺮ وﺳﺎﺋﻂ اﻟﺘﺴﺠﻴﻞ اﻟﻤﺆﻛﺪ — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+.(to
+دﻟﻴﻞ ﺗﺸﻐﻴﻞ اﻟﺘﺴﺠﻴلات — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Recording intervals overlapping the half-open report window [from,
+.(to
+ﻣﻄﺎﺑﻘﺎت ﻗﺎﺋﻤﺔ اﻟﻤﺮاﻗﺒﺔ اﻟﻤﺤﺘﻔﻆ ﺑﻬﺎ — ﻏﻴﺮ ﻣﺘﺎح
+(.Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to
+ﻣﺨﺰون ﻣﻠﻔﺎت ﻗﺎﺋﻤﺔ اﻟﻤﺮاﻗﺒﺔ ﻋﻠﻰ ﻣﺴﺘﻮى اﻟﻤﺴﺘﺄﺟﺮ — ﻏﻴﺮ ﻣﺘﺎح
+(.Owner read failed or returned invalid scope or facts. Watchlist decision records in the half-open report window [from, to
+ﺗﺴﻠﻴﻢ الإﺷﻌﺎرات — ﻏﻴﺮ ﻣﺘﺎح
+Owner read failed or returned invalid scope or facts. Alert-owned notification delivery states for source alerts in [from,
+.to), captured at report generation
+ﻟﻘﻄﺔ ﺣﺎﻟﺔ اﻟﻜﺎﻣﻴﺮات — ﺟﺰﺋﻲ
+Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This
+point-in-time snapshot does not establish historical uptime. Current camera status snapshot captured at 2026-10-
+.02T11:11:30.000Z; historical uptime is unavailable
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+Configured Cameras١
+Online Cameras٠
+Degraded Cameras٠
+اﻟﻤﻘﻴﺎساﻟﻘﻴﻤﺔ
+Confirmed Offline Cameras٠
+Unreported Cameras١
+Report coverage
+SOURCEEVIDENCE STATUS
+ScopeAvailable
+IncidentsComplete
+AnalyticsAvailable
+CamerasSnapshot
+ForensicsUnavailable
+LprUnavailable
+Lpr PoliciesUnavailable
+Lpr DecisionsUnavailable
+RecordingsUnavailable
+Recording MediaUnavailable
+Recording PlaybackUnavailable
+WatchlistUnavailable
+Watchlist ProfilesUnavailable
+NotificationsUnavailable
+System HealthPartial
+ForecastUnavailable
+Site Multi- م١٤:٤ ﻓﻲ ٦٢٠٢ أﻛﺘﻮﺑﺮ ٢ اﻟﺠﻤﻌﺔ، Generated
+site
+RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-
+accepted
+Alerts, Anomalies & Infrastructure
+.Make security and infrastructure sections compact and decision-oriented
+Alert Breakdown
+OPERATIONAL
+٠
+SUSPICIOUS
+٠
+UNCLASSIFIED
+٠
+Priority Anomalies
+.No priority anomalies were recorded in this report window
+Infrastructure Health
+.Keep this section brief when the estate is healthy
+Camera Availability Summary
+ONLINE
+١ / ٠
+٠, degraded ٠: Partial snapshot
+.unreported ١, confirmed offline
+OFFLINE
+٠
+Confirmed offline in the captured
+site snapshot
+HISTORICAL UPTIME
+-
+Unavailable without historical
+uptime data
+Operator Note
+.Camera health evidence is unavailable
+Methodology & Caveats
+.Definitions used for the people-count section
+METRIC SEMANTICS
+.People here now = latest valid direct reading for one named area
+.Latest movement = most recent entry and exit change at one boundary
+.Reporting-day totals = saved entries and exits for the site business day
+.Mall people estimate = opening balance + reporting-day entries - reporting-day exits
+RENDERING RULES
+.A real zero is shown as 0
+.Missing, invalid, or inaccessible owner data is shown as unavailable
+.Changing the viewer display timezone does not change the saved reporting-day totals
+Pre-cutover crossing history is sampled, can undercount, and is not auditable. Legacy
+.crossing fields are excluded from verified people-count cards
+Evidence Appendix
+.Source registry and claim ledger for high-value report statementssupported claims 1
+EVIDENCE
+IDSOURCEKINDRECORDSSUPPORTS
+E-001Camera health
+snapshot
+aggregate1C-001: 0 of 1 configured cameras were confirmed
+offline. Current camera status snapshot captured at
+2026-10-02T11:11:30.000Z; historical uptime is
+.unavailable
+C-005: Executive summary is generated from the
+.report fact set
+E-002Grouped incident
+aggregate
+aggregate0C-002: 0 incidents were recorded in the selected
+.window
+C-005: Executive summary is generated from the
+.report fact set
+E-003Analytics owner
+reporting-day
+crossings
+aggregate0C-003: Reporting-day entry totals were unavailable
+.from the analytics owner
+C-005: Executive summary is generated from the
+.report fact set
+E-004Analytics owner
+people-count
+facts
+aggregate1C-004: The mall people estimate was unavailable
+.from the analytics owner
+C-005: Executive summary is generated from the
+.report fact set
+E-005Report summary
+facts
+llm-
+summary
+1C-005: Executive summary is generated from the
+.report fact set
+.C-003 has no usable evidence source. C-004 has no usable evidence source. C-005 has no usable evidence source
+Generated automatically by Veyviz Edge Analytics
+Engine
+RPT-summary-admission-464a76fb-9c0b-44bf-9b4c-88434e1bdef3-ar-
+accepted

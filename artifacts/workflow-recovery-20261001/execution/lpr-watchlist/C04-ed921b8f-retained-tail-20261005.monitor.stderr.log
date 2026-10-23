@@ -1,0 +1,9 @@
+fresh1800_host_refusal
+At E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\lp
+r-watchlist\C04-owned-monitor.ps1:34 char:61
++ ... kHost -lt 1800){$taskAbort='fresh1800_host_refusal';throw $taskAbort}
++                                                         ~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (fresh1800_host_refusal:String 
+   ) [], RuntimeException
+    + FullyQualifiedErrorId : fresh1800_host_refusal
+ 

@@ -1,11 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { ForensicsSearchStatus } from '@veyviz/shared';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
 import {
   createAccessSummary,
+  forensicsAccessSummary,
   installForensicsBrowserStubs,
   mockForensicsApis,
 } from '@/tests/e2e/helpers/forensics-fixtures';
+
+test.use({ serviceWorkers: 'block' });
+
+async function sendSearchNotice(page: Page, id: string) {
+  await expect.poll(() => page.evaluate(() =>
+    (WebSocket as typeof WebSocket & { sockets: WebSocket[] }).sockets.some((socket) => socket.readyState === 1 && socket.onmessage !== null),
+  )).toBe(true);
+  await page.evaluate((searchId) => {
+    for (const socket of (WebSocket as typeof WebSocket & { sockets: WebSocket[] }).sockets) {
+      if (socket.readyState === 1)
+        socket.onmessage?.call(socket, new MessageEvent('message', {
+          data: JSON.stringify({ kind: 'forensics.search', search: { id: searchId } }),
+        }));
+    }
+  }, id);
+}
 
 function buildSearchStatus(
   status: ForensicsSearchStatus['status'],
@@ -164,7 +181,260 @@ function buildSearchStatus(
   };
 }
 
+function completeSearch(items: ForensicsSearchStatus['items'] = []): ForensicsSearchStatus {
+  const queuedTasks = buildSearchStatus('queued').tasks ?? [];
+  const completedAt = '2026-04-18T02:20:12.000Z';
+  return buildSearchStatus('done', {
+    partialFailure: false,
+    completedAt,
+    taskCounts: {
+      total: queuedTasks.length,
+      queued: 0,
+      running: 0,
+      done: queuedTasks.length,
+      error: 0,
+      completed: queuedTasks.length,
+    },
+    items,
+    errors: [],
+    tasks: queuedTasks.map((task) => ({
+      ...task,
+      status: 'done',
+      updatedAt: completedAt,
+      completedAt,
+      error: undefined,
+      results: items.filter((item) => item.taskId === task.taskId),
+    })),
+  });
+}
+
 test.describe('Forensics workspace', () => {
+  for (const deniedStatus of [403, 404]) {
+    test(`refetches a result-free notice and clears ${deniedStatus} evidence despite an older successful read (UI fixture)`, async ({ page }) => {
+      await installForensicsBrowserStubs(page);
+      await mockForensicsApis(page);
+      await seedLocalSession(page.context(), 'admin');
+      const status = buildSearchStatus('done');
+      let reads = 0;
+      let releaseOldRead!: () => void;
+      let finishOldRead!: () => void;
+      const oldReadFinished = new Promise<void>((resolve) => { finishOldRead = resolve; });
+      const oldReadGate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+      await page.route('**/web-api/forensics/searches/*', async (route) => {
+        reads += 1;
+        if (reads === 2) {
+          await oldReadGate;
+          await route.fulfill({ json: { data: status } });
+          finishOldRead();
+        } else if (reads >= 3) {
+          await route.fulfill({ status: deniedStatus, json: { message: 'Forensics search not found' } });
+        } else {
+          await route.fulfill({ json: { data: status } });
+        }
+      });
+      await page.goto(`/en/forensics?searchId=${status.id}`);
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+      await sendSearchNotice(page, status.id);
+      await expect.poll(() => reads).toBe(2);
+      await sendSearchNotice(page, status.id);
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+      await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+      const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`) && response.status() === 200);
+      releaseOldRead();
+      await oldReadFinished;
+      await (await oldResponse).finished();
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+      expect(reads).toBe(3);
+    });
+  }
+
+  test('does not restore a previous job from a late notice read after starting another job (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const previous = buildSearchStatus('done');
+    const next = completeSearch([{ id: 'next-result', personId: 'person-1', personName: 'Next result', cameraId: 'cam-entrance' }]);
+    next.id = 'search-next';
+    let reads = 0;
+    let releaseOldRead!: () => void;
+    let finishOldRead!: () => void;
+    const oldReadFinished = new Promise<void>((resolve) => { finishOldRead = resolve; });
+    const oldReadGate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 2) await oldReadGate;
+      await route.fulfill({ json: { data: previous } });
+      if (read === 2) finishOldRead();
+    });
+    await page.route('**/web-api/forensics/searches', (route) => route.fulfill({ json: { data: next } }));
+    await page.goto(`/en/forensics?searchId=${previous.id}&approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, previous.id);
+    await expect.poll(() => reads).toBe(2);
+    await page.getByTestId('forensics-run-backward-search').click();
+    await expect(page.getByTestId('forensics-result-preview-next-result')).toBeVisible();
+    const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${previous.id}`));
+    releaseOldRead();
+    await oldReadFinished;
+    await (await oldResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-next-result')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await sendSearchNotice(page, previous.id);
+    expect(reads).toBe(2);
+  });
+
+  test('clears evidence on an older current-job 403 even while a newer read later fails with 500 (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const status = buildSearchStatus('done');
+    const releases = new Map<number, () => void>();
+    let reads = 0;
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 1) {
+        await route.fulfill({ json: { data: status } });
+        return;
+      }
+      await new Promise<void>((resolve) => { releases.set(read, resolve); });
+      await route.fulfill({ status: read === 2 ? 403 : 500, json: { message: 'Read refused or unavailable' } });
+    });
+    await page.goto(`/en/forensics?searchId=${status.id}`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(2);
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(3);
+    releases.get(2)!();
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+    const newerResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`) && response.status() === 500);
+    releases.get(3)!();
+    await (await newerResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+  });
+
+  test('applies slow polls despite later pending polls and keeps the latest applied response (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    await page.clock.install();
+    const initial = buildSearchStatus('running');
+    const slow = { ...initial, items: [{ id: 'slow-result', personId: 'person-1', personName: 'Slow result', cameraId: 'cam-entrance' }] };
+    const latest = { ...initial, items: [{ id: 'latest-result', personId: 'person-1', personName: 'Latest result', cameraId: 'cam-entrance' }] };
+    const releases = new Map<number, () => void>();
+    let reads = 0;
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read > 1 && read <= 4) await new Promise<void>((resolve) => { releases.set(read, resolve); });
+      await route.fulfill({ json: { data: read === 1 ? initial : read >= 4 ? latest : slow } });
+    });
+    await page.goto(`/en/forensics?searchId=${initial.id}`);
+    await expect.poll(() => reads).toBe(2);
+    await page.clock.fastForward(10_001);
+    await expect.poll(() => reads).toBe(3);
+    releases.get(2)!();
+    await expect(page.getByTestId('forensics-result-preview-slow-result')).toBeVisible();
+    await page.clock.fastForward(10_001);
+    await expect.poll(() => reads).toBe(4);
+    releases.get(4)!();
+    await expect(page.getByTestId('forensics-result-preview-latest-result')).toBeVisible();
+    const olderResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${initial.id}`));
+    releases.get(3)!();
+    await (await olderResponse).finished();
+    await page.clock.runFor(50);
+    await expect(page.getByTestId('forensics-result-preview-latest-result')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-preview-slow-result')).toHaveCount(0);
+  });
+
+  test('ignores an old-site notice read after the global site switches (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read']) });
+    await seedLocalSession(page.context(), 'admin');
+    const status = buildSearchStatus('done');
+    status.source.siteId = 'site-1';
+    let reads = 0;
+    let releaseOldRead!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
+    await page.route('**/web-api/forensics/searches/*', async (route) => {
+      const read = ++reads;
+      if (read === 2) await gate;
+      await route.fulfill({ json: { data: status } });
+    });
+    await page.goto(`/en/forensics?siteId=site-1&searchId=${status.id}`);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
+    await sendSearchNotice(page, status.id);
+    await expect.poll(() => reads).toBe(2);
+    await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
+    await page.getByRole('option', { name: 'Annex', exact: true }).click();
+    await expect(page).toHaveURL(/siteId=site-2/);
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+    const oldResponse = page.waitForResponse((response) => response.url().endsWith(`/forensics/searches/${status.id}`));
+    releaseOldRead();
+    await (await oldResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+  });
+
+  test('recovers a cancelled job after a lost response and cold reload (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    let status = buildSearchStatus('running');
+    await page.route('**/web-api/forensics/searches/**', async route => {
+      if (route.request().method() === 'POST') {
+        expect(new URL(route.request().url()).pathname).toBe(`/web-api/forensics/searches/${status.id}/cancel`);
+        expect(route.request().postDataJSON()).toEqual({});
+        status = { ...status, status: 'error', cancellation: { code: 'user_cancelled', cancelledAt: '2026-04-18T02:30:00.000Z', cancelledBy: 'user-nina', cancelledTaskCount: 2 } };
+        await route.abort('failed');
+      } else {
+        await route.fulfill({ json: { data: status } });
+      }
+    });
+    await page.goto(`/en/forensics?searchId=${status.id}`);
+    await page.getByTestId('forensics-cancel-search').click();
+    await expect(page.getByTestId('forensics-job-actions')).toContainText('Search cancelled');
+    await expect(page.getByTestId('forensics-cancel-search')).toHaveCount(0);
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('forensics-job-actions')).toContainText('Search cancelled');
+  });
+
+  test('keeps an uncertain retry key through reload and links its previous attempt (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const previous = buildSearchStatus('error', { source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
+    const next = { ...previous, id: 'search-20260418-0002', status: 'queued' as const, predecessorSearchId: previous.id };
+    const keys: string[] = [];
+    await page.route('**/web-api/forensics/searches/**', async route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (route.request().method() === 'POST') {
+        expect(pathname).toBe(`/web-api/forensics/searches/${previous.id}/retry`);
+        const body = route.request().postDataJSON();
+        expect(Object.keys(body)).toEqual(['retryKey']);
+        keys.push(body.retryKey);
+        if (keys.length === 1) await route.abort('failed');
+        else await route.fulfill({ json: { data: next } });
+      } else await route.fulfill({ json: { data: pathname.endsWith(next.id) ? next : previous } });
+    });
+    await page.goto(`/en/forensics?searchId=${previous.id}`);
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toContainText('could not be confirmed');
+    await page.reload();
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page).toHaveURL(new RegExp(`searchId=${next.id}`));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+    await expect(page.getByTestId('forensics-previous-search')).toHaveAttribute('href', new RegExp(`searchId=${previous.id}`));
+    await page.getByTestId('forensics-previous-search').click();
+    await expect(page.getByTestId('forensics-retry-search')).toBeVisible();
+  });
+
   test('lets investigators choose an approved URL source in the UI and submit a durable search request', async ({
     page,
   }) => {
@@ -198,7 +468,7 @@ test.describe('Forensics workspace', () => {
     });
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/forensics', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByText('Select from watchlist')).toBeVisible();
     await expect(page.getByText('+ Add People', { exact: true })).toHaveCount(0);
@@ -257,7 +527,7 @@ test.describe('Forensics workspace', () => {
     });
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/forensics', { waitUntil: 'domcontentloaded' });
 
     await page.getByTestId('forensics-source-approvedUrl').click();
     await page
@@ -302,7 +572,7 @@ test.describe('Forensics workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto(
-      '/forensics?recordingId=seg-1&cameraId=cam-1&siteId=site-1&zoneId=zone-1&timeFrom=2026-04-09T08:00:00.000Z&timeTo=2026-04-09T09:00:00.000Z',
+      '/en/forensics?recordingId=seg-1&cameraId=cam-1&siteId=site-1&zoneId=zone-1&timeFrom=2026-04-09T08:00:00.000Z&timeTo=2026-04-09T09:00:00.000Z',
       { waitUntil: 'domcontentloaded' },
     );
 
@@ -331,7 +601,7 @@ test.describe('Forensics workspace', () => {
     await mockForensicsApis(page);
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics?personId=person-2', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/forensics?personId=person-2', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('forensics-selected-person-person-2')).toBeVisible();
     await expect(page.getByTestId('forensics-selected-person-person-1')).toHaveCount(0);
@@ -351,7 +621,7 @@ test.describe('Forensics workspace', () => {
     await mockForensicsApis(page, { watchlistPeople: [] });
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics?recordingId=seg-empty&cameraId=cam-1&siteId=site-1', {
+    await page.goto('/en/forensics?recordingId=seg-empty&cameraId=cam-1&siteId=site-1', {
       waitUntil: 'domcontentloaded',
     });
 
@@ -379,7 +649,7 @@ test.describe('Forensics workspace', () => {
     });
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics?personId=person-1&recordingId=seg-mobile&cameraId=cam-mobile', {
+    await page.goto('/en/forensics?personId=person-1&recordingId=seg-mobile&cameraId=cam-mobile', {
       waitUntil: 'domcontentloaded',
     });
 
@@ -476,7 +746,7 @@ test.describe('Forensics workspace', () => {
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto(
-      '/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fenterprise-44&approvedUrlLabel=Approved%20enterprise%20case%20feed&cameraId=cam-lobby-east',
+      '/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fenterprise-44&approvedUrlLabel=Approved%20enterprise%20case%20feed&cameraId=cam-lobby-east',
       { waitUntil: 'domcontentloaded' },
     );
 
@@ -543,6 +813,119 @@ test.describe('Forensics workspace', () => {
     ]);
   });
 
+  test('shows a full completed face-search response and its owned evidence links', async ({
+    page,
+  }) => {
+    const result = {
+      id: 'result-full-1',
+      taskId: 'task-person-1',
+      personId: 'person-1',
+      personName: 'Ava Sentinel',
+      confidence: 0.94,
+      capturedAt: '2026-04-18T02:18:00.000Z',
+      cameraId: 'cam-entrance',
+      cameraName: 'Entrance Camera',
+      siteId: 'site-hq',
+      frameUrl: 'https://cdn.example.test/forensics/frame-full.jpg',
+      description: 'Full mock result with an owner-backed frame.',
+    };
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { searchResponse: completeSearch([result]) });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(
+      '/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Ffull&cameraId=cam-entrance',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Complete');
+    await expect(page.getByText('2 complete')).toBeVisible();
+    await expect(page.getByText('0 need attention')).toBeVisible();
+    await expect(
+      page
+        .getByTestId('forensics-result-preview-result-full-1')
+        .getByText('Full mock result with an owner-backed frame.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /Open frame/ })).toBeVisible();
+  });
+
+  test('shows an honest empty result for a completed search with no matches', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { searchResponse: completeSearch() });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(
+      '/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fno-match&cameraId=cam-entrance',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Complete');
+    await expect(page.getByText('No matches found yet.')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-list')).toHaveCount(0);
+    await expect(page.getByText('2 need attention')).toHaveCount(0);
+  });
+
+  test('recovers from one temporary status-read failure and then shows the complete result', async ({
+    page,
+  }) => {
+    const result = {
+      id: 'result-retry-1',
+      taskId: 'task-person-1',
+      personId: 'person-1',
+      personName: 'Ava Sentinel',
+      confidence: 0.91,
+      capturedAt: '2026-04-18T02:18:00.000Z',
+      cameraId: 'cam-entrance',
+      cameraName: 'Entrance Camera',
+      siteId: 'site-hq',
+      frameUrl: 'https://cdn.example.test/forensics/frame-retry.jpg',
+      description: 'Result arrived after a temporary status-read failure.',
+    };
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      searchResponse: buildSearchStatus('queued'),
+      searchPollFailures: 1,
+      searchPollResponses: [completeSearch([result])],
+    });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(
+      '/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fretry&cameraId=cam-entrance',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByText('Mock search status temporarily unavailable.')).toBeVisible();
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Complete', {
+      timeout: 15_000,
+    });
+    await expect(
+      page
+        .getByTestId('forensics-result-preview-result-retry-1')
+        .getByText('Result arrived after a temporary status-read failure.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText('2 need attention')).toHaveCount(0);
+  });
+
+  test('shows a terminal processor failure without presenting a match', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { searchResponse: buildSearchStatus('error') });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(
+      '/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Ffailed&cameraId=cam-entrance',
+      { waitUntil: 'domcontentloaded' },
+    );
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Needs attention');
+    await expect(page.getByText('Search needs attention', { exact: true })).toBeVisible();
+    await expect(page.getByText('No matches found yet.')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-list')).toHaveCount(0);
+  });
+
   test('redirects away from Forensics when the user lacks Forensics and watchlist access', async ({
     page,
   }) => {
@@ -552,9 +935,42 @@ test.describe('Forensics workspace', () => {
     });
     await seedLocalSession(page.context(), 'admin');
 
-    await page.goto('/forensics', { waitUntil: 'domcontentloaded' });
+    await page.goto('/en/forensics', { waitUntil: 'domcontentloaded' });
 
     await expect(page).toHaveURL(/\/en\/?$/);
     await expect(page.getByRole('heading', { name: 'Forensics' })).toHaveCount(0);
   });
 });
+
+for (const locale of ['en', 'ar'] as const) {
+  test(`${locale} recording choices preserve configured names and hide missing resource IDs`, async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await page.route('**/web-api/recordings*', route => route.fulfill({
+      json: { data: [
+        { id: 'raw-recording-a', cameraId: 'raw-camera-a', cameraName: 'North-East Gate',
+          zoneName: 'Entry-West', floorName: 'Floor-A',
+          tStart: Date.parse('2026-04-09T08:00:00.000Z'), tEnd: Date.parse('2026-04-09T09:00:00.000Z'), hasMedia: true },
+        { id: 'raw-recording-c', cameraId: 'raw-camera-c', cameraName: 'North-East Gate',
+          zoneName: 'Entry-East', floorName: 'Floor-B',
+          tStart: Date.parse('2026-04-09T08:00:00.000Z'), tEnd: Date.parse('2026-04-09T09:00:00.000Z'), hasMedia: true },
+        { id: 'raw-recording-b', cameraId: 'raw-camera-b', zoneId: 'raw-zone-b', floorId: 'raw-floor-b',
+          tStart: Date.parse('2026-04-09T10:00:00.000Z'), tEnd: Date.parse('2026-04-09T11:00:00.000Z'), hasMedia: true },
+      ] },
+    }));
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto(`/${locale}/forensics?recordingId=raw-recording-a`, { waitUntil: 'domcontentloaded' });
+    const selector = page.locator('#forensics-recording-id');
+    await selector.click();
+    const named = page.getByRole('option').filter({ hasText: 'North-East Gate' }).filter({ hasText: 'Entry-West' });
+    await expect(page.getByRole('option').filter({ hasText: 'North-East Gate' }).filter({ hasText: 'Entry-East' })).toBeVisible();
+    await expect(named).toBeVisible();
+    await expect(named).not.toContainText('raw-recording-a');
+    await expect(named).toContainText('–');
+    await expect(page.getByRole('option').filter({ hasText: locale === 'ar' ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable' })).toBeVisible();
+    await expect(page.getByRole('listbox')).not.toContainText(/raw-(camera|recording|zone|floor)/);
+    await named.click();
+    await expect(page.getByText('Entry-West', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Floor-A', { exact: false }).first()).toBeVisible();
+  });
+}

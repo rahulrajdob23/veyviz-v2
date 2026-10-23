@@ -1,0 +1,66 @@
+{
+  "reviewedAt": "2026-10-03T14:10:45.396Z",
+  "originalReceipt": "artifacts/workflow-recovery-20261001/execution/analytics/A08-socket-reviewed-run-2026-10-03T14-07-07.168Z-2d01bf634f364380b3a12812173f8f78.json",
+  "originalReceiptSha256": "45b4cf03173e3243717f1d7757d20155fecbd49cdd780ad9f2987434898561a3",
+  "originalExit": 1,
+  "originalCompleted": false,
+  "qualification": "Read-only review of retained original core; no publication replay and no alteration of original receipt.",
+  "identity": {
+    "nativeTopologyRow": {
+      "tenantId": "a08-2d01bf634f364380b3a1",
+      "id": "camera-a-2d01bf634f364380b3a12812173f8f78",
+      "cameraId": "canonical-a-2d01bf634f364380b3a12812173f8f78",
+      "siteId": "site-a-2d01bf634f364380b3a12812173f8f78",
+      "agentId": "agent-2d01bf634f364380b3a12812173f8f78"
+    },
+    "actualAnalyticsOwnerId": "camera-a-2d01bf634f364380b3a12812173f8f78",
+    "authorizedNativeIamIds": [
+      "camera-a-2d01bf634f364380b3a12812173f8f78",
+      "canonical-a-2d01bf634f364380b3a12812173f8f78"
+    ],
+    "source": "services/analytics/src/services/analytics.service.ts:4393 prefers cam.id || cam.cameraId; supported two aliases in same native Topology row."
+  },
+  "frameCounts": {
+    "authorized": 1,
+    "otherSite": 0,
+    "empty": 0,
+    "foreign": 0
+  },
+  "publication": {
+    "count": 1,
+    "channel": "a08:analytics:2d01bf634f364380b3a12812173f8f78",
+    "kind": "lnpr_update",
+    "envelopeSha256": "3512aa4a3f214e88b4b838a97dc48b1a69eb8b93bc314d84cb81d779381061f6",
+    "payloadSha256": "34672b149b3773a887c72a8306e32fde99d8ef105848a87305442b7fb18d6c3e"
+  },
+  "positiveFrame": {
+    "bytes": 380,
+    "sha256": "34672b149b3773a887c72a8306e32fde99d8ef105848a87305442b7fb18d6c3e",
+    "cameraId": "camera-a-2d01bf634f364380b3a12812173f8f78"
+  },
+  "halt": {
+    "helper": "A08-socket-reviewed.cjs",
+    "at": "assert.equal(proof.recognitionOutput.cameraId,canonicalCameraId)",
+    "executedChecks": [
+      "native IAM scope sets for four unprivileged personas",
+      "native Analytics schemas/controller and real Redis publisher ready",
+      "four genuine LNPR tickets/native upgrades with exact IAM camera sets"
+    ]
+  },
+  "unexecutedMandatoryChecks": [
+    "Remaining original publication/positive payload hash/denied-zero assertions (retained raw data checked in this review only).",
+    "Native Mongo recognition row read/assertions and afterPublication whole snapshot.",
+    "Final original core completed/status assignment.",
+    "Independent cold owner/camera/permission authority read and current whole DB immutability audit."
+  ],
+  "cleanup": {
+    "childExit": {
+      "code": 0,
+      "signal": null
+    },
+    "portsClosed": true,
+    "errors": [],
+    "sourceDistUnchanged": true
+  },
+  "coldProposal": "ONE independent read-only cold audit: whole current raw BSON before/after; actual Analytics lnpr row by tenant/sourceEventId with owner local alias; same camera row alias pair/site; native IAM current permission sets and native session revocation reads; exact original graph equality on before-pinned names with late modules current-only. No create/replay/native publisher/startup/build."
+}

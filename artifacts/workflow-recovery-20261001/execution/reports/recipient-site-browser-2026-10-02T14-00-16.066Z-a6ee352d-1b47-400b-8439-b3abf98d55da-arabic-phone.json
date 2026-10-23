@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "viewport": {
+    "width": 390,
+    "scroll": 390
+  },
+  "cold": {
+    "settings": {
+      "emails": [
+        "a-a6ee352d@fixture.invalid",
+        "u-a6ee352d@fixture.invalid"
+      ],
+      "delivery": {
+        "email": {
+          "enabled": true,
+          "recipients": [
+            "a-a6ee352d@fixture.invalid",
+            "u-a6ee352d@fixture.invalid"
+          ],
+          "useConfiguredRecipients": true,
+          "recipientSites": [
+            {
+              "email": "a-a6ee352d@fixture.invalid",
+              "siteIds": [
+                "siteA",
+                "siteB"
+              ]
+            }
+          ]
+        }
+      },
+      "schedule": {
+        "enabled": false
+      }
+    },
+    "counts": {
+      "jobs": 0,
+      "attempts": 0,
+      "runs": 0,
+      "foreignSettings": 0
+    }
+  },
+  "fixtureLabels": "Owned synthetic site names preserved",
+  "locale": "ar"
+}

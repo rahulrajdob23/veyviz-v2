@@ -1,5 +1,7 @@
 'use client';
 
+import { displayResourceName, operatorTerm } from '@veyviz/shared/dist/domain/operator-presentation';
+
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import {
   RefreshCw,
@@ -18,8 +20,10 @@ import {
   Camera,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
+import { readIncidentPeriod, type IncidentPeriod } from '@/lib/incident-period';
 import { performLogout } from '@/lib/logout';
-import { useAgents, useCameras } from '@/hooks/use-mock-data';
+import { useAgents, useInventoryCameras, useZonesRegistry, useSites } from '@/hooks/use-mock-data';
 import type {
   ConversionPoint,
   PanelPoint,
@@ -65,23 +69,29 @@ const CameraAnalyticsPanel = dynamic(
   () => import('@/components/analytics/camera-analytics-panel').then((m) => m.CameraAnalyticsPanel),
   { ssr: false, loading: CameraPanelLoading },
 );
+import { AccessDeniedState } from '@/components/access-denied-state';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
-import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
-import { ANALYTICS_NAV_ACCESS, canAccessAdminDrawingTools, hasAccess } from '@/lib/access-control';
+import {
+  ALERTS_NAV_ACCESS,
+  canAccessAdminDrawingTools,
+  hasAccess,
+  hasDirectAccess,
+} from '@/lib/access-control';
 import { ALERT_CATEGORIES, alertCategoryLabelKey, type AlertCategory } from '@/lib/alert-taxonomy';
-import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
-import { useFiltersStore } from '@/store/filters';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import {
   formatAnalyticsCoverage,
   formatAnalyticsValue,
@@ -90,12 +100,16 @@ import {
 } from '@/i18n/messages/analytics';
 import {
   beginAnalyticsRefresh,
+  settleAnalyticsRefresh,
+  buildAnalyticsFloorOptions,
   isCurrentAnalyticsRefresh,
   type AnalyticsRefreshCursor,
 } from '@/lib/analytics-refresh-scope';
 import { resolveCrossingMeasurement } from '@/lib/legacy-analytics-measurements';
 
-const WS_URL = resolveWebSocketUrl(
+import { namedInfrastructureGroups, QueueResourceFilters, type InfrastructureAlertGroup } from './queue-resource-filters';
+
+const ANALYTICS_WS_URL = resolveWebSocketUrl(
   process.env.NEXT_PUBLIC_OCCUPANCY_WS ?? process.env.NEXT_PUBLIC_ALERTS_WS,
   '/ws/alerts',
 );
@@ -109,11 +123,6 @@ type AlertCategoryFilter = 'all' | AlertCategory;
 const ALERT_CATEGORY_FILTERS: AlertCategoryFilter[] = ['all', ...ALERT_CATEGORIES];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Values that arrive from the analytics services as machine tokens (`queue_zone`, `not_reporting`)
-// are read by a shop manager, so the underscores come out before the word reaches the screen.
-// Presentation only: the value a filter sends back is never touched.
-const humanizeToken = (value: string) => value.replace(/[_-]+/gu, ' ').trim();
-
 function resolveAnalyticsLprRange(range: string) {
   const now = Date.now();
   if (range.toLowerCase() === 'day') {
@@ -126,30 +135,6 @@ function resolveAnalyticsLprRange(range: string) {
   }
   return { from: now - 7 * DAY_MS, to: now };
 }
-
-type InfrastructureAlertGroup = {
-  name: string;
-  count: number;
-  category?: AlertCategory | string;
-};
-
-const summarizeInfrastructureAlerts = (
-  groups: InfrastructureAlertGroup[],
-  category: AlertCategoryFilter,
-) => {
-  const counts = new globalThis.Map<string, number>();
-
-  groups.forEach((group) => {
-    if (category !== 'all' && group.category !== category) {
-      return;
-    }
-    counts.set(group.name, (counts.get(group.name) ?? 0) + group.count);
-  });
-
-  return Array.from(counts.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name));
-};
 
 class HttpStatusError extends Error {
   status: number;
@@ -220,6 +205,9 @@ type QueueBreachItem = {
 
 type QueueBreachesData = {
   total: number;
+  detectionTotal: number;
+  newTotal: number;
+  ongoingTotal: number;
   openTotal: number;
   from?: number;
   to?: number;
@@ -252,6 +240,9 @@ const EMPTY_QUEUE_BREACH_FILTERS: QueueBreachFilterState = {
 
 const EMPTY_QUEUE_BREACHES: QueueBreachesData = {
   total: 0,
+  detectionTotal: 0,
+  newTotal: 0,
+  ongoingTotal: 0,
   openTotal: 0,
   byFloor: [],
   byZone: [],
@@ -366,7 +357,7 @@ async function fetchWithAuth<T>(path: string): Promise<T> {
     cache: 'no-store',
   });
   if (response.status === 401 && typeof window !== 'undefined') {
-    void performLogout({});
+    void performLogout({ preserveTaxonomyDraft: true });
   }
   if (!response.ok) {
     throw new HttpStatusError(response.status, `Request failed (${response.status})`);
@@ -418,6 +409,9 @@ const addTrimmedQueryParam = (params: URLSearchParams, key: string, value: strin
 function normalizeQueueBreachesData(value: QueueBreachesData): QueueBreachesData {
   return {
     total: Number.isFinite(value.total) ? value.total : 0,
+    detectionTotal: Number.isFinite(value.detectionTotal) ? value.detectionTotal : 0,
+    newTotal: Number.isFinite(value.newTotal) ? value.newTotal : 0,
+    ongoingTotal: Number.isFinite(value.ongoingTotal) ? value.ongoingTotal : 0,
     openTotal: Number.isFinite(value.openTotal) ? value.openTotal : 0,
     from: Number.isFinite(value.from) ? value.from : undefined,
     to: Number.isFinite(value.to) ? value.to : undefined,
@@ -508,7 +502,7 @@ function DirectoryCard({
   subtitle?: string;
   badge?: React.ReactNode;
   metrics: Array<{ label: string; value: React.ReactNode }>;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <button
@@ -542,6 +536,19 @@ function DirectoryCard({
 }
 
 export default function AnalyticsPage() {
+  const query = useSearchParams();
+  const copy = getAnalyticsCopy(useLocale());
+  const selection = readIncidentPeriod(query);
+  if (selection.status === 'pending') {
+    return <MenuRouteGate menuId="analytics"><p role="status" className="p-6">{copy.page.incidentPeriod.pending}</p></MenuRouteGate>;
+  }
+  if (selection.status === 'invalid') {
+    return <MenuRouteGate menuId="analytics"><p role="alert" className="p-6">{copy.page.incidentPeriod.invalid}</p></MenuRouteGate>;
+  }
+  return <AnalyticsContent fixedPeriod={selection.status === 'fixed' ? selection.period : undefined} />;
+}
+
+function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const locale = useLocale();
   const analyticsCopy = getAnalyticsCopy(locale);
   const isArabic = locale.toLowerCase().startsWith('ar');
@@ -552,15 +559,37 @@ export default function AnalyticsPage() {
   // screen cannot drift into three different words for the same three things.
   const tDashboard = useTranslations('dashboard');
   const tEntryFlow = useTranslations('analytics.entryFlow');
+  const tPanelHeader = useTranslations('analytics.cameraPanel.header');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canReadAgents = hasAccess(access, { any: ['topology.agents.read'] });
-  const canReadCameras = hasAccess(access, { any: ['camera.streams.read'] });
-  const canUseAnalyticsRealtime = hasAccess(access, ANALYTICS_NAV_ACCESS);
+  const canReadCameras = hasAccess(access, { any: ['camera.registry.read'] });
+  const canReadAnalyticsMeasurements = hasAccess(access, { any: ['analytics.perimeters.read'] });
+  const canUseAnalyticsRealtime = hasDirectAccess(access, { any: ['ws.tickets.execute'] });
+  const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, ALERTS_NAV_ACCESS);
   const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
-  const { agents } = useAgents({ enabled: !accessLoading && canReadAgents });
-  const { cameras } = useCameras({ enabled: !accessLoading && canReadCameras });
-  const selectedSiteId = useFiltersStore((state) => state.siteId);
+  const { agents, loading: agentsLoading, error: agentsError, stale: agentsStale } = useAgents({ enabled: !accessLoading && canReadAgents });
+  // Registry streamStatus is a placeholder, so metadata-only rows show unknown health.
+  const { cameras: inventoryCameras, loading: camerasLoading, error: camerasError, stale: camerasStale } = useInventoryCameras({
+    enabled: !accessLoading && canReadCameras,
+    includeLiveStatus: false,
+  });
+  const { siteId: selectedSiteId } = useGlobalSiteScope();
+  const cameras = useMemo(
+    () =>
+      !accessLoading && canReadCameras
+        ? inventoryCameras.filter(
+            (camera) =>
+              camera.permitted !== false && (!selectedSiteId || selectedSiteId === 'all' || camera.site === selectedSiteId),
+          )
+        : [],
+    [accessLoading, canReadCameras, inventoryCameras, selectedSiteId],
+  );
+  const queueCameras = camerasLoading || camerasError || camerasStale ? [] : cameras;
+  const zoneRegistry = useZonesRegistry();
+  const siteRegistry = useSites({ enabled: !accessLoading && canReadAgents });
+  const authorizedFloors = agentsLoading || agentsError || agentsStale ? [] : agents.filter((agent) => selectedSiteId === 'all' || agent.siteId === selectedSiteId);
+  const authorizedZones = zoneRegistry.loading || zoneRegistry.error || zoneRegistry.stale ? [] : zoneRegistry.zones.filter((zone) => authorizedFloors.some((floor) => floor.id === zone.floorId));
   const operatorFactsSiteId = selectedSiteId === 'all' ? null : selectedSiteId;
   const {
     facts: operatorFacts,
@@ -616,6 +645,42 @@ export default function AnalyticsPage() {
   // ─── Slide-Over ─────────────────────────────────────────────────────
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(null);
   const [drillDownRange, setDrillDownRange] = useState<string>('Day');
+  const panelRefreshCursorRef = useRef<AnalyticsRefreshCursor>({ requestId: 0, selectionKey: null });
+  const resetPanel = () => {
+    panelRefreshCursorRef.current.requestId += 1;
+    panelRefreshCursorRef.current.selectionKey = null;
+    setPanelTrendData([]);
+    setPanelPatternData([]);
+    setPanelAccessDenied(false);
+    setPanelLoadFailed(false);
+    setIsPanelLoading(false);
+  };
+  const closeEntity = () => {
+    resetPanel();
+    setSelectedEntity(null);
+  };
+  const drilldownOpenerRef = useRef<HTMLElement | null>(null);
+  const drilldownCloseRef = useRef<HTMLButtonElement | null>(null);
+  const openEntity = (entity: SelectedEntity, opener: HTMLElement) => {
+    resetPanel();
+    drilldownOpenerRef.current = opener;
+    setSelectedEntity(entity);
+  };
+  useEffect(() => {
+    if (selectedEntity) {
+      drilldownCloseRef.current?.focus({ preventScroll: true });
+    } else if (drilldownOpenerRef.current?.isConnected) {
+      drilldownOpenerRef.current.focus({ preventScroll: true });
+    }
+  }, [selectedEntity]);
+  useEffect(() => {
+    if (
+      selectedEntity?.type === 'camera' &&
+      !cameras.some((camera) => camera.id === selectedEntity.id)
+    ) {
+      closeEntity();
+    }
+  }, [cameras, selectedEntity]);
 
   // ─── Data State ─────────────────────────────────────────────────────
   const [isLoading, setIsLoading] = useState(true);
@@ -623,7 +688,7 @@ export default function AnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
   const [panelAccessDenied, setPanelAccessDenied] = useState(false);
-  const [wsConnected, setWsConnected] = useState(false);
+  const [panelLoadFailed, setPanelLoadFailed] = useState(false);
   const [sectionVisibility, setSectionVisibility] = useState<AnalyticsSectionVisibility>(
     DEFAULT_SECTION_VISIBILITY,
   );
@@ -653,13 +718,23 @@ export default function AnalyticsPage() {
   const [queueFilterApplied, setQueueFilterApplied] = useState<QueueBreachFilterState>(
     EMPTY_QUEUE_BREACH_FILTERS,
   );
+  useEffect(() => {
+    setSelectedFloor('All Floors');
+    setQueueFilterDraft(EMPTY_QUEUE_BREACH_FILTERS);
+    setQueueFilterApplied(EMPTY_QUEUE_BREACH_FILTERS);
+    closeEntity();
+  }, [selectedSiteId]);
   const visibleAlertsByFloor = useMemo(
-    () => summarizeInfrastructureAlerts(infrastructure.alertsByFloor, alertCategoryFilter),
-    [alertCategoryFilter, infrastructure.alertsByFloor],
+    () => namedInfrastructureGroups(infrastructure.alertsByFloor, alertCategoryFilter, authorizedFloors.map((floor) => ({
+      ...floor, context: siteRegistry.loading || siteRegistry.error || siteRegistry.stale ? undefined : siteRegistry.sites.find((site) => site.id === floor.siteId)?.name,
+    })), 'floor', locale),
+    [alertCategoryFilter, infrastructure.alertsByFloor, authorizedFloors, locale, siteRegistry],
   );
   const visibleAlertsByZone = useMemo(
-    () => summarizeInfrastructureAlerts(infrastructure.alertsByZone, alertCategoryFilter),
-    [alertCategoryFilter, infrastructure.alertsByZone],
+    () => namedInfrastructureGroups(infrastructure.alertsByZone, alertCategoryFilter, authorizedZones.map((zone) => ({
+      ...zone, context: authorizedFloors.find((floor) => floor.id === zone.floorId)?.name,
+    })), 'zone', locale),
+    [alertCategoryFilter, infrastructure.alertsByZone, authorizedZones, authorizedFloors, locale],
   );
   const activeInfrastructureAlertGroups: InfrastructureAlertGroup[] =
     alertViewType === 'floor' ? visibleAlertsByFloor : visibleAlertsByZone;
@@ -680,7 +755,6 @@ export default function AnalyticsPage() {
   const [panelTrendData, setPanelTrendData] = useState<PanelPoint[]>([]);
   const [panelPatternData, setPanelPatternData] = useState<PatternPoint[]>([]);
 
-  const wsRef = useRef<WebSocket | null>(null);
   const dashboardRefreshCursorRef = useRef<AnalyticsRefreshCursor>({
     requestId: 0,
     selectionKey: null,
@@ -689,41 +763,51 @@ export default function AnalyticsPage() {
     requestId: 0,
     selectionKey: null,
   });
+  const queueRefreshCursorRef = useRef<AnalyticsRefreshCursor>({ requestId: 0, selectionKey: null });
 
   // ─── Floor filter options (MUST be declared before any ref sync or callback) ──
-  const floorOptions = ['All Floors', ...agents.map((a) => a.name ?? a.id).filter(Boolean)];
-  const agentIdForFilter =
-    selectedFloor === 'All Floors'
-      ? undefined
-      : agents.find((a) => (a.name ?? a.id) === selectedFloor)?.id;
+  const floorOptions = buildAnalyticsFloorOptions(authorizedFloors.map((agent) => ({
+    id: agent.id, name: displayResourceName(agent.name, 'floor', locale),
+  })));
+  const agentIdForFilter = selectedFloor === 'All Floors' ? undefined : selectedFloor;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
+  const incidentRange = fixedPeriod ?? lprRangeFilter;
+  const alertsSearch = new URLSearchParams({
+    view: 'incidents',
+    timeBasis: 'detection_event_time',
+    from: String(incidentRange.from),
+    to: String(incidentRange.to),
+    category: alertCategoryFilter,
+  });
+  if (operatorFactsSiteId) alertsSearch.set('siteId', operatorFactsSiteId);
+  if (agentIdForFilter) alertsSearch.set('floorId', agentIdForFilter);
   const queueCameraOptions = useMemo(
     () =>
-      cameras.reduce<Array<{ id: string; name: string }>>((items, camera) => {
+      queueCameras.reduce<Array<{ id: string; name: string }>>((items, camera) => {
         if (agentIdForFilter && camera.agentId !== agentIdForFilter) {
           return items;
         }
-        const id = camera.cameraId ?? camera.id;
+        const id = camera.id;
         if (!id) {
           return items;
         }
         items.push({
           id,
-          name: camera.name ?? camera.cameraId ?? camera.id ?? id,
+          name: [displayResourceName(camera.name, 'camera', locale), camera.floorLabel, camera.zoneLabel].filter(Boolean).join(' · '),
         });
         return items;
       }, []),
-    [agentIdForFilter, cameras],
+    [agentIdForFilter, queueCameras, locale],
   );
   const queueBreachesQuery = useMemo(() => {
     const params = new URLSearchParams();
-    params.set('from', String(lprRangeFilter.from));
-    params.set('to', String(lprRangeFilter.to));
+    params.set('from', String(incidentRange.from));
+    params.set('to', String(incidentRange.to));
     if (agentIdForFilter) {
       params.set('agentId', agentIdForFilter);
       params.set('floorId', agentIdForFilter);
     }
-    addTrimmedQueryParam(params, 'siteId', queueFilterApplied.siteId);
+    addTrimmedQueryParam(params, 'siteId', operatorFactsSiteId || '');
     addTrimmedQueryParam(params, 'zoneId', queueFilterApplied.zoneId);
     addTrimmedQueryParam(params, 'cameraId', queueFilterApplied.cameraId);
     addTrimmedQueryParam(params, 'ruleIntent', queueFilterApplied.ruleIntent);
@@ -733,26 +817,27 @@ export default function AnalyticsPage() {
     return params.toString();
   }, [
     agentIdForFilter,
-    lprRangeFilter.from,
-    lprRangeFilter.to,
+    operatorFactsSiteId,
+    incidentRange.from,
+    incidentRange.to,
     queueFilterApplied.calibrationVersion,
     queueFilterApplied.cameraId,
     queueFilterApplied.geometryId,
     queueFilterApplied.ruleId,
     queueFilterApplied.ruleIntent,
-    queueFilterApplied.siteId,
     queueFilterApplied.zoneId,
   ]);
   const lprAnalyticsFilters = useMemo(
     () => ({
       enabled: canShowLprSummary,
+      siteId: operatorFactsSiteId ?? undefined,
       page: 1,
       limit: 1,
       agentId: agentIdForFilter,
       from: lprRangeFilter.from,
       to: lprRangeFilter.to,
     }),
-    [agentIdForFilter, canShowLprSummary, lprRangeFilter.from, lprRangeFilter.to],
+    [agentIdForFilter, canShowLprSummary, operatorFactsSiteId, lprRangeFilter.from, lprRangeFilter.to],
   );
   const lprStats = useLnprStats(lprAnalyticsFilters);
   const lprVisitSummary = useLprVisitSummary(lprAnalyticsFilters);
@@ -765,7 +850,7 @@ export default function AnalyticsPage() {
     if (accessLoading || !access) return;
     const refreshToken = beginAnalyticsRefresh(dashboardRefreshCursorRef.current, {
       agentId: agentIdForFilter,
-      range: timeRange,
+      range: `${timeRange}:${operatorFactsSiteId ?? 'all'}:${fixedPeriod?.from ?? ''}:${fixedPeriod?.to ?? ''}`,
     });
     setIsLoading(true);
     setError(null);
@@ -819,7 +904,17 @@ export default function AnalyticsPage() {
         setSectionWarnings([]);
         return;
       }
-      const qs = agentIdForFilter ? `?agentId=${encodeURIComponent(agentIdForFilter)}` : '';
+      const scopeParams = new URLSearchParams();
+      if (agentIdForFilter) scopeParams.set('agentId', agentIdForFilter);
+      if (operatorFactsSiteId) scopeParams.set('siteId', operatorFactsSiteId);
+      const scopeQuery = scopeParams.toString();
+      const qs = scopeQuery ? `?${scopeQuery}` : '';
+      const incidentParams = new URLSearchParams();
+      if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
+      if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
+      incidentParams.set('from', String(incidentRange.from));
+      incidentParams.set('to', String(incidentRange.to));
+      const incidentQs = `?${incidentParams.toString()}`;
       const rangeQs = `range=${timeRange.toLowerCase()}`;
 
       // Use allSettled so one failing endpoint doesn't crash the whole tab
@@ -829,11 +924,11 @@ export default function AnalyticsPage() {
             ? fetchWithAuth<GlobalKpis>(`/api/analytics/global-kpis${qs}`)
             : Promise.resolve(null),
           allowedSections.infrastructure
-            ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${qs}`)
+            ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`)
             : Promise.resolve(null),
           allowedSections.trends
             ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
-                `/api/analytics/trends?${rangeQs}${agentIdForFilter ? `&agentId=${agentIdForFilter}` : ''}`,
+                `/api/analytics/trends?${rangeQs}${scopeQuery ? `&${scopeQuery}` : ''}`,
               )
             : Promise.resolve(null),
           allowedSections.leaderboards
@@ -996,6 +1091,11 @@ export default function AnalyticsPage() {
     access,
     accessLoading,
     agentIdForFilter,
+    operatorFactsSiteId,
+    fixedPeriod?.from,
+    fixedPeriod?.to,
+    incidentRange.from,
+    incidentRange.to,
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
     t,
@@ -1007,6 +1107,8 @@ export default function AnalyticsPage() {
     if (accessLoading || !access || !allowedSections.infrastructure) {
       return;
     }
+    const token = beginAnalyticsRefresh(queueRefreshCursorRef.current, { range: queueBreachesQuery });
+    if (token.selectionChanged) setQueueBreaches(EMPTY_QUEUE_BREACHES);
     setQueueBreachLoading(true);
     setQueueBreachError(null);
     try {
@@ -1014,15 +1116,18 @@ export default function AnalyticsPage() {
       const response = await fetchWithAuth<QueueBreachesData>(
         `/api/analytics/queue-breaches${suffix}`,
       );
-      setQueueBreaches(normalizeQueueBreachesData(response));
+      if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) {
+        setQueueBreaches(normalizeQueueBreachesData(response));
+      }
     } catch (queueError) {
+      if (!isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) return;
       if (isForbiddenError(queueError)) {
         setQueueBreaches(EMPTY_QUEUE_BREACHES);
         return;
       }
       setQueueBreachError(t('errors.queue'));
     } finally {
-      setQueueBreachLoading(false);
+      if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) setQueueBreachLoading(false);
     }
   }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery, t]);
 
@@ -1033,7 +1138,7 @@ export default function AnalyticsPage() {
     setCompareSource(undefined);
     setCompareTarget(undefined);
     setConversionData([]);
-  }, [agentIdForFilter]);
+  }, [agentIdForFilter, operatorFactsSiteId]);
 
   // Auto-select first passage/store for conversion when directoryData updates.
   // This is separate from fetchDashboard to avoid stale-closure over compareSource/compareTarget.
@@ -1072,6 +1177,78 @@ export default function AnalyticsPage() {
     }, 60_000);
     return () => clearInterval(interval);
   }, [fetchDashboard, fetchQueueBreaches]);
+
+  useEffect(() => {
+    if (accessLoading || !canReadAnalyticsMeasurements || !canUseAnalyticsRealtime) return;
+    let socket: WebSocket | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    let refreshing = false;
+    let pendingRefresh = false;
+    const refresh = async () => {
+      if (disposed) return;
+      if (refreshing) {
+        pendingRefresh = true;
+        return;
+      }
+      refreshing = true;
+      pendingRefresh = false;
+      try {
+        await Promise.allSettled([fetchDashboard(), fetchQueueBreaches()]);
+      } finally {
+        refreshing = false;
+        if (!disposed && pendingRefresh) queueRefresh();
+      }
+    };
+    const queueRefresh = () => {
+      if (disposed) return;
+      pendingRefresh = true;
+      if (refreshing || refreshTimer) return;
+      // Coalesce camera notices into complete snapshots instead of one REST fanout per measurement.
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        void refresh();
+      }, 250);
+    };
+    const connect = async () => {
+      if (disposed) return;
+      const ticket = await fetchWsTicket('analytics');
+      if (disposed) return;
+      if (!ticket) {
+        retryTimer = setTimeout(() => { void connect(); }, 5000);
+        return;
+      }
+      socket = new WebSocket(ANALYTICS_WS_URL, [`ticket.${ticket}`]);
+      socket.onopen = refresh;
+      socket.onmessage = (event) => {
+        try {
+          const notice = JSON.parse(String(event.data));
+          if (notice.kind === 'analytics_update' && typeof notice.cameraId === 'string' && notice.cameraId.trim()) {
+            queueRefresh();
+          }
+        } catch { /* ignore invalid notices */ }
+      };
+      socket.onerror = () => socket?.close();
+      socket.onclose = () => {
+        if (!disposed) retryTimer = setTimeout(() => { void connect(); }, 5000);
+      };
+    };
+    void connect();
+    return () => {
+      disposed = true;
+      pendingRefresh = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      if (socket) {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+      }
+      socket?.close();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, fetchDashboard, fetchQueueBreaches]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {
@@ -1123,97 +1300,55 @@ export default function AnalyticsPage() {
 
   // ─── Fetch slide-over panel data ──────────────────────────────────────
   useEffect(() => {
-    if (!selectedEntity) return;
+    const refreshToken = beginAnalyticsRefresh(panelRefreshCursorRef.current, {
+      agentId: selectedEntity ? JSON.stringify([selectedSiteId, selectedEntity.type, selectedEntity.id, selectedEntity.cameraId]) : 'closed',
+      range: drillDownRange,
+    });
+    const invalidate = () => { panelRefreshCursorRef.current.requestId += 1; };
+    setPanelTrendData([]);
+    setPanelPatternData([]);
+    setPanelLoadFailed(false);
+    setIsPanelLoading(false);
+    if (!selectedEntity) return invalidate;
     if (!allowedSections.history) {
       setPanelAccessDenied(true);
       setPanelTrendData([]);
       setPanelPatternData([]);
-      return;
+      return invalidate;
     }
-    const fetchPanel = async () => {
-      setIsPanelLoading(true);
-      setPanelAccessDenied(false);
-      try {
-        const selectedType = typeof selectedEntity.type === 'string' ? selectedEntity.type : 'unit';
-        const unitId =
-          selectedType === 'camera'
-            ? buildAnalyticsCameraUnitHistoryId(selectedEntity)
-            : selectedEntity.id;
-        if (typeof unitId !== 'string' || unitId.trim().length === 0) {
-          setPanelTrendData([]);
-          setPanelPatternData([]);
-          return;
-        }
-        const resp = await fetchWithAuth<{ trendData: PanelPoint[]; patternData: PatternPoint[] }>(
-          `/api/analytics/units/${encodeURIComponent(unitId)}/history?range=${drillDownRange.toLowerCase()}&type=${selectedType}`,
-        );
+    const selectedType = typeof selectedEntity.type === 'string' ? selectedEntity.type : 'unit';
+    const unitId = selectedType === 'camera'
+      ? buildAnalyticsCameraUnitHistoryId(selectedEntity)
+      : selectedEntity.id;
+    if (typeof unitId !== 'string' || unitId.trim().length === 0) {
+      setPanelLoadFailed(true);
+      return invalidate;
+    }
+    setIsPanelLoading(true);
+    setPanelAccessDenied(false);
+    void settleAnalyticsRefresh(
+      panelRefreshCursorRef.current,
+      refreshToken,
+      () => fetchWithAuth<{ trendData: PanelPoint[]; patternData: PatternPoint[] }>(
+        `/api/analytics/units/${encodeURIComponent(unitId)}/history?range=${drillDownRange.toLowerCase()}&type=${selectedType}`,
+      ),
+      { success: (resp) => {
         setPanelTrendData(asArray<PanelPoint>((resp as { trendData?: unknown }).trendData));
         setPanelPatternData(asArray<PatternPoint>((resp as { patternData?: unknown }).patternData));
         setSectionVisibility((prev) => ({ ...prev, history: true }));
-      } catch (panelError) {
+      }, error: (panelError) => {
         if (isForbiddenError(panelError)) {
           setPanelAccessDenied(true);
           setSectionVisibility((prev) => ({ ...prev, history: false }));
+        } else {
+          setPanelLoadFailed(true);
         }
         setPanelTrendData([]);
         setPanelPatternData([]);
-      } finally {
-        setIsPanelLoading(false);
-      }
-    };
-    void fetchPanel();
-  }, [allowedSections.history, selectedEntity, drillDownRange]);
-
-  // ─── WebSocket ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (accessLoading || !canUseAnalyticsRealtime) {
-      setWsConnected(false);
-      return;
-    }
-    let ws: WebSocket | null = null;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let disposed = false;
-
-    const connect = async () => {
-      if (disposed) return;
-      const url = WS_URL;
-      const ticket = await fetchWsTicket('dashboard');
-      if (!ticket) return;
-      ws = new WebSocket(url, [`ticket.${ticket}`]);
-      wsRef.current = ws;
-      ws.onopen = () => setWsConnected(true);
-      ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data as string);
-          if (msg.kind !== 'analytics_update') return;
-          // Push messages contain individual measurements, not a complete current snapshot.
-          // Coverage remains sourced from the bounded endpoint refresh above.
-        } catch {
-          /* ignore parse errors */
-        }
-      };
-      ws.onerror = () => ws?.close();
-      ws.onclose = () => {
-        setWsConnected(false);
-        ws = null;
-        wsRef.current = null;
-        if (!disposed && !retryTimer) {
-          retryTimer = setTimeout(() => {
-            retryTimer = null;
-            void connect();
-          }, 5000);
-        }
-      };
-    };
-
-    void connect();
-    return () => {
-      disposed = true;
-      ws?.close();
-      if (retryTimer) clearTimeout(retryTimer);
-    };
-  }, [accessLoading, canUseAnalyticsRealtime]);
+      }, finally: () => setIsPanelLoading(false) },
+    );
+    return invalidate;
+  }, [allowedSections.history, selectedEntity, drillDownRange, selectedSiteId]);
 
   // ─── Selectors for Conversion Engine ──────────────────────────────────
   const passageOptions = useMemo(
@@ -1241,7 +1376,6 @@ export default function AnalyticsPage() {
           ? analyticsCopy.leaderboards.labels.flow
           : analyticsCopy.leaderboards.labels.dwell;
   const formatLeaderboardValue = (item: LeaderboardItem) => {
-    if (leaderboardTab === 'dwell') return analyticsCopy.common.unavailable;
     const value = formatAnalyticsValue(item.value, locale);
     if (item.value === null || !Number.isFinite(item.value)) return value;
     if (item.unit === 'percent') return `${value}%`;
@@ -1279,12 +1413,6 @@ export default function AnalyticsPage() {
   // they are left exactly as they were; only the word on the control changes.
   const rangeLabel = (range: string) => t(`ranges.${range.toLowerCase()}`);
   const floorLabel = (floor: string) => (floor === 'All Floors' ? t('filters.allFloors') : floor);
-  const cameraStatusLabel = (status: string | undefined) => {
-    if (status === 'online') return t('directory.cameras.statusOnline');
-    if (status === 'offline') return t('directory.cameras.statusOffline');
-    if (!status) return t('directory.cameras.statusUnknown');
-    return humanizeToken(status);
-  };
 
   // ─── Render ────────────────────────────────────────────────────────────
   if (accessDenied) {
@@ -1310,24 +1438,6 @@ export default function AnalyticsPage() {
               {isLoading && (
                 <RefreshCw size={16} className="animate-spin text-cyan-500 dark:text-cyan-400" />
               )}
-
-              {/* WS Status */}
-              <div
-                className={cn(
-                  'flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-bold',
-                  wsConnected
-                    ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-2 w-2 rounded-full',
-                    wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500',
-                  )}
-                />
-                {wsConnected ? analyticsCopy.page.live : analyticsCopy.page.reconnecting}
-              </div>
 
               {/* Range Toggle */}
               <div className="border-border bg-muted flex w-full items-center rounded-lg border p-1 sm:w-auto">
@@ -1433,7 +1543,9 @@ export default function AnalyticsPage() {
                       {lprSummaryLoading ? tLpr('loading') : tLpr('ready')}
                     </Badge>
                     <Badge variant="outline">
-                      {agentIdForFilter ? selectedFloor : tLpr('scopeAll')}
+                      {agentIdForFilter
+                        ? displayResourceName(agents.find((agent) => agent.id === agentIdForFilter)?.name, 'floor', locale)
+                        : tLpr('scopeAll')}
                     </Badge>
                   </div>
                 </div>
@@ -1496,9 +1608,11 @@ export default function AnalyticsPage() {
                     onChange={(e) => setSelectedFloor(e.target.value)}
                     className="border-border bg-background text-foreground min-w-0 flex-1 rounded-md border px-3 py-2 text-sm font-medium"
                   >
+                    {!floorOptions.some((floor) => floor.value === selectedFloor)
+                      ? <option value={selectedFloor} disabled>{displayResourceName(undefined, 'floor', locale)}</option> : null}
                     {floorOptions.map((floor) => (
-                      <option key={floor} value={floor}>
-                        {floorLabel(floor)}
+                      <option key={floor.value} value={floor.value}>
+                        {floorLabel(floor.label)}
                       </option>
                     ))}
                   </select>
@@ -1509,16 +1623,16 @@ export default function AnalyticsPage() {
                   </span>
                   {floorOptions.map((f) => (
                     <button
-                      key={f}
-                      onClick={() => setSelectedFloor(f)}
+                      key={f.value}
+                      onClick={() => setSelectedFloor(f.value)}
                       className={cn(
                         'rounded-md px-3 py-1.5 text-xs font-bold transition-all',
-                        selectedFloor === f
+                        selectedFloor === f.value
                           ? 'bg-cyan-600 text-white shadow-sm'
                           : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                       )}
                     >
-                      {floorLabel(f)}
+                      {floorLabel(f.label)}
                     </button>
                   ))}
                 </div>
@@ -1541,11 +1655,27 @@ export default function AnalyticsPage() {
                   <div className="bg-border hidden h-4 w-px sm:block" />
 
                   {/* Switchable Alerts Module */}
+                  {fixedPeriod && (
+                    <p className="text-muted-foreground w-full text-xs"><bdi>{interpolateAnalyticsCopy(analyticsCopy.page.incidentPeriod.fixed, {
+                      from: new Date(fixedPeriod.from).toISOString(),
+                      to: new Date(fixedPeriod.to).toISOString(),
+                      site: operatorFactsSiteId ?? analyticsCopy.page.incidentPeriod.allSites,
+                    })}</bdi></p>
+                  )}
                   <div className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 xl:w-auto">
                     <AlertTriangle size={16} className="text-rose-500 dark:text-rose-400" />
                     <span className="text-xs font-bold text-rose-500 dark:text-rose-400">
                       {t('infrastructure.alerts')}
                     </span>
+                    {canOpenAlerts && (
+                      <Link
+                        href={`/alerts?${alertsSearch}` as Route}
+                        className="text-xs font-semibold underline underline-offset-4"
+                        title={t('infrastructure.openAlertsHint')}
+                      >
+                        {t('infrastructure.openAlerts')}
+                      </Link>
+                    )}
                     <div className="bg-muted ms-2 flex items-center rounded p-0.5">
                       <button
                         onClick={() => setAlertViewType('floor')}
@@ -1600,7 +1730,7 @@ export default function AnalyticsPage() {
                               })
                             : t('infrastructure.none')}
                       </span>
-                      <span className="text-foreground hidden text-xs font-bold xl:block xl:min-w-[100px] xl:text-end">
+                      <span className="text-foreground hidden whitespace-pre-wrap text-xs font-bold xl:block xl:min-w-[100px] xl:text-end">
                         {`${tDashboard(alertCategoryLabelKey(alertCategoryFilter))} · ${
                           activeInfrastructureAlertGroups
                             .map((a) => `${a.name} (${a.count})`)
@@ -1608,6 +1738,11 @@ export default function AnalyticsPage() {
                         }`}
                       </span>
                     </div>
+                    {canOpenAlerts && (
+                      <p className="text-muted-foreground w-full text-xs">
+                        {t('infrastructure.openAlertsHint')}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1635,13 +1770,21 @@ export default function AnalyticsPage() {
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
                         {queueBreachLoading ? '...' : queueBreaches.total.toLocaleString()}
                       </div>
+                      {!queueBreachLoading && (
+                        <div className="text-muted-foreground mt-1 text-[10px]">
+                          {t('queue.newAndOngoing', {
+                            newCount: queueBreaches.newTotal,
+                            ongoingCount: queueBreaches.ongoingTotal,
+                          })}
+                        </div>
+                      )}
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
                       <div className="text-muted-foreground text-[10px] font-semibold uppercase tracking-[0.2em]">
-                        {t('queue.open')}
+                        {t('queue.detections')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.openTotal.toLocaleString()}
+                        {queueBreachLoading ? '...' : queueBreaches.detectionTotal.toLocaleString()}
                       </div>
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
@@ -1663,31 +1806,7 @@ export default function AnalyticsPage() {
                   </div>
                 </div>
 
-                <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-7">
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.siteLabel')}
-                    <input
-                      aria-label={t('queue.siteLabel')}
-                      value={queueFilterDraft.siteId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, siteId: event.target.value }))
-                      }
-                      placeholder={t('queue.sitePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.zoneLabel')}
-                    <input
-                      aria-label={t('queue.zoneLabel')}
-                      value={queueFilterDraft.zoneId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, zoneId: event.target.value }))
-                      }
-                      placeholder={t('queue.zonePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
+                <div className="border-border/60 mt-4 grid gap-3 border-t pt-4 md:grid-cols-2 xl:grid-cols-5">
                   <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
                     {t('queue.cameraLabel')}
                     <select
@@ -1699,6 +1818,8 @@ export default function AnalyticsPage() {
                       className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
                     >
                       <option value="">{t('queue.allCameras')}</option>
+                      {queueFilterDraft.cameraId && !queueCameraOptions.some((camera) => camera.id === queueFilterDraft.cameraId)
+                        ? <option value={queueFilterDraft.cameraId} disabled>{displayResourceName(undefined, 'camera', locale)}</option> : null}
                       {queueCameraOptions.map((camera) => (
                         <option key={camera.id} value={camera.id}>
                           {camera.name}
@@ -1706,64 +1827,9 @@ export default function AnalyticsPage() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.ruleTypeLabel')}
-                    <input
-                      aria-label={t('queue.ruleTypeLabel')}
-                      value={queueFilterDraft.ruleIntent}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          ruleIntent: event.target.value,
-                        }))
-                      }
-                      placeholder="queue_zone"
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.ruleLabel')}
-                    <input
-                      aria-label={t('queue.ruleLabel')}
-                      value={queueFilterDraft.ruleId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({ ...prev, ruleId: event.target.value }))
-                      }
-                      placeholder={t('queue.rulePlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.areaLabel')}
-                    <input
-                      aria-label={t('queue.areaLabel')}
-                      value={queueFilterDraft.geometryId}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          geometryId: event.target.value,
-                        }))
-                      }
-                      placeholder={t('queue.areaPlaceholder')}
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
-                  <label className="text-muted-foreground flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider">
-                    {t('queue.calibrationLabel')}
-                    <input
-                      aria-label={t('queue.calibrationLabel')}
-                      value={queueFilterDraft.calibrationVersion}
-                      onChange={(event) =>
-                        setQueueFilterDraft((prev) => ({
-                          ...prev,
-                          calibrationVersion: event.target.value,
-                        }))
-                      }
-                      placeholder={t('queue.calibrationPlaceholder')}
-                      inputMode="numeric"
-                      className="border-border bg-background text-foreground rounded-md border px-3 py-2 text-sm font-medium normal-case tracking-normal outline-none focus:border-cyan-500"
-                    />
-                  </label>
+                  <QueueResourceFilters filters={queueFilterDraft} cameras={queueCameras}
+                    floors={authorizedFloors.filter((floor) => !agentIdForFilter || floor.id === agentIdForFilter)}
+                    onChange={(key, value) => setQueueFilterDraft((previous) => ({ ...previous, [key]: value }))} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1808,7 +1874,7 @@ export default function AnalyticsPage() {
                             {group.label}
                           </div>
                           <div className="text-foreground mt-1 truncate text-sm font-semibold">
-                            {first?.name || first?.id || t('queue.noneYet')}
+                            {first ? displayResourceName(first.name, group.key === 'topFloor' ? 'floor' : group.key === 'topRule' ? 'rule' : 'zone', locale) : t('queue.noneYet')}
                           </div>
                           <div className="text-muted-foreground mt-1 text-xs">
                             {t('queue.alertCount', { count: first?.count ?? 0 })}
@@ -1832,12 +1898,12 @@ export default function AnalyticsPage() {
                         >
                           <div className="min-w-0">
                             <div className="text-foreground truncate font-semibold">
-                              {item.ruleName || item.ruleId || t('queue.unnamedRule')}
+                              {displayResourceName(item.ruleName, 'rule', locale)}
                             </div>
                             <div className="text-muted-foreground truncate text-xs">
-                              {item.floorName || item.floorId || t('queue.unknownFloor')} /{' '}
-                              {item.zoneName || item.zoneId || t('queue.unknownZone')} /{' '}
-                              {item.cameraName || item.cameraId || t('queue.unknownCamera')}
+                              {displayResourceName(item.floorName, 'floor', locale)} /{' '}
+                              {displayResourceName(item.zoneName, 'zone', locale)} /{' '}
+                              {displayResourceName(item.cameraName, 'camera', locale)}
                             </div>
                           </div>
                           <div className="text-muted-foreground text-xs">
@@ -1856,18 +1922,13 @@ export default function AnalyticsPage() {
                             <div className="truncate">
                               {t('queue.ruleType', {
                                 value: item.ruleIntent
-                                  ? humanizeToken(item.ruleIntent)
+                                  ? operatorTerm(item.ruleIntent, locale)
                                   : t('queue.notRecorded'),
                               })}
                             </div>
                             <div className="truncate">
                               {t('queue.area', {
-                                value: item.geometryId || t('queue.notRecorded'),
-                              })}
-                            </div>
-                            <div className="truncate">
-                              {t('queue.calibration', {
-                                value: item.calibrationVersion ?? t('queue.notRecorded'),
+                                value: displayResourceName(undefined, 'area', locale),
                               })}
                             </div>
                           </div>
@@ -1876,7 +1937,7 @@ export default function AnalyticsPage() {
                               {item.status === 'resolved'
                                 ? t('queue.statusResolved')
                                 : item.status
-                                  ? humanizeToken(item.status)
+                                  ? operatorTerm(item.status, locale)
                                   : t('queue.statusOpen')}
                             </Badge>
                             <span className="text-muted-foreground">
@@ -2169,9 +2230,7 @@ export default function AnalyticsPage() {
                     >
                       {leaderboardTab === 'direct'
                         ? analyticsCopy.leaderboards.directNotice
-                        : leaderboardTab === 'dwell'
-                          ? analyticsCopy.measurementTrust.rateUnavailable
-                          : analyticsCopy.leaderboards.sampledNotice}
+                        : analyticsCopy.leaderboards.sampledNotice}
                     </p>
 
                     <div className="bg-muted/30 border-border/50 flex-1 rounded-lg border p-4">
@@ -2183,9 +2242,7 @@ export default function AnalyticsPage() {
                             data-measurement-trust={
                               leaderboardTab === 'direct'
                                 ? 'direct_observation'
-                                : leaderboardTab === 'dwell'
-                                  ? 'unavailable'
-                                  : 'sampled_non_auditable'
+                                : 'sampled_non_auditable'
                             }
                             className="bg-card hover:bg-muted border-border/50 flex cursor-pointer items-center justify-between rounded-lg border p-4 transition-colors"
                           >
@@ -2300,31 +2357,22 @@ export default function AnalyticsPage() {
                         .map((c) => {
                           const floorName =
                             agents.find((a) => a.id === c.agentId)?.name ||
-                            c.agentId ||
                             t('directory.cameras.unknownFloor');
                           return (
                             <DirectoryCard
                               key={c.id}
-                              title={c.name || c.id}
+                              title={displayResourceName(c.name, 'camera', locale)}
                               subtitle={floorName}
                               badge={
-                                <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                  {cameraStatusLabel(c.status)}
+                                <Badge variant="neutral">
+                                  {t('directory.cameras.statusUnknown')}
                                 </Badge>
                               }
                               metrics={[
-                                {
-                                  label: t('directory.cameras.reference'),
-                                  value: (
-                                    <span className="text-muted-foreground font-mono text-xs">
-                                      {c.id}
-                                    </span>
-                                  ),
-                                },
                                 { label: t('directory.open'), value: t('directory.viewHistory') },
                               ]}
-                              onClick={() =>
-                                setSelectedEntity({ ...c, type: 'camera', floor: floorName })
+                              onClick={(event) =>
+                                openEntity({ ...c, type: 'camera', floor: floorName }, event.currentTarget)
                               }
                             />
                           );
@@ -2346,9 +2394,6 @@ export default function AnalyticsPage() {
                             <th className="px-4 py-3 text-center">
                               {t('directory.cameras.status')}
                             </th>
-                            <th className="px-4 py-3 text-center">
-                              {t('directory.cameras.reference')}
-                            </th>
                             <th className="rounded-e-lg px-4 py-3 text-end">
                               {analyticsCopy.directory.action}
                             </th>
@@ -2360,13 +2405,13 @@ export default function AnalyticsPage() {
                             .map((c) => {
                               const floorName =
                                 agents.find((a) => a.id === c.agentId)?.name ||
-                                c.agentId ||
                                 t('directory.cameras.unknownFloor');
                               return (
                                 <tr
                                   key={c.id}
-                                  onClick={() =>
-                                    setSelectedEntity({ ...c, type: 'camera', floor: floorName })
+                                  tabIndex={-1}
+                                  onClick={(event) =>
+                                    openEntity({ ...c, type: 'camera', floor: floorName }, event.currentTarget)
                                   }
                                   className="hover:bg-muted/40 group cursor-pointer transition-colors"
                                 >
@@ -2376,7 +2421,7 @@ export default function AnalyticsPage() {
                                         size={14}
                                         className="text-muted-foreground group-hover:text-cyan-500"
                                       />
-                                      {c.name || c.id}{' '}
+                                      {displayResourceName(c.name, 'camera', locale)}{' '}
                                       <ArrowUpRight
                                         size={12}
                                         className="opacity-0 group-hover:opacity-100"
@@ -2387,12 +2432,9 @@ export default function AnalyticsPage() {
                                     </div>
                                   </td>
                                   <td className="px-4 py-4 text-center">
-                                    <Badge variant={c.status === 'online' ? 'success' : 'danger'}>
-                                      {cameraStatusLabel(c.status)}
+                                    <Badge variant="neutral">
+                                      {t('directory.cameras.statusUnknown')}
                                     </Badge>
-                                  </td>
-                                  <td className="text-muted-foreground/70 px-4 py-4 text-center font-mono text-[10px]">
-                                    {c.id}
                                   </td>
                                   <td className="px-4 py-4 text-end">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
@@ -2438,10 +2480,10 @@ export default function AnalyticsPage() {
                             },
                             {
                               label: analyticsCopy.directory.estimatedDwell,
-                              value: analyticsCopy.common.unavailable,
+                              value: formatMinutes(s.dwellMinutes),
                             },
                           ]}
-                          onClick={() => setSelectedEntity(s)}
+                          onClick={(event) => openEntity(s, event.currentTarget)}
                         />
                       ))}
                       {directoryData.stores.length === 0 && (
@@ -2475,7 +2517,8 @@ export default function AnalyticsPage() {
                           {directoryData.stores.map((s) => (
                             <tr
                               key={s.id}
-                              onClick={() => setSelectedEntity(s)}
+                              tabIndex={-1}
+                              onClick={(event) => openEntity(s, event.currentTarget)}
                               className="hover:bg-muted/40 group cursor-pointer transition-colors"
                             >
                               <td className="px-4 py-4">
@@ -2489,7 +2532,6 @@ export default function AnalyticsPage() {
                                 <div className="text-muted-foreground mt-0.5 text-[10px]">
                                   {s.floor}
                                 </div>
-                                <CalibrationCorrelationLine source={s} />
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
                                 {formatAnalyticsValue(s.storeEntries, locale)}
@@ -2498,7 +2540,7 @@ export default function AnalyticsPage() {
                                 {formatAnalyticsValue(s.directReading, locale)}
                               </td>
                               <td className="px-4 py-4 text-center font-bold text-amber-500 dark:text-amber-300">
-                                {analyticsCopy.common.unavailable}
+                                {formatMinutes(s.dwellMinutes)}
                               </td>
                               <td className="px-4 py-4 text-end">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500 dark:text-cyan-400">
@@ -2569,7 +2611,7 @@ export default function AnalyticsPage() {
                                   value: analyticsCopy.common.unavailable,
                                 },
                               ]}
-                              onClick={() => setSelectedEntity(p)}
+                              onClick={(event) => openEntity(p, event.currentTarget)}
                             />
                           </div>
                         );
@@ -2617,7 +2659,8 @@ export default function AnalyticsPage() {
                               <tr
                                 key={p.id}
                                 data-measurement-trust={crossing.trust}
-                                onClick={() => setSelectedEntity(p)}
+                                tabIndex={-1}
+                                onClick={(event) => openEntity(p, event.currentTarget)}
                                 className="hover:bg-muted/40 group cursor-pointer transition-colors"
                               >
                                 <td className="px-4 py-4">
@@ -2631,7 +2674,6 @@ export default function AnalyticsPage() {
                                   <div className="text-muted-foreground mt-0.5 text-[10px]">
                                     {p.floor}
                                   </div>
-                                  <CalibrationCorrelationLine source={p} />
                                 </td>
                                 <td className="px-4 py-4 text-center font-bold text-blue-500 dark:text-blue-300">
                                   {formatAnalyticsValue(crossing.entries, locale)}
@@ -2700,7 +2742,7 @@ export default function AnalyticsPage() {
                               value: formatMinutes(p.dwellMinutes),
                             },
                           ]}
-                          onClick={() => setSelectedEntity(p)}
+                          onClick={(event) => openEntity(p, event.currentTarget)}
                         />
                       ))}
                       {directoryData.perimeters.length === 0 && (
@@ -2734,7 +2776,8 @@ export default function AnalyticsPage() {
                           {directoryData.perimeters.map((p) => (
                             <tr
                               key={p.id}
-                              onClick={() => setSelectedEntity(p)}
+                              tabIndex={-1}
+                              onClick={(event) => openEntity(p, event.currentTarget)}
                               className="hover:bg-muted/40 group cursor-pointer transition-colors"
                             >
                               <td className="px-4 py-4">
@@ -2748,7 +2791,6 @@ export default function AnalyticsPage() {
                                 <div className="text-muted-foreground mt-0.5 text-[10px]">
                                   {p.floor}
                                 </div>
-                                <CalibrationCorrelationLine source={p} />
                               </td>
                               <td className="px-4 py-4 text-center">
                                 <Badge variant="neutral">
@@ -2800,34 +2842,54 @@ export default function AnalyticsPage() {
             'bg-background/60 fixed inset-0 z-40 backdrop-blur-sm transition-opacity',
             selectedEntity ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
-          onClick={() => setSelectedEntity(null)}
+          onClick={closeEntity}
         />
         <div
           className={cn(
             'border-border bg-background fixed inset-y-0 z-50 flex w-full flex-col shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px]',
             isArabic ? 'left-0 border-r' : 'right-0 border-l',
-            selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-full' : 'translate-x-full',
+            selectedEntity ? 'translate-x-0' : isArabic ? '-translate-x-[200%]' : 'translate-x-[200%]',
           )}
+          inert={!selectedEntity}
+          role="dialog"
+          aria-modal="true"
+          aria-hidden={!selectedEntity}
+          aria-labelledby="analytics-history-heading"
           tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
-              setSelectedEntity(null);
+              e.stopPropagation();
+              closeEntity();
+            } else if (e.key === 'Tab') {
+              const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              )).filter((element) => element.getClientRects().length > 0);
+              const first = controls[0];
+              const last = controls.at(-1);
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last?.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+              }
             }
           }}
         >
           <div className="border-border bg-card flex items-start justify-between border-b p-4 sm:p-6">
             <div>
               <Badge variant="primary">{analyticsCopy.drilldown.badge}</Badge>
-              <h2 className="text-foreground mt-2 text-2xl font-bold tracking-tight">
+              <h2 id="analytics-history-heading" className="text-foreground mt-2 text-2xl font-bold tracking-tight">
                 {selectedEntity?.name ?? ''}
               </h2>
               <p className="text-muted-foreground mt-1 text-sm font-medium">
                 {selectedEntity?.floor ?? ''}
               </p>
-              <CalibrationCorrelationLine source={selectedEntity} />
             </div>
             <button
-              onClick={() => setSelectedEntity(null)}
+              ref={drilldownCloseRef}
+              aria-label={tPanelHeader('close')}
+              onClick={closeEntity}
               className="hover:bg-muted text-muted-foreground hover:text-foreground rounded p-2 transition-colors"
             >
               <ArrowRight size={20} />
@@ -2844,13 +2906,17 @@ export default function AnalyticsPage() {
               <div className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
                 {analyticsCopy.drilldown.accessDenied}
               </div>
+            ) : panelLoadFailed ? (
+              <div role="alert" className="border-border bg-card text-muted-foreground rounded-xl border p-6 text-sm">
+                {analyticsCopy.common.unavailable}
+              </div>
             ) : (
               <>
                 <div className="bg-muted mb-6 flex w-full rounded-lg p-1 sm:w-max">
                   {['Day', 'Week', 'Month'].map((r) => (
                     <button
                       key={r}
-                      onClick={() => setDrillDownRange(r)}
+                      onClick={() => { if (r !== drillDownRange) { resetPanel(); setDrillDownRange(r); } }}
                       className={cn(
                         'flex-1 rounded px-4 py-1.5 text-sm font-bold sm:flex-none',
                         drillDownRange === r

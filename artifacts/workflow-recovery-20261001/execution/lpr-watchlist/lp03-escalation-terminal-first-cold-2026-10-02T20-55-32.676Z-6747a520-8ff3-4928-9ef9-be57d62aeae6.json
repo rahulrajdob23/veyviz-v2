@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-10-02T20:55:32.671Z",
+  "dbName": "workflow_lpr_watchlist_e263cb951fa449c49efdd646295a250e",
+  "tenantId": "workflow-lpr-e263cb951fa4",
+  "boundary": "cold read after preserved premature assertion; not second escalation/browser pass",
+  "actions": [
+    {
+      "actionId": "17997bf3-4a60-42eb-bbdd-1c6dc1bea978",
+      "key": "lnpr-visit-decision:db3d27e7-3500-41f5-a13b-2543a7080097",
+      "note": "Owned escalated note",
+      "notificationStatus": "emitted",
+      "alertId": "lpr-escalated:workflow-lpr-e263cb951fa4:17997bf3-4a60-42eb-bbdd-1c6dc1bea978"
+    }
+  ],
+  "sourceAlerts": 1,
+  "createdWorkflows": 1,
+  "sourceReceipt": "lp03-escalation-terminal-2026-10-02T20-50-44.830Z-4a1b19b2-2dc6-4f92-ab1b-08dd3d6ea289-connected-ui.json"
+}

@@ -123,7 +123,28 @@ export type LnprVisitLedgerResponse = {
   };
 };
 
-export type LprMediaState = 'available' | 'restricted' | 'missing' | 'processing';
+export type LprMediaState =
+  | 'available'
+  | 'restricted'
+  | 'missing'
+  | 'processing'
+  | 'expired'
+  | 'unavailable';
+
+function normalizeLprMediaState(value: unknown): LprMediaState | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (
+    value === 'available' ||
+    value === 'restricted' ||
+    value === 'missing' ||
+    value === 'processing' ||
+    value === 'expired' ||
+    value === 'unavailable'
+  ) {
+    return value;
+  }
+  return 'unavailable';
+}
 
 export type LnprInspectorResponse = LnprVisitLedgerEntry | null;
 
@@ -172,6 +193,8 @@ export type LnprVisitorLogEntry = {
 };
 
 export type LprVisitDecision = {
+  notificationStatus?: string;
+  idempotencyKey?: string;
   id: string;
   decision:
     | 'denied_entry'
@@ -247,6 +270,7 @@ export type LnprQueryFilters = {
   agentId?: string;
   page?: number;
   limit?: number;
+  includePagination?: boolean;
   from?: number | Date | null;
   to?: number | Date | null;
   plateText?: string;
@@ -408,7 +432,7 @@ function normalizeListPayload(raw: unknown): {
   return { items, metaRaw };
 }
 
-function normalizeSnapshot(value: unknown): LprVisitSnapshot | undefined {
+function normalizeSnapshot(value: unknown, visitId: string): LprVisitSnapshot | undefined {
   if (!value || typeof value !== 'object') {
     return undefined;
   }
@@ -431,17 +455,22 @@ function normalizeSnapshot(value: unknown): LprVisitSnapshot | undefined {
   const evidenceRef =
     typeof relationRefs?.evidenceRef === 'string' ? relationRefs.evidenceRef.trim() : '';
   const ownerRef = typeof media?.ref === 'string' ? media.ref.trim() : '';
+  const ownerState = normalizeLprMediaState(media?.state);
   const resolvedAlertRef =
-    media?.owner === 'alerts' && media?.state === 'available' ? ownerRef || alertRef : '';
+    media?.owner === 'alerts' && ownerState === 'available' ? ownerRef || alertRef : '';
   const rawImageUrl = typeof record.imageUrl === 'string' ? record.imageUrl.trim() : '';
-  const imageUrl = resolvedAlertRef
-    ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
-      alertMediaPreviewUrl(resolvedAlertRef))
-    : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
-  const ownerState = media?.state;
+  const deniedMedia = ownerState !== undefined && ownerState !== 'available';
+  const imageUrl = deniedMedia
+    ? ''
+    : resolvedAlertRef
+      ? (sanitizeAlertMediaUrl(rawImageUrl || undefined, resolvedAlertRef, 'preview', true) ??
+        alertMediaPreviewUrl(resolvedAlertRef))
+      : media?.state === 'available' && media.reason === 'stored_object' && tag !== 'pass'
+        ? `/web-api/media/lpr/visits/${encodeURIComponent(visitId)}/snapshot?kind=${tag}`
+        : (sanitizeAlertMediaUrl(rawImageUrl || undefined, undefined, 'preview', false) ?? '');
   const mediaState: LprMediaState = imageUrl
     ? 'available'
-    : ownerState === 'restricted' || ownerState === 'processing' || ownerState === 'missing'
+    : ownerState && ownerState !== 'available'
       ? ownerState
       : evidenceRef
         ? 'processing'
@@ -551,6 +580,9 @@ function normalizeVisitDecision(value: unknown): LprVisitDecision | null {
         ? record.id.trim()
         : `${rawDecision}:${normalizeTimestamp(record.createdAt)}`,
     decision: rawDecision as LprVisitDecision['decision'],
+    notificationStatus:
+      typeof record.notificationStatus === 'string' ? record.notificationStatus : undefined,
+    idempotencyKey: typeof record.idempotencyKey === 'string' ? record.idempotencyKey : undefined,
     approvalNote:
       typeof record.approvalNote === 'string' && record.approvalNote.trim()
         ? record.approvalNote.trim()
@@ -761,12 +793,12 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
     return null;
   }
 
-  const entrySnapshot = normalizeSnapshot(record.entrySnapshot);
-  const exitSnapshot = normalizeSnapshot(record.exitSnapshot);
+  const entrySnapshot = normalizeSnapshot(record.entrySnapshot, id);
+  const exitSnapshot = normalizeSnapshot(record.exitSnapshot, id);
   const snapshots = [
     ...(Array.isArray(record.snapshots)
       ? record.snapshots
-          .map((item) => normalizeSnapshot(item))
+          .map((item) => normalizeSnapshot(item, id))
           .filter((item): item is LprVisitSnapshot => Boolean(item))
       : []),
     ...(entrySnapshot ? [entrySnapshot] : []),
@@ -798,16 +830,18 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
       : typeof record.recordingUrl === 'string'
         ? record.recordingUrl.trim()
         : '';
-  const recordingUrl = recordingRef
-    ? (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, recordingRef) ??
-      recordingClipUrl(recordingRef))
-    : (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, undefined) ?? '');
+  const ownerRecordingState = normalizeLprMediaState(recordingRecord?.state);
+  const deniedRecording = ownerRecordingState !== undefined && ownerRecordingState !== 'available';
+  const recordingUrl = deniedRecording
+    ? ''
+    : recordingRef
+      ? (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, recordingRef) ??
+        recordingClipUrl(recordingRef))
+      : (sanitizeRecordingClipUrl(rawRecordingUrl || undefined, undefined) ?? '');
   const recordingState: LprMediaState = recordingUrl
     ? 'available'
-    : recordingRecord?.state === 'restricted' ||
-        recordingRecord?.state === 'processing' ||
-        recordingRecord?.state === 'missing'
-      ? recordingRecord.state
+    : ownerRecordingState && ownerRecordingState !== 'available'
+      ? ownerRecordingState
       : 'missing';
   const recording: LprRecordingRef | undefined =
     recordingRecord || rawRecordingUrl || recordingRef
@@ -1052,14 +1086,38 @@ export function formatLprPolicyLabel(
   return 'Unconfigured';
 }
 
-export function formatLprVisitDecisionLabel(decision?: LprVisitDecision['decision']): string {
-  if (decision === 'denied_entry') return 'Denied entry';
-  if (decision === 'authorized_once') return 'Authorized once';
-  if (decision === 'authorized_by_manager') return 'Authorized by manager';
-  if (decision === 'false_read') return 'False read';
-  if (decision === 'escalated') return 'Escalated';
-  if (decision === 'resolved') return 'Resolved';
-  return 'No visit decision';
+export const LPR_VISIT_DECISION_LABEL_KEYS = {
+  denied_entry: 'inspector.decisionLabels.denied_entry',
+  authorized_once: 'inspector.decisionLabels.authorized_once',
+  authorized_by_manager: 'inspector.decisionLabels.authorized_by_manager',
+  false_read: 'inspector.decisionLabels.false_read',
+  escalated: 'inspector.decisionLabels.escalated',
+  resolved: 'inspector.decisionLabels.resolved',
+  none: 'inspector.decisionLabels.none',
+} as const;
+
+export type LprVisitDecisionLabelKey =
+  (typeof LPR_VISIT_DECISION_LABEL_KEYS)[keyof typeof LPR_VISIT_DECISION_LABEL_KEYS];
+
+const ENGLISH_LPR_VISIT_DECISION_LABELS: Record<
+  keyof typeof LPR_VISIT_DECISION_LABEL_KEYS,
+  string
+> = {
+  denied_entry: 'Denied entry',
+  authorized_once: 'Authorized once',
+  authorized_by_manager: 'Authorized by manager',
+  false_read: 'False read',
+  escalated: 'Escalated',
+  resolved: 'Resolved',
+  none: 'No visit decision',
+};
+
+export function formatLprVisitDecisionLabel(
+  decision?: LprVisitDecision['decision'],
+  translate?: (key: LprVisitDecisionLabelKey) => string,
+): string {
+  const key = LPR_VISIT_DECISION_LABEL_KEYS[decision ?? 'none'];
+  return translate ? translate(key) : ENGLISH_LPR_VISIT_DECISION_LABELS[decision ?? 'none'];
 }
 
 export function formatLnprSessionLabel(status: LnprVisitLedgerEntry['status']): string {
@@ -1240,8 +1298,10 @@ export function normalizeLprVisitSummary(raw: unknown): LprVisitSummary {
 
 export function buildLnprQueryString(filters: LnprQueryFilters): string {
   const params = new URLSearchParams();
-  params.set('page', String(filters.page ?? 1));
-  params.set('limit', String(filters.limit ?? 20));
+  if (filters.includePagination !== false) {
+    params.set('page', String(filters.page ?? 1));
+    params.set('limit', String(filters.limit ?? 20));
+  }
 
   if (filters.cameraId?.trim()) params.set('cameraId', filters.cameraId.trim());
   if (filters.agentId?.trim()) params.set('agentId', filters.agentId.trim());

@@ -1,13 +1,23 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
+  Optional,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { TaxonomyFenceService } from './taxonomy-fence.service';
 import { createHash, randomUUID } from 'crypto';
+import { SitesService } from './sites.service';
+import { SiteEntity } from '../models/site.model';
+import {
+  DrawingPresentationRequestSchema,
+  type DrawingPresentationResponse,
+} from '@veyviz/shared/dist/domain/drawing-presentation';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. Same reason as `ai-rule-criteria.service.ts`.
 import {
@@ -19,6 +29,7 @@ import {
   DrawingMeasurementBindingV1Schema,
   DrawingRuleActivationRequestSchema,
   DrawingRuleRevisionV2Schema,
+  DrawingRuleSetDraftSchema,
   MEASUREMENT_V2_LIMITS,
   MeasurementConfigProjectionV2Schema,
   type DrawingGeometryRevisionV2,
@@ -42,12 +53,14 @@ import {
   MeasurementBindingRevisionEntity,
   MeasurementConfigProjectionOutboxEntity,
 } from '../models/drawing-revisions.model';
+import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
 import { SyncCounterEntity } from '../models/sync-counter.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { MeasurementConfigDeliveryService } from './measurement-config-delivery.service';
 
 type Actor = { actorId?: string };
 
@@ -157,6 +170,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     private readonly bindingModel: Model<MeasurementBindingRevisionEntity>,
     @InjectModel(DrawingRuleRevisionEntity.name)
     private readonly ruleModel: Model<DrawingRuleRevisionEntity>,
+    @InjectModel(AiRuleCriteriaEntity.name)
+    private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
     @InjectModel(MeasurementConfigProjectionOutboxEntity.name)
     private readonly projectionModel: Model<MeasurementConfigProjectionOutboxEntity>,
     @InjectModel(CameraEntity.name)
@@ -166,7 +181,303 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     @InjectModel(SyncCounterEntity.name)
     private readonly syncCounterModel: Model<SyncCounterEntity>,
     private readonly outbox: TopologySyncOutboxService,
+    @Optional() private readonly delivery?: MeasurementConfigDeliveryService,
+    private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    private readonly sites: SitesService = undefined!,
+    @InjectModel(SiteEntity.name) private readonly siteModel: Model<SiteEntity> = undefined!,
   ) {}
+
+  readRuntimeCapabilities(tenantId: string) {
+    return this.delivery?.readCapabilities(tenantId) ?? Promise.resolve(null);
+  }
+
+  async assertRuntimeCapabilities(
+    tenantId: string,
+    set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
+  ) {
+    const flags = readMeasurementV2Flags(process.env);
+    if (!isMeasurementV2EnabledForTenant(flags, tenantId) || flags.ruleEngineMode !== 'active')
+      throw new ServiceUnavailableException(
+        'Canonical Drawing handoff is not enabled for this tenant; the complete draft remains saved',
+      );
+    const capabilities = await this.readRuntimeCapabilities(tenantId);
+    if (!capabilities?.available)
+      throw new ServiceUnavailableException(
+        'Canonical Drawing execution is unavailable; the complete draft remains saved',
+      );
+    for (const binding of set.bindings)
+      if (
+        binding.enabled &&
+        !capabilities.supportedMeasurementKinds.includes(binding.measurementKind)
+      )
+        throw new BadRequestException({
+          message: `Measurement kind ${binding.measurementKind} is unavailable in the active runtime`,
+          reason: 'unsupported_evidence',
+        });
+    for (const rule of set.rules)
+      if (rule.enabled)
+        for (const predicate of rule.condition.predicates)
+          if (
+            !(capabilities.supportedPredicates as readonly string[]).includes(predicate.predicate)
+          )
+            throw new BadRequestException({
+              message: `Incident predicate ${predicate.predicate} is unavailable in the active runtime`,
+              reason: 'unsupported_evidence',
+            });
+    return capabilities;
+  }
+
+  /** The calibration owner supplies its existing transaction; never activate records
+   * through a sequence of separately committing public operations. */
+  async publishCalibrationRuleSet(
+    session: ClientSession,
+    camera: CameraEntity,
+    published: CameraCalibrationEntity,
+    previous: CameraCalibrationEntity | null,
+    actor: Actor = {},
+    alertTypes?: Record<string, ResolvedAlertType | null>,
+  ) {
+    const flags = readMeasurementV2Flags(process.env);
+    if (
+      !session ||
+      !isMeasurementV2EnabledForTenant(flags, camera.tenantId) ||
+      flags.ruleEngineMode !== 'active'
+    )
+      throw new ServiceUnavailableException(
+        'Canonical Drawing handoff is not enabled for this tenant; the complete draft is saved for review',
+      );
+    const set = this.parse(
+      DrawingRuleSetDraftSchema,
+      published.drawingRuleSet,
+      'complete drawing rule set',
+    );
+    if (
+      previous &&
+      !previous.drawingRuleSet &&
+      (previous.entranceLines?.length ?? 0) + (previous.perimeterPolygons?.length ?? 0) > 0
+    )
+      throw new ConflictException(
+        'Legacy rule migration requires exact reviewed compatibility; existing legacy evaluation is preserved',
+      );
+    const scope = { tenantId: camera.tenantId, registryId: camera.id };
+    const [bindingRows, ruleRows] = await Promise.all([
+      this.bindingModel
+        .find(scope)
+        .session(session)
+        .lean<MeasurementBindingRevisionEntity[]>()
+        .exec(),
+      this.ruleModel.find(scope).session(session).lean<DrawingRuleRevisionEntity[]>().exec(),
+    ]);
+    const currentBindings = new Map(
+      bindingRows
+        .filter((row) => row.active && !row.withdrawn)
+        .map((row) => [row.measurementBindingId, row]),
+    );
+    const currentRules = new Map(
+      ruleRows.filter((row) => row.active && !row.withdrawn).map((row) => [row.ruleId, row]),
+    );
+    const bindingIds = new Set(set.bindings.map((binding) => binding.measurementBindingId));
+    const ruleIds = new Set(set.rules.map((rule) => rule.ruleId));
+    const geometryIds = new Set([
+      ...set.bindings.map((binding) => binding.geometryId),
+      ...set.rules.map((rule) => rule.geometryId),
+    ]);
+    if (geometryIds.size > MEASUREMENT_V2_LIMITS.maxProjectionSetSize)
+      throw new BadRequestException('Complete Drawing set exceeds the geometry projection limit');
+    for (const binding of set.bindings) {
+      if (
+        bindingRows.some(
+          (row) => row.measurementBindingId === binding.measurementBindingId && row.withdrawn,
+        )
+      )
+        throw new ConflictException('Deleted measurement binding cannot be resurrected');
+      const current = currentBindings.get(binding.measurementBindingId);
+      const expected =
+        binding.baseRevisionId ??
+        (previous?.drawingRuleSet ? current?.bindingRevisionId : undefined);
+      this.assertBaseRevision(expected, current?.bindingRevisionId, 'binding');
+      const geometry = this.findDrawnGeometry(published, binding.geometryId);
+      if (DRAWING_INTENT_GEOMETRY[binding.intent] !== geometry.geometryType)
+        throw new BadRequestException('Measurement binding intent does not match geometry');
+      if (
+        ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(binding.intent) &&
+        !camera.enabledAiRuleIntents?.includes(binding.intent)
+      )
+        throw new BadRequestException(`Camera is not assigned AI intent ${binding.intent}`);
+      if (binding.intent === 'lpr_gate' && !camera.lnprEnabled)
+        throw new BadRequestException('LPR binding requires an LNPR-enabled camera');
+      const drawn = [...published.entranceLines, ...published.perimeterPolygons].find(
+        (item) => item.id === binding.geometryId,
+      );
+      if (drawn?.enabled === false && binding.enabled)
+        throw new BadRequestException(
+          'Enabled binding cannot reference a disabled measurement geometry',
+        );
+    }
+    for (const rule of set.rules) {
+      if (ruleRows.some((row) => row.ruleId === rule.ruleId && row.withdrawn))
+        throw new ConflictException('Deleted drawing rule cannot be resurrected');
+      const current = currentRules.get(rule.ruleId);
+      this.assertBaseRevision(
+        rule.baseRevisionId ?? (previous?.drawingRuleSet ? current?.ruleRevisionId : undefined),
+        current?.ruleRevisionId,
+        'rule',
+      );
+      if (rule.enabled && rule.reviewStatus !== 'approved')
+        throw new BadRequestException('Enabled Drawing rules require approval before publication');
+      assertDrawingAlertTypeUsable(
+        rule.alertTypeKey,
+        rule.alertTypeKey ? alertTypes?.[rule.alertTypeKey] : null,
+        camera,
+      );
+    }
+    const now = new Date();
+    const version = published.calibrationVersion!;
+    const geometries = new Map<string, DrawingGeometryRevisionV2>();
+    for (const geometryId of geometryIds) {
+      const drawn = this.findDrawnGeometry(published, geometryId);
+      const revision = this.parse(
+        DrawingGeometryRevisionV2Schema,
+        {
+          ...scope,
+          siteId: camera.siteId,
+          cameraId: camera.cameraId,
+          calibrationVersion: version,
+          geometryId,
+          geometryRevisionId: `geo_${randomUUID()}`,
+          geometryHash: this.hash({
+            geometryId,
+            geometryType: drawn.geometryType,
+            points: drawn.points,
+          }),
+          geometryType: drawn.geometryType,
+          points: drawn.points,
+          createdBy: actor.actorId ?? 'system',
+          createdAt: now.toISOString(),
+        },
+        'geometry revision',
+      );
+      await this.geometryModel.create([{ ...revision, createdAt: now }], { session });
+      geometries.set(geometryId, revision);
+    }
+    // Omission is withdrawal. Disabled entries remain current identities with
+    // enabled=false, so they can be re-enabled without resurrecting tombstones.
+    if (bindingRows.length)
+      await this.bindingModel
+        .updateMany(
+          { ...scope, measurementBindingId: { $nin: [...bindingIds] }, withdrawn: false },
+          { $set: { active: false, withdrawn: true } },
+          { session },
+        )
+        .exec();
+    if (ruleRows.length)
+      await this.ruleModel
+        .updateMany(
+          { ...scope, ruleId: { $nin: [...ruleIds] }, withdrawn: false },
+          { $set: { active: false, withdrawn: true } },
+          { session },
+        )
+        .exec();
+    for (const binding of set.bindings) {
+      const current = currentBindings.get(binding.measurementBindingId);
+      await this.supersedeActive(
+        this.bindingModel,
+        session,
+        { ...scope, measurementBindingId: binding.measurementBindingId, active: true },
+        'bindingRevisionId',
+        binding.baseRevisionId ??
+          (previous?.drawingRuleSet ? current?.bindingRevisionId : undefined),
+        'measurement binding',
+      );
+      const geometryRevisionId = geometries.get(binding.geometryId)!.geometryRevisionId;
+      const { baseRevisionId: _base, ...fields } = binding;
+      const draft = {
+        ...fields,
+        ...scope,
+        siteId: camera.siteId,
+        cameraId: camera.cameraId,
+        calibrationVersion: version,
+        bindingRevisionId: `mbr_${randomUUID()}`,
+        createdBy: current?.binding.createdBy ?? actor.actorId ?? 'system',
+        createdAt: current?.binding.createdAt ?? now.toISOString(),
+        updatedBy: actor.actorId ?? 'system',
+        updatedAt: now.toISOString(),
+      };
+      const revision = this.parse(
+        DrawingMeasurementBindingV1Schema,
+        { ...draft, bindingHash: this.contentHash(draft, geometryRevisionId) },
+        'measurement binding',
+      );
+      await this.bindingModel.create(
+        [
+          {
+            ...scope,
+            calibrationVersion: version,
+            measurementBindingId: binding.measurementBindingId,
+            bindingRevisionId: revision.bindingRevisionId,
+            geometryRevisionId,
+            active: true,
+            withdrawn: false,
+            binding: revision,
+            createdAt: now,
+            createdBy: actor.actorId ?? 'system',
+          },
+        ],
+        { session },
+      );
+    }
+    for (const rule of set.rules) {
+      const current = currentRules.get(rule.ruleId);
+      const baseRevisionId =
+        rule.baseRevisionId ?? (previous?.drawingRuleSet ? current?.ruleRevisionId : undefined);
+      await this.supersedeActive(
+        this.ruleModel,
+        session,
+        { ...scope, ruleId: rule.ruleId, active: true },
+        'ruleRevisionId',
+        baseRevisionId,
+        'drawing rule',
+      );
+      const geometryRevisionId = geometries.get(rule.geometryId)!.geometryRevisionId;
+      const draft = {
+        ...rule,
+        baseRevisionId,
+        ...scope,
+        cameraId: camera.cameraId,
+        calibrationVersion: version,
+        ruleRevisionId: `rr_${randomUUID()}`,
+        active: true,
+        updatedBy: actor.actorId ?? 'system',
+        updatedAt: now.toISOString(),
+      };
+      const revision = this.parse(
+        DrawingRuleRevisionV2Schema,
+        { ...draft, ruleHash: this.contentHash(draft, geometryRevisionId) },
+        'drawing rule',
+      );
+      await this.ruleModel.create(
+        [
+          {
+            ...scope,
+            calibrationVersion: version,
+            ruleId: rule.ruleId,
+            ruleRevisionId: revision.ruleRevisionId,
+            geometryRevisionId,
+            active: true,
+            withdrawn: false,
+            rule: revision,
+            createdAt: now,
+            createdBy: actor.actorId ?? 'system',
+          },
+        ],
+        { session },
+      );
+    }
+    const projection = await this.projectConfiguration(session, camera, version, now);
+    if (!projection)
+      throw new ServiceUnavailableException('Canonical configuration handoff is unavailable');
+    return projection;
+  }
 
   // --- geometry -------------------------------------------------------------
 
@@ -200,6 +511,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       camera.id,
       request.calibrationVersion,
     );
+    if (published.drawingRuleSet)
+      throw new ConflictException(
+        'Use the reviewed complete Drawing publication to change canonical configuration',
+      );
     const drawn = this.findDrawnGeometry(published, request.geometryId);
     const geometryHash = this.hash({
       geometryId: request.geometryId,
@@ -243,7 +558,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     try {
-      await this.geometryModel.create([{ ...revision, createdAt: now }]);
+      await this.inTransaction('drawing geometry creation', async (session) => {
+        await this.sites.assertActive(camera.siteId, tenantId, session);
+        await this.geometryModel.create([{ ...revision, createdAt: now }], session ? { session } : undefined);
+      });
     } catch (error) {
       // Check-then-create races itself: two operators opening the same camera both miss the
       // `existing` read and both insert, and the unique index on the content identity refuses the
@@ -257,7 +575,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
         .lean<DrawingGeometryRevisionEntity>()
         .exec();
       if (!raced) {
-        throw error;
+        throw new ConflictException('Geometry changed; reload before saving');
       }
       return { data: this.toGeometryDto(raced), created: false };
     }
@@ -344,6 +662,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     await this.inTransaction('measurement binding activation', async (session) => {
+      await this.assertIndependentWriterAllowed(camera, session);
       await this.assertProjectionHasRoom(session, camera, request.calibrationVersion, {
         set: 'bindings',
         isNew: !current,
@@ -427,6 +746,71 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
 
   // --- rules ----------------------------------------------------------------
 
+  /** A bounded owner read; names come only from current tenant-owned Drawing records. */
+  async listPresentation(input: unknown): Promise<DrawingPresentationResponse> {
+    const request = this.parse(DrawingPresentationRequestSchema, input, 'drawing presentation');
+    const { tenantId } = request;
+    if ([tenantId, ...request.registryIds].some(id => id !== id.trim() || !id.trim()))
+      throw new BadRequestException('Drawing presentation requires exact nonblank identifiers');
+    if (!this.siteModel) throw new ServiceUnavailableException('Drawing site authority unavailable');
+    const registryIds = [...new Set(request.registryIds)];
+    // Registry IDs are tenant-scoped. Unknown and foreign IDs are both omitted; probing
+    // other tenants would reveal existence and reject valid IDs shared by two tenants.
+    const cameras = await this.cameraModel.find({ tenantId, id: { $in: registryIds } })
+      .select('id tenantId siteId siteArchived').limit(registryIds.length + 1)
+      .lean<CameraEntity[]>().exec();
+    if (cameras.length > registryIds.length || cameras.some(camera =>
+      camera.tenantId !== tenantId || !camera.siteId || !registryIds.includes(camera.id)) ||
+      new Set(cameras.map(camera => camera.id)).size !== cameras.length)
+      throw new ForbiddenException('Drawing presentation scope is unavailable');
+    if (!cameras.length) return { tenantId, items: [] };
+    const siteIds = [...new Set(cameras.map(camera => camera.siteId))];
+    const sites = await this.siteModel.find({ tenantId, id: { $in: siteIds } })
+      .select('id tenantId status').lean<SiteEntity[]>().exec();
+    const siteById = new Map(sites.map(site => [site.id, site]));
+    if (cameras.some(camera => siteById.get(camera.siteId)?.tenantId !== tenantId))
+      throw new ForbiddenException('Drawing presentation scope is unavailable');
+    const currentCameras = cameras.filter(camera => !camera.siteArchived &&
+      siteById.get(camera.siteId)?.status !== 'archived');
+    const currentIds = currentCameras.map(camera => camera.id);
+    if (!currentIds.length) return { tenantId, items: [] };
+    const [calibrations, rules] = await Promise.all([
+      this.calibrationModel.find({ tenantId, registryId: { $in: currentIds }, calibrationVersion: { $exists: true } })
+        .select('tenantId registryId siteId status calibrationVersion entranceLines perimeterPolygons ignoreRegions')
+        .sort({ calibrationVersion: -1, _id: -1 }).lean<CameraCalibrationEntity[]>().exec(),
+      this.ruleModel.find({ tenantId, registryId: { $in: currentIds } })
+        .select('registryId ruleId rule createdAt withdrawn').sort({ createdAt: -1, _id: -1 })
+        .lean<DrawingRuleRevisionEntity[]>().exec(),
+    ]);
+    const calibrationByRegistry = new Map<string, CameraCalibrationEntity>();
+    for (const calibration of calibrations)
+      if (!calibrationByRegistry.has(calibration.registryId))
+        calibrationByRegistry.set(calibration.registryId, calibration);
+    const rulesByRegistry = new Map<string, DrawingPresentationResponse['items'][number]['rules']>();
+    const seenRules = new Map<string, Set<string>>();
+    for (const row of rules) {
+      const seen = seenRules.get(row.registryId) ?? new Set<string>();
+      if (seen.has(row.ruleId)) continue;
+      seen.add(row.ruleId);
+      seenRules.set(row.registryId, seen);
+      if (row.withdrawn) continue;
+      const items = rulesByRegistry.get(row.registryId) ?? [];
+      items.push({ ruleId: row.ruleId, name: row.rule.name, geometryId: row.rule.geometryId });
+      rulesByRegistry.set(row.registryId, items);
+    }
+    return { tenantId, items: currentCameras.map(camera => {
+      const calibration = calibrationByRegistry.get(camera.id);
+      if (calibration && calibration.siteId !== camera.siteId)
+        throw new ForbiddenException('Drawing presentation scope is unavailable');
+      const geometries = calibration?.status === 'published'
+        ? [...(calibration.entranceLines ?? []), ...(calibration.perimeterPolygons ?? []), ...(calibration.ignoreRegions ?? [])]
+          .map(geometry => ({ geometryId: geometry.id, name: geometry.name }))
+        : [];
+      return { registryId: camera.id, siteId: camera.siteId,
+        rules: rulesByRegistry.get(camera.id) ?? [], geometries };
+    }) };
+  }
+
   /**
    * One row per rule, and it is the rule's CURRENT revision.
    *
@@ -474,7 +858,6 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     this.reject(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const request = this.parse(DrawingRuleActivationRequestSchema, body, 'drawing rule');
-    this.assertAlertTypeUsable(request.alertTypeKey, alertType, camera);
     const geometry = await this.requireGeometryRevision(
       tenantId,
       camera.id,
@@ -556,6 +939,12 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     );
 
     await this.inTransaction('drawing rule activation', async (session) => {
+      if (request.alertTypeKey) {
+        if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+        const types = await this.taxonomyFences.resolve(session, tenantId, [request.alertTypeKey]);
+        assertDrawingAlertTypeUsable(request.alertTypeKey, types[request.alertTypeKey], camera);
+      }
+      await this.assertIndependentWriterAllowed(camera, session);
       await this.assertProjectionHasRoom(session, camera, request.calibrationVersion, {
         set: 'rules',
         isNew: !current,
@@ -601,20 +990,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * are remapped OR DEACTIVATED", so switching the rule off is one of the two ways out.
    */
   async listRulesReferencingAlertType(tenantId: string, alertTypeKey: string) {
-    const rows = await this.ruleModel
-      .find({ tenantId, active: true, withdrawn: false })
-      .lean<DrawingRuleRevisionEntity[]>()
-      .exec();
-    return {
-      data: rows
-        .filter((row) => row.rule?.alertTypeKey === alertTypeKey)
-        .map((row) => ({
-          ruleId: row.ruleId,
-          ruleRevisionId: row.ruleRevisionId,
-          registryId: row.registryId,
-          name: row.rule.name,
-        })),
-    };
+    if (!this.taxonomyFences) throw new ServiceUnavailableException('Drawing taxonomy authority unavailable');
+    return this.taxonomyFences.references(tenantId, alertTypeKey);
   }
 
   /** The switch-off `ai_rule_criteria` never had. The revision stays; `active` goes false. */
@@ -899,6 +1276,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * to pay for it twice.
    */
   private async seedProjectionIfMissing(camera: CameraEntity, calibrationVersion: number) {
+    if (camera.siteArchived === true) return null;
     if (!isMeasurementV2EnabledForTenant(readMeasurementV2Flags(process.env), camera.tenantId)) {
       return null;
     }
@@ -911,9 +1289,10 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     }
     // Through the same writer as every other row, so the sequence, the transaction and the shape
     // cannot drift from the ones activation writes.
-    return this.inTransaction('measurement configuration seed', (session) =>
-      this.projectConfiguration(session, camera, calibrationVersion, new Date()),
-    );
+    return this.inTransaction('measurement configuration seed', async (session) => {
+      await this.sites.assertActive(camera.siteId, camera.tenantId, session);
+      return this.projectConfiguration(session, camera, calibrationVersion, new Date());
+    });
   }
 
   /**
@@ -1247,6 +1626,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       ...(options.requireActive ? { active: true } : {}),
     };
     const matched = await this.inTransaction(`${options.label} deactivation`, async (session) => {
+      await this.assertIndependentWriterAllowed(camera, session);
       await options.beforeWithdraw?.(session);
       // Read the rows before flipping them: the projection has to be rebuilt for the calibration
       // version each row sits on, and after the update there is nothing left that names it.
@@ -1281,6 +1661,23 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
   }
 
   /** The active rules that name this binding, so its switch-off cannot orphan one. */
+  private async assertIndependentWriterAllowed(
+    camera: CameraEntity,
+    session: ClientSession | null,
+  ) {
+    await this.sites.assertActive(camera.siteId, camera.tenantId, session);
+    const published = await this.calibrationModel
+      .findOne({ tenantId: camera.tenantId, registryId: camera.id, status: 'published' })
+      .sort({ calibrationVersion: -1 })
+      .session(session ?? null)
+      .lean<CameraCalibrationEntity>()
+      .exec();
+    if (published?.drawingRuleSet)
+      throw new ConflictException(
+        'Use the reviewed complete Drawing publication to change canonical configuration',
+      );
+  }
+
   private async rulesReferencingBinding(
     session: ClientSession | null,
     camera: CameraEntity,
@@ -1340,62 +1737,6 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * "Belongs to the same tenant" is answered by construction: `alert-types.list` is tenant-scoped
    * by its own handler, so a row from another tenant cannot be in the answer.
    */
-  private assertAlertTypeUsable(
-    alertTypeKey: string | undefined,
-    alertType: ResolvedAlertType | null | undefined,
-    camera: CameraEntity,
-  ) {
-    if (!alertTypeKey) {
-      return;
-    }
-    if (alertType === undefined) {
-      throw new BadRequestException(
-        `alert type ${alertTypeKey} was not resolved, so the rule cannot be mapped to it`,
-      );
-    }
-    if (alertType === null) {
-      throw new BadRequestException(`alert type ${alertTypeKey} does not exist for this tenant`);
-    }
-    if (alertType.key !== alertTypeKey) {
-      throw new BadRequestException(`alert type ${alertTypeKey} was resolved as ${alertType.key}`);
-    }
-    if (!alertType.enabled) {
-      throw new BadRequestException(`alert type ${alertTypeKey} is disabled`);
-    }
-    this.assertScopeAdmitsCamera(alertTypeKey, alertType.scope, camera);
-  }
-
-  private assertScopeAdmitsCamera(
-    alertTypeKey: string,
-    scope: ResolvedAlertType['scope'],
-    camera: CameraEntity,
-  ) {
-    if (!scope) {
-      return;
-    }
-    const refuse = (reason: string) => {
-      throw new BadRequestException(`alert type ${alertTypeKey} ${reason}`);
-    };
-    const admits = (named: string[] | undefined, ...held: Array<string | undefined>) =>
-      !named ||
-      named.length === 0 ||
-      held.some((value) => value !== undefined && named.includes(value));
-
-    if (!admits(scope.siteIds, camera.siteId)) refuse('is scoped to other sites');
-    if (!admits(scope.agentIds, camera.agentId)) refuse('is scoped to other agents');
-    // Either identifier admits it: a scope written against the registry id and one written against
-    // the canonical camera id both mean this camera.
-    if (!admits(scope.cameraIds, camera.cameraId, camera.id)) refuse('is scoped to other cameras');
-    if (!admits(scope.zoneIds, camera.zoneId)) refuse('is scoped to zones this camera is not in');
-    // A camera row carries a `floorLabel` and no floor id, so a floor scope cannot be evaluated
-    // from here. Unevaluable is REFUSED, not assumed compatible — the operator widens the alert
-    // type or drops the floor scope, and either way nobody is told a rule is mapped when the
-    // mapping was never checked.
-    if (scope.floorIds && scope.floorIds.length > 0) {
-      refuse('is scoped by floor, which a camera-level rule cannot be checked against');
-    }
-  }
-
   private async requireGeometryRevision(
     tenantId: string,
     registryId: string,
@@ -1595,5 +1936,61 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
 
   private toIso(value: Date | string) {
     return value instanceof Date ? value.toISOString() : value;
+  }
+}
+
+export function assertDrawingAlertTypeUsable(
+  alertTypeKey: string | undefined,
+  alertType: ResolvedAlertType | null | undefined,
+  camera: CameraEntity,
+) {
+  if (!alertTypeKey) {
+    return;
+  }
+  if (alertType === undefined) {
+    throw new BadRequestException(
+      `alert type ${alertTypeKey} was not resolved, so the rule cannot be mapped to it`,
+    );
+  }
+  if (alertType === null) {
+    throw new BadRequestException(`alert type ${alertTypeKey} does not exist for this tenant`);
+  }
+  if (alertType.key !== alertTypeKey) {
+    throw new BadRequestException(`alert type ${alertTypeKey} was resolved as ${alertType.key}`);
+  }
+  if (!alertType.enabled) {
+    throw new BadRequestException(`alert type ${alertTypeKey} is disabled`);
+  }
+  assertScopeAdmitsCamera(alertTypeKey, alertType.scope, camera);
+}
+
+function assertScopeAdmitsCamera(
+  alertTypeKey: string,
+  scope: ResolvedAlertType['scope'],
+  camera: CameraEntity,
+) {
+  if (!scope) {
+    return;
+  }
+  const refuse = (reason: string) => {
+    throw new BadRequestException(`alert type ${alertTypeKey} ${reason}`);
+  };
+  const admits = (named: string[] | undefined, ...held: Array<string | undefined>) =>
+    !named ||
+    named.length === 0 ||
+    held.some((value) => value !== undefined && named.includes(value));
+
+  if (!admits(scope.siteIds, camera.siteId)) refuse('is scoped to other sites');
+  if (!admits(scope.agentIds, camera.agentId)) refuse('is scoped to other agents');
+  // Either identifier admits it: a scope written against the registry id and one written against
+  // the canonical camera id both mean this camera.
+  if (!admits(scope.cameraIds, camera.cameraId, camera.id)) refuse('is scoped to other cameras');
+  if (!admits(scope.zoneIds, camera.zoneId)) refuse('is scoped to zones this camera is not in');
+  // A camera row carries a `floorLabel` and no floor id, so a floor scope cannot be evaluated
+  // from here. Unevaluable is REFUSED, not assumed compatible — the operator widens the alert
+  // type or drops the floor scope, and either way nobody is told a rule is mapped when the
+  // mapping was never checked.
+  if (scope.floorIds && scope.floorIds.length > 0) {
+    refuse('is scoped by floor, which a camera-level rule cannot be checked against');
   }
 }

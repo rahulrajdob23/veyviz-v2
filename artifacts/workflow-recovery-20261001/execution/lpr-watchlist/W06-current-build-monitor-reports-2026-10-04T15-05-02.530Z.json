@@ -1,0 +1,228 @@
+{
+    "service":  "reports",
+    "ownedRootCreationDate":  "2026-10-04T15:05:02.6238970Z",
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-04T15:05:06.1901260Z",
+                      "pid":  26836,
+                      "name":  "cmd.exe",
+                      "parentPid":  30024
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:05:02.6325260Z",
+                      "pid":  31456,
+                      "name":  "conhost.exe",
+                      "parentPid":  12616
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:05:06.2887610Z",
+                      "pid":  15696,
+                      "name":  "node.exe",
+                      "parentPid":  26836
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:05:05.6363180Z",
+                      "pid":  30024,
+                      "name":  "node.exe",
+                      "parentPid":  12616
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:05:02.6238970Z",
+                      "pid":  12616,
+                      "name":  "node.exe",
+                      "parentPid":  33304
+                  },
+                  {
+                      "creationDate":  "2026-10-04T15:05:02.7373850Z",
+                      "pid":  8,
+                      "name":  "node.exe",
+                      "parentPid":  12616
+                  }
+              ],
+    "ownedRootPid":  12616,
+    "ownedHelperExit":  0,
+    "samples":  [
+                    {
+                        "hostFreeMiB":  2208,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              8
+                                          ],
+                        "elapsedSeconds":  1.06,
+                        "at":  "2026-10-04T15:05:03.6763647Z"
+                    },
+                    {
+                        "hostFreeMiB":  1863,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              8
+                                          ],
+                        "elapsedSeconds":  2.68,
+                        "at":  "2026-10-04T15:05:05.2867258Z"
+                    },
+                    {
+                        "hostFreeMiB":  2164,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  4.34,
+                        "at":  "2026-10-04T15:05:06.9440977Z"
+                    },
+                    {
+                        "hostFreeMiB":  2153,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  5.94,
+                        "at":  "2026-10-04T15:05:08.5440893Z"
+                    },
+                    {
+                        "hostFreeMiB":  2096,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  7.6,
+                        "at":  "2026-10-04T15:05:10.2059290Z"
+                    },
+                    {
+                        "hostFreeMiB":  2103,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  9.23,
+                        "at":  "2026-10-04T15:05:11.8394020Z"
+                    },
+                    {
+                        "hostFreeMiB":  2115,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  10.89,
+                        "at":  "2026-10-04T15:05:13.4994813Z"
+                    },
+                    {
+                        "hostFreeMiB":  2046,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  12.46,
+                        "at":  "2026-10-04T15:05:15.0683311Z"
+                    },
+                    {
+                        "hostFreeMiB":  1932,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  14.03,
+                        "at":  "2026-10-04T15:05:16.6363768Z"
+                    },
+                    {
+                        "hostFreeMiB":  1698,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  15.54,
+                        "at":  "2026-10-04T15:05:18.1479145Z"
+                    },
+                    {
+                        "hostFreeMiB":  1541,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  17.04,
+                        "at":  "2026-10-04T15:05:19.6515491Z"
+                    },
+                    {
+                        "hostFreeMiB":  1354,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  18.56,
+                        "at":  "2026-10-04T15:05:21.1665633Z"
+                    },
+                    {
+                        "hostFreeMiB":  1354,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  20.14,
+                        "at":  "2026-10-04T15:05:22.7472228Z"
+                    },
+                    {
+                        "hostFreeMiB":  1337,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  21.66,
+                        "at":  "2026-10-04T15:05:24.2619802Z"
+                    },
+                    {
+                        "hostFreeMiB":  2192,
+                        "liveOwnedPids":  [
+                                              12616,
+                                              31456,
+                                              30024,
+                                              26836,
+                                              15696
+                                          ],
+                        "elapsedSeconds":  23.31,
+                        "at":  "2026-10-04T15:05:25.9190432Z"
+                    }
+                ],
+    "closed":  true,
+    "liveOwnedAfter":  [
+                           null
+                       ],
+    "phase":  "owned_helper_exited",
+    "abortReason":  null
+}

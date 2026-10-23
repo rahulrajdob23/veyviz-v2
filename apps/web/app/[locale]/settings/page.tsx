@@ -1,14 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTypeDefinition,
   AlertTypeDefinitionSchema,
   DEFAULT_ALERT_TYPES,
 } from '@veyviz/shared';
 import { z } from 'zod';
+import { saveNotificationRouting } from '@/lib/notification-routing-save';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -66,12 +67,20 @@ import { LNPR_SETTINGS_ACCESS } from '@/lib/access-control';
 import { useLnprPurposes } from '@/hooks/use-lnpr';
 import type { LnprPolicyOption } from '@/lib/lnpr';
 import { AlertScopePicker, summarizeAlertScope } from '@/components/alerts/alert-scope-picker';
+import {
+  clearTaxonomyDraft,
+  hasTaxonomyDraftConflict,
+  restoreTaxonomyDraft,
+  storeTaxonomyDraft,
+  taxonomyDraftIdentity,
+} from '@/lib/settings-taxonomy-draft';
 
 type NotificationRecipient = {
   id: string;
   label: string;
   contact: string;
   channel: 'whatsapp' | 'email';
+  locale?: 'en' | 'ar';
 };
 
 const alertTypeFormSchema = AlertTypeDefinitionSchema.extend({
@@ -133,11 +142,11 @@ const toStringArray = (value: unknown): string[] =>
 
 const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
   if (!Array.isArray(value)) {
-    return [];
+    throw new Error('Notification routing recipients are missing');
   }
   return value
     .map((entry) => {
-      if (!entry || typeof entry !== 'object') return null;
+      if (!entry || typeof entry !== 'object') throw new Error('Invalid notification recipient');
       const raw = entry as Partial<NotificationRecipient> & {
         contact?: unknown;
         label?: unknown;
@@ -146,7 +155,7 @@ const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
       const channel = raw.channel;
       const contact = typeof raw.contact === 'string' ? raw.contact.trim() : '';
       if (!contact || (channel !== 'whatsapp' && channel !== 'email')) {
-        return null;
+        throw new Error('Invalid notification recipient');
       }
       const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : contact;
       return {
@@ -154,6 +163,7 @@ const normalizeStoredRecipients = (value: unknown): NotificationRecipient[] => {
         label,
         contact,
         channel,
+        ...(raw.locale === 'en' || raw.locale === 'ar' ? { locale: raw.locale } : {}),
       };
     })
     .filter((entry): entry is NotificationRecipient => Boolean(entry));
@@ -269,7 +279,21 @@ function AuthorizedSettingsPage({
   // A failed routing read must never leave an editable list on screen: every save below is a
   // whole-list PUT, so editing a guessed list writes the guess over the tenant's real routing.
   const [routingLoadFailed, setRoutingLoadFailed] = useState(false);
-  const canManageAlertTypes = hasAccess(access, ALERT_NOTIFICATION_ROUTING_ACCESS);
+  const [routingSaving, setRoutingSaving] = useState(false);
+  const [routingReadAttempt, setRoutingReadAttempt] = useState(0);
+  const routingSaveRef = useRef(false);
+  const routingGenerationRef = useRef(0);
+  const readNotificationRouting = async () => {
+    const response = await fetch('/web-api/alerts/notification-routing', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+    const payload = (await response.json()) as { recipients?: unknown };
+    return normalizeStoredRecipients(payload.recipients);
+  };
+  const canManageAlertTypes = hasAccess(access, { ...ALERT_NOTIFICATION_ROUTING_ACCESS, rolesAll: ['admin'] });
+  const canConfigureReportRecipients = hasAccess(access, {
+    rolesAll: ['admin'],
+    any: ['report.recipients.configure'],
+  });
   const canManageServiceClients = hasAccess(access, SERVICE_CLIENT_MANAGE_ACCESS);
   const canManageLprTaxonomy = canManageAlertTypes;
   const canReadLprPurposes = hasAccess(access, {
@@ -289,6 +313,9 @@ function AuthorizedSettingsPage({
 
   useEffect(() => {
     let cancelled = false;
+    routingGenerationRef.current += 1;
+    setRoutingLoadFailed(true);
+    setRoutingSaving(false);
     if (!canManageAlertTypes) {
       setRecipients([]);
       setLoading(false);
@@ -317,7 +344,6 @@ function AuthorizedSettingsPage({
           // and presenting them as the saved routing invited the operator to "correct" it and PUT
           // the substitute over the real recipients.
           setRoutingLoadFailed(true);
-          setRecipients([]);
           toast({
             title: tPage('notificationRoutingLoadFailedTitle'),
             description: tPage('notificationRoutingLoadFailedDescription'),
@@ -333,12 +359,13 @@ function AuthorizedSettingsPage({
     void loadNotificationRouting();
     return () => {
       cancelled = true;
+      routingGenerationRef.current += 1;
     };
-  }, [canManageAlertTypes, tPage]);
+  }, [canManageAlertTypes, tPage, routingReadAttempt, session?.tenant, session?.user?.email]);
 
-  const persistRecipients = async (next: NotificationRecipient[]) => {
+  const persistRecipients = async (next: NotificationRecipient[]): Promise<boolean> => {
     if (!canManageAlertTypes) {
-      return;
+      return false;
     }
     if (routingLoadFailed) {
       // The current recipients were never read back, so this PUT would replace the tenant's real
@@ -348,29 +375,34 @@ function AuthorizedSettingsPage({
         description: tPage('notificationRoutingLoadFailedDescription'),
         variant: 'destructive',
       });
-      return;
+      return false;
     }
-    setRecipients(next);
-    try {
-      const response = await fetch('/web-api/alerts/notification-routing', {
+    const generation = routingGenerationRef.current;
+    const current = () => generation === routingGenerationRef.current;
+    const saved = await saveNotificationRouting({
+      pending: routingSaveRef,
+      writable: !routingLoadFailed && canManageAlertTypes,
+      loading: (value) => { if (current()) setRoutingSaving(value); },
+      unresolved: (value) => { if (current()) setRoutingLoadFailed(value); },
+      confirm: (value) => { if (current()) setRecipients(value); },
+      read: readNotificationRouting,
+      parse: (payload) => normalizeStoredRecipients((payload as { recipients?: unknown })?.recipients),
+      write: () => fetch('/web-api/alerts/notification-routing', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({ recipients: next }),
-      });
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
-      const payload = (await response.json()) as { recipients?: unknown };
-      setRecipients(normalizeStoredRecipients(payload.recipients));
-    } catch (error) {
-      console.warn('Notification routing save failed', error);
+      }),
+    });
+    if (!current()) return false;
+    if (!saved) {
       toast({
         title: tPage('notificationRoutingSaveFailedTitle'),
         description: tPage('notificationRoutingSaveFailedDescription'),
         variant: 'destructive',
       });
     }
+    return saved;
   };
 
   if (loading) {
@@ -394,12 +426,18 @@ function AuthorizedSettingsPage({
           <div className="border-destructive/50 text-destructive rounded-md border px-4 py-3 text-sm">
             <p className="font-semibold">{tPage('notificationRoutingLoadFailedTitle')}</p>
             <p>{tPage('notificationRoutingLoadFailedDescription')}</p>
+            <Button disabled={routingSaving} onClick={() => setRoutingReadAttempt((attempt) => attempt + 1)}>
+              {tPage('retryNotificationRouting')}
+            </Button>
           </div>
         ) : null}
         {canManageAlertTypes ? (
-          <NotificationSettings recipients={recipients} onChange={persistRecipients} />
+          <NotificationSettings recipients={recipients} onChange={persistRecipients} disabled={routingSaving || routingLoadFailed} />
         ) : null}
-        <ReportEmailSettings scope={buildPwaScope(session?.tenant, session?.user?.email)} />
+        <ReportEmailSettings
+          scope={buildPwaScope(session?.tenant, session?.user?.email)}
+          canConfigure={canConfigureReportRecipients}
+        />
         <AlertTypesManager recipients={recipients} canManageAlertTypes={canManageAlertTypes} />
         {canManageLprSettings ? (
           <LprSettingsSection
@@ -529,6 +567,7 @@ function LprSettingsSection({
   canWritePurposes: boolean;
   canManageTaxonomy: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.lpr');
   const purposes = useLnprPurposes({ enabled: canReadPurposes });
   const [draftItems, setDraftItems] = useState<LnprPolicyOption[]>([]);
@@ -602,7 +641,7 @@ function LprSettingsSection({
     } catch (error) {
       toast({
         title: t('saveFailedTitle'),
-        description: error instanceof Error ? error.message : t('saveFailedDescription'),
+        description: t('saveFailedDescription'),
         variant: 'destructive',
       });
     }
@@ -637,7 +676,7 @@ function LprSettingsSection({
         ) : null}
         {purposes.error && canReadPurposes ? (
           <div className="border-destructive/40 bg-destructive/10 text-destructive mb-4 rounded-md border px-4 py-2 text-sm">
-            {purposes.error}
+            {locale.startsWith('ar') ? 'تعذر تحميل أغراض الزيارة. حدّث الصفحة للمحاولة مجدداً.' : 'Visit purposes could not be loaded. Refresh the page to try again.'}
           </div>
         ) : null}
 
@@ -763,15 +802,19 @@ function LprSettingsSection({
 function NotificationSettings({
   recipients,
   onChange,
+  disabled,
 }: {
   recipients: NotificationRecipient[];
-  onChange: (next: NotificationRecipient[]) => void | Promise<void>;
+  onChange: (next: NotificationRecipient[]) => Promise<boolean>;
+  disabled: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.notifications');
   const [newWa, setNewWa] = useState({ label: '', contact: '' });
   const [newEmail, setNewEmail] = useState({ label: '', contact: '' });
 
-  const addRecipient = (channel: NotificationRecipient['channel']) => {
+  const addRecipient = async (channel: NotificationRecipient['channel']) => {
+    if (disabled) return;
     const payload = channel === 'whatsapp' ? newWa : newEmail;
     if (!payload.contact.trim()) {
       toast({
@@ -793,12 +836,34 @@ function NotificationSettings({
       contact: payload.contact,
       channel,
     };
-    void onChange([...recipients, entry]);
+    if (!await onChange([...recipients, entry])) return;
     if (channel === 'whatsapp') setNewWa({ label: '', contact: '' });
     else setNewEmail({ label: '', contact: '' });
   };
 
   const remove = (id: string) => void onChange(recipients.filter((r) => r.id !== id));
+  const languageLabel = locale.startsWith('ar') ? 'لغة الإشعارات' : 'Notification language';
+  const recipientLanguage = (recipient: NotificationRecipient) => (
+    <label className="mt-2 grid gap-1 text-xs">
+      <span>{languageLabel}</span>
+      <select
+        disabled={disabled}
+        className="border-input bg-background rounded-md border p-1"
+        aria-label={`${languageLabel}: ${recipient.label}`}
+        value={recipient.locale ?? 'inherit'}
+        onChange={(event) => {
+          const nextLocale = event.target.value;
+          void onChange(recipients.map((item) => item.id === recipient.id
+            ? { ...item, locale: nextLocale === 'en' || nextLocale === 'ar' ? nextLocale : undefined }
+            : item));
+        }}
+      >
+        <option value="inherit">{locale.startsWith('ar') ? 'استخدام لغة المؤسسة' : 'Use organization language'}</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+  );
 
   return (
     <section
@@ -809,7 +874,7 @@ function NotificationSettings({
         <h2 className="text-base font-bold uppercase tracking-wide">{t('title')}</h2>
         <p className="text-muted-foreground mt-1 text-xs font-medium">{t('description')}</p>
       </header>
-      <div className="grid gap-4 md:grid-cols-2">
+      <fieldset disabled={disabled} className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Label>{t('whatsappLabel')}</Label>
@@ -843,6 +908,7 @@ function NotificationSettings({
                   <div>
                     <div className="font-semibold">{r.label}</div>
                     <div className="text-muted-foreground text-xs">{r.contact}</div>
+                    {recipientLanguage(r)}
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => remove(r.id)}>
                     {t('remove')}
@@ -884,6 +950,7 @@ function NotificationSettings({
                   <div>
                     <div className="font-semibold">{r.label}</div>
                     <div className="text-muted-foreground text-xs">{r.contact}</div>
+                    {recipientLanguage(r)}
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => remove(r.id)}>
                     {t('remove')}
@@ -892,17 +959,20 @@ function NotificationSettings({
               ))}
           </div>
         </div>
-      </div>
+      </fieldset>
     </section>
   );
 }
 
-function ReportEmailSettings({ scope }: { scope: string }) {
+function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfigure: boolean }) {
+  const locale = useLocale();
   const t = useTranslations('settings.reports');
   const [newEmail, setNewEmail] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const {
     apiError,
     emails,
+    recipientSites,
     lastUpdatedAt,
     loadRecipients,
     loading,
@@ -911,17 +981,39 @@ function ReportEmailSettings({ scope }: { scope: string }) {
     saveRecipients,
     saving,
   } = useReportRecipientsOffline(scope);
+  const { sites, loading: sitesLoading } = useSites();
+
+  const updateSites = async (email: string, siteId: string, checked: boolean) => {
+    if (!canConfigure) return;
+    const current = recipientSites.find((row) => row.email === email)?.siteIds ?? [];
+    const siteIds = checked
+      ? [...new Set([...current, siteId])]
+      : current.filter((id) => id !== siteId);
+    const assignments = [
+      ...recipientSites.filter((row) => row.email !== email),
+      { email, siteIds },
+    ];
+    try {
+      const result = await saveRecipients(emails, assignments);
+      toast({ title: result === 'queued' ? t('changeQueuedTitle') : t('updatedTitle') });
+    } catch {
+      toast({
+        title: t('saveFailedTitle'),
+        description: t('saveFailedDescription'),
+        variant: 'destructive',
+      });
+    }
+  };
 
   const addEmail = async () => {
+    if (!canConfigure) return;
     const trimmed = newEmail.trim();
     if (!trimmed) return;
     if (!EMAIL_PATTERN.test(trimmed)) {
-      toast({
-        title: t('validationInvalidEmailTitle'),
-        description: t('validationInvalidEmailDescription'),
-      });
+      setEmailInvalid(true);
       return;
     }
+    setEmailInvalid(false);
     const next = Array.from(new Set([...emails, trimmed]));
     setNewEmail('');
     try {
@@ -941,6 +1033,7 @@ function ReportEmailSettings({ scope }: { scope: string }) {
   };
 
   const removeEmail = async (email: string) => {
+    if (!canConfigure) return;
     const next = emails.filter((entry) => entry !== email);
     try {
       const result = await saveRecipients(next);
@@ -992,25 +1085,38 @@ function ReportEmailSettings({ scope }: { scope: string }) {
         <div className="space-y-3">
           {apiError ? (
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-800 dark:text-amber-300">
-              {apiError.message}
+              {locale.startsWith('ar') ? 'تعذر تحميل أو حفظ إعدادات تقارير البريد الإلكتروني. أعد المحاولة، وتحقق من الإعدادات المحفوظة قبل المتابعة.' : 'Email report settings could not be loaded or saved. Try again and check the saved settings before continuing.'}
             </div>
           ) : null}
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Label htmlFor="report-email-input" className="sr-only">{t('emailPlaceholder')}</Label>
             <Input
+              id="report-email-input"
               data-testid="report-email-input"
+              disabled={!canConfigure}
+              aria-invalid={emailInvalid || undefined}
+              aria-describedby={emailInvalid ? 'report-email-error' : undefined}
               placeholder={t('emailPlaceholder')}
               value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
+              onChange={(e) => {
+                setNewEmail(e.target.value);
+                if (!e.target.value.trim() || EMAIL_PATTERN.test(e.target.value.trim())) setEmailInvalid(false);
+              }}
             />
             <Button
               data-testid="report-email-add-button"
               type="button"
               onClick={addEmail}
-              disabled={saving || apiError?.kind === 'access'}
+              disabled={!canConfigure || saving || apiError?.kind === 'access'}
             >
               {t('add')}
             </Button>
           </div>
+          {emailInvalid ? (
+            <p id="report-email-error" role="alert" className="text-destructive text-sm">
+              {t('validationInvalidEmailDescription')}
+            </p>
+          ) : null}
           <div className="space-y-2">
             {emails.length === 0 ? (
               <p className="text-muted-foreground text-xs">{t('empty')}</p>
@@ -1020,12 +1126,51 @@ function ReportEmailSettings({ scope }: { scope: string }) {
                   key={email}
                   className="border-border/40 bg-muted/30 hover:bg-muted/60 flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors"
                 >
-                  <span>{email}</span>
+                  <div className="space-y-2">
+                    <span>{email}</span>
+                    <fieldset className="space-y-1 text-xs">
+                      <legend className="font-semibold">{t('assignedSites')}</legend>
+                      <p className="text-muted-foreground">{t('assignedSitesHelp')}</p>
+                      {sitesLoading ? (
+                        <p>{t('sitesLoading')}</p>
+                      ) : sites.length === 0 ? (
+                        <p>{t('sitesUnavailable')}</p>
+                      ) : null}
+                      {[
+                        ...sites.map((site) => ({ id: site.id, name: site.name })),
+                        ...(recipientSites.find((row) => row.email === email)?.siteIds ?? [])
+                          .filter((id) => !sites.some((site) => site.id === id))
+                          .map((id) => ({ id, name: id })),
+                      ].map((site) => (
+                        <label key={site.id} className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="h-6 w-6 shrink-0"
+                            data-testid="report-recipient-site"
+                            aria-label={`${email}: ${site.name}`}
+                            checked={recipientSites.some(
+                              (row) => row.email === email && row.siteIds.includes(site.id),
+                            )}
+                            disabled={!canConfigure || saving || sitesLoading || apiError?.kind === 'access'}
+                            onChange={(event) =>
+                              void updateSites(email, site.id, event.target.checked)
+                            }
+                          />
+                          <span>{site.name}</span>
+                        </label>
+                      ))}
+                      {!recipientSites.some(
+                        (row) => row.email === email && row.siteIds.length > 0,
+                      ) ? (
+                        <p>{t('noAssignedSites')}</p>
+                      ) : null}
+                    </fieldset>
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => removeEmail(email)}
-                    disabled={saving || apiError?.kind === 'access'}
+                    disabled={!canConfigure || saving || apiError?.kind === 'access'}
                   >
                     {t('remove')}
                   </Button>
@@ -1064,6 +1209,7 @@ function AlertTypesManager({
   filterKeys?: readonly string[];
   allowCreate?: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('settings.alertTypes');
   const tAlertType = useTranslations('dashboard.alertTypes');
   const tDashboard = useTranslations('dashboard');
@@ -1079,6 +1225,17 @@ function AlertTypesManager({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<AlertTypeRow | null>(null);
+  const { data: draftSession, status: draftSessionStatus } = useSession();
+  const { access: draftAccess, loading: draftAccessLoading, error: draftAccessError } = useEffectiveAccess();
+  const draftBase = useRef<AlertTypeRow | null>(null);
+  const manualSavePending = useRef(false);
+  const [draftNotice, setDraftNotice] = useState<'restored' | 'conflict' | 'unavailable' | null>(null);
+  const [loadedDraftIdentity, setLoadedDraftIdentity] = useState<ReturnType<typeof taxonomyDraftIdentity>>(null);
+  const draftCopy = {
+    restored: t('manager.draftRestored'), conflict: t('manager.draftConflict'),
+    unavailable: t('manager.draftUnavailable'), discard: t('manager.discardDraft'),
+    cancel: t('manager.deleteCancel'),
+  };
 
   const rowKey = (row: AlertTypeRow) => row.id ?? row.key;
   const normalizedFilterKeys = useMemo(
@@ -1086,6 +1243,17 @@ function AlertTypesManager({
     [filterKeys],
   );
   const scopeKey = normalizedFilterKeys.join('|');
+  const draftPrincipalMatches = draftAccess?.principalType === 'user' && Boolean(
+    draftSession?.subject && draftAccess.principalIds.includes(draftSession.subject),
+  );
+  const draftAllowed = canManageAlertTypes && draftPrincipalMatches && !draftAccessLoading && !draftAccessError && !draftSession?.error;
+  const draftIdentity = useMemo(() => taxonomyDraftIdentity({
+    status: draftSessionStatus, tenant: draftSession?.tenant,
+    principal: draftSession?.subject, catalog: scopeKey || 'general', canManage: draftAllowed,
+  }), [draftSessionStatus, draftSession?.tenant, draftSession?.subject, scopeKey, draftAllowed]);
+  const draftIdentityRef = useRef(draftIdentity);
+  draftIdentityRef.current = draftIdentity;
+  const loadRequest = useRef(0);
   const matchesScope = useCallback(
     (row: Pick<AlertTypeDefinition, 'key'>) =>
       !normalizedFilterKeys.length || normalizedFilterKeys.includes(normalizeAlertTypeKey(row.key)),
@@ -1126,10 +1294,12 @@ function AlertTypesManager({
   }, [selectedId, visibleRowKeys, visibleRows]);
 
   const load = useCallback(async () => {
+    const request = ++loadRequest.current;
     setLoading(true);
     setApiError(null);
     setCategoryWarningKeys([]);
     if (!canManageAlertTypes) {
+      setLoadedDraftIdentity(draftIdentity);
       setRows(fallbackRows);
       setApiError(t('manager.accessDeniedFallback'));
       setLoading(false);
@@ -1147,21 +1317,42 @@ function AlertTypesManager({
         throw error;
       }
       const payload = await resp.json();
+      if (request !== loadRequest.current || draftIdentityRef.current !== draftIdentity) return;
       const mergedRows = mergeAlertTaxonomyWithDefaultEntries(
         toArray<AlertTypeRow>(payload),
         filterKeys,
       );
       const normalized = mergedRows.map((row) =>
-        normalizeAlertTypeRow(row as AlertTypeDefinition & { id?: string }),
+        normalizeAlertTypeRow(row),
       );
       const scopedRows = normalized.filter((entry) => matchesScope(entry.row));
-      setRows(scopedRows.map((entry) => entry.row));
+      const currentRows = scopedRows.map((entry) => entry.row);
+      const recovery = restoreTaxonomyDraft(draftIdentity, currentRows);
+      setLoadedDraftIdentity(draftIdentity);
+      if (recovery?.kind === 'restored') {
+        const recoveredKey = rowKey(recovery.row);
+        const existing = currentRows.some((row) => rowKey(row) === recoveredKey);
+        setRows(existing ? currentRows.map((row) => rowKey(row) === recoveredKey ? recovery.row : row) : [...currentRows, recovery.row]);
+        draftBase.current = recovery.base;
+        setSelectedId(recoveredKey);
+        setActiveCategory(recovery.row.category);
+        setDialogOpen(true);
+        setDraftNotice('restored');
+      } else {
+        setRows(currentRows);
+        if (recovery?.kind === 'conflict') {
+          setDialogOpen(false);
+          setDraftNotice('conflict');
+        }
+      }
       setCategoryWarningKeys(
         scopedRows
           .filter((entry) => entry.categorySource !== 'persisted')
           .map((entry) => rowKey(entry.row)),
       );
     } catch (err) {
+      if (request !== loadRequest.current || draftIdentityRef.current !== draftIdentity) return;
+      setLoadedDraftIdentity(draftIdentity);
       console.warn('Alert types fetch failed', err);
       setRows(normalizedFilterKeys.length ? fallbackRows : []);
       setCategoryWarningKeys([]);
@@ -1171,9 +1362,9 @@ function AlertTypesManager({
           : undefined;
       setApiError(status === 403 ? t('manager.accessDeniedFallback') : t('manager.fetchFallback'));
     } finally {
-      setLoading(false);
+      if (request === loadRequest.current) setLoading(false);
     }
-  }, [canManageAlertTypes, fallbackRows, filterKeys, matchesScope, normalizedFilterKeys.length, t]);
+  }, [canManageAlertTypes, draftIdentity, fallbackRows, filterKeys, matchesScope, normalizedFilterKeys.length, t]);
 
   const loadDefaults = useCallback(async () => {
     if (!canManageAlertTypes) {
@@ -1221,6 +1412,7 @@ function AlertTypesManager({
 
   useEffect(() => {
     load();
+    return () => { loadRequest.current += 1; };
   }, [load, scopeKey]);
 
   const sanitizeNotifications = (row: AlertTypeRow): AlertTypeRow => {
@@ -1254,7 +1446,7 @@ function AlertTypesManager({
     if (!parsed.success) {
       toast({
         title: t('manager.validationFailedTitle'),
-        description: parsed.error.issues.map((i) => i.message).join(', '),
+        description: locale.startsWith('ar') ? 'راجع اسم نوع التنبيه والتصنيف والخطورة وجهات الاتصال، ثم احفظ مجدداً.' : 'Review the alert type name, category, severity and recipient contacts, then save again.',
         variant: 'destructive',
       });
       return null;
@@ -1263,7 +1455,8 @@ function AlertTypesManager({
   };
 
   const persistRow = async (row: AlertTypeRow) => {
-    if (!canManageAlertTypes) {
+    if (draftNotice === 'conflict' || manualSavePending.current) return;
+    if (!canManageAlertTypes || !draftIdentity || draftIdentityRef.current !== draftIdentity) {
       setApiError(t('manager.accessDeniedFallback'));
       return;
     }
@@ -1272,14 +1465,31 @@ function AlertTypesManager({
       setRows((prev) => prev.map((r) => (rowKey(r) === rowKey(row) ? (validated ?? r) : r)));
       return;
     }
+    manualSavePending.current = true;
     setSavingId(rowKey(row));
     try {
+      if (draftBase.current || row.id?.startsWith('local-')) {
+        const latest = await fetch(resolveApiUrl(ALERT_TYPES_API), { cache: 'no-store' });
+        if (!latest.ok) throw new Error(`Status ${latest.status}`);
+        const latestRows = mergeAlertTaxonomyWithDefaultEntries(toArray<AlertTypeRow>(await latest.json()), filterKeys)
+          .map((entry) => normalizeAlertTypeRow(entry).row);
+        if (draftIdentityRef.current !== draftIdentity) return;
+        // shortcut: PATCH has no owner revision precondition; simultaneous writes need an owner CAS.
+        if (hasTaxonomyDraftConflict(draftBase.current, row, latestRows)) {
+          setRows(latestRows.filter(matchesScope));
+          draftBase.current = null;
+          setDraftNotice('conflict');
+          setDialogOpen(false);
+          return;
+        }
+      }
       // IDs starting with 'local-' are newly created on the client and don't exist on the server
       const isLocal = !row.id || row.id.startsWith('local-');
       const method = isLocal ? 'POST' : 'PATCH';
       const url = resolveApiUrl(`${ALERT_TYPES_API}${isLocal ? '' : `/${row.id}`}`);
       // Strip local ID from payload so the server generates a real one
       const payload = isLocal ? { ...validated, id: undefined } : validated;
+      if (draftIdentityRef.current !== draftIdentity) return;
       const resp = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
@@ -1287,6 +1497,8 @@ function AlertTypesManager({
       });
       if (!resp.ok) throw new Error(`Status ${resp.status}`);
       const saved = (await resp.json()) as AlertTypeRow;
+      clearTaxonomyDraft(draftIdentity);
+      if (draftIdentityRef.current !== draftIdentity) return;
       setRows((prev) => {
         const list = [...prev];
         const idx = list.findIndex((r) => rowKey(r) === rowKey(row));
@@ -1298,6 +1510,8 @@ function AlertTypesManager({
         prev.filter((key) => key !== rowKey(row) && key !== (saved.id ?? saved.key ?? rowKey(row))),
       );
       setSelectedId(saved.id ?? saved.key ?? rowKey(row));
+      draftBase.current = saved;
+      setDraftNotice(null);
       toast({ title: t('manager.savedTitle'), description: validated.label });
     } catch (err) {
       console.warn('Save failed', err);
@@ -1307,6 +1521,7 @@ function AlertTypesManager({
         variant: 'destructive',
       });
     } finally {
+      manualSavePending.current = false;
       setSavingId(null);
     }
   };
@@ -1379,6 +1594,7 @@ function AlertTypesManager({
   };
 
   const addRow = () => {
+    if (draftNotice === 'conflict') return;
     if (!allowCreate) {
       return;
     }
@@ -1399,6 +1615,8 @@ function AlertTypesManager({
       notifications: { whatsapp: [], email: [] },
     };
     setRows((prev) => [...prev, next]);
+    draftBase.current = null;
+    setDraftNotice(null);
     setSelectedId(tempId);
     setDialogOpen(true);
   };
@@ -1420,6 +1638,8 @@ function AlertTypesManager({
       return;
     }
     setDeleteCandidate(null);
+    clearTaxonomyDraft(draftIdentity);
+    setDraftNotice(null);
     setDialogOpen(false);
     if (selectedId === candidateKey) {
       const next = visibleRows.find((row) => rowKey(row) !== candidateKey);
@@ -1432,9 +1652,29 @@ function AlertTypesManager({
     visibleRows.find((r) => r.category === activeCategory) ??
     null;
 
+  const discardDraft = () => {
+    if (selected && dialogOpen) {
+      const base = draftBase.current;
+      setRows((prev) => base ? prev.map((row) => rowKey(row) === rowKey(selected) ? base : row) : prev.filter((row) => rowKey(row) !== rowKey(selected)));
+    }
+    clearTaxonomyDraft(draftIdentity);
+    setDialogOpen(false);
+    setDraftNotice(null);
+  };
+
+  if (loadedDraftIdentity !== draftIdentity) {
+    return <div className="text-muted-foreground text-sm">{t('manager.loading')}</div>;
+  }
+
   return (
     <section className="border-border/70 bg-card dark:bg-card/60 rounded-xl border p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      {draftNotice && !dialogOpen ? (
+        <div role={draftNotice === 'restored' ? 'status' : 'alert'} className="mb-4 space-y-2 text-sm">
+          <p>{draftCopy[draftNotice]}</p>
+          {draftNotice === 'conflict' ? <Button variant="outline" onClick={discardDraft}>{draftCopy.discard}</Button> : null}
+        </div>
+      ) : null}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wide">
             {title ?? t('manager.title')}
@@ -1443,7 +1683,7 @@ function AlertTypesManager({
             {description ?? t('manager.description')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={load}>
             {t('manager.refresh')}
           </Button>
@@ -1475,7 +1715,10 @@ function AlertTypesManager({
                 onClick={() => setActiveCategory(category)}
               >
                 {tDashboard(alertCategoryLabelKey(category))}
-                <Badge variant="outline" className="text-[10px] uppercase">
+                <Badge
+                  variant="outline"
+                  className={`text-[10px] uppercase ${isActive ? 'border-current text-inherit' : ''}`}
+                >
                   {count}
                 </Badge>
               </Button>
@@ -1511,25 +1754,23 @@ function AlertTypesManager({
                 return (
                   <div
                     key={key}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedId(key);
-                      setDialogOpen(true);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setSelectedId(key);
-                        setDialogOpen(true);
-                      }
-                    }}
-                    className={`focus:ring-primary/50 group rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 ${
+                    className={`group relative rounded-xl border p-4 text-left transition-all duration-200 hover:shadow-md ${
                       isSelected
                         ? 'border-primary/50 bg-primary/5 shadow-sm'
                         : 'border-border/40 from-card to-muted/20 hover:border-border/80 bg-gradient-to-br'
                     }`}
                   >
+                    <button
+                      type="button"
+                      aria-label={localizedLabel}
+                      className="focus:ring-primary/50 absolute inset-0 rounded-xl focus:outline-none focus:ring-2"
+                      onClick={() => {
+                        if (draftNotice === 'conflict') return;
+                        draftBase.current = row;
+                        setSelectedId(key);
+                        setDialogOpen(true);
+                      }}
+                    />
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-sm font-semibold">{localizedLabel}</div>
                       <div className="flex items-center gap-2">
@@ -1541,7 +1782,7 @@ function AlertTypesManager({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
+                            className="text-muted-foreground hover:text-destructive relative z-10 h-8 w-8 shrink-0"
                             title={t('manager.deleteCardAction')}
                             aria-label={t('manager.deleteCardAction')}
                             disabled={savingId === key}
@@ -1573,15 +1814,21 @@ function AlertTypesManager({
                 );
               })}
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => open ? setDialogOpen(true) : discardDraft()}>
             <DialogContent className="sm:max-w-4xl" showCloseButton>
               <DialogHeader>
                 <DialogTitle>{t('manager.dialogTitle')}</DialogTitle>
+                {draftNotice ? <p role={draftNotice === 'restored' ? 'status' : 'alert'} className="text-sm">{draftCopy[draftNotice]}</p> : null}
               </DialogHeader>
               {selected ? (
                 <AlertTypeEditor
                   row={selected}
+                  readOnly={!canManageAlertTypes}
                   onChange={(patch) => {
+                    if (!canManageAlertTypes) return;
+                    const next = { ...selected, ...patch };
+                    if (draftBase.current === null && !selected.id?.startsWith('local-')) draftBase.current = selected;
+                    if (!storeTaxonomyDraft(draftIdentity, draftBase.current, next)) setDraftNotice('unavailable');
                     setRows((prev) =>
                       prev.map((r) => (rowKey(r) === rowKey(selected) ? { ...r, ...patch } : r)),
                     );
@@ -1601,6 +1848,7 @@ function AlertTypesManager({
               ) : (
                 <p className="text-muted-foreground text-sm">{t('manager.emptyState')}</p>
               )}
+              <DialogFooter><Button variant="outline" onClick={discardDraft}>{draftCopy.cancel}</Button></DialogFooter>
             </DialogContent>
           </Dialog>
           <Dialog
@@ -1650,6 +1898,7 @@ function AlertTypesManager({
 
 function AlertTypeEditor({
   row,
+  readOnly,
   onChange,
   onSave,
   onDelete,
@@ -1661,6 +1910,7 @@ function AlertTypeEditor({
   recipients,
 }: {
   row: AlertTypeRow;
+  readOnly: boolean;
   onChange: (patch: Partial<AlertTypeRow>) => void;
   onSave: (row: AlertTypeRow) => void;
   onDelete: (row: AlertTypeRow) => void;
@@ -1672,6 +1922,7 @@ function AlertTypeEditor({
   recipients: NotificationRecipient[];
 }) {
   const t = useTranslations('settings.alertTypes.editor');
+  const tSeverity = useTranslations('settings.alertTypes.severity');
   const tDashboard = useTranslations('dashboard');
   const thresholds = row.thresholds;
   const notificationSelection = row.notifications ?? {
@@ -1713,7 +1964,7 @@ function AlertTypeEditor({
   };
 
   return (
-    <div className="space-y-3">
+    <fieldset disabled={readOnly} aria-label={translatedLabel} className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold">{translatedLabel}</h3>
@@ -1721,8 +1972,8 @@ function AlertTypeEditor({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <Label>{t('label')}</Label>
-          <Input value={row.label} onChange={(e) => onChange({ label: e.target.value })} />
+          <Label htmlFor="alert-type-label">{t('label')}</Label>
+          <Input id="alert-type-label" value={row.label} onChange={(e) => onChange({ label: e.target.value })} />
         </div>
         <div className="space-y-2">
           <Label>{t('defaultSeverity')}</Label>
@@ -1738,15 +1989,16 @@ function AlertTypeEditor({
             <SelectContent>
               {['low', 'medium', 'high', 'critical'].map((opt) => (
                 <SelectItem key={opt} value={opt}>
-                  {t(`severity.${opt}`)}
+                  {tSeverity(opt)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
-          <Label>{t('description')}</Label>
+          <Label htmlFor="alert-type-description">{t('description')}</Label>
           <Textarea
+            id="alert-type-description"
             rows={2}
             value={row.description ?? ''}
             onChange={(e) => onChange({ description: e.target.value })}
@@ -1837,7 +2089,7 @@ function AlertTypeEditor({
                   checked={normalizedNotificationSelection.notifyOnSeverities.includes(severity)}
                   onChange={() => toggleNotificationSeverity(severity)}
                 />
-                <span>{t(`severity.${severity}`)}</span>
+                <span>{tSeverity(severity)}</span>
               </label>
             ))}
           </div>
@@ -1894,16 +2146,16 @@ function AlertTypeEditor({
             size="sm"
             variant="ghost"
             className="text-destructive hover:text-destructive"
-            onClick={() => onDelete(row)}
-            disabled={savingId === (row.id ?? row.key)}
+            onClick={() => !readOnly && onDelete(row)}
+            disabled={readOnly || savingId === (row.id ?? row.key)}
           >
             {t('delete')}
           </Button>
         )}
-        <Button size="sm" onClick={() => onSave(row)} disabled={savingId === (row.id ?? row.key)}>
+        <Button size="sm" onClick={() => !readOnly && onSave(row)} disabled={readOnly || savingId === (row.id ?? row.key)}>
           {savingId === (row.id ?? row.key) ? t('saving') : t('saveChanges')}
         </Button>
       </div>
-    </div>
+    </fieldset>
   );
 }

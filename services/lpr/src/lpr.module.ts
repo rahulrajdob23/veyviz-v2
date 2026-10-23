@@ -10,6 +10,7 @@ import {
   LPR_VEHICLE_POLICY_MODEL,
   LPR_VISIT_SESSION_MODEL,
   createLprLooseSchema,
+  createLprLnprEventSchema,
 } from './domains/lpr-read.schemas';
 import { LprReadService } from './domains/lpr-read.service';
 import { LPR_OUTBOX_EVENT_MODEL, LprOutboxEventSchema } from './domains/lpr-outbox.schemas';
@@ -32,7 +33,7 @@ import {
     ConfigModule.forRoot({ isGlobal: true }),
     LprMongoModule,
     MongooseModule.forFeature([
-      { name: LNPR_EVENT_MODEL, schema: createLprLooseSchema(), collection: 'lnpr_events' },
+      { name: LNPR_EVENT_MODEL, schema: createLprLnprEventSchema(), collection: 'lnpr_events' },
       {
         name: LPR_VISIT_SESSION_MODEL,
         schema: createLprLooseSchema(),

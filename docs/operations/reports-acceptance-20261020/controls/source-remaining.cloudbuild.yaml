@@ -1,0 +1,18 @@
+serviceAccount: projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com
+timeout: 900s
+options:
+  logging: CLOUD_LOGGING_ONLY
+steps:
+  - id: supported-owner-source-fixture-phase
+    name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
+    entrypoint: python3
+    env: ['USE_GKE_GCLOUD_AUTH_PLUGIN=True']
+    args: ['run.py']
+  - id: retain-original-source-outcome-before-final-gate
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
+    entrypoint: sh
+    args: ['-ceu', 'gcloud storage cp --if-generation-match=0 --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/reports-source-20261020/remaining-native/$BUILD_ID/ --project=veyviz-staging']
+  - id: enforce-retained-source-outcome
+    name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
+    entrypoint: python3
+    args: ['-c', 'import json; assert json.load(open("/workspace/results/final-status.actual.json"))["complete"], "RETAINED_SOURCE_PHASE_FAILED"']

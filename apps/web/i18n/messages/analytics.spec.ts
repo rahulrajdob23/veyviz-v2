@@ -73,7 +73,9 @@ describe('Analytics people-count copy', () => {
     expect(english.measurementTrust.sampledNotice).toContain('may undercount');
     expect(english.measurementTrust.sampledNotice).toContain('cannot be audited');
     expect(english.leaderboards.labels.flow).toContain('Sampled');
-    expect(english.leaderboards.labels.conversion).toContain('Sampled');
+    expect(english.leaderboards.labels.conversion).toBe('Store entry crossings · rolling 24h');
+    expect(english.leaderboards.sampledNotice).toContain('rolling 24-hour event sample');
+    expect(english.leaderboards.sampledNotice).toContain('not auditable totals');
     expect(english.leaderboards.labels.dwell).toContain('Sampled');
     expect(english.directory.storeEntries).toContain('Sampled');
     expect(english.directory.sampledEntries).toContain('Sampled');
@@ -85,7 +87,9 @@ describe('Analytics people-count copy', () => {
   it('provides the same sampled and unavailable meanings in Arabic', () => {
     const arabic = ANALYTICS_MESSAGES.ar;
     expect(arabic.measurementTrust.sampledNotice).toContain('بالعينة');
-    expect(arabic.measurementTrust.rateUnavailable).toContain('غير متاح');
+    expect(arabic.measurementTrust.rateUnavailable).toBe(
+      'تقدير من الإشغال وعمليات الدخول المرصودة بالعينة خلال آخر ٢٤ ساعة؛ وقد يكون أقل من الواقع.',
+    );
     expect(arabic.directory.sampledEntries).toContain('بالعينة');
     expect(arabic.camera.sampledCrossings).toContain('بالعينة');
     expect(arabic.measurementTrust.exactDayLabel).not.toBe(

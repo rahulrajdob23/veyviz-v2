@@ -1,0 +1,31 @@
+diff --git a/artifacts/workflow-recovery-20261001/execution/analytics/A06-source-before/app.service.ts b/services/alerts/src/app.service.ts
+index c30694fec..6fc28632f 100644
+--- a/artifacts/workflow-recovery-20261001/execution/analytics/A06-source-before/app.service.ts
++++ b/services/alerts/src/app.service.ts
+@@ -2301,7 +2301,7 @@ export class AppService {
+     ) {
+       const eventRange: Record<string, number> = {};
+       if (query.from !== undefined) eventRange.$gte = query.from;
+-      if (query.to !== undefined) eventRange.$lte = query.to;
++      if (query.to !== undefined) eventRange.$lt = query.to;
+       const eventMatch: FilterQuery<AlertEntity> = {
+         tenantId,
+         ts: eventRange,
+@@ -2857,7 +2857,7 @@ export class AppService {
+             ? cameraIds.filter((id) => id === cameraId)
+             : cameraIds,
+       },
+-      ts: { $gte: params.from, $lte: params.to },
++      ts: { $gte: params.from, $lt: params.to },
+       incidentId: { $type: 'string', $ne: '' },
+     };
+     for (const key of ['siteId', 'floorId', 'agentId', 'zoneId'] as const) {
+@@ -3053,7 +3053,7 @@ export class AppService {
+                   $and: [
+                     '$metadataPresent',
+                     { $gte: ['$firstSeenAt', params.from] },
+-                    { $lte: ['$firstSeenAt', params.to] },
++                    { $lt: ['$firstSeenAt', params.to] },
+                   ],
+                 },
+                 1,

@@ -1,0 +1,6 @@
+[scheduler-site] verify and load current compiled owners
+[scheduler-site] start verified loopback SMTP
+[scheduler-site] start actual Topology and empty Alerts TCP owners
+[scheduler-site] post-commit settings outage and cold same-tick recovery
+[scheduler-site] terminal wrong-site refusal and completed tick cold replay
+{"status":"passed","receipt":"scheduler-recipient-scope-real-owner-2026-10-02T14-55-01.667Z-254e29e8-300c-4864-ad47-7c5eac516e9b.json","cases":[{"name":"retryable-settings-reader-outage","status":"passed"},{"name":"terminal-wrong-site","status":"passed"}]}

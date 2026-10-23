@@ -1,0 +1,31 @@
+   ▲ Next.js 15.5.24
+   - Local:        http://127.0.0.1:3100
+   - Network:      http://127.0.0.1:3100
+
+ ✓ Starting...
+ ✓ Ready in 539ms
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth-redis] connection unavailable: 
+[auth] keycloak tenant=navigation-35e84dd8-3a92-4626-960f-0ae412bffbb6 base=http://localhost:8080 public=http://localhost:8080
+ ⨯ Error: core api upstream port 54365 is not in the allowlist
+    at e (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2253)
+    at f (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2545)
+    at 12643 (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:3231)
+    at c (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:143)
+    at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19388)
+    at c.X (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:1285)
+    at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19349)
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19420)
+ ⨯ Error: core api upstream port 54365 is not in the allowlist
+    at e (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2253)
+    at f (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\api\legal\public\current\route.js:1:2545)
+    at 12643 (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:3231)
+    at c (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:143)
+    at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19388)
+    at c.X (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\webpack-runtime.js:1:1285)
+    at <unknown> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19349)
+    at Object.<anonymous> (E:\vw\veyviz-mobile-app-v2\apps\web\.next\server\app\web-api\[...path]\route.js:1:19420)

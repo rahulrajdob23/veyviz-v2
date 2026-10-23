@@ -1,0 +1,384 @@
+{
+  "completed": true,
+  "original": "two-rule-frame-alerts-2026-10-02T12-38-54.746Z-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9.json",
+  "originalSHA": "553529da7c0de07e9f55004ac8d4d4d6bbe0700bc6bcb139d13c1e867dd908a9",
+  "prepSHA": "ddaabb62258fb0313d0ca25df169dcf32a66272a6587f1704f40630fd42170dd",
+  "helperSHA": "2026c0b68855833f7cd012afdebc9dc9f1bb2e63668912eec5f63ac69e20af9d",
+  "pins": [
+    {
+      "source": "services/analytics/src/services/measurement-v2.service.ts",
+      "dist": "services/analytics/dist/services/measurement-v2.service.js",
+      "sourceSHA": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+      "distSHA": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-config-projection.service.ts",
+      "dist": "services/analytics/dist/services/measurement-config-projection.service.js",
+      "sourceSHA": "5ada013f57ce54b6b85b8237fd3864f7e899ffef02d5af016e5799d5f4715aea",
+      "distSHA": "43135a4ab5a70b8f89c2fd886c9191f55604d2e191e52f6e4e799cbd4420ee55",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-outbox.service.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-outbox.service.js",
+      "sourceSHA": "72de0d184e703e9a4ca8f714c10fa39a8192dc7e4f703118e299bef2e7dc8e13",
+      "distSHA": "0353f7ac29027a38211735ec721db2fdae1eefce9a5c7beb882cfa15dc76daa8",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-episode.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-episode.js",
+      "sourceSHA": "6d77a4baed5e7a52b6106c6b54690cfe0b4293c7b273bf866b6ab68de10ae9d8",
+      "distSHA": "b2074bd03b78d23a1c1df1b4847d524c8dd3046c70c952b7dd03e36227dc8ea1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-evaluator.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-evaluator.js",
+      "sourceSHA": "0be00c346749f11e54b885193733f425c75fc6fcff461b5b512398a1b3c577c8",
+      "distSHA": "360c8145c4617fb0ba109efa51c284760300160c4fe99c86f94e0134769ed72f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/models/measurement-v2.model.ts",
+      "dist": "services/analytics/dist/models/measurement-v2.model.js",
+      "sourceSHA": "ba82e836b816c48bf685705948ae31334f971f6580918ee9bf323c09bac16996",
+      "distSHA": "af83609b2845ada319c5e2367429c24418fdb4bfe989737a004b7aa49dbcb91f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/__fixtures__/measurement-config.fixture.ts",
+      "dist": "services/analytics/dist/services/__fixtures__/measurement-config.fixture.js",
+      "sourceSHA": "f16a6dc2b50e9806920cb57526acbd1c374abf64b8de14a19a5b389d167c232e",
+      "distSHA": "3e46841d5a462d78bb74546711fcb04cebedd122b128908651b5bac8ff0159ac",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "dist": "services/analytics/dist/domains/analytics-core/analytics-core.controller.js",
+      "sourceSHA": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "distSHA": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.controller.js",
+      "sourceSHA": "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e",
+      "distSHA": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.service.js",
+      "sourceSHA": "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32",
+      "distSHA": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+      "dist": "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js",
+      "sourceSHA": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+      "distSHA": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "sourceSHA": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "distSHA": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "dist": "services/alerts/dist/app.service.js",
+      "sourceSHA": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359",
+      "distSHA": "64dbceda16661aa7ffb247908a7e65fd9746f22dd7505313c57922f8b64dca4c",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "sourceSHA": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "distSHA": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "sourceSHA": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSHA": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/dto/rule-episode.dto.ts",
+      "dist": "services/alerts/dist/dto/rule-episode.dto.js",
+      "sourceSHA": "2bea7336d578b3cffe23fe0bc34242e085af6832ed71254a2015eb0b4f66a9c5",
+      "distSHA": "d9791ed6b1d60e6e297c6a48cdc3d720729518bc78a8a83e936d1373a9ff6ffe",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alert-types.service.ts",
+      "dist": "services/alerts/dist/services/alert-types.service.js",
+      "sourceSHA": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "distSHA": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "sourceSHA": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "distSHA": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-changes.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-changes.service.js",
+      "sourceSHA": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+      "distSHA": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "sourceSHA": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "distSHA": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-incident.model.ts",
+      "dist": "services/alerts/dist/models/alert-incident.model.js",
+      "sourceSHA": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+      "distSHA": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSHA": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSHA": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSHA": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSHA": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSHA": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "distSHA": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSHA": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSHA": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2.ts",
+      "dist": "libs/shared/dist/domain/measurement-v2.js",
+      "sourceSHA": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+      "distSHA": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2-flags.ts",
+      "dist": "libs/shared/dist/domain/measurement-v2-flags.js",
+      "sourceSHA": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b",
+      "distSHA": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/alert-type.ts",
+      "dist": "libs/shared/dist/domain/alert-type.js",
+      "sourceSHA": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+      "distSHA": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-type.model.ts",
+      "dist": "services/alerts/dist/models/alert-type.model.js",
+      "sourceSHA": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "distSHA": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "services/alerts/src/common/internal-tcp-client.ts",
+      "dist": "services/alerts/dist/common/internal-tcp-client.js",
+      "sourceSHA": "ff2a70fa6ea230b9cdca8950697b79e5fa08d38034ecef234e72e62ec2e57c58",
+      "distSHA": "9f577781d62ea5531557b924f0c1ce3e135a45bd698520cd0811461c3cfe4232",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    }
+  ],
+  "cases": [
+    {
+      "name": "both",
+      "dbName": "workflow_two_rules_e26b5bf82c0f4f8c9d7ed524a57acc3d",
+      "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+      "wholeBeforeSHA": "e2bb8f434ad5b2d82009e426d1196b7396284f95b2ef0cf74970f2d83f6be761",
+      "wholeBeforeRaw": "MR03-independent-cold-2026-10-04T04-45-30.284Z-2ef267a3-f11b-445a-838c-cae31b1f81f2-both-before.ejson",
+      "ownerReads": [
+        {
+          "id": "rule-episode:72537cab7d92e1d78c9f54a32b9f3e80a1f32aedd75aed54d08233d52e363bcb",
+          "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+          "type": "synthetic_threshold_pair",
+          "ts": 1790944723202,
+          "ruleId": "queue-rule",
+          "geometryId": "geometry-a",
+          "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+        },
+        {
+          "id": "rule-episode:9c3419d76f2f68c319e17490d66652d20ae8d550641f32c63347e5d2acc4892c",
+          "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+          "type": "synthetic_threshold_pair",
+          "ts": 1790944723202,
+          "ruleId": "crowd-rule",
+          "geometryId": "geometry-a",
+          "sourceEventId": "frame-both-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+        }
+      ],
+      "checks": [
+        {
+          "name": "exact-retained-native-two-rule-type-geometry-time-detection-episode-incident-intent-identities",
+          "pass": true,
+          "ruleIds": [
+            "crowd-rule",
+            "queue-rule"
+          ],
+          "incidentIds": [
+            "04551721-2652-440f-ab0f-968fd6658c5e",
+            "24e0f31e-d958-4a3c-9646-ff6a18633ab9"
+          ],
+          "taxonomy": "synthetic_threshold_pair",
+          "geometry": "geometry-a",
+          "ts": 1790944723202
+        },
+        {
+          "name": "actual-native-guarded-owner-detail-keeps-distinct-rule-identities",
+          "pass": true,
+          "reads": 2
+        },
+        {
+          "name": "whole-current-owner-before-after-byte-exact",
+          "pass": true
+        }
+      ],
+      "wholeAfterSHA": "e2bb8f434ad5b2d82009e426d1196b7396284f95b2ef0cf74970f2d83f6be761",
+      "wholeAfterRaw": "MR03-independent-cold-2026-10-04T04-45-30.284Z-2ef267a3-f11b-445a-838c-cae31b1f81f2-both-after.ejson",
+      "collections": 20,
+      "rows": 25
+    },
+    {
+      "name": "both-just-above",
+      "dbName": "workflow_two_rules_9f96f23658164e1f98806f8a6c680a40",
+      "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+      "wholeBeforeSHA": "6814aa57858addf6ec0037533264354aad6b66c148d658707d272dc0b6d899af",
+      "wholeBeforeRaw": "MR03-independent-cold-2026-10-04T04-45-30.284Z-2ef267a3-f11b-445a-838c-cae31b1f81f2-both-just-above-before.ejson",
+      "ownerReads": [
+        {
+          "id": "rule-episode:6d1f74fd9eec000b49f983a0975e890b5b098ceb7cc7250e138cc0f03b142c64",
+          "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+          "type": "synthetic_threshold_pair",
+          "ts": 1790944726897,
+          "ruleId": "crowd-rule",
+          "geometryId": "geometry-a",
+          "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+        },
+        {
+          "id": "rule-episode:9e07d4c0cb96092b613f99aedbb042666dbf8d7608caeef1317d9da6e779bc56",
+          "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+          "type": "synthetic_threshold_pair",
+          "ts": 1790944726897,
+          "ruleId": "queue-rule",
+          "geometryId": "geometry-a",
+          "sourceEventId": "frame-both-just-above-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9"
+        }
+      ],
+      "checks": [
+        {
+          "name": "exact-retained-native-two-rule-type-geometry-time-detection-episode-incident-intent-identities",
+          "pass": true,
+          "ruleIds": [
+            "crowd-rule",
+            "queue-rule"
+          ],
+          "incidentIds": [
+            "37e11f4f-0815-49be-8290-b29524b9db3e",
+            "16cbb238-56fe-43e6-94ec-dab687fff0e5"
+          ],
+          "taxonomy": "synthetic_threshold_pair",
+          "geometry": "geometry-a",
+          "ts": 1790944726897
+        },
+        {
+          "name": "actual-native-guarded-owner-detail-keeps-distinct-rule-identities",
+          "pass": true,
+          "reads": 2
+        },
+        {
+          "name": "whole-current-owner-before-after-byte-exact",
+          "pass": true
+        }
+      ],
+      "wholeAfterSHA": "6814aa57858addf6ec0037533264354aad6b66c148d658707d272dc0b6d899af",
+      "wholeAfterRaw": "MR03-independent-cold-2026-10-04T04-45-30.284Z-2ef267a3-f11b-445a-838c-cae31b1f81f2-both-just-above-after.ejson",
+      "collections": 20,
+      "rows": 23
+    }
+  ],
+  "checks": [
+    {
+      "name": "exact-current-source-helper-and-original-receipt-custody-historical-differences-explicit",
+      "pass": true,
+      "pairs": 30,
+      "historicalChanged": [
+        "services/alerts/src/app.service.ts",
+        "services/topology/src/domains/topology/topology.service.ts",
+        "services/topology/src/services/cameras.service.ts"
+      ]
+    }
+  ],
+  "limits": [
+    "Original selected HTTP→Analytics transaction/outbox→authenticated native Alerts/Topology fixture already completed; no re-ingest/reclone/republication.",
+    "Fresh native internal-token-validated detection detail reads + raw current whole owner graphs. No new public HTTP/mTLS/inference/provider claim; initial principal/grants/model/projected drawing inputs remain synthetic.",
+    "Whole equality covers CURRENT before/after read. Historical whole graph baseline not present; only exact historical selected native facts compared.",
+    "Native incidentDetail deliberately skipped because it invokes closeStaleIncidents; raw immutable identity/state comparison used for incidents."
+  ],
+  "connectionsClosed": true
+}

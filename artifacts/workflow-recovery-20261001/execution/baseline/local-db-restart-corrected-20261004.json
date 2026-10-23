@@ -1,0 +1,48 @@
+{
+  "capturedAt": "2026-10-04T19:32:28.206+05:30",
+  "task": "finite local database recovery",
+  "dockerContext": "desktop-linux",
+  "daemonId": "fd85d8c1-ea3f-4633-aaba-42b08e0623b0",
+  "daemonVersion": "29.3.1",
+  "containers": [
+    {
+      "started": true,
+      "name": "workflow-forensics-pg-20261002",
+      "preStartState": "exited",
+      "nativeReadinessExit": 0,
+      "configMatch": true,
+      "preStartExit": 255,
+      "nativeReadiness": "accepting connections",
+      "image": "postgres:15-alpine",
+      "port": "127.0.0.1:51470",
+      "mount": "volume 865a87a8f6abc4c2e8e03ecb05602075bb01e5b42535a3cd316147d731402812 -> /var/lib/postgresql/data",
+      "id": "605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8",
+      "nativeReadinessCommand": "pg_isready -U postgres"
+    },
+    {
+      "started": true,
+      "name": "workflow-watchlist-redis-20261002",
+      "preStartState": "exited",
+      "nativeReadinessExit": 0,
+      "configMatch": true,
+      "preStartExit": 255,
+      "nativeReadiness": "PONG",
+      "image": "redis:7-alpine",
+      "port": "127.0.0.1:51471",
+      "mount": "volume af9655defdc1b79b57b9c0ab7768d5d9ae3e1ed6c6e92872ca69b178492dfc26 -> /data",
+      "id": "cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc6",
+      "nativeReadinessCommand": "redis-cli ping"
+    }
+  ],
+  "startedExactIds": [
+    "605fcfb735644907c209f1419787259b7a8eae60108783b7d746ac87775cc7f8",
+    "cb14618c0d64fa162319655a19570ed9fb67283eae66ae604c57d7eabc050bc6"
+  ],
+  "startCalls": 1,
+  "mongo51469TcpOpen": true,
+  "pgIdentityCaClientPreread": "Still required before D07; not inspected in this finite restart",
+  "redisRetainedStatePreread": "Still required before D07; not inspected in this finite restart",
+  "dataReseeded": false,
+  "acceptance": false,
+  "priorMistypedReceipt": "local-db-restart-20261004.json retained unchanged"
+}

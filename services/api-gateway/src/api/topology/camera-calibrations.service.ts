@@ -1,4 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { CameraCalibrationPublishInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -11,6 +17,19 @@ import {
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
 import { withInternalToken } from '../../common/internal-payload';
+import { AlertTypesService } from '../../services/alert-types.service';
+
+type ResolvedAlertType = {
+  key: string;
+  enabled: boolean;
+  scope?: {
+    siteIds?: string[];
+    agentIds?: string[];
+    floorIds?: string[];
+    zoneIds?: string[];
+    cameraIds?: string[];
+  } | null;
+};
 
 @Injectable()
 export class CameraCalibrationsService {
@@ -18,7 +37,7 @@ export class CameraCalibrationsService {
   private readonly topologyClient: ClientProxy;
   private readonly operationsLedgerClient: ClientProxy;
 
-  constructor() {
+  constructor(private readonly alertTypes: AlertTypesService) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
@@ -42,8 +61,12 @@ export class CameraCalibrationsService {
     });
   }
 
-  get(tenantId: string, registryId: string) {
-    const payload = withInternalToken({ tenantId, registryId });
+  get(tenantId: string, registryId: string, publishRequestId?: string) {
+    const payload = withInternalToken({
+      tenantId,
+      registryId,
+      ...(publishRequestId ? { publishRequestId } : {}),
+    });
     return sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -61,25 +84,73 @@ export class CameraCalibrationsService {
     body: Record<string, unknown>,
     actorId?: string,
   ) {
+    return this.assertAlertTypesEnabled(tenantId, body).then(() => {
+      const payload = withInternalToken({
+        tenantId,
+        registryId,
+        body,
+        actorId,
+      });
+      return sendNestTcpInternalRpc(
+        this.topologyClient,
+        {
+          tenantId,
+          command: 'camera-calibration.draft.save',
+          payload,
+        },
+        SINGLE_TRANSIENT_TCP_RETRY,
+      );
+    });
+  }
+
+  async publish(
+    tenantId: string,
+    registryId: string,
+    actorId?: string,
+    input?: unknown,
+  ) {
+    const parsed = CameraCalibrationPublishInputSchema.safeParse(input);
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Reviewed draft timestamp and publication request ID are required',
+      );
+    const body = parsed.data;
+    const current = this.objectField(
+      await this.get(tenantId, registryId, body.publishRequestId),
+      'data',
+    );
+    const publication = this.objectField(current, 'publication');
+    if (publication) {
+      const reviewed = this.objectField(publication, 'reviewedPublication');
+      if (
+        reviewed?.expectedDraftUpdatedAt !== body.expectedDraftUpdatedAt ||
+        (reviewed?.changeReason ?? '') !== (body.changeReason ?? '')
+      ) {
+        throw new ConflictException(
+          'Publication request ID was used for a different reviewed draft',
+        );
+      }
+      const result = { data: this.objectField(publication, 'result') };
+      return result;
+    }
+    const draft = this.objectField(current, 'draft');
+    const audit = this.objectField(draft, 'audit');
+    if (audit?.updatedAt !== body.expectedDraftUpdatedAt) {
+      throw new ConflictException(
+        'Drawing draft changed; reload before publishing',
+      );
+    }
+    const resolvedAlertTypes = await this.resolveAlertTypes(
+      tenantId,
+      draft ?? {},
+    );
     const payload = withInternalToken({
       tenantId,
       registryId,
-      body,
       actorId,
+      resolvedAlertTypes,
+      body,
     });
-    return sendNestTcpInternalRpc(
-      this.topologyClient,
-      {
-        tenantId,
-        command: 'camera-calibration.draft.save',
-        payload,
-      },
-      SINGLE_TRANSIENT_TCP_RETRY,
-    );
-  }
-
-  async publish(tenantId: string, registryId: string, actorId?: string) {
-    const payload = withInternalToken({ tenantId, registryId, actorId });
     const result = await sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -91,6 +162,51 @@ export class CameraCalibrationsService {
     );
     await this.forwardPublishedCalibrationToLedger(tenantId, result, actorId);
     return result;
+  }
+
+  private async assertAlertTypesEnabled(
+    tenantId: string,
+    calibration: Record<string, unknown>,
+  ) {
+    await this.resolveAlertTypes(tenantId, calibration);
+  }
+
+  private async resolveAlertTypes(
+    tenantId: string,
+    calibration: Record<string, unknown>,
+  ): Promise<Record<string, ResolvedAlertType>> {
+    const keys = new Set<string>();
+    for (const field of ['entranceLines', 'perimeterPolygons']) {
+      const geometries = calibration[field];
+      if (!Array.isArray(geometries)) continue;
+      for (const geometry of geometries) {
+        if (
+          !geometry ||
+          typeof geometry !== 'object' ||
+          Array.isArray(geometry)
+        )
+          continue;
+        const rule = (geometry as Record<string, unknown>).rule;
+        if (!rule || typeof rule !== 'object' || Array.isArray(rule)) continue;
+        const key = (rule as Record<string, unknown>).alertTypeKey;
+        if (typeof key === 'string' && key.trim()) keys.add(key.trim());
+      }
+    }
+    const definitions = await this.alertTypes.list(tenantId);
+    for (const key of keys) {
+      const definition = definitions.find((item) => item.key === key);
+      if (!definition || definition.enabled === false) {
+        throw new BadRequestException(
+          `Alert Type "${key}" is missing or disabled`,
+        );
+      }
+    }
+    return Object.fromEntries(
+      definitions.map(({ key, enabled, scope }) => [
+        key,
+        { key, enabled, scope },
+      ]),
+    );
   }
 
   remove(tenantId: string, registryId: string, actorId?: string) {

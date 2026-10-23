@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "main": "native-consumer-native-taxonomy-2026-10-03T17-19-57.062Z-cf3f25d4-88ae-470b-acf7-ab09f4bbf925.json",
+  "cold": "native-consumer-independent-cold-2026-10-03T17-24-43.024Z-a7d4b7fd-e148-4770-95bc-faa71caecbbe.json",
+  "coldField": "mainSHA",
+  "coldRecordedValue": "210e6bf3ea6b42f490e6bafe5bb7e9ebf8f62add84538ec3f343f7f361742e66",
+  "exactActualRecipe": "sha256(UTF8(JSON.stringify(fs.readFileSync(main))))",
+  "actualRecipeSource": "native-consumer-independent-cold.cjs imports hash from active-config.cjs:7 and invokes hash(Buffer); Buffer.toJSON produces type Buffer/data byte array",
+  "currentBytesEncodedBySameRecipe": "210e6bf3ea6b42f490e6bafe5bb7e9ebf8f62add84538ec3f343f7f361742e66",
+  "currentRawFileSHA256": "4483e9244b721c3107844f0bc06686029094046861a7904d2f1c8894a8248af6",
+  "currentColdRawSHA256": "98e340c00ee3c365883ff4121c4035d85058f345ea8c947d77d4b151b7bc267a",
+  "postColdMainDelta": "none; exact current byte array reproduces original recorded encoded hash",
+  "qualification": "Original mainSHA field is a misleading label for an encoded-buffer hash; this supplemental proof supplies raw-file digest without rewriting original cold or main."
+}

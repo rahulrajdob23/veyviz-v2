@@ -11,10 +11,12 @@ import { readFileSync } from 'node:fs';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './common/problem.filter';
 import { RealtimeWsService, TenantWebSocket } from './ws/realtime-ws.service';
+import { DashboardStatsSubscriptions } from './ws/dashboard-stats-subscriptions';
 import { RequestTracingInterceptor } from './common/request-tracing.interceptor';
 import { metricsRegistry } from './common/metrics';
 import { createProtectedMetricsHandler } from './common/metrics-endpoint';
 import { RevocationsResolverService } from './auth/revocations-resolver.service';
+import { PermissionsResolverService } from './auth/permissions-resolver.service';
 import { authorizeWsTicket } from './auth/tenant-state-ws-gate';
 import { closeSocketWhenTicketExpires } from '@veyviz/shared/dist/ws/socket-expiry';
 import { AppI18nService } from './i18n/app-i18n.service';
@@ -40,7 +42,10 @@ type AuthenticatedUpgradeRequest = IncomingMessage & {
   __sessionJti?: string;
   __ticketScope?: WsTicketScope;
   __principalSub?: string;
+  __principalIds?: string[];
+  __sourceIp?: string;
   __ticketExpiresAt?: number;
+  __permissionCameraIds?: TenantWebSocket['permissionCameraIds'];
 };
 
 async function bootstrap() {
@@ -102,6 +107,7 @@ async function bootstrap() {
   app.use(
     [
       '/api/alerts/provider-delivery-callbacks/v1',
+      '/api/alerts/meta-webhook',
       '/api/reports/provider-delivery-callbacks/v1',
     ],
     bodyParser.raw({
@@ -188,6 +194,7 @@ async function bootstrap() {
   const revocationsResolver = app.get(RevocationsResolverService);
 
   if (enableRealtimeWs) {
+    const permissionsResolver = app.get(PermissionsResolverService);
     const server = app.getHttpServer();
     const wsAllowedOrigins = allowedOrigins.map((origin) =>
       normalizeOrigin(origin),
@@ -262,13 +269,48 @@ async function bootstrap() {
                 return;
               }
               const consumedTenantId = authorized.tenantId;
+              const principalIds = Array.from(
+                new Set(
+                  [consumed.sub, ...(consumed.principalIds ?? [])]
+                    .map((id) => id.trim())
+                    .filter(Boolean),
+                ),
+              );
+              const cameraPermissions: (keyof NonNullable<
+                TenantWebSocket['permissionCameraIds']
+              >)[] =
+                consumed.scope === 'dashboard'
+                  ? ['alerts.alerts.read', 'dashboard.events.read']
+                  : consumed.scope === 'analytics'
+                    ? ['analytics.perimeters.read']
+                  : consumed.scope === 'alerts'
+                    ? ['alerts.alerts.read']
+                    : consumed.scope === 'lnpr'
+                      ? ['analytics.lnpr.read']
+                      : [];
+              const permissionCameraIds: TenantWebSocket['permissionCameraIds'] =
+                {};
+              for (const permission of cameraPermissions) {
+                permissionCameraIds[permission] = new Set(
+                  await permissionsResolver.resolveAllowedCameraIds(
+                    consumedTenantId,
+                    'user',
+                    principalIds,
+                    permission,
+                    consumed.sourceIp,
+                  ),
+                );
+              }
               const upgradeReq = info.req as AuthenticatedUpgradeRequest;
+              upgradeReq.__permissionCameraIds = permissionCameraIds;
               upgradeReq.__tenantId = consumedTenantId;
               upgradeReq.__sessionSid = consumed.sid;
               upgradeReq.__sessionJti = consumed.jti;
               upgradeReq.__ticketExpiresAt = consumed.expiresAt;
               upgradeReq.__ticketScope = consumed.scope;
               upgradeReq.__principalSub = consumed.sub;
+              upgradeReq.__principalIds = consumed.principalIds;
+              upgradeReq.__sourceIp = consumed.sourceIp;
               Logger.log(
                 `[WS] Authenticated connection via ${consumed.scope} ticket for tenant: ${consumedTenantId}`,
                 'RealtimeWs',
@@ -309,11 +351,40 @@ async function bootstrap() {
       ws.sessionJti = upgradeReq.__sessionJti;
       ws.ticketScope = upgradeReq.__ticketScope;
       ws.principalSub = upgradeReq.__principalSub;
+      ws.principalIds = new Set([
+        ws.principalSub ?? '',
+        ...(upgradeReq.__principalIds ?? []),
+      ]);
+      ws.permissionCameraIds = upgradeReq.__permissionCameraIds;
       ws.isAuthenticated = true;
       const ticketExpiresAt = upgradeReq.__ticketExpiresAt;
+      if (ws.ticketScope === 'dashboard-stats') {
+        if (!ws.principalSub || !ticketExpiresAt) {
+          ws.close(1008, 'principal required');
+          return;
+        }
+        app.get(DashboardStatsSubscriptions).attach(ws, {
+          tenantId: websocketTenantId,
+          sub: ws.principalSub,
+          principalIds: upgradeReq.__principalIds ?? [],
+          sid: upgradeReq.__sessionSid,
+          jti: upgradeReq.__sessionJti,
+          expiresAt: ticketExpiresAt,
+          sourceIp: upgradeReq.__sourceIp,
+        });
+      }
 
+      let awaitingPong = false;
+      ws.on('pong', () => {
+        awaitingPong = false;
+      });
       const keepalive = setInterval(() => {
         if (ws.readyState === ws.OPEN) {
+          if (ws.ticketScope === 'dashboard-stats' && awaitingPong) {
+            ws.terminate();
+            return;
+          }
+          awaitingPong = true;
           ws.ping();
         } else {
           clearInterval(keepalive);

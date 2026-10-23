@@ -1,0 +1,39 @@
+{
+  "exactMatch": false,
+  "mode": "enforce",
+  "classificationVersion": 1,
+  "policy": "committed bundles remain authoritative until exact parity; enforcement never accepts classified drift",
+  "unclassified": [],
+  "results": [
+    {
+      "profile": "default",
+      "source": "deploy/k8s/overlays/env/prod",
+      "committed": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "exactMatch": true,
+      "committedSha256": "21fdf07077b71dd92a9730ab333b31476131308ff718cf130dcca774273740df",
+      "generatedSha256": "21fdf07077b71dd92a9730ab333b31476131308ff718cf130dcca774273740df",
+      "committedLines": 13743,
+      "generatedLines": 13743,
+      "byteDelta": 0,
+      "changedResources": []
+    },
+    {
+      "profile": "cost-cell",
+      "source": "deploy/k8s/overlays/env/cost-cell",
+      "committed": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "exactMatch": false,
+      "committedSha256": "d6ba5631f17c6229ccb01a6064245037998b966da5eac116db331a84c03eb534",
+      "generatedSha256": "3f673b8e7adbab6944d7727a28006ab680e759651946cb9b255b36cd0894f5e9",
+      "committedLines": 13903,
+      "generatedLines": 13901,
+      "byteDelta": -182,
+      "changedResources": [
+        {
+          "resource": "Deployment/_cluster/tenancy-service",
+          "state": "changed",
+          "classification": "canonical-kustomize-workload-drift"
+        }
+      ]
+    }
+  ]
+}

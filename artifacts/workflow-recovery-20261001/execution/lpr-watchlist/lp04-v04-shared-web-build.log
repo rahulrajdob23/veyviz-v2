@@ -1,0 +1,12 @@
+   ▲ Next.js 15.5.24
+   - Experiments (use with caution):
+     ⨯ devtoolSegmentExplorer
+     · middlewareClientMaxBodySize: "21mb"
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 21.0s
+   Skipping linting
+   Checking validity of types ...
+
+> Build error occurred
+[Error: spawn EPERM] { errno: -4048, code: 'EPERM', syscall: 'spawn' }

@@ -1,0 +1,10 @@
+{
+  "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+  "originalSha256": "0cf08156d9ded595b81aa936d980a6ed23ed330fe11094f6331a306ec721aad6",
+  "additions": [
+    "        onUnknown: () => {\n          toast({title: t('header.reportGeneratedTitle'), description: t('header.reportDeliveryUnknownDescription')});\n        },\n",
+    "      let trackDelivery = false;\n",
+    "        onDelivery: (_reportId, outcome) => {\n          trackDelivery = outcome.poll;\n          if (outcome.state === 'queued') return;\n          toast({\n            title: t('header.reportGeneratedTitle'),\n            description: outcome.state === 'failed' ? t('header.reportGeneratedDeliveryFailedDescription')\n              : outcome.state === 'unknown' ? t('header.reportDeliveryUnknownDescription')\n                : outcome.state === 'test_mode' ? t('header.reportTestModeDescription')\n                  : outcome.state === 'retrying' ? t('header.reportRetryingDescription')\n                    : outcome.state === 'submitted' ? t('header.reportSubmittedDescription')\n                      : outcome.state === 'delivered' ? t('header.reportDeliveredDescription') : t('header.reportGeneratedDescription'),\n          });\n        },\n",
+    "      if (!trackDelivery) return;\n"
+  ]
+}

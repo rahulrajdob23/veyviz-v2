@@ -4,6 +4,7 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { AppErrorBoundary } from '../../../App';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/instance';
 
 // A phone with both a notch and a gesture bar. The recovery screen is drawn
 // above the app's SafeAreaProvider - deliberately, so it can still appear when
@@ -38,6 +39,13 @@ function Boom({ broken }: { broken: boolean }): React.ReactElement {
 }
 
 describe('app error boundary', () => {
+  it('shows Arabic recovery even when the language provider itself is outside the failed subtree', async () => {
+    await changeAppLanguage('ar', 'ar');
+    const view = render(<AppErrorBoundary><Boom broken /></AppErrorBoundary>);
+    expect(view.getByText('حدث خطأ')).toBeTruthy();
+    expect(view.getByText('حاول مرة أخرى')).toBeTruthy();
+    expect(view.queryByText(/cam-03/)).toBeNull();
+  });
   it('leaves a working app alone', () => {
     const view = render(
       <AppErrorBoundary>

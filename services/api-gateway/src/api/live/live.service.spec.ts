@@ -403,6 +403,41 @@ describe('LiveService authorizeStreamAccess', () => {
     });
   });
 
+  it.each(['sd', 'hd_ai'] as const)('resolves a registry ID to the source alias for %s tickets', async (variant) => {
+    const rtspAuth = { issueReadTicket: jest.fn().mockResolvedValue({}) };
+    const service = new LiveService(rtspAuth as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'agent-1-camera-1', agentId: 'agent-1', cameraId: 'camera-1' },
+    ] as never);
+    jest.spyOn(service, 'listAuthoritativeStreamPolicies').mockResolvedValue([
+      { id: 'agent-1-camera-1', streamPolicy: { aiHdEnabled: true, aiHdDelivery: 'cloud' } },
+    ]);
+    const user = baseUser({ principalType: 'client', sub: 'ai' });
+    await service.issueRtspReadAccess('demo', user, undefined, {
+      agentId: 'agent-1', cameraId: 'agent-1-camera-1', variant, protocol: 'rtsp',
+    });
+    expect(rtspAuth.issueReadTicket).toHaveBeenCalledWith(expect.objectContaining({
+      agentId: 'agent-1', cameraId: 'camera-1', path: `tenants/demo/agents/agent-1/camera-1/${variant}`,
+    }));
+    rtspAuth.issueReadTicket.mockClear();
+    await expect(service.issueRtspReadAccess('demo', user, undefined, {
+      agentId: 'wrong-agent', cameraId: 'agent-1-camera-1', variant, protocol: 'rtsp',
+    })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(rtspAuth.issueReadTicket).not.toHaveBeenCalled();
+  });
+
+  it('refuses an authorized registry row without source identity rather than signing its registry name', async () => {
+    const rtspAuth = { issueReadTicket: jest.fn() };
+    const service = new LiveService(rtspAuth as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'registered', agentId: 'agent-1' },
+    ] as never);
+    await expect(service.issueRtspReadAccess('demo', baseUser(), undefined, {
+      agentId: 'agent-1', cameraId: 'registered', variant: 'sd', protocol: 'rtsp',
+    })).rejects.toThrow('camera source identity unavailable');
+    expect(rtspAuth.issueReadTicket).not.toHaveBeenCalled();
+  });
+
   it('does not issue a scoped RTSP ticket when a service client requests an unbound camera', async () => {
     const rtspAuth = {
       issueReadTicket: jest.fn(),

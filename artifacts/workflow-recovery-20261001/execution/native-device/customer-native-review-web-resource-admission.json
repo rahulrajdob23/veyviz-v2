@@ -1,0 +1,15 @@
+{
+  "status": "held_before_build",
+  "date": "2026-10-04",
+  "worktree": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+  "command": "pnpm --filter @veyviz/web build",
+  "requiredHostFreeMiB": 1536,
+  "admissionHostFreeMiB": 660,
+  "exitCode": 42,
+  "buildStarted": false,
+  "heapLimitChanged": false,
+  "laterHostFreeMiB": 206,
+  "repositoryProcessInventory": "No test-owned Node process found; two PowerShell entries did not establish abandoned test processes and were left alone",
+  "deployment": false,
+  "externalSends": 0
+}

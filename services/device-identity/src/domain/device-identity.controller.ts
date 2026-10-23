@@ -360,6 +360,18 @@ export class DeviceIdentityController {
   }
 
   /** Dispatcher write-back of delivery state; config fields are never mutated by this path. */
+  @MessagePattern({ cmd: 'integration.subscriptions.topology-delivery.acquire' })
+  acquireTopologyWebhookDelivery(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) =>
+      this.authority.acquireTopologyWebhookDelivery(tenantId, this.clientId(payload), this.body(payload)));
+  }
+
+  @MessagePattern({ cmd: 'integration.subscriptions.topology-delivery.release' })
+  releaseTopologyWebhookDelivery(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) =>
+      this.authority.releaseTopologyWebhookDelivery(tenantId, this.clientId(payload), this.body(payload)));
+  }
+
   @MessagePattern({ cmd: 'integration.subscriptions.report-delivery-state' })
   integrationSubscriptionsReportDeliveryState(@Payload() payload: IdentityMessage) {
     return this.checked(payload, (tenantId) =>

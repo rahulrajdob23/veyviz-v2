@@ -1,0 +1,51 @@
+FAIL src/services/camera-calibrations.service.spec.ts
+  CameraCalibrationsService
+    × returns the complete current normalized draft on exact stale save replay without writes or audit changes (15 ms)
+    ○ skipped refuses canonical schedule Mars/Olympus_Mons before the draft CAS, revision, projection, or receipt writes
+    ○ skipped refuses canonical schedule Asia/Kolkataa before the draft CAS, revision, projection, or receipt writes
+    ○ skipped rejects a reviewed draft replaced by a second save before any publication writes
+    ○ skipped returns the committed publication for an exact retry without reading the changed draft
+    ○ skipped refuses reviewed publication in the explicit nontransactional fallback
+    ○ skipped requires a reviewed draft token and request ID at the owner boundary
+    ○ skipped saves a draft without appending a topology sync event
+    ○ skipped persists the selected Alert Type in the same drawing draft as its named rule
+    ○ skipped accepts an explicit legacy Alert Type clear marker in a drawing draft
+    ○ skipped refuses cleared legacy mapping null before publication writes
+    ○ skipped refuses cleared legacy mapping undefined before publication writes
+    ○ skipped retains a previously mapped legacy rule requirement across saves that omit the key
+    ○ skipped keeps unmapped counting-only legacy drafts outside the alert-mapping requirement
+    ○ skipped publishes a draft with the next calibration version and emits a sync event
+    ○ skipped rejects an out-of-scope Alert Type on first publication even without saved criteria
+    ○ skipped rejects publish when the persisted draft still has blocking rule validation errors
+    ○ skipped rejects publish when persisted geometry is not typed as an AI rule
+    ○ skipped rejects a draft with a mismatched immutable frame reference
+    ○ skipped deletes the latest published calibration and emits a topology tombstone
+    ○ skipped stale save with changed frame still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed entranceLines still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed perimeterPolygons still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed ignoreRegions still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed detectionGate still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed drawingRuleSet still conflicts and leaves current draft untouched
+    ○ skipped stale save with changed validationErrors still conflicts and leaves current draft untouched
+    ○ skipped exact stale replay still validates schema version and immutable frame authority before returning
+
+  ● CameraCalibrationsService › returns the complete current normalized draft on exact stale save replay without writes or audit changes
+
+    ConflictException: Drawing draft changed; reload before saving
+
+      131 |         (existing ? new Date(existing.updatedAt).toISOString() : null)
+      132 |     ) {
+    > 133 |       throw new ConflictException('Drawing draft changed; reload before saving');
+          |             ^
+      134 |     }
+      135 |     const record = this.buildRecord({
+      136 |       id: this.draftId(camera.id),
+
+      at CameraCalibrationsService.saveDraftInTransaction (services/camera-calibrations.service.ts:133:13)
+      at Object.<anonymous> (services/camera-calibrations.service.spec.ts:870:18)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 27 skipped, 28 total
+Snapshots:   0 total
+Time:        5.201 s
+Ran all test suites matching /src\\services\\camera-calibrations.service.spec.ts/i with tests matching "complete current normalized draft".

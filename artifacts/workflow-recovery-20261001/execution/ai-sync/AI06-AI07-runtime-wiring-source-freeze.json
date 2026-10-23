@@ -1,0 +1,113 @@
+{
+  "capturedAt": "2026-10-03T05:27:57.697Z",
+  "files": [
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__helm__veyviz-hub__templates__runtime-bundle.yaml",
+      "sha256": "13af023dcd309d028e2215ea53ac7f55df62d3e5f81bd87dcc74dbf1c070c6aa",
+      "afterSha256": "fb43db3a5009a279bb3b321c85cbb12a36ec0c1084f958af229b03e72a8b86cd",
+      "beforeRelativeChangedLines": 17
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__helm__veyviz-hub__templates__runtime-bundle-cost-cell.yaml",
+      "sha256": "723c96e3ac7e9538e70a881cbdec5d4cb8a499f64dc6ae095dec2f7c99cb7196",
+      "afterSha256": "f7bd0fb28d919422dfc266836ebff2d6bc26fb126d6acab0479a8943e0d032ae",
+      "beforeRelativeChangedLines": 17
+    },
+    {
+      "file": "deploy/terraform/modules/tenant-cell/main.tf",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__terraform__modules__tenant-cell__main.tf",
+      "sha256": "cf3dc7f75eecddbf70518f6e2434ea45df98f0f9b9ed8d15513e2780d742b03b",
+      "afterSha256": "cd179e8a045ce2700436838bb772c4842e2812f4bd6bb75e18999d75074b5d38",
+      "beforeRelativeChangedLines": 1
+    },
+    {
+      "file": "deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__config__tenants__veyviz-staging.premium-shared-cost.tfvars.json",
+      "sha256": "7352c4cb73641a1b6001b1e77bd445a50778bc2fc9feb1cdf7bef04af0b9481b",
+      "afterSha256": "14da27543ab40ffc5b81477edc9ce467410870b07f280f7a0c9e504aa76950f4",
+      "beforeRelativeChangedLines": 5
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__helm__veyviz-hub__veyviz-staging-premium-shared-cost.yaml",
+      "sha256": "e98671ee9755ae065209d21a0ccd8813bc3401970ded416bf2464120836d2411",
+      "afterSha256": "e88464b025122c2a091cd12a7bd5854dec09a9615d01eae206b1de3fdee66fd7",
+      "beforeRelativeChangedLines": 3
+    },
+    {
+      "file": "deploy/helm/veyviz-hub/values.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__helm__veyviz-hub__values.yaml",
+      "sha256": "c73d00f2f6009c8c6634cac57457d8cfdcb4c51d879cfdd483c5e4f041c1e620",
+      "afterSha256": "0d10a01a35acc209aaf53ad8d5725d193363e4c7f1158b5cd444f79ecd5755bc",
+      "beforeRelativeChangedLines": 1
+    },
+    {
+      "file": "tools/deploy/forensics-owner-runtime-helm.test.mjs",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\tools__deploy__forensics-owner-runtime-helm.test.mjs",
+      "sha256": "cdb5a8c206490ee1d39407d7ed02d122c64ce21a3ff29d34eaff924d30555227",
+      "afterSha256": "424a7bfe256a87310d596d6de83487cd506f9d1ac838a566aefdd918828ed000",
+      "beforeRelativeChangedLines": 47
+    },
+    {
+      "file": "deploy/k8s/base/platform-core/device-identity/configmap.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__platform-core__device-identity__configmap.yaml",
+      "sha256": "2da39a88da811479c69556b754568f47c0768ab820fb2136ebed814e6c289312",
+      "afterSha256": "68e955a0dded17c5211a415916a7318d102cd145e59932fb0abb1ad9c5c3a921",
+      "beforeRelativeChangedLines": 4
+    },
+    {
+      "file": "deploy/k8s/base/security/secret-delivery/secret-provider-class-placeholders.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__security__secret-delivery__secret-provider-class-placeholders.yaml",
+      "sha256": "f9565db60fe9b9b4bf4eb8f289a9c8396a2ae3f65014f45b72f771367b8b1be7",
+      "afterSha256": "c5509eca7eb5d03d63315acee933941f405e44258b8741cd1a2a358b09130058",
+      "beforeRelativeChangedLines": 2
+    },
+    {
+      "file": "deploy/k8s/base/forensics/forensics-service/configmap.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__forensics__forensics-service__configmap.yaml",
+      "sha256": "fc8810922c91386c1647cfc0d36d6a8233bf7466c3588c730c652aff7cd5f955",
+      "afterSha256": "80164f0639e274beaf81e81d5d7d672d2392fd2dc7a88ff214ee68340a47e19c",
+      "beforeRelativeChangedLines": 2
+    },
+    {
+      "file": "deploy/k8s/base/forensics/secret-provider-class-placeholders.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__forensics__secret-provider-class-placeholders.yaml",
+      "sha256": "fdc3e71fb858bc75411d99444bca1ecf9a6a882b290be0bb1c5c95eb2e0242f3",
+      "afterSha256": "6bb621f936c8eba2b27e815f071cfb3a85dc26e50850c8bd2f061e37a8f72d2b",
+      "beforeRelativeChangedLines": 2
+    },
+    {
+      "file": "deploy/k8s/base/forensics/network-policy.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__forensics__network-policy.yaml",
+      "sha256": "223223b4089dc1fb830093e12ddcadfff85c6d9728dfd996263ec434920c21b1",
+      "afterSha256": "e1f011ba4699894967854ada010f354cede9e3422a58d2bf10ca11490018ca97",
+      "beforeRelativeChangedLines": 7
+    },
+    {
+      "file": "deploy/k8s/base/platform-core/config-secret-bindings.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__platform-core__config-secret-bindings.yaml",
+      "sha256": "5ff44cc93211057ebdf7c7c5d22501d028f62045b4ef287486ff307966274436",
+      "afterSha256": "2c38bd396dbc96b6ebe05c9d3ab0e4cdf1528be30a7e800049c83867c8cc859e",
+      "beforeRelativeChangedLines": 4
+    },
+    {
+      "file": "deploy/k8s/base/forensics/config-secret-bindings.yaml",
+      "before": "artifacts\\workflow-recovery-20261001\\execution\\ai-sync\\validator-runtime-source-before\\deploy__k8s__base__forensics__config-secret-bindings.yaml",
+      "sha256": "af500f57dc0ee48b3f5f16c5528920a40a9d169a1eab277fb0051a785e241a0f",
+      "afterSha256": "920fdd3d658e3978e02d197c5b020ac9567fef0dc9c567156bb515c2972102d4",
+      "beforeRelativeChangedLines": 4
+    }
+  ],
+  "exactReversalVerified": true,
+  "focused": {
+    "tests": 9,
+    "pass": 9,
+    "renderedProfiles": [
+      "default",
+      "cost-cell"
+    ]
+  },
+  "eol": "Preserved original CRLF convention; GitHEAD diff noise pre-existed in Terraform/test before lease; do not reset original work."
+}

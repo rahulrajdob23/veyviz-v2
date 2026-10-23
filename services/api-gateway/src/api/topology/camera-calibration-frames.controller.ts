@@ -94,7 +94,7 @@ export class CameraCalibrationFramesController {
     @Param('registryId') registryId: string,
     @Query('frameId') frameId: string | undefined,
     @Tenant() tenantId: string,
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
   ) {
     const data = readCalibrationFrameImage(
       await this.frames.image(tenantId, registryId, frameId),
@@ -104,6 +104,6 @@ export class CameraCalibrationFramesController {
     res.setHeader('content-length', String(image.length));
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-calibration-frame-id', data.frameId ?? '');
-    return image;
+    return res.send(image);
   }
 }

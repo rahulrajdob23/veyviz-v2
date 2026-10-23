@@ -13,12 +13,20 @@ import { readFileSync } from 'node:fs';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { WsTicketScope } from './ws-ticket-store';
+import { redactAlertDiagnostics } from '../common/alert-diagnostics';
 
 export interface TenantWebSocket extends WebSocket {
   tenantId?: string;
   sessionSid?: string;
   sessionJti?: string;
   principalSub?: string;
+  principalIds?: ReadonlySet<string>;
+  permissionCameraIds?: Partial<
+    Record<
+      'alerts.alerts.read' | 'dashboard.events.read' | 'analytics.lnpr.read' | 'analytics.perimeters.read',
+      ReadonlySet<string>
+    >
+  >;
   ticketScope?: WsTicketScope;
   isAuthenticated?: boolean;
 }
@@ -58,6 +66,8 @@ type RealtimeTarget = {
   sessionSid?: string;
   sessionJti?: string;
   principalSub?: string;
+  cameraPermission?: keyof NonNullable<TenantWebSocket['permissionCameraIds']>;
+  cameraId?: string;
 };
 
 const resolveRealtimeRedisUrl = () =>
@@ -157,6 +167,17 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       if (client.readyState !== WebSocket.OPEN) return;
       if (client.tenantId !== tenantId) return;
       if (
+        target.cameraPermission &&
+        (!target.cameraId ||
+          !client.isAuthenticated ||
+          !client.principalSub?.trim() ||
+          !client.permissionCameraIds?.[target.cameraPermission]?.has(
+            target.cameraId,
+          ))
+      ) {
+        return;
+      }
+      if (
         target.scopes?.length &&
         (!client.ticketScope || !target.scopes.includes(client.ticketScope))
       ) {
@@ -191,6 +212,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       'tenantId' | 'sessionSid' | 'sessionJti' | 'principalSub'
     >,
   ) {
+    if (!this.hasValidForensicsTarget([target.sessionSid, target.sessionJti, target.principalSub])) return;
     const envelope: ForensicsRealtimeEnvelope = {
       kind: 'forensics.search',
       tenantId: target.tenantId,
@@ -253,25 +275,59 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     }
     const kind = this.readString(envelope, 'kind');
     const tenantId = this.readString(envelope, 'tenantId');
+    if (kind === 'analytics_update') {
+      if (!Array.isArray(payload.items)) return;
+      const cameraIds = new Set<string>();
+      for (const item of payload.items) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        const cameraId = this.readString(item as Record<string, unknown>, 'cameraId');
+        if (cameraId) cameraIds.add(cameraId);
+      }
+      for (const cameraId of cameraIds) {
+        // Measurements remain behind authorized REST; a notice never relays another camera's values.
+        this.broadcast({ kind, cameraId }, {
+          tenantId,
+          scopes: ['analytics'],
+          cameraPermission: 'analytics.perimeters.read',
+          cameraId,
+        });
+      }
+      return;
+    }
     if (kind === 'alert') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['alerts', 'dashboard'],
-      });
+      this.broadcast(
+        redactAlertDiagnostics({ ...payload, kind }),
+        {
+          tenantId,
+          scopes: ['alerts', 'dashboard'],
+          cameraPermission: 'alerts.alerts.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
       return;
     }
     if (kind === 'occupancy') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['dashboard'],
-      });
+      this.broadcast(
+        { ...payload, kind },
+        {
+          tenantId,
+          scopes: ['dashboard'],
+          cameraPermission: 'dashboard.events.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
       return;
     }
     if (kind === 'lnpr_update') {
-      this.broadcast(payload, {
-        tenantId,
-        scopes: ['lnpr'],
-      });
+      this.broadcast(
+        { ...payload, kind },
+        {
+          tenantId,
+          scopes: ['lnpr'],
+          cameraPermission: 'analytics.lnpr.read',
+          cameraId: this.readString(payload, 'cameraId'),
+        },
+      );
     }
   }
 
@@ -283,6 +339,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     if (!envelope || this.readString(envelope, 'kind') !== 'forensics.search') {
       return;
     }
+    if (!this.hasValidForensicsTarget([envelope.sid, envelope.jti, envelope.sub])) return;
     const payload = this.readObject(envelope, 'payload');
     if (!payload) {
       return;
@@ -356,10 +413,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         );
         return;
       }
-      this.closeRevokedSockets(
-        tenantId,
-        (client) =>
-          this.opaqueSessionHash(client.principalSub) === principalIdHash,
+      this.closeRevokedSockets(tenantId, (client) =>
+        [client.principalSub, ...(client.principalIds ?? [])].some(
+          (principalId) =>
+            this.opaqueSessionHash(principalId) === principalIdHash,
+        ),
       );
       return;
     }
@@ -454,6 +512,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     const value = source[field];
     if (typeof value !== 'string') return undefined;
     return value.trim() || undefined;
+  }
+
+  private hasValidForensicsTarget(targets: unknown[]): boolean {
+    return targets.some((target) => target != null) &&
+      targets.every((target) => target == null || (typeof target === 'string' && Boolean(target.trim())));
   }
 
   private readObject(source: Record<string, unknown>, field: string) {

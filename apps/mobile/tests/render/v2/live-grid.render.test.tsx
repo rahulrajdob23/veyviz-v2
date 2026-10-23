@@ -5,9 +5,12 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import * as scopeContext from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
+import { RawLiveVideoView } from '../../../src/native/media/NativeLiveVideoSurface';
+import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
 
 // A camera actually streaming cannot be produced in a test environment, so the video
 // session is stood in for. What is under test here is what the screen does with a
@@ -102,6 +105,102 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  it('keeps collapsed tree state when existing data changes language', async () => {
+    const onRetry = jest.fn();
+    const view = wrap(<LiveGridScreen {...baseProps} onRetry={onRetry}
+      state={{ status: 'ready', data: [camera({})], error: null, truncated: null }} />);
+    fireEvent.press(view.getByLabelText('Apex Warehouse. 1 camera · all online.'));
+    expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+    try {
+      await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+      expect(view.getByText('البث المباشر')).toBeTruthy();
+      expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+      expect(view.getByLabelText('البحث عن كاميرات أو مواقع').props.value).toBe('');
+      expect(onRetry).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => { await changeAppLanguage('en', 'en-US'); });
+    }
+  });
+
+  it('an online intent includes known online cameras only, and clearing returns offline and unknown rows', () => {
+    const data = [
+      camera({ id: 'online', cameraId: 'online', name: 'Online gate', health: 'online', healthState: 'status_unavailable' }),
+      camera({ id: 'offline', cameraId: 'offline', name: 'Offline gate', health: 'offline' }),
+      camera({ id: 'unknown', cameraId: 'unknown', name: 'Unreported gate', health: null }),
+    ];
+    function ControlledGrid() {
+      const [cameraHealth, setCameraHealth] = React.useState<'online' | undefined>('online');
+      return <LiveGridScreen {...baseProps} cameraHealth={cameraHealth} onClearCameraHealth={() => setCameraHealth(undefined)}
+        state={{ status: 'ready', data, error: null, truncated: null }} />;
+    }
+    const view = wrap(<ControlledGrid />);
+    expect(view.getByText('Online gate')).toBeTruthy();
+    expect(view.queryByText('Offline gate')).toBeNull();
+    expect(view.queryByText('Unreported gate')).toBeNull();
+    expect(view.getByText('Site total: 3 cameras · 1 offline')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Online gate.*Streaming status unavailable/ })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Show all cameras' }));
+    expect(view.getByText('Online gate')).toBeTruthy();
+    expect(view.getByText('Offline gate')).toBeTruthy();
+    expect(view.getByText('Unreported gate')).toBeTruthy();
+    expect(view.getByText('3 cameras · 1 offline')).toBeTruthy();
+    expect(view.queryByText('Site total: 3 cameras · 1 offline')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Show all cameras' })).toBeNull();
+  });
+
+  it('fits healthy video and names the actual site, floor and area below it', () => {
+    mockVideoSession.streamUrl = 'local-stream';
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [camera({ floor: 'Level 1', healthState: 'streaming' })],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    const list = view.UNSAFE_getByType(FlatList);
+    reportOnScreen(list, tileRowsOf(list));
+    expect(view.getByText('Level 1 · Loading bay · Apex Warehouse')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Loading Dock C.*Apex Warehouse.*Level 1.*Loading bay/ })).toBeTruthy();
+    const media = view.UNSAFE_getByType(RawLiveVideoView);
+    expect(media.props.objectFit).toBe('contain');
+    expect(media.props.showConnectionBadge).toBe(false);
+    expect(view.queryByText('Streaming')).toBeNull();
+    expect(view.getAllByText('Live')).toHaveLength(1);
+  });
+
+  it('keeps distinct floor and zone context when search narrows a grouped camera', () => {
+    const view = wrap(<LiveGridScreen {...baseProps} search="North camera"
+      state={{ status: 'ready', data: [camera({ name: 'North camera 01', floor: 'Level 2', zone: 'North bay' })], error: null, truncated: null }} />);
+    expect(view.getByText('Level 2 · North bay · Apex Warehouse')).toBeTruthy();
+    const target = view.getByRole('button', { name: /North camera 01.*Apex Warehouse.*Level 2.*North bay/ });
+    fireEvent.press(target);
+    expect(baseProps.onOpenCamera).toHaveBeenCalledWith(expect.objectContaining({ name: 'North camera 01', floor: 'Level 2', zone: 'North bay' }));
+  });
+
+  it('keeps known place context for a camera without a named site group', () => {
+    const view = wrap(<LiveGridScreen {...baseProps}
+      state={{ status: 'ready', data: [camera({ site: null, floor: 'Level 3', zone: 'East bay' })], error: null, truncated: null }} />);
+    expect(view.getByText('Level 3 · East bay')).toBeTruthy();
+    expect(view.getByRole('button', { name: /Loading Dock C.*Level 3.*East bay/ })).toBeTruthy();
+  });
+  it('shows a connection placeholder rather than an empty native surface before a stream arrives', () => {
+    mockVideoSession.status = 'connecting';
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
+      />,
+    );
+    const list = view.UNSAFE_getByType(FlatList);
+    reportOnScreen(list, tileRowsOf(list));
+    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.UNSAFE_queryAllByType(RawLiveVideoView)).toHaveLength(0);
+  });
+
   it('shows the header search field and the design copy exactly', () => {
     const view = wrap(
       <LiveGridScreen
@@ -310,7 +409,7 @@ describe('v2 LiveGridScreen', () => {
     );
     // Two cameras is what the site has. One matched the search; that does not change
     // the answer to "how many cameras are at Apex Warehouse".
-    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    expect(view.getByText('Site total: 2 cameras · all online')).toBeTruthy();
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
@@ -529,7 +628,7 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.getAllByText('Connecting').length).toBeGreaterThan(0);
     expect(view.queryByText('Live view paused')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });
@@ -558,7 +657,7 @@ describe('v2 LiveGridScreen', () => {
     fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
     fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
 
-    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    expect(view.getByText('Site total: 2 cameras · all online')).toBeTruthy();
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
@@ -683,9 +782,9 @@ describe('v2 LiveGridScreen', () => {
     );
     // All three levels are drawn at once now, so the stepping is readable in one shot
     // rather than assembled tap by tap.
-    expect(view.getByTestId('live-row-floor').props.style.paddingLeft).toBe(8);
-    expect(view.getByTestId('live-row-zone').props.style.paddingLeft).toBe(16);
-    expect(view.getByTestId('live-row-tiles').props.style.paddingLeft).toBe(20);
+    expect(view.getByTestId('live-row-floor').props.style.paddingStart).toBe(8);
+    expect(view.getByTestId('live-row-zone').props.style.paddingStart).toBe(16);
+    expect(view.getByTestId('live-row-tiles').props.style.paddingStart).toBe(20);
 
     // Exactly one row closes the card, and it is the deepest one. Any other row still
     // drawing a bottom edge would cut a line through the middle of the site.
@@ -758,5 +857,41 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
     expect(view.getAllByText(/— of 1 online/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Live empty scope copy', () => {
+  it.each(['site', 'all-sites'] as const)('describes confirmed empty cameras for %s', (kind) => {
+    const scope = kind === 'site'
+      ? { kind, siteId: 'site-1', siteName: 'Apex Warehouse' }
+      : { kind };
+    const selected = jest.spyOn(scopeContext, 'useScope').mockReturnValue({
+      scope, setScope: jest.fn(), scopeNotice: null,
+    });
+    try {
+      const view = wrap(<LiveGridScreen {...baseProps}
+        state={{ status: 'empty', data: [], error: null, truncated: null }} />);
+      expect(view.getByText(kind === 'site'
+        ? 'No cameras are available to your account in this site.'
+        : 'No cameras are available to your account in this business.')).toBeTruthy();
+      expect(view.queryByText(/Once cameras are added/)).toBeNull();
+      expect(view.queryByText('Could not load')).toBeNull();
+      expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    } finally {
+      selected.mockRestore();
+    }
+  });
+
+  it.each(['denied', 'error'] as const)('never describes %s as a confirmed empty scope', (status) => {
+    const retry = jest.fn();
+    const view = wrap(<LiveGridScreen {...baseProps} onRetry={retry}
+      state={{ status, data: null, error: { code: 'HTTP_503', message: 'Unavailable', retryable: true }, truncated: null }} />);
+    expect(view.getByText(status === 'denied' ? 'Not available to you' : 'Could not load')).toBeTruthy();
+    expect(view.queryByText('No cameras available')).toBeNull();
+    expect(view.queryByText('0 of 0 online')).toBeNull();
+    if (status === 'error') {
+      fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    }
   });
 });

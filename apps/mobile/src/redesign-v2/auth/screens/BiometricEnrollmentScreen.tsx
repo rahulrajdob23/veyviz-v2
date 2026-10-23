@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/screens/BiometricEnrollmentScreen.tsx
 import React, { useEffect } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
@@ -27,7 +28,7 @@ const BODY_MAX_WIDTH = 280;
 // The two promises this screen exists to make. They are reasons to say yes, not
 // more of the paragraph above them, so each gets its own bordered row and its
 // own tick - see the row markup below.
-const BENEFITS = ['Faster access to your portfolio', 'Password remains your backup, always'];
+const BENEFITS = ['fasterAccess', 'passwordBackup'];
 
 // A prompt for a feature the device cannot run is a dead end, not an offer.
 // canOfferEnrollment() in biometricState.ts already answers this; this screen
@@ -38,6 +39,7 @@ export function BiometricEnrollmentScreen({
   onSkip,
   busy = false,
   recoveryNotice,
+  recoveryKey,
   recoveryRequired = false,
 }: {
   availability: BiometricAvailability;
@@ -45,8 +47,10 @@ export function BiometricEnrollmentScreen({
   onSkip: () => void;
   busy?: boolean;
   recoveryNotice?: string;
+  recoveryKey?: string;
   recoveryRequired?: boolean;
 }) {
+  const { t } = useTranslation('auth');
   const theme = useTheme();
   const offerable = availability === 'available';
 
@@ -113,7 +117,7 @@ export function BiometricEnrollmentScreen({
           textAlign: 'center',
         }}
       >
-        Use fingerprint next time?
+        {t('enrollmentHeading')}
       </Text>
 
       <Text
@@ -125,8 +129,7 @@ export function BiometricEnrollmentScreen({
           maxWidth: BODY_MAX_WIDTH,
         }}
       >
-        Unlock Veyviz faster on this device. Your password is never stored, and your fingerprint
-        never leaves your phone.
+        {t('enrollmentBody')}
       </Text>
 
       {recoveryNotice ? (
@@ -139,7 +142,7 @@ export function BiometricEnrollmentScreen({
             maxWidth: BODY_MAX_WIDTH,
           }}
         >
-          {recoveryNotice}
+          {t(recoveryKey ?? 'protectionLost', { defaultValue: t('protectionLost') })}
         </Text>
       ) : null}
 
@@ -152,7 +155,7 @@ export function BiometricEnrollmentScreen({
       <View style={{ width: '100%', gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
         {BENEFITS.map((benefit) => (
           <View
-            key={benefit}
+            key={t(benefit)}
             testID="enrollment-benefit"
             style={{
               flexDirection: 'row',
@@ -177,7 +180,7 @@ export function BiometricEnrollmentScreen({
                 fontFamily: theme.fontFamily.medium,
               }}
             >
-              {benefit}
+              {t(benefit)}
             </Text>
           </View>
         ))}
@@ -191,14 +194,8 @@ export function BiometricEnrollmentScreen({
       <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
 
       <View style={{ width: '100%', gap: theme.spacing.sm }}>
-        {recoveryRequired ? (
-          <PrimaryButton busy={busy} label={'Enable fingerprint'} onPress={onEnable} />
-        ) : (
-          <>
-            <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
-            <SecondaryButton label="Not now" onPress={onSkip} />
-          </>
-        )}
+        <PrimaryButton busy={busy} label={t('enableFingerprint')} onPress={onEnable} />
+        <SecondaryButton label={recoveryRequired ? t('continueSession') : t('notNow')} onPress={onSkip} />
       </View>
     </ScrollView>
   );

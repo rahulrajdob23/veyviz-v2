@@ -1,0 +1,29 @@
+{
+  "capturedAt": "2026-10-03T06:16:16.648Z",
+  "status": "prepared_not_executed",
+  "previousIntersections": 150,
+  "loadedPairs": 265,
+  "files": [
+    {
+      "file": "F06-joined-native.cjs",
+      "sha256": "1d0fa84e1a575e2bd77d929ab649bc7b99675c92ff2d16859bcaa5dd1327af86"
+    },
+    {
+      "file": "F06-joined-context-support.cjs",
+      "sha256": "c26b292fe5882443dfb5085edddc6b5c9c39e913dd7cfd9e54eafcd243a53b84"
+    },
+    {
+      "file": "F06-joined-report-support.cjs",
+      "sha256": "ee696e99fc71c77c7c9734a92a3144f9d55ffae6c5439cac6f69892582075222"
+    },
+    {
+      "file": "F06-joined-media-leaf.cjs",
+      "sha256": "25c9c6b2dded9a9f25899f3ba205a9f464a1548578249ad7b7d5e6fc22af7578"
+    },
+    {
+      "file": "F06-joined-approved-pairs.json",
+      "sha256": "fd1d47c50363963717ca8265ab6da441fc6aab37b39658a1daf8d95314dfb52d"
+    }
+  ],
+  "limits": "New loaded module custody; all previous150 guard intersections exact, no native owners/database/browser started by preparation."
+}

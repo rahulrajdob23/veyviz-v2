@@ -7,6 +7,7 @@ import type {
 } from './contracts';
 import { MobileOwnerClients } from './internal-tcp-client';
 import { MobileExperienceService } from './mobile-experience.service';
+import { MobileExperienceController } from './mobile-experience.controller';
 import { MobileExperiencePolicy } from './policy.service';
 
 const ENV_KEYS = [
@@ -20,32 +21,32 @@ const ENV_KEYS = [
 
 describe('MobileExperiencePolicy', () => {
   const original = snapshotEnv();
-  const policy = new MobileExperiencePolicy();
+  const policy = new MobileExperiencePolicy({ send: jest.fn().mockRejectedValue(new Error('catalog unavailable')) } as unknown as MobileOwnerClients);
 
   beforeEach(clearPolicyEnv);
   afterAll(() => restoreEnv(original));
 
-  it('is disabled by default', () => {
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+  it('is disabled by default', async () => {
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
   });
 
-  it('denies a tenant not in the allowlist', () => {
+  it('denies an unpublished tenant outside the static fallback', async () => {
     process.env.MOBILE_API_V1_ENABLED = 'true';
     process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'tenant-b';
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal()), 404);
   });
 
-  it('denies a principal whose tenant does not match the request tenant', () => {
+  it('denies a principal whose tenant does not match the request tenant', async () => {
     enableBase();
-    expectRpcError(
+    await expectRpcError(
       () => policy.assertAvailable('tenant-a', principal({ tenantId: 'tenant-b' })),
       403,
     );
   });
 
-  it('denies empty principal identity scope', () => {
+  it('denies empty principal identity scope', async () => {
     enableBase();
-    expectRpcError(() => policy.assertAvailable('tenant-a', principal({ principalIds: [] })), 403);
+    await expectRpcError(() => policy.assertAvailable('tenant-a', principal({ principalIds: [] })), 403);
   });
 
   it.each([
@@ -53,11 +54,11 @@ describe('MobileExperiencePolicy', () => {
     ['recordingExport', 'MOBILE_RECORDING_EXPORT_ENABLED'],
     ['lnpr', 'MOBILE_LNPR_ENABLED'],
     ['push', 'MOBILE_PUSH_ENABLED'],
-  ] as const)('gates %s behind %s', (capability, flag) => {
+  ] as const)('gates %s behind %s', async (capability, flag) => {
     enableBase();
-    expectRpcError(() => policy.assertCapability('tenant-a', principal(), capability), 404);
+    await expectRpcError(() => policy.assertCapability('tenant-a', principal(), capability), 404);
     process.env[flag] = 'true';
-    expect(() => policy.assertCapability('tenant-a', principal(), capability)).not.toThrow();
+    await expect(policy.assertCapability('tenant-a', principal(), capability)).resolves.toBeUndefined();
   });
 });
 
@@ -346,6 +347,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
       type: 'intrusion',
       category: 'security',
       search: 'front door',
+      searchTypeAliases: ['intrusion' as const],
       from: 10,
       to: 200,
       order: 'occurredAt_desc' as const,
@@ -373,6 +375,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
           type: 'intrusion',
           category: 'security',
           query: 'front door',
+          searchTypeAliases: ['intrusion'],
           from: 10,
           to: 200,
           order: 'occurredAt_desc',
@@ -388,8 +391,288 @@ describe('MobileExperienceService tenant-safe composition', () => {
         severity: 'all',
         status: 'open,ack',
         query: 'front door',
+        searchTypeAliases: ['intrusion'],
       }),
     );
+  });
+
+  it('authenticates and validates aggregate RPC payloads before service dispatch', async () => {
+    const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    try {
+      const alertAggregate = jest.fn().mockResolvedValue({ total: 71658 });
+      const controller = new MobileExperienceController({ alertAggregate } as never, {} as never, {} as never);
+      const request = listRequest();
+      await expect(controller.alertAggregate(request)).resolves.toEqual({ total: 71658 });
+      expect(alertAggregate).toHaveBeenCalledWith(request);
+      alertAggregate.mockClear();
+      const groupedRequest = { ...request, query: { ...request.query, view: 'incidents', from: 0, to: 3000 } };
+      await expect(controller.alertAggregate(groupedRequest)).resolves.toEqual({ total: 71658 });
+      expect(alertAggregate).toHaveBeenCalledWith(groupedRequest);
+      alertAggregate.mockClear();
+      expect(() => controller.alerts(groupedRequest)).toThrow();
+      expect(() => controller.alertAggregate({ ...request, internalToken: 'wrong-token' })).toThrow();
+      expect(() => controller.alertAggregate({ ...request, query: { ...request.query, from: -1 } })).toThrow();
+      expect(alertAggregate).not.toHaveBeenCalled();
+    } finally {
+      if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = originalToken;
+    }
+  });
+
+  it('returns uncapped all-time Home counts without list or presentation reads or a zero comparison', async () => {
+    const { service, send } = createService(undefined, async (payload) => ({
+      ...aggregateResponse(payload), from: 0, to: 3000, total: 71658,
+      byStatus: [{ status: 'new', count: 71000 }, { status: 'ack', count: 658 }],
+      bySeverity: [{ severity: 'critical', count: 70831 }, { severity: 'high', count: 827 }],
+    }));
+    const result = await service.alertAggregate({
+      ...listRequest(), query: { page: 3, limit: 1, status: 'new,ack', from: 2000, to: 3000, order: 'occurredAt_desc' },
+    });
+    expect(result.total).toBe(71658);
+    expect(result.bySeverity).toEqual([
+      { severity: 'critical', count: 70831 }, { severity: 'high', count: 827 },
+    ]);
+    expect(result.byStatus).toEqual([{ status: 'new', count: 71000 }, { status: 'ack', count: 658 }]);
+    expect(result).not.toHaveProperty('previousWindow');
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('alerts', 'alerts.stats', expect.objectContaining({
+      tenantId: 'tenant-a', cameraIds: ['camera-a'], severity: 'all', status: 'new,ack',
+    }));
+  });
+
+  it('keeps aggregate site, camera, status and time filters in both nonzero windows', async () => {
+    const { service, send } = createService(async (owner, command) => {
+      if (owner !== 'topology' || command !== 'cameras.registry') throw new Error('unexpected list read');
+      return { tenantId: 'tenant-a', items: [
+        { id: 'camera-a', cameraId: 'camera-a', tenantId: 'tenant-a', site: 'site-a', floorId: 'floor-a', zoneId: 'zone-a' },
+        { id: 'camera-b', cameraId: 'camera-b', tenantId: 'tenant-a', site: 'site-b' },
+      ] };
+    }, async (payload) => ({ ...aggregateResponse(payload), total: payload.from === 1000 ? 4 : 9 }));
+    const result = await service.alertAggregate({
+      ...listRequest(principal({ allowedCameraIds: ['camera-a', 'camera-b'] })),
+      query: { page: 1, limit: 20, siteId: 'site-a', cameraId: 'camera-a', floorId: 'floor-a',
+        zoneId: 'zone-a', severity: 'critical', status: 'new,ack', type: 'intrusion',
+        category: 'security', search: 'front door', from: 2000, to: 3000, order: 'occurredAt_desc' },
+    });
+    expect(result.total).toBe(9);
+    expect(result.previousWindow).toEqual({ from: 1000, to: 2000, total: 4 });
+    const statsCalls = send.mock.calls.filter(([, command]) => command === 'alerts.stats');
+    expect(statsCalls.map(([, , payload]) => payload)).toEqual([
+      { tenantId: 'tenant-a', cameraIds: ['camera-a'], severity: 'all', status: 'new,ack',
+        type: 'intrusion', category: 'security', floorId: 'floor-a', zoneId: 'zone-a', query: 'front door', from: 2000, to: 3000 },
+      { tenantId: 'tenant-a', cameraIds: ['camera-a'], severity: 'all', status: 'new,ack',
+        type: 'intrusion', category: 'security', floorId: 'floor-a', zoneId: 'zone-a', query: 'front door', from: 1000, to: 2000 },
+    ]);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('passes explicit incidents view to owner stats and preserves certified grouped counts', async () => {
+    const { service, send } = createService(undefined, async (payload) => ({
+      tenantId: 'tenant-a',
+      total: 2,
+      metric: 'grouped_incidents',
+      timeBasis: 'detection_event_time',
+      detectionTotal: 5,
+      openTotal: 1,
+      from: payload.from,
+      to: payload.to,
+      generatedAt: '2026-10-13T10:00:00.000Z',
+      completeness: 'complete',
+    }));
+    const result = await service.alertAggregate({
+      ...listRequest(),
+      query: { page: 1, limit: 1, from: 1000, to: 3000, view: 'incidents', severity: 'high,critical', order: 'occurredAt_desc' },
+    });
+    expect(result).toMatchObject({
+      total: 2, metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+      detectionTotal: 5, openTotal: 1, from: 1000, to: 3000,
+    });
+    expect(result).not.toHaveProperty('bySeverity');
+    expect(result).not.toHaveProperty('byStatus');
+    expect(send).toHaveBeenCalledWith('alerts', 'alerts.stats',
+      expect.objectContaining({ view: 'incidents', severity: 'high,critical', cameraIds: ['camera-a'], from: 1000, to: 3000 }));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects raw owner totals for an explicit incidents view', async () => {
+    const { service } = createService(undefined, async (payload) => aggregateResponse(payload));
+    await expect(service.alertAggregate({
+      ...listRequest(),
+      query: { page: 1, limit: 1, from: 1000, to: 3000, view: 'incidents', order: 'occurredAt_desc' },
+    })).rejects.toThrow();
+  });
+
+  it.each([
+    { from: 999 }, { to: 3001 }, { metric: 'raw_detections' },
+    { timeBasis: 'latest_alert_time' }, { tenantId: 'tenant-b' },
+  ])('rejects grouped owner certification for the wrong window, metric or tenant: %j', async (patch) => {
+    const { service } = createService(undefined, async () => ({
+      tenantId: 'tenant-a', total: 2, metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+      from: 1000, to: 3000, generatedAt: '2026-10-13T10:00:00.000Z', completeness: 'complete', ...patch,
+    }));
+    await expect(service.alertAggregate({ ...listRequest(),
+      query: { page: 1, limit: 20, view: 'incidents', from: 1000, to: 3000, order: 'occurredAt_desc' },
+    })).rejects.toThrow();
+  });
+
+  it('retains explicit detection severity while default aggregate overview remains all', async () => {
+    const { service, send } = createService(undefined, async (payload) => ({ ...aggregateResponse(payload), total: 5 }));
+    const query = { page: 1, limit: 20, severity: 'high,critical', status: 'new,ack', from: 0, to: 3000, order: 'occurredAt_desc' as const };
+    const explicit = await service.alertAggregate({ ...listRequest(), query: { ...query, view: 'detections' } });
+    const overview = await service.alertAggregate({ ...listRequest(), query });
+    expect(explicit.total).toBe(5);
+    expect(overview.total).toBe(5);
+    expect(send).toHaveBeenNthCalledWith(1, 'alerts', 'alerts.stats', expect.objectContaining({
+      severity: 'high,critical', view: 'detections', status: 'new,ack', from: 0, to: 3000,
+    }));
+    expect(send).toHaveBeenNthCalledWith(2, 'alerts', 'alerts.stats', expect.objectContaining({ severity: 'all' }));
+    expect(send.mock.calls[1][2]).not.toHaveProperty('view');
+  });
+
+  it('returns tagged unavailable grouped counts for an empty authorized scope', async () => {
+    const { service, send } = createService();
+    const result = await service.alertAggregate({ ...listRequest(principal({ allowedCameraIds: [] })),
+      query: { page: 1, limit: 20, view: 'incidents', from: 0, to: 3000, order: 'occurredAt_desc' },
+    });
+    expect(result).toEqual({ total: 0, metric: 'grouped_incidents', timeBasis: 'detection_event_time',
+      from: 0, to: 3000, generatedAt: expect.any(String), completeness: 'unavailable' });
+    expect(result).not.toHaveProperty('openTotal');
+    expect(result).not.toHaveProperty('bySeverity');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('preserves exact grouped camera scope and partial completeness without enriching presentation', async () => {
+    const { service, send } = createService(async (owner, command) => {
+      if (owner !== 'topology' || command !== 'cameras.registry') throw new Error('unexpected list read');
+      return { tenantId: 'tenant-a', items: [
+        { id: 'camera-a', cameraId: 'camera-a', tenantId: 'tenant-a', site: 'site-a' },
+        { id: 'camera-b', cameraId: 'camera-b', tenantId: 'tenant-a', site: 'site-b' },
+      ] };
+    }, async (payload) => ({ tenantId: 'tenant-a', total: 2, metric: 'grouped_incidents',
+      timeBasis: 'detection_event_time', from: payload.from, to: payload.to,
+      generatedAt: '2026-10-13T10:00:00.000Z', completeness: 'partial' }));
+    const result = await service.alertAggregate({ ...listRequest(principal({ allowedCameraIds: ['camera-a', 'camera-b'] })),
+      query: { page: 1, limit: 20, siteId: 'site-a', view: 'incidents', from: 0, to: 3000, order: 'occurredAt_desc' },
+    });
+    expect(result.completeness).toBe('partial');
+    expect(send).toHaveBeenLastCalledWith('alerts', 'alerts.stats', expect.objectContaining({ cameraIds: ['camera-a'] }));
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an empty aggregate scope unavailable without owner calls', async () => {
+    const { service, send } = createService();
+    const result = await service.alertAggregate(listRequest(principal({ allowedCameraIds: [] })));
+    expect(result).toMatchObject({ completeness: 'unavailable', byStatus: [], bySeverity: [], byCategory: [] });
+    expect(result).not.toHaveProperty('metric');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('propagates primary aggregate failures and rejects conflicting owner tenants', async () => {
+    const failed = createService(undefined, async () => { throw new Error('owner unavailable'); });
+    await expect(failed.service.alertAggregate(listRequest())).rejects.toThrow('owner unavailable');
+    const conflicting = createService(undefined, async (payload) => ({ ...aggregateResponse(payload), tenantId: 'tenant-b' }));
+    await expect(conflicting.service.alertAggregate(listRequest())).rejects.toMatchObject({
+      error: { statusCode: 502, message: 'mobile_owner_tenant_mismatch' },
+    });
+    const denied = createService();
+    await expect(denied.service.alertAggregate(listRequest(principal({ tenantId: 'tenant-b' }))))
+      .rejects.toBeInstanceOf(RpcException);
+    expect(denied.send).not.toHaveBeenCalled();
+  });
+
+  it('retains the current aggregate if the optional previous owner window fails', async () => {
+    const { service, send } = createService(undefined, async (payload) => {
+      if (payload.from === 1000) throw new Error('previous unavailable');
+      return { ...aggregateResponse(payload), total: 9 };
+    });
+    const result = await service.alertAggregate({
+      ...listRequest(), query: { page: 1, limit: 20, from: 2000, to: 3000, order: 'occurredAt_desc' },
+    });
+    expect(result.total).toBe(9);
+    expect(result).not.toHaveProperty('previousWindow');
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares concurrent page statistics without caching settled results or merging scopes', async () => {
+    let releaseStats!: () => void;
+    let allListsStarted!: () => void;
+    const blocked = new Promise<void>((resolve) => { releaseStats = resolve; });
+    const listsStarted = new Promise<void>((resolve) => { allListsStarted = resolve; });
+    let lists = 0;
+    const stats = jest.fn(async (payload: Record<string, unknown>) => {
+      await blocked;
+      return { ...aggregateResponse(payload), total: 69887 };
+    });
+    const { service } = createService(async (_owner, command, payload) => {
+      if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+      if (++lists === 4) allListsStarted();
+      return { data: [], meta: { ...(payload.query as object), total: 69887 } };
+    }, stats);
+    const pages = [1, 2, 3, 4].map((page) => service.alerts({
+      ...listRequest(), query: { ...listRequest().query, page, limit: 50, status: 'new,ack', from: 100, to: 200 },
+    }));
+    await listsStarted;
+    expect(stats).toHaveBeenCalledTimes(1);
+    releaseStats();
+    const responses = await Promise.all(pages);
+    expect(responses.map((response) => response.meta.page)).toEqual([1, 2, 3, 4]);
+    expect(responses.every((response) => response.meta.aggregate.total === 69887)).toBe(true);
+    expect(stats).toHaveBeenCalledTimes(2);
+    expect(responses.every((response) => response.meta.aggregate.previousWindow?.total === 69887)).toBe(true);
+    await service.alerts({ ...listRequest(), query: { ...listRequest().query, page: 2, limit: 50, status: 'new,ack', from: 100, to: 200 } });
+    expect(stats).toHaveBeenCalledTimes(4);
+    await Promise.all([
+      service.alerts({ ...listRequest(), query: { ...listRequest().query, page: 1, limit: 50, status: 'new', from: 100, to: 200 } }),
+      service.alerts({ ...listRequest(), query: { ...listRequest().query, page: 1, limit: 50, status: 'ack', from: 100, to: 200 } }),
+    ]);
+    expect(stats).toHaveBeenCalledTimes(8);
+  });
+
+  it('keeps concurrent tenant, camera and time scopes independent', async () => {
+    process.env.MOBILE_API_V1_ALLOWED_TENANTS = 'tenant-a,tenant-b';
+    let releaseStats!: () => void;
+    let allListsStarted!: () => void;
+    const blocked = new Promise<void>((resolve) => { releaseStats = resolve; });
+    const listsStarted = new Promise<void>((resolve) => { allListsStarted = resolve; });
+    let lists = 0;
+    const stats = jest.fn(async (payload: Record<string, unknown>) => {
+      await blocked;
+      const total = payload.tenantId === 'tenant-b' ? 2
+        : (payload.cameraIds as string[])[0] === 'camera-b' ? 3
+        : payload.to === 1 ? 4 : 1;
+      return { ...aggregateResponse(payload), from: 0, to: 0, total };
+    });
+    const { service } = createService(async (_owner, command, payload) => {
+      if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+      if (++lists === 4) allListsStarted();
+      return { data: [], meta: { ...(payload.query as object), total: 0 } };
+    }, stats);
+    const request = { ...listRequest(), query: { ...listRequest().query, page: 1, limit: 50, status: 'new,ack', from: 0, to: 0 } };
+    const requests = [
+      request,
+      { ...request, tenantId: 'tenant-b', principal: principal({ tenantId: 'tenant-b' }) },
+      { ...request, principal: principal({ allowedCameraIds: ['camera-b'] }) },
+      { ...request, query: { ...request.query, to: 1 } },
+    ];
+    const responses = requests.map((item) => service.alerts(item));
+    await listsStarted;
+    expect(stats).toHaveBeenCalledTimes(4);
+    releaseStats();
+    expect((await Promise.all(responses)).map((response) => response.meta.aggregate.total)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('retries an owner statistics failure on the next read', async () => {
+    const stats = jest.fn()
+      .mockRejectedValueOnce(new Error('owner unavailable'))
+      .mockImplementation(async (payload) => ({ ...aggregateResponse(payload), from: 0, to: 0 }));
+    const { service } = createService(async (_owner, command, payload) => {
+      if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+      return { data: [], meta: { ...(payload.query as object), total: 0 } };
+    }, stats);
+    await expect(service.alerts(listRequest())).rejects.toThrow('owner unavailable');
+    await expect(service.alerts(listRequest())).resolves.toMatchObject({ meta: { total: 0 } });
+    expect(stats).toHaveBeenCalledTimes(2);
   });
 
   it('keeps authoritative aggregate totals invariant while list pages load', async () => {
@@ -1047,6 +1330,7 @@ describe('MobileExperienceService tenant-safe composition', () => {
       query: { siteId: 'site-a', window: '7d' },
     });
 
+    expect(Object.keys(result).sort()).toEqual(['generatedAt', 'scope', 'sections']);
     expect(result.scope.cameraIds).toEqual(['camera-a']);
     expect(result.sections.overview).toMatchObject({
       status: 'available',
@@ -1925,7 +2209,7 @@ function createService(
   };
   const service = new MobileExperienceService(
     clients,
-    new MobileExperiencePolicy(),
+    new MobileExperiencePolicy(new MobileOwnerClients()),
     {} as never,
     {} as never,
     pushDevices as never,
@@ -2007,12 +2291,58 @@ function restoreEnv(snapshot: Record<string, string | undefined>) {
   }
 }
 
-function expectRpcError(action: () => void, statusCode: number) {
+async function expectRpcError(action: () => Promise<void>, statusCode: number) {
   try {
-    action();
+    await action();
     throw new Error('expected RpcException');
   } catch (error) {
     expect(error).toBeInstanceOf(RpcException);
     expect((error as RpcException).getError()).toEqual(expect.objectContaining({ statusCode }));
   }
 }
+
+describe('current scoped alert labels', () => {
+  it('selects a current scoped tenant label once for an authorized batch and removes stale labels on failure', async () => {
+    const send = jest.fn().mockResolvedValue([
+      { tenantId: 'tenant-a', key: 'custom', label: 'Other site', scope: { siteIds: ['site-b'] } },
+      { tenantId: 'tenant-a', key: 'custom', label: 'site_a_custom', scope: { siteIds: ['site-a'] } },
+      { tenantId: 'tenant-a', key: 'custom', label: 'Tenant default' },
+    ]);
+    const service = new MobileExperienceService({ send } as never, {} as never, {} as never, {} as never);
+    const resolve = (service as unknown as { withConfiguredAlertLabels: (tenant: string, rows: Array<{ typeKey: string; siteId: string; typeLabel?: string }>) => Promise<Array<{ typeLabel?: string }>> }).withConfiguredAlertLabels.bind(service);
+    const rows = await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a' }, { typeKey: 'custom', siteId: 'site-c' }]);
+    expect(rows.map(row => row.typeLabel)).toEqual(['site_a_custom', 'Tenant default']);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('alerts', 'alert-types.list', { tenantId: 'tenant-a' });
+    send.mockResolvedValueOnce([{ tenantId: 'tenant-b', key: 'custom', label: 'Other tenant' }]);
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
+    send.mockResolvedValueOnce([{ key: 'custom', label: 'Unidentified tenant' }]);
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
+    send.mockRejectedValueOnce(new Error('unavailable'));
+    expect(await resolve('tenant-a', [{ typeKey: 'custom', siteId: 'site-a', typeLabel: 'Stale label' }])).toEqual([{ typeKey: 'custom', siteId: 'site-a', typeLabel: undefined }]);
+  });
+});
+
+describe('legacy inbox presentation recovery', () => {
+  it('uses one scoped ID batch, rejects wrong-camera replay evidence and marks missing context', async () => {
+    const rows = ['a-1', 'a-2', 'a-3'].map((resourceId, index) => ({
+      id: `n-${index}`, type: 'alert', alertType: 'custom', testReplay: undefined as boolean | undefined,
+      typeLabel: undefined as string | undefined, scope: { cameraId: 'camera-a', siteId: 'site-a' },
+      resource: { resourceType: 'alert', resourceId }, title: 'Earlier title', message: 'Earlier message',
+    }));
+    const send = jest.fn().mockImplementation((_owner, command) => Promise.resolve(command === 'alerts.list' ? [
+      { id: 'a-1', tenantId: 'tenant-a', cameraId: 'camera-a', type: 'custom', title: 'TEST REPLAY - validation' },
+      { id: 'a-2', tenantId: 'tenant-a', cameraId: 'camera-other', type: 'custom', testReplay: true },
+    ] : [{ tenantId: 'tenant-a', key: 'custom', label: 'tenant_custom_1' }]));
+    const service = new MobileExperienceService({ send } as never, { assertAvailable: jest.fn().mockResolvedValue(undefined) } as never,
+      { list: jest.fn().mockResolvedValue({ rows, nextCursor: null }) } as never, {} as never);
+    const result = await service.listNotifications({ tenantId: 'tenant-a', internalToken: 'test',
+      principal: principal({ allowedCameraIds: ['camera-a'], permissions: ['alerts.alerts.read'], permissionCameraIds: { 'alerts.alerts.read': ['camera-a'] } }),
+      query: { limit: 20, unreadOnly: false } });
+    expect(send).toHaveBeenCalledWith('alerts', 'alerts.list', { tenantId: 'tenant-a', query: { alertIds: ['a-1', 'a-2', 'a-3'], cameraIds: ['camera-a'], page: 1, limit: 100 } });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(result.rows[0]).toMatchObject({ title: 'TEST REPLAY — tenant_custom_1', testReplay: true, replayContextUnavailable: false });
+    expect(result.rows[1]).toMatchObject({ replayContextUnavailable: true });
+    expect(result.rows[2]).toMatchObject({ replayContextUnavailable: true });
+  });
+});

@@ -1,0 +1,98 @@
+{
+  "planId": "26ad8a14-46c4-43b1-aafe-b17999870e63",
+  "approved": true,
+  "authorizationEvidence": "Parent /root reported direct human approval for the specific Watchlist/Reports tenant-level expansion and the minimum six-role split on 2026-10-04.",
+  "originalPacketSha256": "ca0dbe5686ff57f792ce97e5615d3c75e1cb3603c7ee74af94ca42f6c699f6f6",
+  "scopeProposalSha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766",
+  "exactRoles": [
+    {
+      "id": "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "bindingId": "f5eac9bf-7a1d-487c-b9a8-7463ff15a7fd",
+      "humanKey": "operator",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ]
+    },
+    {
+      "id": "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "bindingId": "35f15049-98a9-414a-a286-074db1d25804",
+      "humanKey": "operator",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "id": "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "bindingId": "f7b73f9b-1832-42b0-9b1e-0d931819bc38",
+      "humanKey": "viewer",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "site",
+      "scopeId": "owned-site",
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ]
+    },
+    {
+      "id": "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "bindingId": "90bc78aa-7294-407a-a88c-d2ffbcb22167",
+      "humanKey": "viewer",
+      "tenantId": "f06-8c48a3cf",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read"
+      ]
+    },
+    {
+      "id": "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "bindingId": "b119a217-55f8-4aaa-8b2e-5e243456d29f",
+      "humanKey": "foreign",
+      "tenantId": "w06-foreign-26ad8a14",
+      "scope": "site",
+      "scopeId": "W06-foreign-site-26ad8a14",
+      "permissionIds": [
+        "alerts.alerts.read",
+        "recording.files.read",
+        "camera.registry.read",
+        "topology.sites.read",
+        "analytics.infrastructure.read"
+      ]
+    },
+    {
+      "id": "bcf793e9-abb8-426b-a75e-7f0f88643084",
+      "bindingId": "ed120b33-516e-495f-97de-70a03a34b62c",
+      "humanKey": "foreign",
+      "tenantId": "w06-foreign-26ad8a14",
+      "scope": "global",
+      "permissionIds": [
+        "watchlist.people.read",
+        "watchlist.matches.read",
+        "report.summary.read"
+      ]
+    }
+  ],
+  "scope": "Operator four Watchlist/Reports actions tenant-wide; viewer/foreign three read actions only within each own new realm. Alerts/Recordings/Analytics and topology reads remain SITE scoped. Same three humans/two realms/clone/five catalog additions; no existing role expansion.",
+  "execution": false,
+  "originalRealmAndUserChanges": false,
+  "machineIdentityChanges": false,
+  "resourceHold": true,
+  "reportsFinalFreeze": false,
+  "productLease": false
+}

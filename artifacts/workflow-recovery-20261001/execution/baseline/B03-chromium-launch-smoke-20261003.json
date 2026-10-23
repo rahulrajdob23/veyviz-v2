@@ -1,0 +1,8 @@
+{
+  "schema": "veyviz.b03.chromium-launch-smoke.v1",
+  "startedAt": "2026-10-03T15:06:21.437Z",
+  "status": "passed",
+  "scope": "local Chromium launch/close only; no app navigation, network, auth, or credentials",
+  "browserClosed": true,
+  "completedAt": "2026-10-03T15:06:22.794Z"
+}

@@ -1,0 +1,408 @@
+{
+  "completed": true,
+  "writeAdmission": true,
+  "cloneDB": "workflow_mr05_clone_7f15bac94e3c40a581720cc14e0aa40b",
+  "originalDB": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+  "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+  "legacyDB": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+  "legacyTenant": "applying-01e1801c",
+  "mr05SHA": "5bb3e75c07bce8e538c4ad7c6ecd90baf0a2d9f8c01f3bb4b1d8f1171b7cfba5",
+  "legacyReceipt": "artifacts/workflow-recovery-20261001/execution/ai-sync/applying-mock/native-consumer-native-taxonomy-2026-10-03T17-19-57.062Z-cf3f25d4-88ae-470b-acf7-ab09f4bbf925.json",
+  "legacyReceiptSHA": "4483e9244b721c3107844f0bc06686029094046861a7904d2f1c8894a8248af6",
+  "helperSHA": "c7d674d0d5313bf93c6a44658a33e7ee491a0a2241e9a492808f26e3f50c1832",
+  "pins": [
+    {
+      "source": "services/analytics/src/services/measurement-v2.service.ts",
+      "dist": "services/analytics/dist/services/measurement-v2.service.js",
+      "sourceSHA": "bdf3ca26a68df7a004c79ae33f8f3596bfff03a1bdc11fe454497a16a3e2d668",
+      "distSHA": "8afc356a75ee86df72fdb9f1b7f36ec33d388e428b242156c49e5ae60ae91af1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-config-projection.service.ts",
+      "dist": "services/analytics/dist/services/measurement-config-projection.service.js",
+      "sourceSHA": "5ada013f57ce54b6b85b8237fd3864f7e899ffef02d5af016e5799d5f4715aea",
+      "distSHA": "43135a4ab5a70b8f89c2fd886c9191f55604d2e191e52f6e4e799cbd4420ee55",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-outbox.service.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-outbox.service.js",
+      "sourceSHA": "72de0d184e703e9a4ca8f714c10fa39a8192dc7e4f703118e299bef2e7dc8e13",
+      "distSHA": "0353f7ac29027a38211735ec721db2fdae1eefce9a5c7beb882cfa15dc76daa8",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-episode.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-episode.js",
+      "sourceSHA": "6d77a4baed5e7a52b6106c6b54690cfe0b4293c7b273bf866b6ab68de10ae9d8",
+      "distSHA": "b2074bd03b78d23a1c1df1b4847d524c8dd3046c70c952b7dd03e36227dc8ea1",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/measurement-v2-evaluator.ts",
+      "dist": "services/analytics/dist/services/measurement-v2-evaluator.js",
+      "sourceSHA": "0be00c346749f11e54b885193733f425c75fc6fcff461b5b512398a1b3c577c8",
+      "distSHA": "360c8145c4617fb0ba109efa51c284760300160c4fe99c86f94e0134769ed72f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/models/measurement-v2.model.ts",
+      "dist": "services/analytics/dist/models/measurement-v2.model.js",
+      "sourceSHA": "ba82e836b816c48bf685705948ae31334f971f6580918ee9bf323c09bac16996",
+      "distSHA": "af83609b2845ada319c5e2367429c24418fdb4bfe989737a004b7aa49dbcb91f",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/services/__fixtures__/measurement-config.fixture.ts",
+      "dist": "services/analytics/dist/services/__fixtures__/measurement-config.fixture.js",
+      "sourceSHA": "f16a6dc2b50e9806920cb57526acbd1c374abf64b8de14a19a5b389d167c232e",
+      "distSHA": "3e46841d5a462d78bb74546711fcb04cebedd122b128908651b5bac8ff0159ac",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "dist": "services/analytics/dist/domains/analytics-core/analytics-core.controller.js",
+      "sourceSHA": "265990efaf5ee6d486062e8fe4ac972d20179c203c9f4d04fac42047be7646f8",
+      "distSHA": "2a775020e2b155f89801d9638ab91ce1b62e2a20db45336fd202505417ea6f88",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.controller.js",
+      "sourceSHA": "a7c40aef9616046041e31cf4641a145cde4c326d125ca3819f2e21c36dc3360e",
+      "distSHA": "eb59ef9b1a550d80d260da9a6afee81459a24aabdf42f620a93b8cb629506a48",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "dist": "services/api-gateway/dist/api/topology/ai-rule-measurements.service.js",
+      "sourceSHA": "9c024929cb453e9c5d24ae9bc2f144bb3568dab6d1c8e28b62b24ae5db38fe32",
+      "distSHA": "be28509de1834b21dc543e7276fdd2e8f344686f14853a7c9211ecab3aed0d34",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/internal-or-service-client-media-ingest.guard.ts",
+      "dist": "services/api-gateway/dist/auth/internal-or-service-client-media-ingest.guard.js",
+      "sourceSHA": "9a325412634c44c61793f72ff14181d542d986d76e1c038c47b5650e4444d027",
+      "distSHA": "da9489fd3abca5854b484d9a851a4e5a0a76e5b6e69ea0241cca30f6c10b0a82",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/auth/permissions-resolver.service.ts",
+      "dist": "services/api-gateway/dist/auth/permissions-resolver.service.js",
+      "sourceSHA": "c824f882a49a6744eb19c729bc0d7805b004a62aa049fb1c07541c9881049f83",
+      "distSHA": "31536ca1d932272e2352490952b49dd0af3386ef92b63353260612f14f684df7",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/app.service.ts",
+      "dist": "services/alerts/dist/app.service.js",
+      "sourceSHA": "4a20520e6bbb46a62891a7cd8459b3b0a79b92abdc5745bd1d41af0634bcc359",
+      "distSHA": "64dbceda16661aa7ffb247908a7e65fd9746f22dd7505313c57922f8b64dca4c",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.service.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.service.js",
+      "sourceSHA": "7458bdc690067f2239402cc4d154c8cdd043a66c9f60e514b22ab4fe25cd3374",
+      "distSHA": "b1072b57fe569690dbe5dbd0b482c0aaf29ad4168c7c102090c003b3f818315b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "dist": "services/alerts/dist/domains/alerts/alerts.controller.js",
+      "sourceSHA": "50e8f12bf8ac49a64b1115a88fa21443ca803baf76ab477ce0540ffd98b72a6e",
+      "distSHA": "eb50721a764c9932c9e087e2bf682a16b9e534162825f3751970ecde47110251",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/dto/rule-episode.dto.ts",
+      "dist": "services/alerts/dist/dto/rule-episode.dto.js",
+      "sourceSHA": "2bea7336d578b3cffe23fe0bc34242e085af6832ed71254a2015eb0b4f66a9c5",
+      "distSHA": "d9791ed6b1d60e6e297c6a48cdc3d720729518bc78a8a83e936d1373a9ff6ffe",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alert-types.service.ts",
+      "dist": "services/alerts/dist/services/alert-types.service.js",
+      "sourceSHA": "45f8a646e56f5271cbc6433fb5eda0a6e52945bbe94bd3745bdccc9f2047c7a9",
+      "distSHA": "f5f243c54f5494c2b4c3ad00d2ccc290d2322944bf0c2ee4ebc432e7b019bb18",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-journal.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-journal.service.js",
+      "sourceSHA": "5bfdb4463c9fa9becf042ea5189b1f3e096d24129eabf64587ed38ca0539b64b",
+      "distSHA": "ff80d2fc93175a7cdb15c6cf3d42b64fd6909240756f2619feabdcc5c766d3ee",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/services/alerts-incident-changes.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-changes.service.js",
+      "sourceSHA": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+      "distSHA": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert.model.ts",
+      "dist": "services/alerts/dist/models/alert.model.js",
+      "sourceSHA": "a91397230be240b1ffd2c24b8643194813ab8ac4a12d5f2aab224d273c1c8b97",
+      "distSHA": "e20a78d1a878042a647bace5226acb3fb9722908c0f9c055f3bf99894929b4c4",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-incident.model.ts",
+      "dist": "services/alerts/dist/models/alert-incident.model.js",
+      "sourceSHA": "adefe8d3d25f38881f7a4406090765c48e3c73b72097c84be991de6dec3fc595",
+      "distSHA": "b0df5d266a47b266d321676f7ea463c8356308069d18187612102a44f0a64788",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.service.ts",
+      "dist": "services/topology/dist/domains/topology/topology.service.js",
+      "sourceSHA": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "distSHA": "408d0ed9328a99f49e77ddb4ab0a911fb461a415334e622574f3c4fc7541d9ae",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/topology/src/domains/topology/topology.controller.ts",
+      "dist": "services/topology/dist/domains/topology/topology.controller.js",
+      "sourceSHA": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+      "distSHA": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/topology/src/services/cameras.service.ts",
+      "dist": "services/topology/dist/services/cameras.service.js",
+      "sourceSHA": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+      "distSHA": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/topology/src/services/sites.service.ts",
+      "dist": "services/topology/dist/services/sites.service.js",
+      "sourceSHA": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+      "distSHA": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/analytics/src/domains/analytics/analytics.service.ts",
+      "dist": "services/analytics/dist/domains/analytics/analytics.service.js",
+      "sourceSHA": "c17b468781acedd8ff3865648f33b5b076e03c967eb03c15dbe3a11258be3e60",
+      "distSHA": "62d0e765ee902eded4b2d97fb23eeeded4ff20163a56c8ee190f741720011ab0",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/api-gateway/src/common/problem.filter.ts",
+      "dist": "services/api-gateway/dist/common/problem.filter.js",
+      "sourceSHA": "b8638c17ed36b5f5d61fd652805544304081fc986bbb0462c2d9ae3bd26ac125",
+      "distSHA": "31b4c90c16d3bfff297ec5746925da654b6cb521eb4a218388746b6deb9856fc",
+      "historicalSourceSame": false,
+      "historicalDistSame": false
+    },
+    {
+      "source": "services/api-gateway/src/i18n/app-i18n.service.ts",
+      "dist": "services/api-gateway/dist/i18n/app-i18n.service.js",
+      "sourceSHA": "b426b60e535c869b71666eff37af313a9233c2e736ef3d5ec9c805d4fcc47329",
+      "distSHA": "9ccf76d701f4c3cd294899a17648d6f6a99c21df0bb9bc947a4aacf3a12ef755",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/http-rpc-exception.filter.ts",
+      "dist": "services/alerts/dist/http-rpc-exception.filter.js",
+      "sourceSHA": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+      "distSHA": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alert-type.model.ts",
+      "dist": "services/alerts/dist/models/alert-type.model.js",
+      "sourceSHA": "9ef56d378ec6664f5ad51f90098896de606c6f7f8678adb7b224c02a4627d0c6",
+      "distSHA": "6d865751841d7ec258f2923304ce516eea3523cae93eb2fd5bb8ebbaee5e62dd",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-journal.model.ts",
+      "dist": "services/alerts/dist/models/alerts-incident-journal.model.js",
+      "sourceSHA": "102691d9517e4b6912d602239e4ad91c33c88f8048289fb56f8cfb17e9a48bd6",
+      "distSHA": "1151ef75059490b07cef06b7f46e3ef01ad548741aa9709e56d3bffc28d58b74",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-change.model.ts",
+      "dist": "services/alerts/dist/models/alerts-incident-change.model.js",
+      "sourceSHA": "6b86a5bf48f81fc42ac723f041acecf5774c2b87269b18f913bf1cf96652d541",
+      "distSHA": "095eb8d3b6f66ca5142ce12c848babb7d3146826bf1db586190058a4d1ec6f4c",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2.ts",
+      "dist": "libs/shared/dist/domain/measurement-v2.js",
+      "sourceSHA": "4d5ffb525c7a4942bfa3c901a25b41bf5bf28cd32f05e030278f931781fe30d4",
+      "distSHA": "7ce7f5cc4233f55ded652f4dc777cfd69864d98585e0bff22a5112269af19e7b",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/measurement-v2-flags.ts",
+      "dist": "libs/shared/dist/domain/measurement-v2-flags.js",
+      "sourceSHA": "81d1b72dd4e4864c332931ed3494e3e8f35196c816f6f3bd9577c9ae3149c66b",
+      "distSHA": "a7fbb29b76a7f8b2b250ea00f6f25cf29420c8f36f315145da8ebeb3fda8f875",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "libs/shared/src/domain/alert-type.ts",
+      "dist": "libs/shared/dist/domain/alert-type.js",
+      "sourceSHA": "1265781bf61d8eb0b7082211b2d225ece8d951ac1a9b8fa76bc2e74eef1be1f6",
+      "distSHA": "964bc5cb141990df2212b6570331714f0a190e33a78d62a7b4c93e901fe6d4c6",
+      "historicalSourceSame": true,
+      "historicalDistSame": true
+    },
+    {
+      "source": "services/alerts/src/common/internal-tcp-client.ts",
+      "dist": "services/alerts/dist/common/internal-tcp-client.js",
+      "sourceSHA": "ff2a70fa6ea230b9cdca8950697b79e5fa08d38034ecef234e72e62ec2e57c58",
+      "distSHA": "9f577781d62ea5531557b924f0c1ce3e135a45bd698520cd0811461c3cfe4232",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "services/topology/src/services/ai-rule-criteria.service.ts",
+      "dist": "services/topology/dist/services/ai-rule-criteria.service.js",
+      "sourceSHA": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+      "distSHA": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "services/topology/src/models/ai-rule-criteria.model.ts",
+      "dist": "services/topology/dist/models/ai-rule-criteria.model.js",
+      "sourceSHA": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+      "distSHA": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "services/topology/src/models/camera.model.ts",
+      "dist": "services/topology/dist/models/camera.model.js",
+      "sourceSHA": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+      "distSHA": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "services/topology/src/models/camera-calibration.model.ts",
+      "dist": "services/topology/dist/models/camera-calibration.model.js",
+      "sourceSHA": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "distSHA": "e6dc28d8355f24adf984e10f5e1557c77014ff65462a62cbdc03be94f9bafe7f",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    },
+    {
+      "source": "libs/shared/src/domain/ai-rule-measurements.ts",
+      "dist": "libs/shared/dist/domain/ai-rule-measurements.js",
+      "sourceSHA": "542f1ccdc6f8649325d2bca4785901fb57c7c0d91d624360ce3048082c81b946",
+      "distSHA": "ccfefbaa017dc3ab00694881fd3cc54a17c3f9cd67601c7a6c282e87fce1bb4c",
+      "historicalSourceSame": null,
+      "historicalDistSame": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "exact-three-scoped-owner-graphs-current-source-and-native-legacy-admission-readonly",
+      "pass": true
+    }
+  ],
+  "graphs": [
+    {
+      "role": "v2Clone",
+      "dbName": "workflow_mr05_clone_7f15bac94e3c40a581720cc14e0aa40b",
+      "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+      "rawFile": "MR06-admission-v2Clone-before.ejson",
+      "sha": "170c9c172bba2611e94d6882db4dcdbb49c80856b4641cfd7105c5d8c968fb8d",
+      "collections": 20,
+      "rows": 42
+    },
+    {
+      "role": "original",
+      "dbName": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+      "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+      "rawFile": "MR06-admission-original-before.ejson",
+      "sha": "42f11d1ec3e79929ffa0ae03215c74482c3504e69cdeb25f041b9cdf06848b1d",
+      "collections": 20,
+      "rows": 17
+    },
+    {
+      "role": "legacyOriginal",
+      "dbName": "workflow_applying_01e1801ce3974c36a47199a78d9f3e35",
+      "tenantId": "applying-01e1801c",
+      "rawFile": "MR06-admission-legacyOriginal-before.ejson",
+      "sha": "45e731ab4902b172da9e5d4613b0840575fe24aa1671dd9a89defe460114db75",
+      "collections": 13,
+      "rows": 59
+    }
+  ],
+  "legacyNativeRead": {
+    "registryId": "camera-ai03",
+    "rows": 12,
+    "activeVersion6": 0,
+    "activeAll": 0,
+    "publishedRows": 5,
+    "selectedCriteria": [
+      {
+        "ruleId": "queue-rule-0",
+        "geometryId": "queue-geometry-0",
+        "calibrationVersion": 6,
+        "criteriaRevisionId": "criteria_b1d7869e-f7c5-4abb-a20a-cdfd69d088c4",
+        "criteriaHash": "sha256:9f6cb3cc5061f7c6b1d9229882fd6fd06ff3635349f6d13ef265ec9201c73856",
+        "active": false,
+        "enabled": true
+      },
+      {
+        "ruleId": "queue-rule-1",
+        "geometryId": "queue-geometry-1",
+        "calibrationVersion": 6,
+        "criteriaRevisionId": "criteria_fccbde07-ca21-4f9e-830b-38de601c81ec",
+        "criteriaHash": "sha256:8482881eee9a37450e217dc4b1015858b0a92bc5afa2015112be526f5a08ef0e",
+        "active": false,
+        "enabled": true
+      }
+    ]
+  },
+  "legacyAdmitted": false,
+  "legacyGap": "Retained native owner publication was withdrawn atcursor31; no active criterion/published current configuration admits strict legacy success. Do not reconstruct/reactivate owner rows or invent hash.",
+  "connectionsClosed": true
+}

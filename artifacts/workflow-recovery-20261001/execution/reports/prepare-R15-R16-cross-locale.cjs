@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),path=require('node:path');
+const dir=__dirname,parent=path.join(dir,'R15-R16-expanded-real-analytics.cjs'),target=path.join(dir,'R15-R16-cross-locale-real-analytics.cjs'),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');assert(!fs.existsSync(target));let s=fs.readFileSync(parent,'utf8');
+const replace=(before,after)=>{assert.equal(s.split(before).length,2,before);s=s.replace(before,after);};
+replace("['R15-R16-expanded-real-analytics.cjs', 'R15-R16-expanded-preparation.json']","['R15-R16-cross-locale-real-analytics.cjs', 'R15-R16-cross-locale-preparation.json']");
+replace('`R15-R16-expanded-real-analytics-${new clock()','`R15-R16-cross-locale-real-analytics-${new clock()');
+replace("'wrong-locale', 'timeout'])","'wrong-locale', 'cross-locale-commentary', 'timeout'])");
+replace("'wrong-locale':JSON.stringify({factIds:['English fabricated999999','Wrong locale']})","'wrong-locale':JSON.stringify({factIds:['English fabricated999999','Wrong locale']}),'cross-locale-commentary':JSON.stringify({factIds:ids,commentary:'English model-generated text:999999 people caused by guards; next forecast999999'})");
+replace('variant: fault, locale: user.locale, keys:','variant: fault, crossLocaleValidIds:fault===\'cross-locale-commentary\', locale: user.locale, keys:');
+replace('assert.equal(requests.length, 16);','assert.equal(requests.length, 18);');
+fs.writeFileSync(target,s);fs.writeFileSync(path.join(dir,'R15-R16-cross-locale-preparation.json'),JSON.stringify({capturedAt:new Date().toISOString(),parent:path.relative(process.cwd(),parent),parentSha256:sha(parent),driver:path.relative(process.cwd(),target),driverSha256:sha(target),extraCase:'Valid actual frozen catalogue IDs plus English model-generated commentary/cause/forecast; strict rejection and deterministic localized fallback in both locales',originalGoldensPreserved:true,nativePins:396,modelTransport:'Capped loopback fault input; actual native Reports freeze/validation/coldHTML'},null,2)+'\n');console.log(JSON.stringify({newDriver:path.relative(process.cwd(),target),parentPreserved:true,expectedRequests:18}));

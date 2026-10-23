@@ -1,0 +1,11 @@
+{
+  "model": "typesafe/jev-1.13-20260917",
+  "judgment": "narrow_five",
+  "probabilities": {"narrow_five": 0.98, "more_evidence": 0.01, "broad_lpr": 0.01, "global_test_grants": 0},
+  "confidence": 0.97,
+  "usage": {"input_tokens": 726, "output_tokens": 60, "cost": 0.000030492},
+  "evidence": "Existing guard excludes LPR; five native GET reads filter real principal camera ACL and tenant. Policy inventory has no camera filtering. Events/stats/summary do not filter siteId.",
+  "routes": ["/api/lpr/lnpr-events", "/api/lpr/lnpr-stats", "/api/lpr/visit-sessions", "/api/lpr/visit-summary", "/api/lpr/visit-sessions/:id"],
+  "constraints": "Wait for W06 frozen-source run closure. Exclude policies and mutations. Actual assigned, denied-site, foreign-tenant and empty-camera tests plus canonical affected build required. No global test grants.",
+  "qualification": "Advisory focused judgment only; no source edit, authorization, runtime proof or acceptance. Astra MEDIUM selected the same narrow sequence independently."
+}

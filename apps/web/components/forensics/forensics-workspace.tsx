@@ -1,9 +1,11 @@
 'use client';
 
+import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+
 /* eslint-disable @next/next/no-img-element */
 
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
@@ -37,8 +39,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useRecordings } from '@/hooks/use-mock-data';
+import { useRecordings, useInventoryCameras } from '@/hooks/use-mock-data';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
+import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
+import { SourceContextSelectors } from './source-context-selectors';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { Link } from '@/i18n/navigation';
@@ -57,7 +62,7 @@ type ForensicsWorkspaceProps = {
 
 type ForensicsRealtimeMessage = {
   kind?: string;
-  search?: ForensicsSearchStatus;
+  search?: { id?: unknown };
 };
 
 type ForensicsSearchPersonContext = {
@@ -71,6 +76,8 @@ type ForensicsSearchPersonContext = {
 
 type ForensicsSearchResultContext = NonNullable<ForensicsSearchStatus['items']>[number] & {
   recordingUrl?: string;
+  zoneName?: string;
+  siteName?: string;
 };
 
 type ForensicsSearchTaskContext = {
@@ -166,7 +173,7 @@ function isProcessorDisabledIssue(processor?: ForensicsProcessorContractStatus |
   );
 }
 
-function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
+function requestJson<T>(input: string, t: ReturnType<typeof useTranslations>, init?: RequestInit): Promise<T> {
   return fetch(input, {
     ...init,
     headers: {
@@ -184,7 +191,7 @@ function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
         'message' in payload &&
         typeof payload.message === 'string'
           ? payload.message
-          : `Request failed with status ${response.status}`;
+          : t('errors.requestFailed', { status: response.status });
       throw new ForensicsApiError(
         message,
         response.status,
@@ -206,17 +213,17 @@ function unwrapData<T>(payload: T | { data?: T } | null | undefined): T | null {
   return payload as T;
 }
 
-function formatTimestamp(value?: string) {
+function formatTimestamp(value: string | undefined, fallback: string, locale?: string) {
   if (!value) {
-    return 'Never';
+    return fallback;
   }
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
 }
 
-function formatConfidence(value?: number) {
+function formatConfidence(value: number | undefined, fallback: string) {
   if (typeof value !== 'number') {
-    return 'Unscored';
+    return fallback;
   }
   return `${(value * 100).toFixed(1)}%`;
 }
@@ -231,16 +238,16 @@ function PersonFace({ person, className }: { person: WatchlistPerson; className?
   );
 }
 
-function formatSimilarityThreshold(value?: number) {
+function formatSimilarityThreshold(value: number | undefined, t: ReturnType<typeof useTranslations>) {
   if (typeof value !== 'number') {
-    return 'Threshold n/a';
+    return t('fields.thresholdUnavailable');
   }
-  return `Threshold ${(value * 100).toFixed(0)}%`;
+  return t('fields.threshold', { value: (value * 100).toFixed(0) });
 }
 
-function formatShortId(value?: string) {
+function formatShortId(value: string | undefined, fallback: string) {
   if (!value) {
-    return 'n/a';
+    return fallback;
   }
   if (value.length <= 12) {
     return value;
@@ -373,28 +380,22 @@ function getSearchTaskForResult(
   );
 }
 
-function getSearchSourceDetails(source: ForensicsSearchStatus['source']) {
+function getSearchSourceDetails(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
   if (source.type === 'recording') {
     const recordingSource = source as typeof source & {
       label?: string;
       url?: string;
     };
     return [
-      `Recording ${source.recordingId}`,
-      recordingSource.label ? `Label ${recordingSource.label}` : null,
+      t('fields.recording', { value: recordingSource.label || t('defaults.notAvailable') }),
+      recordingSource.label ? t('fields.label', { value: recordingSource.label }) : null,
       recordingSource.url ? recordingSource.url : null,
-      recordingSource.cameraId ? `Camera ${recordingSource.cameraId}` : null,
-      recordingSource.zoneId ? `Zone ${recordingSource.zoneId}` : null,
-      recordingSource.siteId ? `Site ${recordingSource.siteId}` : null,
     ].filter(Boolean);
   }
 
   return [
-    source.label ? `Label ${source.label}` : null,
+    source.label ? t('fields.label', { value: source.label }) : null,
     source.url,
-    source.cameraId ? `Camera ${source.cameraId}` : null,
-    source.zoneId ? `Zone ${source.zoneId}` : null,
-    source.siteId ? `Site ${source.siteId}` : null,
   ].filter(Boolean);
 }
 
@@ -472,45 +473,43 @@ function isValidApprovedHttpsUrl(value: string) {
   }
 }
 
-function describeSource(source: ForensicsSearchStatus['source']) {
+function describeSource(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
   if (source.type === 'recording') {
     const recordingSource = source as typeof source & {
       label?: string;
     };
     const label = recordingSource.label?.trim();
     if (label) {
-      return `Recording ${recordingSource.recordingId} | ${label}`;
+      return label;
     }
-    return `Recording ${recordingSource.recordingId}`;
+    return t('fields.recording', { value: t('defaults.notAvailable') });
   }
   const label = source.label?.trim();
   try {
     const parsed = new URL(source.url);
     return label ? `${label} | ${parsed.host}` : parsed.href;
   } catch {
-    return label ? `${label} | approved URL` : source.url;
+    return label ? `${label} | ${t('setup.approvedUrlFallback')}` : source.url;
   }
 }
 
-function sourceContext(source: ForensicsSearchStatus['source']) {
-  const bits = getSearchSourceDetails(source);
-  return bits.length ? bits.join(' | ') : 'No source context provided';
+function sourceContext(source: ForensicsSearchStatus['source'], t: ReturnType<typeof useTranslations>) {
+  const bits = getSearchSourceDetails(source, t);
+  return bits.length ? bits.join(' | ') : t('setup.noSourceContext');
 }
 
-function describeRecording(recording: RecordingSegment) {
-  const camera = recording.cameraName ?? recording.cameraId ?? 'Unknown camera';
-  return `${recording.id} | ${camera} | ${formatTimestamp(recording.start)}`;
+function describeRecording(recording: RecordingSegment, t: ReturnType<typeof useTranslations>, locale: string) {
+  const camera = [displayResourceName(recording.cameraName, 'camera', locale), recording.floorName, recording.zoneName].filter(Boolean).join(' · ');
+  return `${camera} | ${formatTimestamp(recording.start, t('defaults.never'), locale)} – ${formatTimestamp(recording.end, t('defaults.never'), locale)}`;
 }
 
-function describeRecordingContext(recording: RecordingSegment) {
+function describeRecordingContext(recording: RecordingSegment, t: ReturnType<typeof useTranslations>, locale: string) {
+  const zone = displayResourceName(recording.zoneName, 'zone', locale);
+  const floor = displayResourceName(recording.floorName, 'floor', locale);
   const bits = [
-    (recording.zoneName ?? recording.zoneId)
-      ? `Zone ${recording.zoneName ?? recording.zoneId}`
-      : null,
-    (recording.floorName ?? recording.floorId)
-      ? `Floor ${recording.floorName ?? recording.floorId}`
-      : null,
-    recording.hasMedia === false ? 'Metadata only' : 'Media available',
+    zone ? t('fields.zoneContext', { value: zone }) : null,
+    floor ? t('fields.floorContext', { value: floor }) : null,
+    recording.hasMedia === false ? t('setup.metadataOnly') : t('setup.mediaAvailable'),
   ].filter(Boolean);
   return bits.join(' | ');
 }
@@ -525,6 +524,7 @@ function ResultPreview({
   onSelect: () => void;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
 
   return (
     <button
@@ -541,15 +541,15 @@ function ResultPreview({
         <div className="space-y-1">
           <p className="font-medium">{item.personName}</p>
           <p className="text-muted-foreground text-xs">
-            {item.cameraName ?? item.cameraId ?? t('defaults.unknownCamera')} |{' '}
-            {formatTimestamp(item.capturedAt)}
+            {displayResourceName(item.cameraName, 'camera', locale)} |{' '}
+            {formatTimestamp(item.capturedAt, t('defaults.never'))}
           </p>
           <p className="text-muted-foreground text-xs">
-            {t('fields.zone')} {item.zoneId ?? t('defaults.notAvailable')} | {t('fields.site')}{' '}
-            {item.siteId ?? t('defaults.notAvailable')}
+            {t('fields.zone')} {displayResourceName(item.zoneName, 'zone', locale)} | {t('fields.site')}{' '}
+            {displayResourceName(item.siteName, 'site', locale)}
           </p>
         </div>
-        <Badge variant="outline">{formatConfidence(item.confidence)}</Badge>
+        <Badge variant="outline">{formatConfidence(item.confidence, t('defaults.unscored'))}</Badge>
       </div>
       {item.description ? (
         <p className="text-muted-foreground mt-2 line-clamp-2 text-sm">{item.description}</p>
@@ -602,7 +602,6 @@ function SearchSetupCard({
   zoneId,
   setZoneId,
   siteId,
-  setSiteId,
   timeFrom,
   timeTo,
   selectedSearchPeople,
@@ -631,7 +630,6 @@ function SearchSetupCard({
   zoneId: string;
   setZoneId: (value: string) => void;
   siteId: string;
-  setSiteId: (value: string) => void;
   timeFrom: string;
   timeTo: string;
   selectedSearchPeople: WatchlistPerson[];
@@ -642,6 +640,7 @@ function SearchSetupCard({
   searchStatus: ForensicsSearchStatus | null;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
   const sourceReady =
     sourceMode === 'recording'
       ? recordingId.trim().length > 0
@@ -721,7 +720,7 @@ function SearchSetupCard({
                   <SelectContent>
                     {recordings.map((recording) => (
                       <SelectItem key={recording.id} value={recording.id}>
-                        {describeRecording(recording)}
+                        {describeRecording(recording, t, locale)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -733,16 +732,16 @@ function SearchSetupCard({
                   <div className="border-border bg-muted/25 rounded-lg border p-3 text-sm">
                     <p className="font-medium">{t('setup.recording.selected')}</p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecording(selectedRecording)}
+                      {describeRecording(selectedRecording, t, locale)}
                     </p>
                     <p className="text-muted-foreground mt-1">
-                      {describeRecordingContext(selectedRecording)}
+                      {describeRecordingContext(selectedRecording, t, locale)}
                     </p>
                     <div className="text-muted-foreground mt-2">
                       <p>
-                        {t('fields.start', { value: formatTimestamp(selectedRecording.start) })}
+                        {t('fields.start', { value: formatTimestamp(selectedRecording.start, t('defaults.never')) })}
                       </p>
-                      <p>{t('fields.end', { value: formatTimestamp(selectedRecording.end) })}</p>
+                      <p>{t('fields.end', { value: formatTimestamp(selectedRecording.end, t('defaults.never')) })}</p>
                     </div>
                   </div>
                 ) : (
@@ -788,37 +787,8 @@ function SearchSetupCard({
               </div>
             )}
 
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="forensics-camera-id">{t('fields.cameraId')}</Label>
-                <Input
-                  id="forensics-camera-id"
-                  value={cameraId}
-                  onChange={(event) => setCameraId(event.target.value)}
-                  placeholder={
-                    sourceMode === 'approvedUrl' ? t('defaults.required') : t('defaults.optional')
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="forensics-zone-id">{t('fields.zoneId')}</Label>
-                <Input
-                  id="forensics-zone-id"
-                  value={zoneId}
-                  onChange={(event) => setZoneId(event.target.value)}
-                  placeholder={t('defaults.optional')}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="forensics-site-id">{t('fields.siteId')}</Label>
-                <Input
-                  id="forensics-site-id"
-                  value={siteId}
-                  onChange={(event) => setSiteId(event.target.value)}
-                  placeholder={t('defaults.optional')}
-                />
-              </div>
-            </div>
+            <SourceContextSelectors cameraId={cameraId} setCameraId={setCameraId}
+              zoneId={zoneId} setZoneId={setZoneId} siteId={siteId} />
 
             {(timeFrom || timeTo) && sourceMode === 'recording' ? (
               <div
@@ -826,8 +796,8 @@ function SearchSetupCard({
                 data-testid="forensics-recording-context"
               >
                 <p className="font-medium">{t('setup.recording.context')}</p>
-                {timeFrom ? <p>{t('fields.from', { value: formatTimestamp(timeFrom) })}</p> : null}
-                {timeTo ? <p>{t('fields.to', { value: formatTimestamp(timeTo) })}</p> : null}
+                {timeFrom ? <p>{t('fields.from', { value: formatTimestamp(timeFrom, t('defaults.never')) })}</p> : null}
+                {timeTo ? <p>{t('fields.to', { value: formatTimestamp(timeTo, t('defaults.never')) })}</p> : null}
               </div>
             ) : null}
 
@@ -945,7 +915,7 @@ function SearchResultsCard({
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline">
-                    {t('results.searchId', { id: formatShortId(searchStatus.id) })}
+                    {t('results.searchId', { id: formatShortId(searchStatus.id, t('defaults.shortIdUnavailable')) })}
                   </Badge>
                   <Badge variant="outline">
                     {t('results.taskCount', { count: taskCounts.total })}
@@ -991,17 +961,17 @@ function SearchResultsCard({
                   <p className="text-muted-foreground text-xs uppercase tracking-wide">
                     {t('fields.source')}
                   </p>
-                  <p className="mt-1 font-medium">{describeSource(searchStatus.source)}</p>
-                  <p className="text-muted-foreground mt-1">{sourceContext(searchStatus.source)}</p>
+                  <p className="mt-1 font-medium">{describeSource(searchStatus.source, t)}</p>
+                  <p className="text-muted-foreground mt-1">{sourceContext(searchStatus.source, t)}</p>
                 </div>
                 <div className="border-border/80 bg-background/80 rounded-2xl border p-3 text-sm">
                   <p className="text-muted-foreground text-xs uppercase tracking-wide">
                     {t('fields.audit')}
                   </p>
                   <div className="mt-1 space-y-1">
-                    <p>{t('fields.submitted', { value: formatTimestamp(timeline.createdAt) })}</p>
-                    <p>{t('fields.updated', { value: formatTimestamp(timeline.updatedAt) })}</p>
-                    <p>{t('fields.completed', { value: formatTimestamp(timeline.completedAt) })}</p>
+                    <p>{t('fields.submitted', { value: formatTimestamp(timeline.createdAt, t('defaults.never')) })}</p>
+                    <p>{t('fields.updated', { value: formatTimestamp(timeline.updatedAt, t('defaults.never')) })}</p>
+                    <p>{t('fields.completed', { value: formatTimestamp(timeline.completedAt, t('defaults.never')) })}</p>
                     <p>
                       {t('fields.requestId', {
                         value: timeline.requestId ?? t('defaults.notProvided'),
@@ -1042,7 +1012,7 @@ function SearchResultsCard({
                         </div>
                         <p className="text-muted-foreground mt-1 text-xs">
                           {person.faceLabel ? `${person.faceLabel} | ` : ''}
-                          {formatSimilarityThreshold(person.similarityThreshold)}
+                          {formatSimilarityThreshold(person.similarityThreshold, t)}
                         </p>
                         {person.faceUrl ? (
                           <a
@@ -1087,10 +1057,10 @@ function SearchResultsCard({
                           <div className="space-y-1">
                             <p className="font-medium">{task.personName}</p>
                             <p className="text-muted-foreground text-xs">
-                              {t('fields.task', { value: formatShortId(task.taskId) })}
+                              {t('fields.task', { value: formatShortId(task.taskId, t('defaults.shortIdUnavailable')) })}
                             </p>
                             <p className="text-muted-foreground text-xs">
-                              {t('fields.submitted', { value: formatTimestamp(task.submittedAt) })}
+                              {t('fields.submitted', { value: formatTimestamp(task.submittedAt, t('defaults.never')) })}
                             </p>
                           </div>
                           <Badge
@@ -1110,16 +1080,16 @@ function SearchResultsCard({
                             {t('results.resultCount', { count: task.results?.length ?? 0 })}
                           </Badge>
                           <Badge variant="outline">
-                            {t('fields.updated', { value: formatTimestamp(task.updatedAt) })}
+                            {t('fields.updated', { value: formatTimestamp(task.updatedAt, t('defaults.never')) })}
                           </Badge>
                           {task.completedAt ? (
                             <Badge variant="outline">
-                              {t('fields.completed', { value: formatTimestamp(task.completedAt) })}
+                              {t('fields.completed', { value: formatTimestamp(task.completedAt, t('defaults.never')) })}
                             </Badge>
                           ) : null}
                           {task.processorJobId ? (
                             <Badge variant="outline">
-                              {t('fields.job', { value: formatShortId(task.processorJobId) })}
+                              {t('fields.job', { value: formatShortId(task.processorJobId, t('defaults.shortIdUnavailable')) })}
                             </Badge>
                           ) : null}
                         </div>
@@ -1178,6 +1148,7 @@ function EvidenceInspectorCard({
   selectedResult: ForensicsSearchResultContext | null;
 }) {
   const t = useTranslations('forensics.workspace');
+  const locale = useLocale();
   const searchResults = getSearchResults(searchStatus);
   const searchPeople = getSearchPeople(searchStatus);
   const timeline = getSearchTimeline(searchStatus);
@@ -1200,13 +1171,13 @@ function EvidenceInspectorCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant={outcomeVariant}>{outcomeLabel}</Badge>
               <span className="text-muted-foreground text-xs">
-                {formatTimestamp(timeline.completedAt || timeline.createdAt)}
+                {formatTimestamp(timeline.completedAt || timeline.createdAt, t('defaults.never'))}
               </span>
             </div>
-            <p className="font-medium">{describeSource(searchStatus.source)}</p>
-            <p className="text-muted-foreground">{sourceContext(searchStatus.source)}</p>
+            <p className="font-medium">{describeSource(searchStatus.source, t)}</p>
+            <p className="text-muted-foreground">{sourceContext(searchStatus.source, t)}</p>
             <div className="text-muted-foreground grid gap-2 text-xs md:grid-cols-2">
-              <p>{t('results.searchId', { id: formatShortId(searchStatus.id) })}</p>
+              <p>{t('results.searchId', { id: formatShortId(searchStatus.id, t('defaults.shortIdUnavailable')) })}</p>
               <p>{t('results.resultCount', { count: searchResults.length })}</p>
               <p>
                 {t('fields.requestId', { value: timeline.requestId ?? t('defaults.notProvided') })}
@@ -1227,25 +1198,25 @@ function EvidenceInspectorCard({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-lg font-semibold">{selectedResult.personName}</p>
-                <Badge variant="outline">{formatConfidence(selectedResult.confidence)}</Badge>
+                <Badge variant="outline">{formatConfidence(selectedResult.confidence, t('defaults.unscored'))}</Badge>
               </div>
               <p className="text-muted-foreground text-sm">
-                {selectedResult.cameraName ??
-                  selectedResult.cameraId ??
-                  t('defaults.unknownCamera')}{' '}
-                | {formatTimestamp(selectedResult.capturedAt)}
+                {displayResourceName(selectedResult.cameraName, 'camera', locale)}{' '}
+                | {formatTimestamp(selectedResult.capturedAt, t('defaults.never'))}
               </p>
               <p className="text-muted-foreground text-sm">
-                {t('fields.zone')} {selectedResult.zoneId ?? t('defaults.notAvailable')} |{' '}
-                {t('fields.site')} {selectedResult.siteId ?? t('defaults.notAvailable')}
+                {t('fields.zone')} {displayResourceName(selectedResult.zoneName, 'zone', locale)} |{' '}
+                {t('fields.site')} {displayResourceName(selectedResult.siteName, 'site', locale)}
               </p>
             </div>
 
             {selectedResult.frameUrl ? (
-              <img
+              <AlertSnapshotImage
                 src={selectedResult.frameUrl}
                 alt={`${selectedResult.personName} search result`}
                 className="h-64 w-full rounded-2xl object-cover"
+                fallbackClassName="h-64 w-full rounded-2xl p-8 text-sm"
+                fallbackLabel={t('inspector.frameUnavailable')}
               />
             ) : (
               <div className="border-border/80 bg-muted/20 text-muted-foreground rounded-2xl border border-dashed p-8 text-sm">
@@ -1292,14 +1263,14 @@ function EvidenceInspectorCard({
                 <p className="font-medium">{t('inspector.taskContext')}</p>
                 <div className="text-muted-foreground mt-2 grid gap-2 text-xs">
                   <p>{t('fields.person', { value: selectedTask.personName })}</p>
-                  <p>{t('fields.task', { value: formatShortId(selectedTask.taskId) })}</p>
+                  <p>{t('fields.task', { value: formatShortId(selectedTask.taskId, t('defaults.shortIdUnavailable')) })}</p>
                   <p>{t('fields.status', { value: selectedTask.status })}</p>
                   <p>
-                    {t('fields.submitted', { value: formatTimestamp(selectedTask.submittedAt) })}
+                    {t('fields.submitted', { value: formatTimestamp(selectedTask.submittedAt, t('defaults.never')) })}
                   </p>
-                  <p>{t('fields.updated', { value: formatTimestamp(selectedTask.updatedAt) })}</p>
+                  <p>{t('fields.updated', { value: formatTimestamp(selectedTask.updatedAt, t('defaults.never')) })}</p>
                   <p>
-                    {t('fields.completed', { value: formatTimestamp(selectedTask.completedAt) })}
+                    {t('fields.completed', { value: formatTimestamp(selectedTask.completedAt, t('defaults.never')) })}
                   </p>
                   <p>
                     {t('fields.job', {
@@ -1335,7 +1306,7 @@ function EvidenceInspectorCard({
                       </div>
                       <p className="text-muted-foreground mt-1 text-xs">
                         {person.faceLabel ? `${person.faceLabel} | ` : ''}
-                        {formatSimilarityThreshold(person.similarityThreshold)}
+                        {formatSimilarityThreshold(person.similarityThreshold, t)}
                       </p>
                       {person.faceUrl ? (
                         <div className="mt-2">
@@ -1450,6 +1421,11 @@ export function ForensicsWorkspace({
   searchFeatureEnabled,
 }: ForensicsWorkspaceProps) {
   const searchParams = useSearchParams();
+  const { siteId: globalSiteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
+  const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
+  const siteId = requestSiteId ?? '';
+  const previousSiteId = useRef(globalSiteId);
+  const siteGeneration = useRef(0);
   const t = useTranslations('forensics.workspace');
 
   const [personFilter, setPersonFilter] = useState('');
@@ -1466,24 +1442,160 @@ export function ForensicsWorkspace({
   );
   const [cameraId, setCameraId] = useState(searchParams?.get('cameraId') ?? '');
   const [zoneId, setZoneId] = useState(searchParams?.get('zoneId') ?? '');
-  const [siteId, setSiteId] = useState(searchParams?.get('siteId') ?? '');
-  const [timeFrom] = useState(searchParams?.get('timeFrom') ?? '');
-  const [timeTo] = useState(searchParams?.get('timeTo') ?? '');
+  const timeFrom = searchParams?.get('timeFrom') ?? '';
+  const timeTo = searchParams?.get('timeTo') ?? '';
   const [searchStatus, setSearchStatus] = useState<ForensicsSearchStatus | null>(null);
-  const [searchOperationId, setSearchOperationId] = useState<string | null>(null);
+  const [searchOperationId, setSearchOperationId] = useState<string | null>(
+    searchParams?.get('searchId') || null,
+  );
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchAction, setSearchAction] = useState<'cancel' | 'retry' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [processorIssue, setProcessorIssue] = useState<ForensicsProcessorContractStatus | null>(
     null,
   );
   const [, setForensicsPushConnected] = useState(false);
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
   const searchOperationIdRef = useRef<string | null>(null);
+  const latestSearchRef = useRef<ForensicsSearchStatus | null>(null);
+  const searchReadGeneration = useRef(0);
+  const searchReadSequence = useRef(0);
+  const lastAppliedSearchRead = useRef(0);
+  const retryKeyRef = useRef<{ id: string; key: string } | null>(null);
+  useEffect(() => {
+    if (hasExplicitSite) return;
+    const cameraId = searchParams?.get('cameraId');
+    const camera = cameraCatalog.find((entry) => entry.id === cameraId || entry.cameraId === cameraId);
+    if (camera?.site && camera.site !== globalSiteId) setSiteId(camera.site);
+  }, [cameraCatalog, globalSiteId, hasExplicitSite, searchParams, setSiteId]);
+  useEffect(() => {
+    if (previousSiteId.current === globalSiteId) return;
+    previousSiteId.current = globalSiteId;
+    siteGeneration.current += 1;
+    searchReadGeneration.current += 1;
+    setCameraId(searchParams?.get('cameraId') ?? '');
+    setZoneId(searchParams?.get('zoneId') ?? '');
+    setRecordingId(searchParams?.get('recordingId') ?? '');
+    setApprovedUrl(searchParams?.get('approvedUrl') ?? '');
+    searchOperationIdRef.current = null;
+    latestSearchRef.current = null;
+    retryKeyRef.current = null;
+    setSearchOperationId(null);
+    setSearchStatus(null);
+    setSelectedResultId(null);
+    setSearching(false);
+    setSearchError(null);
+    setActionError(null);
+    setSearchAction(null);
+    setProcessorIssue(null);
+  }, [globalSiteId, searchParams]);
+
+  const handleSearchReadFailure = useCallback(
+    (id: string, error: unknown, fallback: string) => {
+      if (searchOperationIdRef.current !== id) return;
+      const denied = error instanceof ForensicsApiError && [401, 403, 404].includes(error.status);
+      if (denied) {
+        searchReadGeneration.current += 1;
+        searchOperationIdRef.current = null;
+        latestSearchRef.current = null;
+        setSearchOperationId(null);
+        setSearchStatus(null);
+        setSelectedResultId(null);
+        setProcessorIssue(null);
+        setSearching(false);
+      }
+      setSearchError(denied ? t('errors.searchUnavailable') : fallback);
+    },
+    [t],
+  );
+
+  const acceptSearchStatus = useCallback(
+    (status: ForensicsSearchStatus) => {
+      if (status.id !== searchOperationIdRef.current) return;
+      if (requestSiteId && status.source.siteId !== requestSiteId) {
+        searchReadGeneration.current += 1;
+        searchOperationIdRef.current = null;
+        latestSearchRef.current = null;
+        setSearchOperationId(null);
+        setSearchStatus(null);
+        setSelectedResultId(null);
+        setSearching(false);
+        setSearchError(t('errors.searchUnavailable'));
+        return;
+      }
+      const previous = latestSearchRef.current;
+      if (
+        previous?.id === status.id &&
+        ((TERMINAL_SEARCH_STATES.has(previous.status) &&
+          !TERMINAL_SEARCH_STATES.has(status.status)) ||
+          (previous.cancellation && !status.cancellation) ||
+          Date.parse(previous.updatedAt ?? '') > Date.parse(status.updatedAt ?? ''))
+      )
+        return;
+      latestSearchRef.current = status;
+      setSearchStatus(status);
+      setProcessorIssue(status.processor ?? null);
+      setSearching(!TERMINAL_SEARCH_STATES.has(status.status));
+      setSearchError(
+        status.status === 'error' && !status.cancellation ? t('errors.searchFailed') : null,
+      );
+      return true;
+    },
+    [requestSiteId, t],
+  );
+
+  const refreshSearchStatus = useCallback(
+    async (id: string) => {
+      if (searchOperationIdRef.current !== id) return;
+      const generation = searchReadGeneration.current;
+      const site = siteGeneration.current;
+      const sequence = ++searchReadSequence.current;
+      const isCurrent = () => generation === searchReadGeneration.current &&
+        site === siteGeneration.current && searchOperationIdRef.current === id;
+      try {
+        const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
+          `/web-api/forensics/searches/${encodeURIComponent(id)}`, t,
+        );
+        if (!isCurrent() || sequence < lastAppliedSearchRead.current) return;
+        const status = unwrapData(payload);
+        if (!status || status.id !== id) throw new Error(t('errors.emptyStatus'));
+        if (acceptSearchStatus(status)) {
+          lastAppliedSearchRead.current = sequence;
+          return status;
+        }
+      } catch (error) {
+        if (!isCurrent()) return;
+        const denied = error instanceof ForensicsApiError && [401, 403, 404].includes(error.status);
+        if (denied || sequence >= lastAppliedSearchRead.current)
+          handleSearchReadFailure(id, error, t('errors.searchRefreshFailed'));
+      }
+    },
+    [acceptSearchStatus, handleSearchReadFailure, t],
+  );
+
+  // A saved job link reloads owner state even when its previous attempt is terminal.
+  useEffect(() => {
+    const id = searchParams?.get('searchId');
+    if (!id || latestSearchRef.current?.id === id) return;
+    searchReadGeneration.current += 1;
+    latestSearchRef.current = null;
+    setSearchStatus(null);
+    setSelectedResultId(null);
+    setProcessorIssue(null);
+    searchOperationIdRef.current = id;
+    setSearchOperationId(id);
+    void refreshSearchStatus(id);
+    return () => {
+      searchReadGeneration.current += 1;
+    };
+  }, [searchParams, refreshSearchStatus]);
   const {
     segments: recordings,
     loading: recordingsLoading,
     error: recordingsError,
   } = useRecordings({
+    siteId: requestSiteId,
     cameraId: cameraId.trim() || undefined,
     limit: 100,
   });
@@ -1570,22 +1682,14 @@ export function ForensicsWorkspace({
         }
         try {
           const payload = JSON.parse(event.data) as ForensicsRealtimeMessage;
-          const status = payload.search;
-          if (payload.kind !== 'forensics.search' || !status?.id) {
+          const id = payload.search?.id;
+          if (payload.kind !== 'forensics.search' || typeof id !== 'string' || !id) {
             return;
           }
-          if (!searchOperationIdRef.current || status.id !== searchOperationIdRef.current) {
+          if (id !== searchOperationIdRef.current) {
             return;
           }
-          setSearchStatus(status);
-          setSearchOperationId(status.id);
-          if (TERMINAL_SEARCH_STATES.has(status.status)) {
-            setSearching(false);
-            setSearchError(status.status === 'error' ? t('errors.searchFailed') : null);
-            return;
-          }
-          setSearching(true);
-          setSearchError(null);
+          void refreshSearchStatus(id);
         } catch {
           // Ignore malformed realtime frames and keep fallback refresh available.
         }
@@ -1611,52 +1715,22 @@ export function ForensicsWorkspace({
       }
       socket?.close();
     };
-  }, [canExecuteSearch, searchOperationId, t]);
+  }, [canExecuteSearch, searchOperationId, refreshSearchStatus]);
 
   useEffect(() => {
     if (!searching || !searchOperationId) {
       return;
     }
 
-    let cancelled = false;
-
-    const poll = async () => {
-      try {
-        const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-          `/web-api/forensics/searches/${encodeURIComponent(searchOperationId)}`,
-        );
-        if (cancelled) {
-          return;
-        }
-        const status = unwrapData(payload);
-        if (!status) {
-          throw new Error(t('errors.emptyStatus'));
-        }
-        setSearchStatus(status);
-        if (TERMINAL_SEARCH_STATES.has(status.status)) {
-          setSearching(false);
-          setSearchError(status.status === 'error' ? t('errors.searchFailed') : null);
-          return;
-        }
-        setSearchError(null);
-      } catch (pollError) {
-        if (cancelled) {
-          return;
-        }
-        setSearchError(pollError instanceof Error ? pollError.message : t('errors.refreshFailed'));
-      }
-    };
-
-    void poll();
+    void refreshSearchStatus(searchOperationId);
     const timer = window.setInterval(() => {
-      void poll();
+      void refreshSearchStatus(searchOperationId);
     }, FORENSICS_POLL_FALLBACK_MS);
 
     return () => {
-      cancelled = true;
       window.clearInterval(timer);
     };
-  }, [searchOperationId, searching, t]);
+  }, [searchOperationId, searching, refreshSearchStatus]);
 
   useEffect(() => {
     const results = getSearchResults(searchStatus);
@@ -1730,10 +1804,11 @@ export function ForensicsWorkspace({
   }, [matches, summary?.flaggedToday]);
 
   const startSearch = useCallback(async () => {
-    if (!canExecuteSearch) {
+    if (!canExecuteSearch || searchAction) {
       return;
     }
 
+    const generation = siteGeneration.current;
     const personIds = selectedPersonIds.filter((personId) =>
       people.some((person) => person.id === personId),
     );
@@ -1763,11 +1838,15 @@ export function ForensicsWorkspace({
     setProcessorIssue(null);
     setSearchStatus(null);
     setSearchOperationId(null);
+    searchReadGeneration.current += 1;
+    searchOperationIdRef.current = null;
+    latestSearchRef.current = null;
+    setActionError(null);
     setSelectedResultId(null);
 
     try {
       const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
-        '/web-api/forensics/searches',
+        '/web-api/forensics/searches', t,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -1777,16 +1856,18 @@ export function ForensicsWorkspace({
         },
       );
       const status = unwrapData(payload);
+      if (generation !== siteGeneration.current) return;
       if (!status?.id) {
         throw new Error(t('errors.noSearchId'));
       }
-      setProcessorIssue(status.processor ?? null);
-      setSearchStatus(status);
+      searchOperationIdRef.current = status.id;
       setSearchOperationId(status.id);
-      if (TERMINAL_SEARCH_STATES.has(status.status)) {
-        setSearching(false);
-      }
+      acceptSearchStatus(status);
+      const url = new URL(window.location.href);
+      url.searchParams.set('searchId', status.id);
+      window.history.replaceState(null, '', url);
     } catch (startError) {
+      if (generation !== siteGeneration.current) return;
       setSearching(false);
       setProcessorIssue(
         startError instanceof ForensicsApiError && isProcessorDisabledIssue(startError.processor)
@@ -1807,7 +1888,54 @@ export function ForensicsWorkspace({
     sourceMode,
     t,
     zoneId,
+    acceptSearchStatus,
+    searchAction,
   ]);
+
+  const mutateSearch = async (action: 'cancel' | 'retry') => {
+    if (!canExecuteSearch || !searchOperationId || searchAction) return;
+    const generation = siteGeneration.current;
+    const id = searchOperationId;
+    setSearchAction(action);
+    setActionError(null);
+    try {
+      let body: { retryKey?: string } = {};
+      if (action === 'retry') {
+        if (retryKeyRef.current?.id !== id) {
+          const storageKey = `forensics-retry:${id}`;
+          const key = window.sessionStorage.getItem(storageKey) || window.crypto.randomUUID();
+          window.sessionStorage.setItem(storageKey, key);
+          retryKeyRef.current = { id, key };
+        }
+        body = { retryKey: retryKeyRef.current.key };
+      }
+      const payload = await requestJson<ForensicsSearchStatus | { data?: ForensicsSearchStatus }>(
+        `/web-api/forensics/searches/${encodeURIComponent(id)}/${action}`, t,
+        { method: 'POST', body: JSON.stringify(body) },
+      );
+      const status = unwrapData(payload);
+      if (!status?.id) throw new Error(t('errors.noSearchId'));
+      if (generation !== siteGeneration.current || searchOperationIdRef.current !== id) return;
+      if (status.id !== id) searchReadGeneration.current += 1;
+      searchOperationIdRef.current = status.id;
+      setSearchOperationId(status.id);
+      acceptSearchStatus(status);
+      const url = new URL(window.location.href);
+      url.searchParams.set('searchId', status.id);
+      window.history.replaceState(null, '', url);
+      if (action === 'retry') setMobileStep('results');
+    } catch {
+      if (generation !== siteGeneration.current) return;
+      setActionError(t('errors.actionUnconfirmed'));
+      // Cancel is idempotent; a read can resolve a response lost after commit.
+      if (action === 'cancel') {
+        const status = await refreshSearchStatus(id);
+        if (status?.cancellation || status?.status === 'done') setActionError(null);
+      }
+    } finally {
+      if (generation === siteGeneration.current) setSearchAction(null);
+    }
+  };
 
   const watchlistPanel = (
     <Card className={FORENSICS_PANEL_CLASS} data-testid="forensics-selected-people">
@@ -1839,7 +1967,7 @@ export function ForensicsWorkspace({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{person.name}</p>
                   <p className="text-muted-foreground truncate text-xs">
-                    {person.riskLevel} · {formatFaceCount(person)} faces
+                    {person.riskLevel} · {t('people.faceCount', { count: formatFaceCount(person) })}
                   </p>
                 </div>
                 <button
@@ -1902,9 +2030,8 @@ export function ForensicsWorkspace({
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{person.name}</span>
                       <span className="text-muted-foreground block truncate text-xs">
-                        {person.riskLevel} · {formatFaceCount(person)} face
-                        {formatFaceCount(person) === 1 ? '' : 's'} ·{' '}
-                        {formatSimilarityThreshold(person.similarityThreshold)}
+                        {person.riskLevel} · {t('people.faceCount', { count: formatFaceCount(person) })} ·{' '}
+                        {formatSimilarityThreshold(person.similarityThreshold, t)}
                       </span>
                     </span>
                     <input
@@ -1952,6 +2079,61 @@ export function ForensicsWorkspace({
         canManageWatchlist={canManageWatchlist}
         onRefresh={refetch}
       />
+
+      {searchStatus ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+          data-testid="forensics-job-actions"
+        >
+          <span className="text-sm" role="status">
+            {searchStatus.cancellation
+              ? t('status.cancelled')
+              : t(getUserSearchStatusKey(searchStatus.status))}
+          </span>
+          {canExecuteSearch && !TERMINAL_SEARCH_STATES.has(searchStatus.status) ? (
+            <Button
+              variant="outline"
+              disabled={searchAction !== null}
+              onClick={() => void mutateSearch('cancel')}
+              data-testid="forensics-cancel-search"
+            >
+              {t('actions.cancelSearch')}
+            </Button>
+          ) : null}
+          {canExecuteSearch &&
+          searchStatus.status === 'error' &&
+          searchStatus.source.type === 'recording' ? (
+            <Button
+              variant="outline"
+              disabled={searchAction !== null}
+              onClick={() => void mutateSearch('retry')}
+              data-testid="forensics-retry-search"
+            >
+              {t('actions.retrySearch')}
+            </Button>
+          ) : null}
+          {searchStatus.predecessorSearchId ? (
+            <Link
+              href={`/forensics?searchId=${encodeURIComponent(searchStatus.predecessorSearchId)}`}
+              onClick={navigateWithResolvedHref}
+              data-testid="forensics-previous-search"
+            >
+              {t('actions.previousSearch')}
+            </Link>
+          ) : null}
+          {searchStatus.source.recordingInterval ? (
+            <span className="text-muted-foreground text-sm" data-testid="forensics-committed-window">
+              {t('fields.from', { value: formatTimestamp(searchStatus.source.recordingInterval.from, t('defaults.never')) })}{' '}
+              {t('fields.to', { value: formatTimestamp(searchStatus.source.recordingInterval.to, t('defaults.never')) })}
+            </span>
+          ) : null}
+          {actionError ? (
+            <p role="alert" className="text-destructive text-sm">
+              {actionError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div
         className="bg-card text-card-foreground hidden overflow-hidden rounded-lg border shadow-sm md:grid md:grid-cols-5"
@@ -2024,7 +2206,6 @@ export function ForensicsWorkspace({
             zoneId={zoneId}
             setZoneId={setZoneId}
             siteId={siteId}
-            setSiteId={setSiteId}
             timeFrom={timeFrom}
             timeTo={timeTo}
             selectedSearchPeople={selectedSearchPeople}

@@ -1,0 +1,16 @@
+{
+  "hostMiB": 2202.0,
+  "vmMiB": 5805.0,
+  "containers": [
+    "workflow-watchlist-redis-20261002",
+    "workflow-forensics-pg-20261002",
+    "veyviz-desktop-ai-rtsp"
+  ],
+  "hostRequired": 512,
+  "vmRequired": 1536,
+  "heapMiB": 192,
+  "admitted": true,
+  "at": "2026-10-04T09:36:52.4470357Z",
+  "containerInventoryExit": 0,
+  "inventoryCommand": "docker ps --format {{.Names}} (Windows CLI)"
+}

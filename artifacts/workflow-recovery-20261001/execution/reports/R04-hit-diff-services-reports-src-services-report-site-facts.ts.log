@@ -1,0 +1,34 @@
+diff --git a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-site-facts.ts b/services/reports/src/services/report-site-facts.ts
+index 48e154cd1..751ed9dd5 100644
+--- a/E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/reports/R04-hit-before-services-reports-src-services-report-site-facts.ts
++++ b/services/reports/src/services/report-site-facts.ts
+@@ -11,6 +11,8 @@ export type SiteReportSource = {
+   metrics?: Record<string, number>;
+   capturedAt?: string;
+   observedFrom?: string | null;
++  evaluatedFrom?: string;
++  evaluatedThrough?: string;
+   dataThrough?: string | null;
+   completeness?: 'complete' | 'partial' | 'unavailable';
+   basis?: string;
+@@ -176,9 +178,18 @@ export async function readSiteReportFacts(
+         sources.lprActors = {source:'lpr.report_summary',timeBasis:'Distinct verified principals on deduplicated operator decisions by decision time in [from,to); missing or invalid principals remain unknown.',
+           ...(result.actors ? section(result.actors,{decisionEvents:result.actors.events,distinctActors:result.actors.distinctActors,unknownActorEvents:result.actors.unknownActorEvents}) : {
+             status:'unavailable',reason:'The LPR owner report contract did not provide verified actor aggregates.'})};
+-        sources.lprPolicyHits = {source:'lpr.report_summary',timeBasis:'Historical policy hits require immutable evaluated-policy evidence; current policy inventory and operator decisions are separate facts.',
+-          ...(result.policyHits ? section(result.policyHits,{}) : {
++        const hits = result.policyHits;
++        sources.lprPolicyHits = {source:'lpr.report_summary',timeBasis:'Retained recognition identities by source occurrence time in [from,to); policy observed at first processing, not necessarily in force at earlier occurrence. Current policy inventory and operator decisions are separate facts.',
++          ...(hits ? section(hits,hits.completeness === 'partial' ? {
++            recognitionEvents:hits.total,evaluatedRecognitionEvents:hits.evaluated,policyHitEvents:hits.matched,
++            noPolicyMatchEvents:hits.noMatch,unknownPolicyEvaluationEvents:hits.unknown,...hits.byMode,
++          } : {}) : {
+             status:'unavailable',reason:'The LPR owner report contract did not provide immutable historical policy-hit evidence.'})};
++        if (hits?.completeness === 'partial') {
++          sources.lprPolicyHits.evaluatedFrom = hits.evaluatedFrom;
++          sources.lprPolicyHits.evaluatedThrough = hits.evaluatedThrough;
++          sources.lprPolicyHits.timeBasis += ` First-processing observation times ${hits.evaluatedFrom} to ${hits.evaluatedThrough}.`;
++        }
+         return section(result.visits,{totalVisits:result.visits.total});
+       },
+     ),

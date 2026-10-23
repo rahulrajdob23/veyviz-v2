@@ -1,0 +1,77 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  null,
+    "signal":  null,
+    "abortReason":  "monitor_error",
+    "error":  "exact_PTY_node_identity_unavailable\r\nAt E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lp\r\nr-watchlist\\C04-owned-monitor.ps1:30 char:405\r\n+ ... ax-old-space-size=512\u0027)){throw \u0027exact_PTY_node_identity_unavailable\u0027}\r\n+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (exact_PTY_node_identity_unava \r\n   ilable:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : exact_PTY_node_identity_unavailable\r\n \r\n",
+    "identityEstablished":  false,
+    "rootIdentity":  null,
+    "owned":  [
+
+              ],
+    "samples":  [
+
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  0,
+    "peakAggregateNodeRssMiB":  0,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-derived-atomic-monitor-20261005.json",
+    "freezeSHA":  "0bd818e06a22a9d4f09efb2152ee4144fb44ad7c01c3d19b0f1a95fb418a88f0",
+    "wrapperSHA":  "0848200621908282a0984e37be0d2f659500df1977fa403459fa5215e21623e2",
+    "monitorSHA":  "6d88849d4313a72f1026ef65d0c5d7ba2baa03481d76ae45cc0fc618bb08c65c",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  23456,
+                    "parentPid":  11244,
+                    "nonce":  "6540b295-b497-4656-a240-a4742053e8d0",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-derived-atomic-monitor-20261005.json",
+                    "freezeSHA":  "0bd818e06a22a9d4f09efb2152ee4144fb44ad7c01c3d19b0f1a95fb418a88f0",
+                    "wrapperSHA":  "0848200621908282a0984e37be0d2f659500df1977fa403459fa5215e21623e2",
+                    "stdinTTY":  true,
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-monitored-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-monitored-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "c04_native_final",
+                          "completed":  false,
+                          "nativeExit":  1,
+                          "resourcesClosed":  false,
+                          "familyAccepted":  false,
+                          "codeFlows":  0,
+                          "newIamGrants":  0,
+                          "newSecurityIdentities":  0,
+                          "signingKeys":  0,
+                          "error":  {
+                                        "name":  "AssertionError",
+                                        "code":  "ERR_ASSERTION",
+                                        "message":  "external_monitor_ACK_timeout",
+                                        "locations":  [
+                                                          "    at Object.supervision (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs:8:188)",
+                                                          "    at async run (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-runner.cjs:8:20)"
+                                                      ]
+                                    }
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-monitored-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-monitored-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  512,
+                   "vmMinimumMiB":  null,
+                   "hostMinimumMiB":  1800
+               },
+    "passed":  false
+}

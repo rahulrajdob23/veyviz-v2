@@ -1,0 +1,27 @@
+{
+  "status": "pass",
+  "checks": [
+    "Main5 and one independent cold2 are passed; parent hashes bind exact retained receipts and read-only unchanged owner state.",
+    "Exact owned Keycloak26 digest/container stopped, without other-container or volume changes.",
+    "All86 main source/dist entries and independent cold subset equal current exact bytes.",
+    "Default policy/repair, actual grants, refresh/logout and persisted native client/scopes/counts retain their measured results."
+  ],
+  "main": {
+    "file": "customer-native-policy-keycloak-2026-10-04T04-27-41.409Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+    "sha256": "a639f2a52386f5d72563d26db2c06d04329ee4dc9b184c2c61233020a9d3839b",
+    "passedChecks": 5
+  },
+  "cold": {
+    "file": "customer-native-policy-keycloak-cold-2026-10-04T04-43-09.819Z-3556a91d-0b63-4254-aa77-43ecddf8bdf5.json",
+    "sha256": "e1b8b7031f168f28c8c6389db36841280c1c6d32f4dc46e66b4c8d89dad7097f",
+    "passedChecks": 2
+  },
+  "runtime": {
+    "file": "local-keycloak-runtime-2026-10-04T04-27-09.987Z-1934270a-5619-49ec-8b69-7f88f3bd0149.json",
+    "sha256": "6f56f5c168880777ada5eff85fad21d885db429c217bf9a1b7cd06febe920f2b"
+  },
+  "limits": [
+    "Offline qualification only; no third runtime/cold. Main child limit says24 but pinned parent and independent cold prove26.7.4.",
+    "No full Web tenant saga, Android runtime, staging delivery/deployment or external-message acceptance. Default-off realm receives native client only during the measured later enabled repair."
+  ]
+}

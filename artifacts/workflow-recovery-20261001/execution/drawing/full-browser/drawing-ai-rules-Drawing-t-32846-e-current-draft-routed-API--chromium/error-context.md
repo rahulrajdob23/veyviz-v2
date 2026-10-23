@@ -1,0 +1,484 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - navigation "Main navigation" [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /en
+          - generic [ref=e8]:
+            - img "Veyviz"
+            - img "Veyviz" [ref=e9]
+        - list [ref=e10]:
+          - listitem [ref=e11]:
+            - link "Site Topology" [ref=e12] [cursor=pointer]:
+              - /url: /en/inventory
+              - img [ref=e14]
+              - generic:
+                - generic: Site Topology
+          - listitem [ref=e16]:
+            - list [ref=e17]:
+              - listitem [ref=e18]:
+                - link "Drawings" [ref=e19] [cursor=pointer]:
+                  - /url: /en/admin/tools/drawing
+                  - img [ref=e22]
+                  - generic:
+                    - generic: Drawings
+        - list [ref=e31]:
+          - listitem [ref=e32]:
+            - button "Sign out" [ref=e33] [cursor=pointer]:
+              - img [ref=e35]
+              - generic: Sign out
+    - generic [ref=e38]:
+      - banner [ref=e39]:
+        - generic [ref=e40]:
+          - generic [ref=e41]:
+            - img [ref=e42]
+            - generic [ref=e46]: Dashboard
+          - combobox [disabled] [ref=e49]:
+            - generic: All sites
+            - img [ref=e50]
+          - generic [ref=e52]:
+            - combobox "Change language" [ref=e53] [cursor=pointer]:
+              - generic [ref=e54]:
+                - img [ref=e55]
+                - generic [ref=e59]: English
+              - img [ref=e60]
+            - button "Switch to light mode" [ref=e62] [cursor=pointer]:
+              - img [ref=e63]
+            - button "Open profile menu" [ref=e70] [cursor=pointer]:
+              - generic [ref=e71]: E
+      - main [ref=e72]:
+        - generic [ref=e74]:
+          - generic [ref=e75]:
+            - heading "AI Rules / Camera Calibration" [level=1] [ref=e76]
+            - paragraph [ref=e77]: Define AI rule criteria, publish camera calibration, and track service readiness.
+          - generic [ref=e78]:
+            - tablist [ref=e79]:
+              - tab "Drawing" [selected] [ref=e80] [cursor=pointer]
+            - tabpanel "Drawing" [ref=e81]:
+              - generic [ref=e82]:
+                - generic [ref=e83]:
+                  - generic [ref=e84]:
+                    - combobox [ref=e85] [cursor=pointer]:
+                      - generic: Registered
+                      - img [ref=e86]
+                    - combobox [ref=e88] [cursor=pointer]:
+                      - img [ref=e89]
+                      - generic: Main Entry Camera
+                      - img [ref=e92]
+                    - button "More camera actions" [ref=e94] [cursor=pointer]:
+                      - img [ref=e95]
+                  - generic [ref=e97]:
+                    - button "Capture Frame" [ref=e98] [cursor=pointer]:
+                      - img [ref=e99]
+                      - text: Capture Frame
+                    - button "Save Draft" [ref=e102] [cursor=pointer]:
+                      - img [ref=e103]
+                      - text: Save Draft
+                    - button "Publish Calibration" [ref=e107] [cursor=pointer]:
+                      - img [ref=e108]
+                      - text: Publish Calibration
+                - generic [ref=e111]:
+                  - complementary [ref=e112]:
+                    - generic [ref=e113]:
+                      - heading "AI Intent Toolbox" [level=2] [ref=e114]
+                      - generic [ref=e115]: "1"
+                    - generic [ref=e116]:
+                      - generic [ref=e117]: Camera-assigned AI intents
+                      - button "Entry Line" [ref=e118] [cursor=pointer]:
+                        - img [ref=e119]
+                        - generic [ref=e121]: Entry Line
+                        - generic [ref=e122]: E
+                      - button "Exit Line" [ref=e123] [cursor=pointer]:
+                        - img [ref=e124]
+                        - generic [ref=e126]: Exit Line
+                        - generic [ref=e127]: X
+                      - button "Passage Line" [ref=e128] [cursor=pointer]:
+                        - img [ref=e129]
+                        - generic [ref=e132]: Passage Line
+                        - generic [ref=e133]: P
+                      - button "Count Zone" [ref=e134] [cursor=pointer]:
+                        - img [ref=e135]
+                        - generic [ref=e137]: Count Zone
+                        - generic [ref=e138]: C
+                      - button "Queue Zone" [ref=e139] [cursor=pointer]:
+                        - img [ref=e140]
+                        - generic [ref=e142]: Queue Zone
+                        - generic [ref=e143]: Q
+                      - button "Dwell Zone" [ref=e144] [cursor=pointer]:
+                        - img [ref=e145]
+                        - generic [ref=e148]: Dwell Zone
+                        - generic [ref=e149]: D
+                      - button "Restricted Zone" [ref=e150] [cursor=pointer]:
+                        - img [ref=e151]
+                        - generic [ref=e153]: Restricted Zone
+                        - generic [ref=e154]: R
+                      - button "LPR Gate" [ref=e155] [cursor=pointer]:
+                        - img [ref=e156]
+                        - generic [ref=e161]: LPR Gate
+                        - generic [ref=e162]: L
+                      - button "Ignore Region" [ref=e163] [cursor=pointer]:
+                        - img [ref=e164]
+                        - generic [ref=e169]: Ignore Region
+                        - generic [ref=e170]: I
+                      - generic [ref=e171]: Deferred intents
+                      - button "Baggage Watch Zone unavailable in controlled V1" [disabled]:
+                        - img
+                        - generic: Baggage Watch Zone
+                        - generic: Future
+                    - generic [ref=e172]: Criteria are saved as an AI rule sidecar. Calibration keeps geometry only.
+                  - generic [ref=e173]:
+                    - generic [ref=e174]:
+                      - generic [ref=e175]:
+                        - generic [ref=e176]: Live calibration canvas
+                        - button "Select" [ref=e178] [cursor=pointer]:
+                          - img [ref=e179]
+                          - text: Select
+                        - button "Polygon" [ref=e182] [cursor=pointer]:
+                          - img [ref=e183]
+                          - text: Polygon
+                        - button "Line" [ref=e186] [cursor=pointer]:
+                          - img [ref=e187]
+                          - text: Line
+                        - button "Undo" [ref=e188] [cursor=pointer]:
+                          - img [ref=e189]
+                        - button "Clear All" [ref=e192] [cursor=pointer]:
+                          - img [ref=e193]
+                        - button "Delete Selected" [ref=e196] [cursor=pointer]:
+                          - img [ref=e197]
+                          - text: Delete Selected
+                      - generic [ref=e200]:
+                        - generic:
+                          - status: Taking longer than expected
+                          - generic:
+                            - generic:
+                              - button "Connecting. Waiting for a verified media connection.": Connecting
+                          - generic:
+                            - generic:
+                              - button "Connection mode unknown. The active network route cannot currently be verified.": Connection mode unknown
+                            - generic:
+                              - generic:
+                                - status: Taking longer than expected
+                                - paragraph: Retrying secure playback
+                        - generic [ref=e202]: 100%
+                    - generic [ref=e203]:
+                      - generic [ref=e204]:
+                        - generic [ref=e205]:
+                          - img [ref=e206]
+                          - text: Draft unsaved
+                        - generic [ref=e209]: Pending
+                      - generic [ref=e210]:
+                        - generic [ref=e211]:
+                          - img
+                          - text: Published calibration
+                        - generic [ref=e214]: None
+                      - generic [ref=e215]:
+                        - generic [ref=e216]:
+                          - img
+                          - text: AI readiness
+                        - generic [ref=e218]: Not reported
+                      - generic [ref=e219]:
+                        - generic [ref=e220]:
+                          - img [ref=e221]
+                          - text: Last topology sync cursor
+                        - generic [ref=e224]: Not reported
+                      - generic [ref=e225]:
+                        - generic [ref=e226]:
+                          - img
+                          - text: AI service acknowledged
+                        - generic [ref=e229]: Waiting
+                  - complementary [ref=e230]:
+                    - generic [ref=e231]:
+                      - generic [ref=e232]:
+                        - heading "AI Rule Criteria" [level=2] [ref=e233]
+                        - generic [ref=e234]:
+                          - generic [ref=e235]: Experimental
+                          - generic [ref=e236]: Queue Zone (Selected)
+                      - generic [ref=e237]:
+                        - generic [ref=e238]:
+                          - generic [ref=e239]: Rule ID
+                          - generic [ref=e240]: rule_queue_1
+                        - generic [ref=e241]:
+                          - button "Duplicate this area as an independent queue rule" [ref=e242] [cursor=pointer]
+                          - paragraph [ref=e243]: Adds an overlapping copy with its own rule name, Alert Type and trigger. The copy is excluded from Analytics and occupancy totals to avoid counting the same people twice.
+                        - generic [ref=e244]:
+                          - generic [ref=e245]: Intent Name
+                          - textbox "Rule name" [active] [ref=e246]: Keep this edit
+                        - generic [ref=e247]:
+                          - generic [ref=e248]:
+                            - generic [ref=e249]: Alert Type
+                            - combobox "Alert Type" [ref=e250]:
+                              - option "Legacy intent default" [selected]
+                          - paragraph [ref=e251]:
+                            - text: No enabled Alert Types. Create one in Settings.
+                            - link "Open Alert Type Settings" [ref=e252] [cursor=pointer]:
+                              - /url: /en/settings
+                        - generic [ref=e253]:
+                          - generic [ref=e254]: AI intent
+                          - combobox "AI intent" [ref=e255] [cursor=pointer]:
+                            - generic: Queue Zone
+                            - img [ref=e256]
+                        - generic [ref=e258]:
+                          - generic [ref=e259]: Object Class
+                          - combobox "Object class" [ref=e260] [cursor=pointer]:
+                            - generic: Person
+                            - img [ref=e261]
+                        - generic [ref=e263]:
+                          - generic [ref=e264]: Direction
+                          - combobox "Flow direction" [disabled] [ref=e265]:
+                            - generic: Bottom -> Top
+                            - img [ref=e266]
+                        - generic [ref=e268]:
+                          - generic [ref=e269]: Counting mode
+                          - generic [ref=e271]: Net crossing
+                        - group "Physical measurement classification" [ref=e272]:
+                          - generic [ref=e273]: Physical measurement classification
+                          - generic [ref=e274]:
+                            - checkbox "Measurement enabled" [checked] [ref=e275]
+                            - text: Measurement enabled
+                          - generic [ref=e276]:
+                            - checkbox "Store area" [ref=e277]
+                            - text: Store area
+                          - generic [ref=e278]:
+                            - checkbox "Common area" [checked] [ref=e279]
+                            - text: Common area
+                          - generic [ref=e280]:
+                            - text: Area type
+                            - combobox "Measurement area type" [ref=e281]:
+                              - option "Perimeter"
+                              - option "Crowd"
+                              - option "Dwell"
+                              - option "Queue" [selected]
+                              - option "Restricted"
+                              - option "Generic zone"
+                              - option "Custom"
+                          - generic [ref=e282]:
+                            - text: Physical floor
+                            - combobox "Measurement floor" [ref=e283]:
+                              - option "Select registered floor" [selected]
+                          - generic [ref=e284]:
+                            - text: Physical area / store
+                            - combobox "Measurement area" [disabled] [ref=e285]:
+                              - option "Floor scope" [selected]
+                          - paragraph [ref=e286]: Classify the physical scope. A door name does not classify the people using it.
+                        - generic "Criteria drive measurements and alerts. Physical enforcement or gate control needs a separate integration." [ref=e287]:
+                          - generic [ref=e288]:
+                            - generic [ref=e289]: Alert severity
+                            - combobox [ref=e290] [cursor=pointer]:
+                              - generic: Medium
+                              - img [ref=e291]
+                          - generic [ref=e293]:
+                            - generic [ref=e294]: Policy window
+                            - generic [ref=e295]:
+                              - combobox "Policy schedule mode" [ref=e296] [cursor=pointer]:
+                                - generic: Always
+                                - img [ref=e297]
+                              - textbox "Schedule start time" [disabled] [ref=e299]: 09:00
+                              - textbox "Schedule end time" [disabled] [ref=e300]: 21:00
+                              - generic [ref=e302]:
+                                - generic [ref=e303]: Policy days
+                                - generic [ref=e304]:
+                                  - button "Monday" [disabled] [pressed] [ref=e305]:
+                                    - generic [ref=e306]: Mon
+                                  - button "Tuesday" [disabled] [pressed] [ref=e307]:
+                                    - generic [ref=e308]: Tue
+                                  - button "Wednesday" [disabled] [pressed] [ref=e309]:
+                                    - generic [ref=e310]: Wed
+                                  - button "Thursday" [disabled] [pressed] [ref=e311]:
+                                    - generic [ref=e312]: Thu
+                                  - button "Friday" [disabled] [pressed] [ref=e313]:
+                                    - generic [ref=e314]: Fri
+                                  - button "Saturday" [disabled] [pressed] [ref=e315]:
+                                    - generic [ref=e316]: Sat
+                                  - button "Sunday" [disabled] [pressed] [ref=e317]:
+                                    - generic [ref=e318]: Sun
+                          - generic [ref=e319]:
+                            - generic [ref=e320]: Queue rule triggers
+                            - combobox "Queue rule triggers" [ref=e321]:
+                              - option "Queue depth only" [selected]
+                              - option "Crowd size only"
+                              - option "Queue depth and crowd size"
+                          - generic [ref=e322]:
+                            - generic [ref=e323]: Queue depth threshold (people)
+                            - spinbutton "Queue depth threshold (people)" [ref=e324]: "10"
+                          - generic [ref=e325]:
+                            - generic [ref=e326]: Send measurements to occupancy
+                            - switch "Send measurements to occupancy" [ref=e327] [cursor=pointer]
+                          - generic [ref=e328]:
+                            - generic [ref=e329]: Send measurements to analytics
+                            - switch "Send measurements to analytics" [checked] [ref=e330] [cursor=pointer]
+                          - generic [ref=e331]:
+                            - generic [ref=e332]: Active criteria
+                            - generic [ref=e333]: No active criteria
+                          - generic [ref=e334]:
+                            - generic [ref=e335]: Rule readiness
+                            - generic [ref=e336]:
+                              - generic [ref=e337]: Not reported
+                              - generic [ref=e338]: Experimental
+                          - generic [ref=e339]:
+                            - generic [ref=e340]: Rule readiness by criteria
+                            - generic [ref=e341]: No per-rule readiness reported
+                          - button "Save Criteria" [disabled]:
+                            - img
+                            - text: Save Criteria
+                        - generic [ref=e342]:
+                          - generic [ref=e343]: Service readiness
+                          - generic [ref=e344]:
+                            - generic [ref=e345]: Read-only
+                            - generic [ref=e346]: Reported by scoped service-client readiness.
+                        - generic [ref=e347]:
+                          - generic [ref=e348]: Calibration Version
+                          - generic [ref=e349]: Draft only
+                        - generic [ref=e350]:
+                          - generic [ref=e351]: Validation State
+                          - generic [ref=e352]: Valid
+                    - generic [ref=e353]:
+                      - heading "Draft validation" [level=2] [ref=e354]:
+                        - img [ref=e355]
+                        - text: Draft validation
+                      - paragraph [ref=e358]: No blocking validation issues.
+                - generic [ref=e359]:
+                  - heading "Measurement configuration review" [level=2] [ref=e360]
+                  - paragraph [ref=e361]: "1 enabled / 1 configured shapes. Published version: None. Last application receipt: not reported. Latest readiness is not proof of application. Unsaved changes are not active measurements."
+                  - table [ref=e363]:
+                    - rowgroup [ref=e364]:
+                      - row "Drawing / source Physical scope / direction Configuration Published processor report" [ref=e365]:
+                        - columnheader "Drawing / source" [ref=e366]
+                        - columnheader "Physical scope / direction" [ref=e367]
+                        - columnheader "Configuration" [ref=e368]
+                        - columnheader "Published processor report" [ref=e369]
+                    - rowgroup [ref=e370]:
+                      - row "Keep this edit Main Entry Camera Queue Zone Queue No registered floor Latest area observation; no complete-coverage assumption Physical target needs review Draft only; edits pending Not published" [ref=e371]:
+                        - cell "Keep this edit Main Entry Camera Queue Zone" [ref=e372]:
+                          - text: Keep this edit
+                          - text: Main Entry Camera
+                          - text: Queue Zone
+                        - cell "Queue No registered floor Latest area observation; no complete-coverage assumption" [ref=e373]:
+                          - text: Queue
+                          - text: No registered floor
+                          - text: Latest area observation; no complete-coverage assumption
+                        - cell "Physical target needs review Draft only; edits pending" [ref=e374]:
+                          - text: Physical target needs review
+                          - text: Draft only; edits pending
+                        - cell "Not published" [ref=e375]: Not published
+                  - paragraph [ref=e376]: Live observation freshness, continuity, physical completeness and overlapping-camera reconciliation are not verified by a save or readiness acknowledgement. Counts remain unqualified until those checks have evidence.
+                - generic [ref=e377]:
+                  - generic [ref=e378]:
+                    - generic [ref=e379]:
+                      - heading "Integration Flow" [level=2] [ref=e380]
+                      - button "View details" [ref=e381] [cursor=pointer]
+                    - generic [ref=e382]:
+                      - 'button "Hub publishes calibration: Pending. Status indicator; select to inspect details." [pressed] [ref=e383] [cursor=pointer]':
+                        - generic [ref=e384]:
+                          - generic [ref=e385]: "1"
+                          - generic [ref=e386]: Pending
+                        - paragraph [ref=e387]: Hub publishes calibration
+                        - paragraph [ref=e388]: Draft only
+                      - 'button "AI reads topology sync: Waiting. Status indicator; select to inspect details." [ref=e389] [cursor=pointer]':
+                        - generic [ref=e390]:
+                          - generic [ref=e391]: "2"
+                          - generic [ref=e392]: Waiting
+                        - paragraph [ref=e393]: AI reads topology sync
+                        - paragraph [ref=e394]: Not reported
+                      - 'button "AI validates rules: Not reported. Status indicator; select to inspect details." [ref=e395] [cursor=pointer]':
+                        - generic [ref=e396]:
+                          - generic [ref=e397]: "3"
+                          - generic [ref=e398]: Not reported
+                        - paragraph [ref=e399]: AI validates rules
+                        - paragraph [ref=e400]: Not reported
+                      - 'button "AI reports readiness status: Waiting. Status indicator; select to inspect details." [ref=e401] [cursor=pointer]':
+                        - generic [ref=e402]:
+                          - generic [ref=e403]: "4"
+                          - generic [ref=e404]: Waiting
+                        - paragraph [ref=e405]: AI reports readiness status
+                        - paragraph [ref=e406]: Not reported
+                      - 'button "AI emits events back to Hub: Awaiting AI. Status indicator; select to inspect details." [ref=e407] [cursor=pointer]':
+                        - generic [ref=e408]:
+                          - generic [ref=e409]: "5"
+                          - generic [ref=e410]: Awaiting AI
+                        - paragraph [ref=e411]: AI emits events back to Hub
+                        - paragraph [ref=e412]: Not run yet
+                    - generic [ref=e413]:
+                      - generic [ref=e414]: Hub publishes calibration
+                      - generic [ref=e415]: Pending
+                      - generic [ref=e416]: Draft only
+                    - generic [ref=e417]: "Flow waiting for AI readiness. Last run: 7/6/2026, 1:20:00 PM"
+                  - generic [ref=e418]:
+                    - generic [ref=e419]:
+                      - heading "Downstream Impact" [level=2] [ref=e420]
+                      - generic [ref=e421]: No published calibration yet.
+                    - generic [ref=e422]:
+                      - 'button "Dashboard Occupancy: Pending. Status indicator; select to inspect details." [pressed] [ref=e423] [cursor=pointer]':
+                        - img [ref=e424]
+                        - paragraph [ref=e429]: Dashboard Occupancy
+                        - generic [ref=e430]: Pending
+                      - 'button "Analytics: Pending. Status indicator; select to inspect details." [ref=e431] [cursor=pointer]':
+                        - img [ref=e432]
+                        - paragraph [ref=e434]: Analytics
+                        - generic [ref=e435]: Pending
+                      - 'button "LNPR Visits: No change. Status indicator; select to inspect details." [ref=e436] [cursor=pointer]':
+                        - img [ref=e437]
+                        - paragraph [ref=e442]: LNPR Visits
+                        - generic [ref=e443]: No change
+                      - 'button "Alerts: Rules affected. Status indicator; select to inspect details." [ref=e444] [cursor=pointer]':
+                        - img [ref=e445]
+                        - paragraph [ref=e448]: Alerts
+                        - generic [ref=e449]: Rules affected
+                      - 'button "Reports: Pending. Status indicator; select to inspect details." [ref=e450] [cursor=pointer]':
+                        - img [ref=e451]
+                        - paragraph [ref=e454]: Reports
+                        - generic [ref=e455]: Pending
+                      - 'button "Audit Log: Pending. Status indicator; select to inspect details." [ref=e456] [cursor=pointer]':
+                        - img [ref=e457]
+                        - paragraph [ref=e460]: Audit Log
+                        - generic [ref=e461]: Pending
+                    - generic [ref=e462]:
+                      - generic [ref=e463]: Dashboard Occupancy
+                      - generic [ref=e464]: Pending
+                      - generic [ref=e465]: No published calibration yet.
+                - generic [ref=e466]:
+                  - heading "Chain Status" [level=2] [ref=e468]
+                  - generic [ref=e469]:
+                    - generic [ref=e470]:
+                      - generic [ref=e471]:
+                        - generic [ref=e472]: Registered camera
+                        - generic [ref=e473]: Ready
+                      - paragraph [ref=e474]: camera-registry-1
+                    - generic [ref=e475]:
+                      - generic [ref=e476]:
+                        - generic [ref=e477]: Published calibration
+                        - generic [ref=e478]: Blocked
+                      - paragraph [ref=e479]: Publish calibration for this camera.
+                    - generic [ref=e480]:
+                      - generic [ref=e481]:
+                        - generic [ref=e482]: AI readiness
+                        - generic [ref=e483]: Waiting
+                      - paragraph [ref=e484]: AI service has not acknowledged this published calibration.
+                    - generic [ref=e485]:
+                      - generic [ref=e486]:
+                        - generic [ref=e487]: Ledger area mapping
+                        - generic [ref=e488]: Blocked
+                      - paragraph [ref=e489]: No enabled Operations Area contains this camera.
+                    - generic [ref=e490]:
+                      - generic [ref=e491]:
+                        - generic [ref=e492]: Audit Log
+                        - generic [ref=e493]: Blocked
+                      - paragraph [ref=e494]: No enabled Operations Area contains this camera.
+                    - generic [ref=e495]:
+                      - generic [ref=e496]:
+                        - generic [ref=e497]: Enabled Ledger rule
+                        - generic [ref=e498]: Blocked
+                      - paragraph [ref=e499]: "Ledger blocked: no enabled ready rule for this area."
+                    - generic [ref=e500]:
+                      - generic [ref=e501]:
+                        - generic [ref=e502]: Report-ready provenance
+                        - generic [ref=e503]: Waiting
+                      - paragraph [ref=e504]: Flow waiting for AI readiness.
+  - region "Notifications (F8)":
+    - list
+  - button "Open Next.js Dev Tools" [ref=e510] [cursor=pointer]:
+    - img [ref=e511]
+  - alert [ref=e514]
+```

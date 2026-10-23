@@ -9,6 +9,13 @@ export type AnalyticsRefreshToken = {
   selectionChanged: boolean;
 };
 
+export function buildAnalyticsFloorOptions(agents: Array<{ id: string; name?: string }>) {
+  return [
+    { value: 'All Floors', label: 'All Floors' },
+    ...agents.map((agent) => ({ value: agent.id, label: agent.name ?? agent.id })),
+  ];
+}
+
 export function beginAnalyticsRefresh(
   cursor: AnalyticsRefreshCursor,
   selection: { agentId?: string; range: string },
@@ -29,4 +36,20 @@ export function isCurrentAnalyticsRefresh(
   token: AnalyticsRefreshToken,
 ) {
   return cursor.requestId === token.requestId && cursor.selectionKey === token.selectionKey;
+}
+
+export async function settleAnalyticsRefresh<T>(
+  cursor: AnalyticsRefreshCursor,
+  token: AnalyticsRefreshToken,
+  load: () => Promise<T>,
+  handlers: { success: (value: T) => void; error: (error: unknown) => void; finally: () => void },
+) {
+  try {
+    const value = await load();
+    if (isCurrentAnalyticsRefresh(cursor, token)) handlers.success(value);
+  } catch (error) {
+    if (isCurrentAnalyticsRefresh(cursor, token)) handlers.error(error);
+  } finally {
+    if (isCurrentAnalyticsRefresh(cursor, token)) handlers.finally();
+  }
 }

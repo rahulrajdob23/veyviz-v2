@@ -1,0 +1,75 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in E:/vw/wf-r17/services/alerts/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+FAIL src/app.service.create-redrive.spec.ts
+  ● Test suite failed to run
+
+    Cannot determine a type for the "DeliveryAttemptEntity.sourceDomain" field (union/intersection/ambiguous type was used). Make sure your property is decorated with a "@Prop({ type: TYPE_HERE })" decorator.
+
+      2 | import type { HydratedDocument } from 'mongoose';
+      3 | // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+    > 4 | // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+        |                                                                                            ^
+      5 | // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+      6 | import {
+      7 |   DELIVERY_ATTEMPT_STATUSES,
+
+      at ../../../../veyviz-mobile-app-v2/node_modules/@nestjs/mongoose/dist/decorators/prop.decorator.js:21:23
+      at DecorateProperty (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:561:33)
+      at Reflect.decorate (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:136:24)
+      at Object.<anonymous>.__decorate (models/delivery-attempt.model.ts:4:92)
+      at Object.<anonymous> (models/delivery-attempt.model.ts:35:3)
+      at Object.<anonymous> (services/delivery-outbox.service.ts:46:1)
+      at Object.<anonymous> (notification.service.ts:27:1)
+      at Object.<anonymous> (app.service.ts:43:1)
+      at Object.<anonymous> (app.service.create-redrive.spec.ts:1:1)
+
+FAIL src/services/alerts-incident-changes.service.spec.ts
+  ● Test suite failed to run
+
+    Cannot determine a type for the "AlertEntity.category" field (union/intersection/ambiguous type was used). Make sure your property is decorated with a "@Prop({ type: TYPE_HERE })" decorator.
+
+      2 | import { HydratedDocument } from 'mongoose';
+      3 |
+    > 4 | import type { AlertCategory } from '@veyviz/shared';
+        |                                                     ^
+      5 |
+      6 | export type AlertAcknowledgementAudit = {
+      7 |   idempotencyKey: string;
+
+      at ../../../../veyviz-mobile-app-v2/node_modules/@nestjs/mongoose/dist/decorators/prop.decorator.js:21:23
+      at DecorateProperty (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:561:33)
+      at Reflect.decorate (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:136:24)
+      at Object.<anonymous>.__decorate (models/alert.model.ts:4:92)
+      at Object.<anonymous> (models/alert.model.ts:62:3)
+      at Object.<anonymous> (services/alerts-incident-changes.service.ts:6:1)
+      at Object.<anonymous> (services/alerts-incident-changes.service.spec.ts:1:1)
+
+FAIL src/app.service.incident-change.spec.ts
+  ● Test suite failed to run
+
+    Cannot determine a type for the "DeliveryAttemptEntity.sourceDomain" field (union/intersection/ambiguous type was used). Make sure your property is decorated with a "@Prop({ type: TYPE_HERE })" decorator.
+
+      2 | import type { HydratedDocument } from 'mongoose';
+      3 | // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+    > 4 | // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+        |                                                                                            ^
+      5 | // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+      6 | import {
+      7 |   DELIVERY_ATTEMPT_STATUSES,
+
+      at ../../../../veyviz-mobile-app-v2/node_modules/@nestjs/mongoose/dist/decorators/prop.decorator.js:21:23
+      at DecorateProperty (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:561:33)
+      at Reflect.decorate (../../../../veyviz-mobile-app-v2/node_modules/reflect-metadata/Reflect.js:136:24)
+      at Object.<anonymous>.__decorate (models/delivery-attempt.model.ts:4:92)
+      at Object.<anonymous> (models/delivery-attempt.model.ts:35:3)
+      at Object.<anonymous> (services/delivery-outbox.service.ts:46:1)
+      at Object.<anonymous> (notification.service.ts:27:1)
+      at Object.<anonymous> (app.service.ts:43:1)
+      at Object.<anonymous> (app.service.incident-change.spec.ts:1:1)
+
+Test Suites: 3 failed, 3 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        12.634 s
+Ran all test suites matching /src\\services\\alerts-incident-changes.service.spec.ts|src\\app.service.create-redrive.spec.ts|src\\app.service.incident-change.spec.ts/i.

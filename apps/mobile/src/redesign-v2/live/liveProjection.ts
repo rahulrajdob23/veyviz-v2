@@ -1,3 +1,4 @@
+import { liveText } from './copy';
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
 import { readString, resolveCameraName, resolveLocation } from '../state/records';
 import type { CameraHealth, NameMaps } from '../state/records';
@@ -16,6 +17,7 @@ export type LiveCamera = {
   agentId: string | null;
   streamable: boolean;
   name: string;
+  unnamed?: boolean;
   location: string;
   site: string | null;
   floor: string | null;
@@ -24,6 +26,7 @@ export type LiveCamera = {
   // how a genuinely degraded camera gets painted as "Status unknown".
   health: CameraHealth | null;
   healthState?: CameraStreamingHealth;
+  lastFrameAt?: string | null;
 };
 
 // The Live tab is a place tree, not a camera wall. The prototype computes a flat
@@ -65,7 +68,7 @@ export type LiveSite = {
 // A camera whose site cannot be named is still a camera the owner owns, so it is never
 // dropped and never filed under an identifier. This heading says exactly what is known:
 // these are cameras, and where they are is not.
-const UNGROUPED = 'Other cameras';
+const UNGROUPED_KEY = 'ungrouped';
 
 // The row DOES carry a name: mobile-live.service.ts:97 emits
 // `name: camera.name?.trim() || cameraId`. Read it first, or every operator's camera
@@ -151,6 +154,14 @@ function normaliseLiveRow(row: unknown): unknown {
   };
 }
 
+// Matches LastFrameAtSchema: only the owner's canonical UTC Hub receipt is a frame time.
+export function readLastFrameAt(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
+  const epoch = Date.parse(value);
+  return Number.isFinite(epoch) && epoch > 0 && new Date(epoch).toISOString() === value
+    ? value : null;
+}
+
 export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[] {
   const cameras: LiveCamera[] = [];
   for (const rawRow of rows) {
@@ -167,11 +178,11 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
     // cameraId and by id and either may be the one that carries the name.
     // Prefer the name on the row itself; fall back to the lookup maps for rows whose
     // name was really the id; only then use the generic label.
-    const name =
+    const resolvedName =
       readRowName(row, cameraId, id) ??
       resolveCameraName(maps, cameraId) ??
-      resolveCameraName(maps, id) ??
-      UNNAMED;
+      resolveCameraName(maps, id);
+    const name = resolvedName ?? UNNAMED;
     // The endpoint's key is zoneLabel (mobile-live.service.ts:92-111). Reading a
     // zoneName that does not exist drops every camera into the catch-all group while
     // the correct zone name sits unread on the row.
@@ -192,12 +203,12 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       // succeed gets put in front of an owner.
       streamable: Boolean(agentId) && !refusesLive(row),
       name,
+      unnamed: resolvedName === null,
       location: resolveLocation(maps, row),
       site: resolveSiteName(maps, row),
       floor: resolveFloorName(row),
       zone,
-      // The row carries no timestamp of any kind, so this projection emits none. A
-      // freshness field here would be null for every camera in every tenant.
+      lastFrameAt: readLastFrameAt((row as Record<string, unknown>).lastFrameAt),
       health: readCameraHealth(row),
       ...(readStreamingHealth(row) ? { healthState: readStreamingHealth(row) } : {}),
     });
@@ -213,17 +224,15 @@ function byName(left: { name: string | null }, right: { name: string | null }): 
   if (left.name === right.name) return 0;
   if (left.name === null) return -1;
   if (right.name === null) return 1;
-  if (left.name === UNGROUPED) return 1;
-  if (right.name === UNGROUPED) return -1;
   return left.name.localeCompare(right.name);
 }
 
 export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
   // site name -> floor name -> zone name, keyed by the resolved human name because that
   // is what the owner is grouping by; ids never enter the key and never reach a heading.
-  const sites = new Map<string, Map<string | null, Map<string | null, LiveCamera[]>>>();
+  const sites = new Map<string | null, Map<string | null, Map<string | null, LiveCamera[]>>>();
   for (const camera of cameras) {
-    const siteName = camera.site ?? UNGROUPED;
+    const siteName = camera.site;
     let floors = sites.get(siteName);
     if (!floors) sites.set(siteName, (floors = new Map()));
     let zones = floors.get(camera.floor);
@@ -235,7 +244,7 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
 
   const tree: LiveSite[] = [];
   for (const [siteName, floorMap] of Array.from(sites)) {
-    const siteKey = `site:${siteName}`;
+    const siteKey = siteName === null ? UNGROUPED_KEY : `site:${siteName}`;
     const floors: LiveFloor[] = [];
     let cameraCount = 0;
     let offlineCount = 0;
@@ -264,7 +273,7 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
     floors.sort(byName);
     tree.push({
       key: siteKey,
-      name: siteName,
+      name: siteName ?? liveText('otherCameras'),
       cameraCount,
       offlineCount,
       degradedCount,
@@ -272,7 +281,11 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
       floors,
     });
   }
-  return tree.sort(byName);
+  return tree.sort((left, right) => {
+    if (left.key === UNGROUPED_KEY) return 1;
+    if (right.key === UNGROUPED_KEY) return -1;
+    return byName(left, right);
+  });
 }
 
 export function filterLiveCameras(cameras: readonly LiveCamera[], search: string): LiveCamera[] {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createRequire } from 'node:module';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
@@ -12,6 +13,11 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
+test('machine alert labels use human titles and preserve supplied prose', () => {
+  assert.equal(m.humanizeAlertTitle('ai_rule_restricted_presence'), 'Restricted zone presence');
+  assert.equal(m.humanizeAlertTitle('ai_rule_custom'), 'Alert type unavailable');
+  assert.equal(m.humanizeAlertTitle('Loading bay camera offline'), 'Loading bay camera offline');
+});
 
 // The real getAlerts row as projectedAlertSchema (contracts.ts:307-323) emits it,
 // .strict(): exactly fifteen fields, and cameraName arrives directly.
@@ -109,12 +115,30 @@ test('a row with no id cannot be opened and is dropped, not shown unopenable', (
   ]);
 });
 
-test('the camera registry names the camera; the row is only the fallback', () => {
+test('the camera registry names the camera; missing current identity does not revive an event name', () => {
   const { cameraName, ...withoutCameraName } = ALERT_ROW;
   const [fromRegistry] = m.projectAlerts([withoutCameraName], maps);
   assert.equal(fromRegistry.cameraName, 'Main Gate');
   const [fromRow] = m.projectAlerts([ALERT_ROW], noNames);
-  assert.equal(fromRow.cameraName, 'Main Gate');
+  assert.equal(fromRow.cameraName, null);
+});
+
+test('English current camera naming blocks event fallbacks for denied, unnamed, ambiguous and unavailable inventory', () => {
+  const cameras = [
+    { id: 'denied', name: 'Private camera', permitted: false },
+    { id: 'unnamed' },
+    { id: 'a', cameraId: 'shared', name: 'North gate' },
+    { id: 'b', cameraId: 'shared', name: 'South gate' },
+    { id: 'code', name: '  camera_code-01  ' },
+  ];
+  const names = buildNameMaps({ cameras, sites: [], zones: [] });
+  for (const cameraId of ['denied', 'unnamed', 'shared', 'deleted']) {
+    assert.equal(m.resolveDisplayCameraName({ cameraId, cameraName: 'Old gate' }, names), null);
+  }
+  assert.equal(m.resolveDisplayCameraName({ cameraId: 'code', cameraName: 'Old gate' }, names), '  camera_code-01  ');
+  const unavailable = buildNameMaps({ cameras: [], sites: [], zones: [], cameraInventoryAvailable: false });
+  assert.equal(unavailable.cameraInventoryAvailable, false);
+  assert.equal(m.resolveDisplayCameraName({ cameraId: 'denied', cameraName: 'Old gate' }, unavailable), null);
 });
 
 test('a camera identifier in the name field never reaches the user', () => {
@@ -130,9 +154,9 @@ test('a camera identifier in the name field never reaches the user', () => {
   assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: 'cam-01' }, noNames).cameraName, null);
 });
 
-test('a real camera name with a space or a capital is never mistaken for an identifier', () => {
+test('a scoped registry without the camera never presents an old event name as current', () => {
   for (const name of ['Loading Dock', 'Gate-2', 'Cold Storage', 'Bay 1']) {
-    assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: name }, noNames).cameraName, name);
+    assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: name }, noNames).cameraName, null);
   }
 });
 
@@ -192,11 +216,11 @@ test('hasPreview/hasClip default to false, never true, when unreadable', () => {
   assert.equal(alert.hasClip, false);
 });
 
-test('evidence state: a clip outranks a still, and neither means evidence is being prepared', () => {
+test('evidence state: a clip outranks a still, and neither means no evidence available', () => {
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: true }), 'clip');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: true }), 'clip');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: false }), 'still');
-  assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: false }), 'preparing');
+  assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: false }), 'unavailable');
 });
 
 test('the card names the workflow state in the words the design uses, never a clipped machine one', () => {
@@ -205,20 +229,20 @@ test('the card names the workflow state in the words the design uses, never a cl
   // "Ack" on the card - a clipped machine word in front of the owner.
   assert.equal(
     m.formatAlertStatusLine({ status: 'new', acknowledgedAt: null, ...evidence }),
-    'New · evidence is being prepared',
+    'New · no evidence available',
   );
   assert.equal(
     m.formatAlertStatusLine({ status: 'ack', acknowledgedAt: null, ...evidence }),
-    'Acknowledged · evidence is being prepared',
+    'Acknowledged · no evidence available',
   );
   assert.equal(
     m.formatAlertStatusLine({ status: 'closed', acknowledgedAt: null, ...evidence }),
-    'Closed · evidence is being prepared',
+    'Closed · no evidence available',
   );
-  // A status this build has never met still reaches the owner in its own word.
+  // An unknown workflow code has no inferred display meaning.
   assert.equal(
     m.formatAlertStatusLine({ status: 'under_review', acknowledgedAt: null, ...evidence }),
-    'Under review · evidence is being prepared',
+    'Status unavailable · no evidence available',
   );
   // An acknowledgement that has actually happened outranks whatever status says.
   assert.equal(
@@ -236,4 +260,37 @@ test('an unparseable or missing occurredAt formats to a stated unknown, never bl
   assert.equal(m.formatOccurredAt(null), 'Time unknown');
   assert.equal(m.formatOccurredAt('not-a-date'), 'Time unknown');
   assert.equal(typeof m.formatOccurredAt('2026-07-26T21:04:37.000Z'), 'string');
+});
+
+
+test('classification search expands every displayed English/Arabic heading and code without rewriting authored queries', () => {
+  const catalog = loadServiceModule('../redesign-v2/i18n/catalogs/alerts.ts');
+  assert.equal(Object.keys(m.TITLE_KEYS).length, 25);
+  for (const [code, key] of Object.entries(m.TITLE_KEYS)) {
+    for (const query of [catalog.en[key], catalog.ar[key]]) {
+      assert.ok(m.resolveAlertSearchTypeAliases(query)?.includes(code), `${code}: ${query}`);
+    }
+  }
+  assert.ok(m.resolveAlertSearchTypeAliases('تَسَـلُّل')?.includes('intrusion'));
+  assert.equal(m.resolveAlertSearchTypeAliases('Bay manager 712'), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('[gate].*'), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('motion_detected'), undefined, 'canonical code queries retain original server behavior');
+  assert.equal(m.resolveAlertSearchTypeAliases('   '), undefined);
+  assert.equal(m.resolveAlertSearchTypeAliases('e')?.length, 23, 'a broad displayed-heading query keeps every matched classification without truncation');
+});
+
+
+test('canonical search allowlist stays aligned with the existing mobile semantic title registry', () => {
+  const require = createRequire(import.meta.url);
+  const { ALERT_SEARCH_TYPE_CODES } = require('../../../../../libs/contracts/dist/alert-search.js');
+  assert.deepEqual([...ALERT_SEARCH_TYPE_CODES].sort(), Object.keys(m.TITLE_KEYS).sort());
+});
+
+test('configured labels remain exact and replay is retained from positive evidence', () => {
+  for (const typeLabel of ['Loading bay safety', 'custom_zone_12', 'fire']) {
+    const projected = m.projectAlert({ ...ALERT_ROW, typeLabel, testReplay: true }, maps);
+    assert.equal(projected.title, `TEST REPLAY — ${typeLabel}`);
+    assert.equal(projected.titleKey, undefined);
+  }
+  assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: 'TEST REPLAY camera' }, noNames).title.startsWith('TEST REPLAY'), false);
 });

@@ -1,0 +1,16 @@
+{
+  "preparedAt": "2026-10-03T05:59:25.597Z",
+  "files": {
+    "DA05-media-linked-read-ready-after-owner.cjs": "8fb24e066b0ba0b39424e6dcf6e34df6a624347f682f59f5a4f373df368613bb",
+    "DA05-media-linked-read-ready-after-support.cjs": "56c3bd4f17f1cc31433a8d77e8eaf92faa819d03e620e147e9c08e98ad90dac8",
+    "DA05-media-linked-read-ready-after-browser.cjs": "5cfc1bf19cc09879ae6c1eec7f59aa95b47d8b54ecc4d50815cbbf1083791831",
+    "DA05-media-linked-read-ready-after-independent-audit.cjs": "afc3356defe2793862d97174be20606260d3d40ef79adcb542aa928883654e36",
+    "DA05-media-mapped-authority-after-fault-support.cjs": "a3c85132cb6d1bb5e3dafd624dc97a746a0b13f25a0bc1c866febf605205ea87",
+    "DA05-media-mapped-authority-after-native-pins.json": "7fb6937dedcdff8a92d3053edd5a8420fc8081426f79853852d963db0fc608ab",
+    "DA05-media-mapped-authority-after-Web-pins.json": "b6879f3c0a1bf69f9f37c5ceee1db0a89a5f64a4cf2ccb8cb25b8569d15617ab"
+  },
+  "nativePairs": 306,
+  "WebRecords": 30,
+  "buildId": "FK7_CfQ1UmOataQrIIxVS",
+  "change": "Fixture waits exact actual linked UI GET /web-api/alerts response45s and validates intended owned ID/camera/tenant/canonical media metadata, then existing5s detail/media assertions unchanged. Real request/finish/fail and navigation timings recorded. Missing rows/scope errors fail, no success interception. Original inputs/counts/fault/cache/focus/cold assertions unchanged and failures retained."
+}

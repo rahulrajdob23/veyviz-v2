@@ -129,11 +129,12 @@ export class MobilePushDeviceService {
     return { unregistered: Number(result.modifiedCount ?? 0) > 0 };
   }
 
-  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date()) {
+  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date(), registrationId?: string) {
     const limit = positiveEnv('MOBILE_PUSH_MAX_FANOUT', 1_000, 5_000);
     const rows = await this.model
       .find({
         tenantId: required(tenantId, 'tenantId', 100),
+        ...(registrationId ? { deviceIdHash: required(registrationId, 'registrationId', 100) } : {}),
         enabled: true,
         expiresAt: { $gt: now },
         allowedCameraIds: required(cameraId, 'cameraId', 256),
@@ -275,11 +276,11 @@ function unique(values: unknown, max: number) {
 
 function boundedExpiry(value: string | undefined, now: Date) {
   const parsed = value ? Date.parse(value) : Number.NaN;
-  const fallback = now.getTime() + 60 * 60 * 1000;
-  const maximum = now.getTime() + 30 * 24 * 60 * 60 * 1000;
-  const timestamp = Number.isFinite(parsed) ? Math.min(parsed, maximum) : fallback;
-  if (timestamp <= now.getTime()) throw new BadRequestException('session is expired');
-  return new Date(timestamp);
+  if (!Number.isFinite(parsed) || parsed <= now.getTime()) {
+    throw new BadRequestException('session is expired');
+  }
+  // A valid login enrolls the handset; delivery rechecks current IAM and revocation separately.
+  return new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 }
 
 function positiveEnv(name: string, fallback: number, maximum: number) {

@@ -1,0 +1,8 @@
+LP06 physical recovery tail is ready for root qualification. One same-fixture continuation and one independent read-only cold process passed. No product source changed.
+
+- The first 503 and its exact helper bytes remain retained. Current native recognition startup requires the schema-declared immutable policy evaluation index; the continuation invoked the installed Nest model provider and awaited normal Mongoose model.init(), with actual index inspection. Existing site, camera, taxonomy and queued recognition input were reused without bootstrap writes.
+- The parent independently read Mongo processing/claimId/claimedAt, verified child PID/parent PID/owned command line using Cim, then physically terminated only that child. The restarted child used unchanged native LPR/Analytics pollers and the real 30-second lease.
+- One Alert, one Alert-created workflow and one exact native escalation Analytics fact survived, with the authenticated operator action unchanged. Main and independent cold verified complete hashes of both retained graphs and the exact final owned graph.
+- Retained duplicate/concurrent-operator/actor-history and supported tenant-purge 404 race remain separate prefix evidence. No native visit-close lifecycle exists; no closed row or direct deletion was invented. No provider send, browser replay, recognition-accuracy or deployed-scheduler claim.
+
+Exact receipt paths, claim/kill/emission times, actual indexes, frozen source/dist/dependency pins and resource measurements are in LP06-HANDOFF.json. All owned workers exited; runtime resource lease is yielded.

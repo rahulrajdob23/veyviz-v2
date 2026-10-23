@@ -1,0 +1,31 @@
+{
+  "preparedAt": "2026-10-03T02:03:59.321Z",
+  "state": "Artifact-only; no runtime started. Holds V06 common/problem.filter source/build and Drawing browser lease.",
+  "matrixRows": [
+    "DA05",
+    "DA08"
+  ],
+  "firstReproduction": "actual native repeated3 sourceEvents; long initial native camera/published geometry names; one aborted browser incident-detail request then actual same-ID owner200. User-facing retry must exist and resolve exact three events.",
+  "files": {
+    "DA05-detail-real-owner.cjs": "b84db4076fea83d8c5a1b4b35470c8c1b12c860928518ce41101524cc7836a44",
+    "DA05-detail-support.cjs": "cfada036ba87ca27e83eaf442e2d12c63e95c0dea8ad542a0c7a674d38f372b2",
+    "DA05-detail-browser.cjs": "d3c25bb3180874d640bee0bab01de7a4855f051780e9650465ed90a218205102",
+    "DA05-detail-native-pins.json": "93c333ffeca8dd5ff040c44a6bc7ab77eea7f0b8b94de46e730a0821786faeaf",
+    "DA05-detail-Web-pins.json": "a9adb904c71cf7801ff849383b5a5d442d954ce00ec6072cb50125a7dab499fd"
+  },
+  "nativePairs": 298,
+  "webRecords": 28,
+  "acceptedOriginalsUnchanged": true,
+  "authorityTrace": {
+    "history": "IncidentEventHistory failed=true permanently blocks load; no retry button. Actual fault needed before source proposal.",
+    "evidence": "Alert owner returns object-reference metadata only; schema does not expose processing/expiry state. Current Web derives evidence URL from object refs and actual media openability, image errors produce generic No image. Never infer processing/expired from absence.",
+    "cameraRuleNames": "Camera initial name long; native published geometry ruleName114chars within AiRuleCriteria max120. Owner measurement validation derives ruleName from published geometry.",
+    "scope": "Existing native owner canonical registry-o1, aliasvideo-o1/site-O1; page uses registry selector. Detail handoff copies relevant camera/site and event ±90s recording window."
+  },
+  "notClaimed": [
+    "Native run not executed yet",
+    "DA05/DA08 acceptance incomplete",
+    "No product changes",
+    "No media processing metadata authority invented"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "execution": false,
+  "checks": 9,
+  "chainAndColdUnchanged": true,
+  "defaultBoundarySafe": true,
+  "oneMainInvocation": true,
+  "oneCreatorCallSite": true,
+  "sixBindingLoopOnce": true,
+  "oneOuterCleanup": true,
+  "noSourceStringEvaluation": true,
+  "pins": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-continuation-main.cjs": "5f2e36fb8898600fe2390a7a77900083d10d23075f212506bedad2ca9b751209",
+    "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-recreation-wrapper.cjs": "61cc3f4de7c6196401f8bce2ed65a8ae7b839e40760c3841f32b0f72ee0483a5"
+  }
+}

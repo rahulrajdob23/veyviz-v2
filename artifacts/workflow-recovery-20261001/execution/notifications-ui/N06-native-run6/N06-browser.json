@@ -1,0 +1,172 @@
+{
+  "status": "passed-limited-variants",
+  "startedAt": "2026-10-03T00:44:20.705Z",
+  "checks": [
+    {
+      "id": "N06",
+      "variant": "accepted HTTP and SMTP providers remain submitted with no callback",
+      "status": "pass",
+      "result": {
+        "acceptedProviders": [
+          "aisensy-loopback",
+          "smtp-loopback"
+        ],
+        "noCallbackEvidence": true,
+        "reloadAndFreshContextRemainSubmitted": true
+      }
+    },
+    {
+      "id": "N06",
+      "variant": "indeterminate lost-ack remains distinct from provider acceptance",
+      "status": "pass",
+      "result": {
+        "noReceiptUnknown": true,
+        "distinctFromAcceptedSubmission": true
+      }
+    },
+    {
+      "id": "N03/N05",
+      "variant": "nonexistent public resend; actual owner refuses ambiguous lost-ack job unchanged",
+      "status": "pass",
+      "result": {
+        "publicStatus": 404,
+        "unchangedJob": true,
+        "secondSendAttempt": false
+      }
+    },
+    {
+      "id": "N05",
+      "variant": "wrong human principal denied and owner unchanged",
+      "status": "pass",
+      "result": {
+        "denied": 403,
+        "ownerUnchanged": true
+      }
+    }
+  ],
+  "requests": [
+    {
+      "path": "/web-api/alerts/owned-known-3e011e07190a46b29d6703990cf01660/deliveries",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/owned-smtp-3e011e07190a46b29d6703990cf01660/deliveries",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/owned-http-3e011e07190a46b29d6703990cf01660/deliveries",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [],
+  "observations": [
+    {
+      "sourceId": "owned-known-3e011e07190a46b29d6703990cf01660",
+      "owner": {
+        "id": "6ac04fdfeab5c84d8fcc731b",
+        "sourceId": "owned-known-3e011e07190a46b29d6703990cf01660",
+        "status": "sent",
+        "state": "submitted",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      },
+      "gateway": {
+        "id": "6ac04fdfeab5c84d8fcc731b",
+        "sourceId": "owned-known-3e011e07190a46b29d6703990cf01660",
+        "status": "sent",
+        "state": "submitted",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      }
+    },
+    {
+      "sourceId": "owned-known-3e011e07190a46b29d6703990cf01660",
+      "id": "6ac04fdfeab5c84d8fcc731b",
+      "status": "sent",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "sourceId": "owned-known-3e011e07190a46b29d6703990cf01660",
+      "id": "6ac04fdfeab5c84d8fcc731b",
+      "status": "sent",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "sourceId": "owned-smtp-3e011e07190a46b29d6703990cf01660",
+      "owner": {
+        "id": "6ac04fdfeab5c84d8fcc7306",
+        "sourceId": "owned-smtp-3e011e07190a46b29d6703990cf01660",
+        "status": "sent",
+        "state": "submitted",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      },
+      "gateway": {
+        "id": "6ac04fdfeab5c84d8fcc7306",
+        "sourceId": "owned-smtp-3e011e07190a46b29d6703990cf01660",
+        "status": "sent",
+        "state": "submitted",
+        "providerAcceptanceState": "accepted",
+        "authenticatedCallback": false,
+        "callbackState": null,
+        "dryRun": false
+      }
+    },
+    {
+      "sourceId": "owned-smtp-3e011e07190a46b29d6703990cf01660",
+      "id": "6ac04fdfeab5c84d8fcc7306",
+      "status": "sent",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "sourceId": "owned-smtp-3e011e07190a46b29d6703990cf01660",
+      "id": "6ac04fdfeab5c84d8fcc7306",
+      "status": "sent",
+      "state": "submitted",
+      "providerAcceptanceState": "accepted",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Submitted to messaging service"
+    },
+    {
+      "sourceId": "owned-http-3e011e07190a46b29d6703990cf01660",
+      "id": "6ac04fdfeab5c84d8fcc72f2",
+      "status": "retry_dead",
+      "state": "unknown",
+      "providerAcceptanceState": "indeterminate",
+      "authenticatedCallback": false,
+      "callbackState": null,
+      "dryRun": false,
+      "renderedTruth": "Delivery status unavailable"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "limitations": [
+    "N06 verifies provider acceptance and absent callback, not handset delivery or email inbox receipt. Loopback transports and controlled local identity only.",
+    "The separate lost-ack fixture remains unknown; it is not used as provider-acceptance evidence."
+  ],
+  "currentStep": "wrong human principal denied and owner unchanged",
+  "finishedAt": "2026-10-03T00:44:26.524Z"
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "libs/contracts/src/generated/internal-command-catalog.ts",
+    "beforeSha": "c4742fad73f6e3e0fb264c5988ef47afd1c68f089104a4517d556709739924bb",
+    "afterSha": "f6c81e2cca3f11919cb7f16e908c0e531743ce74841ea547b5d16accd9d29b0d",
+    "exactAdditiveReverse": true
+  },
+  {
+    "file": "tools/contracts/internal-command-source-exemptions.json",
+    "beforeSha": "946f10bbfad4d61eb74336b222709e2dacef9bd4ea6a295878bd39a24dbcf352",
+    "afterSha": "3f09feaca5ccec339f09a572d5080af2d2f01e8d97572e39ed3260470cfc726f",
+    "exactAdditiveReverse": true
+  }
+]

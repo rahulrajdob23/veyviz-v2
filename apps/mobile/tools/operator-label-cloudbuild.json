@@ -1,0 +1,71 @@
+{
+  "timeout": "7200s",
+  "options": {
+    "diskSizeGb": 200,
+    "logging": "CLOUD_LOGGING_ONLY"
+  },
+  "substitutions": {
+    "_PRIVATE_BUNDLE_OBJECT": "",
+    "_PRIVATE_BUNDLE_SHA256": "",
+    "_OUTPUT_URI": "",
+    "_SOURCE_REVISION": "",
+    "_VERSION_CODE": "29"
+  },
+  "steps": [
+    {
+      "id": "fetch-private-native-inputs",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "[[ '${_PRIVATE_BUNDLE_OBJECT}' =~ ^gs://veyviz-staging-native-private-labels-20261020/.+#[0-9]+$$ ]] && [[ '${_PRIVATE_BUNDLE_SHA256}' =~ ^[a-f0-9]{64}$$ ]] && [[ '${_OUTPUT_URI}' =~ ^gs://veyviz-staging-release-evidence/ ]] || { echo 'Generation-bound private bundle, SHA256 and staging output URI required'; exit 1; }; umask 077; mkdir -p /private/mobile; gcloud storage cp '${_PRIVATE_BUNDLE_OBJECT}' /private/native-inputs.tgz >/dev/null; echo '${_PRIVATE_BUNDLE_SHA256}  /private/native-inputs.tgz' | sha256sum -c - >/dev/null; tar -xzf /private/native-inputs.tgz -C /private/mobile"
+      ],
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ]
+    },
+    {
+      "id": "signed-native-update",
+      "name": "node:22-bookworm@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8",
+      "entrypoint": "bash",
+      "env": [
+        "MOBILE_VERSION_CODE=${_VERSION_CODE}",
+        "MOBILE_SOURCE_REVISION=${_SOURCE_REVISION}",
+        "MOBILE_CLOUD_BUILD_ID=$BUILD_ID",
+        "ANDROID_HOME=/opt/android-sdk",
+        "ANDROID_SDK_ROOT=/opt/android-sdk",
+        "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64",
+        "CI=1"
+      ],
+      "args": [
+        "-ceu",
+        "apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless unzip curl python3 make g++ >/dev/null; mkdir -p /opt/android-sdk/cmdline-tools; curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o /tmp/android-tools.zip; echo '5fdcc763663eefb86a5b8879697aa6088b041e70  /tmp/android-tools.zip' | sha1sum -c -; unzip -q /tmp/android-tools.zip -d /opt/android-sdk/cmdline-tools; mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest; yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null; /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' >/dev/null; corepack enable; corepack prepare pnpm@9.12.3 --activate; cd /workspace; pnpm install --frozen-lockfile; pnpm --filter @veyviz/shared build; node apps/mobile/tools/operator-label-android-build.cjs"
+      ],
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ],
+      "allowFailure": true
+    },
+    {
+      "id": "publish-native-artifacts",
+      "name": "gcr.io/google.com/cloudsdktool/google-cloud-cli:stable",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "for log in prebuild gradle; do if test -f /private/mobile/$${log}.log; then gcloud storage cp /private/mobile/$${log}.log 'gs://veyviz-staging-native-private-labels-20261020/build-logs/$BUILD_ID/' --quiet; fi; done; test -s /workspace/mobile-output/native-build-receipt.json || { echo 'Native verification failed; any compiler logs were retained privately'; exit 1; }; gcloud storage cp /workspace/mobile-output/* '${_OUTPUT_URI}/$BUILD_ID/'"
+      ],
+      "volumes": [
+        {
+          "name": "private-native-inputs",
+          "path": "/private"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "kind": "Analytics-A02-executable-launch-preparation",
+  "at": "2026-10-05T10:55:38.333Z",
+  "targetFamily": "A02",
+  "prepared": true,
+  "effectsHeld": false,
+  "runPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-run-packet-20261005.json",
+    "sha256": "0d4549b83fd27ce2b1206b249940ad3dd4def697c242684f65a503f712c4dab7"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-retained-resume-freeze-20261005.json",
+    "sha256": "f8e0523db3870573eb36ab3c1ffc552eb8ca3eb82297a8280d938a3f26cc8c7b"
+  },
+  "approvalPacket": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-golden-connected-approval-packet-20261005.json",
+    "sha256": "4c0038cb87bc05576e35ea58d3155f6693a9909eaff5f0d9b12f11daf8f2754a"
+  },
+  "currentBuildCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-current-build-custody-20261005.json",
+    "sha256": "a997ed61fe3778c10c89133a0e8a59d649007a48b5ad90652eb320a26a449301",
+    "actualBuildReceipts": [
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/native-device/native-auth-error-canonical-gateway-build-20261005.json",
+        "sha256": "8a4fb12c39d8c93f636b5111edc95fd3eb6ef989add0fc6213474bb06df11e02",
+        "command": "rtk proxy pnpm --filter @veyviz/api-gateway build",
+        "actualExit": 0,
+        "buildId": null
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-canonical-build-20261005.json",
+        "sha256": "3b38011ba5f1b9407595838226d5767808d24466999a40f893b8d6b8e36942bb",
+        "command": "rtk proxy pnpm --filter @veyviz/analytics build",
+        "actualExit": 0,
+        "buildId": null
+      },
+      {
+        "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-web-canonical-build-20261005.json",
+        "sha256": "f597e38d1839aec5969a90d12177e1aced16d7fc561f1fdf14c33a4e3c4178e4",
+        "command": "rtk proxy pnpm --filter @veyviz/web build",
+        "actualExit": 0,
+        "buildId": "98NAumPRPk6p15RCZIF-Z"
+      }
+    ],
+    "webBuildId": "98NAumPRPk6p15RCZIF-Z"
+  },
+  "historicalW06FreezeExact": true,
+  "historicalW06BudgetBorrowed": 0,
+  "protectedSecurityAndFixtureScopeSHA": "f639a185271532b0bf705eceb107da4aefd79ab372eead582057ad45096d437b",
+  "commandAfterSeparateApprovalOnly": ". \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-private-signing-env-20261005.ps1\"\n$env:ANALYTICS_RUN_PACKET='E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-golden-run-packet-20261005.json'\n$env:W06_RUNTIME_GATE='ready'\n$env:W06_RECREATION_APPROVAL='approved'\nrtk proxy node --max-old-space-size=512 \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-retained-resume-runner-20261005.cjs\" --execute \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\analytics\\Analytics-A02-retained-resume-freeze-20261005.json\" \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json\" f8e0523db3870573eb36ab3c1ffc552eb8ca3eb82297a8280d938a3f26cc8c7b \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\Analytics-business-golden-20261005-native-resume\" --reuse-sealed \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-additional-approved-2026-10-05T01-19-16.618Z.human-candidates.dpapi.after-foreign.dpapi\" --supervised-wrapper-custody \"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs\"",
+  "supervision": "Existing W06 resume supervision/monitor, actual PTY/four streams and existing512/128/1536 bounds. Root updates only direct approval and corresponding freeze/command SHA after exact human approval. Main A02 then independent cold A02; returns before A03/A07/A09.",
+  "sourceOnly": true,
+  "nativeDatabaseReads": 0,
+  "effectsExecuted": 0,
+  "authenticationFlows": 0,
+  "familyAccepted": false,
+  "proposedHumanCodeFlows": 3,
+  "executedHumanCodeFlows": 0,
+  "metadataCorrection": "A02 exact main/cold assertions prepared, runtime unproved; three fresh genuine logins proposed and zero executed. Security and fixture scope preserved exactly.",
+  "directHumanApproved": true,
+  "executionCustody": {
+    "path": "artifacts/workflow-recovery-20261001/execution/analytics/Analytics-A02-approved-execution-custody-20261005.json",
+    "sha256": "7315c617bb38cc076f91267bf7187a2aa10a3b2181db719018f63757d04eae77"
+  }
+}

@@ -1,0 +1,2 @@
+[Nest] 20440  - 02/10/2026, 11:11:28 pm    WARN [NotificationService] Snapshot download failed snapshot=present;scheme:http;host:127.0.0.1;pathHash:ec683f476578e663 errorType=Error
+{"artifact":"meta-callback-connected-owner-2026-10-02T17-41-32.610Z-754c2f37-26dc-4241-950c-bdc70d9a89ec.json","completed":false,"checks":[],"provider":{"media":0,"messages":0,"snapshots":0},"failure":{"name":"Error","message":"Native submission settle deadline"}}

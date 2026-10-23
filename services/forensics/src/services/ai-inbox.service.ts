@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import {
   AI_WAKE_MQTT_OPTIONS,
+  AiForensicsFaceSearchInputSchema,
   AiJobClaimRequestSchema,
   AiJobLeaseRequestSchema,
   AiJobRejectRequestSchema,
@@ -27,6 +28,7 @@ export type AiInboxOptions = {
   noticeTtlMs: number;
   maxNoticeAttempts: number;
 };
+const FORENSICS_FACE_SEARCH_CAPABILITY = 'forensics.face_search.v1';
 /** Owner application port. Deliberately no HTTP/RPC decorators until real machine guards are integrated. */
 export class AiInboxService {
   private readonly work = new EventEmitter();
@@ -48,6 +50,9 @@ export class AiInboxService {
   async submit(raw: unknown) {
     this.assertEnabled();
     const request = AiInboxRequestSchema.parse(raw);
+    if (request.capability === FORENSICS_FACE_SEARCH_CAPABILITY && !request.binding.scopeKind) {
+      throw new ForbiddenException('Forensics AI request requires a committed scope kind');
+    }
     const now = this.clock();
     if (
       Date.parse(request.createdAt) > now.getTime() ||
@@ -96,8 +101,42 @@ export class AiInboxService {
         jobs = await this.store.claim(grant, request, this.clock(), this.options.leaseMs);
       }
       const current = await this.resolve(identity); // Revocation/replacement during a held response must deny delivery.
-      for (const job of jobs) this.assertScope(current, job);
-      return { jobs };
+      const delivered = [];
+      for (const job of jobs) {
+        this.assertScope(current, job);
+        if (job.capability !== FORENSICS_FACE_SEARCH_CAPABILITY) {
+          delivered.push(job);
+          continue;
+        }
+        if (!this.authority.getClaimInput) {
+          throw new ServiceUnavailableException('Forensics AI input owner is not configured');
+        }
+        const savedRequest = await this.store.getRequest(identity.tenantId, job.jobId);
+        this.assertScope(current, savedRequest);
+        if (savedRequest.capability !== FORENSICS_FACE_SEARCH_CAPABILITY) {
+          throw new ForbiddenException('AI claim capability changed');
+        }
+        const rawInput = await this.authority.getClaimInput(savedRequest);
+        if (!rawInput) {
+          throw new ServiceUnavailableException('Forensics AI input is unavailable');
+        }
+        const input = AiForensicsFaceSearchInputSchema.parse(rawInput);
+        if (
+          input.source.cameraRef !== savedRequest.binding.cameraRef ||
+          input.source.scopeRef !== savedRequest.binding.scopeRef ||
+          input.source.scopeKind !== savedRequest.binding.scopeKind ||
+          input.subject.personRef !== savedRequest.binding.subjectRef ||
+          Date.parse(input.source.interval.from) !==
+            Date.parse(savedRequest.requestedInterval.from) ||
+          Date.parse(input.source.interval.to) !== Date.parse(savedRequest.requestedInterval.to)
+        ) {
+          throw new ForbiddenException('Forensics AI input does not match the committed request');
+        }
+        delivered.push({ ...job, input });
+      }
+      const latest = await this.resolve(identity); // Source retrieval can take long enough for an assignment revocation.
+      for (const job of delivered) this.assertScope(latest, job);
+      return { jobs: delivered };
     } finally {
       if (timer) clearTimeout(timer);
       this.work.removeListener(key, wake);
@@ -165,7 +204,9 @@ export class AiInboxService {
     await this.authority.validateResult(request, result);
     const current = await this.resolve(identity);
     this.assertScope(current, request);
-    return this.store.recordResult(current, jobId, result, this.clock());
+    return this.store.recordResult(current, jobId, result, this.clock(), (client, savedRequest) =>
+      this.authority.applyResult(savedRequest, result, client),
+    );
   }
 
   async publishNotices(limit = 32): Promise<{ published: number; failed: number }> {

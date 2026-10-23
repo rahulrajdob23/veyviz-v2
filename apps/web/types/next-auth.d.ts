@@ -5,6 +5,8 @@ import type { AuthMode } from '@/lib/auth/session-store';
 
 declare module 'next-auth' {
   interface Session {
+    /** Authenticated subject identifier, without its token or other credentials. */
+    subject?: string;
     user?: {
       name?: string | null;
       email?: string | null;

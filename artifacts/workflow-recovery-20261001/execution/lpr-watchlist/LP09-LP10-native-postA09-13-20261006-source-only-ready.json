@@ -1,0 +1,64 @@
+{
+  "kind": "LP13-final-root-bound-source-only-ready",
+  "completed": true,
+  "sourceOnly": true,
+  "runtimeExecuted": false,
+  "all235PriorPinsUnchanged": true,
+  "onlySixRootReviewedProductPinsAdded": true,
+  "totalPins": 253,
+  "ownerAvailabilityReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-owner-availability-fix-20261006/root-reviewed-delta.json",
+    "sha256": "1b7570d5f3daff08313738cd90c03c50422c917568dd7bb8691a9e26feefc228"
+  },
+  "postP02Closed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-actual10-root-closed-custody14-20261006.json",
+    "sha256": "c7481182f58ce99e366d9d2b831f4bd9c38a49effcddf79ef6559f929dbd43a0"
+  },
+  "postLP12Closed": {
+    "path": "artifacts/workflow-recovery-20261001/execution/permissions/P02-root-closed-LP12-custody-input-20261006.json",
+    "sha256": "6cc04daabd3c9e9ad3c2ad72d7c29482889903fcfb19e851e8fc3738051fe214"
+  },
+  "currentCheckpoint": {
+    "path": "C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi",
+    "sha256": "ae14c212079d8080c85a6d4d7426c64c33b74ba904462219f28e180354982bec",
+    "bytes": 25510,
+    "currentUserDPAPI": true,
+    "privateFileCount": 1,
+    "plaintextFiles": 0,
+    "observedCallbacks": 3,
+    "keysGenerated": 0,
+    "newCodeFlows": 0,
+    "samePrivateFileUpdated": true
+  },
+  "retainedLP10ActualProof": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-10-20261006.state.json",
+    "sha256": "0211c8900d4af951b3dd0ab73e6bc03e77e50402079691752c409b27c1fb2e8d"
+  },
+  "descriptor": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-runtime-descriptor.json",
+    "sha256": "a2e27580e5491fae0f1596b8de5e6d8cc10264e62c990b34f6a1f51dade87fcb"
+  },
+  "freeze": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-freeze.json",
+    "sha256": "4dae20af3fb6add6b89d26d1bffa78d107f439e111fea7c88d5b4f872cbfb1df"
+  },
+  "readiness": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-readiness.json",
+    "sha256": "b6586fbd9913d6eb685bd65fde2c11af02de89bd141abe96915ca9fec47d9422"
+  },
+  "monitorCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-root-monitor-command.ps1",
+    "sha256": "1b3eadb130466dbefe5b8c591e4bb2fe4b0494bc5db192e0461baba65799765e"
+  },
+  "PTYCommand": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-LP10-native-postA09-13-20261006-root-PTY-command.ps1",
+    "sha256": "384afa55d324e0e23e620cb9e0491a655ef1167b0811d86edf21110d6f6ce96e"
+  },
+  "WindowsGuard": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP13-Windows-source-custody-guard-20261006.ps1",
+    "sha256": "6001070079c3b12b752bca8dc749bd82f776673e79e11a969c252d25b9545b5a"
+  },
+  "owners": 0,
+  "auth": 0,
+  "familyAccepted": false
+}

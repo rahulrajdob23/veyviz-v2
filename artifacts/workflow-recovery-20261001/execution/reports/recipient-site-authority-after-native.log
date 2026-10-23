@@ -1,0 +1,24 @@
+[recipient-authority] loopback SMTP
+[recipient-authority] native Topology and empty Alerts
+[recipient-authority] generation-independence
+[recipient-authority] assigned-positive
+[recipient-authority] wrong-site
+[recipient-authority] missing-assignment
+[recipient-authority] queued-withdrawal
+[recipient-authority] provider-retry-withdrawal
+[recipient-authority] provider-retry-authorized
+[recipient-authority] queued-replacement
+[recipient-authority] payload-tenant-mismatch
+[recipient-authority] payload-recipient-mismatch
+[recipient-authority] payload-site-forgery
+[recipient-authority] payload-scope-ignored
+[recipient-authority] payload-pdf-mismatch
+[recipient-authority] unknown-run
+[recipient-authority] all-site-run
+[recipient-authority] legacy-missing-run
+[recipient-authority] legacy-payload-tenant
+[recipient-authority] settings-reader-recovery
+[recipient-authority] settings-reader-withdrawal
+[recipient-authority] emails-only-compatibility
+[recipient-authority] assignment-denials
+{"status":"passed","receipt":"recipient-site-authority-after-2026-10-02T14-24-54.435Z-76570403-ca0f-4213-bd34-6ac9ea4acbea.json","cases":[{"name":"generation-independence","status":"passed"},{"name":"assigned-positive","status":"passed"},{"name":"wrong-site","status":"passed"},{"name":"missing-assignment","status":"passed"},{"name":"queued-withdrawal","status":"passed"},{"name":"provider-retry-withdrawal","status":"passed"},{"name":"provider-retry-authorized","status":"passed"},{"name":"queued-replacement","status":"passed"},{"name":"payload-tenant-mismatch","status":"passed"},{"name":"payload-recipient-mismatch","status":"passed"},{"name":"payload-site-forgery","status":"passed"},{"name":"payload-scope-ignored","status":"passed"},{"name":"payload-pdf-mismatch","status":"passed"},{"name":"unknown-run","status":"passed"},{"name":"all-site-run","status":"passed"},{"name":"legacy-missing-run","status":"passed"},{"name":"legacy-payload-tenant","status":"passed"},{"name":"settings-reader-recovery","status":"passed"},{"name":"settings-reader-withdrawal","status":"passed"},{"name":"emails-only-compatibility","status":"passed"},{"name":"assignment-denials","status":"passed"}]}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 import yaml from 'js-yaml';
 
@@ -150,10 +151,9 @@ test('supply-chain signing validator rejects missing critical vulnerability scan
 
 test('supply-chain validator rejects an ephemeral release evidence store', async () => {
   const fixture = await checkedInFixture();
-  fixture.foundationMain = fixture.foundationMain.replace(
-    /resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u,
-    '',
-  );
+  fixture.foundationMain = fixture.foundationMain
+    .replace(/\r\n?/gu, '\n')
+    .replace(/resource\s+"google_storage_bucket"\s+"release_evidence"[\s\S]*?\n\}\n/u, '');
 
   const result = validateSupplyChainSigningConfig(fixture);
 
@@ -201,7 +201,7 @@ test('vulnerability acceptances must each carry a reason', async () => {
   assert.match(result.issues.join('\n'), /missing reason/);
 });
 
-test('a first-party image takes an acceptance only when the entry opts in by name', async () => {
+test('first-party images have no acceptances after vendor remediation', async () => {
   const fixture = await checkedInFixture();
   const policyStep = fixture.cloudBuildConfig.steps.find(
     (step) => step.id === 'write-vulnerability-policy',
@@ -209,36 +209,23 @@ test('a first-party image takes an acceptance only when the entry opts in by nam
   const script = policyStep.args.find((arg) => typeof arg === 'string' && arg.includes('ACCEPTED'));
   const accepted = JSON.parse(/const ACCEPTED = (\[[\s\S]*?\n\]);/u.exec(script)[1]);
 
-  // We build our own images, so a fixable critical in one of ours is our problem.
-  // The single exception is Keycloak, where the flaw sits in a vendor binary we only
-  // copy themes into - and it has to say so explicitly to be picked up at all.
+  // New exceptions require an explicit review and a deliberate test change.
   const firstParty = accepted.filter((entry) => entry.firstParty === true);
   assert.deepEqual(
-    [...new Set(firstParty.map((entry) => entry.image))],
-    ['keycloak'],
-    'a new first-party acceptance is a deliberate decision, not a default',
+    firstParty,
+    [],
+    'vendor remediation removes the obsolete Keycloak exceptions',
   );
-  assert.ok(
-    firstParty.some(
-      (entry) =>
-        entry.package === 'bcprov-jdk18on' &&
-        entry.vulnerability === 'GHSA-9pwp-9qqc-pr26' &&
-        entry.expires === '2026-10-05',
-    ),
-    'the temporary Keycloak exception must stay tied to this package, finding, and expiry',
-  );
-  for (const entry of firstParty) {
-    assert.ok(
-      entry.reason.length > 80,
-      `${entry.image} must justify why our own image carries a vendor flaw`,
-    );
-  }
 
-  // The filter must be an exclusive either/or, not an "also include". Otherwise a
-  // mirrored image would inherit first-party exceptions and vice versa.
-  assert.match(
-    script,
-    /classification === 'mirrored-support' \? !entry\.firstParty : entry\.firstParty === true/u,
-    'first-party and mirrored-support acceptances must not leak into each other',
-  );
+  // Execute the policy instead of pinning its expression spelling: derived images
+  // must inherit neither class's exceptions, while approved mirrors retain theirs.
+  for (const classification of ['first-party', 'mirrored-support', 'derived-support']) {
+    let generated;
+    vm.runInNewContext(script, {
+      require: () => ({ writeFileSync: (_out, policy) => { generated = policy; } }),
+      process: { argv: ['node', classification, 'registry/mongodb@sha256:' + 'a'.repeat(64), 'policy'] },
+      console: { log: () => {} },
+    }, { timeout: 1000 });
+    assert.equal(generated.includes('ignore: []'), classification !== 'mirrored-support');
+  }
 });

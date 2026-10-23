@@ -1,0 +1,234 @@
+{
+  "capturedAt": "2026-10-02T09:55:38.599Z",
+  "completed": true,
+  "dbName": "workflow_lpr_effects_c83d68b26cf24ab48b1d7872e98c2233",
+  "fixturesRetained": true,
+  "checks": [
+    {
+      "name": "All six decisions succeed and preserve actor/history while secondary is unavailable",
+      "pass": true,
+      "actual": {
+        "kinds": [
+          "denied_entry",
+          "authorized_once",
+          "authorized_by_manager",
+          "false_read",
+          "escalated",
+          "resolved"
+        ],
+        "receiptStatuses": [
+          "recorded",
+          "recorded",
+          "recorded",
+          "recorded",
+          "recorded",
+          "recorded"
+        ]
+      }
+    },
+    {
+      "name": "Unavailable Alerts leaves truthful pending escalation intent",
+      "pass": true,
+      "actual": "pending"
+    },
+    {
+      "name": "Unavailable Analytics persists retry without losing decision",
+      "pass": true,
+      "actual": {
+        "summaryCount": 7,
+        "claimed": 7,
+        "published": 0,
+        "failed": 7,
+        "skipped": false
+      }
+    },
+    {
+      "name": "Cold actual dispatcher retry converges to exactly one durable Analytics fact per summary",
+      "pass": true,
+      "actual": {
+        "summaryCount": 7,
+        "claimed": 7,
+        "published": 7,
+        "failed": 0,
+        "skipped": false
+      }
+    },
+    {
+      "name": "Pending escalation claim is exclusive before lease expiry",
+      "pass": true,
+      "actual": {
+        "claimed": true,
+        "blocked": true
+      }
+    },
+    {
+      "name": "Expired escalation same action reclaims and old failed writer cannot change new claim",
+      "pass": true,
+      "actual": {
+        "retainedStatus": "processing",
+        "sameNewClaim": true
+      }
+    },
+    {
+      "name": "Cold escalation receipt retry preserves exact action and pending state under outage",
+      "pass": true,
+      "actual": {
+        "actionId": "7a40038e-0ecd-4c6a-b1a9-9e577679e18a",
+        "replayed": true,
+        "notificationStatus": "pending"
+      }
+    },
+    {
+      "name": "Concurrent exact double-click retains one action and identity",
+      "pass": true,
+      "actual": [
+        {
+          "actionId": "3d430ed3-57b5-44d7-87ab-1a33be78770f",
+          "replayed": false
+        },
+        {
+          "actionId": "3d430ed3-57b5-44d7-87ab-1a33be78770f",
+          "replayed": true
+        }
+      ]
+    },
+    {
+      "name": "Concurrent operators retain two independently authenticated action receipts",
+      "pass": true,
+      "actual": [
+        {
+          "id": "3d430ed3-57b5-44d7-87ab-1a33be78770f",
+          "principalId": "fixture-human"
+        },
+        {
+          "id": "2ffa6f37-f50c-4ee6-b22b-2348ab813b3a",
+          "principalId": "actor-one"
+        },
+        {
+          "id": "690f93b1-6f02-4e3d-9167-20335cbca8e7",
+          "principalId": "actor-two"
+        }
+      ]
+    },
+    {
+      "name": "Distinct durable actor actions retain distinct Analytics decision causation",
+      "pass": true,
+      "actual": {
+        "sourceActions": 2,
+        "summaryEvents": 2
+      }
+    },
+    {
+      "name": "Visit deletion while confirmation pending returns defined conflict and writes no decision/effect",
+      "pass": true,
+      "actual": {
+        "error": {
+          "name": "NotFoundException",
+          "status": 404,
+          "message": "LPR visit session \"recognition-deletion-5fa67144-3626-4f89-b0f6-dd00025f6b32\" not found"
+        }
+      }
+    },
+    {
+      "name": "Disabled/unconfigured Ledger is never created, called, or appended as pending effect",
+      "pass": true,
+      "actual": {
+        "clientRequests": [
+          {
+            "hostEnvKeys": [
+              "ALERTS_SERVICE_HOST"
+            ]
+          },
+          {
+            "hostEnvKeys": [
+              "ANALYTICS_SERVICE_HOST",
+              "ANALYTICS_HOST"
+            ]
+          },
+          {
+            "hostEnvKeys": [
+              "ALERTS_SERVICE_HOST"
+            ]
+          },
+          {
+            "hostEnvKeys": [
+              "ALERTS_SERVICE_HOST"
+            ]
+          },
+          {
+            "hostEnvKeys": [
+              "ANALYTICS_SERVICE_HOST",
+              "ANALYTICS_HOST"
+            ]
+          }
+        ],
+        "ledgerPending": 0
+      }
+    }
+  ],
+  "evidence": {
+    "firstDispatch": {
+      "claimed": 7,
+      "published": 0,
+      "failed": 7,
+      "skipped": false
+    },
+    "restartedDispatch": {
+      "claimed": 7,
+      "published": 7,
+      "failed": 0,
+      "skipped": false
+    },
+    "remoteCalls": {
+      "alerts": 4,
+      "analytics": 14
+    },
+    "closureGap": {
+      "supported": false,
+      "reason": "Native LprWriteController commands have no visit close/delete lifecycle operation; tenant purge proves disappearance race only. No closed row was seeded."
+    }
+  },
+  "limitations": [
+    "Actual Mongo and native controller/authority/outbox/materializer/purge/dispatcher, real Analytics authenticated TCP and persistence",
+    "Alerts secondary is unavailable loopback input seam and never reports success; durable Alerts handoff is separate escalation runner",
+    "Claim crash is owner-method pause/recreation, clock advancement is explicit; no physical process kill",
+    "Ledger is unconfigured and no native Ledger integration exists; no invented enable/disable flag",
+    "Closure and autonomous escalation retry remain unsupported source gaps; no browser/Gateway auth or complete LP05/LP06 acceptance"
+  ],
+  "hashes": {
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/PREPARED.md": "7351e4cfc46174e7c65a7faba85a71c6631530d781d1bd6f67c6072ca61c693f",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/analytics-lease-real-mongo.cjs": "b45a7a6b635bea0c0903abb0ea89b22c5fef8ad2ea627855756172eadf9a0a64",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-autonomous-real-mongo.cjs": "bffd69d3e32d0c291f8a95e1427e6ec56795935301866de1d7416fc76b316d65",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-lost-ack-real-mongo.cjs": "6b5bed7ba9fb4fe3b39cd290f6cd6e064b236a262adda94ef8d151593aa9dd82",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/escalation-real-mongo.cjs": "30087a60628930a891cbb79bdf3a4bb015c2fc223ffeadbc7592b446607da6cb",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/legacy-action-summary-real-mongo.cjs": "5361e243026e536910f2f02bd2b024c8822b543a73a1a83170bf3923e8028237",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/recovery-conflicts-real-mongo.cjs": "5c7cbc288fd111d96a12f2e880432b66b8240c2404e88ef0e4844b077962cd22",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272",
+    "services/alerts/dist/http-rpc-exception.filter.js": "3840989264c9149da76dea57cd690b4729ed778ea9f2ba002c8c9e213179d1fa",
+    "services/alerts/src/http-rpc-exception.filter.ts": "8b4885058801052af05ab0a3fdd8048b028036c1d7ea1274d25ef0b28e75d8b2",
+    "services/analytics/dist/domains/lpr/lpr-summary-fact.service.js": "aed2f0c9bd17eb7133629b94fd910203e6e05609455152e3982507eafa5c9834",
+    "services/analytics/dist/domains/lpr/lpr.controller.js": "4e7cacf90c4d2b709bf37434b6bb3a00a98d52da0347f0e1fc1b1b07647c285a",
+    "services/analytics/dist/models/lpr-analytics-summary-fact.model.js": "3a54ddf75a5b95d752ba815a9c8f74c22159e53962f55e78f8143dd4a4d86efb",
+    "services/analytics/src/domains/lpr/lpr-summary-fact.service.ts": "6f4c735c3b7aa9b14c8e97f0e970cd772c840060c4bf7dabc29eb9da509a72fa",
+    "services/analytics/src/domains/lpr/lpr.controller.ts": "89113925b4128020f81b0e801a517cbcc0bbd7f4ecb91b7ebe3c91b3bf02e31b",
+    "services/analytics/src/models/lpr-analytics-summary-fact.model.ts": "7020327283f1ffd24bd5339a678168441c73a64a7e2730626aed8b066c304d9d",
+    "services/lpr/dist/common/internal-tcp-client.js": "394f311aa81d84964a7f302e15a2cbdd34a3d0a2aacfe854e82d2e1f5fda1075",
+    "services/lpr/dist/domains/lpr-analytics-summary.dispatcher.js": "e1c8fea1d0dd4e9355c72f58695517949389c77eca593de17e2848a5afd51f05",
+    "services/lpr/dist/domains/lpr-authority.service.js": "2bece5f9d5df85be09d9191d2c20da2feb1b61e514754eee2f81fc84b9931c63",
+    "services/lpr/dist/domains/lpr-outbox.schemas.js": "33f57565a0bf7d4497ccd944c209e106c12cc0c42717dc474fff6e1cb52260c8",
+    "services/lpr/dist/domains/lpr-outbox.service.js": "a9281812a1b8320c4b343ceeaf594bac2af8a54270829984a6430a466f464655",
+    "services/lpr/dist/domains/lpr-read.schemas.js": "893659073c05e602690c5085e049f83bb453f5720db0252d2ce4b840d2a50730",
+    "services/lpr/dist/domains/lpr-recognition-materializer.service.js": "f25c921ce7709185ffd8b977d69f3555fd1567755287ed8d90ef82d317fe47ea",
+    "services/lpr/dist/domains/lpr-tenant-purge.service.js": "0f84781d845997fecdc8ea424ba107bde960a3b6da7aff1a563545a949f8cae6",
+    "services/lpr/dist/domains/lpr-write.controller.js": "7c9a75ec5666cfadf078c8d069e61b4e42386cbd8f03737304f347801f188730",
+    "services/lpr/src/common/internal-tcp-client.ts": "607a47ccbfbc7e2c9136d2995517ca754c847eec28db4f9a1685f24effe8315e",
+    "services/lpr/src/domains/lpr-analytics-summary.dispatcher.ts": "26d81b0c7ca7554946e9cfa15eb796339e7a4ae9d434b6040b9318b08593f785",
+    "services/lpr/src/domains/lpr-authority.service.ts": "5057e6110fd87ddbcd2858be5439b651cf1be78c992b6d0bed861b79fe46a79a",
+    "services/lpr/src/domains/lpr-outbox.schemas.ts": "5e6e8b4487d31f64ec3978681cd2df20b1cdc4fc713e949eed39cc1e47b44a50",
+    "services/lpr/src/domains/lpr-outbox.service.ts": "e85bafabc83cfab41b151189ef1228f40b5e0604f7ea3fe41e01b38d11455069",
+    "services/lpr/src/domains/lpr-read.schemas.ts": "317fcc3a0bafe76d952f8d5d634e6d3d8fa59ff9f53b438d5d871555348ed639",
+    "services/lpr/src/domains/lpr-recognition-materializer.service.ts": "6e71a5a68a8e50bb655a1ef03507538357bed8ca51b36b42407026a99c7385f4",
+    "services/lpr/src/domains/lpr-tenant-purge.service.ts": "c00c365e15db920b66a41e3ed95ffce668244e2934f9678e0c6cf4d14131923e",
+    "services/lpr/src/domains/lpr-write.controller.ts": "045ffb5a1c5d58fa7337b16dcb07e057a5bcebfe86cc74247ed5b419ba6c612a"
+  }
+}

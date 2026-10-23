@@ -1,0 +1,191 @@
+{
+  "capturedAtUtc": "2026-10-02T18:45:04.9278436Z",
+  "excludedTargets": [
+    "alerts-service",
+    "watchlist-service",
+    "web"
+  ],
+  "commonInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23",
+  "targets": [
+    {
+      "target": "analytics-service",
+      "dockerfile": "services/analytics/Dockerfile",
+      "dockerfileSha256": "ca36065ad81fc09524108f78c7597e11a32278940b17bfd450e3b936e5450e31",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\analytics",
+      "componentFiles": 142,
+      "componentSha256": "56798023c69d0e2188b3d44a7a5d584f8b8e17ba1044b7a87b7ab12e7c61e053",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "api-gateway-alerts",
+      "dockerfile": "services/api-gateway/Dockerfile",
+      "dockerfileSha256": "9542c7c620874978199b323a67a187e0d7e80aee77ab884e4a9ec3207f6f35b1",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway",
+      "componentFiles": 351,
+      "componentSha256": "f81eeee43a339284320d5342343765da16f90aae8f347864541bc0a2ccc2785b",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "api-gateway-core",
+      "dockerfile": "services/api-gateway/Dockerfile",
+      "dockerfileSha256": "9542c7c620874978199b323a67a187e0d7e80aee77ab884e4a9ec3207f6f35b1",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\api-gateway",
+      "componentFiles": 351,
+      "componentSha256": "f81eeee43a339284320d5342343765da16f90aae8f347864541bc0a2ccc2785b",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "cloud-processor",
+      "dockerfile": "Dockerfile",
+      "dockerfileSha256": "e9ea362632ba0fe1ed2b4e0c36ba7597cddb342bf4881c8fca91a487fdf98250",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\cloud-processor",
+      "componentFiles": 6,
+      "componentSha256": "1cb9c742e59f3fd7a4a3b6ca3106e88a800cc8b5f79a9281122a1e17932f5d6b",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "device-identity-migrate",
+      "dockerfile": "services/device-identity/Dockerfile",
+      "dockerfileSha256": "e16a06722005a67eac2d2d4fe47f9547f8f933698b2ac56ea001d91e0604fece",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity",
+      "componentFiles": 743,
+      "componentSha256": "ded9351745f68bd3a79ecaf03e4963710f89742ddc1b8a2df677e0ced7e453f6",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "device-identity-service",
+      "dockerfile": "services/device-identity/Dockerfile",
+      "dockerfileSha256": "e16a06722005a67eac2d2d4fe47f9547f8f933698b2ac56ea001d91e0604fece",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\device-identity",
+      "componentFiles": 743,
+      "componentSha256": "ded9351745f68bd3a79ecaf03e4963710f89742ddc1b8a2df677e0ced7e453f6",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "forensics-dependency-facade",
+      "dockerfile": "services/forensics/Dockerfile",
+      "dockerfileSha256": "935e9dd3b1cb709d6450b993efa50ac944be11134c45ee7850f13c4e6051189a",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics",
+      "componentFiles": 80,
+      "componentSha256": "e1221af8654c1a7ccf294bb1060e6495c8caa51f7bbda7f296a0741976359499",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "forensics-migrate",
+      "dockerfile": "services/forensics/Dockerfile",
+      "dockerfileSha256": "935e9dd3b1cb709d6450b993efa50ac944be11134c45ee7850f13c4e6051189a",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics",
+      "componentFiles": 80,
+      "componentSha256": "e1221af8654c1a7ccf294bb1060e6495c8caa51f7bbda7f296a0741976359499",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "forensics-service",
+      "dockerfile": "services/forensics/Dockerfile",
+      "dockerfileSha256": "935e9dd3b1cb709d6450b993efa50ac944be11134c45ee7850f13c4e6051189a",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\forensics",
+      "componentFiles": 80,
+      "componentSha256": "e1221af8654c1a7ccf294bb1060e6495c8caa51f7bbda7f296a0741976359499",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "iam-service",
+      "dockerfile": "services/iam/Dockerfile",
+      "dockerfileSha256": "1080e670ad0f30e182646fc45a68ce1a2230ef4e6622b4c04bd8d27f8a5ceca0",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\iam",
+      "componentFiles": 72,
+      "componentSha256": "cdf18906daa2a24edeecb7cbb0038c654ddb486aa6c9e350e8adf89d35e38653",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "integration-dispatcher",
+      "dockerfile": "services/integration-dispatcher/Dockerfile",
+      "dockerfileSha256": "cc5877bc40a058e78e190f8755e1bc40cf09fa2b4899df2c66d0090663e2aafc",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\integration-dispatcher",
+      "componentFiles": 8,
+      "componentSha256": "458b5216136f88acee34fc37b11d70880d49f83d1afd0e06d791357aa387491e",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "live-transcoder",
+      "dockerfile": "Dockerfile",
+      "dockerfileSha256": "1afde0e230a3955e0a6797b0cb862f157022f98a625e0b8e91960304f1f02572",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\live-transcoder",
+      "componentFiles": 6,
+      "componentSha256": "e7a15a5dcf5ebb516b1496cb374ae826f5181ec92b51c5657386e1ca3b713d46",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "lpr-service",
+      "dockerfile": "services/lpr/Dockerfile",
+      "dockerfileSha256": "e265f7f3d4a33247ea5c101c95a9561eb9f8675f47fd9cae0a88ad985685e3d7",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\lpr",
+      "componentFiles": 41,
+      "componentSha256": "4a4bcd858dcff0826d6d4c917fbfbe35f3b012174291541ca1f7241aeb72e0df",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "mobile-experience-service",
+      "dockerfile": "services/mobile-experience/Dockerfile",
+      "dockerfileSha256": "c2deb48bd674ba0b5bef3fa8a0df3c6ee0b8d82a407512695e74ce6814e6ae42",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\mobile-experience",
+      "componentFiles": 48,
+      "componentSha256": "6f03d8caede1bd50e0f981cefe8730a25a8674542ebb945bb8e6293bc213f180",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "mqtt-bridge",
+      "dockerfile": "services/mqtt-bridge/Dockerfile",
+      "dockerfileSha256": "3a26f09d75f6e333534c52e7b23a89e0f9d0dbe560c96a6f46cea9cbc3696be8",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\mqtt-bridge",
+      "componentFiles": 20,
+      "componentSha256": "d9506fc64beb47a1f47476b5bbbe91c0b1ef24fc7d8335bc703b6e2c86383743",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "policy-audit-service",
+      "dockerfile": "services/policy-audit/Dockerfile",
+      "dockerfileSha256": "2e0ad71e79879baaf143160ce1b9c7cc0e06421cc75a77b42588d22811943579",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\policy-audit",
+      "componentFiles": 21,
+      "componentSha256": "8ba96b74705302f8669a75d35917f67a8719963ddfdf477529fa1e9cc69a8241",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "recordings-service",
+      "dockerfile": "services/recordings/Dockerfile",
+      "dockerfileSha256": "aa00d0646a54c640b03ca722e47a77a132588a2f737805266da3e974f900ee55",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\recordings",
+      "componentFiles": 55,
+      "componentSha256": "4736c70b4d6799cf5b5d49c602ca0b474017b63090876e3ca1c77cbdbdbc8231",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "reports-service",
+      "dockerfile": "services/reports/Dockerfile",
+      "dockerfileSha256": "8687f8c0f84622ed55393f0de7dc5e2524326bf2231866f9ca00f12f2f91dfc2",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\reports",
+      "componentFiles": 128,
+      "componentSha256": "0777f01cdc3aba22f7f718d7d3b451dc82ffb9ccb808818bc711cdbda65b5ecd",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "signaling",
+      "dockerfile": "services/signaling/Dockerfile",
+      "dockerfileSha256": "6fe1a0c3164afcb779154ae69c34ddca94777ee5ac9250115873775c80a64d0d",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\signaling",
+      "componentFiles": 53,
+      "componentSha256": "c3b9504af6c88584b416a991f0957443d015bb7f24ec2b829bca6279af95db72",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    },
+    {
+      "target": "topology-service",
+      "dockerfile": "services/topology/Dockerfile",
+      "dockerfileSha256": "2400889cde36565d6bd2b63be7861409cd1ac53045913458fa6d809c85837925",
+      "componentDirectory": "E:\\vw\\veyviz-mobile-app-v2\\services\\topology",
+      "componentFiles": 112,
+      "componentSha256": "7671caa34c219d37ffc73c019fafa4ea7cb280859ee9800eabb3507c737ce6ef",
+      "commonBuildInputsSha256": "ec954bf6d48cc2c2985d2716c8b51d54f30f222890991f06423f6f20f34d9f23"
+    }
+  ]
+}

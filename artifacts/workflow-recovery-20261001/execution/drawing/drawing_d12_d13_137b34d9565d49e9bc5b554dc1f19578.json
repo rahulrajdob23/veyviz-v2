@@ -1,0 +1,23 @@
+{
+  "runId": "drawing_d12_d13_137b34d9565d49e9bc5b554dc1f19578",
+  "tenantId": "drawing-d12-d13-395cfc87-23eb-4cd2-8e07-54ca09ce8caa",
+  "databases": {
+    "topology": "drawing_d12_d13_137b34d9565d49e9bc5b554dc1f19578_topology",
+    "alerts": "drawing_d12_d13_137b34d9565d49e9bc5b554dc1f19578_alerts"
+  },
+  "status": "failed",
+  "stage": "actual_unmapped_published_baseline",
+  "checks": [],
+  "limits": [
+    "Actual compiled Alerts and Topology owner code, separate Mongo databases, loopback Nest TCP and real taxonomy reservation/fence protocol. No browser/HTTP/IAM/TLS/worker/inference proof.",
+    "Synthetic UUID tenant/camera/site and header-only PNG. Database and rows are retained; no collection or database is dropped.",
+    "This execution proves V2 draft references block invalidating taxonomy changes and allow deletion after the actual draft mapping is cleared. It does not manufacture an impossible persisted mapped-draft/disabled-type state."
+  ],
+  "error": {
+    "name": "ServiceUnavailableException",
+    "status": 503,
+    "message": "Canonical Drawing handoff is not enabled for this tenant; the complete draft remains saved"
+  },
+  "finishedAt": "2026-10-03T03:16:58.438Z",
+  "runnerSha256": "7ff49a1db5c568f29f790f70b615cd350fe38fb1b952d35b8e1901430fae9e53"
+}

@@ -1,5 +1,7 @@
+import { useAppLanguage } from '../i18n';
+import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Keyboard,
@@ -18,18 +20,6 @@ import { horizontalLogo, horizontalLogoHeight } from '../design-system/brand';
 import { Avatar, PrimaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
-const DISCOVERY_FAILURE = 'We could not find an account for that address.';
-// The two honest things that can be said when the lookup itself never got an answer. The
-// screen used to print whatever text came back instead, and what comes back is written for
-// engineers, not for the owner: a flat network hands over the phone's own "Network request
-// failed", and a server that refuses the request hands over its problem key verbatim -
-// "problem.detail.validationFailed" on the very first screen of the app.
-const CONNECTION_FAILURE = 'We could not reach Veyviz. Check your connection and try again.';
-// A refusal, not a dropped request. Pressing the same button against the same address will
-// bring back the same refusal, so this sentence must not send the owner round that loop -
-// and the "Try again" control is withheld with it.
-const LOOKUP_FAILURE =
-  'Something went wrong at our end and we could not look up that account. Trying again now will not help - please come back in a few minutes.';
 const LOGO_WIDTH = 180;
 // A sample address for the placeholder only - never a real person's, and never
 // sent anywhere. The design reference shows a name-like address; this is a
@@ -38,34 +28,62 @@ const EMAIL_PLACEHOLDER = 'you@company.com';
 
 export function AccountDiscoveryScreen({
   onDiscover,
+  initialEmail,
   onSelectTenant,
+  notice,
 }: {
   onDiscover: (email: string) => Promise<MobileApiResult<MobileTenantDiscovery>>;
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
+  notice?: string;
+  initialEmail?: string;
 }) {
+  const { t } = useTranslation('auth');
+  const { locale } = useAppLanguage();
   const theme = useTheme();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  // Whether pressing something again is actually a way forward. Only a dropped, timed-out or
-  // overloaded request is - a refusal and a wrong address are not, and offering "Try again"
-  // for those promises the owner an action that cannot work.
+  // Transport failures and incomplete scans can be retried; definitive refusals or no-match answers cannot.
   const [canRetry, setCanRetry] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   const [tenants, setTenants] = useState<MobileTenantDiscovery['tenants']>([]);
+  const discoveryRequest = useRef(0);
+
+  useEffect(() => () => { discoveryRequest.current += 1; }, []);
+  useEffect(() => {
+    if (!initialEmail) return;
+    changeEmail(initialEmail);
+    void discover(initialEmail.trim());
+  }, [initialEmail, onDiscover]);
+
+  function changeEmail(value: string) {
+    discoveryRequest.current += 1;
+    setEmail(value);
+    setBusy(false);
+    setTenants([]);
+    setIncomplete(false);
+    setError(undefined);
+    setCanRetry(false);
+  }
 
   const trimmedEmail = email.trim();
 
-  async function discover() {
+  async function discover(address = trimmedEmail) {
+    const request = ++discoveryRequest.current;
     // The results strip that appears on success used to render underneath the
     // Continue button, right where the keyboard was still covering it - the
     // owner saw no visible change and assumed the tap had done nothing.
     // Dismissing here clears that hiding place before the results ever draw.
     Keyboard.dismiss();
     setBusy(true);
+    setIncomplete(false);
+    setCanRetry(false);
     setError(undefined);
-    const result = await onDiscover(trimmedEmail);
+    const result = await onDiscover(address);
+    if (request !== discoveryRequest.current) return;
     setBusy(false);
     if (!result.ok) {
+      if (result.error.code === 'MOBILE_CONTEXT_CHANGED') return;
       // A transport failure ("could not reach the server") is a different
       // claim than "no account uses that address" - showing DISCOVERY_FAILURE
       // for both sent an owner on a weak connection off retyping an address
@@ -76,23 +94,23 @@ export function AccountDiscoveryScreen({
       // screen, because neither the owner nor anyone else can read them.
       setTenants([]);
       setCanRetry(result.error.retryable);
-      setError(result.error.retryable ? CONNECTION_FAILURE : LOOKUP_FAILURE);
+      setError(result.error.retryable ? 'connectionFailure' : 'lookupFailure');
       return;
     }
     // A tenant with an empty id can never be signed into safely - an empty tenant
     // silently authenticates against the wrong realm - so it is filtered out here
     // rather than ever reaching a pressable choice.
     const usable = result.data.tenants.filter((tenant) => tenant.tenantId.trim().length > 0);
+    const partial = Array.isArray(result.meta.warnings) && result.meta.warnings.some(warning => warning === 'discovery_incomplete' || warning === 'catalog_unavailable');
     if (usable.length === 0) {
       setTenants([]);
-      // The server answered, and its answer was "nobody uses that address". Asking it the
-      // same question again gets the same answer; the address is the thing to change, and
-      // the field holding it is directly above.
-      setCanRetry(false);
-      setError(DISCOVERY_FAILURE);
+      // Only a complete empty answer establishes that no business matches.
+      setCanRetry(partial);
+      setError(partial ? 'incompleteLookup' : 'noAccount');
       return;
     }
-    setCanRetry(false);
+    setIncomplete(partial);
+    setCanRetry(partial);
     setTenants(usable);
   }
 
@@ -108,8 +126,9 @@ export function AccountDiscoveryScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
+        {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{t('logoutNotice')}</Text> : null}
         <Image
-          accessibilityLabel="Veyviz logo"
+          accessibilityLabel={t('logo')}
           resizeMode="contain"
           source={horizontalLogo(theme.scheme)}
           style={{
@@ -127,7 +146,7 @@ export function AccountDiscoveryScreen({
             fontFamily: theme.fontFamily.bold,
           }}
         >
-          Welcome back
+          {t('welcome')}
         </Text>
         <Text
           style={{
@@ -136,15 +155,15 @@ export function AccountDiscoveryScreen({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          Enter your email to find the businesses you can access.
+          {t('discoveryIntro')}
         </Text>
 
         <TextField
           autoComplete="email"
-          error={error}
+          error={error ? t(error) : undefined}
           keyboardType="email-address"
-          label="Email or username"
-          onChangeText={setEmail}
+          label={t('email')}
+          onChangeText={changeEmail}
           placeholder={EMAIL_PLACEHOLDER}
           value={email}
         />
@@ -155,11 +174,12 @@ export function AccountDiscoveryScreen({
             was the problem, and only then. Drawn for every error, it promised
             a way forward after a refusal and after an address nobody uses,
             where pressing it can only bring back the very same answer. */}
-        {error && canRetry ? (
+        {incomplete ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>{t('partialDiscovery')}</Text> : null}
+        {(error || incomplete) && canRetry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Try again"
-            onPress={discover}
+            accessibilityLabel={t('retry')}
+            onPress={() => void discover()}
             // An 18px line of text was the whole target, on the one screen an owner reaches
             // when something has already gone wrong. Every other link in this flow is a full
             // touch target; this one now is too.
@@ -174,7 +194,7 @@ export function AccountDiscoveryScreen({
                 fontFamily: theme.fontFamily.semibold,
               }}
             >
-              Try again
+              {t('retry')}
             </Text>
           </Pressable>
         ) : null}
@@ -202,7 +222,7 @@ export function AccountDiscoveryScreen({
                 paddingBottom: theme.spacing.sm,
               }}
             >
-              {tenants.length} business{tenants.length === 1 ? '' : 'es'} found for this login
+              {t('businessesFound', { count: tenants.length, number: new Intl.NumberFormat(locale).format(tenants.length) })}
             </Text>
             {tenants.map((tenant) => (
               <Pressable
@@ -248,10 +268,10 @@ export function AccountDiscoveryScreen({
           busy={busy}
           disabled={trimmedEmail.length === 0}
           disabledHint={
-            trimmedEmail.length === 0 ? 'Enter your email or username to continue.' : undefined
+            trimmedEmail.length === 0 ? t('enterEmail') : undefined
           }
-          label="Continue"
-          onPress={discover}
+          label={t('continue')}
+          onPress={() => void discover()}
         />
 
         <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
@@ -263,7 +283,7 @@ export function AccountDiscoveryScreen({
             textAlign: 'center',
           }}
         >
-          Protected by end-to-end encryption
+          {t('encrypted')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

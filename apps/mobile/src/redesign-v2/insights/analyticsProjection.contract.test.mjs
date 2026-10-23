@@ -66,9 +66,9 @@ test('an unreadable metric is a dash, never a zero', () => {
   assert.equal(m.formatMetricValue(Number.NaN), '—');
 });
 
-test('an unmapped key is de-slugged rather than shown raw, in either casing', () => {
-  assert.equal(m.humanizeKey('cameras_online'), 'Cameras online');
-  assert.equal(m.humanizeKey('peakVehicleCount'), 'Peak vehicle count');
+test('unmapped keys use unavailable labels in either casing', () => {
+  assert.equal(m.humanizeKey('cameras_online'), 'Status unavailable');
+  assert.equal(m.humanizeKey('peakVehicleCount'), 'Status unavailable');
 });
 
 test('the window control carries the design options and defaults to seven days', () => {
@@ -243,10 +243,13 @@ test('an unknown status counts as still needing someone, never as finished', () 
 
 test('a breakdown that carries no facet at all still renders rather than vanishing', () => {
   const projected = m.projectAlertAnalytics(
-    section({ buckets: [{ key: 'tailgating', value: 2 }] }),
+    section({ buckets: [{ key: 'tailgating', label: 'Tailgating', value: 2 }] }),
   );
   assert.deepEqual(plain(projected.groups.map((group) => group.label)), ['Breakdown']);
   assert.equal(projected.groups[0].rows[0].label, 'Tailgating');
+  const unnamed = m.projectAlertAnalytics(section({ buckets: [{ key: 'tailgating', value: 2 }] }));
+  assert.equal(unnamed.groups[0].rows[0].label, 'Status unavailable');
+  assert.equal(unnamed.groups[0].rows[0].count, 2);
 });
 
 test('a section the server could not build shows nothing rather than an empty card', () => {
@@ -393,8 +396,8 @@ test('cameras are grouped by site under the site name, never under its identifie
     { name: 'Central Warehouse', online: 1, total: 2, statusNotReported: 0 },
     // 'site-2' has no name on this account and the camera with no site at all
     // both fall to plain words. Neither prints an identifier.
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
+    { name: 'Site not named', online: 1, total: 1, statusNotReported: 0 },
+    { name: 'Site not named', online: 1, total: 1, statusNotReported: 0 },
   ]);
   const rendered = JSON.stringify(sites);
   assert.equal(rendered.includes('site-1'), false);
@@ -429,12 +432,12 @@ test("the plates figures use the design's own wording, not a de-slugged key", ()
   assert.deepEqual(plain(metrics.map((metric) => metric.emphasis)), [false, false, true]);
 });
 
-test('a key the label table has never seen is still shown, de-slugged', () => {
+test('an unknown metric retains its value with an unavailable name', () => {
   const metrics = m.projectVehicleActivity(
     section({ metrics: [{ key: 'peakHourReads', value: 9 }] }),
   );
   assert.deepEqual(plain(metrics), [
-    { key: 'peakHourReads', label: 'peak hour reads', value: '9', emphasis: false },
+    { key: 'peakHourReads', label: 'Metric name unavailable', value: '9', emphasis: false },
   ]);
 });
 
@@ -589,4 +592,11 @@ test('a watchlist match score never crosses into a projected card', () => {
     m.projectVehicleActivity(section({ metrics: [{ key: 'monitoredHits', value: 4 }] })),
   ]);
   assert.equal(/score/i.test(rendered), false);
+});
+
+test('configured metric and bucket labels override keys and unknown metrics are safely unnamed', () => {
+  assert.equal(m.projectOverview(section({ metrics: [{ key: 'custom_count', label: 'Count_custom_1', value: 4 }] }))[0].label, 'Count_custom_1');
+  assert.equal(m.projectOverview(section({ metrics: [{ key: 'custom_count', value: 4 }] }))[0].label, 'Metric name unavailable');
+  const value = m.projectAlertAnalytics(section({ buckets: [{ key: 'custom_type', label: 'Custom Type', value: 2 }] }));
+  assert.equal(value.categories[0].label, 'Custom Type');
 });

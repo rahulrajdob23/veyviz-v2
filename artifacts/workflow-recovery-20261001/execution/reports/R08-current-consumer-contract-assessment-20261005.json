@@ -1,0 +1,139 @@
+{
+  "at": "2026-10-05T09:28:02.330Z",
+  "mode": "bounded_readonly_current_contract_assessment",
+  "accepted": false,
+  "rootPriorVerification": {
+    "path": "artifacts/workflow-recovery-20261001/execution/reports/R08-root-verification.json",
+    "sha256": "a9a9b44b11c421da6e93e681a7a0f11011a068d2ac01f5ea0fbda7a5510e2001",
+    "nativeExit": 0,
+    "fullR08": false,
+    "preserved": true
+  },
+  "matrix": {
+    "path": "artifacts/workflow-recovery-20261001/DYNAMIC-ACCEPTANCE-MATRIX.md",
+    "sha256": "b5773fcdc75f02aad69c6a9ea5d4e3a95bc11c3010caff7a3cce7de16a1ab5f5",
+    "line": 220
+  },
+  "sources": [
+    {
+      "path": "services/api-gateway/src/api/reports/reports.controller.ts",
+      "sha256": "254727be3e70ec22f4de25bca3be94b73f195440297ecd8a14ca12254516718b",
+      "lines": [
+        62,
+        81,
+        85
+      ]
+    },
+    {
+      "path": "services/reports/src/services/report-forecast-owner-adapter.ts",
+      "sha256": "bb4ae62119cd02794935edf657d74b84e8123b24996a2e610eb8dee3f8727c15",
+      "lines": [
+        28,
+        31,
+        32,
+        39
+      ]
+    },
+    {
+      "path": "services/reports/src/services/report-forecast.ts",
+      "sha256": "53b1147dde8b59482331dd63906e35e52e1169d128377f4e8945a1936d1a8c8f",
+      "lines": [
+        154,
+        155
+      ]
+    },
+    {
+      "path": "services/reports/src/services/reports.service.ts",
+      "sha256": "c51439b7961b334a8756e7b9d8d5936b208b2f8e38d136cdb7cb3036fdcee37a",
+      "lines": [
+        541,
+        548
+      ]
+    },
+    {
+      "path": "services/lpr/src/domains/lpr-read.service.ts",
+      "sha256": "3063a8bb1da0bdd21201a6c88b3a60d02aa5ab8f6ab3a159319131787af9f56a",
+      "lines": [
+        70,
+        94,
+        95,
+        96,
+        130,
+        137
+      ]
+    },
+    {
+      "path": "libs/contracts/src/report-owner-summary.ts",
+      "sha256": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad",
+      "lines": [
+        50,
+        60,
+        62
+      ]
+    },
+    {
+      "path": "services/reports/src/services/report-site-facts.ts",
+      "sha256": "4b453daef12e360c623b2c65d8f4c482394e24f16a9500e6a60cbede1bed7a01",
+      "lines": [
+        138,
+        141,
+        181,
+        187
+      ]
+    },
+    {
+      "path": "services/reports/src/services/report-enterprise-html.renderer.ts",
+      "sha256": "053d267397bbbd03c46515e00a5dada29b1f50989358bafe676bf5fcbef1e29e",
+      "lines": [
+        54,
+        57,
+        58
+      ]
+    },
+    {
+      "path": "services/reports/src/services/report-pdf.renderer.ts",
+      "sha256": "b633b0994b6d5a333375f61e7d8046f9767d4d45425dcbe754f794828038e70c",
+      "lines": [
+        108,
+        134
+      ]
+    }
+  ],
+  "compiledLpr": {
+    "path": "services/lpr/dist/domains/lpr-read.service.js",
+    "sha256": "1f8733b5ef28924b2a2b54cace6bc06c85b13e17e46176af0ce1c75265aa5b50",
+    "historicalUnavailableBranchPresent": true,
+    "qualification": "Compiled code read only; no new native response claimed"
+  },
+  "findings": {
+    "unknownRequestedMetric": "ReportPreviewSchema is strict and exposes windowMs/site/timezone/idempotencyKey only. metric/unit are rejected request keys, not an unavailable report metric.",
+    "forecastMetric": "Every native Reports forecast adapter call fixes daily_detection_count/detections; literal unsupported_metric is a defensive direct-helper guard and has no supported native request trigger.",
+    "supportedMetricUnavailableForScope": "LprReadService.getReportSummary genuinely defines policyHits unavailable/dataThrough null/basis historical_policy_evaluations_not_retained/reason when selected recognition window has no valid immutable observations. No counts are returned. Its compiled branch exists; response not executed here.",
+    "nativeConsumer": "buildSiteReportFacts copies native policyHits completeness/reason/basis and omits numeric metrics for unavailable; enterprise renderer displays status/reason/basis; both native HTML and Chromium PDF use renderEnterpriseReportHtml.",
+    "retainedStates": "Existing R08 retained snapshots already provide missing owner, complete valid zero and stale owner; retained R05 provides partial owner history. No accepted stale test/build/main/cold prefix replayed.",
+    "literalDistinction": "Unavailable selected-window historical evidence is not identical to rejecting unknown metric input or missing optional owner. It is a concrete candidate for the matrix unsupported-metric scenario, pending an exact consumer oracle decision."
+  },
+  "oneMissingCondition": "Specify whether R08 unsupported metric means the native LPR historical policy-hit count unavailable for the selected scope/window (supported metric, evidence not retained), or demands a literal forecast unsupported_metric response; the latter requires a product input contract not currently exposed.",
+  "smallestTailIfLprAccepted": {
+    "nativeTrigger": "Existing controlled LPR/Topology owner getReportSummary for a verified selected camera/window without valid policyEvaluation rows; do not fabricate response or add observations.",
+    "reusedStates": [
+      "R09 retained missing/zero/stale native rows",
+      "R05 retained partial snapshot"
+    ],
+    "assertions": [
+      "Native historical policyHits has reason/basis and no counts",
+      "All five states retain independent provenance and never coerce unavailable to zero",
+      "App native HTML and enterprise Chromium PDF warning text parity from identical frozen data",
+      "One independent cold repeats only this new availability/parity family"
+    ],
+    "effectsRequireSeparateConcreteAdmission": "No executable runtime approval packet assembled in this source-only phase. Reuse existing native owner/helper and controlled audit identity; any new report freeze/summary/artifact write, browser/Chromium owner resources and auth must be enumerated before execution. No grant or product change required for the LPR candidate."
+  },
+  "authCalls": 0,
+  "ownerImports": 0,
+  "ownerStarts": 0,
+  "dbReads": 0,
+  "dbWrites": 0,
+  "fixtureWrites": 0,
+  "productEdits": 0,
+  "stalePrefixReplays": 0
+}

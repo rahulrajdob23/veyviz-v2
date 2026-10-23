@@ -47,6 +47,7 @@ type AnalyticsSimpleMessage = InternalMessage & {
   tenantId: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsOperatorFactsMessage = InternalMessage & {
@@ -69,21 +70,19 @@ type AnalyticsQueueBreachesQuery = {
   calibrationVersion?: string;
 };
 
-type AnalyticsQueueBreachesMessage = InternalMessage & {
-  tenantId: string;
-  query: AnalyticsQueueBreachesQuery & {
-    allowedCameraIds?: string[];
-  };
-};
-
 type AlertStatsMessage = InternalMessage & {
   tenantId: string;
+  view: 'incidents';
+  from: number;
+  to: number;
   agentId?: string;
+  siteId?: string;
   cameraIds?: string[];
   severity?: string;
 };
 
 type InfrastructureAlertCategoryGroup = {
+  resourceId?: string;
   name: string;
   count: number;
   category: string;
@@ -118,6 +117,7 @@ type AnalyticsTrendsMessage = InternalMessage & {
   perimeterId?: string;
   agentId?: string;
   allowedCameraIds?: string[];
+  siteId?: string;
 };
 
 type AnalyticsIdMessage = InternalMessage & {
@@ -394,6 +394,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.global_kpis',
@@ -402,6 +403,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -462,6 +464,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     const effectiveRange = range?.trim() || 'day';
     return this.sendScoped(
@@ -477,6 +480,7 @@ export class AnalyticsService {
             range: effectiveRange,
             perimeterId,
             agentId,
+            siteId,
             allowedCameraIds,
           }) satisfies AnalyticsTrendsMessage,
         ),
@@ -499,7 +503,11 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    period: { from?: number; to?: number; siteId?: string } = {},
   ) {
+    const now = Date.now();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
     return this.sendScoped(
       tenantId,
       'analytics.infrastructure.read',
@@ -526,8 +534,11 @@ export class AnalyticsService {
                 withInternalToken({
                   tenantId,
                   agentId,
-                  cameraIds: allowedCameraIds,
-                  severity: 'critical,high,medium,low,attention',
+                  view: 'incidents',
+                  from: period.from ?? startOfToday.getTime(),
+                  to: period.to ?? now,
+                  ...(period.siteId ? { siteId: period.siteId } : {}),
+                  cameraIds: allowedCameraIds ?? [],
                 }) satisfies AlertStatsMessage,
               )
               .pipe(defaultIfEmpty(undefined)),
@@ -544,24 +555,29 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
   ) {
+    const now = Date.now();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const effectiveQuery = {
+      ...query,
+      from: query.from ?? String(startOfToday.getTime()),
+      to: query.to ?? String(now),
+    };
     return this.sendScoped(
       tenantId,
       'analytics.infrastructure.read',
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send<unknown>(
-          { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches },
-          withContractPayload(
-            API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
-            {
-              tenantId,
-              query: {
-                ...query,
-                allowedCameraIds,
-              },
-            } satisfies AnalyticsQueueBreachesMessage,
-          ),
+        this.alertsAuthorityClient.send<unknown>(
+          { cmd: 'alerts.stats' },
+          withInternalToken({
+            ...effectiveQuery,
+            tenantId,
+            view: 'incidents',
+            type: 'ai_rule_queue_threshold',
+            cameraIds: allowedCameraIds ?? [],
+          }),
         ),
     );
   }
@@ -571,6 +587,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.leaderboards',
@@ -579,6 +596,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -587,6 +605,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.hot_cold_zones',
@@ -595,6 +614,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -630,6 +650,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendSimple(
       'analytics.directory',
@@ -638,6 +659,7 @@ export class AnalyticsService {
       agentId,
       user,
       sourceIp,
+      siteId,
     );
   }
 
@@ -1085,6 +1107,7 @@ export class AnalyticsService {
     agentId?: string,
     user?: RequestUser,
     sourceIp?: string,
+    siteId?: string,
   ) {
     return this.sendScoped(
       tenantId,
@@ -1097,6 +1120,7 @@ export class AnalyticsService {
           withInternalToken({
             tenantId,
             agentId,
+            siteId,
             allowedCameraIds,
           }) satisfies AnalyticsSimpleMessage,
         ),
@@ -1168,14 +1192,31 @@ export class AnalyticsService {
 
     return {
       ...base,
+      ...(stats.completeness === 'complete' || stats.completeness === 'partial'
+        ? { completeness: stats.completeness }
+        : {}),
+      ...(stats.timeBasis === 'detection_event_time'
+        ? { timeBasis: stats.timeBasis }
+        : {}),
+      ...(stats.metric === 'grouped_incidents' ? { metric: stats.metric } : {}),
+      ...(typeof stats.from === 'number' && Number.isSafeInteger(stats.from)
+        ? { from: stats.from }
+        : {}),
+      ...(typeof stats.to === 'number' && Number.isSafeInteger(stats.to)
+        ? { to: stats.to }
+        : {}),
+      ...(typeof stats.generatedAt === 'string' &&
+      stats.generatedAt.length <= 40 && Number.isFinite(Date.parse(stats.generatedAt))
+        ? { generatedAt: stats.generatedAt }
+        : {}),
       alertsByFloor:
-        alertsByFloor.length > 0
+        Array.isArray(stats.byFloorCategory)
           ? alertsByFloor
           : Array.isArray(base.alertsByFloor)
             ? base.alertsByFloor
             : [],
       alertsByZone:
-        alertsByZone.length > 0
+        Array.isArray(stats.byZoneCategory)
           ? alertsByZone
           : Array.isArray(base.alertsByZone)
             ? base.alertsByZone
@@ -1193,13 +1234,17 @@ export class AnalyticsService {
     return rows
       .map((row) => {
         const group = row as AlertStatsCategoryGroup;
-        const name = String(group[nameKey] ?? group[idKey] ?? '').trim();
+        const configuredName = group[nameKey];
+        const name = typeof configuredName === 'string' && configuredName.trim()
+          ? configuredName : String(group[idKey] ?? '');
         const category = String(group.category ?? '').trim();
         const count = Number(group.count ?? 0);
         if (!name || !category || !Number.isFinite(count) || count <= 0) {
           return null;
         }
-        return { name, category, count };
+        return { name, category, count,
+          ...(typeof group[idKey] === 'string' && group[idKey] ? { resourceId: group[idKey] } : {}),
+        };
       })
       .filter((row): row is InfrastructureAlertCategoryGroup => row !== null);
   }

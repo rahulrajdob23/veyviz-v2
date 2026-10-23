@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "stage": "owner_bootstrap_or_final_cleanup",
+  "errorName": "AssertionError",
+  "code": "ERR_ASSERTION",
+  "message": "cold retained event counts identical while capture time independently differs\n+ actual - expected\n\n  {\n    attribution: 'tenant_wide',\n    basis: 'retained_profile_sync_events',\n    capturedAt: null,\n+   completeness: 'unavailable',\n-   completeness: 'partial',\n    dataThrough: null,\n+   reason: 'Re",
+  "driverHash": "d8429d9e9fc5014256572927489a5b76ee93c151a6c8f448afaffd2f28a376c7",
+  "anchorsHash": "cd7d0ea69336a8313a54307c0b5e3a0c9126b99ab54c5b46349ad3e967198e18",
+  "capturedAt": "2026-10-02T23:20:42.817Z"
+}

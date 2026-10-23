@@ -3,6 +3,9 @@ import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'recordings', versionKey: false })
 export class RecordingEntity {
+  @Prop({ enum: [1] })
+  identityVersion?: number;
+
   @Prop({ required: true })
   id!: string;
 

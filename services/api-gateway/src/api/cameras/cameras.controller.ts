@@ -19,7 +19,7 @@ import {
   CameraRegisterSchema,
 } from '../../dto/common';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { getRequestAuditMetadata } from '../../common/request-audit';
+import { getRequestAuditMetadata, resolveRequestSourceIp } from '../../common/request-audit';
 import { CamerasService } from './cameras.service';
 import { AiHdClientAccessService } from './ai-hd-client-access.service';
 import { IamService } from '../iam/iam.service';
@@ -110,6 +110,8 @@ export class CamerasController {
       actorId,
       actorDisplayName,
       audit,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
     );
   }
 

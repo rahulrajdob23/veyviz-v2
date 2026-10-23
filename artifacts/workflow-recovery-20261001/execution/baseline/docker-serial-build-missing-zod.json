@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-10-02T06:45:09.4642116Z",
+  "updatedAt": "2026-10-02T06:47:15.5807453Z",
+  "results": [
+    {
+      "service": "alerts-service",
+      "exitCode": 0,
+      "log": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\docker-build-alerts-service-serial-current.log"
+    },
+    {
+      "service": "analytics-service",
+      "exitCode": 1,
+      "log": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\docker-build-analytics-service-serial-current.log"
+    }
+  ]
+}

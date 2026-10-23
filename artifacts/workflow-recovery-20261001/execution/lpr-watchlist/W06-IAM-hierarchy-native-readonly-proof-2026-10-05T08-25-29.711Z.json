@@ -1,0 +1,1247 @@
+{
+  "kind": "W06.IAM-hierarchy.native-readonly.v1",
+  "completed": true,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "newIdentities": 0,
+  "newGrants": 0,
+  "fullW06Accepted": false,
+  "cases": [
+    {
+      "name": "SITE_camera_only",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "cameraId": "owned-camera"
+      },
+      "allowed": true,
+      "topology": {
+        "siteId": "owned-site",
+        "cameraIds": [
+          "owned-camera",
+          "controlled-local-camera"
+        ]
+      },
+      "permissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "name": "SITE_alias_only",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "cameraId": "controlled-local-camera"
+      },
+      "allowed": true,
+      "topology": {
+        "siteId": "owned-site",
+        "cameraIds": [
+          "owned-camera",
+          "controlled-local-camera"
+        ]
+      },
+      "permissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "name": "SITE_existing_empty_zone_only",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "zoneId": "owned-zone"
+      },
+      "allowed": true,
+      "topology": {
+        "siteId": "owned-site",
+        "zoneId": "owned-zone",
+        "cameraIds": []
+      },
+      "permissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "name": "valid_site_camera_compound",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "siteId": "owned-site",
+        "cameraId": "owned-camera"
+      },
+      "allowed": true,
+      "topology": {
+        "siteId": "owned-site",
+        "cameraIds": [
+          "owned-camera",
+          "controlled-local-camera"
+        ]
+      },
+      "permissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "name": "valid_site_zone_compound",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "siteId": "owned-site",
+        "zoneId": "owned-zone"
+      },
+      "allowed": true,
+      "topology": {
+        "siteId": "owned-site",
+        "zoneId": "owned-zone",
+        "cameraIds": []
+      },
+      "permissions": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "name": "contradictory_site_camera",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "siteId": "W06-foreign-site-26ad8a14",
+        "cameraId": "owned-camera"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "unproved_camera_zone_compound",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "cameraId": "owned-camera",
+        "zoneId": "owned-zone"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "unknown_camera",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "cameraId": "W06-unknown-camera"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "unknown_zone",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "zoneId": "W06-unknown-zone"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "unknown_site",
+      "tenantId": "f06-8c48a3cf",
+      "context": {
+        "siteId": "W06-unknown-site"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "foreign_camera",
+      "tenantId": "w06-foreign-26ad8a14",
+      "context": {
+        "cameraId": "owned-camera"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "foreign_zone",
+      "tenantId": "w06-foreign-26ad8a14",
+      "context": {
+        "zoneId": "owned-zone"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    },
+    {
+      "name": "foreign_site",
+      "tenantId": "w06-foreign-26ad8a14",
+      "context": {
+        "siteId": "owned-site"
+      },
+      "allowed": false,
+      "topology": null,
+      "permissions": []
+    }
+  ],
+  "cleanup": [
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    },
+    {
+      "closed": true
+    }
+  ],
+  "before": {
+    "clone": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "ai_rule_criteria": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "alert_incidents": {
+        "count": 1,
+        "sha256": "02f96dfc7ef53be620fa1e9d68373239bfa8d6dab498af475692d8a97dd641aa"
+      },
+      "alert_types": {
+        "count": 22,
+        "sha256": "3b6f629be39eba5cf89a8eebf93edc90de72ce626c342dc0440e1907c3ea4567"
+      },
+      "alerts": {
+        "count": 1,
+        "sha256": "beff6751f8a03950bc15b6e04f11a697a9e0561b3d7b9f54d708ffd499385abd"
+      },
+      "alerts_daily": {
+        "count": 1,
+        "sha256": "c8e147738af9755c5b0f00bf8c56ab420b99c515cfa826b36e52ea20262cac5c"
+      },
+      "alerts_incident_change_cursors": {
+        "count": 1,
+        "sha256": "4dc2b320a1ccd43bad4bce422b581d0dce74e9994e3830fdaa87aafd4f54ffdf"
+      },
+      "alerts_incident_changes": {
+        "count": 1,
+        "sha256": "e7ad4ba3b0cfc4270b5a6d3fee2a1dfcc649399af4c3d1e5ab06b98adc6bcd31"
+      },
+      "alerts_incident_journal": {
+        "count": 1,
+        "sha256": "880c98d61cb12ccec371a052219b3f0d1059c87511ed1143ecb5d867695c483c"
+      },
+      "alerts_incident_journal_cursors": {
+        "count": 1,
+        "sha256": "4cd04e8e7017338a6adb7904b85bc60bd284abd81f185f7c50ff5d5e2694f5a3"
+      },
+      "alerts_workflow_outbox": {
+        "count": 2,
+        "sha256": "b69aa93e9718e1d945796f0ab5a62a53bd97ce9a759c81059fe2f7c31abec29f"
+      },
+      "camera_calibration_frames": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_calibration_readiness": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_calibrations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_live_states": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "heartbeats": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_live_reader_security_outbox": {
+        "count": 18,
+        "sha256": "6a9a233e55729fbbbf301729a9001e9ec5eec47e5420b24e59e0ac896620bc7e"
+      },
+      "iam_permissions": {
+        "count": 11,
+        "sha256": "5099d259a8e69a9dd114d726b2b8ea31ff50c5f4d30337d2270e71b2e0a6d25d"
+      },
+      "iam_principal_bindings": {
+        "count": 6,
+        "sha256": "c2d5e10a4fe5aaf875c176e98ce837b985edbeb608fac72e19e3cc848031e2f7"
+      },
+      "iam_role_permissions": {
+        "count": 25,
+        "sha256": "3305eae9f52b515eeb50e0d9056e9411e4e209e28f99966085089de92bb90e6f"
+      },
+      "iam_roles": {
+        "count": 6,
+        "sha256": "f861b974adf8988e7c1c04abb4e34933d0ddbc7929259e0e9d5bd743114ea5b2"
+      },
+      "legal_acceptances": {
+        "count": 9,
+        "sha256": "2f7d2206dd78fe847bf92fba40e0b41f11e21735148af4d827646fa7437da572"
+      },
+      "legal_documents": {
+        "count": 3,
+        "sha256": "8a15935cd34ea939afc5976708287b00eecca86bd77cf1d569e425c746a53fa2"
+      },
+      "live_states": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lnpr_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_purpose_catalog": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_vehicle_policies": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_visit_sessions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "notification_delivery_attempts": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "notification_delivery_jobs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "occupancy_counts": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "93fec53b33f7c1743586c03521c2207762a0082cd50bacefc323e4969c659ec6"
+      },
+      "report_delivery_event_outbox": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_scheduled_ticks": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "count": 3,
+        "sha256": "8696e79b02f43c1a9fb6fb9729f247a394efa183da74cc59e6ee8ce3a86dafc3"
+      },
+      "session_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "site_operator_fact_configurations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sites": {
+        "count": 2,
+        "sha256": "32cb1cf1889f86db97f8516f72ae49189d6af4f6f4e26a0293f37b9b70981ac8"
+      },
+      "sync_counters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "topology_sync_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "w06_owned_media_objects": {
+        "count": 3,
+        "sha256": "13f748fee96eb43696f7762eccb48d1010ddf1a26ee992d75240cc41341ca74d"
+      },
+      "watchlist_matches": {
+        "count": 1,
+        "sha256": "eae47734b6303d76541c4afa816eafd2c5ac6e25335be9d4c90540ed4f3395ea"
+      },
+      "watchlist_people": {
+        "count": 1,
+        "sha256": "76a02b32037b0d532782c10453cfed6cc40994055aa684df1391715edda61db2"
+      },
+      "watchlist_policies": {
+        "count": 2,
+        "sha256": "4d6b70d741fe98f9914ce86bb505df8dda907dcf6a7f887d0f1a8f02e323d468"
+      },
+      "watchlist_subscribers": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "watchlist_sync_configs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    },
+    "original": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "alert_incidents": {
+        "count": 1,
+        "sha256": "15495cde3f917496acb8d4e9335b428d92a3db1c47a7df07bef8a2fa81e0c79c"
+      },
+      "alert_types": {
+        "count": 1,
+        "sha256": "f1bf1db0a4ffae18c696d65b152ca20e71d088f3109563b04e05a76671400173"
+      },
+      "alerts": {
+        "count": 1,
+        "sha256": "fe4eb5cc351e01e0ad5d70b6608c60447f8d18f3e2c7432e52b3ab2a85b19cbf"
+      },
+      "alerts_daily": {
+        "count": 1,
+        "sha256": "ccd580a7bc9e2643645121cc70697d5ef2d61d2447cf65cb8b3f18b7f89870be"
+      },
+      "alerts_incident_journal": {
+        "count": 1,
+        "sha256": "66784a550b9db6eded990fbef5446fdf8ae10234f256ac612b5704f3124aa113"
+      },
+      "alerts_incident_journal_cursors": {
+        "count": 1,
+        "sha256": "6fced94333198508ae45044e57cf78497ed42c31e6b6b0e1159263757182416c"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "f06_live": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_occupancy": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_agents": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_cameras": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06physicalreportobjects": {
+        "count": 1,
+        "sha256": "b46724d5c30fd2352c5060535dbe5e87b6e0f04e7f366a064fe7d8c0271f81c8"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_permissions": {
+        "count": 6,
+        "sha256": "a0a2f1cd32595a7bba72ceb02c779e2e1c42960973170dca10d9c4455f0670dc"
+      },
+      "iam_principal_bindings": {
+        "count": 2,
+        "sha256": "19bc5fc314a9eaabad762ce55f8650722a754daf4c2ff19001553dedee06f907"
+      },
+      "iam_role_permissions": {
+        "count": 6,
+        "sha256": "cc85730292582db265c94be5f16e1dc4c894a571bfdbdeeb1c233553151e1006"
+      },
+      "iam_roles": {
+        "count": 1,
+        "sha256": "698b97b0e25bcca8cbdfd24b1438803e098f19e325ea51b31aa197c8833bb77a"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "032382fd7a18620ce0c3a2ffee2b5cee1fb849a52b0967f2f74c15c1d3c44a75"
+      },
+      "report_scheduled_ticks": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "count": 2,
+        "sha256": "ec9accbfae834188366c301c3281f069a963a59534049d0a242cdc3710a71573"
+      },
+      "sites": {
+        "count": 1,
+        "sha256": "da2ad6523d2c7440d5cf4fe0d6654e54208846d449a00916ba9b89a11deab95c"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    }
+  },
+  "topology": {
+    "port": 54850,
+    "sameOwnedForeignSite": true,
+    "foreignCameraCount": 0,
+    "nativeIamAuthorizationClient": true,
+    "nativeConfigurationOwner": true,
+    "configurationWrites": false,
+    "qualification": "Selected existing R09 exported class/clone wiring; not a fixed-name default factory assertion."
+  },
+  "iamMutations": [],
+  "lifecycle": {
+    "policyAudit": "Nest auditApp owns init/destroy exactly once",
+    "iam": "Nest IAM app owns native init",
+    "sessionRevocations": "Nest IAM app owns init/destroy",
+    "topologyReferences": "Nest IAM app owns destroy",
+    "policyAuditClient": "Nested IAM dependency has one explicit cleanup"
+  },
+  "iam": {
+    "port": 54855,
+    "auditDatabase": "workflow_w06_audit_26ad8a1446c443b1aafeb17999870e63",
+    "modelCollections": {
+      "permission": "iam_permissions",
+      "role": "iam_roles",
+      "rolePermission": "iam_role_permissions",
+      "binding": "iam_principal_bindings",
+      "destroyed": "iam_destroyed_principals",
+      "security": "iam_live_reader_security_outbox",
+      "revocations": "session_revocations"
+    },
+    "realSubjects": [
+      {
+        "key": "operator",
+        "realm": "f06-8c48a3cf",
+        "sub": "2bf7da32-babe-461f-970d-a3a1bd31148c"
+      },
+      {
+        "key": "viewer",
+        "realm": "f06-8c48a3cf",
+        "sub": "7af2337f-318c-4f24-ac9e-cc6d898e2b6d"
+      },
+      {
+        "key": "foreign",
+        "realm": "w06-foreign-26ad8a14",
+        "sub": "bb568480-138b-4adc-a946-bdf1b2e68b0b"
+      }
+    ],
+    "newRoleIds": [
+      "a94cd3fa-8aab-4663-a6e7-7d21616856a9",
+      "b7527d75-b34a-4d17-9a57-4760abf80da3",
+      "e335976d-e6ca-4d0d-bc7a-8a52d707e80c",
+      "0ac6c9a2-6ae3-43d9-ac6a-421c1a533808",
+      "b710a44e-a903-4d51-9950-8f75a78e538a",
+      "bcf793e9-abb8-426b-a75e-7f0f88643084"
+    ],
+    "nativeTransactions": true,
+    "auditOwner": "PolicyAuditRuntimeService",
+    "catalogKeys": [
+      "watchlist.people.read",
+      "watchlist.matches.read",
+      "watchlist.people.write",
+      "analytics.infrastructure.read",
+      "report.summary.read"
+    ],
+    "scopeProposalSha256": "7c199b563b1f424e9f3ecc913db79230f6020ae9ab380ca784a8b2df1edd8766"
+  },
+  "iamScopeChecks": [
+    {
+      "human": "operator",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "human": "operator",
+      "context": {
+        "siteId": "owned-site"
+      },
+      "returnedKeys": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "watchlist.people.write"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "recording.files.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "camera.registry.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "topology.sites.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "operator",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "viewer",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "viewer",
+      "context": {
+        "siteId": "owned-site"
+      },
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read",
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "recording.files.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "camera.registry.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "topology.sites.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "viewer",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": [
+        "owned-camera",
+        "controlled-local-camera"
+      ]
+    },
+    {
+      "human": "foreign",
+      "context": null,
+      "returnedKeys": [
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "foreign",
+      "context": {
+        "siteId": "W06-foreign-site-26ad8a14"
+      },
+      "returnedKeys": [
+        "alerts.alerts.read",
+        "analytics.infrastructure.read",
+        "camera.registry.read",
+        "recording.files.read",
+        "topology.sites.read",
+        "report.summary.read",
+        "watchlist.matches.read",
+        "watchlist.people.read"
+      ]
+    },
+    {
+      "human": "foreign",
+      "action": "alerts.alerts.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "recording.files.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "camera.registry.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "topology.sites.read",
+      "returnedCameraIds": []
+    },
+    {
+      "human": "foreign",
+      "action": "analytics.infrastructure.read",
+      "returnedCameraIds": []
+    }
+  ],
+  "snapshotBinding": {
+    "requestedContext": {
+      "cameraId": "owned-camera",
+      "sourceIp": "127.0.0.1"
+    },
+    "returnedScopes": [
+      "camera:owned-camera",
+      "source-ip:127.0.0.1"
+    ],
+    "qualification": "Native controller/TCP attach receives original requested scopes; synthetic contract metadata, signing disabled, no human session claim."
+  },
+  "lineage": {
+    "services/iam/dist/clients/keycloak-admin.service.js": "a6a58865d4c31129a173bdfcc493ec8d0c8d6f0769d986f4981e3853ac6e051e",
+    "services/iam/dist/clients/policy-audit.client.js": "e7753ea44b78c8426c219354c86e09ea7694fa6e17d7617b339bf8997dd6f557",
+    "services/iam/dist/clients/topology-camera-references.client.js": "553f2d50f61b423d7df2af3244c1cb867295b9aa1a8a8814dec7fd89616c8c9d",
+    "services/iam/dist/domain/authorization-snapshot-signer.js": "c368a8b85c36152d9a4c05a49d06eb4eb7b74fe4d2be67cd3b64747d84b162b5",
+    "services/iam/dist/domain/iam.service.js": "78a188cc91d62013b397192c7793ce85ef382c7f96e6dc74b8bec44e8e391982",
+    "services/iam/dist/domain/keycloak-provisioner.service.js": "6117a4758403ea44b055fbe753d1934b2b5738d9f70e8a39f6469b2878d2d810",
+    "services/iam/dist/domain/live-reader-security-outbox.service.js": "5751a4848c75d79db4a9a54d13c5d111241fcd7e6ed4448c1370858b3eb8a004",
+    "services/iam/dist/domain/session-revocations.service.js": "8930546b0d752b0a66c94b1eedc3c1376e021108b9880ed73041139d43f1652b",
+    "services/iam/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services/iam/dist/iam.controller.js": "668c6bbbef63ac973e70d44afa48659ba334983b5d0d9438ee764c94d394f3e1",
+    "services/iam/dist/models/iam-destroyed-principal.model.js": "73bee7ade1952c5e3b0880e6b13da36379fb884e027b1fba702a7f0351b9e52a",
+    "services/iam/dist/models/iam-permission.model.js": "c6e3915211d3b9196dbaa1551a7cf77a483161d77dd0cae37c785a5d0b10fce8",
+    "services/iam/dist/models/iam-principal-binding.model.js": "6a04d7d6eacd03ce7d9e7ece1b89a72e16880f17dc9fe68088e561fefa543ea2",
+    "services/iam/dist/models/iam-role-permission.model.js": "08b54c71a68156ca02df3a05d3ac0f3172bc67daa6217c53443232f79bd3db91",
+    "services/iam/dist/models/iam-role.model.js": "cf984d3d7fd5636ba8267339372a23a89556f6d35d6f912a9743b56c874692ed",
+    "services/iam/dist/models/live-reader-security-outbox.model.js": "de188440bbfd0a885cd67554085ac383a529ef5436d6a5b2fe0d5cfc15e91b97",
+    "services/iam/dist/models/session-revocation.model.js": "81eecfbefcb07295aa3632f2ec86b8dac06b847788c1895a5d4a2e958d1f3e37",
+    "services/iam/src/clients/keycloak-admin.service.ts": "43ab4148dc8fa35bb1468026745a9109e421bb8a5a68db4760c28c0e1924edab",
+    "services/iam/src/clients/policy-audit.client.ts": "ac37b0cef0d418d85d4db397a5691ae33c02f768f47cbb8cdd8d4435f7eb13d7",
+    "services/iam/src/clients/topology-camera-references.client.ts": "48631158bfdd6618c48a813ceab43c0d6812c0e6aa1e7bfc94acb09d259dd855",
+    "services/iam/src/domain/authorization-snapshot-signer.ts": "2394659a832ef1693308c6fa4e603b5182790c945d0a202aca73d8608c17689a",
+    "services/iam/src/domain/iam.service.ts": "d94067ed6c68488bbf5bc905892d8432c8846b1a59b62664552ede989d1ca098",
+    "services/iam/src/domain/keycloak-provisioner.service.ts": "4106f29642751977baa80dbb2de7e87035d9057bc0a976cdf1c08193b6271870",
+    "services/iam/src/domain/live-reader-security-outbox.service.ts": "5432aa27ea599a13f18da7eccc33a1f72eacfcc57ce4e8c57fe8f9ba38fb9f61",
+    "services/iam/src/domain/session-revocations.service.ts": "960acba20c26c1c1072a89c9c9ea6113a8a51da62a1d7fb83ff0d14a6e8767a4",
+    "services/iam/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services/iam/src/iam.controller.ts": "4bd47f824212e13fe6d4045f3766371165fad5ac80d92cb7d8f06fe812c43fd8",
+    "services/iam/src/models/iam-destroyed-principal.model.ts": "1b397322d9dd775f929c1e105dac3c73561f24f457f2ac79ae6d74f03efa1bac",
+    "services/iam/src/models/iam-permission.model.ts": "54bad4c077d7dec1138dfc11edc18f478770fc84482a71e6139d689dbf414b79",
+    "services/iam/src/models/iam-principal-binding.model.ts": "8e84dc0228ff97d35eee1336c3a9beb17e31cdf0200efd816cf449ee3026a816",
+    "services/iam/src/models/iam-role-permission.model.ts": "c48926a328817d08f0f2f02189a5b9cf4d2706f339e2df280eaff258dc62f4bf",
+    "services/iam/src/models/iam-role.model.ts": "3984eec519c9b67ba53579064379dfbc61826fa3554192d1528a5991f4f98a2e",
+    "services/iam/src/models/live-reader-security-outbox.model.ts": "7d9168d1133971cb774280f3827599398f904cea17452228bd61ccdfc36cf347",
+    "services/iam/src/models/session-revocation.model.ts": "293d23d7cd34ac70985910d4fc55f88fe2b65dfc895056dbc52fa47e5eaf16a8",
+    "services/policy-audit/dist/policy-audit-runtime.service.js": "4d8000548070be2e08dc0423ae81004cb3cef1201e457ed9eaf548bbc05c2d93",
+    "services/policy-audit/dist/policy-audit.controller.js": "d205474fd082fbf47c51f0a3bb7002ea5e4aff43381e64dcdf034183d3f41448",
+    "services/policy-audit/src/policy-audit-runtime.service.ts": "c88aaa9e23b2c5f374060e5a460dfe3548f013138b99948ebbd1d485890329ae",
+    "services/policy-audit/src/policy-audit.controller.ts": "d99c8fb0fd22d4511b2366a8f1f02a23074210831a0d016db8b7fb6d72b109a8",
+    "services/topology/dist/domains/topology/site-operator-fact-configuration.controller.js": "089367c091bea4e6465e58bd56722ef10172ae7e7018ba24179a2d61a9df6c56",
+    "services/topology/dist/domains/topology/topology.controller.js": "931cea6651da4c10dbac8ec961ccaf57ed3e46358b5f0cb01c9177b12c3259a5",
+    "services/topology/dist/domains/topology/topology.service.js": "deb0c49f95ad4810a2ee866ce799c519a4eeed78af54d1509b06250f76451552",
+    "services/topology/dist/http-rpc-exception.filter.js": "9a7e10bbb4f06fac95936ef0c62f036e343211ae00fd967efc8a757961f45dec",
+    "services/topology/dist/models/agent.model.js": "6c21f6be4d2abb0e1c0b3a0caad3c1579f13762f7f0c761d8aaa889d7024d250",
+    "services/topology/dist/models/ai-rule-criteria.model.js": "94d875b39b09c65645a2ece0784864552d81b2c2da8348411aa8a9cec0b39047",
+    "services/topology/dist/models/camera-calibration-frame.model.js": "2ae4fc39e1cb9cd4802c980e59a22c6b8c95354097c1c9bb070417309590b92d",
+    "services/topology/dist/models/camera-calibration-readiness.model.js": "536c2749a783207a0862d80269c15dc030b186a66bc5a0d7775f1856826e03fb",
+    "services/topology/dist/models/camera-calibration.model.js": "513e276f5cd312ab1ad0ddf69717eede3f9eb20c1fe24d6d7b9661950aece528",
+    "services/topology/dist/models/camera.model.js": "abf95b45c0c239be126a9c0340af7fe09b9b11dc95437f1c6ca5813bdb627543",
+    "services/topology/dist/models/site-operator-fact-configuration.model.js": "6b35ac560eb4055dd86b8424d7585f4f072c637dde5682552c39c24dd0cf6634",
+    "services/topology/dist/models/site.model.js": "887477d206c2cc0b3c533e1b14fe86a55f6167752bbd31704600d7c9b42e3e91",
+    "services/topology/dist/models/sync-counter.model.js": "59a7253c013b63b00c80c79b5b5e8e44d2e140605bf22fd11e9ad7d9dd7cf2be",
+    "services/topology/dist/models/topology-sync-event.model.js": "8f0267b3da3594321b209fe7384b136dd15a13da94fcf27407725a149b8c3907",
+    "services/topology/dist/models/zone.model.js": "30afa0280e9d33f788d0141275ff1464e3080014855a16fc986ed7b8b42c6feb",
+    "services/topology/dist/services/agents.service.js": "52962d2dfc64fb8a809ca5109118d2eaafdbc4e725a3ada57a1b22c4d593bb9b",
+    "services/topology/dist/services/ai-rule-criteria.service.js": "44959005abd06a4250c62307244b208ebf183476e39ffdb82930c9d4ecbbf024",
+    "services/topology/dist/services/camera-calibration-frames.service.js": "38e9243918c08fd536c5b40ac21a3178ab445e43346606ad02334b71ae7af607",
+    "services/topology/dist/services/camera-calibration-readiness.service.js": "fb9adaa0fd463d7595a2ec0c7f767b2ed5277bc47135d36fd5867f1971b7ae91",
+    "services/topology/dist/services/camera-calibrations.service.js": "359a8410d9f28bef0101b1883d07efee2104996e1045e0590d99b46855eeee72",
+    "services/topology/dist/services/cameras.service.js": "40dce0ee4a4100af4910631584aaeee9d6ccb9c1df423155f96d222d6bfb2387",
+    "services/topology/dist/services/derived-measurement-configuration.service.js": "3582932d6724a95c495048da4786cc33a8f8a43869ffccfcf46d61b46efde353",
+    "services/topology/dist/services/iam-authorization.client.js": "7f2246f39f15398bd52b115b2645310e0c6255967dbc80530387ef840ef0f0ab",
+    "services/topology/dist/services/site-operator-fact-configuration.service.js": "12f0b33e650c65e7c7a47ba474c358004484977d6eca1681cbebf98f39381597",
+    "services/topology/dist/services/sites.service.js": "66ef6a87015b659401670af3cbfe6926cc38e3903faed6b11a622a3b7fcdbedd",
+    "services/topology/dist/services/topology-reference-validation.service.js": "cebb5c65c11c4a731aa506609e3d494b5885c94dd65013c9b170d364790e6579",
+    "services/topology/dist/services/topology-sync-outbox.service.js": "0234d1279e4576dd396b584a1a8960d04ec7da483b6f8ddf5ead8e1953bc4a21",
+    "services/topology/dist/services/zones.service.js": "b4f895555a5f55972eadb780d818ae7f1002c58995ba08fcd74ebfeca2b862d7",
+    "services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts": "6827cb536ea0544800abbbf2185b2ba0a2b2a31a9ceef49f74529db58a3f53aa",
+    "services/topology/src/domains/topology/topology.controller.ts": "5697ee900a601add8130bcd64546136587f44e29da057259b47bdf1b496856b4",
+    "services/topology/src/domains/topology/topology.service.ts": "053556b30c8fed5567325e1b5e19d522a559e707b6a6fb2ba6b19dec13353cc6",
+    "services/topology/src/http-rpc-exception.filter.ts": "f49f40c32daf19e6e59517eac3252f1c2687f545a1a3d9b585582e841abe3763",
+    "services/topology/src/models/agent.model.ts": "08aa4470d592c75934f65c7d8cb27797ed8709c09c8799b0a2b139983f54c9c1",
+    "services/topology/src/models/ai-rule-criteria.model.ts": "1781d418105295db6caa9b01db846b7345a39c0b1f833087eb729856668976ab",
+    "services/topology/src/models/camera-calibration-frame.model.ts": "065242ce664cc86231e0e2c674246ad196aabcd3891e39bed39ac11beac61050",
+    "services/topology/src/models/camera-calibration-readiness.model.ts": "d42d6f14c7bf762964b50df860da0e71ae547d3ec256333dadc8859f5ccaf910",
+    "services/topology/src/models/camera-calibration.model.ts": "fb6c76cbe523d47fee34ce6856ab8f229168ae5ad9077743f2f3a65ba4946132",
+    "services/topology/src/models/camera.model.ts": "dfd91c79da314039845fd2bb3a54764d510e3ace6ff79079eeb4ea3fefa526d4",
+    "services/topology/src/models/site-operator-fact-configuration.model.ts": "ebb52054f62a255132e967c2c5ea7367e0e27bf3eb07d29b3da7fd26de57b2ab",
+    "services/topology/src/models/site.model.ts": "743d959181086850c6cf0a0486cbb4ca17bd80b4d04794dc648b3ae8ea609ead",
+    "services/topology/src/models/sync-counter.model.ts": "041b8ca4d0a5950d6f938cd941d4dba5c453ab7798c39d9ddeb7fb69d3257e15",
+    "services/topology/src/models/topology-sync-event.model.ts": "74c6aecd1901bda3c7ec1950264799f5e9236faab714bf17f9bebbdd440518bf",
+    "services/topology/src/models/zone.model.ts": "8473d2fc5fd09af15b702a330437af971da24c84f14b6d2c968b497f0fdf543b",
+    "services/topology/src/services/agents.service.ts": "dcb24d8199f3f738f81be39120838ab5147339afe0e06d65631933576c48de17",
+    "services/topology/src/services/ai-rule-criteria.service.ts": "4b1cbd8403c921a2668aa9e49be4cb02136ae7d0a1a9b7de1de29bb7e1d9ee4e",
+    "services/topology/src/services/camera-calibration-frames.service.ts": "368965fb51edc6e3afffcdaaacf0abcf97f68e3d20cbe3cac953a65a8f904be5",
+    "services/topology/src/services/camera-calibration-readiness.service.ts": "b22a2fd9e80c377cb48dd14cf9c9422997798d0bb18e97eb66c1ffe7473991ba",
+    "services/topology/src/services/camera-calibrations.service.ts": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d",
+    "services/topology/src/services/cameras.service.ts": "ecf0e135b37d515f7072a44dd1711223aa6e29f247557173a6dcb10c5993c127",
+    "services/topology/src/services/derived-measurement-configuration.service.ts": "f8f71f88fd10fb6e890648d363d0d2775ed4203b4c635eb76ea5b2f9e2753fa2",
+    "services/topology/src/services/iam-authorization.client.ts": "3e594ae75faab89e9f8e40e3495e0191052c2ca8cc2bfffecb92719b9471cc7c",
+    "services/topology/src/services/site-operator-fact-configuration.service.ts": "4eb1612031bee921fb74e2cfd560a619f86c215a132e1022547e9e36e050c4c9",
+    "services/topology/src/services/sites.service.ts": "c7b7fc592cf0ccecb68c2042802465cf97e6974f14c26303a459162ce5cc56c2",
+    "services/topology/src/services/topology-reference-validation.service.ts": "2c6b1d8dec12fbc924259092767e0b533c6a1e8ce758a21a744f133b07665a46",
+    "services/topology/src/services/topology-sync-outbox.service.ts": "4670ac29f5964c5a63a059bfe8bf9136ddebceba8272796d7a90edc3352d6cc7",
+    "services/topology/src/services/zones.service.ts": "7cd03abb915031d8dc2f9e3ca4a0f5f1ad4ab12895bfcafa2787cd41c9b39e23"
+  },
+  "qualification": "Actual retained six SITE/global bindings over native Topology and IAM controllers/TCP. ZONE/CAMERA grant positives and reassignment are pure source tests; no such retained grant or topology mutation is invented.",
+  "resourcesClosed": true,
+  "after": {
+    "clone": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "ai_rule_criteria": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "alert_incidents": {
+        "count": 1,
+        "sha256": "02f96dfc7ef53be620fa1e9d68373239bfa8d6dab498af475692d8a97dd641aa"
+      },
+      "alert_types": {
+        "count": 22,
+        "sha256": "3b6f629be39eba5cf89a8eebf93edc90de72ce626c342dc0440e1907c3ea4567"
+      },
+      "alerts": {
+        "count": 1,
+        "sha256": "beff6751f8a03950bc15b6e04f11a697a9e0561b3d7b9f54d708ffd499385abd"
+      },
+      "alerts_daily": {
+        "count": 1,
+        "sha256": "c8e147738af9755c5b0f00bf8c56ab420b99c515cfa826b36e52ea20262cac5c"
+      },
+      "alerts_incident_change_cursors": {
+        "count": 1,
+        "sha256": "4dc2b320a1ccd43bad4bce422b581d0dce74e9994e3830fdaa87aafd4f54ffdf"
+      },
+      "alerts_incident_changes": {
+        "count": 1,
+        "sha256": "e7ad4ba3b0cfc4270b5a6d3fee2a1dfcc649399af4c3d1e5ab06b98adc6bcd31"
+      },
+      "alerts_incident_journal": {
+        "count": 1,
+        "sha256": "880c98d61cb12ccec371a052219b3f0d1059c87511ed1143ecb5d867695c483c"
+      },
+      "alerts_incident_journal_cursors": {
+        "count": 1,
+        "sha256": "4cd04e8e7017338a6adb7904b85bc60bd284abd81f185f7c50ff5d5e2694f5a3"
+      },
+      "alerts_workflow_outbox": {
+        "count": 2,
+        "sha256": "b69aa93e9718e1d945796f0ab5a62a53bd97ce9a759c81059fe2f7c31abec29f"
+      },
+      "camera_calibration_frames": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_calibration_readiness": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_calibrations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "camera_live_states": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "heartbeats": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_live_reader_security_outbox": {
+        "count": 18,
+        "sha256": "6a9a233e55729fbbbf301729a9001e9ec5eec47e5420b24e59e0ac896620bc7e"
+      },
+      "iam_permissions": {
+        "count": 11,
+        "sha256": "5099d259a8e69a9dd114d726b2b8ea31ff50c5f4d30337d2270e71b2e0a6d25d"
+      },
+      "iam_principal_bindings": {
+        "count": 6,
+        "sha256": "c2d5e10a4fe5aaf875c176e98ce837b985edbeb608fac72e19e3cc848031e2f7"
+      },
+      "iam_role_permissions": {
+        "count": 25,
+        "sha256": "3305eae9f52b515eeb50e0d9056e9411e4e209e28f99966085089de92bb90e6f"
+      },
+      "iam_roles": {
+        "count": 6,
+        "sha256": "f861b974adf8988e7c1c04abb4e34933d0ddbc7929259e0e9d5bd743114ea5b2"
+      },
+      "legal_acceptances": {
+        "count": 9,
+        "sha256": "2f7d2206dd78fe847bf92fba40e0b41f11e21735148af4d827646fa7437da572"
+      },
+      "legal_documents": {
+        "count": 3,
+        "sha256": "8a15935cd34ea939afc5976708287b00eecca86bd77cf1d569e425c746a53fa2"
+      },
+      "live_states": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lnpr_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_purpose_catalog": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_vehicle_policies": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "lpr_visit_sessions": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "notification_delivery_attempts": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "notification_delivery_jobs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "occupancy_counts": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "93fec53b33f7c1743586c03521c2207762a0082cd50bacefc323e4969c659ec6"
+      },
+      "report_delivery_event_outbox": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_scheduled_ticks": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "count": 3,
+        "sha256": "8696e79b02f43c1a9fb6fb9729f247a394efa183da74cc59e6ee8ce3a86dafc3"
+      },
+      "session_revocations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "site_operator_fact_configurations": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "sites": {
+        "count": 2,
+        "sha256": "32cb1cf1889f86db97f8516f72ae49189d6af4f6f4e26a0293f37b9b70981ac8"
+      },
+      "sync_counters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "topology_sync_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "w06_owned_media_objects": {
+        "count": 3,
+        "sha256": "13f748fee96eb43696f7762eccb48d1010ddf1a26ee992d75240cc41341ca74d"
+      },
+      "watchlist_matches": {
+        "count": 1,
+        "sha256": "eae47734b6303d76541c4afa816eafd2c5ac6e25335be9d4c90540ed4f3395ea"
+      },
+      "watchlist_people": {
+        "count": 1,
+        "sha256": "76a02b32037b0d532782c10453cfed6cc40994055aa684df1391715edda61db2"
+      },
+      "watchlist_policies": {
+        "count": 2,
+        "sha256": "4d6b70d741fe98f9914ce86bb505df8dda907dcf6a7f887d0f1a8f02e323d468"
+      },
+      "watchlist_subscribers": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "watchlist_sync_configs": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    },
+    "original": {
+      "agents": {
+        "count": 1,
+        "sha256": "6f965302d55a3ac60d1aa77244892ece597cd598a1b9f12497bfc08ec18a8ded"
+      },
+      "alert_incidents": {
+        "count": 1,
+        "sha256": "15495cde3f917496acb8d4e9335b428d92a3db1c47a7df07bef8a2fa81e0c79c"
+      },
+      "alert_types": {
+        "count": 1,
+        "sha256": "f1bf1db0a4ffae18c696d65b152ca20e71d088f3109563b04e05a76671400173"
+      },
+      "alerts": {
+        "count": 1,
+        "sha256": "fe4eb5cc351e01e0ad5d70b6608c60447f8d18f3e2c7432e52b3ab2a85b19cbf"
+      },
+      "alerts_daily": {
+        "count": 1,
+        "sha256": "ccd580a7bc9e2643645121cc70697d5ef2d61d2447cf65cb8b3f18b7f89870be"
+      },
+      "alerts_incident_journal": {
+        "count": 1,
+        "sha256": "66784a550b9db6eded990fbef5446fdf8ae10234f256ac612b5704f3124aa113"
+      },
+      "alerts_incident_journal_cursors": {
+        "count": 1,
+        "sha256": "6fced94333198508ae45044e57cf78497ed42c31e6b6b0e1159263757182416c"
+      },
+      "cameras": {
+        "count": 1,
+        "sha256": "2e8038e6313e7b596a731a28b24b5605dc2abc1463d1598ef1f85050352278da"
+      },
+      "f06_live": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_occupancy": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeter_events": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_perimeters": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_agents": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06_report_cameras": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "f06physicalreportobjects": {
+        "count": 1,
+        "sha256": "b46724d5c30fd2352c5060535dbe5e87b6e0f04e7f366a064fe7d8c0271f81c8"
+      },
+      "iam_destroyed_principals": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "iam_permissions": {
+        "count": 6,
+        "sha256": "a0a2f1cd32595a7bba72ceb02c779e2e1c42960973170dca10d9c4455f0670dc"
+      },
+      "iam_principal_bindings": {
+        "count": 2,
+        "sha256": "19bc5fc314a9eaabad762ce55f8650722a754daf4c2ff19001553dedee06f907"
+      },
+      "iam_role_permissions": {
+        "count": 6,
+        "sha256": "cc85730292582db265c94be5f16e1dc4c894a571bfdbdeeb1c233553151e1006"
+      },
+      "iam_roles": {
+        "count": 1,
+        "sha256": "698b97b0e25bcca8cbdfd24b1438803e098f19e325ea51b31aa197c8833bb77a"
+      },
+      "recordings": {
+        "count": 1,
+        "sha256": "032382fd7a18620ce0c3a2ffee2b5cee1fb849a52b0967f2f74c15c1d3c44a75"
+      },
+      "report_scheduled_ticks": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "report_settings": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "reportRuns": {
+        "count": 2,
+        "sha256": "ec9accbfae834188366c301c3281f069a963a59534049d0a242cdc3710a71573"
+      },
+      "sites": {
+        "count": 1,
+        "sha256": "da2ad6523d2c7440d5cf4fe0d6654e54208846d449a00916ba9b89a11deab95c"
+      },
+      "zones": {
+        "count": 1,
+        "sha256": "6577d8ffe39ab4d3fe6f3bc45983f6d0ecdabd74dffcb7f37f4341cc77ce5e4e"
+      }
+    }
+  },
+  "wholeGraphsExact": true,
+  "nativeExit": 0,
+  "helperSHA256": "eb6e728143ef85bc34e0b9632d367855457e8c77c04d773444f6b5f5f0e11eab"
+}

@@ -3,6 +3,53 @@ import type { ForensicsSearchRecord } from '../../services/forensics.types';
 import { ForensicsOwnerFacade } from './forensics-owner.facade';
 
 describe('ForensicsOwnerFacade', () => {
+  it('keeps held evidence readable through saved authorized paths beyond the nominal lifecycle age', async () => {
+    const { facade } = setup();
+    const locator = 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/forensics/uploads/search-1/task-1/result-1/frame-upload-1.jpg';
+    const grant = { locator, retentionDays: 30, uploadedAt: '2025-01-01T00:00:00.000Z', temporaryHold: true, generation: '1' };
+    const record = { id: 'search-1', tenantId: 'tenant-a', status: 'done', createdAt: '2026-10-14T00:00:00.000Z',
+      updatedAt: '2026-10-14T00:00:00.000Z', source: { type: 'approvedUrl', cameraId: 'cam-1', url: 'https://approved.example/source.mp4' },
+      people: [], errors: [], results: [{ id: 'result-1', cameraId: 'cam-1', frameUrl: locator }],
+      tasks: [{ taskId: 'task-1', status: 'done', evidenceUploads: [grant] }],
+    } as unknown as ForensicsSearchRecord;
+    const savedPath = ['items', '0', 'frameUrl'];
+    await expect(facade.readEvidence('tenant-a', record, { principal }, savedPath)).resolves.toEqual({
+      tenantId: 'tenant-a', bucket: 'private-evidence',
+      objectKey: 'tenants/tenant-a/forensics/uploads/search-1/task-1/result-1/frame-upload-1.jpg',
+    });
+    expect((await facade.projectForRead('tenant-a', record, { principal })).items[0].frameUrl)
+      .toContain('/web-api/media/forensics/search-1/evidence?path=');
+    expect(record.results[0].frameUrl).toBe(locator);
+  });
+  it('never exposes internal upload reservations or callback assignments in public status', () => {
+    const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
+    const projected = facade.project({ id: 'search-1', tenantId: 'tenant-a', status: 'running', createdAt: '2026-10-14T00:00:00.000Z',
+      updatedAt: '2026-10-14T00:00:00.000Z', source: { type: 'approvedUrl', url: 'https://approved.example/source.mp4' },
+      people: [], results: [], errors: [], tasks: [{ taskId: 'task-1', status: 'running', assignedCallbackClientId: 'private-client',
+        callbackAssignmentVersion: 1, evidenceUploads: [{ bucket: 'private-bucket', objectKey: 'private-key' }] }],
+    } as unknown as ForensicsSearchRecord);
+    expect(JSON.stringify(projected)).not.toMatch(/evidenceUploads|assignedCallbackClientId|callbackAssignmentVersion|private-client|private-bucket|private-key/);
+  });
+  it('carries the committed original recording offset after scoped result filtering', () => {
+    const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
+    const record = { id: 'search-offset', tenantId: 'tenant-a', status: 'done', createdAt: '2026-10-02T00:00:00.000Z',
+      updatedAt: '2026-10-02T00:01:00.000Z', people: [], tasks: [], errors: [],
+      source: { type: 'recording', recordingId: 'recording-a', cameraId: 'cam-1',
+        url: 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret',
+        recordingInterval: { from: '2026-10-02T00:00:00.000Z', to: '2026-10-02T00:00:16.470Z', basis: 'recordings_owner' } },
+      results: [
+        { id: 'hidden', personId: 'p1', personName: 'P1', cameraId: 'cam-2', capturedAt: '2026-10-02T00:00:01.000Z', recordingUrl: 'gs://private-evidence/tenants/tenant-a/original.mp4' },
+        { id: 'visible', personId: 'p1', personName: 'P1', cameraId: 'cam-1', capturedAt: '2026-10-02T00:00:05.000Z', recordingUrl: 'gs://private-evidence/tenants/tenant-a/original.mp4' },
+      ],
+    } as unknown as ForensicsSearchRecord;
+    const projected = facade.project(record, new Set(['cam-1']));
+    expect(projected.items).toHaveLength(1);
+    expect(projected.items[0].recordingUrl).toBe('/web-api/media/forensics/search-offset/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5');
+    expect(JSON.stringify(projected)).not.toMatch(/storage.googleapis|private-evidence|Signature|secret/);
+    expect(record.results).toHaveLength(2);
+    expect(record.source.url).toContain('Signature=secret');
+  });
+
   const originalEnv = { ...process.env };
 
   afterEach(() => {
@@ -198,25 +245,82 @@ describe('ForensicsOwnerFacade', () => {
     ).toThrow(ForbiddenException);
   });
 
-  it('publishes the owner projection through the tenant-scoped dependency facade', async () => {
+  it('publishes only a targeted job notice, including after its source camera grant is revoked', async () => {
     const { facade } = setup();
-    const send = jest.fn().mockResolvedValue({ data: { accepted: true } });
-    (facade as unknown as { send: typeof send }).send = send;
-    await facade.publishSearch(
-      {
-        tenantId: 'tenant-a',
-        requestedBy: { sub: 'user-1', sid: 'sid-1' },
-      } as never,
-      { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
+    let allowedCameraIds = ['cam-1'];
+    const send = jest.fn(async (command: string) =>
+      command === 'iam.allowed_cameras.resolve'
+        ? { data: allowedCameraIds }
+        : { data: { accepted: true } },
     );
+    (facade as unknown as { send: typeof send }).send = send;
+    const record = {
+      id: 'search-1', tenantId: 'tenant-a', status: 'done',
+      createdAt: '2026-07-11T00:00:00.000Z', updatedAt: '2026-07-11T00:01:00.000Z',
+      requestedBy: { sub: 'user-1', sid: 'sid-1', jti: 'jti-1' },
+      source: { type: 'approvedUrl', url: 'https://private.example/video', cameraId: 'cam-1' },
+      people: [{ personId: 'p1', personName: 'Private person', faceUrl: 'https://private.example/face' }],
+      tasks: [], errors: [],
+      results: [{ id: 'private-result', personId: 'p1', personName: 'Private person', cameraId: 'cam-1', frameUrl: 'https://private.example/frame' }],
+    } as unknown as ForensicsSearchRecord;
+    expect((await facade.projectForRead('tenant-a', record, { principal })).items).toHaveLength(1);
+    allowedCameraIds = ['cam-2'];
+    await facade.publishSearch(record);
+    await expect(facade.projectForRead('tenant-a', record, { principal }))
+      .rejects.toBeInstanceOf(NotFoundException);
     expect(send).toHaveBeenCalledWith(
       'forensics.realtime.publish',
-      expect.objectContaining({
+      {
         tenantId: 'tenant-a',
         kind: 'forensics.search',
         sub: 'user-1',
-        payload: { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
-      }),
+        sid: 'sid-1',
+        jti: 'jti-1',
+        payload: { id: 'search-1' },
+      },
     );
+    expect(send.mock.calls.filter(([command]) => command === 'iam.allowed_cameras.resolve')).toHaveLength(2);
+  });
+
+  it.each([undefined, {}, { sub: ' ', sid: '', jti: '\t' }])(
+    'does not publish a job without a nonempty recipient target: %p',
+    async (requestedBy) => {
+      const { facade, send } = setup();
+      await facade.publishSearch({ id: 'private-search', tenantId: 'tenant-a', requestedBy } as ForensicsSearchRecord);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps session-only recipient targeting on a result-free notice', async () => {
+    const { facade } = setup();
+    const send = jest.fn().mockResolvedValue({ data: { accepted: true } });
+    (facade as unknown as { send: typeof send }).send = send;
+    await facade.publishSearch({ id: 'search-1', tenantId: 'tenant-a', requestedBy: { sid: 'sid-1' } } as ForensicsSearchRecord);
+    expect(send).toHaveBeenCalledWith('forensics.realtime.publish', {
+      kind: 'forensics.search', tenantId: 'tenant-a', sid: 'sid-1', jti: null, sub: null,
+      payload: { id: 'search-1' },
+    });
+  });
+
+  it('serves derived native recording links through the same camera-authorized private evidence lookup', async () => {
+    const { facade, send } = setup();
+    const capturedAt = '2026-10-02T00:00:05.000Z';
+    const result = { id: 'native-visible', personId: 'p1', personName: 'P1', cameraId: 'cam-1', capturedAt,
+      sourceSnapshot: { sourceType: 'recording', recordingId: 'recording-a', cameraId: 'cam-1', capturedAt } };
+    const record = { id: 'native-search', tenantId: 'tenant-a', status: 'done', createdAt: capturedAt, updatedAt: capturedAt,
+      people: [], tasks: [], errors: [], source: { type: 'recording', recordingId: 'recording-a', cameraId: 'cam-1',
+        url: 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret',
+        recordingInterval: { from: '2026-10-02T00:00:00.000Z', to: '2026-10-02T00:00:10.000Z', basis: 'recordings_owner' } },
+      results: [{ ...result, id: 'hidden', cameraId: 'cam-2' }, result],
+    } as unknown as ForensicsSearchRecord;
+    const projected = await facade.projectForRead('tenant-a', record, { principal });
+    expect(projected.items).toHaveLength(1);
+    expect(projected.items[0].recordingUrl).toBe('/web-api/media/forensics/native-search/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5');
+    expect(JSON.stringify(projected)).not.toMatch(/storage.googleapis|private-evidence|Signature|secret/);
+    await expect(facade.readEvidence('tenant-a', record, { principal }, ['items','0','recordingUrl']))
+      .resolves.toEqual({ tenantId: 'tenant-a', bucket: 'private-evidence', objectKey: 'tenants/tenant-a/original.mp4' });
+    send.mockResolvedValueOnce({ data: [] });
+    await expect(facade.readEvidence('tenant-a', record, { principal }, ['items','0','recordingUrl'])).rejects.toThrow(NotFoundException);
+    expect(record.results[1]).not.toHaveProperty('recordingUrl');
   });
 });

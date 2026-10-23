@@ -1,8 +1,10 @@
 import {
   ALERT_NOTIFICATION_ROUTING_ACCESS,
   ANALYTICS_NAV_ACCESS,
+  DEVICES_NAV_ACCESS,
   IAM_NAV_ACCESS,
   FORENSICS_NAV_ACCESS,
+  FORENSICS_SEARCH_ACCESS,
   INVENTORY_NAV_ACCESS,
   LNPR_SETTINGS_ACCESS,
   OPERATIONS_EVENT_REVIEW_ACCESS,
@@ -16,6 +18,7 @@ import {
   SERVICE_CLIENT_MANAGE_ACCESS,
   SETTINGS_NAV_ACCESS,
   canAccessAdminDrawingTools,
+  canReadDashboardStatsForSite,
   canFetchProtectedFrontendData,
   canManageRedisPublishers,
   canRevokeIamBindings,
@@ -23,6 +26,46 @@ import {
 } from '@/lib/access-control';
 
 describe('access-control matchers', () => {
+  it('keeps Devices closed for a Viewer certificate reader and opens it for an Admin reader', () => {
+    const access = { roles: ['viewer'], permissions: ['topology.device_certificates.read'], scopedPermissions: [] };
+    expect(hasAccess(access, DEVICES_NAV_ACCESS)).toBe(false);
+    expect(hasAccess({ ...access, roles: ['admin'] }, DEVICES_NAV_ACCESS)).toBe(true);
+    expect(hasAccess({ ...access, roles: ['admin'], permissions: [] }, DEVICES_NAV_ACCESS)).toBe(false);
+  });
+  it('opens dashboard statistics only for the enabled site and a history permission', () => {
+    const access = {
+      principalType: 'user' as const,
+      principalIds: ['fixture-user'],
+      roles: [],
+      permissions: ['analytics.history.read'],
+      scopedPermissions: [],
+      runtimeCapabilities: { dashboardStatsSiteId: 'site-a' },
+    };
+
+    expect(canReadDashboardStatsForSite(access, 'site-a')).toBe(true);
+    expect(canReadDashboardStatsForSite(access, 'site-b')).toBe(false);
+    expect(canReadDashboardStatsForSite(access, null)).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { principalType: 'user', principalIds: ['fixture-user'], roles: [],
+          permissions: ['analytics.history.read'], scopedPermissions: [] },
+        'site-a',
+      ),
+    ).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { ...access, runtimeCapabilities: { dashboardStatsSiteId: null } },
+        'site-a',
+      ),
+    ).toBe(false);
+    expect(
+      canReadDashboardStatsForSite(
+        { ...access, permissions: [], runtimeCapabilities: { dashboardStatsSiteId: 'site-a' } },
+        'site-a',
+      ),
+    ).toBe(false);
+  });
+
   it('lets LPR settings users reach the settings workspace', () => {
     expect(
       hasAccess(
@@ -85,16 +128,22 @@ describe('access-control matchers', () => {
     expect(hasAccess(access, SETTINGS_NAV_ACCESS)).toBe(false);
   });
 
-  it('allows IAM read shells for explicit IAM read permissions', () => {
+  it('allows IAM read shells only for admins with explicit IAM read permissions', () => {
     expect(
       hasAccess(
         {
           permissions: ['iam.audit.read'],
           scopedPermissions: [],
+          roles: ['admin'],
         },
         IAM_NAV_ACCESS,
       ),
     ).toBe(true);
+  });
+
+  it('keeps management reads closed without admin and admin closed without reads', () => {
+    expect(hasAccess({ roles: ['viewer'], permissions: ['iam.audit.read'] }, IAM_NAV_ACCESS)).toBe(false);
+    expect(hasAccess({ roles: ['admin'], permissions: [] }, IAM_NAV_ACCESS)).toBe(false);
   });
 
   it('keeps settings IAM entry points closed for non-IAM settings permissions', () => {
@@ -248,15 +297,13 @@ describe('access-control matchers', () => {
   // sold. The assertions are inverted deliberately rather than deleted, so the leak stays pinned in
   // the direction that is now correct.
   //
-  // `forensics.searches.read` stays OUT of the matcher: reading a search RESULT is not the same as
-  // holding the workspace, and that rule predates this change and is kept.
+  // Saved job readers can open the workspace without permission to execute jobs.
   it('is opened by the forensics module alone, never by watchlist keys', () => {
     for (const permission of [
       'watchlist.people.read',
       'watchlist.people.write',
       'watchlist.people.delete',
       'watchlist.matches.read',
-      'forensics.searches.read',
     ]) {
       expect(
         hasAccess({ permissions: [permission], scopedPermissions: [] }, FORENSICS_NAV_ACCESS),
@@ -271,6 +318,16 @@ describe('access-control matchers', () => {
         FORENSICS_NAV_ACCESS,
       ),
     ).toBe(true);
+  });
+
+  it('allows saved job readers through navigation without authorizing search mutations', () => {
+    for (const access of [
+      { permissions: ['forensics.searches.read'], scopedPermissions: [] },
+      { permissions: [], scopedPermissions: ['forensics.searches.read'] },
+    ]) {
+      expect(hasAccess(access, FORENSICS_NAV_ACCESS)).toBe(true);
+      expect(hasAccess(access, FORENSICS_SEARCH_ACCESS)).toBe(false);
+    }
   });
 
   it('does not allow narrow IAM readers to manage service-client onboarding', () => {

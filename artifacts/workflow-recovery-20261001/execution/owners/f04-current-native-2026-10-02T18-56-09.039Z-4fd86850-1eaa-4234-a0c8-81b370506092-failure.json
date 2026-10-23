@@ -1,0 +1,730 @@
+{
+  "status": "failed",
+  "stage": "controlled_external_worker_journey",
+  "mongoDbName": "workflow_forensics_routing_a58d0fc553b744848bb3a0d617ecb164",
+  "pgDbName": "workflow_forensics_d5ba6ad47f1246d28e2dab71b458c3f9",
+  "identityDbName": "workflow_identity_d5ba6ad47f1246d28e2dab71b458c3f9",
+  "errorName": "AssertionError",
+  "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  {\n    counts: {\n      audits: '23',\n      callbacks: '10',\n      results: '2'\n...\n        callbackHistory: {\n+         hasPartialFailure: true,\n+         hasPartialSuccess: false,\n+         items: [\n+           {\n+  ",
+  "checks": [
+    "Actual PG transaction rolls back search, tasks and dispatch on injected audit failure",
+    "Actual authenticated Forensics start persists owned Watchlist/Recordings/Topology/IAM sources and three dispatches before any worker media read",
+    "Actual dispatch worker restarts from PG retry; controlled authenticated external worker downloads exact clip/image bytes and sends partial, more partial, final, empty final and explicit error",
+    "Actual human cancellation is durable/idempotent; wrong principal/scope/body refused; late running/done/error changes no callback/result/audit rows; cold PG read retains cancellation",
+    "Actual processing dispatch cancellation fences stale ACK/retry/dead writers without another external call",
+    "Already dispatched controlled worker callback is refused after cancellation commit; no physical worker abort is claimed",
+    "Actual external ACK and PG accepted row precede real owner cancel, then late locked worker search mutation preserves cancellation; delayed TLS callback refuses without writes",
+    "Actual PG AI job→search fences reject late enqueue/result before payload/notice/application, and queued claim before cleanup gets no lease; assignment grant is a labelled store-test fixture",
+    "Final commit wins; terminal search is unchanged and completed sibling results survive cancellation of unfinished tasks",
+    "Actual PG simultaneous retry/lost-response replay returns one new failed-sibling job, one durable receipt and fresh task IDs; predecessor remains immutable and cold read retains link",
+    "Actual retry refuses active job, machine/denied human/scope body, missing current Watchlist face and missing current recording; cancelled predecessor is unchanged",
+    "Actual authenticated recording tStart/tEnd snapshot rejects before-start and exact exclusive-end callbacks before any callback/result/audit persistence; exact start is accepted",
+    "Missing owner recording interval stays explicitly absent/unverified, with no inferred time boundary for retained legacy semantics"
+  ],
+  "media": {
+    "clipSha": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "faceSha": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+    "clipBytes": 4392489,
+    "faceBytes": 5068
+  },
+  "workerEvents": [
+    {
+      "event": "ready",
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "httpStatus": 503
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-error",
+      "taskId": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "error",
+      "taskId": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "resultCount": 2,
+      "httpStatus": 200
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "e7426985-4159-4d2c-83a6-2798580a41e4",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "failure",
+      "type": "HTTPError",
+      "message": "HTTP Error 409: Conflict"
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "e5b35d61-d194-430e-8b9a-24596b345ea0",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "failure",
+      "type": "HTTPError",
+      "message": "HTTP Error 409: Conflict"
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-a",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-error",
+      "taskId": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "submission",
+      "message": "",
+      "personId": "person-empty",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "httpStatus": 202
+    },
+    {
+      "event": "media",
+      "kind": "clip",
+      "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+      "bytes": 4392489,
+      "message": ""
+    },
+    {
+      "event": "media",
+      "kind": "face",
+      "sha256": "f7e8f9a5ee392f9eaae0f150d8bfb6905a296414c4569fdb0f43c03d2d4cecf1",
+      "bytes": 5068,
+      "message": ""
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "queued",
+      "taskId": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "error",
+      "taskId": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "resultCount": 1,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "done",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "resultCount": 0,
+      "httpStatus": 200
+    },
+    {
+      "event": "callback",
+      "callbackStatus": "running",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "resultCount": 1,
+      "httpStatus": 200
+    }
+  ],
+  "callbackFailures": [
+    {
+      "stage": "owner_rpc",
+      "statusCode": 409,
+      "errorName": "RpcError",
+      "message": "Forensics task is cancelled"
+    },
+    {
+      "stage": "owner_rpc",
+      "statusCode": 409,
+      "errorName": "RpcError",
+      "message": "Forensics task is cancelled"
+    }
+  ],
+  "domainBoundaryFailures": [
+    {
+      "errorName": "ForbiddenException",
+      "message": "forensics callbacks require a client principal",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:207:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:448:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\f04-current-native-journey.cjs:206:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "ForbiddenException",
+      "message": "unexpected callback client identity",
+      "stackLocations": [
+        "at ForensicsOwnerFacade.assertCallbackIdentity (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics-owner.facade.js:225:19)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:448:47)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async domain.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\owners\\f04-current-native-journey.cjs:206:18)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\node_modules\\@nestjs\\microservices\\context\\rpc-proxy.js:11:32"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "ConflictException",
+      "message": "Forensics task is cancelled",
+      "stackLocations": [
+        "at projected.store.updateSearch.skipIfNull (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:527:23)",
+        "at E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\services\\forensics.store.js:129:30",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:61:32",
+        "at async ForensicsDbService.withClient (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\persistence\\forensics-db.service.js:51:20)"
+      ]
+    },
+    {
+      "errorName": "BadRequestException",
+      "message": "Callback capturedAt is outside the committed recording interval",
+      "stackLocations": [
+        "at timestamp (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:689:23)",
+        "at source (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:701:13)",
+        "at ForensicsDomainService.assertCallbackCorrelation (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:729:13)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:519:14)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    },
+    {
+      "errorName": "BadRequestException",
+      "message": "Callback capturedAt is outside the committed recording interval",
+      "stackLocations": [
+        "at timestamp (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:689:23)",
+        "at source (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:701:13)",
+        "at ForensicsDomainService.assertCallbackCorrelation (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:729:13)",
+        "at ForensicsDomainService.ingestCallback (E:\\vw\\veyviz-mobile-app-v2\\services\\forensics\\dist\\domains\\forensics\\forensics.service.js:519:14)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    }
+  ],
+  "rpcDenials": [
+    {
+      "check": "jwt_envelope_tenant_mismatch",
+      "statusCode": 403,
+      "errorName": "Forbidden",
+      "message": "invalid internal token for forensics service: tenantId claim does not match the message payload"
+    },
+    {
+      "check": "valid_foreign_tenant_scoped_read",
+      "outcome": "no_data"
+    }
+  ],
+  "callbacks": [
+    {
+      "callbackStatus": "queued",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "error",
+      "taskId": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "ownerStatus": "running",
+      "resultCount": 1
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "ownerStatus": "running",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "ownerStatus": "done",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "ownerStatus": "done",
+      "resultCount": 1
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "queued",
+      "taskId": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "ownerStatus": "queued",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "ownerStatus": "running",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "error",
+      "taskId": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "ownerStatus": "error",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "ownerStatus": "done",
+      "resultCount": 2
+    },
+    {
+      "callbackStatus": "done",
+      "taskId": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "ownerStatus": "done",
+      "resultCount": 0
+    },
+    {
+      "callbackStatus": "running",
+      "taskId": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "ownerStatus": "done",
+      "resultCount": 3
+    }
+  ],
+  "dispatches": [
+    {
+      "search_id": "baddeb63-ca11-4a59-ad64-e73bdb90faf8",
+      "task_id": "0b5ba136-afed-4c38-9b2c-341f8e751645",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 2,
+      "last_error": ""
+    },
+    {
+      "search_id": "baddeb63-ca11-4a59-ad64-e73bdb90faf8",
+      "task_id": "4a44a4c8-f3ae-467a-82fd-ea26ecbc2531",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "baddeb63-ca11-4a59-ad64-e73bdb90faf8",
+      "task_id": "ea4a8b75-d647-437b-ab53-8178df24e408",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "b00f8589-ce19-425c-ae6b-3c8cb7e54a4a",
+      "task_id": "8931f60a-1183-4da5-aae9-630a68a30cc7",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "b00f8589-ce19-425c-ae6b-3c8cb7e54a4a",
+      "task_id": "97d4453c-6433-4c2a-b641-0047ccd54a93",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "7677a37c-2cdb-4856-b95e-603a0d42c6f6",
+      "task_id": "740f8b36-cb6f-4fb4-b212-4ce2606a8243",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 1,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "982c6538-cd6e-42c9-93e5-af67a5b4a323",
+      "task_id": "e7426985-4159-4d2c-83a6-2798580a41e4",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "362b47c8-5d63-40aa-9d70-fa369cd2fa9f",
+      "task_id": "e5b35d61-d194-430e-8b9a-24596b345ea0",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "e98470ba-b7ce-46a8-8348-774565dd8d21",
+      "task_id": "bd4b33b0-b587-4f4c-ae9f-ab143e5a8fd8",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "5c7f0419-53aa-4438-bb99-0e4060b6bc02",
+      "task_id": "4f030475-dfdf-4cc4-92b0-997b96b9e1ba",
+      "person_id": "person-a",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "2c972269-a6ed-496c-a4ee-1c5e01f7e3b2",
+      "task_id": "85c7e265-7105-4354-9cd9-49baf7ce726b",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "2c972269-a6ed-496c-a4ee-1c5e01f7e3b2",
+      "task_id": "eba1096f-f2fc-4fa2-9829-44df3fba6adf",
+      "person_id": "person-a",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "a234532d-9154-46dc-9bae-392c1ccde683",
+      "task_id": "17403683-9eee-45c1-95a3-e2a2bc2b642a",
+      "person_id": "person-error",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "f21fe9bd-b2e8-474c-8549-aed0797e2df6",
+      "task_id": "5596b910-0434-4ad2-8e8d-e33c68519417",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "4fa1dd15-c42d-43fd-b34c-765570291ae3",
+      "task_id": "93cca6da-a809-40cc-943a-92e05ec03f92",
+      "person_id": "person-empty",
+      "status": "accepted",
+      "attempt_count": 1,
+      "last_error": ""
+    },
+    {
+      "search_id": "b9a4d53e-4281-4a53-8ad3-863826cd83d8",
+      "task_id": "371d8096-c030-498f-bcef-0030e933c6bc",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    },
+    {
+      "search_id": "cea3199d-60c1-4385-9db1-d31086e2fb48",
+      "task_id": "e23cc625-4964-4d9c-b190-e8dc377f6d8f",
+      "person_id": "person-empty",
+      "status": "dead",
+      "attempt_count": 0,
+      "last_error": "user_cancelled"
+    }
+  ],
+  "workerExitCode": null,
+  "workerStderr": "",
+  "capturedAt": "2026-10-02T18:57:24.652Z"
+}

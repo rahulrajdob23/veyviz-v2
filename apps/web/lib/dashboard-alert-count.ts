@@ -41,11 +41,41 @@ export function resolveDashboardConditionTone({
   )[0];
 }
 
-export function buildDashboardActiveAlertFilters({ from, to }: { from: number; to: number }) {
+export function buildDashboardActiveAlertFilters({
+  from,
+  to,
+  siteId,
+}: {
+  from: number;
+  to: number;
+  siteId?: string;
+}) {
   return {
     page: 1,
     limit: 200,
     from,
     to,
+    ...(siteId && siteId !== 'all' ? { siteId } : {}),
   };
+}
+
+export function buildDashboardIncidentHref({
+  from,
+  to,
+  siteId,
+  locale,
+}: {
+  from: number;
+  to: number;
+  siteId?: string;
+  locale?: string;
+}) {
+  const params = new URLSearchParams({
+    view: 'incidents',
+    timeBasis: 'detection_event_time',
+    from: String(from),
+    to: String(to),
+  });
+  if (siteId && siteId !== 'all') params.set('siteId', siteId);
+  return `${locale ? `/${locale}` : ''}/alerts?${params}`;
 }

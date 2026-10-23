@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-10-03T04:08:14.914Z",
+  "rows": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-native-assignment-final.cjs",
+      "sha256": "842e12e5341f9449104cfed4630ff42c7f48e3e1a8444f431b8961e277b9ca85"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-transport-final.cjs",
+      "sha256": "e1122d3f4ec912c2b4a3a90b08fe143646c4c2b5deadb86feb33d4792649d4f7"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-independent-cold.cjs",
+      "sha256": "896930733e9c98ef87d8a0720cb926b1cd368cc9395c993b2e9f2a05a58b4bb8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-publication.cjs",
+      "sha256": "a6fd2a2a63c5c67e64fd11271f5fb46682a548595fd216354aed84514867d6b4"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-local-pki.cjs",
+      "sha256": "b346a0d05f0a1407765820fd180376dbd4bfba8695c84aef588ffd4a3db12327"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/ai-sync/AI06-AI07-connector-courier.py",
+      "sha256": "a473f6a1370bccfdbfd6d3743e9aa9ad3037ba2d406458667668417f7dc166b7"
+    },
+    {
+      "path": "E:/vw/v41-connector/src/connector_enterprise/ai_wakeup.py",
+      "sha256": "4ebbf1439800789226a5ffc8b31da55a07e63a0c809d0e77317db02a45b140f8"
+    },
+    {
+      "path": "E:/vw/v41-connector/src/connector_enterprise/mqtt_runtime.py",
+      "sha256": "f862029d1e6d4d1e8905afeace9c7458f4095c2ec129fffdb2ca99e2c91ef0ee"
+    }
+  ]
+}

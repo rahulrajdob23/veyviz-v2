@@ -1,0 +1,17 @@
+{
+  "mode": "business",
+  "pid": 32828,
+  "parentPid": 20592,
+  "nonce": "a8fc678d-9a9a-402e-9da8-d72c7ef25528",
+  "freezePath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-recording-cold-reuse-20261005.json",
+  "freezeSHA": "065396730503eb3f7611348012e46f59bbf189e6627155e4dd7e458fc5572dea",
+  "wrapperSHA": "2501058f6bad6cac1202b444da07a4f1dc42aebff150d30a26b6a7bf1f7a3a0e",
+  "stdinTTY": true,
+  "stdoutTTY": false,
+  "stderrTTY": false,
+  "startedAt": "2026-10-05T06:28:55.006Z",
+  "streams": {
+    "runnerStdout": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-recording-cold-reuse-20261005.runner.stdout.log",
+    "runnerStderr": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-recording-cold-reuse-20261005.runner.stderr.log"
+  }
+}

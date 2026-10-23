@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "rootReviewed": true,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "firstPartyBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-first-party.json",
+    "sha256": "9a6e979d82eda07745bb3f5e2ba6ad60679f0c253c8c93e627949f79333ec0bc"
+  },
+  "externalBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-external.json",
+    "sha256": "54aaa2d1510fabeec69d48a9306a9c7c04d330d9915df5b2e5a9df45137a9800"
+  },
+  "externalEvidence": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\external-image-evidence.json",
+    "sha256": "19fa768dfe5a7ed371f7c127aae430e099aa6d5f8e9eef73250aacf6a48b4fed"
+  },
+  "originalManifest": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\image-signing-manifest.json",
+    "sha256": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b"
+  },
+  "sourceCommit": "48491b3c6b1c7c9dbbf281096729d4cbc3eb7a8b",
+  "commitReceipt": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/tailscale-derived-root-commit-actual-20261006.json",
+    "sha256": "afd9989c259d353d0da10de66ac8a98ad5a5d2dc0dc84ef100bda2b5bdfbf74e"
+  },
+  "architectureReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-release-final-source-review-20261006.json",
+    "sha256": "b5251862b8cb9c21dc15aaeeb654ef1e436bdbf1d98b93ee664fc641ccb96433"
+  },
+  "rootReviewedAt": "2026-10-06T06:25:17.477Z",
+  "sourceIntegrationOnly": true,
+  "cloudJobs": 0,
+  "deployments": 0,
+  "originalDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/tailscale-derived-baseline-DRAFT-20261006.json",
+    "sha256": "a38c706a631da9dddb4341ec791423fb3fddd89adaa403c9bbde4b8adadb26d1"
+  }
+}

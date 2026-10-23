@@ -1,0 +1,2624 @@
+"""Run only in the authorized Cloud checks; external commands and POST are fakes."""
+import copy
+import base64
+import datetime
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tempfile
+import tarfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('bridge_control', Path(__file__).with_name('mobile-csa-bridge-control.py'))
+control = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(control)
+
+
+class BridgeControlTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = Path(self.temp.name)
+        for relative in [control.WRAPPER, control.DISPATCHER, control.CONTROL]:
+            target = self.repo / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(relative.encode())
+        self.now = datetime.datetime(2026, 10, 16, tzinfo=datetime.timezone.utc)
+        stamp = lambda minutes: (self.now + datetime.timedelta(minutes=minutes)).isoformat().replace('+00:00', 'Z')
+        source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/fixed-live-capsule.tar.gz', 'generation': '1'}}
+        account = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'
+        self.request = json.dumps({'source': source, 'serviceAccount': account, 'timeout': '3600s', 'steps': [{'name': 'fixture-only-never-executed', 'args': ['fixed']}]}, separators=(',', ':')).encode()
+        self.inputs = {'uri': 'gs://veyviz-staging-release-evidence/fixed/live-request.json', 'generation': '1', 'sha256': control.digest(self.request), 'admissionPath': str(self.repo / 'admission.json'), 'sourceRevision': 'a' * 40, 'caller': 'root@example.invalid', 'execute': True}
+        self.admission = {'kind': 'mobile-csa-bridge-cloud-submission-177-five-v1', 'effectType': 'unchanged-me-csa-bridge', 'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': control.WRAPPER, 'cloudRequest': {key: self.inputs[key] for key in ['uri', 'generation', 'sha256']}, 'executorSourceRevision': self.inputs['sourceRevision'], 'expectedOperatorAccount': self.inputs['caller'], 'issuedAt': stamp(0), 'startNotAfter': stamp(29), 'completeNotAfter': stamp(60), 'source': source, 'sourceArchiveSha256': '0' * 64, 'buildServiceAccount': account}
+        self.proof = {'buildId': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'providerStatus': 'SUCCESS', 'canonicalPolicyProofCount': 5, 'liveBridgeAssertionPassed': False, 'runtimeEffectsAuthorized': False, 'runtimeMutations': 0, 'providerRequests': 0, 'sendRequests': 0}
+        for key in ['qualificationPassed', 'exactRequestedStepsJoinedAfterStandardSubstitution', 'originalControlPinsJoined', 'mandatoryOriginalProofGatePassed', 'retentionAllUploadsAndReceiptPassed']:
+            self.proof[key] = True
+        self.admission['qualification'] = {'buildId': self.proof['buildId'], 'proofPath': str(self.repo / 'actual.safe.json')}
+        self.seal_proof()
+        for key in ['rootReviewed', 'runtimeEffectsAuthorized']:
+            self.admission[key] = True
+        for key, relative in [('wrapperSha256', control.WRAPPER), ('dispatcherSha256', control.DISPATCHER), ('controlSha256', control.CONTROL)]:
+            self.admission[key] = control.digest((self.repo / relative).read_bytes())
+        self.calls, self.posts = [], []
+        self.seal()
+
+    def seal_proof(self):
+        raw = json.dumps(self.proof).encode()
+        Path(self.admission['qualification']['proofPath']).write_bytes(raw)
+        self.admission['qualification']['proofSha256'] = control.digest(raw)
+        if 'correctionLiveSourceProof' in self.admission:
+            capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+            capsule = json.loads(capsule_path.read_bytes())
+            capsule['qualificationProofSha256'] = self.admission['qualification']['proofSha256']
+            capsule_raw = json.dumps(capsule).encode()
+            capsule_path.write_bytes(capsule_raw)
+            self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_raw)
+
+    def seal(self):
+        raw = json.dumps(self.admission).encode()
+        Path(self.inputs['admissionPath']).write_bytes(raw)
+        self.inputs['admissionSha256'] = control.digest(raw)
+
+    def run_command(self, args):
+        self.calls.append(args)
+        if args[0] == 'git':
+            return (self.inputs['sourceRevision'] + '\n').encode()
+        if args[1:3] == ['auth', 'list']:
+            return (self.inputs['caller'] + '\n').encode()
+        if args[1:3] == ['storage', 'cat']:
+            self.assertEqual(args[3], self.inputs['uri'] + '#' + self.inputs['generation'])
+            return self.request
+        raise AssertionError('Unexpected command; no host product execution allowed')
+
+    def send(self, raw, token):
+        self.posts.append(raw)
+        self.assertEqual(token, 'fixture-only')
+        return {'name': 'operations/fixture', 'metadata': {'build': {'id': 'fixture', 'status': 'QUEUED'}}}
+
+    def submit(self):
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            return control.submit(self.inputs, self.repo, run=self.run_command, send=self.send, now=lambda: self.now)
+
+    def test_preview_never_fetches_capsule_or_submits(self):
+        self.inputs['execute'] = False
+        result = self.submit()
+        self.assertEqual(result, {'preview': True, 'requestFetched': False, 'submitted': False, 'runtimeEffectsExecutedLocally': 0})
+        self.assertTrue(all(row[0] == 'git' for row in self.calls))
+        self.assertEqual(self.posts, [])
+        self.assertFalse((self.repo / 'canonical-bridge-submission.intent.actual.json').exists())
+
+    def test_one_unchanged_request_and_duplicate_refusal(self):
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-bridge-submission.operation.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def test_closed_scope_source_and_admission_refusals(self):
+        for key, bad in [('rootReviewed', False), ('runtimeEffectsAuthorized', False), ('rootReviewed', 'true'), ('effectType', 'first-use-marker'), ('project', 'wrong'), ('region', 'wrong'), ('canonicalEntryPoint', 'wrong'), ('executorSourceRevision', 'b' * 40), ('expectedOperatorAccount', 'other@example.invalid'), ('wrapperSha256', '1' * 64), ('dispatcherSha256', '1' * 64), ('controlSha256', '1' * 64)]:
+            with self.subTest(key=key, bad=bad):
+                changed = copy.deepcopy(self.admission)
+                changed[key] = bad
+                with self.assertRaises(ValueError):
+                    control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_lease_cannot_renew_extend_or_spend_helm_reserve(self):
+        for key, minute in [('issuedAt', 1), ('startNotAfter', 30), ('completeNotAfter', 61), ('completeNotAfter', 39)]:
+            with self.subTest(key=key, minute=minute):
+                changed = copy.deepcopy(self.admission)
+                changed[key] = (self.now + datetime.timedelta(minutes=minute)).isoformat().replace('+00:00', 'Z')
+                with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                    control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.now += datetime.timedelta(minutes=21)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_mutated_request_cannot_submit(self):
+        self.request += b' '
+        with self.assertRaisesRegex(ValueError, 'REQUEST_BYTES_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_resealed_request_cannot_change_admitted_cloud_source(self):
+        request = json.loads(self.request)
+        request['source']['storageSource']['generation'] = '2'
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_failed_or_incomplete_original_qualification_cannot_submit(self):
+        for key, bad in [('providerStatus', 'FAILURE'), ('qualificationPassed', False), ('originalControlPinsJoined', False), ('mandatoryOriginalProofGatePassed', False), ('retentionAllUploadsAndReceiptPassed', False), ('canonicalPolicyProofCount', 4), ('runtimeMutations', 1)]:
+            with self.subTest(key=key):
+                original = copy.deepcopy(self.proof)
+                self.proof[key] = bad
+                self.seal_proof()
+                self.seal()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.proof = original
+        self.assertEqual(self.posts, [])
+
+    def test_uncertain_post_keeps_intent_and_never_retries(self):
+        def uncertain(raw, token):
+            self.posts.append(raw)
+            raise TimeoutError('fixture timeout')
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(TimeoutError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=uncertain, now=lambda: self.now)
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+
+    def as_me_image_only(self):
+        self.admission.update(kind=control.ME_IMAGE_KIND, effectType=control.ME_IMAGE_EFFECT, qualificationMethod=None)
+        self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
+        self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
+        self.proof = {
+            'id': self.admission['qualification']['buildId'], 'projectId': 'veyviz-staging', 'status': 'SUCCESS',
+            'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': control.ME_IMAGE_SOURCE}},
+            'substitutions': {'_SOURCE_REVISION': control.ME_IMAGE_SOURCE},
+            'steps': [{'id': name, 'status': 'SUCCESS'} for name in control.ME_IMAGE_STEPS],
+            'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': 'sha256:' + '1' * 64}]},
+        }
+        self.seal_proof()
+        names = ['/workspace/services/mobile-experience/src/' + name for name in control.ME_IMAGE_SUITES]
+        self.me_junit = {'success': True, 'numTotalTests': 319, 'numPassedTests': 319, 'numTotalTestSuites': 16, 'numPassedTestSuites': 16, **dict.fromkeys(['numFailedTests', 'numFailedTestSuites', 'numPendingTests', 'numPendingTestSuites', 'numTodoTests'], 0), 'testResults': []}
+        for index, name in enumerate(names):
+            count = 304 if index == 0 else 1
+            self.me_junit['testResults'].append({'name': name, 'status': 'passed', 'assertionResults': [{'fullName': name + ' assertion ' + str(i), 'status': 'passed'} for i in range(count)]})
+        guard = self.repo / 'me-image-only.py'
+        guard.write_bytes(b'# fixture guard never executed\n')
+        update = {'baselineRevision': 181, 'service': 'mobile-experience-service', 'fromDigest': control.ME_IMAGE_FROM, 'toDigest': 'sha256:' + '1' * 64, 'imageSourceRevision': control.ME_IMAGE_SOURCE, 'meJUnit': self.current_metadata_repair_file('me-junit.json', self.me_junit), 'meSuiteInventory': self.current_metadata_repair_file('me-inventory.json', names), 'runtimeGuard': {'path': str(guard), 'sha256': control.digest(guard.read_bytes())}}
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        request['steps'] = [{'name': 'fixture-only-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/me-image-only.py']}]
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.me_manifest = {'kind': 'qualified-me-image-only-live-source-v1', 'liveSource': copy.deepcopy(self.admission['source']), 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'imageUpdate': {k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']}, 'runtimeGuard': {'path': guard.name, 'sha256': update['runtimeGuard']['sha256']}, 'controlFiles': [{'path': guard.name, 'sha256': update['runtimeGuard']['sha256'], 'bytes': len(guard.read_bytes())}], 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        for name, binding in [('me-provider.json', {'path': self.admission['qualification']['proofPath'], 'sha256': self.admission['qualification']['proofSha256']}), ('me-junit.json', update['meJUnit']), ('me-inventory.json', update['meSuiteInventory'])]:
+            self.me_manifest['controlFiles'].append({'path': name, 'sha256': binding['sha256'], 'bytes': len(Path(binding['path']).read_bytes())})
+        update['sourceManifest'] = self.current_metadata_repair_file('me-live-source.json', self.me_manifest)
+        self.admission['imageUpdate'] = update
+        self.seal()
+
+    def test_me_image_only_preview_and_one_unchanged_request(self):
+        self.as_me_image_only()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-qualified-me-image-only-submission.intent.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def as_reports_image_only(self):
+        self.as_me_image_only()
+        self.admission.update(kind=control.REPORTS_IMAGE_KIND, effectType=control.REPORTS_IMAGE_EFFECT)
+        self.proof['source']['connectedRepository']['revision'] = control.REPORTS_IMAGE_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.REPORTS_IMAGE_SOURCE
+        self.proof['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'reports-buildx', 'reports-service']]
+        self.proof['results']['images'][0]['name'] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service:fixture'
+        self.seal_proof()
+        checks = copy.deepcopy(self.proof)
+        checks['id'] = 'aceb2148-4c38-4a29-a57b-18ca6243e696'
+        checks['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['reports-printer-concurrency-regression', 'retain-reports-printer-owner-checks', 'enforce-reports-printer-owner-checks']]
+        checks.pop('results')
+        update = self.admission['imageUpdate']
+        del update['meJUnit'], update['meSuiteInventory']
+        update.update(baselineRevision=182, service='reports-service', fromDigest=control.REPORTS_IMAGE_FROM,
+                      imageSourceRevision=control.REPORTS_IMAGE_SOURCE,
+                      checksNative=self.current_metadata_repair_file('reports-checks.json', checks))
+        runtime_input = {k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']}
+        runtime_input.update(qualifiedBuildId=self.admission['qualification']['buildId'], qualifiedBuildSha256=self.admission['qualification']['proofSha256'],
+                             expiresAt=self.admission['completeNotAfter'], providerEffectsAuthorized=False, sendAuthorized=False,
+                             lease={'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']})
+        update['runtimeInput'] = self.current_metadata_repair_file('reports-runtime.json', runtime_input)
+        self.me_manifest.update(kind='qualified-reports-image-only-live-source-v1',
+                                imageUpdate={k: update[k] for k in ['baselineRevision', 'service', 'fromDigest', 'toDigest', 'imageSourceRevision']})
+        self.me_manifest['controlFiles'] = [m for m in self.me_manifest['controlFiles'] if m['path'] != 'me-provider.json']
+        self.me_manifest['controlFiles'].extend([
+            {'path': 'reports-provider.json', 'sha256': self.admission['qualification']['proofSha256'], 'bytes': len(Path(self.admission['qualification']['proofPath']).read_bytes())},
+            {'path': 'reports-checks.json', 'sha256': update['checksNative']['sha256'], 'bytes': len(Path(update['checksNative']['path']).read_bytes())},
+            {'path': 'reports-runtime.json', 'sha256': update['runtimeInput']['sha256'], 'bytes': len(Path(update['runtimeInput']['path']).read_bytes())}])
+        update['sourceManifest'] = self.current_metadata_repair_file('reports-live-source.json', self.me_manifest)
+        self.seal()
+
+    def test_reports_image_only_preview_and_one_exact_cloud_request(self):
+        self.as_reports_image_only()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-qualified-reports-image-only-submission.intent.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_reports_image_only_rejects_other_scope_or_failed_native(self):
+        for field, value in [('baselineRevision', 181), ('service', 'mobile-experience-service'), ('fromDigest', control.ME_IMAGE_FROM), ('imageSourceRevision', control.ME_IMAGE_SOURCE)]:
+            self.as_reports_image_only()
+            self.admission['imageUpdate'][field] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.as_reports_image_only()
+        self.proof['status'] = 'FAILURE'
+        self.seal_proof()
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_reports_image_only_rejects_missing_checks_or_unguarded_request(self):
+        self.as_reports_image_only()
+        self.admission['imageUpdate']['checksNative']['sha256'] = '0' * 64
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+        self.as_reports_image_only()
+        request = json.loads(self.request)
+        request['steps'][0]['allowFailure'] = True
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.me_manifest['requestStepSha256'] = [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']]
+        self.admission['imageUpdate']['sourceManifest'] = self.current_metadata_repair_file('reports-live-source.json', self.me_manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CLOUD_GUARD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_reports_image_only_rejects_different_runtime_or_deadline(self):
+        for field, value in [('baselineRevision', 183), ('toDigest', 'sha256:' + '9' * 64), ('expiresAt', '2099-01-01T00:00:00Z')]:
+            self.as_reports_image_only()
+            update = self.admission['imageUpdate']
+            runtime = json.loads(Path(update['runtimeInput']['path']).read_bytes())
+            runtime[field] = value
+            update['runtimeInput'] = self.current_metadata_repair_file('reports-runtime.json', runtime)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'RUNTIME_ADMISSION'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_deadline_contains_upgrade_and_rollback(self):
+        self.as_me_image_only()
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=89)).isoformat().replace('+00:00', 'Z')
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=91)).isoformat().replace('+00:00', 'Z')
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=89)).isoformat().replace('+00:00', 'Z')
+        request = json.loads(self.request)
+        request['timeout'] = '3600s'
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_forged_source_failed_steps_or_other_image_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.proof)
+        for mutate in [lambda p: p['source']['connectedRepository'].update(revision='b' * 40), lambda p: p['substitutions'].update(_SOURCE_REVISION='b' * 40), lambda p: p.update(status='FAILURE'), lambda p: p['steps'][0].update(status='FAILURE'), lambda p: p['steps'][-1].update(allowFailure=True), lambda p: p['steps'].pop(), lambda p: p['results']['images'][0].update(name='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway:fixture'), lambda p: p['results']['images'][0].update(digest='sha256:' + '2' * 64)]:
+            self.proof = copy.deepcopy(original)
+            mutate(self.proof)
+            self.seal_proof()
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_baseline_service_extra_scope_and_send_authority_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.admission)
+        for field, value in [('baselineRevision', 180), ('baselineRevision', True), ('service', 'api-gateway'), ('fromDigest', 'sha256:' + '2' * 64), ('imageSourceRevision', 'b' * 40), ('toDigest', control.ME_IMAGE_FROM), ('extraService', 'alerts')]:
+            changed = copy.deepcopy(original)
+            changed['imageUpdate'][field] = value
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        for field, value in [('providerEffectsAuthorized', True), ('sendAuthorized', True), ('phoneEffectsAuthorized', True), ('soleHelmEffectOwner', False), ('qualificationMethod', control.FCM_PHASE_METHOD)]:
+            changed = copy.deepcopy(original)
+            changed[field] = value
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_failed_incomplete_or_skipped_me_results_refused(self):
+        self.as_me_image_only()
+        original = copy.deepcopy(self.me_junit)
+        mutations = [lambda j: j.update(success=False), lambda j: j.update(numTotalTests=318, numPassedTests=318), lambda j: j.update(numPendingTests=1), lambda j: j.update(numTodoTests=1), lambda j: j['testResults'][0]['assertionResults'][0].update(status='failed'), lambda j: j['testResults'][0]['assertionResults'][0].update(status='pending'), lambda j: j['testResults'].pop()]
+        for mutate in mutations:
+            current = copy.deepcopy(original)
+            mutate(current)
+            self.admission['imageUpdate']['meJUnit'] = self.current_metadata_repair_file('me-junit.json', current)
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission['imageUpdate']['meJUnit'] = self.current_metadata_repair_file('me-junit.json', original)
+        self.admission['imageUpdate']['meSuiteInventory'] = self.current_metadata_repair_file('me-inventory.json', [s['name'] for s in original['testResults']][1:])
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_me_image_only_guard_bytes_live_source_or_request_bypass_refused(self):
+        self.as_me_image_only()
+        guard = Path(self.admission['imageUpdate']['runtimeGuard']['path'])
+        original = guard.read_bytes()
+        guard.write_bytes(original + b'# changed\n')
+        with self.assertRaises(ValueError):
+            self.submit()
+        guard.write_bytes(original)
+        self.me_manifest['liveSource']['storageSource']['generation'] = '999'
+        self.admission['imageUpdate']['sourceManifest'] = self.current_metadata_repair_file('me-live-source.json', self.me_manifest)
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.as_me_image_only()
+        request = json.loads(self.request)
+        request['steps'][0]['args'] = ['/workspace/bypass.py']
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ME_IMAGE_REQUEST_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def as_correction(self):
+        self.admission.update(kind='mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', effectType='runtime-controller-chart-metadata-correction')
+        self.admission['correction'] = {'controllerImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:' + '1' * 64, 'controllerSourceCommit': '2' * 40, 'controllerImageQualificationReceiptSha256': '3' * 64, 'correctionBindingSha256': '4' * 64, 'correctedIdentityUidSetSha256': '5' * 64, 'qualificationSourceArchiveSha256': '6' * 64, 'qualifiedControlSetSha256': '7' * 64}
+        self.proof.update(self.admission['correction'])
+        self.proof.update(correctionQualificationPassed=True, mandatoryCorrectionProofGatePassed=True, sourceDefinedMetadataOnly=True, allCorrectedUidsMatched=True, controllerImageOnly=True, controllerImageQualificationPassed=True, completeLiveInventoryUnchanged=True, correctedConfigMapCount=3, completeLiveInventoryCount=271, uniqueIdentityCount=270, originalBridgeOraclePassed=False, liveCorrectionAssertionPassed=False, sourceArchiveSha256=self.admission['correction']['qualificationSourceArchiveSha256'])
+        self.seal_proof()
+        capsule = {'kind': 'finite-controller-correction-live-capsule-source-proof-v1', 'allQualifiedEngineSourceControlMembersByteEqual': True, 'allOriginalProofBindingsJoined': True, 'qualificationSourceArchiveSha256': self.admission['correction']['qualificationSourceArchiveSha256'], 'qualifiedControlSetSha256': self.admission['correction']['qualifiedControlSetSha256'], 'qualificationProofSha256': self.admission['qualification']['proofSha256'], 'qualificationBuildId': self.proof['buildId'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'liveSource': self.admission['source']}
+        capsule_path = self.repo / 'correction-live-source-proof.json'
+        capsule_raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(capsule_raw)
+        self.admission['correctionLiveSourceProof'] = {'path': str(capsule_path), 'sha256': control.digest(capsule_raw)}
+        self.seal()
+
+    def test_named_correction_preview_and_one_exact_submission(self):
+        self.as_correction()
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-runtime-controller-metadata-correction-submission.intent.actual.json').exists())
+        self.assertFalse((self.repo / 'canonical-bridge-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def as_fresh_correction(self):
+        self.as_correction()
+        self.admission['qualificationMethod'] = control.FRESH_CORRECTION
+        self.proof.update(kind='finite-controller-correction-fresh177-proof-v1', qualificationMethod=control.FRESH_CORRECTION, qualificationAccepted=False, baselineRevision=177, captureBuildId=self.proof['buildId'], captureSourceArchiveSha256=self.proof['sourceArchiveSha256'], captureControlSetSha256=self.proof['qualifiedControlSetSha256'], freshValuesSha256='8' * 64, literalManifestSha256='9' * 64, baselineHooksSha256='a' * 64, fullInventorySha256='b' * 64, capturedAt=(self.now - datetime.timedelta(minutes=1)).isoformat().replace('+00:00', 'Z'), expiresAt=(self.now + datetime.timedelta(minutes=28)).isoformat().replace('+00:00', 'Z'))
+        for key in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'exactFiniteCorrectionVerified', 'originalProcessScalerReadinessPassed', 'allEvidenceRetained']:
+            self.proof[key] = True
+        for key in ['correctionQualificationPassed', 'mandatoryCorrectionProofGatePassed']:
+            self.proof.pop(key)
+        self.capture = {'schema': 'all-ordered-drift-retained-v1', 'buildId': self.proof['buildId'], 'readGatePassed': True, 'proofState': 'VALID', 'wrapper': {'actualScriptExitCode': 0, 'readOnly': True}, 'qualificationAccepted': False, 'runtimeEffectsAuthorized': False, 'runtimeMutations': 0, 'outcome': {'state': 'VALID', 'value': {'exitCode': 0}}, 'proof': {'completed': True, 'readOnly': True, 'protectedInventoryUnchanged': True, 'entryCount': 271, 'uniqueIdentityCount': 270, 'getCount': 540, 'replayErrorCount': 0, 'unadmittedEntryCount': 0, 'runtimeMutations': 0, 'serverMutationRequests': 0, 'baselineRevision': 177, 'inventoryProjection': 'FULL_OBJECT_EXCEPT_STATUS_METADATA_RESOURCE_VERSION', 'completeLiveInventoryBeforeSha256': 'b' * 64, 'completeLiveInventoryAfterSha256': 'b' * 64, 'rows': [{'ordinal': i, 'replayComplete': True, 'withinExistingFiniteCandidate': True} for i in range(271)]}, 'stability': {'release177Stable': True, 'literalValuesManifestHooksUnchanged': True, 'originalWorkloadScalerProcessProjectionUnchanged': True, 'qualificationAccepted': False, 'runtimeMutations': 0}, 'baselineOriginalHashes': {filename: {'sha256': self.proof[key]} for key, filename in [('freshValuesSha256', 'values.before.json'), ('literalManifestSha256', 'manifest.before.yaml'), ('baselineHooksSha256', 'hooks.before.yaml')]}}
+        self.admission['qualification']['captureReceipt'] = {'path': str(self.repo / 'capture.safe.json')}
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule.update(kind='finite-controller-correction-fresh177-live-capsule-source-proof-v1', freshReadSourceControlMembersByteEqual=True)
+        capsule.pop('allQualifiedEngineSourceControlMembersByteEqual')
+        raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        self.seal_capture()
+
+    def seal_capture(self):
+        raw = json.dumps(self.capture).encode()
+        binding = self.admission['qualification']['captureReceipt']
+        Path(binding['path']).write_bytes(raw)
+        binding['sha256'] = self.proof['captureReceiptSha256'] = control.digest(raw)
+        self.seal_proof()
+        self.seal()
+
+    def test_fresh_capture_method_does_not_fabricate_original_engine_pass(self):
+        self.as_fresh_correction()
+        self.assertNotIn('correctionQualificationPassed', self.proof)
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_fresh_method_refuses_incomplete_unexplained_or_unstable_capture(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.capture)
+        changes = [('readGatePassed', False), ('runtimeEffectsAuthorized', True), ('proofState', 'INVALID')]
+        for key, value in changes:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture[key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('entryCount', 270), ('getCount', 539), ('unadmittedEntryCount', 1), ('replayErrorCount', 1), ('protectedInventoryUnchanged', False), ('completeLiveInventoryAfterSha256', 'f' * 64), ('inventoryProjection', 'SPEC_ONLY')]:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof'][key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('ordinal', 174), ('withinExistingFiniteCandidate', False), ('replayComplete', False)]:
+            with self.subTest(daemonset=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof']['rows'][175][key] = value
+                self.seal_capture()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.capture = copy.deepcopy(original)
+        self.capture['baselineOriginalHashes']['values.before.json']['sha256'] = 'f' * 64
+        self.seal_capture()
+        with self.assertRaisesRegex(ValueError, 'RELEASE_HASH_JOIN'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_method_preserves_independent_image_and_exact_uid_scope_proofs(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.proof)
+        for key in ['controllerImageQualificationPassed', 'allCorrectedUidsMatched', 'sourceDefinedMetadataOnly', 'controllerImageOnly']:
+            for missing in [False, True]:
+                with self.subTest(key=key, missing=missing):
+                    self.proof = copy.deepcopy(original)
+                    if missing:
+                        self.proof.pop(key)
+                    else:
+                        self.proof[key] = False
+                    self.seal_proof()
+                    self.seal()
+                    with self.assertRaisesRegex(ValueError, 'FRESH_PROOF_INCOMPLETE'):
+                        self.submit()
+        self.assertEqual(self.posts, [])
+
+    def as_integrated_correction(self):
+        self.as_fresh_correction()
+        self.admission.update(kind='mobile-finite-hub-correction-cloud-submission-177-five-v1', effectType='finite-hub-corrective-functional', effectScope=control.INTEGRATED_SCOPE)
+        self.proof.update(kind='finite-hub-correction-fresh177-proof-v1', effectScope=control.INTEGRATED_SCOPE, capturedFiniteCorrectionVerified=True, integratedSourceQualificationsBound=True, mandatoryCombinedOrderedGateRequired=True, combinedTargetQualified=False)
+        for key in ['controllerImageOnly', 'sourceDefinedMetadataOnly', 'exactFiniteCorrectionVerified']:
+            self.proof.pop(key)
+        self.scope = {'effectScope': control.INTEGRATED_SCOPE, 'baselineRevision': 177, 'rootReviewed': True, 'mandatoryCombinedOrderedGateRequired': True, 'combinedTargetQualified': False, 'sendAuthorized': False, 'preEffectControlSetSha256': 'c' * 64}
+        self.admission['integratedScope'] = {'path': str(self.repo / 'integrated-scope.json')}
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule.update(kind='finite-hub-correction-fresh177-live-capsule-source-proof-v1', integratedPreEffectControlSetSha256='c' * 64)
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.seal_integrated()
+
+    def seal_integrated(self):
+        raw = json.dumps(self.scope).encode()
+        Path(self.admission['integratedScope']['path']).write_bytes(raw)
+        bound = self.admission['integratedScope']['sha256'] = self.proof['integratedScopeSha256'] = control.digest(raw)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule['integratedScopeSha256'] = bound
+        raw = json.dumps(capsule).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        self.seal_proof()
+        self.seal()
+
+    def test_integrated_admission_binds_future_cloud_gate_without_claiming_it_passed(self):
+        self.as_integrated_correction()
+        self.assertNotIn('controllerImageOnly', self.proof)
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_integrated_cannot_relabel_future_pass_or_bypass_exact_conditional_gate(self):
+        self.as_integrated_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('controllerImageOnly', True), ('sourceDefinedMetadataOnly', True), ('combinedTargetQualified', True), ('capturedFiniteCorrectionVerified', False), ('integratedSourceQualificationsBound', False), ('mandatoryCombinedOrderedGateRequired', False)]:
+            with self.subTest(proof=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_integrated()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        original_scope = copy.deepcopy(self.scope)
+        for key, value in [('effectScope', 'controller-only'), ('baselineRevision', 176), ('rootReviewed', False), ('mandatoryCombinedOrderedGateRequired', False), ('combinedTargetQualified', True), ('sendAuthorized', True), ('preEffectControlSetSha256', 'f' * 64)]:
+            with self.subTest(scope=key):
+                self.scope = copy.deepcopy(original_scope)
+                self.scope[key] = value
+                self.seal_integrated()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def as_diagnostic_correction(self):
+        self.as_integrated_correction()
+        self.admission['qualificationMethod'] = control.DIAGNOSTIC_CORRECTION
+        self.proof.update(kind='finite-hub-diagnostic-admission-v1', qualificationMethod=control.DIAGNOSTIC_CORRECTION, providerStatus='FAILURE', diagnosticCoverageComplete=True, retainedEvidenceBound=True, independentSourceImageQualificationsBound=True, mandatoryPreEffectGateRequired=True, diagnosticEvidenceReuseRequiresFreshBaseline=True, originalProcessScalerReadinessGateRequired=True, privateBundleSha256='d' * 64)
+        for key in ['completeOrderedDriftCaptured', 'freshRelease177BaselineBound', 'zeroUnexplainedDifferences', 'originalProcessScalerReadinessPassed', 'capturedFiniteCorrectionVerified', 'integratedSourceQualificationsBound']:
+            self.proof.pop(key)
+        known = [175, 199, 200, 215, 227, 228, 229]
+        self.capture.update(readGatePassed=False, privateRetentionPassed=True, privateBundleSha256='d' * 64, wrapper={'actualScriptExitCode': 1, 'readOnly': True}, outcome={'state': 'VALID', 'value': {'exitCode': 1, 'stage': 'fresh-full-inventory-proof'}})
+        self.capture['proof'].update(completed=False, protectedInventoryUnchanged=False, unadmittedEntryCount=7)
+        for i in known:
+            self.capture['proof']['rows'][i]['withinExistingFiniteCandidate'] = False
+        self.interpretation = {'materialDetails': [{'ordinal': i} for i in known], 'inventoryChangedIdentityCount': 19, 'allInventoryChangesOnlyManagedFieldsTime': True, 'protectedInventoryChanges': [{'ordinal': i, 'kindClass': 'HorizontalPodAutoscaler', 'leafCount': 1, 'paths': [['metadata', 'managedFields', '1', 'time']], 'onlyManagedFieldsTime': True, 'managers': [{'managerClass': 'OTHER', 'managerSha256': '3c29208ad53a0a7725c23227b07e7138c3440cf696de6bbcbd8ffbecea16d237', 'operation': 'Update', 'subresource': 'status', 'apiVersion': 'autoscaling/v2'}]} for i in [207] + list(range(209, 227))], 'rawBeforeAfterSnapshotHashEqual': {key: True for key in ['values', 'manifest', 'hooks', 'history', 'release-metadata']}}
+        self.admission['qualification']['diagnosticInterpretation'] = {'path': str(self.repo / 'interpretation.safe.json')}
+        self.scope['mandatoryPreEffectGateRequired'] = True
+        self.seal_diagnostic()
+
+    def seal_diagnostic(self):
+        binding = self.admission['qualification']['diagnosticInterpretation']
+        raw = json.dumps(self.interpretation).encode()
+        Path(binding['path']).write_bytes(raw)
+        binding['sha256'] = self.proof['diagnosticInterpretationSha256'] = control.digest(raw)
+        self.seal_capture()
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        for key in ['captureReceiptSha256', 'diagnosticInterpretationSha256', 'privateBundleSha256']:
+            capsule[key] = self.proof[key]
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.seal_integrated()
+
+    def as_gate_correction(self):
+        self.as_diagnostic_correction()
+        self.admission['effectScope'] = self.proof['effectScope'] = self.scope['effectScope'] = control.GATE_SCOPE
+        self.proof['controllerImageDeploymentAuthorized'] = True
+        self.scope.update(includeOriginalSingletonBridge=False, images={'controller': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:1cd3a905ccfc287d5d0c14056f46c8397e2196eb06b5debd99f519420db9bb8f', 'gateway': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:c749e5a3310f538a25c348ebf4f5521d73ec6a3b5f2444273d30834939a72f1d', 'alerts': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:03cd14d268b5b6824e0c4dd780ec619886b95bebb2fc3618e792aab43d148a20', 'analytics': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:340e30ff652075a209f775f533e0df557c8a90c9c21f23c04ae3feed8b31a9de'}, imageValueKeys={'controller': 'runtime-config-controller', 'gateway': 'api-gateway', 'alerts': 'alerts-service', 'analytics': 'analytics-service'}, optionalHomeTargets={'analytics': {'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service'}}, optionalHomeImageReceipts={'analytics': {'path': 'source-receipts/analytics.actual.json', 'sha256': 'e' * 64}}, topologyPatchSha256='5bad60a5730e6d400c95a23f2bfe9c29b20f1b69af299bcd37a694eaf2abc0d0', topologyChecksumSourceSha256='f' * 64, existingGatewayHookImageAliasCount=4)
+        self.scope.update(dict.fromkeys(control.GATE_UNCHANGED_FLAGS, False))
+        self.scope['controllerImageChangeAuthorized'] = True
+        policy_path = Path('/workspace/prospective-gate-policy.actual.json')
+        raw = policy_path.read_bytes()
+        policy_sha = control.digest(raw)
+        policy = json.loads(raw)
+        for bound in [self.proof, self.admission['correction']]:
+            bound.update(controllerImage=control.GATE_IMAGES['controller'], controllerSourceCommit=policy['controllerQualification']['sourceRevision'], controllerImageQualificationReceiptSha256=policy['controllerQualification']['receipt']['sha256'])
+        self.admission['prospectiveGatePolicy'] = {'path': str(policy_path), 'sha256': policy_sha}
+        self.admission['prospectiveGatePolicySha256'] = self.proof['prospectiveGatePolicySha256'] = policy_sha
+        self.scope['prospectiveGatePolicy'] = {'path': 'prospective-gate-policy.actual.json', 'sha256': policy_sha}
+        for bound in [self.scope, self.proof, self.admission['correction']]:
+            bound.update(correctedConfigMapCount=4, correctedConfigMapOrdinals=[125, 126, 127, 128], fourConfigMapUidSetSha256='5a55a1f3759e3c711e910a616bfd9fe971beafeb9faf5d9b94613b12abe79461')
+        for bound in [self.scope, self.proof]:
+            bound.update(mandatorySameRun271ApiValidationRequired=True, mandatoryPostproofRequired=True)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        capsule = json.loads(capsule_path.read_bytes())
+        capsule['prospectiveGatePolicySha256'] = policy_sha
+        capsule_path.write_bytes(json.dumps(capsule).encode())
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_path.read_bytes())
+        self.seal_diagnostic()
+
+    def test_gate_admission_authorizes_qualified_controller_repair_without_claiming_deployment(self):
+        self.as_gate_correction()
+        self.assertTrue(self.proof['controllerImageQualificationPassed'])
+        self.assertTrue(self.proof['controllerImageDeploymentAuthorized'])
+        self.assertNotIn('controllerImageDeployed', self.proof)
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertEqual(self.proof['providerStatus'], 'FAILURE')
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_gate_refuses_wrong_controller_digest_mqtt_me_unknown_image_and_alias(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for family in ['controller', 'mqtt', 'mobile-experience-service', 'unknown']:
+            with self.subTest(family=family):
+                self.scope = copy.deepcopy(baseline)
+                self.scope['images'][family] = self.scope['images']['gateway']
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'GATE_EXACT_IMAGES'):
+                    self.submit()
+        self.scope = copy.deepcopy(baseline)
+        self.scope['imageValueKeys']['gateway'] = 'runtime-config-controller'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'GATE_EXACT_IMAGES'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_bridge_me_hpa_mqtt_effect_flags_and_missing_controller_repair(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for key in ['includeOriginalSingletonBridge'] + control.GATE_UNCHANGED_FLAGS:
+            with self.subTest(key=key):
+                self.scope = copy.deepcopy(baseline)
+                self.scope[key] = True
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'GATE_EXCLUDED_EFFECT'):
+                    self.submit()
+        self.scope = copy.deepcopy(baseline)
+        self.scope['controllerImageChangeAuthorized'] = False
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'GATE_EXCLUDED_EFFECT'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_controller_deployment_claim_or_wrong_scope_method(self):
+        self.as_gate_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('controllerImageDeploymentAuthorized', False), ('controllerImageDeployed', True)]:
+            self.proof = copy.deepcopy(original)
+            self.proof[key] = value
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'GATE_CONTROLLER_DEPLOYMENT'):
+                self.submit()
+        self.proof = original
+        self.admission['qualificationMethod'] = control.FRESH_CORRECTION
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'GATE_DIAGNOSTIC_METHOD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_refuses_topology_or_analytics_target_scope_expansion(self):
+        self.as_gate_correction()
+        baseline = copy.deepcopy(self.scope)
+        for key, value in [('optionalHomeTargets', {'analytics': {'kind': 'Deployment', 'name': 'mqtt-bridge', 'container': 'mqtt-bridge'}}), ('topologyPatchSha256', '0' * 64), ('existingGatewayHookImageAliasCount', 5)]:
+            with self.subTest(key=key):
+                self.scope = copy.deepcopy(baseline)
+                self.scope[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_requires_four_current_uid_bound_configmaps_without_changing_legacy_scope(self):
+        self.as_gate_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('correctedConfigMapCount', 3), ('correctedConfigMapOrdinals', [125, 126, 127]), ('fourConfigMapUidSetSha256', '0' * 64)]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_requires_reviewed_policy_join_and_same_run_api_postproof(self):
+        self.as_gate_correction()
+        original_scope, original_proof = copy.deepcopy(self.scope), copy.deepcopy(self.proof)
+        for target, key in [('proof', 'mandatorySameRun271ApiValidationRequired'), ('scope', 'mandatoryPostproofRequired')]:
+            self.scope, self.proof = copy.deepcopy(original_scope), copy.deepcopy(original_proof)
+            getattr(self, target)[key] = False
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'SAME_RUN_AND_POSTPROOF'):
+                self.submit()
+        self.scope, self.proof = original_scope, original_proof
+        self.admission['prospectiveGatePolicySha256'] = '0' * 64
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'POLICY_JOIN'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_cannot_replace_reviewed_policy_with_missing_uid_or_historical_pass(self):
+        self.as_gate_correction()
+        original = json.loads(Path(self.admission['prospectiveGatePolicy']['path']).read_bytes())
+        for mutate in [lambda p: p['rows'].pop(), lambda p: p.update(historicalAcceptance=True), lambda p: p.update(qualificationAccepted=True)]:
+            policy = copy.deepcopy(original)
+            mutate(policy)
+            raw = json.dumps(policy).encode()
+            local = self.repo / 'unreviewed-policy.json'
+            local.write_bytes(raw)
+            changed = control.digest(raw)
+            self.admission['prospectiveGatePolicy'] = {'path': str(local), 'sha256': changed}
+            self.admission['prospectiveGatePolicySha256'] = self.proof['prospectiveGatePolicySha256'] = changed
+            self.scope['prospectiveGatePolicy']['sha256'] = changed
+            capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+            capsule = json.loads(capsule_path.read_bytes())
+            capsule['prospectiveGatePolicySha256'] = changed
+            capsule_path.write_bytes(json.dumps(capsule).encode())
+            self.admission['correctionLiveSourceProof']['sha256'] = control.digest(capsule_path.read_bytes())
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'REVIEWED_POLICY'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gate_controller_qualification_cannot_be_replaced_by_generic_historical_join(self):
+        self.as_gate_correction()
+        expected, proof = copy.deepcopy(self.admission['correction']), copy.deepcopy(self.proof)
+        for key, value in [('controllerSourceCommit', '0' * 40), ('controllerImageQualificationReceiptSha256', '0' * 64)]:
+            self.admission['correction'], self.proof = copy.deepcopy(expected), copy.deepcopy(proof)
+            self.admission['correction'][key] = self.proof[key] = value
+            self.seal_diagnostic()
+            with self.assertRaisesRegex(ValueError, 'CONTROLLER_QUALIFICATION_JOIN'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_diagnostic_admission_keeps_failed_capture_failed_and_requires_future_gate(self):
+        self.as_diagnostic_correction()
+        self.assertEqual(self.proof['providerStatus'], 'FAILURE')
+        self.assertFalse(self.capture['proof']['completed'])
+        self.assertFalse(self.capture['readGatePassed'])
+        self.assertFalse(self.proof['combinedTargetQualified'])
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_diagnostic_refuses_relabeling_missing_coverage_and_other_failure_causes(self):
+        self.as_diagnostic_correction()
+        original = copy.deepcopy(self.capture)
+        cases = [('readGatePassed', True), ('privateRetentionPassed', False), ('proofState', 'INVALID')]
+        for key, value in cases:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture[key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        for key, value in [('completed', True), ('getCount', 539), ('replayErrorCount', 1), ('unadmittedEntryCount', 8)]:
+            with self.subTest(key=key):
+                self.capture = copy.deepcopy(original)
+                self.capture['proof'][key] = value
+                self.seal_diagnostic()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.capture = copy.deepcopy(original)
+        self.capture['outcome']['value']['stage'] = 'source-restoration'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'FAILURE_CAUSE'):
+            self.submit()
+        self.capture = original
+        self.proof['providerStatus'] = 'SUCCESS'
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'PROVIDER_FAILURE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_diagnostic_refuses_new_clock_owner_membership_or_unclassified_differences(self):
+        self.as_diagnostic_correction()
+        original = copy.deepcopy(self.interpretation)
+        for key, value in [('paths', [['spec', 'minReplicas']]), ('ordinal', 208), ('kindClass', 'Deployment'), ('managers', [])]:
+            with self.subTest(key=key):
+                self.interpretation = copy.deepcopy(original)
+                self.interpretation['protectedInventoryChanges'][0][key] = value
+                self.seal_diagnostic()
+                with self.assertRaisesRegex(ValueError, 'CLOCK_SCOPE'):
+                    self.submit()
+        self.interpretation = original
+        self.interpretation['materialDetails'].append({'ordinal': 230})
+        self.seal_diagnostic()
+        with self.assertRaisesRegex(ValueError, 'CLASSIFICATION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_method_refuses_wrong_method_source_missing_proof_and_expiry(self):
+        self.as_fresh_correction()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('kind', 'unreviewed'), ('captureSourceArchiveSha256', 'f' * 64), ('captureControlSetSha256', 'f' * 64), ('exactFiniteCorrectionVerified', False), ('originalProcessScalerReadinessPassed', False), ('zeroUnexplainedDifferences', False), ('expiresAt', self.now.isoformat().replace('+00:00', 'Z')), ('capturedAt', (self.now + datetime.timedelta(seconds=1)).isoformat().replace('+00:00', 'Z'))]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_proof()
+                self.seal()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        self.seal_proof()
+        self.admission['qualificationMethod'] = 'skip-unrelated-drift'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'QUALIFICATION_METHOD'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_named_correction_cannot_relabel_bridge_or_hide_missing_proofs(self):
+        self.as_correction()
+        for key, bad in [('originalBridgeOraclePassed', True), ('correctedConfigMapCount', 4), ('uniqueIdentityCount', 271), ('allCorrectedUidsMatched', False), ('controllerImageQualificationPassed', False), ('sourceDefinedMetadataOnly', False), ('controllerImage', 'unqualified'), ('controllerSourceCommit', 'f' * 40), ('correctionBindingSha256', 'f' * 64), ('runtimeMutations', 1)]:
+            original = copy.deepcopy(self.proof)
+            self.proof[key] = bad
+            self.seal_proof()
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+            self.proof = original
+        self.seal_proof()
+        for key, bad in [('kind', 'mobile-csa-bridge-cloud-submission-177-five-v1'), ('effectType', 'unchanged-me-csa-bridge')]:
+            changed = copy.deepcopy(self.admission)
+            changed[key] = bad
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_named_correction_uncertain_post_never_retries(self):
+        self.as_correction()
+        def uncertain(raw, token):
+            self.posts.append(raw)
+            raise TimeoutError('fixture timeout')
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(TimeoutError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=uncertain, now=lambda: self.now)
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+
+    def test_named_correction_live_archive_distinct_but_member_proof_exact(self):
+        self.as_correction()
+        self.assertNotEqual(self.proof['sourceArchiveSha256'], self.admission['sourceArchiveSha256'])
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        capsule_path = Path(self.admission['correctionLiveSourceProof']['path'])
+        original = json.loads(capsule_path.read_bytes())
+        for key, bad in [('allQualifiedEngineSourceControlMembersByteEqual', False), ('allOriginalProofBindingsJoined', False), ('qualificationSourceArchiveSha256', 'f' * 64), ('qualifiedControlSetSha256', 'f' * 64), ('qualificationProofSha256', 'f' * 64), ('liveSourceArchiveSha256', 'f' * 64), ('liveSource', {'storageSource': {'generation': 'other'}})]:
+            changed = copy.deepcopy(original)
+            changed[key] = bad
+            raw = json.dumps(changed).encode()
+            capsule_path.write_bytes(raw)
+            admission = copy.deepcopy(self.admission)
+            admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+        raw = json.dumps(original).encode()
+        capsule_path.write_bytes(raw)
+        self.admission['correctionLiveSourceProof']['sha256'] = control.digest(raw)
+        for image in ['asia-south1-docker.pkg.dev/veyviz-staging/other/runtime-config-controller@sha256:' + '1' * 64, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/other@sha256:' + '1' * 64]:
+            admission = copy.deepcopy(self.admission)
+            admission['correction']['controllerImage'] = image
+            with self.assertRaises(ValueError):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+
+
+    def configure_fcm_phase(self, phase):
+        def bind(name, value):
+            target = self.repo / name
+            raw = json.dumps(value).encode()
+            target.write_bytes(raw)
+            return {'path': str(target), 'sha256': control.digest(raw)}
+        self.fcm_bind = bind
+        self.fcm_phase = phase
+        kind = next(k for k, value in control.FCM_KINDS.items() if value[0] == phase)
+        self.admission.update(kind=kind, effectType=control.FCM_KINDS[kind][1], qualificationMethod=control.FCM_PHASE_METHOD)
+        for key in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noLegacyWriterRollback', 'noAutomaticRetry']:
+            self.admission[key] = True
+        for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']:
+            self.admission[key] = False
+        predecessor_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/actual-predecessor.tar.gz', 'generation': '2'}}
+        predecessor = {'id': self.proof['buildId'], 'status': 'SUCCESS', 'source': predecessor_source}
+        self.fcm_runtime = {'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'providerEffectsAuthorized': False, 'phoneEffectsAuthorized': False, 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noLegacyWriterRollback': True, 'candidateQualificationReviewed': True, 'candidateQualifiedValuesCanonicalSha256': '1' * 64, 'candidateQualifiedRenderCanonicalSha256': '2' * 64, 'restoreBaselineRevision': 177, 'expiresAt': (self.now + datetime.timedelta(minutes=29)).isoformat().replace('+00:00', 'Z')}
+        me_docs = {'original-168.json': {'syntheticPinnedInputs': True}, 'current-manifest.json': {'syntheticPinnedManifest': True}, 'original-qualification.json': {'status': 'SUCCESS', 'fullMeJest': {'tests': 262, 'passed': 262, 'testSuites': 15}}, 'current-qualification.json': {'qualification': 'PASS', 'sourceJoin': {'exactPathAndSHA256Match': True, 'fileCount': 868}, 'allFourteenNumericGates': {str(i): 0 for i in range(14)}}, 'current-provider.json': {'id': '21ab273d-a443-4904-84b9-dc964808558c', 'status': 'SUCCESS', 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': control.FCM_ME_DIGEST}]}}, 'current-me-jest.json': {'numPassedTests': 136, 'numTotalTests': 136, 'numPassedTestSuites': 5, 'numFailedTests': 0, 'numPendingTests': 0, 'numTodoTests': 0}}
+        composition = {n: bind(n, v) for n, v in me_docs.items()}
+        self.fcm_pin_patch = patch.object(control, 'FCM_ME_SOURCE_PINS', {n: v['sha256'] for n, v in composition.items()})
+        self.fcm_pin_patch.start()
+        self.addCleanup(self.fcm_pin_patch.stop)
+        if phase == 'first-use':
+            gate = {'preEffectGatePassed': True, 'combinedTargetQualified': True, 'serverMinor': '1.35', 'targetManifestSha256': '3' * 64, 'integratedScopeSha256': '4' * 64, 'inputSha256': '5' * 64}
+            gate_binding = bind('integrated-combined-gate.safe.json', gate)
+            postproof = {'schema': 'finite-hub-integrated-postproof-v1', 'passed': True, 'actualHelmRevision': 178, 'noSend': True, 'MEtemplateUnchanged': True, 'MEprocessUnchanged': True, 'entryCount': 271, 'uniqueIdentityCount': 270, 'serviceEffects': 0, 'unclassifiedChanges': 0, 'hooksExecuted': False, 'combinedGateSha256': gate_binding['sha256'], 'integratedScopeSha256': '4' * 64}
+            docs = {'integrated-provider.json': bind('integrated-provider.json', predecessor), 'finite-live-postproof.safe.json': bind('finite-live-postproof.safe.json', postproof), 'integrated-combined-gate.safe.json': gate_binding, 'integrated-render.safe.json': bind('integrated-render.safe.json', {'gateInputSha256': '5' * 64, 'exactFiniteRenderScopePassed': True, 'hookExecutionAuthorized': False})}
+            objects = [{'name': n, 'sha256': docs[n]['sha256'], 'generation': '7', 'size': Path(docs[n]['path']).stat().st_size} for n in ['finite-live-postproof.safe.json', 'integrated-combined-gate.safe.json', 'integrated-render.safe.json']]
+            docs['finite-live-retention.safe.json'] = bind('finite-live-retention.safe.json', {'schema': 'finite-correction-live-retention-v1', 'postproofPassed': True, 'exactRetainedBytesVerified': True, 'effectState': 'POSTPROOF_PASSED_RETENTION_PENDING', 'objects': objects})
+            for n in ['original43-source-proof.json', 'full-csa-proof.json', 'ownership271-proof.json']:
+                docs[n] = bind(n, {'fixturePreservedOriginalOracle': True})
+            self.fcm_runtime.update(baselineRevision=178, integratedBaselineTerminalSuccess=True, integratedBuildId=predecessor['id'], baselineMeDigest='sha256:457ef68fd7231c678ea41a0c8e53cd6db283f3d6375b74296533b2484ab8637d', meDigest=control.FCM_ME_DIGEST, cipherVersion='v1', keyResource='projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/1', sourceResource='projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/7', keyPrivatelyValidated32Bytes=True, keyVersionMetadataVerified=True, temporarySourceAccessGranted=True, keyAccessGranted=True, unchangedMeRuntimeImageJoinProven=True, manifestSha256='3' * 64)
+            for n, field in {'integrated-provider.json': 'integratedProviderSha256', 'finite-live-retention.safe.json': 'integratedRetentionSha256', 'finite-live-postproof.safe.json': 'integratedPostproofSha256', 'integrated-combined-gate.safe.json': 'integratedCombinedGateSha256', 'integrated-render.safe.json': 'integratedRenderSha256', 'original43-source-proof.json': 'original43SourceProofSha256', 'full-csa-proof.json': 'fullCsaProofSha256', 'ownership271-proof.json': 'ownership271ProofSha256'}.items():
+                self.fcm_runtime[field] = docs[n]['sha256']
+        else:
+            marker = {'found': True, 'unique': True, 'state': 'target_authoritative', 'currentAuthority': 'mobile-experience', 'previousAuthority': 'alerts', 'sourceRetained': True, 'switchEnabled': True, 'tenantProofPresent': True}
+            docs = {n: bind(n, v) for n, v in {'first-use-provider.json': predecessor, 'first-use-outcome.json': {'exitCode': 0, 'mutationStarted': True}, 'first-use-runtime-proof.json': {'status': 'canonical-empty-first-use-marker-proved', 'helmRevision': 179, 'meImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FCM_ME_DIGEST, 'noSend': True, 'sourceRetained': True, 'unrelatedRuntimeStrict': True, 'cleanupStillRequired': True, 'providerDeliveryProved': False}, 'first-use-prerequisites.after.json': {'complete': True, 'helmRevisionBefore': 179, 'helmRevisionAfter': 179, 'owners': {'mobile-experience': {'facts': {'authorityMarker': marker}}}}, 'first-use-approved-admission.json': {'meDigest': control.FCM_ME_DIGEST, 'restoreBaselineRevision': 177}, 'first-use-reviewed-render.json': {'fixtureReviewedRender': True}}.items()}
+            self.fcm_runtime.update(firstUseRevision=179, firstUseBuildId=predecessor['id'], registrationCapabilityEnableApproved=True, firstUseArtifactSHA256={n: v['sha256'] for n, v in docs.items()})
+        names = ['dispatch.sh', 'effect-admission.cjs', phase + '-guard.cjs', phase + '-release.sh', 'successor-binding.cjs', 'control-fixtures.test.cjs', 'gate-fcm.py', 'retain-fcm.py']
+        manifest = {'schema': 'fcm-after-integrated-controls-v1', 'files': [{'path': n, 'sha256': control.digest(n.encode()), 'bytes': len(n)} for n in names]}
+        manifest_binding = bind('phase-controls.json', manifest)
+        fcm = {'phase': phase, 'runtimeAdmission': bind('runtime-admission.json', self.fcm_runtime), 'predecessorArtifacts': docs, 'predecessorSource': predecessor_source, 'meCompositionArtifacts': composition, 'phaseControlManifest': manifest_binding, 'preEffectGate': {'phase': phase, 'stepId': control.FCM_STEPS[3], 'releaseScript': phase + '-release.sh', 'admissionScript': 'effect-admission.cjs', 'candidateArgument': '--candidate', 'fixtureCount': 17, 'requiredBeforeHelm': True, 'controlSha256': {n: control.digest(n.encode()) for n in names}}}
+        self.admission['fcm'] = fcm
+        self.proof = {'kind': 'mobile-fcm-conditional-phase-admission-v1', 'phase': phase, 'qualificationMethod': control.FCM_PHASE_METHOD, 'providerStatus': 'SUCCESS', 'buildId': predecessor['id'], 'phaseTargetQualified': False, 'mandatoryPreEffectGateRequired': True, 'sourceCompositionGateRequired': True, 'runtimeEffectsAuthorized': False, 'noSend': True, 'original43HookMapBound': True, 'originalFullCsaOracleRequired': True, 'complete271InventoryOracleRequired': True, 'singletonNoOverlapRequired': True, 'allPathRetentionRequired': True, 'runtimeMutations': 0, 'providerRequests': 0, 'sendRequests': 0, 'runtimeAdmissionSha256': fcm['runtimeAdmission']['sha256'], 'candidateQualifiedValuesCanonicalSha256': '1' * 64, 'candidateQualifiedRenderCanonicalSha256': '2' * 64, 'phaseControlSetSha256': manifest_binding['sha256'], 'requiredPhaseOracles': dict(control.FCM_PHASE_ORACLES[phase])}
+        self.seal_proof()
+        capsule = {'kind': 'mobile-fcm-phase-live-capsule-source-proof-v1', 'phase': phase, 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'runtimeAdmissionSha256': fcm['runtimeAdmission']['sha256'], 'phaseControlSetSha256': manifest_binding['sha256'], 'qualificationProofSha256': self.admission['qualification']['proofSha256'], 'phaseControlsByteEqual': True, 'allOriginalProofBindingsJoined': True, 'mandatoryPhaseGateBeforeHelm': True}
+        fcm['liveSourceProof'] = bind('fcm-live-source-proof.json', capsule)
+        steps = [{'id': n, 'name': 'fixture-only-never-executed', 'entrypoint': 'python3', 'args': ['fixture']} for n in control.FCM_STEPS]
+        for step in steps[3:]:
+            step['env'] = ['FCM_PHASE=${_FCM_PHASE}']
+        steps[3].update(entrypoint='bash', allowFailure=True, args=['-ceu', 'bash /workspace/dispatch.sh'])
+        steps[4]['args'] = ['/workspace/retain-fcm.py']
+        steps[5]['args'] = ['/workspace/gate-fcm.py']
+        self.request = json.dumps({'source': self.admission['source'], 'serviceAccount': self.admission['buildServiceAccount'], 'timeout': '3600s', 'substitutions': {'_FCM_PHASE': phase}, 'steps': steps}).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest'] = {k: self.inputs[k] for k in ['uri', 'generation', 'sha256']}
+        self.seal()
+
+    def reseal_fcm_runtime(self):
+        fcm = self.admission['fcm']
+        fcm['runtimeAdmission'] = self.fcm_bind('runtime-admission.json', self.fcm_runtime)
+        self.proof['runtimeAdmissionSha256'] = fcm['runtimeAdmission']['sha256']
+        self.seal_proof()
+        capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+        capsule.update(runtimeAdmissionSha256=fcm['runtimeAdmission']['sha256'], qualificationProofSha256=self.admission['qualification']['proofSha256'])
+        fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+        self.seal()
+
+    def configure_fcm_conditional(self, phase):
+        self.configure_fcm_phase(phase)
+        self.admission['qualificationMethod'] = control.FCM_CONDITIONAL_METHOD
+        self.proof['qualificationMethod'] = control.FCM_CONDITIONAL_METHOD
+        self.proof['mandatorySameRunGate'] = True
+        self.fcm_runtime.update(candidateQualificationMethod='same-run-finite-ordered-csa-v1', mandatorySameRunGate=True, phaseTargetQualified=False, candidateQualificationReviewed=False)
+        for key in ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']:
+            del self.proof[key]
+            del self.fcm_runtime[key]
+        fcm = self.admission['fcm']
+        members = json.loads(Path(fcm['phaseControlManifest']['path']).read_bytes())
+        names = control.FCM_SAME_RUN_CONTROLS
+        existing = {x['path'] for x in members['files']}
+        members['files'].extend({'path': n, 'sha256': control.digest(n.encode()), 'bytes': len(n)} for n in names if n not in existing)
+        members['files'].append({'path': 'integrated-source-binding.json', 'sha256': 'b' * 64, 'bytes': 405})
+        profile = {'schema': 'finite-fcm-same-run-gate-controls-v1', 'phases': ['first-use', 'cleanup'], 'candidateQualificationMethod': 'same-run-finite-ordered-csa-v1', 'inputSchema': 'finite-fcm-successor-ordered-input-v1', 'orderedReceiptSchema': 'finite-fcm-successor-ordered-dry-run-v1', 'phaseReceiptSchema': 'finite-fcm-phase-qualification-v1', 'entryCount': 271, 'uniqueIdentityCount': 270, 'dryRun': 'All', 'fieldValidation': 'Strict', 'mandatoryBeforeHelm': True, 'effectBoundaryRecheckRequired': True, 'integratedSourceBindingSha256': 'b' * 64, 'controlSha256': {n: control.digest(n.encode()) for n in names}}
+        fcm['sameRunGateProfile'] = self.fcm_bind('gate-control-binding.json', profile)
+        self.proof['sameRunGateProfileSha256'] = self.fcm_runtime['sameRunGateControlSha256'] = fcm['sameRunGateProfile']['sha256']
+        members['files'].append({'path': 'gate-control-binding.json', 'sha256': fcm['sameRunGateProfile']['sha256'], 'bytes': len(Path(fcm['sameRunGateProfile']['path']).read_bytes())})
+        fcm['phaseControlManifest'] = self.fcm_bind('fcm-controls.manifest.json', members)
+        self.proof['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+        capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+        capsule.update(phaseControlSetSha256=fcm['phaseControlManifest']['sha256'], sameRunGateProfileSha256=fcm['sameRunGateProfile']['sha256'], mandatorySameRunGate=True)
+        fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+        self.reseal_fcm_runtime()
+
+    def configure_fcm_current(self, phase):
+        self.configure_fcm_phase(phase)
+        fcm = self.admission['fcm']
+        method = control.FCM_CURRENT179_METHOD if phase == 'first-use' else control.FCM_CURRENT_CLEANUP_METHOD
+        self.admission['qualificationMethod'] = method
+        self.proof.update(kind='mobile-fcm-current-deployed-phase-admission-v1', qualificationMethod=method, finiteChangedObjectRenderRequired=True, affectedRuntimeGuardsRequired=True)
+        for key in control.candidate_keys_for_finite():
+            self.proof.pop(key, None)
+        for key in ['candidateQualifiedValuesCanonicalSha256', 'candidateQualifiedRenderCanonicalSha256']:
+            self.fcm_runtime.pop(key, None)
+        self.fcm_runtime.pop('integratedBaselineTerminalSuccess', None)
+        self.fcm_runtime.update(candidateQualificationReviewed=False, candidateQualificationMethod=method, phaseTargetQualified=False, mandatoryPreEffectGateRequired=True, finiteChangedObjectRenderRequired=True, affectedRuntimeGuardsRequired=True, meSourceRevision=control.FCM_NEW_ME_SOURCE, qualifiedMeBuildId='01234567-1234-1234-1234-123456789abc', meDigest='sha256:' + 'a' * 64)
+        image = self.fcm_runtime['meDigest']
+        provider = {'id': self.fcm_runtime['qualifiedMeBuildId'], 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service:fixture', 'digest': image}]}}
+        files = [{'path': 'fixture-input-' + str(i), 'sha256': 'b' * 64} for i in range(610)]
+        copied = {'schema': 'generic-fcm-qualified-search-composition-v1', 'newImageQualified': False, 'productTestsRun': False, 'copiedFiles': [{'path': x['path'], 'sourceSha256': x['sha256'], 'afterSha256': x['sha256']} for x in files[:8]]}
+        composition = {'new-me-provider.json': self.fcm_bind('new-me-provider.json', provider), 'new-me-source-manifest.json': self.fcm_bind('new-me-source-manifest.json', {'files': files}), 'search-composition.actual.json': self.fcm_bind('search-composition.actual.json', copied)}
+        qualified = {'kind': 'fcm-generic-full-provider-qualification-v1', 'status': 'SUCCESS', 'buildId': provider['id'], 'requestedSourceRevision': control.FCM_NEW_ME_SOURCE, 'sourceGuardResolvedGitCommit': control.FCM_NEW_ME_SOURCE, 'project': 'veyviz-staging', 'region': 'asia-south1', 'configSha256': '65b4fce9a60e680d64fd8609b107b66059e3847df207bc0d4001310c664c0b5f', 'image': {'digest': image}, 'artifactRegistryDigest': image, 'sourcePinsPassed': 610, 'runtimeEffect': False, 'phoneOrProviderEffect': False, 'fullMeJest': {'sourceRevision': control.FCM_NEW_ME_SOURCE, 'success': True, 'tests': 300, 'passed': 300, 'testSuites': 16, 'passedSuites': 16, 'pending': 0, 'todo': 0}, 'fullHelm': {'sourceRevision': control.FCM_NEW_ME_SOURCE, 'tests': 240, 'passed': 240, 'failed': 0, 'skipped': 0}, 'fullHelmTapSummary': {'tests': 240, 'passed': 240, 'failed': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0}, 'originalHelmFiles': ['tools/deploy/helm-runtime-chart.test.mjs', 'tools/deploy/helm-runtime-bundle-parity.test.mjs', 'tools/deploy/forensics-owner-runtime-helm.test.mjs'], 'helmFailedTestIdentities': [], 'originals': {'provider.json': {'sha256': composition['new-me-provider.json']['sha256']}}}
+        for key in ['sourcePinInventoryExact', 'providerCommandsExactlyMatchSubmittedControls', 'contractsBuildPassed', 'sharedBuildPassed', 'meBuildPassed', 'originalMeSuiteInventoryExact', 'allAssertionIdentitiesRetainedFromCloudLogs', 'helmPublishedChecksumPassed', 'helmFullTapRetained']:
+            qualified[key] = True
+        composition['new-me-qualification.actual.json'] = self.fcm_bind('new-me-qualification.actual.json', qualified)
+        search_patch = patch.object(control, 'FCM_SEARCH_COMPOSITION_SHA', composition['search-composition.actual.json']['sha256'])
+        search_patch.start()
+        self.addCleanup(search_patch.stop)
+        fcm['meCompositionArtifacts'] = composition
+        self.fcm_runtime['meCompositionArtifactSHA256'] = {n: v['sha256'] for n, v in composition.items()}
+        if phase == 'first-use':
+            self.fcm_runtime.update(baselineRevision=179, predecessorMethod=method, predecessorBasis=control.FCM_CURRENT179_BASIS, currentReadSourceArchiveSha256=control.FCM_CURRENT179_SOURCE_SHA, currentReadBuildId=control.FCM_CURRENT179_READ, historicalPostproofPassed=False)
+            self.proof.update(buildId=control.FCM_CURRENT179_READ, predecessorBasis=control.FCM_CURRENT179_BASIS, historicalPostproofPassed=False, currentReadSourceArchiveSha256=control.FCM_CURRENT179_SOURCE_SHA)
+            self.admission['qualification']['buildId'] = control.FCM_CURRENT179_READ
+            fcm['predecessorSource']['storageSource']['generation'] = '1792169115964648'
+            rows = []
+            for name in ['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core', 'runtime-config-controller', 'topology-service', 'mobile-experience-service', 'mqtt-bridge']:
+                images = {name: 'fixture-image'}
+                if name == 'mobile-experience-service':
+                    images[name] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + self.fcm_runtime['baselineMeDigest']
+                rows.append({'name': name, 'generation': 1, 'observedGeneration': 1, 'desired': 1, 'ready': 1, 'available': 1, 'updated': 1, 'images': images, 'pods': [{'ready': True, 'images': images, 'imageIDs': images}]})
+            maps = copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS) + [{'name': 'runtime-config-request', 'uid': 'b07d6b6b-cefc-4d19-a59f-33d3ee769548'}]
+            originals = [dict(x, managedFieldsPresent=True, helmDataOwnership=[], originalSha256='c' * 64) for x in maps]
+            maps = [dict(x, helmMetadataRepaired=True, managedFieldsPresent=True, helmDataOwnershipUnchanged=True, dataSha256='d' * 64, binaryDataSha256='e' * 64) for x in maps]
+            values = {'current-read-provider.json': {'id': control.FCM_CURRENT179_READ, 'status': 'SUCCESS', 'source': fcm['predecessorSource']}, 'current179-verification.safe.json': {'schema': 'hub179-current-read-completion-v1', 'verificationBuildId': control.FCM_CURRENT179_READ, 'passed': True, 'currentReadinessPassed': True, 'runtimeSmokePassed': True, 'historicalPostproofPassed': False, 'runtimeMutations': 0, 'runtimeSmokeSourceBuildId': '38f70996-32bd-4137-981b-2188632760f0'}, 'current178-readiness.actual.json': {'schema': 'hub178-current-readiness-v1', 'passed': True, 'errors': [], 'historicalPostproofPassed': False, 'runtimeMutations': 0, 'release': {'version': '179', 'status': 'deployed', 'owner': 'helm'}, 'workloads': rows, 'mobilePush': {'enabled': 'false', 'providerMode': 'no-send'}, 'topology': {'host': 'analytics-service', 'port': '7001'}, 'transcoderMemory': ['1Gi'], 'configMaps': maps, 'metadataPersistedSince': 'retained-observation', 'completedAt': 'retained-completion'}, 'authentic-r6-ownership-baseline.safe.json': {'objects': originals}, 'runtime-slo.actual.json': {'suite': 'runtime-slo-security', 'results': [{'name': n, 'status': v, 'ok': True} for n, v in {'gateway-health': 200, 'gateway-deep-health': 200, 'login-page': 200, 'bff-browser-block': 403, 'query-token-rejection': 400}.items()]}, 'failed-r6-provider.json': {'id': control.METADATA_REPAIR_PREDECESSOR, 'status': 'FAILURE'}, 'failed-repair-provider.json': {'id': '38f70996-32bd-4137-981b-2188632760f0', 'status': 'FAILURE'}}
+            docs = {n: self.fcm_bind(n, v) for n, v in values.items()}
+            retained_names = ['current179-verification.safe.json', 'current178-readiness.actual.json', 'authentic-r6-ownership-baseline.safe.json', 'runtime-slo.actual.json']
+            docs['current-read-retention.actual.json'] = self.fcm_bind('current-read-retention.actual.json', {'schema': 'hub179-current-read-retention-v1', 'runtimeMutations': 0, 'objects': [{'name': n, 'sha256': docs[n]['sha256'], 'bytes': Path(docs[n]['path']).stat().st_size, 'generation': '1'} for n in retained_names]})
+            fcm['predecessorArtifacts'] = docs
+            self.fcm_runtime['currentReadArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        else:
+            self.fcm_runtime['firstUseRevision'] = 180
+            docs = fcm['predecessorArtifacts']
+            first = json.loads(Path(docs['first-use-runtime-proof.json']['path']).read_bytes())
+            first.update(helmRevision=180, meImage='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + image, meSourceRevision=control.FCM_NEW_ME_SOURCE)
+            docs['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', first)
+            facts = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+            facts.update(helmRevisionBefore=180, helmRevisionAfter=180)
+            docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+            approved = {'meDigest': image, 'restoreBaselineRevision': 177, 'meSourceRevision': control.FCM_NEW_ME_SOURCE, 'qualifiedMeBuildId': self.fcm_runtime['qualifiedMeBuildId'], 'meCompositionArtifactSHA256': self.fcm_runtime['meCompositionArtifactSHA256'], 'predecessorMethod': control.FCM_CURRENT179_METHOD}
+            docs['first-use-approved-admission.json'] = self.fcm_bind('first-use-approved-admission.json', approved)
+            self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        self.reseal_fcm_runtime()
+
+    def test_fcm_current_methods_both_phase_submit_with_future_gate_unawarded(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_current(phase)
+                self.assertFalse(self.proof['phaseTargetQualified'])
+                self.assertTrue(self.submit()['submitted'])
+
+    def configure_fcm_recovery(self):
+        self.configure_fcm_current('cleanup')
+        fcm = self.admission['fcm']
+        docs = fcm['predecessorArtifacts']
+        method = control.FCM_CURRENT_RECOVERY_METHOD
+        self.admission['qualificationMethod'] = self.proof['qualificationMethod'] = method
+        self.fcm_runtime.update(candidateQualificationMethod=method, predecessorMethod=method)
+        self.admission['qualification']['buildId'] = self.proof['buildId'] = 'abcdef01-1234-1234-1234-123456789abc'
+        self.fcm_runtime['firstUseBuildId'] = control.FCM_FAILED_FIRST_USE
+        predecessor = json.loads(Path(docs['first-use-provider.json']['path']).read_bytes())
+        predecessor.update(id=control.FCM_FAILED_FIRST_USE, status='FAILURE')
+        docs['first-use-provider.json'] = self.fcm_bind('first-use-provider.json', predecessor)
+        docs['first-use-outcome.json'] = self.fcm_bind('first-use-outcome.json', {'exitCode': 1, 'mutationStarted': True})
+        pins = {n: docs[n]['sha256'] for n in control.FCM_FAILED_FIRST_USE_PINS}
+        for name, value in [('FCM_FAILED_FIRST_USE_PINS', pins), ('FCM_CURRENT180_READ_SOURCE_SHA', '8' * 64)]:
+            pin_patch = patch.object(control, name, value)
+            pin_patch.start()
+            self.addCleanup(pin_patch.stop)
+        source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/recovery-read.tgz', 'generation': '2'}}
+        provider = {'id': self.proof['buildId'], 'status': 'SUCCESS', 'source': source, 'steps': [{'id': n, 'status': 'SUCCESS', 'exitCode': 0, 'args': ['verify-sha256', '8' * 64]} for n in control.FCM_CURRENT180_READ_STEPS]}
+        self.fcm_runtime.update(recoveryReadBuildId=provider['id'], recoveryReadSource=source, recoveryReadSourceArchiveSha256='8' * 64)
+        facts = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+        facts.update(buildId=provider['id'], project='veyviz-staging', namespace='veyviz-staging', runtimeMutations=0, providerRequests=0)
+        for role in ['alerts', 'mobile-experience']:
+            owner = facts['owners'].setdefault(role, {})
+            owner['runtimeIdentityStable'] = True
+            owner.setdefault('facts', {}).update(status='read-complete', databaseWrites=0, appBootstrap=False, registry={'count': 0, 'versionGroupsTruncated': False})
+        facts['owners']['mobile-experience']['facts'].update(flags={'enabled': False, 'providerMode': 'no-send', 'registrationAuthority': 'mobile-experience', 'migrationEnabled': True}, expoJobs=dict.fromkeys(['total', 'pending', 'due', 'sending', 'staleLease'], 0))
+        docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+        self.fcm_recovery = json.loads(Path(docs['first-use-runtime-proof.json']['path']).read_bytes())
+        self.fcm_recovery.update(status='current180-state-reconciled', historicalWatchProved=False, originalFirstUseAccepted=False, recoveryReadOnly=True, runtimeMutations=0, providerRequests=0, fullCurrentRenderBound=True, currentEightWorkloadsBound=True, protectedImagesAndHpaBound=True, uniqueCurrentMePodBound=True, recoveryProvider=provider, recoveryReadSourceArchiveSha256='8' * 64)
+        self.reseal_fcm_recovery()
+
+    def reseal_fcm_recovery(self):
+        docs = self.admission['fcm']['predecessorArtifacts']
+        docs['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', self.fcm_recovery)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in docs.items()}
+        self.fcm_runtime['recoveryProviderSha256'] = control.digest(json.dumps(self.fcm_recovery['recoveryProvider'], sort_keys=True, separators=(',', ':')).encode())
+        self.reseal_fcm_runtime()
+
+    def test_fcm_current180_recovery_admits_only_current_cleanup_without_historical_pass(self):
+        self.configure_fcm_recovery()
+        control.validate_fcm_phase(self.admission, self.admission['qualification'], self.proof, 'cleanup', self.now)
+        for step in self.fcm_recovery['recoveryProvider']['steps']:
+            del step['exitCode']
+        self.reseal_fcm_recovery()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertFalse(self.fcm_recovery['historicalWatchProved'])
+        self.assertFalse(self.fcm_recovery['originalFirstUseAccepted'])
+        with self.assertRaisesRegex(ValueError, 'FCM_CURRENT_METHOD_CROSS_PHASE_REFUSED'):
+            control.validate_fcm_phase(self.admission, self.admission['qualification'], self.proof, 'first-use', self.now)
+
+    def test_fcm_current180_recovery_requires_complete_current_read_and_no_effects(self):
+        self.configure_fcm_recovery()
+        original = copy.deepcopy(self.fcm_recovery)
+        for key, value in [('status', 'canonical-empty-first-use-marker-proved'), ('helmRevision', 181), ('historicalWatchProved', True), ('originalFirstUseAccepted', True), ('recoveryReadOnly', False), ('runtimeMutations', True), ('providerRequests', 1), ('fullCurrentRenderBound', False), ('currentEightWorkloadsBound', False), ('protectedImagesAndHpaBound', False), ('uniqueCurrentMePodBound', False), ('noSend', False), ('recoveryReadSourceArchiveSha256', '9' * 64)]:
+            with self.subTest(field=key):
+                self.fcm_recovery = copy.deepcopy(original)
+                self.fcm_recovery[key] = value
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current180_recovery_refuses_stale_nonempty_or_send_enabled_facts(self):
+        self.configure_fcm_recovery()
+        docs = self.admission['fcm']['predecessorArtifacts']
+        original = json.loads(Path(docs['first-use-prerequisites.after.json']['path']).read_bytes())
+        for failure in ['stale-build', 'registry', 'jobs', 'send', 'migration', 'identity']:
+            with self.subTest(failure=failure):
+                facts = copy.deepcopy(original)
+                me = facts['owners']['mobile-experience']
+                if failure == 'stale-build':
+                    facts['buildId'] = control.FCM_FAILED_FIRST_USE
+                elif failure == 'registry':
+                    facts['owners']['alerts']['facts']['registry']['count'] = 1
+                elif failure == 'jobs':
+                    me['facts']['expoJobs']['pending'] = 1
+                elif failure == 'send':
+                    me['facts']['flags']['enabled'] = True
+                elif failure == 'migration':
+                    me['facts']['flags']['migrationEnabled'] = False
+                else:
+                    me['runtimeIdentityStable'] = False
+                docs['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', facts)
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current180_recovery_requires_actual_complete_provider_and_original_failure(self):
+        self.configure_fcm_recovery()
+        original = copy.deepcopy(self.fcm_recovery)
+        for failure in ['provider-status', 'provider-id', 'provider-source', 'missing-step', 'failed-step', 'exit-code-bool', 'exit-code-null', 'exit-code-nonzero', 'exit-code-string', 'source-pin']:
+            with self.subTest(failure=failure):
+                self.fcm_recovery = copy.deepcopy(original)
+                provider = self.fcm_recovery['recoveryProvider']
+                if failure == 'provider-status':
+                    provider['status'] = 'FAILURE'
+                elif failure == 'provider-id':
+                    provider['id'] = control.FCM_FAILED_FIRST_USE
+                elif failure == 'provider-source':
+                    provider['source']['storageSource']['generation'] = '3'
+                elif failure == 'missing-step':
+                    provider['steps'].pop()
+                elif failure == 'failed-step':
+                    provider['steps'][2]['status'] = 'FAILURE'
+                elif failure.startswith('exit-code-'):
+                    provider['steps'][2]['exitCode'] = {'exit-code-bool': True, 'exit-code-null': None, 'exit-code-nonzero': 1, 'exit-code-string': '0'}[failure]
+                else:
+                    provider['steps'][0]['args'] = ['wrong-source']
+                self.reseal_fcm_recovery()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.fcm_recovery = original
+        docs = self.admission['fcm']['predecessorArtifacts']
+        docs['first-use-outcome.json'] = self.fcm_bind('first-use-outcome.json', {'exitCode': 0, 'mutationStarted': True})
+        self.reseal_fcm_recovery()
+        with self.assertRaisesRegex(ValueError, 'FCM_RECOVERY_ORIGINAL_FAILURE_BYTES_REQUIRED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current_methods_missing_gate_future_pass_and_crossphase_refuse(self):
+        self.configure_fcm_current('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        for key, value in [('affectedRuntimeGuardsRequired', False), ('finiteChangedObjectRenderRequired', False), ('candidateQualificationReviewed', True), ('phaseTargetQualified', True), ('candidateQualifiedValuesCanonicalSha256', 'e' * 64), ('historicalPostproofPassed', True), ('meDigest', control.FCM_ME_DIGEST)]:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.fcm_runtime = original
+        self.proof['originalFullCsaOracleRequired'] = True
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.proof.pop('originalFullCsaOracleRequired')
+        self.admission['qualificationMethod'] = control.FCM_CURRENT_CLEANUP_METHOD
+        self.proof['qualificationMethod'] = control.FCM_CURRENT_CLEANUP_METHOD
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current_methods_actual_qualification_and_source_failure_refuse(self):
+        self.configure_fcm_current('cleanup')
+        self.fcm_runtime['meSourceRevision'] = 'f' * 40
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['meSourceRevision'] = control.FCM_NEW_ME_SOURCE
+        fcm = self.admission['fcm']
+        q = json.loads(Path(fcm['meCompositionArtifacts']['new-me-qualification.actual.json']['path']).read_bytes())
+        q['fullMeJest']['pending'] = 1
+        fcm['meCompositionArtifacts']['new-me-qualification.actual.json'] = self.fcm_bind('new-me-qualification.actual.json', q)
+        self.fcm_runtime['meCompositionArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['meCompositionArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_current_cleanup_preserves_actual_marker_and_first_use_image_source(self):
+        self.configure_fcm_current('cleanup')
+        fcm = self.admission['fcm']
+        first = json.loads(Path(fcm['predecessorArtifacts']['first-use-runtime-proof.json']['path']).read_bytes())
+        first['meSourceRevision'] = '0' * 40
+        fcm['predecessorArtifacts']['first-use-runtime-proof.json'] = self.fcm_bind('first-use-runtime-proof.json', first)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['predecessorArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_conditional_both_phases_submit_only_required_future_gate(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_conditional(phase)
+                self.assertFalse(self.proof['phaseTargetQualified'])
+                self.assertFalse(self.fcm_runtime['candidateQualificationReviewed'])
+                self.assertTrue(self.submit()['submitted'])
+                self.assertEqual(self.posts[-1], self.request)
+
+    def test_fcm_conditional_missing_gate_or_future_pass_refuses(self):
+        self.configure_fcm_conditional('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        for key, value in [('mandatorySameRunGate', False), ('phaseTargetQualified', True), ('candidateQualificationReviewed', True), ('candidateQualifiedValuesCanonicalSha256', 'f' * 64), ('candidateQualifiedRenderCanonicalSha256', 'e' * 64), ('sameRunGateControlSha256', '0' * 64)]:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_conditional_requires_actual_successful_predecessor(self):
+        self.configure_fcm_conditional('first-use')
+        self.fcm_runtime['baselineRevision'] = 177
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['baselineRevision'] = 178
+        fcm = self.admission['fcm']
+        provider = json.loads(Path(fcm['predecessorArtifacts']['integrated-provider.json']['path']).read_bytes())
+        provider['status'] = 'FAILURE'
+        fcm['predecessorArtifacts']['integrated-provider.json'] = self.fcm_bind('integrated-provider.json', provider)
+        self.fcm_runtime['integratedProviderSha256'] = fcm['predecessorArtifacts']['integrated-provider.json']['sha256']
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'SUCCESSFUL_EXACT_PREDECESSOR'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_conditional_profile_source_crosskind_send_payload_and_lease_refuse(self):
+        self.configure_fcm_conditional('cleanup')
+        original = copy.deepcopy(self.admission)
+        for key, value in [('sendAuthorized', True), ('secretPayload', 'fixture-not-a-secret'), ('effectType', control.FCM_KINDS['mobile-fcm-first-use-cloud-submission-v1'][1]), ('startNotAfter', self.now.isoformat().replace('+00:00', 'Z'))]:
+            self.admission = copy.deepcopy(original)
+            self.admission[key] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission = original
+        self.admission['fcm']['sameRunGateProfile']['sha256'] = '0' * 64
+        self.seal()
+        with self.assertRaises(ValueError):
+            self.submit()
+        for missing in [False, True]:
+            self.configure_fcm_conditional('cleanup')
+            fcm = self.admission['fcm']
+            manifest = json.loads(Path(fcm['phaseControlManifest']['path']).read_bytes())
+            if missing:
+                manifest['files'] = [x for x in manifest['files'] if x['path'] != 'integrated-source-binding.json']
+            else:
+                next(x for x in manifest['files'] if x['path'] == 'integrated-source-binding.json')['sha256'] = '0' * 64
+            fcm['phaseControlManifest'] = self.fcm_bind('fcm-controls.manifest.json', manifest)
+            self.proof['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+            capsule = json.loads(Path(fcm['liveSourceProof']['path']).read_bytes())
+            capsule['phaseControlSetSha256'] = fcm['phaseControlManifest']['sha256']
+            fcm['liveSourceProof'] = self.fcm_bind('fcm-live-source-proof.json', capsule)
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_first_use_and_cleanup_preview_remain_control_only(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_phase(phase)
+                self.inputs['execute'] = False
+                self.assertTrue(self.submit()['preview'])
+                self.assertEqual(self.posts, [])
+                self.assertTrue(all(row[0] == 'git' for row in self.calls))
+
+    def test_fcm_two_explicit_kinds_submit_once_without_rewriting_request(self):
+        for phase in ['first-use', 'cleanup']:
+            with self.subTest(phase=phase):
+                self.configure_fcm_phase(phase)
+                self.assertTrue(self.submit()['submitted'])
+                self.assertEqual(self.posts[-1], self.request)
+                with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+                    self.submit()
+        self.assertEqual(len(self.posts), 2)
+
+    def test_fcm_future_candidate_missing_gate_crosskind_and_payload_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = copy.deepcopy(self.admission)
+        for key, value in [('effectType', control.FCM_KINDS['mobile-fcm-bootstrap-cleanup-cloud-submission-v1'][1]), ('qualificationMethod', control.DIAGNOSTIC_CORRECTION), ('sendAuthorized', True), ('providerEffectsAuthorized', True), ('secretPayload', 'fixture-only-never-a-secret')]:
+            self.admission = copy.deepcopy(original)
+            self.admission[key] = value
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.admission = original
+        self.fcm_runtime['candidateQualificationReviewed'] = False
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_CANDIDATE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_stale_predecessor_unqualified_image_numeric_refs_and_lease_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = copy.deepcopy(self.fcm_runtime)
+        changes = [('baselineRevision', 177), ('meDigest', 'sha256:' + 'f' * 64), ('sourceResource', 'projects/687844045024/secrets/veyviz-staging-premium-cell-alerts-mongo-uri/versions/latest'), ('keyResource', 'projects/687844045024/secrets/veyviz-staging-premium-cell-mobile-push-token-encryption-key/versions/latest'), ('expiresAt', self.now.isoformat().replace('+00:00', 'Z'))]
+        for key, value in changes:
+            self.fcm_runtime = copy.deepcopy(original)
+            self.fcm_runtime[key] = value
+            self.reseal_fcm_runtime()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_cleanup_requires_exact_durable_marker_and_original_set(self):
+        self.configure_fcm_phase('cleanup')
+        self.fcm_runtime['firstUseRevision'] = 178
+        self.reseal_fcm_runtime()
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.fcm_runtime['firstUseRevision'] = 179
+        self.reseal_fcm_runtime()
+        fcm = self.admission['fcm']
+        marker_doc = json.loads(Path(fcm['predecessorArtifacts']['first-use-prerequisites.after.json']['path']).read_bytes())
+        marker_doc['owners']['mobile-experience']['facts']['authorityMarker']['found'] = False
+        fcm['predecessorArtifacts']['first-use-prerequisites.after.json'] = self.fcm_bind('first-use-prerequisites.after.json', marker_doc)
+        self.fcm_runtime['firstUseArtifactSHA256'] = {n: v['sha256'] for n, v in fcm['predecessorArtifacts'].items()}
+        self.reseal_fcm_runtime()
+        with self.assertRaisesRegex(ValueError, 'DURABLE_MARKER'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_request_secret_payload_phase_or_retention_bypass_refuse(self):
+        self.configure_fcm_phase('first-use')
+        original = json.loads(self.request)
+        for change in ['payload', 'phase', 'retention', 'extra-step']:
+            request = copy.deepcopy(original)
+            if change == 'payload':
+                request['availableSecrets'] = {'fixture': 'not-authorized'}
+            elif change == 'phase':
+                request['substitutions']['_FCM_PHASE'] = 'cleanup'
+            elif change == 'retention':
+                request['steps'][3]['allowFailure'] = False
+            else:
+                request['steps'].append({'id': 'unreviewed', 'name': 'fixture-never-executed'})
+            self.request = json.dumps(request).encode()
+            self.inputs['sha256'] = control.digest(self.request)
+            self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_fcm_uncertain_post_keeps_phase_intent_and_never_retries(self):
+        self.configure_fcm_phase('first-use')
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(RuntimeError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=lambda *_: (_ for _ in ()).throw(RuntimeError('fixture-network-refusal')), now=lambda: self.now)
+        self.assertTrue((self.repo / 'canonical-fcm-first-use-submission.intent.actual.json').is_file())
+        self.assertFalse((self.repo / 'canonical-fcm-first-use-submission.operation.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
+    def current_metadata_repair_file(self, name, value):
+        raw = json.dumps(value).encode()
+        path = self.repo / name
+        path.write_bytes(raw)
+        return {'path': str(path), 'sha256': control.digest(raw)}
+
+    def as_current_metadata_repair(self):
+        flags = dict.fromkeys(control.METADATA_REPAIR_FLAGS, True)
+        source_member = {'path': 'repair.py', 'sha256': control.digest(b'fixture-only'), 'bytes': len(b'fixture-only')}
+        policy = {'kind': 'current-hub-three-configmap-metadata-policy-v1', 'currentRevision': 178, 'targetRevision': 179, 'controllerImage': control.GATE_IMAGES['controller'], 'configMaps': copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS), 'manifestSha256': '8' * 64, 'sourceBindings': [source_member], **flags}
+        policy_binding = self.current_metadata_repair_file('metadata-repair-policy.json', policy)
+        policy_member = {'path': 'metadata-repair-policy.json', 'sha256': policy_binding['sha256'], 'bytes': len(Path(policy_binding['path']).read_bytes())}
+        source = {'kind': 'current-hub-metadata-repair-source-proof-v1', 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'metadataRepairPolicySha256': policy_binding['sha256'], 'controlFiles': [source_member, policy_member]}
+        source_binding = self.current_metadata_repair_file('metadata-repair-source-proof.json', source)
+        provider = self.current_metadata_repair_file('r6-provider.json', {'id': control.METADATA_REPAIR_PREDECESSOR, 'status': 'FAILURE'})
+        outcome = self.current_metadata_repair_file('r6-outcome.json', {'schema': 'finite-correction-runner-outcome-v1', 'stage': 'finite-postproof', 'exitCode': 2, 'helmDispatched': 1, 'postproofPassed': 0, 'state': 'EFFECT_OUTCOME_UNCERTAIN', 'automaticRetry': False})
+        combined = self.current_metadata_repair_file('r6-combined.json', {'schema': 'finite-hub-combined-ordered-gate-v1', 'preEffectGatePassed': True, 'combinedTargetQualified': True, 'targetManifestSha256': policy['manifestSha256']})
+        self.admission.update(kind=control.METADATA_REPAIR_KIND, effectType=control.METADATA_REPAIR_EFFECT, qualificationMethod=control.METADATA_REPAIR_METHOD, currentRevision=178, targetRevision=179, controllerImage=control.GATE_IMAGES['controller'], configMaps=copy.deepcopy(control.METADATA_REPAIR_CONFIGMAPS), metadataRepairPolicy=policy_binding, metadataRepairSourceProof=source_binding, **flags)
+        self.admission['qualification']['buildId'] = control.METADATA_REPAIR_PREDECESSOR
+        self.proof = {'kind': 'current-hub-metadata-repair-admission-proof-v1', 'buildId': control.METADATA_REPAIR_PREDECESSOR, 'providerStatus': 'FAILURE', 'historicalPostproofPassed': False, 'helmWaitCompleted': True, 'effectStage': 'finite-postproof', 'currentRevision': 178, 'targetRevision': 179, 'predecessorProvider': provider, 'predecessorOutcome': outcome, 'predecessorCombinedGate': combined, 'mandatoryCurrentGuardRequired': True, 'mandatoryPostRepairProofRequired': True, 'futureGuardPassed': False, 'metadataRepairPolicySha256': policy_binding['sha256'], 'metadataRepairSourceProofSha256': source_binding['sha256']}
+        self.seal_proof()
+        self.seal()
+
+    def test_current_hub_metadata_repair_exact_contract_and_one_shot(self):
+        self.as_current_metadata_repair()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-current-hub-metadata-repair-submission.intent.actual.json').is_file())
+        self.assertTrue((self.repo / 'canonical-current-hub-metadata-repair-submission.operation.actual.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(len(self.posts), 1)
+
+    def test_current_hub_metadata_repair_closed_scope_and_protection_refusals(self):
+        self.as_current_metadata_repair()
+        for key, value in [('currentRevision', 177), ('targetRevision', 180), ('currentRevision', True), ('controllerImage', 'wrong'), ('configMaps', control.METADATA_REPAIR_CONFIGMAPS + [{'name': 'fourth', 'uid': 'wrong'}]), ('configMaps', [{'name': 'runtime-config-mqtt-acl', 'uid': 'wrong'}]), ('effectScope', 'gate-functional-v1'), ('sendAuthorized', True)] + [(key, False) for key in control.METADATA_REPAIR_FLAGS]:
+            with self.subTest(key=key):
+                changed = copy.deepcopy(self.admission)
+                changed[key] = value
+                with self.assertRaises(ValueError):
+                    control.validate(self.inputs, changed, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_current_hub_metadata_repair_original_failure_and_source_joins(self):
+        self.as_current_metadata_repair()
+        original = copy.deepcopy(self.proof)
+        for key, value in [('providerStatus', 'SUCCESS'), ('buildId', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'), ('historicalPostproofPassed', True), ('helmWaitCompleted', False), ('futureGuardPassed', True), ('mandatoryCurrentGuardRequired', False), ('mandatoryPostRepairProofRequired', False), ('metadataRepairPolicySha256', '1' * 64), ('metadataRepairSourceProofSha256', '1' * 64)]:
+            with self.subTest(key=key):
+                self.proof = copy.deepcopy(original)
+                self.proof[key] = value
+                self.seal_proof()
+                self.seal()
+                with self.assertRaises(ValueError):
+                    self.submit()
+        self.proof = original
+        self.seal_proof()
+        combined = control.fcm_bound(self.proof['predecessorCombinedGate'])
+        combined['targetManifestSha256'] = '9' * 64
+        self.proof['predecessorCombinedGate'] = self.current_metadata_repair_file('r6-combined.json', combined)
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_TARGET_MANIFEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_current_hub_metadata_repair_no_build_secret_or_automatic_retry(self):
+        self.as_current_metadata_repair()
+        original = self.request
+        for key, value in [('images', ['unapproved']), ('availableSecrets', {'secretManager': ['unapproved']})]:
+            changed = json.loads(original)
+            changed[key] = value
+            self.request = json.dumps(changed).encode()
+            self.inputs['sha256'] = control.digest(self.request)
+            self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'BUILD_OR_SECRET'):
+                self.submit()
+        self.request = original
+        self.inputs['sha256'] = control.digest(original)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+            with self.assertRaises(TimeoutError):
+                control.submit(self.inputs, self.repo, run=self.run_command, send=lambda *_: (_ for _ in ()).throw(TimeoutError('fixture-only')), now=lambda: self.now)
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
+    def fresh_fixture(self, phase='enable', completed_cleanup=False, readonly_postproof=False):
+        if not hasattr(self, 'fresh_base_admission'):
+            self.fresh_base_admission = copy.deepcopy(self.admission)
+        self.admission = copy.deepcopy(self.fresh_base_admission)
+        stamp = lambda seconds: (self.now + datetime.timedelta(seconds=seconds)).isoformat().replace('+00:00', 'Z')
+        self.fresh_docs = {}
+        self.fresh_raw = {}
+        policy = dict(tenantId='tenant-fixture', registrationId='sha256:' + 'b' * 64, eventId='event-fixture', cameraId='camera-fixture', principalId='principal-fixture', sessionIdHash='sha256:' + 'c' * 64, expiresAt=stamp(1800))
+        provider = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}]}
+        self.fresh_docs.update({
+            'cleanup-provider.json': dict(provider, id='cleanup-fixture'),
+            'cleanup-outcome.json': {'exitCode': 0, 'mutationStarted': True},
+            'cleanup-runtime-proof.json': {'status': 'cleanup-and-no-send-registration-capability-proved', 'helmRevision': 181, 'providerMode': 'no-send', 'pushEnabled': True, 'markerRetained': True, 'sourceFileAndCsiRemoved': True, 'keyFileVersionAndAllImagesRetained': True},
+            'actor-evidence.json': {'fixture': 'operator-reviewed actor original'},
+            'handset-evidence.json': {'fixture': 'operator-reviewed controlled handset original'},
+            'fresh-event-policy.json': policy,
+            'values.before.json': {'mobileApi': {'pushEnabled': True, 'pushRegistrationAuthority': 'mobile-experience', 'pushRegistrationMigrationEnabled': False, 'pushRegistrationMigrationEmptyOnly': False, 'pushProviderMode': 'no-send' if phase == 'enable' else 'expo', 'pushDispatchScope': '' if phase == 'enable' else 'restricted-trial'}},
+            'release-metadata.before.json': {'revision': 181 if phase == 'enable' else 182, 'status': 'deployed', 'applyMethod': 'csa'},
+        })
+        self.fresh_raw.update({'manifest.before.yaml': b'fixture manifest\n', 'hooks.before.yaml': b'fixture hooks\n', 'chart.before.tar': b'fixture archive independently raw-pinned'})
+        stream = io.BytesIO()
+        with tarfile.open(fileobj=stream, mode='w:gz') as archive:
+            for name in ['read-samsung-metadata.cjs', 'metadata-read.sdk.py', 'sdk-exec-once.py']:
+                info = tarfile.TarInfo(name); info.size = len(name.encode())
+                archive.addfile(info, io.BytesIO(name.encode()))
+        self.fresh_raw['registration-source.tar.gz'] = stream.getvalue()
+        storage = {'bucket': 'veyviz-staging-release-evidence', 'object': 'private/metadata.tar.gz', 'generation': '42'}
+        self.fresh_docs['registration-provider.json'] = dict(provider, id='metadata-fixture', source={'storageSource': copy.deepcopy(storage)}, sourceProvenance={'resolvedStorageSource': copy.deepcopy(storage)})
+        self.fresh_docs['registration-metadata.json'] = {'schema': 'samsung-fcm-canonical-metadata-v1', 'status': 'CANDIDATES_ONLY', 'readyToSend': False, 'databaseWrites': 0, 'runtimeMutations': 0, 'providerRequests': 0, 'sendRequests': 0, 'metadataOnly': True, 'registrationMatchCountBounded': 1, 'authorityMarkerValid': True, 'uniqueDeliveryIndexPresent': True, 'completedAt': stamp(0), 'registration': {**{k: policy[k] for k in ['tenantId', 'registrationId', 'principalId', 'sessionIdHash']}, 'platform': 'android', 'appVersion': '0.1.0', 'expiresAt': stamp(1800)}}
+        self.fresh_docs['registration-selector.json'] = {**{k: policy[k] for k in ['tenantId', 'principalId', 'sessionIdHash']}, 'schema': 'samsung-fcm-metadata-selector-v1', 'appVersion': '0.1.0'}
+        self.fresh_docs['registration-executor.json'] = {'schema': 'samsung-fcm-metadata-executor-v1', 'exitCode': 0, 'project': 'veyviz-staging', 'cloudBuildId': 'metadata-fixture', 'image': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FRESH_TRIAL_IMAGE, 'imageID': 'docker-pullable://fixture@' + control.FRESH_TRIAL_IMAGE, 'container': 'mobile-experience-service', 'podBefore': {'uid': 'pod-fixture'}, 'podAfter': {'uid': 'pod-fixture'}, 'storageSource': storage, 'readerSHA256': control.digest(b'read-samsung-metadata.cjs')}
+        executor = self.fresh_docs['registration-executor.json']
+        executor.update(podUID='pod-fixture', databaseWrites=0, runtimeMutations=0, providerRequests=0, sendRequests=0)
+        executor['podBefore'] = {'podUIDSHA256': control.digest(b'pod-fixture'), 'imageID': executor['imageID'], 'containerSpecSHA256': 'e' * 64, 'restartCount': 0}
+        executor['podAfter'] = copy.deepcopy(executor['podBefore'])
+        metadata_step = {'name': 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae', 'entrypoint': 'python3', 'args': ['metadata-read.sdk.py'], 'env': ['BUILD_ID=$BUILD_ID', 'METADATA_ADMISSION_URI=gs://veyviz-staging-release-evidence/private/admission.json', 'METADATA_ADMISSION_GENERATION=1', 'METADATA_ADMISSION_SHA256=' + 'a' * 64]}
+        self.fresh_docs['registration-request.json'] = {'source': {'storageSource': storage}, 'serviceAccount': 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com', 'timeout': '300s', 'options': {'logging': 'CLOUD_LOGGING_ONLY'}, 'steps': [metadata_step]}
+        actual_step = copy.deepcopy(metadata_step); actual_step['env'][0] = 'BUILD_ID=metadata-fixture'; actual_step['status'] = 'SUCCESS'
+        self.fresh_docs['registration-provider.json']['steps'] = [actual_step]
+        runtime = {'kind': 'fcm-fresh-event-trial-runtime-v1', 'phase': phase, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noAutomaticRetry': True, 'automaticProviderDispatchAuthorized': phase == 'enable', 'directProviderRequestsAuthorized': False, 'phoneEffectsAuthorized': False, 'meDigest': control.FRESH_TRIAL_IMAGE, 'meSourceRevision': control.FCM_NEW_ME_SOURCE, 'cleanupBuildId': 'cleanup-fixture', 'cleanupRevision': 181, 'baseRevision': 181 if phase == 'enable' else 182, 'policy': policy, 'policySecretResource': 'projects/veyviz-staging/secrets/fixture-policy/versions/1', 'chartSha256': 'd' * 64}
+        render = {'kind': 'fcm-fresh-event-trial-render-policy-v1', 'phase': phase, 'allowedChanges': copy.deepcopy(control.FRESH_TRIAL_CHANGES), 'candidateQualified': False, 'helmTimeoutSeconds': 600, 'postproofReserveSeconds': 120, 'eventConfirmationReserveSeconds': 180 if phase == 'enable' else 0}
+        render.update(dict.fromkeys(['mandatoryPreEffectGateRequired', 'fixturesBeforeHelmRequired', 'preserveAllOtherDocuments', 'preserveAllHooks', 'preserveNonPolicySecretReferences', 'clientSideApply', 'noHooks', 'noForce', 'allPathRetentionRequired'], True))
+        trial = {'phase': phase, 'runtimeAdmission': {}, 'artifacts': {}, 'meCompositionArtifacts': {}, 'controlManifest': {}, 'liveSourceProof': {}, 'renderPolicy': {}}
+        runtime.update(noLegacyWriterRollback=True, noHooks=True, clientSideApply=True, noForce=True, providerEffectsAuthorized=phase == 'enable', sendAuthorized=phase == 'enable', candidateQualificationReviewed=False, phaseTargetQualified=False, expiresAt=stamp(1800), helmTimeoutSeconds=600, postproofReserveSeconds=120, eventConfirmationReserveSeconds=180 if phase == 'enable' else 0, eventWindow={'notBefore': stamp(0), 'notAfter': stamp(1800)}, qualifiedMeBuildId='qualified-me-fixture', meCompositionArtifactSHA256={})
+        self.admission.update(kind=control.FRESH_TRIAL_KIND, effectType=control.FRESH_TRIAL_EFFECT, qualificationMethod=control.FRESH_TRIAL_METHOD, soleHelmEffectOwner=True, noParallelBootstrapOrManualWriter=True, noAutomaticRetry=True, providerEffectsAuthorized=phase == 'enable', sendAuthorized=phase == 'enable', phoneEffectsAuthorized=False, freshTrial=trial, issuedAt=stamp(0), startNotAfter=stamp(1200), completeNotAfter=stamp(1800))
+        self.fresh_runtime, self.fresh_render = runtime, render
+        sdk = 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
+        shell = 'mcr.microsoft.com/powershell@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81'
+        steps = [{'id': name, 'name': shell if i == 3 else sdk, 'entrypoint': 'bash' if i in [1, 3] else 'python3', 'args': ['fixture-never-executed'], 'env': ['FCM_PHASE=${_FCM_PHASE}'] if i >= 3 else []} for i, name in enumerate(control.FCM_STEPS)]
+        steps[3].update(args=['/workspace/dispatch.sh'], allowFailure=True)
+        steps[4]['args'] = ['/workspace/retain-fcm.py']; steps[5]['args'] = ['/workspace/gate-fcm.py']
+        self.fresh_request = {'source': self.admission['source'], 'serviceAccount': self.admission['buildServiceAccount'], 'timeout': '1800s', 'substitutions': {'_FCM_PHASE': 'trial-' + phase}, 'steps': steps}
+        if completed_cleanup:
+            original = control.FRESH_TRIAL_INCOMPLETE_CLEANUP
+            runtime['cleanupBuildId'] = original
+            self.fresh_docs['cleanup-provider.json'].update(id=original, status='FAILURE')
+            self.fresh_docs['cleanup-outcome.json']['exitCode'] = 2
+            post_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/postproof-fixture.tar.gz', 'generation': '1'}}
+            post = {'id': '12345678-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': post_source, 'steps': [{'id': n, 'status': 'SUCCESS', 'args': ['8' * 64]} for n in control.FRESH_TRIAL_POSTPROOF_STEPS]}
+            self.fresh_docs['cleanup-runtime-proof.json'].update(independentPostproof=True, originalCleanupBuildId=original, originalCleanupAccepted=False, postproofProvider=post, postproofSource=copy.deepcopy(post_source), postproofSourceArchiveSha256='8' * 64, historicalJobsContinuityProved=False, runtimeMutations=0, providerRequests=0, sendRequests=0, **dict.fromkeys(['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'oldTargetPodUidsAbsent', 'actualRestoreBaselineStrategyAndHpaRestored', 'gatewayChangesNonceOnly', 'currentJobsInspected', 'noActiveBootstrapJobs'], True))
+            pins = {n: control.digest(json.dumps(self.fresh_docs[n]).encode()) for n in control.FRESH_TRIAL_CLEANUP_FAILURE_PINS}
+            for name, value in [('FRESH_TRIAL_CLEANUP_FAILURE_PINS', pins), ('FRESH_TRIAL_POSTPROOF_SOURCE_SHA', '8' * 64)]:
+                pin_patch = patch.object(control, name, value)
+                pin_patch.start()
+                self.addCleanup(pin_patch.stop)
+        if readonly_postproof:
+            runtime.update(cleanupRevision=182, baseRevision=182 if phase == 'enable' else 183)
+            self.fresh_docs['release-metadata.before.json']['revision'] = runtime['baseRevision']
+            post_source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/mobile-current182-read-' + '7' * 64 + '.tar.gz', 'generation': '1'}}
+            post_id = '12345678-1234-1234-1234-123456789abc'
+            runtime['cleanupBuildId'] = post_id
+            self.fresh_docs['cleanup-provider.json'].update(id=post_id, source=post_source, steps=[{'id': n, 'status': 'SUCCESS', 'args': ['7' * 64]} for n in control.FRESH_TRIAL_IMAGE_POSTPROOF_STEPS])
+            self.fresh_docs['cleanup-provider.json']['steps'][0]['args'] = ['/workspace/verify-current182-source.py', '8' * 64]
+            self.fresh_docs['cleanup-outcome.json'].update(exitCode=0, mutationStarted=False)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            proof.update(helmRevision=182, readOnlyPostproof=True, mutationStarted=False, postproofBuildId=post_id, postproofSource=copy.deepcopy(post_source), postproofSourceArchiveSha256='7' * 64, originalImageUpdateBuildId='7f6ea8b8-34c0-4117-91f2-4144d615266f', originalImageUpdateAccepted=False, historicalPostproofPassed=False, originalImageUpdateSourceArchiveSha256='97a77d4d56057cbec3726c693173f79462f819471a46ce06d66915a33651049c', meImage='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mobile-experience-service@' + control.FRESH_TRIAL_IMAGE, meSourceRevision=control.FCM_NEW_ME_SOURCE, runtimeMutations=0, providerRequests=0, sendRequests=0, **dict.fromkeys(['fullCurrentRenderBound', 'currentEightWorkloadsBound', 'protectedImagesAndHpaBound', 'chartContentExactIgnoringModtime', 'chartModtimeOnlyDifference'], True))
+            pins = {}
+            originals = {'originalImageUpdateProvider': {'id': proof['originalImageUpdateBuildId'], 'status': 'FAILURE', 'projectId': 'veyviz-staging'}, 'originalImageUpdateOutcome': {'exitCode': 2, 'mutationStarted': True, 'stage': 'ACTUAL_POSTPROOF'}}
+            for key, value in originals.items():
+                raw = json.dumps(value).encode(); pins[key] = control.digest(raw)
+                proof[key] = {'rawBase64': base64.b64encode(raw).decode(), 'sha256': pins[key]}
+            for name, value in [('FRESH_TRIAL_IMAGE_FAILURE_PINS', pins), ('FRESH_TRIAL_IMAGE_POSTPROOF_SOURCE_SHA', '7' * 64)]:
+                pin_patch = patch.object(control, name, value); pin_patch.start(); self.addCleanup(pin_patch.stop)
+        self.fresh_seal()
+
+    def fresh_seal(self, restore_change=None):
+        def bind(name, value):
+            raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+            path = self.repo / name; path.write_bytes(raw)
+            return {'path': str(path), 'sha256': control.digest(raw)}
+        trial = self.admission['freshTrial']; artifacts = trial['artifacts']
+        for name in ['actor-evidence.json', 'handset-evidence.json']:
+            artifacts[name] = bind(name, self.fresh_docs[name])
+        for key, name in [('actorEvidenceSha256', 'actor-evidence.json'), ('handsetEvidenceSha256', 'handset-evidence.json')]:
+            self.fresh_docs['registration-metadata.json'][key] = artifacts[name]['sha256']
+            self.fresh_docs['registration-selector.json'][key] = artifacts[name]['sha256']
+            self.fresh_docs['registration-executor.json'][key.replace('Sha256', 'SHA256')] = artifacts[name]['sha256']
+        for name, value in {**self.fresh_raw, **self.fresh_docs}.items():
+            if name != 'registration-executor.json': artifacts[name] = bind(name, value)
+        self.fresh_docs['registration-metadata.json']['selectorSha256'] = artifacts['registration-selector.json']['sha256']
+        artifacts['registration-metadata.json'] = bind('registration-metadata.json', self.fresh_docs['registration-metadata.json'])
+        executor = self.fresh_docs['registration-executor.json']
+        executor.update(resultSHA256=artifacts['registration-metadata.json']['sha256'], sourceArchiveSHA256=artifacts['registration-source.tar.gz']['sha256'], selectorSHA256=artifacts['registration-selector.json']['sha256'])
+        artifacts['registration-executor.json'] = bind('registration-executor.json', executor)
+        runtime = self.fresh_runtime
+        runtime.update(privateInputSHA256={k: v['sha256'] for k, v in artifacts.items()}, policySha256=artifacts['fresh-event-policy.json']['sha256'], manifestSha256=artifacts['manifest.before.yaml']['sha256'], hooksSha256=artifacts['hooks.before.yaml']['sha256'], valuesCanonicalSha256=control.digest(json.dumps(self.fresh_docs['values.before.json'], sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()))
+        if trial['phase'] == 'restore':
+            previous = {'enable-provider.json': {'projectId': 'veyviz-staging', 'id': 'enable-fixture', 'status': 'SUCCESS', 'steps': [{'status': 'SUCCESS'}]}, 'enable-outcome.json': {'exitCode': 0, 'mutationStarted': True}, 'enable-runtime-proof.json': {'kind': 'fcm-fresh-event-trial-runtime-proof-v1', 'phase': 'enable', 'status': 'restricted-trial-enabled', 'helmRevision': runtime['baseRevision'], 'policySha256': runtime['policySha256'], 'meDigest': control.FRESH_TRIAL_IMAGE, 'meSourceRevision': control.FCM_NEW_ME_SOURCE}}
+            original = copy.deepcopy(self.fresh_docs['values.before.json'])
+            original['mobileApi'].update(pushProviderMode='no-send', pushDispatchScope='', pushTrialPolicySecretEnabled=False, pushTrialPolicySecretResource='')
+            previous['pretrial-values.json'] = original
+            previous['enable-runtime-proof.json'].update(baselineRevision=runtime['cleanupRevision'], baselineChartSha256='f' * 64, baselineValuesCanonicalSha256=control.digest(json.dumps(original, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()))
+            if restore_change: restore_change(previous)
+            trial['restoreProof'] = {k: bind(k, v) for k, v in previous.items()}
+            runtime.update(enableBuildId='enable-fixture', enableArtifactSHA256={k: v['sha256'] for k, v in trial['restoreProof'].items()}, restoreBaselineRevision=runtime['cleanupRevision'], restoreChartSha256='f' * 64)
+            trial['samsungProof'] = bind('samsung.json', {'kind': 'samsung-fcm-fresh-event-observation-v1', 'rootReviewed': True, 'eventId': runtime['policy']['eventId'], 'registrationId': runtime['policy']['registrationId'], 'outcome': 'HOLD'})
+            runtime['actualSamsungProofSHA256'] = trial['samsungProof']['sha256']
+        trial['renderPolicy'] = bind('render.json', self.fresh_render)
+        runtime['renderPolicySha256'] = trial['renderPolicy']['sha256']
+        trial['runtimeAdmission'] = bind('runtime.json', runtime)
+        trial['controlManifest'] = bind('controls.json', {'files': [{'path': name, 'sha256': '1' * 64} for name in 'dispatch.sh trial-release.sh trial-guard.cjs trial-guard.test.cjs prepare-trial-values.py restore-current-chart.py stage-predecessor.sh retain-fcm.py retention_files.py gate-fcm.py'.split()]})
+        self.request = json.dumps(self.fresh_request).encode(); self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        trial['liveSourceProof'] = bind('source-proof.json', {'kind': 'fcm-fresh-event-trial-live-source-proof-v1', 'phase': trial['phase'], 'liveSource': self.admission['source'], 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'controlManifestSha256': trial['controlManifest']['sha256'], 'renderPolicySha256': trial['renderPolicy']['sha256'], 'mandatoryPreEffectGate': True, 'candidateQualified': False, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) for s in self.fresh_request['steps']]})
+        predecessor = bind('fresh-predecessor.json', {'kind': 'fcm-fresh-event-trial-admission-proof-v1', 'buildId': runtime['cleanupBuildId'], 'providerStatus': self.fresh_docs['cleanup-provider.json']['status'], 'runtimeAdmissionSha256': trial['runtimeAdmission']['sha256'], 'sourceProofSha256': trial['liveSourceProof']['sha256'], 'candidateQualified': False, 'runtimeEffectsAuthorized': False})
+        self.admission['qualification'] = {'buildId': runtime['cleanupBuildId'], 'proofPath': predecessor['path'], 'proofSha256': predecessor['sha256']}
+        self.seal()
+
+    def test_fresh_trial_enable_posts_once_without_local_runtime(self):
+        self.fresh_fixture()
+        del self.fresh_docs['registration-selector.json']['sessionIdHash']
+        self.fresh_seal()
+        # Existing new-ME receipt validator has independent full receipt fixtures; this suite exercises the new admission path.
+        with patch.object(control, 'validate_fcm_new_me') as me:
+            self.assertTrue(self.submit()['submitted'])
+            self.assertTrue(me.called)
+            with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'): self.submit()
+        self.assertEqual(self.posts, [self.request])
+
+    def test_fresh_trial_restore_accepts_actual_hold_observation_without_send_authority(self):
+        self.fresh_fixture('restore')
+        with patch.object(control, 'validate_fcm_new_me'):
+            self.assertTrue(self.submit()['submitted'])
+        self.assertFalse(self.admission['sendAuthorized'])
+        for change in [lambda p: p['enable-runtime-proof.json'].update(baselineRevision=999), lambda p: p['enable-runtime-proof.json'].update(baselineValuesCanonicalSha256='0' * 64), lambda p: p['pretrial-values.json']['mobileApi'].update(pushProviderMode='expo')]:
+            self.fresh_fixture('restore'); self.fresh_seal(restore_change=change)
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.assertEqual(len(self.posts), 1)
+
+    def test_fresh_trial_preview_never_fetches_or_sends(self):
+        self.fresh_fixture(); self.inputs['execute'] = False
+        with patch.object(control, 'validate_fcm_new_me'):
+            self.assertTrue(self.submit()['preview'])
+            self.fresh_fixture(completed_cleanup=True)
+            self.assertTrue(self.submit()['preview'])
+            self.fresh_docs['release-metadata.before.json']['revision'] = '181'; self.fresh_seal()
+            self.assertTrue(self.submit()['preview'])
+            self.fresh_fixture(readonly_postproof=True)
+            self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.assertTrue(all(row[0] == 'git' for row in self.calls))
+
+    def test_fresh_trial_policy_tuple_provider_and_scope_refusals(self):
+        mutations = [
+            lambda: self.fresh_runtime.update(automaticProviderDispatchAuthorized=False),
+            lambda: self.fresh_runtime.update(directProviderRequestsAuthorized=True),
+            lambda: self.fresh_runtime.update(meDigest=control.FCM_ME_DIGEST),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(notificationId='forbidden'),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(eventId='*'),
+            lambda: self.fresh_docs['fresh-event-policy.json'].update(expiresAt='2026-10-15T00:00:00Z'),
+            lambda: self.fresh_docs['registration-metadata.json']['registration'].update(principalId='other'),
+            lambda: self.fresh_docs['registration-metadata.json'].update(registrationMatchCountBounded=2),
+            lambda: self.fresh_docs['registration-provider.json'].update(status='FAILURE'),
+            lambda: self.fresh_docs['registration-provider.json']['sourceProvenance']['resolvedStorageSource'].update(generation='999'),
+            lambda: self.fresh_docs['registration-executor.json'].update(podAfter={'uid': 'other'}),
+            lambda: self.fresh_docs['registration-executor.json'].update(readerSHA256='0' * 64),
+            lambda: self.fresh_docs['registration-selector.json'].update(principalId='other'),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash=None),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash=''),
+            lambda: self.fresh_docs['registration-selector.json'].update(sessionIdHash='sha256:' + 'f' * 64),
+            lambda: self.fresh_docs['cleanup-provider.json'].update(id='unrelated'),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(applyMethod='ssa'),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(revision=True),
+            lambda: self.fresh_docs['release-metadata.before.json'].update(revision='0181'),
+            lambda: self.fresh_render['allowedChanges'][0]['fields'].append('data.UNRELATED'),
+            lambda: self.fresh_render.update(candidateQualified=True),
+            lambda: self.fresh_render.update(helmTimeoutSeconds=1800),
+        ]
+        for mutation in mutations:
+            with self.subTest(mutation=mutations.index(mutation)):
+                self.fresh_fixture(); mutation(); self.fresh_seal()
+                with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                    control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_fresh_trial_source_lease_closed_fields_and_request_refusals(self):
+        for failure in ['fictional-mutation', 'original-success', 'original-source', 'original-accepted', 'historical-pass', 'weak-chart-proof', 'read-source', 'read-source-object', 'read-failure', 'missing-step', 'step-null']:
+            self.fresh_fixture(readonly_postproof=True)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            if failure == 'fictional-mutation': self.fresh_docs['cleanup-outcome.json']['mutationStarted'] = True
+            elif failure == 'original-success': proof['originalImageUpdateProvider']['rawBase64'] = base64.b64encode(b'{"status":"SUCCESS"}').decode()
+            elif failure == 'original-source': proof['originalImageUpdateSourceArchiveSha256'] = '0' * 64
+            elif failure == 'original-accepted': proof['originalImageUpdateAccepted'] = True
+            elif failure == 'historical-pass': proof['historicalPostproofPassed'] = True
+            elif failure == 'weak-chart-proof': proof['chartContentExactIgnoringModtime'] = False
+            elif failure == 'read-source': proof['postproofSourceArchiveSha256'] = '0' * 64
+            elif failure == 'read-source-object':
+                self.fresh_docs['cleanup-provider.json']['source']['storageSource']['object'] = 'source/wrong.tar.gz'
+                proof['postproofSource'] = copy.deepcopy(self.fresh_docs['cleanup-provider.json']['source'])
+            elif failure == 'read-failure': self.fresh_docs['cleanup-provider.json']['status'] = 'FAILURE'
+            elif failure == 'missing-step': self.fresh_docs['cleanup-provider.json']['steps'].pop()
+            else: self.fresh_docs['cleanup-provider.json']['steps'][2]['exitCode'] = None
+            self.fresh_seal()
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        for failure in ['provider', 'outcome', 'historical-pass', 'historical-jobs', 'postcondition', 'source', 'read-provider', 'missing-step', 'step-exit-code']:
+            self.fresh_fixture(completed_cleanup=True)
+            proof = self.fresh_docs['cleanup-runtime-proof.json']
+            if failure == 'provider':
+                self.fresh_docs['cleanup-provider.json']['status'] = 'SUCCESS'
+            elif failure == 'outcome':
+                self.fresh_docs['cleanup-outcome.json']['exitCode'] = 0
+            elif failure == 'historical-pass':
+                proof['originalCleanupAccepted'] = True
+            elif failure == 'historical-jobs':
+                proof['historicalJobsContinuityProved'] = True
+            elif failure == 'postcondition':
+                proof['oldTargetPodUidsAbsent'] = False
+            elif failure == 'source':
+                proof['postproofSourceArchiveSha256'] = '9' * 64
+            elif failure == 'read-provider':
+                proof['postproofProvider']['status'] = 'FAILURE'
+            elif failure == 'missing-step':
+                proof['postproofProvider']['steps'].pop()
+            else:
+                proof['postproofProvider']['steps'][2]['exitCode'] = None
+            self.fresh_seal()
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        for mutate in [lambda a: a.update(extraAuthority=True), lambda a: a.update(providerEffectsAuthorized=False), lambda a: a.update(completeNotAfter='2026-10-16T00:31:00Z'), lambda a: a['freshTrial'].update(manualChild={}), lambda a: a['source']['storageSource'].update(bucket='wrong')]:
+            self.fresh_fixture(); mutate(self.admission)
+            with patch.object(control, 'validate_fcm_new_me'), self.assertRaises(ValueError):
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        for change in [lambda r: r['substitutions'].update(_FCM_PHASE='cleanup'), lambda r: r['steps'][3].update(name='unpinned'), lambda r: r['steps'][3].update(secretEnv=['SECRET']), lambda r: r['steps'][0].update(env=['EXTRA=1']), lambda r: r['steps'][3].update(args=['arbitrary'])]:
+            self.fresh_fixture(); changed = copy.deepcopy(self.fresh_request); change(changed)
+            with self.assertRaises(ValueError): control.validate_fresh_trial_request(changed, self.admission)
+
+    def test_fresh_trial_selection_age_and_dispatch_reserve_boundaries(self):
+        self.fresh_fixture()
+        with patch.object(control, 'validate_fcm_new_me'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=600), self.run_command)
+            with self.assertRaisesRegex(ValueError, 'RECENCY'):
+                control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=601), self.run_command)
+            with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(seconds=901), self.run_command)
+
+    def test_fresh_trial_duplicate_policy_keys_refused(self):
+        with self.assertRaisesRegex(ValueError, 'DUPLICATE_JSON_KEY'):
+            control.fresh_json(b'{"tenantId":"one","tenantId":"two"}')
+
+
+class OperatorImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+
+    def setUp(self):
+        BridgeControlTests.setUp(self)
+        self.directory = self.repo / 'capsule'
+        self.members = []
+        self.admission.update(kind=control.OPERATOR_IMAGE_KIND, effectType=control.OPERATOR_IMAGE_EFFECT, qualificationMethod=None)
+        self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
+        self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=175)).isoformat().replace('+00:00', 'Z')
+        self.native = {'id': '12345678-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'b' * 40}}, 'substitutions': {'_SOURCE_REVISION': 'b' * 40}, 'steps': [{'id': s, 'status': 'SUCCESS'} for s in control.OPERATOR_IMAGE_BUILD_STEPS], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + s + ':fixture', 'digest': 'sha256:' + str(i + 1) * 64} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)]}}
+        provider = self.member('qualified-build.original.json', self.native)
+        self.proof = copy.deepcopy(self.native)
+        self.proof['id'] = self.admission['qualification']['buildId']
+        self.proof['steps'] = [{'id': step, 'status': 'SUCCESS', **({'allowFailure': True} if step in control.OPERATOR_PRODUCT_CHECKS else {})} for step in control.OPERATOR_CHECK_STEPS]
+        self.proof['steps'][0].update(copy.deepcopy(control.OPERATOR_FIXTURE_STAGE))
+        self.proof['steps'][1]['waitFor'] = ['stage-guard-fixtures']
+        self.proof['steps'][-1].update(entrypoint='node', args=control.OPERATOR_CHECK_GATE_ARGS.copy(), waitFor=control.OPERATOR_PRODUCT_CHECKS + ['release-guards'])
+        self.proof.pop('results')
+        self.seal_proof()
+        self.member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        images = {s: {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': 'sha256:' + str(i + 1) * 64, 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': self.native['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.OPERATOR_IMAGE_BUILD_STEPS, 'qualifiedImageServices': control.OPERATOR_IMAGE_SERVICES, 'providerNative': copy.deepcopy(provider)} for i, s in enumerate(control.OPERATOR_IMAGE_SERVICES)}
+        self.runtime = {'kind': 'operator-label-image-update-v1', 'baselineRevision': 183, 'images': {s: {k: v for k, v in image.items() if k != 'providerNative'} for s, image in images.items()}, 'slots': [{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}], 'controllerUids': {}, 'baseline': {}, 'expiresAt': self.admission['completeNotAfter'], 'lease': {'owner': 'Root', 'exclusive': True, 'issuedAt': self.admission['issuedAt'], 'expiresAt': self.admission['completeNotAfter']}, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        runtime_binding = self.member('operator-label-image-update.REQUIRED.json', self.runtime)
+        guard = self.member('guard-operator-label-image-only.py', b'# Cloud-only fixture, never executed\n')
+        for relative, original in [(control.CONTROL, control.CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs'), ('reports-image-update-runtime/drawing-capability.cjs', 'tools/deploy/operator-label-image-update/drawing-capability.cjs')]:
+            local = self.repo / original
+            local.parent.mkdir(parents=True, exist_ok=True)
+            if not local.exists():
+                local.write_bytes(original.encode())
+            self.member(relative, local.read_bytes())
+        request = json.loads(self.request)
+        request.update(timeout='9000s', steps=[{'id': 'guard-and-update-operator-label-images-only', 'name': 'fixture-never-executed', 'entrypoint': 'python3', 'args': ['/workspace/guard-operator-label-image-only.py']}])
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.manifest = {'kind': 'qualified-operator-label-image-only-live-source-v1', 'liveSource': copy.deepcopy(self.admission['source']), 'liveSourceArchiveSha256': self.admission['sourceArchiveSha256'], 'imageUpdate': {'baselineRevision': 183, 'images': self.runtime['images']}, 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': guard['sha256']}, 'controlFiles': self.members, 'requestStepSha256': [control.digest(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'] = {'baselineRevision': 183, 'images': images, 'checksStepIds': control.OPERATOR_CHECK_STEPS.copy(), 'runtimeInput': runtime_binding, 'runtimeGuard': guard, 'sourceManifest': manifest_binding}
+        self.seal()
+
+    def bind(self, target, value):
+        raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        return {'path': str(target), 'sha256': control.digest(raw)}
+
+    def member(self, relative, value):
+        binding = self.bind(self.directory / relative, value)
+        self.members.append({'path': relative, 'sha256': binding['sha256'], 'bytes': (self.directory / relative).stat().st_size})
+        return binding
+
+    def test_operator_preview_exact_post_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-operator-label-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_operator_closed_scope_native_receipt_and_reserve(self):
+        original = copy.deepcopy(self.admission)
+        for field in control.OPERATOR_IMAGE_SERVICES:
+            self.admission = copy.deepcopy(original)
+            del self.admission['imageUpdate']['images'][field]
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
+                self.submit()
+        self.admission = original
+        self.now += datetime.timedelta(minutes=16)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_capability_helper_is_mandatory_hash_bound_control(self):
+        self.members[:] = [m for m in self.members if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL_MEMBER'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_resealed_failed_native_is_refused(self):
+        self.native['steps'][2]['status'] = 'FAILURE'
+        binding = self.bind(self.directory / 'qualified-build.original.json', self.native)
+        for image in self.admission['imageUpdate']['images'].values():
+            image['qualifiedBuildSha256'] = binding['sha256']
+            image['providerNative'] = binding
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_changed_source_member_and_runtime_lease_refused(self):
+        target = self.directory / 'reports-image-update-runtime/reports-image-update.cjs'
+        target.write_bytes(target.read_bytes() + b' altered')
+        with self.assertRaisesRegex(ValueError, 'LOCAL_SOURCE_MEMBER_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_exact_request_guard_and_cloud_budget_refused(self):
+        request = json.loads(self.request)
+        request['timeout'] = '3600s'
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        self.admission['cloudRequest']['sha256'] = self.inputs['sha256']
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_operator_product_allowances_require_all_actual_success_and_exit_gate(self):
+        control.validate_operator_checks(self.proof)
+        for step in self.proof['steps']:
+            if step['id'] in control.OPERATOR_PRODUCT_CHECKS:
+                step.pop('allowFailure')
+        control.validate_operator_checks(self.proof)
+        for index in range(len(control.OPERATOR_CHECK_STEPS)):
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][index]['status'] = 'FAILURE'
+            with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
+                control.validate_operator_checks(changed)
+        for index in [i for i, step in enumerate(self.proof['steps']) if step['id'] not in control.OPERATOR_PRODUCT_CHECKS]:
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][index]['allowFailure'] = True
+            with self.assertRaisesRegex(ValueError, 'ACTUAL_SUCCESS'):
+                control.validate_operator_checks(changed)
+
+    def test_operator_missing_or_bypassed_gate_and_exit_allowances_refused(self):
+        for change in [lambda n: n['steps'].pop(), lambda n: n['steps'][-1].update(args=['-e', 'process.exit(0)']), lambda n: n['steps'][-1].update(waitFor=['release-guards']), lambda n: n['steps'][1].update(allowExitCodes=[0]), lambda n: n['steps'][1].update(exitCode=1), lambda n: n['steps'][1].update(allowFailure='true')]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_operator_checks(changed)
+
+    def test_operator_fixture_staging_cannot_be_missing_ignored_or_bypassed(self):
+        for change in [lambda n: n['steps'].pop(0), lambda n: n['steps'][0].update(status='FAILURE'), lambda n: n['steps'][0].update(allowFailure=True), lambda n: n['steps'][0].update(args=['-ceu', 'true']), lambda n: n['steps'][0].update(name='unqualified-sdk:latest'), lambda n: n['steps'][1].update(waitFor=['-']), lambda n: n['steps'][1].pop('waitFor')]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_operator_checks(changed)
+
+    def test_operator_requires_topology_group_and_seven_exit_gate(self):
+        changed = copy.deepcopy(self.proof)
+        changed['steps'] = [s for s in changed['steps'] if s['id'] != 'topology']
+        with self.assertRaisesRegex(ValueError, 'EXACT_ELEVEN'):
+            control.validate_operator_checks(changed)
+        changed = copy.deepcopy(self.proof)
+        changed['steps'][-1]['args'][1] = changed['steps'][-1]['args'][1].replace('"topology",', '')
+        with self.assertRaisesRegex(ValueError, 'SEVEN_EXIT_FILE_GATE'):
+            control.validate_operator_checks(changed)
+        self.runtime['slots'] = []
+        self.admission['imageUpdate']['runtimeInput'] = self.bind(self.directory / 'operator-label-image-update.REQUIRED.json', self.runtime)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_SINGLE_SLOT'):
+            self.submit()
+
+
+class GatewayImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+
+    def reseal_member(self, name, value):
+        binding = self.bind(self.directory / name, value)
+        row = next(m for m in self.members if m['path'] == name)
+        row.update(sha256=binding['sha256'], bytes=(self.directory / name).stat().st_size)
+        return binding
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.GATEWAY_IMAGE_KIND, effectType=control.GATEWAY_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+
+        self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'api-gateway']]
+        self.native['results']['images'] = [i for i in self.native['results']['images'] if '/api-gateway:' in i['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['dependencies', 'gateway']]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['api-gateway']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'api-gateway'], qualifiedImageServices=['api-gateway'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='gateway-image-update-v1', images={'api-gateway': {k: v for k, v in image.items() if k != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-core', 'api-gateway-alerts']] + [{'part': 'hooks', 'kind': 'Job', 'name': n, 'container': 'keycloak-prod-bootstrap', 'service': 'api-gateway'} for n in ['keycloak-prod-bootstrap', 'keycloak-prod-bootstrap-bhive-workspace', 'keycloak-prod-bootstrap-pukalakkatt-builders', 'keycloak-prod-bootstrap-sparemate']])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-gateway-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'api-gateway': image}, checksStepIds=['dependencies', 'gateway'], runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_gateway_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-gateway-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_gateway_forbids_qualification_failure_allowance(self):
+        self.proof['steps'][1]['allowFailure'] = True
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_gateway_rejects_any_other_image_scope(self):
+        self.admission['imageUpdate']['images']['web'] = copy.deepcopy(self.admission['imageUpdate']['images']['api-gateway'])
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
+class WebImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.WEB_IMAGE_KIND, effectType=control.WEB_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+
+        self.native['steps'] = [{'id': n, 'status': 'SUCCESS'} for n in ['verify-release-provenance', 'buildx', 'web']]
+        self.native['results']['images'] = [i for i in self.native['results']['images'] if '/web:' in i['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof.pop('substitutions')
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + self.proof['id'] + '/ --project=veyviz-staging --quiet'
+        self.proof['steps'] = [{'id': 'focused-web-checks', 'status': 'SUCCESS', 'allowFailure': True, 'entrypoint': 'bash', 'args': control.WEB_CHECK_ARGS.copy()}, {'id': 'retain-focused-proof', 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': ['-ceu', retention]}, {'id': 'require-focused-proof', 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': control.WEB_CHECK_GATE_ARGS.copy()}]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['web']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'web'], qualifiedImageServices=['web'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='web-image-update-v1', images={'web': {k: v for k, v in image.items() if k != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'web', 'container': 'web', 'service': 'web'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-web-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'web': image}, checksStepIds=control.WEB_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_web_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-web-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_web_rejects_other_images_and_wrong_focused_source_substitution(self):
+        self.proof['substitutions'] = {'_SOURCE_REVISION': 'c' * 40}
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_web_refuses_gateway_image_scope(self):
+        self.admission['imageUpdate']['images']['api-gateway'] = copy.deepcopy(self.admission['imageUpdate']['images']['web'])
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_web_focused_checks_do_not_waive_actual_failure_or_final_gate(self):
+        control.validate_web_checks(self.proof)
+        for change in [lambda n: n['steps'][0].update(status='FAILURE'), lambda n: n['steps'][0].update(allowExitCodes=[0]), lambda n: n['steps'][1].update(allowFailure=True), lambda n: n['steps'][2].update(allowFailure=True), lambda n: n['steps'][2].update(args=['-ceu', 'true']), lambda n: n['steps'][0].update(args=['-cu', 'true']), lambda n: n['steps'][1].update(args=['-ceu', 'true']), lambda n: n['steps'][2].update(waitFor=['-']), lambda n: n['steps'].pop()]:
+            changed = copy.deepcopy(self.proof)
+            change(changed)
+            with self.assertRaises(ValueError):
+                control.validate_web_checks(changed)
+
+    def test_web_focused_checks_require_dependency_builds(self):
+        for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
+            changed = copy.deepcopy(self.proof)
+            changed['steps'][0]['args'] = [
+                arg.replace('pnpm --filter ' + package + ' build\n', '')
+                for arg in control.WEB_CHECK_ARGS
+            ]
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+
+
+class AlertsImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.ALERTS_IMAGE_KIND, effectType=control.ALERTS_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+        self.native['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', 'alerts-service']]
+        self.native['results']['images'] = [image for image in self.native['results']['images'] if '/alerts-service:' in image['name']]
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/operator-label-fixes-20261020/resume-20261022/final980/alerts-checks/' + self.proof['id'] + '/ --project=veyviz-staging --quiet'
+        node = 'node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
+        sdk = 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
+        args = [control.ALERTS_CHECK_ARGS[0], control.ALERTS_CHECK_ARGS[1].replace('__SOURCE_REVISION__', 'b' * 40)]
+        self.proof['steps'] = [
+            {'id': 'focused-alerts-checks', 'name': node, 'status': 'SUCCESS', 'allowFailure': True, 'entrypoint': 'bash', 'args': args},
+            {'id': 'retain-focused-proof', 'name': sdk, 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': ['-ceu', retention]},
+            {'id': 'require-focused-proof', 'name': node, 'status': 'SUCCESS', 'entrypoint': 'bash', 'args': control.ALERTS_CHECK_GATE_ARGS.copy()},
+        ]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['alerts-service']
+        image.update(qualifiedStepIds=['verify-release-provenance', 'buildx', 'alerts-service'], qualifiedImageServices=['alerts-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='alerts-image-update-v1', images={'alerts-service': {key: value for key, value in image.items() if key != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'alerts-service', 'container': 'alerts-service', 'service': 'alerts-service'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-alerts-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'alerts-service': image}, checksStepIds=control.ALERTS_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_alerts_exact_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-alerts-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_alerts_exact_focused_checks_never_accept_actual_failure_or_weaker_gate(self):
+        control.validate_alerts_checks(self.proof)
+        changes = [
+            lambda proof: proof['steps'][0].update(status='FAILURE'),
+            lambda proof: proof['steps'][1].update(status='FAILURE'),
+            lambda proof: proof['steps'][2].update(status='FAILURE'),
+            lambda proof: proof['steps'][0].update(exitCode=1),
+            lambda proof: proof['steps'][0].update(allowExitCodes=[0]),
+            lambda proof: proof['steps'][0].update(allowFailure='true'),
+            lambda proof: proof['steps'][1].update(allowFailure=True),
+            lambda proof: proof['steps'][2].update(allowFailure=True),
+            lambda proof: proof['steps'][2].update(args=['-ceu', 'true']),
+            lambda proof: proof['steps'][0].update(args=['-cu', 'true']),
+            lambda proof: proof['steps'][1].update(args=['-ceu', 'true']),
+            lambda proof: proof['steps'][2].update(waitFor=['-']),
+            lambda proof: proof['steps'][0].update(name='node:latest'),
+            lambda proof: proof['steps'].pop(),
+        ]
+        for change in changes:
+            proof = copy.deepcopy(self.proof)
+            change(proof)
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    control.validate_alerts_checks(proof)
+
+    def test_alerts_never_accept_image_build_failure_allowances(self):
+        self.native['steps'][2]['allowFailure'] = True
+        binding = self.reseal_member('qualified-build.original.json', self.native)
+        image = self.admission['imageUpdate']['images']['alerts-service']
+        image.update(qualifiedBuildSha256=binding['sha256'], providerNative=binding)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_reject_extra_images_or_extra_purpose(self):
+        original = copy.deepcopy(self.admission)
+        for mutate in [lambda value: value['imageUpdate']['images'].update(web=copy.deepcopy(value['imageUpdate']['images']['alerts-service'])), lambda value: value.update(purpose='other')]:
+            self.admission = copy.deepcopy(original)
+            mutate(self.admission)
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_bind_the_actual_source_and_immutable_request_generation(self):
+        self.proof['substitutions']['_SOURCE_REVISION'] = 'c' * 40
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.inputs['generation'] = self.admission['cloudRequest']['generation'] = 'latest'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'IMMUTABLE_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_reject_wrong_or_extra_runtime_slot(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [lambda value: value['slots'][0].update(container='alerts'), lambda value: value['slots'].append(copy.deepcopy(value['slots'][0]))]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = binding
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'ALERTS_EXACT_SINGLE_SLOT'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_require_65_minutes_and_no_sends(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+        self.admission['sendAuthorized'] = True
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'EFFECT_SCOPE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_alerts_do_not_narrow_the_original_six_mode(self):
+        self.assertEqual(control.OPERATOR_IMAGE_SERVICES, ['web', 'api-gateway', 'alerts-service', 'mobile-experience-service', 'reports-service', 'topology-service'])
+        self.assertEqual(control.OPERATOR_IMAGE_BUILD_STEPS, ['verify-release-provenance', 'buildx'] + control.OPERATOR_IMAGE_SERVICES)
+        with self.assertRaisesRegex(ValueError, 'OPERATOR_CHECKS_EXACT'):
+            control.validate_operator_checks(self.proof)
+
+    def test_preparer_refuses_mixed_or_nonboolean_alerts_mode_before_effects(self):
+        path = Path(__file__).parent / 'operator-label-image-update/prepare.py'
+        spec = importlib.util.spec_from_file_location('alerts_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        self.assertEqual(prepare.SERVICES, control.OPERATOR_IMAGE_SERVICES)
+        self.assertEqual(prepare.STEPS, control.OPERATOR_IMAGE_BUILD_STEPS)
+        for config in [{'alertsOnly': True, 'webOnly': True}, {'alertsOnly': True, 'gatewayOnly': True}, {'alertsOnly': 'true'}, {'alertsOnly': True, 'sendAuthorized': True}, {'alertsOnly': True, 'providerEffectsAuthorized': True}, {'alertsOnly': True, 'phoneEffectsAuthorized': True}]:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No commands permitted for invalid mode')) as command:
+                prepare.main(config, self.repo / 'not-created')
+            command.assert_not_called()
+
+
+
+class TopologyImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        OperatorImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.TOPOLOGY_IMAGE_KIND, effectType=control.TOPOLOGY_IMAGE_EFFECT)
+        self.admission['completeNotAfter'] = (self.now + datetime.timedelta(minutes=80)).isoformat().replace('+00:00', 'Z')
+        self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+        request = json.loads(self.request)
+        request['timeout'] = '4800s'
+        self.request = json.dumps(request, separators=(',', ':')).encode()
+        self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+        self.manifest['requestStepSha256'] = [control.digest(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']]
+        self.native['steps'] = [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', 'topology-service']]
+        self.native['results']['images'] = [image for image in self.native['results']['images'] if '/topology-service:' in image['name']]
+        self.native['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.native['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.proof['steps'] = [
+            {'id': name, 'status': 'SUCCESS', 'name': control.TOPOLOGY_CHECK_BUILDERS[index],
+             'entrypoint': 'bash', 'env': control.TOPOLOGY_CHECK_ENV[index].copy(),
+             'args': [arg.replace('__SOURCE_REVISION__', control.TOPOLOGY_IMAGE_SOURCE).replace('__BUILD_ID__', self.proof['id']) for arg in control.TOPOLOGY_CHECK_ARGS[index]],
+             **({'allowFailure': True} if index == 0 else {})}
+            for index, name in enumerate(control.TOPOLOGY_CHECK_STEPS)
+        ]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['topology-service']
+        image.update(imageSourceRevision=control.TOPOLOGY_IMAGE_SOURCE, qualifiedStepIds=['verify-release-provenance', 'buildx', 'topology-service'], qualifiedImageServices=['topology-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(kind='topology-image-update-v1', images={'topology-service': {key: value for key, value in image.items() if key != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}])
+        runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-topology-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
+        manifest_binding = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'topology-service': image}, checksStepIds=control.TOPOLOGY_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
+        self.seal()
+
+    def test_topology_exact_recipe_preview_submission_and_no_retry(self):
+        control.validate_topology_checks(self.proof)
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-topology-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_topology_exact_recipe_preserves_all_discovered_cases_and_five_suites(self):
+        changes = [
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('src/services/sites.service.spec.ts ', '')),
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('r.numPendingTests ||', '')),
+            lambda p: p['steps'][0]['args'].__setitem__(1, p['steps'][0]['args'][1].replace('r.numPassedTests!==r.numTotalTests', 'false')),
+            lambda p: p['steps'][0].update(args=['-cu', 'true']),
+            lambda p: p['steps'][0].update(env=['CI=1']),
+            lambda p: p['steps'][0].update(name='node:latest'),
+            lambda p: p['steps'][0].update(allowFailure=False),
+            lambda p: p['steps'][1].update(args=['-ceu', 'true']),
+            lambda p: p['steps'][1]['args'].__setitem__(1, p['steps'][1]['args'][1].replace(p['id'], 'other-build')),
+            lambda p: p['steps'][2].update(args=['-ceu', 'true']),
+            lambda p: p['steps'][2].update(waitFor=['-']),
+            lambda p: p['steps'][0].update(dir='other-source'),
+            lambda p: p['source']['connectedRepository'].update(revision='c' * 40),
+        ]
+        for mutate in changes:
+            proof = copy.deepcopy(self.proof)
+            mutate(proof)
+            with self.assertRaises(ValueError):
+                control.validate_topology_checks(proof)
+
+    def test_topology_closed_focused_step_envelope(self):
+        original = copy.deepcopy(self.proof)
+        for mutate in [lambda p: p['steps'][0].update(status='FAILURE'), lambda p: p['steps'][1].update(status='FAILURE'), lambda p: p['steps'][2].update(status='FAILURE'), lambda p: p['steps'][1].update(allowFailure=True), lambda p: p['steps'][2].update(allowFailure=True), lambda p: p['steps'][0].update(allowExitCodes=[0]), lambda p: p['steps'][0].update(exitCode=1), lambda p: p['steps'].pop()]:
+            self.proof = copy.deepcopy(original)
+            mutate(self.proof)
+            self.seal_proof()
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_source_and_closed_scope_refusals(self):
+        original = copy.deepcopy(self.admission)
+        for mutate in [lambda a: a['imageUpdate']['images'].update(web=copy.deepcopy(a['imageUpdate']['images']['topology-service'])), lambda a: a.update(purpose='other'), lambda a: a.update(sendAuthorized=True), lambda a: a.update(providerEffectsAuthorized=True), lambda a: a.update(phoneEffectsAuthorized=True)]:
+            self.admission = copy.deepcopy(original)
+            mutate(self.admission)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CLOSED_|EFFECT_SCOPE'):
+                self.submit()
+        self.admission = original
+        self.proof['substitutions']['_SOURCE_REVISION'] = 'c' * 40
+        self.seal_proof()
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'ACTUAL_NATIVE_SOURCE'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_65_minute_reserve_and_generation_are_required(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+        self.inputs['generation'] = self.admission['cloudRequest']['generation'] = 'latest'
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'IMMUTABLE_REQUEST'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_rejects_native_image_failure_allowance_and_extra_result(self):
+        original = copy.deepcopy(self.native)
+        for mutate in [lambda n: n['steps'][2].update(allowFailure=True), lambda n: n['results']['images'].append(copy.deepcopy(n['results']['images'][0]))]:
+            self.native = copy.deepcopy(original)
+            mutate(self.native)
+            provider = self.reseal_member('qualified-build.original.json', self.native)
+            image = self.admission['imageUpdate']['images']['topology-service']
+            image.update(qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'NATIVE_STEPS_CHANGED|NATIVE_RESULTS_INVENTORY'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_topology_exact_slot_and_read_only_capability_helper_are_required(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [lambda r: r['slots'][0].update(container='other'), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0]))]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'TOPOLOGY_EXACT_SINGLE_SLOT'):
+                self.submit()
+        self.runtime = original
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['controlFiles'][:] = [m for m in self.manifest['controlFiles'] if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL_MEMBER'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_preparer_refuses_mixed_nonboolean_and_send_topology_modes_before_commands(self):
+        path = Path(__file__).parent / 'operator-label-image-update/prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        self.assertEqual(prepare.SERVICES, control.OPERATOR_IMAGE_SERVICES)
+        self.assertEqual(prepare.STEPS, control.OPERATOR_IMAGE_BUILD_STEPS)
+        configs = [{'topologyOnly': True, other: True} for other in ['alertsOnly', 'webOnly', 'gatewayOnly']]
+        configs += [{'topologyOnly': 'true'}] + [{'topologyOnly': True, key: True} for key in ['sendAuthorized', 'providerEffectsAuthorized', 'phoneEffectsAuthorized']]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('Invalid mode cannot run commands')) as command:
+                prepare.main(config, self.repo / 'not-created')
+            command.assert_not_called()
+
+
+
+class PriorityRecipeTests(unittest.TestCase):
+    def proof(self, name):
+        recipe = control.PRIORITY_CHECK_RECIPES[name]
+        build_id = '12345678-1234-1234-1234-123456789abc'
+        steps = copy.deepcopy(recipe['steps'])
+        for step in steps:
+            step.update(status='SUCCESS', exitCode=0)
+            step['args'] = [a.replace('__BUILD_ID__', build_id) for a in step['args']]
+        return {'id': build_id, 'source': {'connectedRepository': {'revision': recipe['source']}}, 'substitutions': {'_SOURCE_REVISION': recipe['source']}, 'steps': steps}
+
+    def test_all_three_exact_native_recipes_and_dispatch(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            proof = self.proof(name)
+            control.validate_priority_checks(proof, name)
+            self.assertTrue(control.priority_checks_selected(proof))
+        control.validate_topology_checks(self.proof('topology'))
+        control.validate_web_checks(self.proof('web-inventory-consumer'))
+        joint = self.proof('gateway-iam')
+        self.assertEqual(control.operator_check_steps(gateway=True, checks=joint), control.operator_check_steps(iam=True, checks=joint))
+        self.assertEqual(control.operator_check_steps(gateway=True, checks={'steps': []}), ['dependencies', 'gateway'])
+        self.assertEqual(control.operator_check_steps(web=True, checks={'steps': []}), control.WEB_CHECK_STEPS)
+
+    def test_recipe_source_builder_environment_payload_gate_and_retention_are_bound(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            original = self.proof(name)
+            for mutate in [lambda p: p['source']['connectedRepository'].update(revision='b'*40), lambda p: p['substitutions'].update(_SOURCE_REVISION='b'*40), lambda p: p['steps'][0].update(name='node:latest'), lambda p: p['steps'][0].update(env=[]), lambda p: p['steps'][0].update(args=['-cu','true']), lambda p: p['steps'][1].update(args=['-ceu','true']), lambda p: p['steps'][2].update(args=['-ceu','true']), lambda p: p['steps'][1].update(waitFor=['-']), lambda p: p['steps'][0].update(dir='elsewhere'), lambda p: p['steps'][0].update(secretEnv=['TOKEN']), lambda p: p['steps'].reverse()]:
+                proof = copy.deepcopy(original)
+                mutate(proof)
+                with self.assertRaises(ValueError, msg=name):
+                    control.validate_priority_checks(proof, name)
+
+    def test_native_success_does_not_admit_nonzero_exit_or_allowexitcodes(self):
+        for name in control.PRIORITY_CHECK_RECIPES:
+            original = self.proof(name)
+            for index in range(3):
+                for field, value in [('status','FAILURE'), ('exitCode',1), ('allowExitCodes',[0]), ('allowFailure', index != 0)]:
+                    proof = copy.deepcopy(original)
+                    proof['steps'][index][field] = value
+                    with self.assertRaises(ValueError, msg=(name,index,field)):
+                        control.validate_priority_checks(proof, name)
+
+    def test_gateway_split_cannot_be_rejoined_or_truncated(self):
+        proof = self.proof('gateway-iam')
+        args = proof['steps'][0]['args']
+        self.assertEqual(len(args), 5)
+        self.assertTrue(all(len(a.encode('utf-8')) <= 10000 for a in args))
+        args[3:] = [''.join(args[3:])]
+        with self.assertRaises(ValueError):
+            control.validate_priority_checks(proof, 'gateway-iam')
+
+
+class IamImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        revision = control.PRIORITY_CHECK_RECIPES['gateway-iam']['source']
+        self.admission.update(kind=control.IAM_IMAGE_KIND, effectType=control.IAM_IMAGE_EFFECT)
+        image = copy.deepcopy(self.admission['imageUpdate']['images']['api-gateway'])
+        self.native['source']['connectedRepository']['revision'] = revision
+        self.native['substitutions']['_SOURCE_REVISION'] = revision
+        self.native['steps'][-1]['id'] = 'iam-service'
+        self.native['results']['images'][0]['name'] = self.native['results']['images'][0]['name'].replace('/api-gateway', '/iam-service')
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        image.update(imageSourceRevision=revision, qualifiedStepIds=['verify-release-provenance','buildx','iam-service'], qualifiedImageServices=['iam-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.proof.update(PriorityRecipeTests.proof(self, 'gateway-iam'))
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.proof.update(projectId='veyviz-staging', status='SUCCESS')
+        self.proof['source']['connectedRepository']['repository'] = self.native['source']['connectedRepository']['repository']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(kind='iam-image-update-v1', images={'iam-service': {k:v for k,v in image.items() if k != 'providerNative'}}, slots=[
+            {'part':'manifest','kind':'Deployment','name':'iam-service','container':'iam-service','service':'iam-service'},
+            {'part':'hooks','kind':'Job','name':'tenant-client-reconcile','container':'reconcile','service':'iam-service'},
+        ])
+        runtime = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest.update(kind='qualified-iam-image-only-live-source-v1', imageUpdate={'baselineRevision':183,'images':self.runtime['images']})
+        manifest = self.bind(self.repo/'source-manifest.json', self.manifest)
+        self.admission['imageUpdate'].update(images={'iam-service':image}, checksStepIds=control.priority_check_steps('gateway-iam'), runtimeInput=runtime, sourceManifest=manifest)
+        self.seal()
+
+    def test_iam_single_image_exact_joint_checks_preview_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo/'canonical-iam-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_iam_rejects_joint_image_effect_or_wrong_slot(self):
+        original = copy.deepcopy(self.runtime)
+        for mutate in [
+            lambda r: r['slots'][0].update(container='api-gateway'),
+            lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])),
+            lambda r: r['slots'].pop(0),
+            lambda r: r['slots'].pop(),
+            lambda r: r['slots'][1].update(name='other-hook'),
+            lambda r: r['slots'][1].update(container='iam-service'),
+            lambda r: r['slots'][1].update(part='manifest'),
+            lambda r: r['slots'].append({**r['slots'][1], 'name':'extra-hook'}),
+        ]:
+            self.runtime = copy.deepcopy(original)
+            mutate(self.runtime)
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo/'source-manifest.json', self.manifest)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'IAM_EXACT_TWO_SLOTS'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_iam_retains_65minute_reserve(self):
+        control.validate(self.inputs,self.admission,self.repo,self.now+datetime.timedelta(minutes=15),self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs,self.admission,self.repo,self.now+datetime.timedelta(minutes=15,seconds=1),self.run_command)
+
+    def test_iam_preparer_rejects_mixed_flags_and_effects_before_commands(self):
+        spec = importlib.util.spec_from_file_location('iam_prepare',Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'iamOnly':True,k:True} for k in ['gatewayOnly','webOnly','alertsOnly','topologyOnly','providerEffectsAuthorized','phoneEffectsAuthorized','sendAuthorized']]+[{'iamOnly':'true'}]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess,'check_output',side_effect=AssertionError('No commands')) as command:
+                prepare.main(config,self.repo/'not-created')
+            command.assert_not_called()
+
+
+class SetupBundleImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.SETUP_BUNDLE_KIND, effectType=control.SETUP_BUNDLE_EFFECT)
+        images, check_bindings = {}, {}
+        self.bundle_builds, self.bundle_checks = {}, {}
+        for service, fixed in control.SETUP_BUNDLE_IMAGES.items():
+            build = copy.deepcopy(self.native)
+            build.update(id=fixed['buildId'])
+            build['source']['connectedRepository']['revision'] = fixed['source']
+            build['substitutions']['_SOURCE_REVISION'] = fixed['source']
+            build['steps'] = [{'id': step, 'status': 'SUCCESS'} for step in ['verify-release-provenance', 'buildx', service]]
+            build['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': fixed['digest']}]
+            provider = self.member('qualified-build.' + service + '.original.json', build)
+            self.bundle_builds[service] = build
+            check = PriorityRecipeTests.proof(self, fixed['recipe'])
+            previous_id = check['id']
+            check.update(id=fixed['checkId'], projectId='veyviz-staging', status='SUCCESS')
+            check['source']['connectedRepository']['repository'] = build['source']['connectedRepository']['repository']
+            for step in check['steps']:
+                step['args'] = [arg.replace(previous_id, fixed['checkId']) for arg in step['args']]
+            self.bundle_checks[service] = check
+            check_bindings[service] = self.member('checks.' + service + '.original.json', check)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': fixed['digest'], 'imageSourceRevision': fixed['source'], 'qualifiedBuildId': fixed['buildId'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': ['verify-release-provenance', 'buildx', service], 'qualifiedImageServices': [service], 'providerNative': provider}
+        self.proof = copy.deepcopy(self.bundle_checks['topology-service'])
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(kind='setup-bundle-image-update-v1', baselineRevision=196, slots=copy.deepcopy(control.SETUP_BUNDLE_SLOTS), controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(35)})
+        self.admission['imageUpdate'].update(baselineRevision=196, images=images, checksStepIds=control.priority_check_steps('topology'), checksNative=check_bindings)
+        self.manifest['kind'] = 'qualified-setup-bundle-image-only-live-source-v1'
+        self.reseal_bundle()
+
+    def reseal_bundle(self):
+        self.runtime['images'] = {service: {k: v for k, v in image.items() if k != 'providerNative'} for service, image in self.admission['imageUpdate']['images'].items()}
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': 196, 'images': self.runtime['images']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_setup_bundle_three_originals_one_exact_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertEqual(json.loads(self.posts[0])['timeout'], '4800s')
+        self.assertTrue((self.repo / 'canonical-setup-bundle-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_setup_bundle_missing_extra_or_mixed_check_originals_refused(self):
+        for change in [lambda u: u['checksNative'].pop('web'), lambda u: u['checksNative'].update(other=u['checksNative']['web']), lambda u: u['checksNative'].update(web=u['checksNative']['api-gateway']), lambda u: u.pop('checksNative')]:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_resealed_native_check_failures_or_weaker_recipe_refused(self):
+        for service in control.SETUP_BUNDLE_SERVICES:
+            for change in [lambda c: c.update(syntheticMerged=True), lambda c: c['steps'][0].update(status='FAILURE'), lambda c: c['steps'][-1].update(args=['-ceu', 'true']), lambda c: c['steps'][1].update(allowExitCodes=[0]), lambda c: c['source']['connectedRepository'].update(revision='b'*40), lambda c: c.update(id='12345678-1234-1234-1234-123456789abc')]:
+                self.setUp()
+                check = copy.deepcopy(self.bundle_checks[service])
+                change(check)
+                self.admission['imageUpdate']['checksNative'][service] = self.reseal_member('checks.' + service + '.original.json', check)
+                self.reseal_bundle()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_resealed_image_failures_and_synthetic_receipts_refused(self):
+        for service in control.SETUP_BUNDLE_SERVICES:
+            for change in [lambda b: b.update(synthetic=True), lambda b: b['steps'][2].update(status='FAILURE'), lambda b: b['results']['images'][0].update(digest='sha256:'+'0'*64), lambda b: b['results']['images'].append(copy.deepcopy(b['results']['images'][0])), lambda b: b['source']['connectedRepository'].update(revision='b'*40)]:
+                self.setUp()
+                build = copy.deepcopy(self.bundle_builds[service])
+                change(build)
+                provider = self.reseal_member('qualified-build.' + service + '.original.json', build)
+                self.admission['imageUpdate']['images'][service].update(providerNative=provider, qualifiedBuildSha256=provider['sha256'])
+                self.reseal_bundle()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_closed_image_scope_cannot_borrow_common_source(self):
+        for change in [lambda u: u['images'].pop('web'), lambda u: u['images'].update({'iam-service': copy.deepcopy(u['images']['web'])}), lambda u: u['images']['topology-service'].update(imageSourceRevision=control.SETUP_BUNDLE_IMAGES['web']['source']), lambda u: u['images']['web'].update(qualifiedImageServices=['web', 'api-gateway']), lambda u: u['images']['web'].update(toDigest='sha256:'+'9'*64), lambda u: u.update(phase='topology')]:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.reseal_bundle()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_exact_eight_slots_and_all35_controller_uids_required(self):
+        for change in [lambda r: r['slots'].pop(), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])), lambda r: r['slots'][3].update(name='other-hook'), lambda r: r['slots'][3].update(container='other'), lambda r: r['controllerUids'].pop('Deployment/controller-0')]:
+            self.setUp()
+            change(self.runtime)
+            self.reseal_bundle()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_setup_bundle_retains_65minute_reserve_and_readonly_capability_control(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15,seconds=1), self.run_command)
+        self.manifest['controlFiles'] = [m for m in self.members if m['path'] != 'reports-image-update-runtime/drawing-capability.cjs']
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo/'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'MANDATORY_CONTROL'):
+            self.submit()
+
+    def test_setup_bundle_preparer_refuses_mixed_modes_missing_inputs_and_sends_before_commands(self):
+        spec = importlib.util.spec_from_file_location('setup_bundle_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'bundleOnly':True, k:True} for k in ['iamOnly', 'gatewayOnly', 'webOnly', 'alertsOnly', 'topologyOnly', 'providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']] + [{'bundleOnly':'true'}, {'bundleOnly':True}, {'bundleOnly':True,'imageInputs':{'web':{}}}]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess,'check_output',side_effect=AssertionError('No commands')) as command:
+                prepare.main(config, self.repo/'not-created')
+            command.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -10,6 +10,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useToast } from '@/hooks/use-toast';
 import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
 import {
@@ -151,17 +152,16 @@ function linkedAlertId(match: WatchlistMatch) {
 
 function alertEvidenceUrl(match: WatchlistMatch) {
   const alertId = linkedAlertId(match);
-  return alertId
-    ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview`
-    : match.snapshotUrl;
+  return alertId ? `/web-api/media/alerts/${encodeURIComponent(alertId)}/preview` : undefined;
 }
 
 function AlertEvidenceImage({ match, personName }: { match: WatchlistMatch; personName: string }) {
   const t = useTranslations('watchlist.workspace');
   const [failed, setFailed] = React.useState(false);
-  const evidenceUrl = failed ? match.snapshotUrl : alertEvidenceUrl(match);
+  const evidenceUrl = alertEvidenceUrl(match);
+  React.useEffect(() => setFailed(false), [evidenceUrl]);
 
-  if (!evidenceUrl) {
+  if (!evidenceUrl || failed) {
     return (
       <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-sm">
         {t('matchContext.noSnapshot')}
@@ -176,13 +176,7 @@ function AlertEvidenceImage({ match, personName }: { match: WatchlistMatch; pers
         alt={t('matchContext.evidenceAlt', { name: personName })}
         className="h-40 w-full object-cover"
         data-testid="watchlist-match-evidence-image"
-        onError={() => {
-          if (!failed && match.snapshotUrl && match.snapshotUrl !== evidenceUrl) {
-            setFailed(true);
-            return;
-          }
-          setFailed(true);
-        }}
+        onError={() => setFailed(true)}
       />
     </div>
   );
@@ -244,7 +238,7 @@ function PersonContextContent({
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t('personContext.lastSeen', { value: formatTimestamp(person.lastSeenAt) })}
+            {t('personContext.lastSeen', { value: formatTimestamp(person.lastSeenAt, t('defaults.never')) })}
           </p>
         </div>
       </div>
@@ -318,6 +312,7 @@ function MatchContextContent({
 }) {
   const t = useTranslations('watchlist.workspace');
   const evidence = matchEvidence(match);
+  const [evidenceOpen, setEvidenceOpen] = React.useState(false);
 
   return (
     <div className="space-y-4 p-4">
@@ -341,7 +336,7 @@ function MatchContextContent({
             )}
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts) })}
+            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts, t('defaults.never')) })}
           </p>
         </div>
       </div>
@@ -354,7 +349,7 @@ function MatchContextContent({
         <span className="text-muted-foreground">{t('fields.siteZone')}</span>
         <span className="font-medium">{match.site || t('defaults.notProvided')}</span>
         <span className="text-muted-foreground">{t('fields.detected')}</span>
-        <span className="font-medium">{formatTimestamp(match.ts)}</span>
+        <span className="font-medium">{formatTimestamp(match.ts, t('defaults.never'))}</span>
         <span className="text-muted-foreground">{t('fields.matchScore')}</span>
         <span className="font-medium">
           {formatConfidence(match.matchScore ?? match.similarity) ?? t('defaults.notScored')}
@@ -415,11 +410,9 @@ function MatchContextContent({
             </a>
           </Button>
         ) : null}
-        {match.snapshotUrl ? (
-          <Button type="button" variant="outline" asChild>
-            <a href={match.snapshotUrl} target="_blank" rel="noreferrer">
-              {t('actions.viewEvidence')}
-            </a>
+        {alertEvidenceUrl(match) ? (
+          <Button type="button" variant="outline" onClick={() => setEvidenceOpen(true)}>
+            {t('actions.viewEvidence')}
           </Button>
         ) : null}
         <Button type="button" variant="outline" onClick={onOpenPerson}>
@@ -435,11 +428,20 @@ function MatchContextContent({
           </Button>
         ) : null}
       </div>
+      <Dialog open={evidenceOpen} onOpenChange={setEvidenceOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('actions.viewEvidence')}</DialogTitle>
+          </DialogHeader>
+          <AlertEvidenceImage match={match} personName={person?.name ?? t('matchContext.match')} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 export default function WatchlistWorkspace() {
+  const { requestSiteId } = useGlobalSiteScope();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('watchlist.workspace');
@@ -448,7 +450,7 @@ export default function WatchlistWorkspace() {
   const compactContextSurface = useCompactContextSurface();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const [selectedPersonId, setSelectedPersonId] = React.useState<string | null>(null);
-  const { people, matches, summary, loading, error, refetch } = useWatchlist({
+  const { people, matches: tenantMatches, summary, loading, error, refetch } = useWatchlist({
     personId: selectedPersonId,
   });
   const watchlistReadable = hasAccess(access, WATCHLIST_READ_ACCESS);
@@ -463,7 +465,13 @@ export default function WatchlistWorkspace() {
   const canConfigureAlerting = hasAccess(access, WATCHLIST_ALERTING_ACCESS);
   const { sites } = useSites({ enabled: canConfigureAlerting });
   const { agents } = useAgents({ enabled: canConfigureAlerting });
-  const { cameras: inventoryCameras } = useInventoryCameras({ enabled: canConfigureAlerting });
+  const { cameras: inventoryCameras } = useInventoryCameras({ enabled: canConfigureAlerting || watchlistReadable });
+  const matches = React.useMemo(
+    () => tenantMatches.filter((match) => !requestSiteId || match.site === requestSiteId || inventoryCameras.some((camera) =>
+      camera.permitted !== false && camera.site === requestSiteId &&
+      (camera.id === match.cameraResourceId || camera.cameraId === match.cameraId || camera.id === match.cameraId))),
+    [tenantMatches, inventoryCameras, requestSiteId],
+  );
   const redirectRoute = React.useMemo(
     () =>
       getFirstAllowedTopLevelRoute(menuConfig, access) ?? getFirstEnabledTopLevelRoute(menuConfig),
@@ -471,7 +479,24 @@ export default function WatchlistWorkspace() {
   );
 
   const [personContextId, setPersonContextId] = React.useState<string | null>(null);
+  const personReturnFocusRef = React.useRef<HTMLElement | null>(null);
+  const personFocusTransferRef = React.useRef(false);
+  const workspaceHeadingRef = React.useRef<HTMLHeadingElement | null>(null);
+  const restorePersonFocus = (event: Event) => {
+    event.preventDefault();
+    const target = personReturnFocusRef.current;
+    (target?.isConnected ? target : workspaceHeadingRef.current)?.focus();
+  };
+  const closePersonFocus = (event: Event) => {
+    if (personFocusTransferRef.current) {
+      event.preventDefault();
+      personFocusTransferRef.current = false;
+      return;
+    }
+    restorePersonFocus(event);
+  };
   const [matchContextId, setMatchContextId] = React.useState<string | null>(null);
+  React.useEffect(() => setMatchContextId(null), [requestSiteId]);
   const [policyOpen, setPolicyOpen] = React.useState(false);
   const [policyLoading, setPolicyLoading] = React.useState(false);
   const [policySaving, setPolicySaving] = React.useState(false);
@@ -639,7 +664,7 @@ export default function WatchlistWorkspace() {
   const contextMatchPerson = contextMatch ? (personById.get(contextMatch.personId) ?? null) : null;
   const totalPeople = summary?.total ?? people.length;
   const activePeople = summary?.active ?? people.filter((person) => person.enabled).length;
-  const flaggedToday = summary?.flaggedToday ?? matches.length;
+  const flaggedToday = requestSiteId ? matches.filter((match) => Date.parse(match.ts) >= new Date().setHours(0, 0, 0, 0)).length : summary?.flaggedToday ?? matches.length;
   const highConfidenceMatches = React.useMemo(
     () =>
       matches.filter((match) => typeof match.similarity === 'number' && match.similarity >= 0.9)
@@ -688,11 +713,14 @@ export default function WatchlistWorkspace() {
   }
 
   const openCreate = () => {
+    personReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setEditorMode('create');
     setEditorOpen(true);
   };
 
   const openEdit = (person: WatchlistPerson) => {
+    personFocusTransferRef.current = true;
+    setPersonContextId(null);
     setSelectedPersonId(person.id);
     setEditorMode('edit');
     setEditorOpen(true);
@@ -860,7 +888,7 @@ export default function WatchlistWorkspace() {
       <div className="space-y-4 p-3 md:p-5">
         <div className="flex flex-col gap-3 border-b pb-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <h1 ref={workspaceHeadingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
             <p className="text-muted-foreground text-sm">{t('description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -984,7 +1012,7 @@ export default function WatchlistWorkspace() {
                         <p className="truncate text-sm font-semibold">{person.name}</p>
                         <p className="text-muted-foreground truncate text-xs">
                           {latestMatch
-                            ? `${formatTimestamp(latestMatch.ts)} · ${latestMatch.cameraName}`
+                            ? `${formatTimestamp(latestMatch.ts, t('defaults.never'))} · ${latestMatch.cameraName}`
                             : t('people.noRecentLiveMatch')}
                         </p>
                       </div>
@@ -1001,7 +1029,7 @@ export default function WatchlistWorkspace() {
                       {person.enabled ? t('status.enabled') : t('status.disabled')}
                     </Badge>
                     <div className="text-muted-foreground text-sm">
-                      {formatTimestamp(person.lastSeenAt)}
+                      {formatTimestamp(person.lastSeenAt, t('defaults.never'))}
                       <span className="block text-xs">
                         {t('people.sightings', { count: person.matchCount ?? 0 })}
                       </span>
@@ -1013,12 +1041,14 @@ export default function WatchlistWorkspace() {
                       className="text-muted-foreground hover:text-foreground rounded px-2 py-1 md:justify-self-end"
                       onClick={(event) => {
                         event.stopPropagation();
+                        personReturnFocusRef.current = event.currentTarget;
                         setPersonContextId(person.id);
                       }}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
                           event.stopPropagation();
+                          personReturnFocusRef.current = event.currentTarget;
                           setPersonContextId(person.id);
                         }
                       }}
@@ -1063,7 +1093,7 @@ export default function WatchlistWorkspace() {
                     data-testid={`watchlist-match-row-${match.id}`}
                     className="hover:bg-muted/35 focus-visible:ring-ring grid w-full gap-2 px-4 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 md:grid-cols-[74px_minmax(150px,1fr)_minmax(130px,1fr)_70px_86px_40px] md:items-center"
                   >
-                    <div className="text-sm font-medium">{formatTimestamp(match.ts)}</div>
+                    <div className="text-sm font-medium">{formatTimestamp(match.ts, t('defaults.never'))}</div>
                     <div className="flex min-w-0 items-center gap-2">
                       {person ? <PersonAvatar person={person} /> : null}
                       <div className="min-w-0">
@@ -1113,6 +1143,7 @@ export default function WatchlistWorkspace() {
             <DialogContent
               data-testid="watchlist-person-context"
               data-layout="desktop-dialog"
+              onCloseAutoFocus={closePersonFocus}
               className="gap-0 p-0 sm:max-w-[380px]"
             >
               <DialogHeader className="border-b p-4">
@@ -1146,6 +1177,7 @@ export default function WatchlistWorkspace() {
               side="bottom"
               data-testid="watchlist-person-context"
               data-layout="bottom-sheet"
+              onCloseAutoFocus={closePersonFocus}
               className="max-h-[85vh] overflow-y-auto"
             >
               <DrawerHeader>
@@ -1470,6 +1502,7 @@ export default function WatchlistWorkspace() {
             }
           }}
           onSubmit={handleCreateOrUpdate}
+          onCloseAutoFocus={restorePersonFocus}
           scopeOptions={{ sites, agents, cameras: inventoryCameras }}
           recipientOptions={recipientOptions}
           recipientsUnavailable={recipientsUnavailable}

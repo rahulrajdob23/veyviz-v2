@@ -1,0 +1,21 @@
+{
+  "command": [
+    "node",
+    "dist/dependency-facade-main"
+  ],
+  "environment": [
+    {
+      "name": "FORENSICS_DEPENDENCY_FACADE_HOST",
+      "value": "0.0.0.0"
+    },
+    {
+      "name": "FORENSICS_DEPENDENCY_FACADE_PORT",
+      "value": "7011"
+    }
+  ],
+  "routes": {
+    "INTERNAL_SERVICE_TLS_ENABLED": "true",
+    "TOPOLOGY_SERVICE_HOST": "topology-service",
+    "TOPOLOGY_SERVICE_PORT": "7001"
+  }
+}

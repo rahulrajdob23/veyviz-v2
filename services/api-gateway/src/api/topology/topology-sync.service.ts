@@ -16,11 +16,11 @@ export class TopologySyncService {
     });
   }
 
-  getSnapshot(tenantId: string) {
+  getSnapshot(tenantId: string, includeMeasurementConfig?: boolean) {
     return firstValueFrom(
       this.topologyClient.send<unknown>(
         { cmd: 'topology.sync.snapshot' },
-        withInternalToken({ tenantId }),
+        withInternalToken({ tenantId, ...(includeMeasurementConfig ? {includeMeasurementConfig:true} : {}) }),
       ),
     );
   }
@@ -30,11 +30,12 @@ export class TopologySyncService {
     after?: string,
     limit?: number,
     entityTypes?: string[],
+    includeMeasurementConfig?: boolean,
   ) {
     return firstValueFrom(
       this.topologyClient.send<unknown>(
         { cmd: 'topology.sync.changes' },
-        withInternalToken({ tenantId, after, limit, entityTypes }),
+        withInternalToken({ tenantId, after, limit, entityTypes, ...(includeMeasurementConfig ? {includeMeasurementConfig:true} : {}) }),
       ),
     );
   }

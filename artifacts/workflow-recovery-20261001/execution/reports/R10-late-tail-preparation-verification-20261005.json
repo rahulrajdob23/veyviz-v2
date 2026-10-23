@@ -1,0 +1,20 @@
+{
+  "family": "R10",
+  "classification": "Preparation checks only; actual main and cold not executed; no family acceptance",
+  "checks": [
+    { "check": "node --check R10-late-event-tail.cjs", "exitCode": 0 },
+    { "check": "node --check R10-late-event-independent-cold.cjs", "exitCode": 0 },
+    { "check": "All manifest pins and helper hashes match", "exitCode": 0 },
+    { "check": "Five selected dist/source timestamp pairs", "result": "fresh; bounded provenance only" },
+    { "check": "git diff --check scoped five new R10 packet paths", "exitCode": 0 },
+    { "check": "Private-key/Bearer credential/signed-query scan of five new R10 packet files", "exitCode": 0, "matches": 0 },
+    { "check": "Offline extracted auditDelta accepts permitted delta and rejects frozen report mutation", "exitCode": 0, "qualification": "In-memory preparation guard only; not native runtime proof" }
+  ],
+  "actualMainExecuted": false,
+  "actualColdExecuted": false,
+  "databaseWrites": 0,
+  "nativeOwnerInstancesStarted": 0,
+  "familyAccepted": false,
+  "executionGate": "Root serialized runtime admission",
+  "sourceContractGap": "Native next-version producer/caller migration unsupported under fixed v2"
+}

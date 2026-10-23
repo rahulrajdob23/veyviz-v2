@@ -1,0 +1,457 @@
+{
+  "kind": "completed-source consolidation; not runtime acceptance",
+  "date": "2026-10-08T10:55:27.015555+00:00",
+  "originalPublishedRelease": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+  "combinedSourceCommit": "65135418698efdb4524750318fea644fc8b5c210",
+  "primaryHEAD": "ca3e0df5d75328ddda6256c5b43eadce64235e09",
+  "primaryIndexSHA256": "7edde046c5a4907714ecf47ada189d6c2ff9c3033ebbf92f3c3f47c1f3b71024",
+  "primaryInventoriedFiles": 62,
+  "reviewedRetainedHistory": [
+    {
+      "ref": "codex/acceptance-evidence-checkpoint-20261005",
+      "sha": "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1",
+      "remoteSha": "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": [
+        "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1",
+        "2ac1ef96b2d90c98c70cb51a550596d62898fe4d",
+        "05dbcfd4946877f60c3a14cabf49f4fc9d62bf04",
+        "aea45d6e325ba7634d5016a9d07ecd5f82eb470e",
+        "430e038a4bf9c4573a69e8dca3f2d8afd9b2a735",
+        "56872445255e366918774a4dd0b96c9be61f22ad",
+        "9ce6d076b7c199600e729f38da3f134b758ae6fa",
+        "d1106e8c9cbfc9418696b5261141a742ec83a522",
+        "264710515d6d85cea919ca1fe5dd41e57a4d6bf0",
+        "30302418bf74bca890174dd4235117690424ad40",
+        "308783b039b838c0fb462b730ff03d00b5a9095c",
+        "a44c868ff64a2b37ebf20825741bdcc0d1e08c14",
+        "81e2559efe260f48b4d7cc48551b62ee0f2bfe3e",
+        "cbf3358a82fe7aed217b35ffbd1062083fce0142",
+        "17af8ed744a2e74d2941308945ae1ef61c070efd",
+        "dbfd766c315740303b612df90cdb9995676d6e2c",
+        "77a1a133c5b22e4e7855497e7f9e03f7cc884d91",
+        "e2b9ddd1f183cf827892642538cca9acc4121035",
+        "90abd5b08fdfdf1fb31793cf0a0d35630c23f020",
+        "c598650247519946df5864074d674f6d6ecb98d0",
+        "272dc5087b29183d85e537026d6f3e85fa1255cc",
+        "d9dd5681ab6e835c0ab76d49a7fb5f83f6a202b6",
+        "97af6efe56be4ce452847a8c876bc625f2d18444",
+        "10e600e680cc8e04fa2dfb4b45d4437aa0cee67a",
+        "b2de2f357580169e6e92aa47e1c6cd6820b36c3f",
+        "4563b99fab7bc48d7f2dc62265cf1d7fbdd923fd",
+        "db75abf0db5b3faff930c35c7cb0494e00b50316",
+        "6a2980f3286bb4211c0e7dee28d6cead0c9febf2",
+        "fc2ca6e1a8774fd57337eb8c30fcb5bd7a3b3ad4",
+        "67c57ecf552d9fe59f36ab8a3b8ef45fad23ac3a",
+        "61db4e3e8e81ecf31a9ed0968dda796c34594f88",
+        "b8377b390b561e46dfb2826a66b5e033fdb71985",
+        "72192ed009ae412ba77260b5fc1cd5ba7db659f4",
+        "9c3a1d8002054d97e54f7d5d103eb46119c57773"
+      ],
+      "affectedSourcePaths": [
+        "services/alerts/src/app.service.alert-list.spec.ts",
+        "services/alerts/src/app.service.ts"
+      ],
+      "evidenceContextDocPathCount": 9715,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/acceptance-recording-identity",
+      "sha": "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "remoteSha": "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": [
+        "c0724751e5d71525a975236b94ef3068bd161ffc",
+        "4c4bc6771bd9f18684852731d7639988e3e2e155",
+        "d672935f68d316da7b6768b13d9df8c0c963926b",
+        "e4bde828fd107504c3e18cf5ece71a975c48da4b",
+        "fc2454ba124c525c2bd286f99d97d89132e4acb9",
+        "e1dfbf58fea3304e121b981a241a2ba69d686427",
+        "408a9e7e5438659ce523bf2bd36a9282a5ebc191",
+        "d6d81dec369c7cd7e5016fd2eb119d4538c58796",
+        "518d69d6e42466c6df7cdc337299e96964fbc3d8",
+        "15f8497748abf1a2af0bebbae066462a0858edcd",
+        "dda78dc7232939750ba9b1f38b102e6c50f7edc9"
+      ],
+      "affectedSourcePaths": [
+        "services/api-gateway/src/dto/lpr.dto.spec.ts",
+        "services/api-gateway/src/dto/lpr.dto.ts",
+        "tools/deploy/assert-reviewed-runtime-custody.mjs",
+        "tools/deploy/generate-image-signing-manifest.mjs",
+        "tools/deploy/generate-image-signing-manifest.test.mjs",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+        "tools/deploy/merge-first-party-build-evidence.mjs",
+        "tools/deploy/merge-first-party-build-evidence.test.mjs",
+        "tools/deploy/signing-validator-authenticated-20261006.ps1",
+        "tools/deploy/signing-validator-native-20261006.cjs",
+        "tools/deploy/signing-validator-native-20261006.test.mjs"
+      ],
+      "evidenceContextDocPathCount": 0,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/acceptance-selected-build-evidence",
+      "sha": "e1dfbf58fea3304e121b981a241a2ba69d686427",
+      "remoteSha": "e1dfbf58fea3304e121b981a241a2ba69d686427",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": [
+        "e1dfbf58fea3304e121b981a241a2ba69d686427",
+        "408a9e7e5438659ce523bf2bd36a9282a5ebc191",
+        "d6d81dec369c7cd7e5016fd2eb119d4538c58796",
+        "518d69d6e42466c6df7cdc337299e96964fbc3d8",
+        "15f8497748abf1a2af0bebbae066462a0858edcd",
+        "dda78dc7232939750ba9b1f38b102e6c50f7edc9"
+      ],
+      "affectedSourcePaths": [
+        "tools/deploy/assert-reviewed-runtime-custody.mjs",
+        "tools/deploy/generate-image-signing-manifest.mjs",
+        "tools/deploy/generate-image-signing-manifest.test.mjs",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+        "tools/deploy/merge-first-party-build-evidence.mjs",
+        "tools/deploy/merge-first-party-build-evidence.test.mjs",
+        "tools/deploy/signing-validator-authenticated-20261006.ps1",
+        "tools/deploy/signing-validator-native-20261006.cjs",
+        "tools/deploy/signing-validator-native-20261006.test.mjs"
+      ],
+      "evidenceContextDocPathCount": 0,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/acceptance-tracked-checkpoint-20261005-1602",
+      "sha": "91884cc48df0897c672e12a93f75387b584a5531",
+      "remoteSha": null,
+      "alreadyPublishedAtSameTip": false,
+      "commitsNotInOriginalRelease": [
+        "91884cc48df0897c672e12a93f75387b584a5531",
+        "6c0767b5b6c6e4fca711d27da89212642192948b"
+      ],
+      "affectedSourcePaths": [],
+      "evidenceContextDocPathCount": 10,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/meta-whatsapp",
+      "sha": "2f01f09f85093d345f48d6eaec8c181a0ea63e1c",
+      "remoteSha": "2f01f09f85093d345f48d6eaec8c181a0ea63e1c",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": [
+        "2f01f09f85093d345f48d6eaec8c181a0ea63e1c",
+        "741c22318fd39c524c6429e4d2f9a8dcff60bb8f",
+        "5d927d60bdd4945c64fece0179f2ed64a37887c2",
+        "0927ff69e406495e930f651d2afc95765558b376",
+        "181d80073794746c8af5012649f433ccc00e4f53",
+        "fb2e08b2ac8e11f5df5bf2bf385001114487f05b",
+        "aa73bcb893b6cd02dbae8858f1aefdd9af7f1f49",
+        "74059a3adaef8b566f7c3ca4731e92c1e4bbed06",
+        "e9533d8013a0ce9bdafe867852a5be5c7b6656fe"
+      ],
+      "affectedSourcePaths": [
+        "deploy/config/environments/veyviz-staging.json",
+        "deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json",
+        "deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
+        "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+        "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+        "deploy/helm/veyviz-hub/values.yaml",
+        "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
+        "deploy/k8s/base/alerts/alerts-service/configmap.yaml",
+        "deploy/k8s/base/alerts/alerts-service/deployment.yaml",
+        "deploy/k8s/base/alerts/config-secret-bindings.yaml",
+        "deploy/k8s/base/alerts/secret-provider-class-placeholders.yaml",
+        "deploy/terraform/envs/prod/main.tf",
+        "deploy/terraform/envs/prod/variables.tf",
+        "deploy/terraform/modules/gke-foundation/main.tf",
+        "deploy/terraform/modules/gke-foundation/variables.tf",
+        "deploy/terraform/modules/gke-foundation/versions.tf",
+        "deploy/terraform/modules/tenant-cell/main.tf",
+        "services/alerts/src/app.service.incidents.spec.ts",
+        "services/alerts/src/app.service.ts",
+        "services/alerts/src/models/delivery-attempt.model.ts",
+        "services/alerts/src/models/delivery-job.model.ts",
+        "services/alerts/src/models/delivery-provider.ts",
+        "services/alerts/src/notification.service.spec.ts",
+        "services/alerts/src/notification.service.ts",
+        "services/alerts/src/observability/notification-observability.ts",
+        "services/alerts/src/services/delivery-outbox.service.ts",
+        "services/api-gateway/src/api/alerts/alerts.controller.spec.ts",
+        "services/api-gateway/src/api/alerts/alerts.service.ts",
+        "services/api-gateway/src/dto/delivery-query.dto.ts",
+        "services/api-gateway/src/services/reports.service.ts",
+        "tools/deploy/compute-image-build-set.mjs",
+        "tools/deploy/compute-image-build-set.test.mjs",
+        "tools/deploy/helm-runtime-chart.test.mjs",
+        "tools/deploy/image-input-manifest.json",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+        "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+        "tools/deploy/render-greenfield-target-profile.mjs",
+        "tools/deploy/render-greenfield-target-profile.test.mjs",
+        "tools/deploy/render-helm-runtime-bundle.mjs"
+      ],
+      "evidenceContextDocPathCount": 0,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/realtime-demo",
+      "sha": "a42a8ac7978b4c8ddae3fdd31ad73c9007955761",
+      "remoteSha": "a42a8ac7978b4c8ddae3fdd31ad73c9007955761",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": [
+        "a42a8ac7978b4c8ddae3fdd31ad73c9007955761",
+        "0b035a1a8a99a03d82ffff8c461df8f8c05f4241"
+      ],
+      "affectedSourcePaths": [
+        "apps/web/app/[locale]/layout.tsx",
+        "apps/web/components/dashboard/hub-dashboard.tsx",
+        "apps/web/components/layout/top-bar.tsx",
+        "apps/web/i18n/messages/ar.json",
+        "apps/web/i18n/messages/en.json"
+      ],
+      "evidenceContextDocPathCount": 0,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/sidebar-staging-fix",
+      "sha": "264127fe90438612e11d09a37036f9e6bd4bdcd4",
+      "remoteSha": "264127fe90438612e11d09a37036f9e6bd4bdcd4",
+      "alreadyPublishedAtSameTip": true,
+      "commitsNotInOriginalRelease": ["264127fe90438612e11d09a37036f9e6bd4bdcd4"],
+      "affectedSourcePaths": [
+        "apps/web/components/layout/app-shell.spec.ts",
+        "apps/web/components/layout/app-shell.tsx",
+        "apps/web/tests/e2e/responsive-shell.spec.ts"
+      ],
+      "evidenceContextDocPathCount": 0,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    },
+    {
+      "ref": "codex/v2-ai-prep",
+      "sha": "9c486097c866727dc9eaedcd7c8fc41a9f451737",
+      "remoteSha": null,
+      "alreadyPublishedAtSameTip": false,
+      "commitsNotInOriginalRelease": [
+        "9c486097c866727dc9eaedcd7c8fc41a9f451737",
+        "f6da6594eebb41351c040c33483157740fd52aa6"
+      ],
+      "affectedSourcePaths": [
+        "libs/contracts/src/ai-wakeup-v1.contract.test.mjs",
+        "libs/contracts/src/ai-wakeup-v1.ts",
+        "libs/contracts/src/device-identity-commands.ts",
+        "libs/contracts/src/index.ts",
+        "libs/contracts/src/tenancy-commands.ts",
+        "libs/data-authority/src/database-authority.ts",
+        "libs/runtime-config/src/renderers.ts",
+        "libs/runtime-config/src/types.ts",
+        "libs/runtime-config/test/renderers.test.mjs",
+        "libs/shared/src/domain/permission-catalog.ts",
+        "libs/shared/src/types.ts",
+        "pnpm-lock.yaml",
+        "services/api-gateway/src/api-domain.module.ts",
+        "services/api-gateway/src/api/ai-jobs/ai-jobs.controller.spec.ts",
+        "services/api-gateway/src/api/ai-jobs/ai-jobs.controller.ts",
+        "services/api-gateway/src/api/ai-jobs/ai-jobs.service.spec.ts",
+        "services/api-gateway/src/api/ai-jobs/ai-jobs.service.ts",
+        "services/api-gateway/src/auth/oidc.guard.spec.ts",
+        "services/api-gateway/src/auth/oidc.guard.ts",
+        "services/api-gateway/src/dto/service-client.dto.spec.ts",
+        "services/api-gateway/src/dto/service-client.dto.ts",
+        "services/device-identity/migrations/001_device_identity_authority.sql",
+        "services/device-identity/migrations/002_service_client_ai_assignment_audit.sql",
+        "services/device-identity/src/device-identity.module.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.spec.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.ts",
+        "services/device-identity/src/domain/ai-worker.controller.spec.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/device-identity-authority.service.ts",
+        "services/device-identity/src/domain/device-identity-tenant-purge.service.spec.ts",
+        "services/device-identity/src/domain/device-identity-tenant-purge.service.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/domain/service-client-ai-assignment.spec.ts",
+        "services/device-identity/src/domain/service-client-ai-assignment.ts",
+        "services/device-identity/src/migration/apply-device-identity-schema.ts",
+        "services/device-identity/src/migration/device-identity-schema.spec.ts",
+        "services/device-identity/src/migration/device-identity-schema.ts",
+        "services/device-identity/src/persistence/device-identity-postgres.service.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts",
+        "services/forensics/src/dependencies/ai-wake-bridge-publisher.spec.ts",
+        "services/forensics/src/dependencies/ai-wake-bridge-publisher.ts",
+        "services/forensics/src/dependencies/dependency-facade.service.spec.ts",
+        "services/forensics/src/dependencies/dependency-facade.service.ts",
+        "services/forensics/src/domains/forensics/forensics-tenant-purge.service.spec.ts",
+        "services/forensics/src/domains/forensics/forensics-tenant-purge.service.ts",
+        "services/forensics/src/modules/forensics.module.ts",
+        "services/forensics/src/persistence/forensics-migrations.spec.ts",
+        "services/forensics/src/persistence/forensics-migrations.ts",
+        "services/forensics/src/services/ai-inbox.controller.spec.ts",
+        "services/forensics/src/services/ai-inbox.controller.ts",
+        "services/forensics/src/services/ai-inbox.runtime.spec.ts",
+        "services/forensics/src/services/ai-inbox.runtime.ts",
+        "services/forensics/src/services/ai-inbox.service.ts",
+        "services/forensics/src/services/ai-inbox.spec.ts",
+        "services/forensics/src/services/ai-inbox.store.ts",
+        "services/forensics/src/services/ai-inbox.types.ts",
+        "services/mqtt-bridge/Dockerfile",
+        "services/mqtt-bridge/package.json",
+        "services/mqtt-bridge/src/ai-wake-publish.spec.ts",
+        "services/mqtt-bridge/src/ai-wake-publish.ts",
+        "services/mqtt-bridge/src/index.ts",
+        "services/runtime-config-controller/src/authority-store.ts",
+        "services/runtime-config-controller/src/controller.ts",
+        "services/runtime-config-controller/src/stream-policy-owner.ts",
+        "services/runtime-config-controller/test/ai-sync.mock-e2e.test.mjs",
+        "services/runtime-config-controller/test/authority-store.test.mjs",
+        "services/topology/src/services/runtime-config-device-identity.source.spec.ts",
+        "services/topology/src/services/runtime-config-device-identity.source.ts",
+        "services/topology/src/services/runtime-config-refresh.service.spec.ts",
+        "services/topology/src/services/runtime-config-refresh.service.ts",
+        "services/topology/src/services/runtime-config-refresh.types.ts"
+      ],
+      "evidenceContextDocPathCount": 1,
+      "retention": "history-only merge; active source preserved; see Markdown dispositions"
+    }
+  ],
+  "existingAcceptance": {
+    "passed": 111,
+    "total": 133,
+    "scope": "historical controlled workflows; not proof of consolidated revision or deployment",
+    "open": [
+      "B01",
+      "B03",
+      "B04",
+      "B05",
+      "LP10",
+      "N09",
+      "V02",
+      "V05",
+      "V08",
+      "R18",
+      "P01",
+      "P02",
+      "P03",
+      "P05",
+      "P06",
+      "C01",
+      "C02",
+      "C03",
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+    ]
+  },
+  "primaryDifferencesFromEarlierHandoverInventory": [
+    "context/ACCEPTANCE_LANES.json",
+    "context/CURRENT_TASK.md"
+  ],
+  "primaryProductFileHashChanges": [],
+  "primaryNote": "Only CURRENT_TASK and ACCEPTANCE_LANES differ from the earlier handover inventory; subsequent stop/preservation notes predate consolidation. Product/config files and working index retained.",
+  "primaryContextSnapshotSHA256": {
+    "context/ACCEPTANCE_LANES.json": "d1360f94635d32ad27879ebd2efa38b1cb4141d74b95e4b2e34443cc0287aca1",
+    "context/CURRENT_TASK.md": "112c775ee99dc8bdd2bb9c78643556be07c4722de68aab04b1ab1e5a351d03fb"
+  },
+  "integratedSourceCommits": [
+    {
+      "original": "72f0c5057ceb4b5199da8463646b56cff251a259",
+      "consolidated": "99a703bd7e7ee474a091b0297cbfb3d2e351a633"
+    },
+    {
+      "original": "e7796c82189234782902190ac7cbc4fcd9058aad",
+      "consolidated": "d97d180f123f31a5e99374e1cf43ffe22daebdec"
+    },
+    {
+      "original": "9867006940d57db330effdd5f2dd1eddacbc2ebf",
+      "consolidated": "d7bf216e5d281ae178163661fdfaef58f6a5f8cc"
+    },
+    {
+      "original": "b1b1480a4d16a723d3ce8f2df4a8afcec28e7cb6",
+      "consolidated": "dd2b3dccb022140731544d3eb6f22115241de2ea"
+    },
+    {
+      "original": "00997ec8ec4ae5d639bd1a8bab2ee27e5dbb6df9",
+      "consolidated": "65135418698efdb4524750318fea644fc8b5c210"
+    }
+  ],
+  "historicalAcceptanceDocuments": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/coverage-ledger.json",
+      "sha256": "92297fa0c63e6e2d953db62c68c3809e721eb61d917568574e3fe384af57fa3a"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/LP09-root-qualified-proxy-composite-20261006.json",
+      "sha256": "103ed7f42d8aa938bc145a04b26bfc8dfbdc724ce20f3e349aebb0f0b93b620f"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/LP09-PROXY-EXPIRY-CLARIFICATION-20261006.md",
+      "sha256": "2345768a340b58144ff51205d4e4f7dd29126ed880d4e286fbd17bda6e498c81"
+    }
+  ],
+  "historicalEvidenceScope": "Imported exact existing ledger/LP09 composite and applicability note. Receipt components and large original runtime evidence remain at stated local custody paths; no requalification for this source revision.",
+  "sourceVerification": {
+    "changedAreaChecks": [
+      {
+        "receiptLocalPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\STOPPED-HANDOVER-20261008\\consolidation-changed-area-tests-20261008.log.json",
+        "sha256": "562616f40c85e603e0f9a4395a618c5997871c695788a27f7680a334dcf27fca",
+        "passed": 28,
+        "failed": 0,
+        "success": true
+      },
+      {
+        "receiptLocalPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\STOPPED-HANDOVER-20261008\\consolidation-changed-area-tests-20261008.log.alerts.json",
+        "sha256": "990c06e804497eaeed2410231edbf8181d8b8352a2d5d7cc6949102fbff09215",
+        "passed": 8,
+        "failed": 0,
+        "success": true
+      }
+    ],
+    "reportsDockerArchitecture": {
+      "passed": 5,
+      "failed": 0
+    },
+    "existingBaselineFailures": {
+      "commit": "0dd8124a9500d7247e47feaff7797519b32fc5da",
+      "failed": 12,
+      "matchedConsolidatedFailures": true,
+      "cause": "Existing fixture omits fail-closed owner incident projection dependency",
+      "receiptLocalPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\STOPPED-HANDOVER-20261008\\consolidation-changed-area-tests-20261008.log.baseline.json",
+      "sha256": "b8ceda6a84001d3d7d1f099b27e032e76412ca4838d2de5afb25e68215568c3e"
+    },
+    "limitations": "Mocked source checks only; full TypeScript diagnostics retained. Installed Playwright1.59.1 reused; pinned1.64.0 runtime, sandbox, complete acceptance and deployment remain unproved."
+  },
+  "historyMerge": {
+    "afterCommit": "bb235e9e802ded9846215c516be05fd18198082a",
+    "beforeTree": "4193175bd3c0874fdcedf3df5bf93dfacdfd2ed1",
+    "beforeCommit": "65135418698efdb4524750318fea644fc8b5c210",
+    "treeUnchanged": true,
+    "strategy": "ours: retain eight reviewed alternative/evidence tips and two original applied source tips; no active tree changes",
+    "afterTree": "4193175bd3c0874fdcedf3df5bf93dfacdfd2ed1",
+    "retainedTips": [
+      "5d4533816dfad5f6ace5db88b4b1ec16fa4529e1",
+      "c0724751e5d71525a975236b94ef3068bd161ffc",
+      "e1dfbf58fea3304e121b981a241a2ba69d686427",
+      "91884cc48df0897c672e12a93f75387b584a5531",
+      "2f01f09f85093d345f48d6eaec8c181a0ea63e1c",
+      "a42a8ac7978b4c8ddae3fdd31ad73c9007955761",
+      "264127fe90438612e11d09a37036f9e6bd4bdcd4",
+      "9c486097c866727dc9eaedcd7c8fc41a9f451737",
+      "72f0c5057ceb4b5199da8463646b56cff251a259",
+      "00997ec8ec4ae5d639bd1a8bab2ee27e5dbb6df9"
+    ]
+  },
+  "newHistorySecurityReview": {
+    "remoteHistoryQuery": "consolidation-remote-history-inventory.json in local custody",
+    "newHistoricalBlobs": 56,
+    "highConfidenceTokenPrivateKeyJWTSignatureFindings": 0,
+    "quotedCredentialAssignmentFindings": 0,
+    "limitations": "Gitleaks unavailable; bounded pattern/manual path review, not comprehensive automated scanner certification. Six of eight alternative/evidence tips already published at exact same heads."
+  },
+  "postCommitVerification": {
+    "activeProductSourceEqualsTested651354186": true,
+    "tenReviewedTipsAreAncestors": true,
+    "threeFrozenEvidenceDocumentsByteExact": true,
+    "primaryProductContextAndIndexUnchangedDuringConsolidation": true,
+    "integrationCheckoutCleanAtVerification": true
+  },
+  "hookObservation": "Initial handover commit formatter tasks passed; lint-staged reported ignored artifacts during automatic re-add despite process exit0. All17 explicit paths were committed and frozen bytes/source/index independently verified. Final docs-only commit runs normal hooks separately; no bypass."
+}

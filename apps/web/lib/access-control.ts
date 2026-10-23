@@ -1,12 +1,18 @@
 export type EffectiveAccessSummary = {
+  tenant?: { realm: string; displayName: string };
   principalType: 'user' | 'client' | 'device';
   principalIds: string[];
   roles: string[];
   permissions: string[];
   scopedPermissions?: string[];
+  runtimeCapabilities?: {
+    dashboardStatsSiteId?: string | null;
+    sdTicket?: { cameraId: string; allowed: boolean };
+  };
 };
 
 export type PermissionMatcher = {
+  rolesAll?: string[];
   any?: string[];
   all?: string[];
   prefixesAny?: string[];
@@ -93,7 +99,7 @@ export const RECORDINGS_NAV_ACCESS: PermissionMatcher = {
  * because the gateway has no route for it, so it is a key that can never be held.
  */
 export const FORENSICS_NAV_ACCESS: PermissionMatcher = {
-  any: ['forensics.searches.execute'],
+  any: ['forensics.searches.read', 'forensics.searches.execute'],
 };
 
 export const OPERATIONS_LEDGER_NAV_ACCESS: PermissionMatcher = {
@@ -166,6 +172,7 @@ export const INVENTORY_ANALYTICS_DATA_ACCESS: PermissionMatcher = {
 };
 
 export const IAM_NAV_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: [
     'iam.permissions.read',
     'iam.roles.read',
@@ -180,6 +187,7 @@ export const IAM_BINDINGS_REVOKE_ACCESS: PermissionMatcher = {
 };
 
 export const LEGAL_ACCEPTANCE_AUDIT_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: ['legal.acceptances.read'],
 };
 
@@ -216,6 +224,7 @@ export const ADMIN_DRAWING_TOOL_ACCESS: PermissionMatcher = {
 };
 
 export const DEVICES_NAV_ACCESS: PermissionMatcher = {
+  rolesAll: ['admin'],
   any: [
     'topology.device_identity.configure',
     'topology.device_certificates.read',
@@ -279,10 +288,11 @@ export const BILLING_RECOVERY_ACCESS: PermissionMatcher = {
 };
 
 export function hasAccess(
-  access: Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> | null | undefined,
+  access: (Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> & Partial<Pick<EffectiveAccessSummary, 'roles'>>) | null | undefined,
   matcher?: PermissionMatcher,
 ): boolean {
   if (!matcher) return true;
+  if (matcher.rolesAll?.some((role) => !access?.roles?.includes(role))) return false;
   const permissionSet = new Set([
     ...(access?.permissions ?? []),
     ...(access?.scopedPermissions ?? []),
@@ -308,8 +318,19 @@ export function hasAccess(
   return anyChecks.some(Boolean);
 }
 
+export function canReadDashboardStatsForSite(
+  access: EffectiveAccessSummary | null | undefined,
+  siteId: string | null | undefined,
+): boolean {
+  return Boolean(
+    siteId &&
+      hasAccess(access, { any: ['analytics.history.read'] }) &&
+      access?.runtimeCapabilities?.dashboardStatsSiteId === siteId,
+  );
+}
+
 export function hasDirectAccess(
-  access: Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> | null | undefined,
+  access: (Pick<EffectiveAccessSummary, 'permissions' | 'scopedPermissions'> & Partial<Pick<EffectiveAccessSummary, 'roles'>>) | null | undefined,
   matcher?: PermissionMatcher,
 ): boolean {
   if (!access) return false;
@@ -317,6 +338,7 @@ export function hasDirectAccess(
     {
       permissions: access.permissions ?? [],
       scopedPermissions: [],
+      roles: access.roles,
     },
     matcher,
   );

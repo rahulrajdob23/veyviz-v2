@@ -1,0 +1,467 @@
+{
+  "workflow": "D07",
+  "phase": "same_clone_preparation_readonly",
+  "status": "pass",
+  "checks": [
+    "current_original_Mongo_PG_CA_client_DPAPI_and_pinned_build_custody_exact",
+    "all_retained_rows_indexes_options_exact_before_any_write",
+    "row_index_options_allowlist_mismatches_reject_before_completion",
+    "missing_only_completion_full_content_metadata_equality_and_empty_plan_no_writes",
+    "monitor_parser_owned_identity_all_process_metrics_and_actual_exit_preservation"
+  ],
+  "runtimeMutation": false,
+  "acceptance": false,
+  "gate": {
+    "dockerNativeExit": 0,
+    "capturedAt": "2026-10-04T14:41:36.3041904Z",
+    "heapMiB": 192,
+    "vmFreeMiB": 3120,
+    "hostFreeMiB": 1791,
+    "authorized": true,
+    "runtimeMutation": false,
+    "workflow": "D07"
+  },
+  "completionCalls": [
+    {
+      "kind": "index",
+      "name": "measurement_config_projection_outbox",
+      "index": "deliveredAt_1_nextAttemptAt_1_projectionSeq_1"
+    },
+    {
+      "kind": "index",
+      "name": "measurement_config_projection_outbox",
+      "index": "projectionSeq_1"
+    },
+    {
+      "kind": "index",
+      "name": "measurement_config_projection_outbox",
+      "index": "tenantId_1_projectionSeq_1"
+    },
+    {
+      "kind": "index",
+      "name": "measurement_config_projection_outbox",
+      "index": "tenantId_1_registryId_1_calibrationVersion_1_projectionSeq_-1"
+    },
+    {
+      "kind": "index",
+      "name": "measurement_config_projection_outbox",
+      "index": "tenantId_1_registryId_1_projectionSeq_-1"
+    },
+    {
+      "kind": "create",
+      "name": "sites"
+    },
+    {
+      "kind": "insert",
+      "name": "sites"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "groupId_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "id_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "name_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "tenantId_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "tenantId_1_groupId_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "tenantId_1_id_1"
+    },
+    {
+      "kind": "index",
+      "name": "sites",
+      "index": "tenantId_1_name_text"
+    },
+    {
+      "kind": "create",
+      "name": "sync_counters"
+    },
+    {
+      "kind": "insert",
+      "name": "sync_counters"
+    },
+    {
+      "kind": "create",
+      "name": "taxonomy_fences"
+    },
+    {
+      "kind": "insert",
+      "name": "taxonomy_fences"
+    },
+    {
+      "kind": "index",
+      "name": "taxonomy_fences",
+      "index": "tenantId_1"
+    },
+    {
+      "kind": "create",
+      "name": "topology_sync_events"
+    },
+    {
+      "kind": "insert",
+      "name": "topology_sync_events"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "entityId_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "entityType_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "eventId_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "seq_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "tenantId_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "tenantId_1_entityType_1_entityId_1_seq_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "tenantId_1_occurredAt_1"
+    },
+    {
+      "kind": "index",
+      "name": "topology_sync_events",
+      "index": "tenantId_1_seq_1"
+    },
+    {
+      "kind": "create",
+      "name": "zones"
+    },
+    {
+      "kind": "index",
+      "name": "zones",
+      "index": "floorId_1"
+    },
+    {
+      "kind": "index",
+      "name": "zones",
+      "index": "id_1"
+    },
+    {
+      "kind": "index",
+      "name": "zones",
+      "index": "tenantId_1"
+    },
+    {
+      "kind": "index",
+      "name": "zones",
+      "index": "tenantId_1_floorId_1_name_1"
+    },
+    {
+      "kind": "index",
+      "name": "zones",
+      "index": "tenantId_1_id_1"
+    }
+  ],
+  "monitorCheck": {
+    "runtimeMutation": false,
+    "actualNonNodeMetric": {
+      "privateMiB": 71.23,
+      "name": "powershell.exe",
+      "workingSetMiB": 89.38,
+      "creationDate": "2026-10-04T14:41:37.3355390Z",
+      "pid": 12516,
+      "parentPid": 8804
+    },
+    "nativeExit": 0,
+    "checks": 5,
+    "parserErrors": 0
+  },
+  "resumeReceipt": {
+    "file": "D07-same-clone-resume-receipt.json",
+    "sha256": "164c21e34d55bc04eda60723b6b6889b707c1d3bb43f15507e7228a6454b8b9a",
+    "dbName": "workflow_d07_9633b95886ac406885e851f9354c2edf",
+    "plan": [
+      {
+        "name": "measurement_config_projection_outbox",
+        "createCollection": false,
+        "indexes": [
+          {
+            "key": {
+              "deliveredAt": 1,
+              "nextAttemptAt": 1,
+              "projectionSeq": 1
+            },
+            "name": "deliveredAt_1_nextAttemptAt_1_projectionSeq_1",
+            "background": true
+          },
+          {
+            "key": {
+              "projectionSeq": 1
+            },
+            "name": "projectionSeq_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "projectionSeq": 1
+            },
+            "name": "tenantId_1_projectionSeq_1",
+            "background": true,
+            "unique": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "registryId": 1,
+              "calibrationVersion": 1,
+              "projectionSeq": -1
+            },
+            "name": "tenantId_1_registryId_1_calibrationVersion_1_projectionSeq_-1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "registryId": 1,
+              "projectionSeq": -1
+            },
+            "name": "tenantId_1_registryId_1_projectionSeq_-1",
+            "background": true
+          }
+        ]
+      },
+      {
+        "name": "sites",
+        "createCollection": true,
+        "indexes": [
+          {
+            "key": {
+              "groupId": 1
+            },
+            "name": "groupId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "id": 1
+            },
+            "name": "id_1",
+            "background": true
+          },
+          {
+            "key": {
+              "name": 1
+            },
+            "name": "name_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1
+            },
+            "name": "tenantId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "groupId": 1
+            },
+            "name": "tenantId_1_groupId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "id": 1
+            },
+            "name": "tenantId_1_id_1",
+            "background": true,
+            "unique": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "_fts": "text",
+              "_ftsx": 1
+            },
+            "name": "tenantId_1_name_text",
+            "background": true,
+            "weights": {
+              "name": 1
+            },
+            "default_language": "english",
+            "language_override": "language",
+            "textIndexVersion": 3
+          }
+        ]
+      },
+      {
+        "name": "sync_counters",
+        "createCollection": true,
+        "indexes": []
+      },
+      {
+        "name": "taxonomy_fences",
+        "createCollection": true,
+        "indexes": [
+          {
+            "key": {
+              "tenantId": 1
+            },
+            "name": "tenantId_1",
+            "background": true
+          }
+        ]
+      },
+      {
+        "name": "topology_sync_events",
+        "createCollection": true,
+        "indexes": [
+          {
+            "key": {
+              "entityId": 1
+            },
+            "name": "entityId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "entityType": 1
+            },
+            "name": "entityType_1",
+            "background": true
+          },
+          {
+            "key": {
+              "eventId": 1
+            },
+            "name": "eventId_1",
+            "background": true,
+            "unique": true
+          },
+          {
+            "key": {
+              "seq": 1
+            },
+            "name": "seq_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1
+            },
+            "name": "tenantId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "entityType": 1,
+              "entityId": 1,
+              "seq": 1
+            },
+            "name": "tenantId_1_entityType_1_entityId_1_seq_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "occurredAt": 1
+            },
+            "name": "tenantId_1_occurredAt_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "seq": 1
+            },
+            "name": "tenantId_1_seq_1",
+            "background": true,
+            "unique": true
+          }
+        ]
+      },
+      {
+        "name": "zones",
+        "createCollection": true,
+        "indexes": [
+          {
+            "key": {
+              "floorId": 1
+            },
+            "name": "floorId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "id": 1
+            },
+            "name": "id_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1
+            },
+            "name": "tenantId_1",
+            "background": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "floorId": 1,
+              "name": 1
+            },
+            "name": "tenantId_1_floorId_1_name_1",
+            "background": true,
+            "unique": true
+          },
+          {
+            "key": {
+              "tenantId": 1,
+              "id": 1
+            },
+            "name": "tenantId_1_id_1",
+            "background": true,
+            "unique": true
+          }
+        ]
+      }
+    ]
+  },
+  "nativeExit": 0,
+  "helperHashes": {
+    "D07-native-selective-withdrawal.cjs": "12fc6b2e8b829253801d6954bd81a87b8c0a02173f890c0900b3b080bb92c7b8",
+    "D07-native-owned-monitor.ps1": "11455bba9f12b870f43e819970bc0bbb229e8d2f1af29bd351d969ba20872052"
+  }
+}

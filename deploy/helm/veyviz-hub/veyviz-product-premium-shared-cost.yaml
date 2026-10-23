@@ -780,6 +780,7 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
+  reports-gateway-base-url: https://hub.veyviz.com
   # EVERY WAY OF REACHING A CUSTOMER AWAY FROM THE APP IS SWITCHED OFF HERE. Scheduled
   # report email (report-email-enabled, below), alert email (alerts-email-enabled), phone
   # push (mobileApi.pushEnabled: false with pushProviderMode: no-send, above, and

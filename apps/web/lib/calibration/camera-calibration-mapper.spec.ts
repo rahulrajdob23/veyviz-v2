@@ -1,4 +1,5 @@
 import { CameraCalibrationDraftInputSchema } from '@veyviz/shared';
+import { createDrawingRuleSet, addDrawingRule } from './drawing-rule-set-editor';
 import {
   buildTemporaryCalibrationFrame,
   buildCalibrationFrameCreateInput,
@@ -18,6 +19,42 @@ describe('camera calibration ROI mapper', () => {
     mirrored: false,
     capturedAt: '2026-04-28T00:00:00.000Z',
   };
+
+  it('maps one shared geometry and the entire independent rule/binding draft without dropping unselected values', () => {
+    const geometry: CalibrationRoi = {
+      id: 'shared-queue',
+      type: 'polygon',
+      intent: 'queue_zone',
+      name: 'Shared queue',
+      points: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.6, y: 0.1 },
+        { x: 0.6, y: 0.6 },
+      ],
+      measurementTarget: { floorId: 'floor-1', zoneId: 'zone-1' },
+    };
+    let sequence = 0;
+    let set = createDrawingRuleSet(geometry, 'Asia/Kolkata', () => String(++sequence));
+    set = addDrawingRule(set, geometry, 'Asia/Kolkata', () => String(++sequence), 'occupancy');
+    set.rules[0].episodePolicy.cooldownSeconds = 300;
+    set.rules[1].condition = {
+      operator: 'any',
+      predicates: [{ predicate: 'occupancy_count', comparison: 'gt', value: 33 }],
+    };
+    set.rules[1].alertTypeKey = 'crowd_alert';
+    set.bindings[1].historyAnalyticsEnabled = true;
+    const draft = CameraCalibrationDraftInputSchema.parse(
+      roisToCameraCalibrationDraft([geometry], frame, set),
+    );
+    const cold = JSON.parse(JSON.stringify(draft));
+    expect(cold.perimeterPolygons).toHaveLength(1);
+    expect(cold.drawingRuleSet).toEqual(set);
+    expect(cameraCalibrationToRois(cold)[0].measurementTarget).toEqual(geometry.measurementTarget);
+    expect(
+      roisToCameraCalibrationDraft(cameraCalibrationToRois(cold), frame, cold.drawingRuleSet)
+        .drawingRuleSet,
+    ).toEqual(set);
+  });
 
   it('maps ROI lines into entrance lines', () => {
     const rois: CalibrationRoi[] = [
@@ -263,6 +300,56 @@ describe('camera calibration ROI mapper', () => {
     ]);
   });
 
+  it('keeps the operator rule name and Alert Type together through publication mapping', () => {
+    const rois: CalibrationRoi[] = [
+      {
+        id: 'queue-west',
+        type: 'polygon',
+        name: 'West lobby queue',
+        intent: 'queue_zone',
+        alertTypeKey: 'lobby_queue',
+        points: [
+          { x: 0.1, y: 0.1 },
+          { x: 0.8, y: 0.1 },
+          { x: 0.8, y: 0.8 },
+        ],
+      },
+    ];
+
+    const draft = roisToCameraCalibrationDraft(rois, frame);
+    expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
+    expect(draft.perimeterPolygons[0]).toMatchObject({
+      name: 'West lobby queue',
+      rule: { ruleId: 'rule_queue-west', alertTypeKey: 'lobby_queue' },
+    });
+    expect(cameraCalibrationToRois(draft)[0]).toMatchObject({
+      name: 'West lobby queue',
+      alertTypeKey: 'lobby_queue',
+    });
+  });
+
+  it('preserves an explicit legacy Alert Type clear marker through Drawing mapping', () => {
+    const rois: CalibrationRoi[] = [
+      {
+        id: 'queue-west',
+        type: 'polygon',
+        name: 'West lobby queue',
+        intent: 'queue_zone',
+        alertTypeKey: null,
+        points: [
+          { x: 0.1, y: 0.1 },
+          { x: 0.8, y: 0.1 },
+          { x: 0.8, y: 0.8 },
+        ],
+      },
+    ];
+
+    const draft = roisToCameraCalibrationDraft(rois, frame);
+    expect(CameraCalibrationDraftInputSchema.safeParse(draft).success).toBe(true);
+    expect(draft.perimeterPolygons[0].rule).toMatchObject({ alertTypeKey: null });
+    expect(cameraCalibrationToRois(draft)[0].alertTypeKey).toBeNull();
+  });
+
   it('maps advanced AI rule geometry while keeping thresholds in the criteria sidecar', () => {
     const rois = [
       {
@@ -490,7 +577,10 @@ describe('camera calibration ROI mapper', () => {
     expect(rois).toEqual([
       {
         id: 'cal_line_main',
-        isMallEntry:false,isFloorEntry:false,isPassage:false,isStallEntry:false,
+        isMallEntry: false,
+        isFloorEntry: false,
+        isPassage: false,
+        isStallEntry: false,
         type: 'line',
         name: 'Main Entry',
         enabled: true,
@@ -507,7 +597,8 @@ describe('camera calibration ROI mapper', () => {
       },
       {
         id: 'cal_poly_zone',
-        isStall:false,isCommonArea:false,
+        isStall: false,
+        isCommonArea: false,
         type: 'polygon',
         name: 'Zone A',
         enabled: true,

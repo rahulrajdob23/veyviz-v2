@@ -1,0 +1,17 @@
+PASS src/services/report-metrics.spec.ts
+FAIL src/services/report-snapshots.service.spec.ts
+  ● Test suite failed to run
+
+    src/services/report-snapshots.service.spec.ts:257:17 - error TS2550: Property 'hasOwn' does not exist on type 'ObjectConstructor'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2022' or later.
+
+    257   expect(Object.hasOwn((row.snapshot.template as any).kpis,'cameraTotal')).toBe(false);
+                        ~~~~~~
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        5.391 s
+Ran all test suites within paths "src/services/report-metrics.spec.ts", "src/services/report-snapshots.service.spec.ts".
+undefined
+E:\vw\veyviz-mobile-app-v2\services\reports:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runInBand --runTestsByPath src/services/report-metrics.spec.ts src/services/report-snapshots.service.spec.ts

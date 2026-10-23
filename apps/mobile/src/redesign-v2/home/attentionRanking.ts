@@ -1,3 +1,7 @@
+import { alertRowTitle } from '../alerts/alertProjection';
+import { isTestReplay } from '../../services/operatorPresentation';
+import { projectIncident } from '../alerts/incidentProjection';
+import type { TFunction } from 'i18next';
 // apps/mobile/src/redesign-v2/home/attentionRanking.ts
 //
 // Decides what the owner is shown first. Pure logic, contract-tested.
@@ -17,7 +21,7 @@ import { readCameraHealth } from './records';
 // Home printed `crowd_threshold_exceeded` as a card title and `cam-03` as a camera name
 // while the Alerts tab, reading the same rows through these two functions, printed
 // "Crowd threshold exceeded" and no identifier at all.
-import { humanizeAlertTitle, resolveDisplayCameraName } from '../alerts/alertProjection';
+import { resolveDisplayCameraName } from '../alerts/alertProjection';
 
 export type AttentionKind =
   | 'urgent-alert'
@@ -26,18 +30,21 @@ export type AttentionKind =
   | 'vehicle-activity';
 
 export type AttentionTarget =
+  | { screen: 'IncidentDetail'; incidentId: string }
   | { screen: 'AlertDetail'; alertId: string }
   | { screen: 'CameraDetail'; cameraId: string };
 
 // "Can I check this myself, and how?" - the design puts the answer on the card's footer
 // so that a row leading to nothing watchable says so before the tap, not after
 // (prototype line 246; design ground truth "Evidence-availability state").
-export type AttentionEvidence = { label: string; icon: string };
+export type AttentionEvidence = { label: string; icon: string; labelKey?: string };
 
 export type AttentionItem = {
   id: string;
   kind: AttentionKind;
   title: string;
+  titleKey?: string;
+  rawTitle?: string | null;
   detail: string;
   // Which site this happened at, so a page about one site can show only its own
   // incidents. Without it Site overview rendered the whole portfolio's list under one
@@ -69,17 +76,17 @@ const DAY = 24 * HOUR;
 // The design shows an incident's age as "4 min ago" (prototype line 244). This is not
 // `formatFreshness`, which says "Last seen 4 minutes ago" - that phrasing is about a
 // camera still being reachable, and reads as nonsense over an intruder.
-export function formatIncidentAge(occurredAt: string | null, now: Date = new Date()): string {
-  if (!occurredAt) return 'Time unknown';
+export function formatIncidentAge(occurredAt: string | null, now: Date = new Date(), t?: TFunction<'home'>, locale = 'en'): string {
+  if (!occurredAt) return t ? t('timeUnknown') : 'Time unknown';
   const occurred = Date.parse(occurredAt);
-  if (Number.isNaN(occurred)) return 'Time unknown';
+  if (Number.isNaN(occurred)) return t ? t('timeUnknown') : 'Time unknown';
 
   const elapsed = now.getTime() - occurred;
-  if (elapsed < MINUTE) return 'Just now';
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} hr ago`;
+  if (elapsed < MINUTE) return t ? t('justNow') : 'Just now';
+  if (elapsed < HOUR) { const count = Math.floor(elapsed / MINUTE); return t ? t('minutesAgo', { count, number: new Intl.NumberFormat(locale).format(count) }) : `${count} min ago`; }
+  if (elapsed < DAY) { const count = Math.floor(elapsed / HOUR); return t ? t('hoursAgo', { count, number: new Intl.NumberFormat(locale).format(count) }) : `${count} hr ago`; }
   const days = Math.floor(elapsed / DAY);
-  return `${days} day${days === 1 ? '' : 's'} ago`;
+  return t ? t('daysAgo', { count: days, number: new Intl.NumberFormat(locale).format(days) }) : `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
 // hasPreview and hasClip are required booleans on projectedAlertSchema
@@ -87,13 +94,13 @@ export function formatIncidentAge(occurredAt: string | null, now: Date = new Dat
 function evidenceForAlert(alert: unknown): AttentionEvidence {
   const clip = readBoolean(alert, 'hasClip');
   const still = readBoolean(alert, 'hasPreview');
-  if (clip && still) return { label: 'Video + still evidence', icon: 'videocam' };
-  if (clip) return { label: 'Video evidence', icon: 'videocam' };
-  if (still) return { label: 'Still image available', icon: 'image' };
+  if (clip && still) return { label: 'Video + still evidence', labelKey: 'videoStill', icon: 'videocam' };
+  if (clip) return { label: 'Video evidence', labelKey: 'videoEvidence', icon: 'videocam' };
+  if (still) return { label: 'Still image available', labelKey: 'stillEvidence', icon: 'image' };
   // Both absent is off-contract, and "nothing was recorded" is a different statement
   // from "we could not tell". Only one of them may be printed.
-  if (clip === null && still === null) return { label: 'Evidence unknown', icon: 'help-outline' };
-  return { label: 'No evidence recorded', icon: 'block' };
+  if (clip === null && still === null) return { label: 'Evidence unknown', labelKey: 'evidenceUnknown', icon: 'help-outline' };
+  return { label: 'No evidence recorded', labelKey: 'noEvidence', icon: 'block' };
 }
 
 const SEVERITY_RANK: Record<string, number> = {
@@ -144,7 +151,8 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
     // The server sometimes puts its own type key in `title` - production sends
     // `crowd_threshold_exceeded` - so the same rule the Alerts list uses turns it back
     // into words instead of printing a machine key or discarding a real alert.
-    title: humanizeAlertTitle(readString(alert, 'title')),
+    title: alertRowTitle(alert),
+    rawTitle: readString(alert, 'typeLabel') || isTestReplay(alert) ? undefined : readString(alert, 'title'),
     detail: locate(names, camera, alert),
     // projectedAlertSchema.siteId already reaches the device (contracts.ts:313).
     siteId: readString(alert, 'siteId'),
@@ -152,6 +160,24 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
     severityRank: severity ? (SEVERITY_RANK[severity] ?? 5) : 5,
     evidence: evidenceForAlert(alert),
     target: { screen: 'AlertDetail', alertId: id },
+  };
+}
+
+export function attentionFromIncident(names: NameMaps, incident: unknown): AttentionItem | null {
+  const id = readString(incident, 'incidentId');
+  if (!id || readString(incident, 'incidentStatus') !== 'active') return null;
+  const projected = projectIncident(incident, names);
+  if (!projected) return null;
+  const row = projected.alert;
+  return {
+    id: `incident:${id}`, kind: row.isWatchlistMatch ? 'watchlist-match' : 'urgent-alert',
+    title: row.title, rawTitle: readString(incident, 'typeLabel') || isTestReplay(incident) ? undefined : row.titleKey ? readString(incident, 'type') : readString(incident, 'summary', 'ruleName', 'type'),
+    detail: [row.location, row.cameraName].filter(Boolean).join(' · '),
+    siteId: readString(incident, 'siteId'), occurredAt: row.occurredAt,
+    severityRank: row.severity ? (SEVERITY_RANK[row.severity] ?? 5) : 5,
+    evidence: projected.evidenceUnknown ? { label: 'Evidence unknown', labelKey: 'evidenceUnknown', icon: 'help-outline' }
+      : evidenceForAlert({ hasPreview: row.hasPreview, hasClip: row.hasClip }),
+    target: { screen: 'IncidentDetail', incidentId: id },
   };
 }
 
@@ -167,6 +193,7 @@ export function attentionFromCameraFault(names: NameMaps, camera: unknown): Atte
     id: `camera-fault:${id}`,
     kind: 'camera-fault',
     title: health === 'offline' ? 'Camera unavailable' : 'Camera not working properly',
+    titleKey: health === 'offline' ? 'cameraUnavailable' : 'cameraDegraded',
     detail: locate(names, resolveCameraName(names, id), camera),
     siteId: readString(camera, 'siteId'),
     // `updatedAt` is the only time a camera row carries (projectedCameraSchema, filled
@@ -180,8 +207,8 @@ export function attentionFromCameraFault(names: NameMaps, camera: unknown): Atte
     // the camera's own status.
     evidence:
       health === 'offline'
-        ? { label: 'No live feed available', icon: 'videocam-off' }
-        : { label: 'Live feed is unreliable', icon: 'warning' },
+        ? { label: 'No live feed available', labelKey: 'noLiveFeed', icon: 'videocam-off' }
+        : { label: 'Live feed is unreliable', labelKey: 'unreliableFeed', icon: 'warning' },
     target: { screen: 'CameraDetail', cameraId: id },
   };
 }
@@ -225,6 +252,8 @@ export function summariseAttention(
   siteCount: number | null,
   unavailable: readonly string[],
   knownTotal?: number | null,
+  t?: TFunction<'home'>,
+  locale = 'en',
 ): string {
   // `undefined` (the caller never asked) still counts what is in hand, for callers
   // with no rollup at all. An explicit `null` is different: Home has a rollup
@@ -233,9 +262,9 @@ export function summariseAttention(
   const totalUnconfirmed = knownTotal === null && items.length > 0;
   const count = knownTotal ?? items.length;
   const needing = totalUnconfirmed
-    ? NEEDS_ATTENTION_UNCOUNTED
+    ? t ? t('attentionUncounted') : NEEDS_ATTENTION_UNCOUNTED
     : count > 0
-      ? count === 1
+      ? t ? t('attentionSummary', { count, number: new Intl.NumberFormat(locale).format(count) }) : count === 1
         ? '1 thing needs your attention'
         : `${count} things need your attention`
       : null;
@@ -243,14 +272,14 @@ export function summariseAttention(
   // Reassurance is a claim about everything, so it may only be made when everything
   // answered. A failed fetch is not an absence of trouble, and a portfolio the app
   // could not fully read is not a portfolio it can call normal.
-  if (unavailable.length > 0) return needing ? `${needing}. ${INCOMPLETE}` : INCOMPLETE;
+  if (unavailable.length > 0) { const incomplete = t ? t('informationIncomplete') : INCOMPLETE; return needing ? `${needing}. ${incomplete}` : incomplete; }
 
   if (needing) return `${needing}.`;
 
   // Nothing is in trouble. Whether that is reassurance or ignorance depends entirely on
   // whether the site count itself is known - silence and an all-clear look identical on
   // a screen and mean opposite things.
-  if (siteCount === null) return 'Nothing needs your attention.';
-  if (siteCount === 1) return 'Your site looks normal.';
-  return `All ${siteCount} sites look normal.`;
+  if (siteCount === null) return t ? t('nothingAttention') : 'Nothing needs your attention.';
+  if (siteCount === 1) return t ? t('siteNormal') : 'Your site looks normal.';
+  return t ? t('sitesNormal', { count: siteCount, number: new Intl.NumberFormat(locale).format(siteCount) }) : `All ${siteCount} sites look normal.`;
 }

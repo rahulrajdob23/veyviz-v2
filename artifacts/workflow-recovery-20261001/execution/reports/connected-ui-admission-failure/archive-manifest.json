@@ -1,0 +1,40 @@
+{
+  "reason": "Actual owners/Web start; unadmitted fixture realm prevents report request; two tests fail, not a Reports product verdict",
+  "capturedAt": "2026-10-02T05:30:02.800Z",
+  "entries": [
+    {
+      "file": "reports-connected-ui-after-di.log",
+      "sha256": "6ff0fb6ef9a2604b6635c49b75568c70bb3011eb82af1052b2064fee1aef5505"
+    },
+    {
+      "file": "reports-connected-ui-browser.log",
+      "sha256": "962cdbe4cbee1231a98bdac5d8ef014dcc07fad39aad625cf23241a460c58a22"
+    },
+    {
+      "file": "reports-connected-ui-manifest.json",
+      "sha256": "5cfce3900788d3cf5a0ab7fab8eeefcc466db7e83dcf229dec4fd13a6acbdcfe"
+    },
+    {
+      "file": "reports-connected-ui-run.log",
+      "sha256": "266d1f28abd54c224838acf7f24270fe19785cfc0691b496f26620b32014730b"
+    },
+    {
+      "file": "reports-connected-ui-web.log",
+      "sha256": "e2107ee6c5a06e71434165db6563d9433fe264ac7f9383104ba2a09b1c928d36"
+    },
+    {
+      "file": "reports-connected-ui.cjs",
+      "sha256": "958e07cfdedb0eb2e64116e53efd2789aa81dba81d86203e3fc75d75f8795147"
+    },
+    {
+      "file": "reports-connected-ui.json",
+      "sha256": "4c6680f68e58393256e3142cb9cd670679eab1aa0267a919af22e1ceb212c2f3"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-19dc4-tes-the-key-for-a-new-scope-chromium"
+    },
+    {
+      "traceDirectory": "report-connected-owner-con-2fd2a-wport-without-page-overflow-chromium"
+    }
+  ]
+}

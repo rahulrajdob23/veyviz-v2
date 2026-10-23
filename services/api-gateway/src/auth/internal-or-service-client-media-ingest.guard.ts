@@ -121,7 +121,10 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     if (normalized.endsWith('/api/lpr/recognitions')) {
       return 'lpr.recognitions.ingest';
     }
-    if (normalized.endsWith('/api/topology/ai-rule-measurements')) {
+    if (
+      normalized.endsWith('/api/topology/ai-rule-measurements') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2')
+    ) {
       return 'topology.ai_rule_measurements.ingest';
     }
     return null;
@@ -129,7 +132,10 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
 
   private isServiceClientOnlyPath(path: string | undefined): boolean {
     const normalized = (path ?? '').toLowerCase();
-    return normalized.endsWith('/api/topology/ai-rule-measurements');
+    return (
+      normalized.endsWith('/api/topology/ai-rule-measurements') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2')
+    );
   }
 
   private resolvePermissionContext(
@@ -156,7 +162,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     const normalized = (path ?? '').toLowerCase();
     return (
       normalized.endsWith('/api/lpr/recognitions') ||
-      normalized.endsWith('/api/topology/ai-rule-measurements')
+      normalized.endsWith('/api/topology/ai-rule-measurements') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2')
     );
   }
 
@@ -191,7 +198,10 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
 
   private shouldEnforceAllowedCameraScope(path: string | undefined): boolean {
     const normalized = (path ?? '').toLowerCase();
-    return normalized.endsWith('/api/lpr/recognitions');
+    return (
+      normalized.endsWith('/api/lpr/recognitions') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2')
+    );
   }
 
   private resolveRequestedCameraIds(req: Request): string[] {

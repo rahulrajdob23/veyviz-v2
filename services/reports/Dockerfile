@@ -1,22 +1,27 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
+FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS printer-native-builder
+COPY services/reports/printer/launcher.c /printer-launcher.c
+COPY services/reports/printer/chromium-gate.c /chromium-gate.c
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+  && cc -std=c11 -O2 -Wall -Wextra -Werror -o /printer-launcher /printer-launcher.c \
+  && cc -std=c11 -O2 -Wall -Wextra -Werror -o /chromium-gate /chromium-gate.c
+FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
 ENV NODE_OPTIONS=--max-old-space-size=768
-# The runtime uses Alpine's own Chromium (see the runner stage). Playwright's
-# bundled browser downloads are glibc-only and cannot run here, so never fetch
-# them: they would add ~270 MB of unusable binaries to the build.
+# Install the matched headless browser only in the runner stage.
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN corepack enable pnpm
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 COPY services/reports/package.json services/reports/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/data-authority/package.json libs/data-authority/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
-ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
+ARG PNPM_INSTALL_OPTIONS=--frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install ${PNPM_INSTALL_OPTIONS} \
     --filter @veyviz/contracts... \
@@ -31,45 +36,37 @@ RUN pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/data-authority build \
   && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/reports build
-RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
-  pnpm --filter @veyviz/reports deploy --prod /out \
-  && sh /prune-node-runtime.sh /out
-
-FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
-RUN apk add --no-cache \
-      'libcrypto3=3.5.8-r0' \
-      'libssl3=3.5.8-r0'
+RUN pnpm --filter @veyviz/reports deploy --prod /out
+FROM node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-# The enterprise report is an HTML design printed to PDF by Chromium. Without a
-# Chromium in this image the service used to fall back to a plain PDFKit
-# document and say nothing, so customers received a document nobody designed.
-# Alpine's musl Chromium is used because the base image is Alpine and
-# Playwright's own glibc browser builds cannot run on it; Playwright drives it
-# over CDP through PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.
-# Unpinned on purpose: apk drops old Chromium revisions, so a pinned version
-# breaks the build within months. The startup probe in src/main.ts renders a
-# real PDF at boot, so an incompatible Chromium fails the pod at deploy time
-# instead of degrading customer reports.
-RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
-ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium-browser
-# Chromium needs a writable HOME or it cannot start at all. The chart runs every
-# first-party container as runAsUser 10001, which has no /etc/passwd entry here,
-# so HOME resolves to `/`. Chromium derives its crash-dumps directory from HOME,
-# fails to create /.config, and then hands chrome_crashpad_handler an empty
-# --database=, which the handler rejects; the browser dies on SIGTRAP and the
-# boot-time render probe in src/main.ts takes the pod down with
-# "this image cannot launch Chromium". Nothing in the message mentions HOME.
-# Measured against this exact image 2026-08-05: uid 10001 fails and the image's
-# own `node` uid succeeds on an otherwise identical run, with and without a
-# read-only root filesystem, so the uid is the variable and read-only root is
-# not. /tmp is the emptyDir the pod already mounts and the only writable path
-# under readOnlyRootFilesystem: true.
-ENV HOME=/tmp
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/opt/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell
+# The service and its dependencies are built on the same pinned glibc Node base.
+# Playwright 1.64.0 installs its matched Chromium 156 headless shell for PDF printing.
 COPY --from=builder /out ./
+COPY --from=printer-native-builder /printer-launcher /app/printer/launcher
+COPY --from=printer-native-builder /chromium-gate /app/printer/chromium-gate
+COPY services/reports/printer/server.mjs /app/printer/server.mjs
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+  apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates libssl3 fonts-freefont-ttf fonts-dejavu-core perl-base \
+  && node node_modules/playwright/cli.js install --with-deps --only-shell chromium \
+  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' perl-base)" ge '5.36.0-7+deb12u4' \
+  && test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH" \
+  && test -r /usr/share/fonts/truetype/freefont/FreeSans.ttf \
+  && test -r /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+  && sh /prune-node-runtime.sh /app \
+  && node -e "require('node:assert/strict').equal(typeof require('playwright').chromium.launch, 'function')" \
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+# UID 10001 needs a writable HOME; the chart already provides a private /tmp emptyDir.
+ENV HOME=/tmp
 RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
-  sh /strip-package-managers.sh
+  sh /strip-package-managers.sh \
+  && rm -f /usr/bin/apt* /usr/bin/dpkg* /usr/sbin/dpkg* \
+  && for tool in apt apt-get apt-cache apt-mark dpkg dpkg-deb dpkg-query; do ! command -v "$tool" || exit 1; done
+# Keep /var/lib/dpkg/status so the existing SBOM/scanner can identify installed packages.
 USER node
 EXPOSE 7001
 CMD ["node", "dist/services/reports/src/main.js"]

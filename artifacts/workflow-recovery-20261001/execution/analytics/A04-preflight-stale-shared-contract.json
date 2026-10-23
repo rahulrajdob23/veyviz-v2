@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-10-03T00:36:46.507Z",
+  "phase": "preflight",
+  "completed": false,
+  "ownersStarted": 0,
+  "noPinWaiver": true,
+  "cause": "Loaded shared report-owner-summary dist predates source",
+  "files": [
+    {
+      "path": "libs/contracts/src/report-owner-summary.ts",
+      "mtime": "2026-10-03T00:30:36.084Z",
+      "sha256": "e5dcb78bde6506f2654ec13e91a6f76cc512e7e6db2ac602c176b6856a226dad"
+    },
+    {
+      "path": "libs/contracts/dist/report-owner-summary.js",
+      "mtime": "2026-10-03T00:22:48.063Z",
+      "sha256": "8c4fd7fb3042fe433192ba9832efefcad0ffa087d3ea5e7df84e135ba2c003ab"
+    }
+  ]
+}

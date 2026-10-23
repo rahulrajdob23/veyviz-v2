@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "rootReviewed": true,
+  "project": "veyviz-staging",
+  "region": "asia-south1",
+  "firstPartyBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-first-party.json",
+    "sha256": "9a6e979d82eda07745bb3f5e2ba6ad60679f0c253c8c93e627949f79333ec0bc"
+  },
+  "externalBuild": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\cloudbuild-external.json",
+    "sha256": "54aaa2d1510fabeec69d48a9306a9c7c04d330d9915df5b2e5a9df45137a9800"
+  },
+  "externalEvidence": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\external-image-evidence.json",
+    "sha256": "19fa768dfe5a7ed371f7c127aae430e099aa6d5f8e9eef73250aacf6a48b4fed"
+  },
+  "originalManifest": {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\customer-native-signin\\veyviz-mobile-app-v2\\artifacts\\deploy\\veyviz-staging-greenfield\\customer-native-44d8dfb14df7-20261004-prep01\\image-signing-manifest.json",
+    "sha256": "97c9936044d9ab5676a61fefb209059a294d48dd793e312d400e919732fd966b"
+  },
+  "sourceCommit": "17e46f626cc6fe1300b855ea3a6bfd39c5b34272",
+  "commitReceipt": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-apk-fix-commit-actual-20261006.json",
+    "sha256": "1115806bbd68761b26320cff3ce7cc3532c3fbbbb75ec9acc301d13bf9961635"
+  },
+  "architectureReview": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/astra-release-final-source-review-20261006.json",
+    "sha256": "b5251862b8cb9c21dc15aaeeb654ef1e436bdbf1d98b93ee664fc641ccb96433"
+  },
+  "rootReviewedAt": "2026-10-06T06:41:38.199Z",
+  "sourceIntegrationOnly": true,
+  "cloudJobs": 0,
+  "deployments": 0,
+  "originalDraft": {
+    "path": "artifacts/workflow-recovery-20261001/execution/baseline/tailscale-derived-baseline-DRAFT-20261006.json",
+    "sha256": "a38c706a631da9dddb4341ec791423fb3fddd89adaa403c9bbde4b8adadb26d1"
+  },
+  "priorRootReviewedBaseline": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-baseline-root-reviewed-20261006.json",
+    "sha256": "a703382cb3afcd2c1d81631c46c5440919e5ebace329192ea6cb1709ce70f042"
+  },
+  "currentValidatorSHA256": "698363a891ac0f49161df9863ef1f6b071671bd52aef33274a0df60166aae925",
+  "rootReviewRef": {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\tailscale-derived-apk-command-fix-review-20261006.json",
+    "sha256": "2a92ada6858041167be106a04133196cae7fd3a2a72103a407aede5c75610922"
+  }
+}

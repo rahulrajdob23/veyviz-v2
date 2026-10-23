@@ -1,0 +1,320 @@
+{
+  "mode": "read_only_retained_owned_fixtures",
+  "sourcePins": [
+    {
+      "file": "services/watchlist/src/services/watchlist.store.ts",
+      "sha256": "c5b505f627a05ab1d353ae6b091adb383771c0cfa9e924bdc8b4787f90ca98ee"
+    },
+    {
+      "file": "services/watchlist/src/models/watchlist-person.model.ts",
+      "sha256": "e7946172ca679959405458f1003e413dc542575c4e93fd470596726defb7541a"
+    },
+    {
+      "file": "services/watchlist/src/services/watchlist.service.ts",
+      "sha256": "eb3a2b718d23b51172f581f732512106ef32c9628b1518af10f70df58fbbcad2"
+    }
+  ],
+  "fixtures": [
+    {
+      "baseline": "R05-aligned-facts-2026-10-02T22-39-19.662Z-53995c99-b274-4bb9-92d2-00485662f25c.json",
+      "baselineSha256": "1df747ee9768a8b488c8db6abe420ea37684b45dfb0777e3c6ddd9162deb83cd",
+      "tenantId": "r05-49fdb0d6e2b243998dc9a5548fa360da",
+      "mongoDbName": "workflow_R05_49fdb0d6e2b243998dc9a5548fa360da",
+      "scope": {
+        "tenantId": "r05-49fdb0d6e2b243998dc9a5548fa360da",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a"
+        ],
+        "allowedCameraIds": [
+          "resource-a"
+        ],
+        "from": 1790980744176,
+        "to": 1790980760665
+      },
+      "streamInfo": [
+        "length",
+        5,
+        "radix-tree-keys",
+        1,
+        "radix-tree-nodes",
+        2,
+        "last-generated-id",
+        "1790980762142-0",
+        "max-deleted-entry-id",
+        "0-0",
+        "entries-added",
+        5,
+        "recorded-first-entry-id",
+        "1790980744843-0",
+        "groups",
+        0,
+        "first-entry",
+        "[payload omitted]",
+        "last-entry",
+        "[payload omitted]"
+      ],
+      "rawStreamHash": "728023dbf299fc3671c765754eb20584325ff98375e9e4008a4369620a8fc6a8",
+      "eventCount": 5,
+      "distinctEventIds": 5,
+      "periodCounts": {
+        "watchlist.person.upsert": 4
+      },
+      "events": [
+        {
+          "cursor": "1790980744843-0",
+          "eventId": "e311371a-6e6e-4a8b-be1c-6ac4456b5f49",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:39:04.811Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790980744881-0",
+          "eventId": "5a0ed722-5f34-4fa7-8ca4-62b0191cfe7e",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:39:04.870Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "e00fb757006eb0d301b99550492525d6de906cfedc319b4026d64f056f2cafa9",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790980744899-0",
+          "eventId": "a488c9db-8d97-4144-9751-2c0129269e5a",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:39:04.886Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "65d315610c4993e647b73074b346ee15ac19f28055ae1205c401ad55c61cdc2c",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790980759693-0",
+          "eventId": "4200a8ee-0a04-4063-a8d9-db3c5bb02931",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:39:19.687Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790980762142-0",
+          "eventId": "2c0ae01b-93ab-4ce6-8d55-ce2aa145b87f",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:39:22.138Z",
+          "validTimestamp": true,
+          "inOriginalWindow": false,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        }
+      ],
+      "currentMongoRows": [
+        {
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:39:04.811Z",
+          "personUpdatedAt": "2026-10-02T22:39:22.138Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        },
+        {
+          "personHash": "e00fb757006eb0d301b99550492525d6de906cfedc319b4026d64f056f2cafa9",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:39:04.870Z",
+          "personUpdatedAt": "2026-10-02T22:39:04.870Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        },
+        {
+          "personHash": "65d315610c4993e647b73074b346ee15ac19f28055ae1205c401ad55c61cdc2c",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:39:04.886Z",
+          "personUpdatedAt": "2026-10-02T22:39:04.886Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        }
+      ],
+      "mongoRawSha256": "d54fa70b798f631096e354feddd4aa54e396e3e671e14777c6dada62723900f7",
+      "unchanged": true
+    },
+    {
+      "baseline": "R05-aligned-after-facts-2026-10-02T22-48-56.322Z-dcc064fe-0338-4756-8de8-8dde6ec333d6.json",
+      "baselineSha256": "29a3ab9d36b69292682bd838531f7c5df3968430f5d08565abc56f15cf82e6c7",
+      "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+      "mongoDbName": "workflow_R05_fc12d87c049948778b3548aeafc355dd",
+      "scope": {
+        "tenantId": "r05-fc12d87c049948778b3548aeafc355dd",
+        "siteId": "site-a",
+        "cameraIds": [
+          "resource-a"
+        ],
+        "allowedCameraIds": [
+          "resource-a"
+        ],
+        "from": 1790981320274,
+        "to": 1790981337324
+      },
+      "streamInfo": [
+        "length",
+        5,
+        "radix-tree-keys",
+        1,
+        "radix-tree-nodes",
+        2,
+        "last-generated-id",
+        "1790981340638-0",
+        "max-deleted-entry-id",
+        "0-0",
+        "entries-added",
+        5,
+        "recorded-first-entry-id",
+        "1790981321066-0",
+        "groups",
+        0,
+        "first-entry",
+        "[payload omitted]",
+        "last-entry",
+        "[payload omitted]"
+      ],
+      "rawStreamHash": "ecff90dd755dcdad2ba9cc8b782e2bdf7a996cab286a6942562c9a099571190d",
+      "eventCount": 5,
+      "distinctEventIds": 5,
+      "periodCounts": {
+        "watchlist.person.upsert": 4
+      },
+      "events": [
+        {
+          "cursor": "1790981321066-0",
+          "eventId": "2940ca07-7b87-4375-9f88-651fca8e2c5c",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:48:41.039Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790981321094-0",
+          "eventId": "81c362fd-a1e1-4855-802d-f90590fab2b9",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:48:41.084Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "e00fb757006eb0d301b99550492525d6de906cfedc319b4026d64f056f2cafa9",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790981321105-0",
+          "eventId": "9f6e5256-efaa-4b99-9f26-18e6d9f5e178",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:48:41.095Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "65d315610c4993e647b73074b346ee15ac19f28055ae1205c401ad55c61cdc2c",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790981336348-0",
+          "eventId": "69f42d97-62e6-4f81-a0c5-6b202ef65d01",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:48:56.339Z",
+          "validTimestamp": true,
+          "inOriginalWindow": true,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        },
+        {
+          "cursor": "1790981340638-0",
+          "eventId": "56f93f22-acb4-4c74-900a-b5b3f7633ad6",
+          "type": "watchlist.person.upsert",
+          "occurredAt": "2026-10-02T22:49:00.626Z",
+          "validTimestamp": true,
+          "inOriginalWindow": false,
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "schemaVersion": "1",
+          "hasPersonPayload": true,
+          "hasTombstone": false,
+          "siteOrCameraFieldsPresent": false
+        }
+      ],
+      "currentMongoRows": [
+        {
+          "personHash": "b644f093718b9a0e2c202a68162f6b7637556297b2d0556f9292e81fc1bf9f35",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:48:41.039Z",
+          "personUpdatedAt": "2026-10-02T22:49:00.626Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        },
+        {
+          "personHash": "e00fb757006eb0d301b99550492525d6de906cfedc319b4026d64f056f2cafa9",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:48:41.084Z",
+          "personUpdatedAt": "2026-10-02T22:48:41.084Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        },
+        {
+          "personHash": "65d315610c4993e647b73074b346ee15ac19f28055ae1205c401ad55c61cdc2c",
+          "createdAt": null,
+          "updatedAt": null,
+          "personCreatedAt": "2026-10-02T22:48:41.095Z",
+          "personUpdatedAt": "2026-10-02T22:48:41.095Z",
+          "withdrawal": null,
+          "hasPerson": true,
+          "historyArrayFields": []
+        }
+      ],
+      "mongoRawSha256": "de51ca73d53b69fe39756c08a04629554c8dc2b6ef641d0c8670e7b8a824f10d",
+      "unchanged": true
+    }
+  ],
+  "limitations": [
+    "Raw Redis owner projection entries inspected; no owner/report aggregate API or mutation invoked.",
+    "No PII/person/image payloads stored; person linkage hashed, event identity retained.",
+    "Redis stream retained projection events are not a complete durable Mongo mutation history."
+  ],
+  "status": "passed_read_only_inspection",
+  "capturedAt": "2026-10-02T22:53:12.571Z"
+}

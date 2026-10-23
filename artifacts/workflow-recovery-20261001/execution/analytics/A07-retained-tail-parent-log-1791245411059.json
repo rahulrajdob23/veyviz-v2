@@ -1,0 +1,9 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "closed": true,
+  "stderrBytes": 0,
+  "stdoutBytes": 470,
+  "sanitizedStdout": "{\"type\":\"a02_cold_browser_ready\",\"pid\":19552}\n{\"artifact\":\"A07-retained-tail-independent-2026-10-06T00-10-10.998Z.json\",\"completed\":true,\"checkpoint\":{\"path\":\"C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi\",\"sha256\":\"41593ecbb89590f18c54e00db82b3e80808e0f91d572f123558eac5e7f3b984f\",\"bytes\":24006,\"currentUserDPAPI\":true,\"privateFileCount\":1,\"plaintextFiles\":0,\"observedCallbacks\":3,\"keysGenerated\":0,\"newCodeFlows\":0,\"samePrivateFileUpdated\":true},\"error\":null}\n",
+  "sanitizedStderr": ""
+}

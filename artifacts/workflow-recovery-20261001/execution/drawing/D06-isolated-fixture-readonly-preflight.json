@@ -1,0 +1,36 @@
+{
+  "readOnly": true,
+  "target": {
+    "host": "127.0.0.1",
+    "port": 51469,
+    "database": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2",
+    "sibling": "workflow_basic_aa0a87613e174ac5bdb61d3b23156eb2_analytics",
+    "tenantId": "drawing-basic-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2"
+  },
+  "checks": [
+    {
+      "name": "exact_owned_synthetic_creation_and_local_runner_bounds",
+      "passed": true
+    }
+  ],
+  "provenance": {
+    "originalFile": "D01-D02-D04-D05-2026-10-03T15-02-42.056Z-aa0a8761-3e17-4ac5-bdb6-1d3b23156eb2.json",
+    "originalSha": "b17ce7f9612f15f8ba53b62966789f1ceaa741c041c3743f0a7359d49df3860e",
+    "acceptedFile": "D01-D02-D04-D05-resume-2026-10-03T15-12-12.428Z-7e8c3213-06f7-4599-8886-e9dd17f0f160.json",
+    "acceptedSha": "7ddb5ef3783a9e02cab661fa4f7692195c3d0824d164bb02b4be0528dfd73585",
+    "creationSource": "D01-D02-D04-D05-connected.cjs",
+    "creationSha": "4a9bc21cd00a1a3d8db4379ba82963f6e719eb330f082c67a25ca362c9177fb3"
+  },
+  "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/drawing/D06-selected-copy-resume-connected.cjs",
+  "bounds": {
+    "productOperations": "UI save original restoration, edit retained duplicate, delete original draft geometry and its rules, publish version4, reopen",
+    "otherDatabase": "Analytics sibling read only; equality to accepted original checked",
+    "network": "Mongo loopback51469; existing local Gateway3001/Web3100 and dynamic native loopback TCP; disabled MQTT; unavailable Operations loopback leaf; no provider/message/staging target",
+    "fixtureOnly": true
+  },
+  "completed": false,
+  "error": {
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'serialize')"
+  }
+}

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import type { ClientProxy } from '@nestjs/microservices';
+import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+import { reportOwnerSummaryRequestSchema, watchlistReportSummarySchema } from '@veyviz/contracts';
+import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-projection.dto';
 import {
   WatchlistAlertPolicyUpdateSchema,
@@ -13,6 +18,8 @@ import { WatchlistTenantPurgeService } from './tenant-purge.service';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 
 type WatchlistMessage = InternalMessage & {
+  siteId?: string;
+  allowedCameraIds?: string[];
   id?: string;
   clientId?: string;
   after?: string;
@@ -35,12 +42,29 @@ export class WatchlistDomainService {
     private readonly watchlist: WatchlistService,
     private readonly alertPolicy: WatchlistAlertPolicyService,
     private readonly tenantPurge: WatchlistTenantPurgeService,
-  ) {}
+    @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+  ) {
+    this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
+  }
+  private readonly topologyClient: Pick<ClientProxy, 'send'>;
 
   async list(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    return this.watchlist.list(tenantId);
+    let cameraKeys = payload.allowedCameraIds;
+    if (payload.siteId?.trim()) {
+      cameraKeys = [];
+      if (Array.isArray(payload.allowedCameraIds) && payload.allowedCameraIds.length > 0) {
+        const { keys } = await listReportSiteCameras({ tenantId, siteId: payload.siteId.trim() }, (cmd, body) =>
+          firstValueFrom(this.topologyClient.send({ cmd }, { ...body, internalToken: payload.internalToken })
+            .pipe(timeout(2_000), defaultIfEmpty(undefined))));
+        const allowed = new Set(payload.allowedCameraIds);
+        cameraKeys = [...keys].filter(([id, aliases]) => allowed.has(id) || aliases.some((key) => allowed.has(key)))
+          .flatMap(([, aliases]) => aliases);
+      }
+    }
+    return this.watchlist.list(tenantId, cameraKeys);
   }
 
   async get(payload: WatchlistMessage) {
@@ -132,6 +156,27 @@ export class WatchlistDomainService {
     requireInternalServiceToken(payload);
     return this.watchlist.listAlertMatchIds(this.requireTenant(payload), payload.limit);
   }
+
+  async reportSummary(
+    payload: InternalMessage & {
+      siteId?: string;
+      cameraIds?: string[];
+      allowedCameraIds?: string[];
+      from?: number;
+      to?: number;
+    },
+  ) {
+    requireInternalServiceToken(payload);
+    const request = reportOwnerSummaryRequestSchema.parse(payload);
+    const resolved = await resolveReportOwnerScope(request, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
+        .pipe(timeout(2_000), defaultIfEmpty(undefined)),
+    ));
+    return watchlistReportSummarySchema.parse(await this.watchlist.summarizeReportScope(request.tenantId, {
+      ...resolved.scope, cameraKeys: resolved.cameraKeys,
+    }));
+  }
+
   async ingestAlertMatch(payload: IngestAlertMatchMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);

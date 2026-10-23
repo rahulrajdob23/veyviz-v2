@@ -1,0 +1,19 @@
+{
+  "mode": "D10",
+  "tenantId": "d10-timeout-taxonomy-9e20f424-38ab-412b-bde1-0157491a8bd6",
+  "registryId": "coordinate-camera",
+  "frame": {
+    "sourceFrameId": "coordinate-camera:calibration-frame:9ead0653-fb73-4296-9b58-9e146ca98c2a",
+    "frameHash": "sha256:8339412866bc6b9ccb9858d8c928362b65ee6ab827cc42595a751cb533d71a2b",
+    "streamVariant": "hd_ai",
+    "width": 640,
+    "height": 360,
+    "rotationDegrees": 0,
+    "mirrored": false
+  },
+  "initialEvents": 0,
+  "webUrl": "http://127.0.0.1:59498",
+  "gatewayUrl": "http://127.0.0.1:3443",
+  "leafControl": "0ac80ced-5dc2-4da9-9a27-b7967015f71b",
+  "evidencePrefix": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\drawing\\drawing-d10-timeout-2026-10-03T04-29-13.419Z-9e20f424-38ab-412b-bde1-0157491a8bd6"
+}

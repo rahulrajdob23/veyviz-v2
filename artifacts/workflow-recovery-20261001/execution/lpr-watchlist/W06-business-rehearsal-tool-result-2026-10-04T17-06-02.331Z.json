@@ -1,0 +1,16 @@
+{
+  "qualification": "Verbatim tool output transcribed from actual exec_command result; provider merged PTY transcript including terminal controls, not separate OS stdout/stderr.",
+  "pty": {
+    "nativeExit": 0,
+    "ttyRequested": true,
+    "wallTimeSeconds": 6.9036087,
+    "output": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[H{\"type\":\"w06_business_progress\",\"phase\":\"supervision_requested\",\"pid\":21768,\"parentPid\":26332,\"mode\":\"rehearsal\",\"actualPty\":true}\r\n\u001b]0;C:\\Users\\rahul\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe\u0007\u001b[?25h{\"type\":\"w06_business_progress\",\"phase\":\"supervision_admitted_before_effects\",\"pid\":21768,\"mode\":\"rehearsal\",\"creationDate\":\"2026-10-04T17:08:25.8965820Z\",\"authOwnersStarted\":false}\r\n{\"type\":\"w06_business_progress\",\"phase\":\"noop_owned_cold128_started\",\"pid\":21768,\"childPid\":11568,\"businessEffects\":0}\r\n{\"type\":\"w06_business_rehearsal_final\",\"completed\":true,\"nativeExit\":0,\"businessEffects\":0,\"authOwnersStarted\":false,\"noopColdExit\":0,\"pid\":21768,\"childPid\":11568,\"actualPty\":true,\"supervisionBeforeEffects\":true}\r\n\u001b[?9001l\u001b[?1004l"
+  },
+  "monitor": {
+    "chunk_id": "77eda5",
+    "wall_time_seconds": 0.000015,
+    "exit_code": 0,
+    "original_token_count": 133,
+    "output": "{\"phase\":\"waiting_for_explicit_PTY_request\",\"monitorPid\":17244,\"mode\":\"rehearsal\"}\r\n{\"dockerNativeExit\":0,\"creationDate\":\"2026-10-04T17:08:25.8965820Z\",\"parentPid\":26332,\"pid\":21768,\"hostFreeMiB\":1732,\"actualVmFreeMiB\":3116,\"phase\":\"exact_PTY_node_ACK\"}\r\n{\"passed\":true,\"receipt\":\"E:\\\\vw\\\\veyviz-mobile-app-v2\\\\artifacts\\\\workflow-recovery-20261001\\\\execution\\\\lpr-watchlist\\\\W06-business-rehearsal-2026-10-04T17-06-02.331Z.monitor.json\",\"nativeExit\":0,\"abortReason\":null,\"phase\":\"final_business_monitor_receipt\",\"closed\":true}\r\n"
+  }
+}

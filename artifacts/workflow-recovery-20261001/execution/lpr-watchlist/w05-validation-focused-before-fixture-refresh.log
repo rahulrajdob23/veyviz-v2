@@ -1,0 +1,49 @@
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\config\secret-env.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+ts-jest[ts-compiler] (WARN) Got a `.js` file to compile while `allowJs` option is not set to `true` (file: E:\vw\veyviz-mobile-app-v2\libs\shared\dist\domain\adaptive-poller.js). To fix this:
+  - if you want TypeScript to process JS files, set `allowJs` to `true` in your TypeScript config (usually tsconfig.json)
+  - if you do not want TypeScript to process your `.js` files, in your Jest config change the `transform` key which value is `ts-jest` so that it does not match `.js` files anymore
+FAIL src/services/watchlist.service.spec.ts (17.804 s)
+  ● WatchlistService › scopes uploaded face objects by tenant and person
+
+    BadRequestException: Upload content does not match an allowed file signature
+
+      291 |         });
+      292 |       } catch (error) {
+    > 293 |         throw new BadRequestException(
+          |               ^
+      294 |           error instanceof Error ? error.message : 'Invalid watchlist photo',
+      295 |         );
+      296 |       }
+
+      at WatchlistService.uploadFaces (services/watchlist.service.ts:293:15)
+      at WatchlistService.create (services/watchlist.service.ts:69:30)
+      at Object.<anonymous> (services/watchlist.service.spec.ts:137:19)
+
+  ● WatchlistService › returns created people without attempting inline webhook delivery
+
+    BadRequestException: Upload content does not match an allowed file signature
+
+      291 |         });
+      292 |       } catch (error) {
+    > 293 |         throw new BadRequestException(
+          |               ^
+      294 |           error instanceof Error ? error.message : 'Invalid watchlist photo',
+      295 |         );
+      296 |       }
+
+      at WatchlistService.uploadFaces (services/watchlist.service.ts:293:15)
+      at WatchlistService.create (services/watchlist.service.ts:69:30)
+      at Object.<anonymous> (services/watchlist.service.spec.ts:535:19)
+
+[Nest] 29520  - 03/10/2026, 12:10:57 am    WARN [WatchlistService] Failed to sign watchlist attachment for tenant=tenant-a person=person-1: signing key unavailable
+[Nest] 29520  - 03/10/2026, 12:10:58 am     LOG [StorageService] Google Cloud Storage is configured
+[Nest] 29520  - 03/10/2026, 12:10:58 am     LOG [StorageService] Google Cloud Storage is configured
+PASS src/services/storage.service.spec.ts
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       2 failed, 17 passed, 19 total
+Snapshots:   0 total
+Time:        19.241 s
+Ran all test suites matching /src\\services\\watchlist.service.spec.ts|src\\services\\storage.service.spec.ts/i.

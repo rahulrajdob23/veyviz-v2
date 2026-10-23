@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "family": "R12",
+  "currentCases": [
+    "concurrent",
+    "manual",
+    "crash-claim",
+    "send-idempotent",
+    "send-uncertain"
+  ],
+  "trackedFiles": 26,
+  "summarySha256": "4ef18c723dcbc76adabd7a0c4adc77f0f9179a2177c76059636f6276a59a4c12",
+  "coldSha256": "4c49fb87191d07cb6a5a2b8f530665891a58ef6ae058b373b4d75481747965e1",
+  "reusedReceiptSha256": "fbf3679c225d555142e7e0f4fe7127b153abe2732278e41d703dc56038541818",
+  "recoveryQualification": "Astra exact-source review: later Domain/Outbox source pins match current; ReportsService observation timestamps only; Topology optional cameraRef; retained exact Alerts before leaves journal reader unchanged. Later artifact-committed recovery raw cold audit already passed.",
+  "independentRead": "One fresh-process whole raw Mongo/objects read for each new case; reuse later cold recovery proof.",
+  "limits": [
+    "No physical process kill; crash recovery uses declared owner/connection recreation and controlled clock.",
+    "Local PDF object and provider effects only; no external delivery, GCS, browser or Gateway proof.",
+    "The pre-existing separately qualified R13 site-policy case supplies artifact-committed outage/cold-recovery coverage in place of a sixth crash-generation run.",
+    "Original six-case runner and receipts remain unchanged."
+  ]
+}

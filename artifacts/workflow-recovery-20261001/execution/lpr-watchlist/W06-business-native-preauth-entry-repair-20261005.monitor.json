@@ -1,0 +1,136 @@
+﻿{
+    "mode":  "business",
+    "nativeExit":  1,
+    "signal":  null,
+    "abortReason":  null,
+    "error":  null,
+    "identityEstablished":  true,
+    "rootIdentity":  {
+                         "creationDate":  "2026-10-05T06:52:38.5586320Z",
+                         "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-preauth-entry-repair-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json a8617c5f77e3582cdb305d507f90ae33e13a1dd77528747b7c7610acac70397e E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005 --preauth-only",
+                         "pid":  36000,
+                         "name":  "node.exe",
+                         "parentPid":  23392
+                     },
+    "owned":  [
+                  {
+                      "creationDate":  "2026-10-05T06:52:38.5586320Z",
+                      "argv":  "\"C:\\Program Files\\nodejs\\node.exe\" --max-old-space-size=512 E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-wrapper.cjs --execute E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-preauth-entry-repair-20261005.json E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-retained-fixture-report-resume-20261005.json a8617c5f77e3582cdb305d507f90ae33e13a1dd77528747b7c7610acac70397e E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005 --preauth-only",
+                      "pid":  36000,
+                      "name":  "node.exe",
+                      "parentPid":  23392
+                  }
+              ],
+    "samples":  [
+                    {
+                        "at":  "2026-10-05T06:52:40.0781914Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  60.55,
+                                          "pid":  36000,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              36000
+                                          ],
+                        "elapsedSeconds":  0.51,
+                        "hostFreeMiB":  2944,
+                        "aggregateNodeMiB":  60.55
+                    },
+                    {
+                        "at":  "2026-10-05T06:52:42.5592552Z",
+                        "nodes":  [
+                                      {
+                                          "workingSetMiB":  170.84,
+                                          "pid":  36000,
+                                          "name":  "node.exe"
+                                      }
+                                  ],
+                        "liveOwnedPids":  [
+                                              36000
+                                          ],
+                        "elapsedSeconds":  3.02,
+                        "hostFreeMiB":  2787,
+                        "aggregateNodeMiB":  170.84
+                    },
+                    {
+                        "at":  "2026-10-05T06:52:45.0678496Z",
+                        "nodes":  [
+
+                                  ],
+                        "liveOwnedPids":  [
+                                              null
+                                          ],
+                        "elapsedSeconds":  5.52,
+                        "hostFreeMiB":  3046,
+                        "aggregateNodeMiB":  0
+                    }
+                ],
+    "killedOwned":  [
+
+                    ],
+    "remainingOwnedPids":  [
+
+                           ],
+    "closed":  true,
+    "peakNodeRssMiB":  171,
+    "peakAggregateNodeRssMiB":  171,
+    "freeze":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-preauth-entry-repair-20261005.json",
+    "freezeSHA":  "a8617c5f77e3582cdb305d507f90ae33e13a1dd77528747b7c7610acac70397e",
+    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+    "monitorSHA":  "e4657014727f09c8b88cf28e656f4035b36a0dc0a9d4b17e42c424fb63c47eba",
+    "request":  {
+                    "mode":  "business",
+                    "pid":  36000,
+                    "parentPid":  23392,
+                    "nonce":  "1ba7038e-833b-4009-be6d-4f4a7f488457",
+                    "freezePath":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-resume-current-freeze-preauth-entry-repair-20261005.json",
+                    "freezeSHA":  "a8617c5f77e3582cdb305d507f90ae33e13a1dd77528747b7c7610acac70397e",
+                    "wrapperSHA":  "9d6a6025af3a9fa0acefcd1fef51009e4ee6c15644b42e12820f9b751ffd83ab",
+                    "stdinTTY":  true,
+                    "stdoutTTY":  false,
+                    "stderrTTY":  false,
+                    "startedAt":  "2026-10-05T06:52:38.624Z",
+                    "streams":  {
+                                    "runnerStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005.runner.stdout.log",
+                                    "runnerStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005.runner.stderr.log"
+                                }
+                },
+    "runnerSummary":  {
+                          "type":  "w06_native_preauth_final",
+                          "preauthOnly":  true,
+                          "fullW06Accepted":  false,
+                          "artifact":  "W06-native-preauth-only-2026-10-05T06-52-42.898Z.json",
+                          "completed":  false,
+                          "nativeExit":  1,
+                          "failedStage":  "all_native_preauth_chain_reads",
+                          "error":  {
+                                        "name":  "AssertionError",
+                                        "code":  "ERR_ASSERTION",
+                                        "message":  "Expected values to be strictly equal:"
+                                    },
+                          "codeFlows":  0,
+                          "keycloakStarts":  0,
+                          "browserStarts":  0,
+                          "credentialRecoveries":  0,
+                          "reportGenerations":  0,
+                          "newFixtures":  0,
+                          "resourcesClosed":  true
+                      },
+    "monitorStdout":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005.monitor.stdout.log",
+    "monitorStderr":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-business-native-preauth-entry-repair-20261005.monitor.stderr.log",
+    "bounds":  {
+                   "hostConsecutiveSamples":  2,
+                   "aggregateNodeRssMaximumMiB":  1536,
+                   "eachNodeRssMaximumMiB":  850,
+                   "sampleSeconds":  2,
+                   "maximumSeconds":  600,
+                   "hostAbortMiB":  512,
+                   "heapMiB":  512,
+                   "coldHeapMiB":  128,
+                   "vmMinimumMiB":  1536,
+                   "hostMinimumMiB":  1536
+               },
+    "passed":  false
+}

@@ -1,3 +1,6 @@
+import { CameraCalibrationCompiledSchema } from '@veyviz/shared/dist/domain/camera-calibration';
+import { AiRuleCriteriaSchema } from '@veyviz/shared/dist/domain/ai-rule-criteria';
+import type { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import type {
   CameraCalibrationModel,
   TopologySyncCamera,
@@ -10,10 +13,11 @@ import type { CameraEntity } from '../models/camera.model';
 import type { SiteEntity } from '../models/site.model';
 import type { ZoneEntity } from '../models/zone.model';
 
-export function toTopologySyncSite(site: Pick<SiteEntity, 'id' | 'name'>): TopologySyncSite {
+export function toTopologySyncSite(site: Pick<SiteEntity, 'id' | 'name' | 'status' | 'archivedAt' | 'archivedBy'>): TopologySyncSite {
   return {
     id: site.id,
     name: site.name,
+    ...(site.status ? { status: site.status, archivedAt: site.archivedAt, archivedBy: site.archivedBy } : {}),
   };
 }
 
@@ -88,7 +92,8 @@ export function toTopologySyncCamera(
 
 export function toTopologySyncCameraCalibration(
   calibration: CameraCalibrationEntity,
-): TopologySyncCameraCalibration {
+  includeMeasurementConfig = false,
+): TopologySyncCameraCalibration & { measurementConfigProjection?: CameraCalibrationEntity['measurementConfigProjection'] } {
   const result: CameraCalibrationModel = {
     schemaVersion: '1',
     id: calibration.id,
@@ -116,6 +121,7 @@ export function toTopologySyncCameraCalibration(
     perimeterPolygons: calibration.perimeterPolygons ?? [],
     ignoreRegions: calibration.ignoreRegions ?? [],
     detectionGate: calibration.detectionGate,
+    ...(calibration.drawingRuleSet ? { drawingRuleSet: calibration.drawingRuleSet } : {}),
     validationErrors: calibration.validationErrors ?? [],
     audit: {
       createdAt: toIso(calibration.createdAt) ?? new Date(0).toISOString(),
@@ -133,11 +139,30 @@ export function toTopologySyncCameraCalibration(
       invalidatedReason: calibration.invalidatedReason,
     },
   };
-  return result;
+  return includeMeasurementConfig && calibration.measurementConfigProjection
+    ? CameraCalibrationCompiledSchema.parse({ ...result, measurementConfigProjection: calibration.measurementConfigProjection })
+    : result;
 }
 
 function toIso(value?: Date | string) {
   if (!value) return undefined;
   if (value instanceof Date) return value.toISOString();
   return value;
+}
+
+export function toTopologySyncAiRuleCriteria(row: AiRuleCriteriaEntity) {
+  return AiRuleCriteriaSchema.parse({
+    ...row.criteria,
+    tenantId: row.tenantId,
+    siteId: row.siteId,
+    registryId: row.registryId,
+    cameraId: row.cameraId,
+    calibrationVersion: row.calibrationVersion,
+    geometryId: row.geometryId,
+    ruleId: row.ruleId,
+    criteriaRevisionId: row.criteriaRevisionId,
+    criteriaHash: row.criteriaHash,
+    active: row.active,
+    enabled: row.enabled,
+  });
 }

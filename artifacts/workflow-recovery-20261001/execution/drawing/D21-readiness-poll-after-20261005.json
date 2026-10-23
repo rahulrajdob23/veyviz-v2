@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "source": "E:/vw/wf-r17/apps/web/components/drawing/VideoCanvasOverlay.tsx",
+  "checks": [
+    "late apply without navigation",
+    "no overlapping requests or loading flicker",
+    "reconnect after failure",
+    "cleanup cancels old-camera response and timer"
+  ],
+  "proofLayer": "Actual effect body; controlled API and timers; full D21 remains unaccepted"
+}

@@ -1,0 +1,11 @@
+{
+    "dockerNativeExit":  0,
+    "workflow":  "D07",
+    "capturedAt":  "2026-10-04T14:30:17.3418972Z",
+    "vmFreeMiB":  3130,
+    "heapMiB":  192,
+    "phase":  "abort_readonly_custody_resource_gate",
+    "runtimeMutation":  false,
+    "hostFreeMiB":  2489,
+    "authorized":  true
+}

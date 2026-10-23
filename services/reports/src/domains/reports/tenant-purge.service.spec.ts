@@ -3,11 +3,25 @@ import type { ReportSettingsEntity } from '../../models/report-settings.model';
 import type { Model } from 'mongoose';
 
 /**
- * The three owned names, restated on purpose against the rule that a restated list goes stale.
+ * The three logical owned names, restated on purpose against the rule that a restated list goes stale.
  * ADDING or DROPPING a key here without the same edit in `tenant-purge.service.ts` (or in
  * `TENANT_PURGE_OWNED_COLLECTIONS['reports.tenant.purge']`) goes red on the coverage test below.
  */
 const OWNED_COLLECTIONS = ['reportSettings', 'reports', 'reportRuns'];
+const REPORT_RUN_STORAGE = [
+  'reportRuns',
+  'report_incident_projection_cursors',
+  'report_incident_detections',
+  'report_incident_mutations',
+  'report_incident_bucket_summaries',
+  'report_incident_time_buckets',
+  'report_incident_time_bucket_cursors',
+  'report_incident_projection_cursors_v2',
+  'report_incident_detections_v2',
+  'report_incident_mutations_v2',
+  'report_incident_time_buckets_v2',
+  'report_incident_time_bucket_cursors_v2',
+] as const;
 
 type FakeDoc = { tenantId: string };
 
@@ -31,8 +45,8 @@ function fakeReportSettingsModel(docs: FakeDoc[]): Model<ReportSettingsEntity> {
   } as unknown as Model<ReportSettingsEntity>;
 }
 
-/** A `Connection` double whose `.collection(name).deleteMany()` behaves the same way, for the two
- * owned names (`reports`, `reportRuns`) that have no registered Mongoose model. */
+/** A `Connection` double whose `.collection(name).deleteMany()` behaves the same way for
+ * report rows and the multiple physical collections covered by the logical reportRuns key. */
 function fakeConnection(store: Record<string, FakeDoc[]>) {
   return {
     collection: (name: string) => ({
@@ -50,9 +64,34 @@ function buildService(seed: {
   reportSettings: FakeDoc[];
   reports: FakeDoc[];
   reportRuns: FakeDoc[];
+  report_incident_projection_cursors?: FakeDoc[];
+  report_incident_detections?: FakeDoc[];
+  report_incident_mutations?: FakeDoc[];
+  report_incident_bucket_summaries?: FakeDoc[];
+  report_incident_time_buckets?: FakeDoc[];
+  report_incident_time_bucket_cursors?: FakeDoc[];
+  report_incident_projection_cursors_v2?: FakeDoc[];
+  report_incident_detections_v2?: FakeDoc[];
+  report_incident_mutations_v2?: FakeDoc[];
+  report_incident_time_buckets_v2?: FakeDoc[];
+  report_incident_time_bucket_cursors_v2?: FakeDoc[];
 }) {
   const reportSettingsModel = fakeReportSettingsModel(seed.reportSettings);
-  const connection = fakeConnection({ reports: seed.reports, reportRuns: seed.reportRuns });
+  const connection = fakeConnection({
+    reports: seed.reports,
+    reportRuns: seed.reportRuns,
+    report_incident_projection_cursors: seed.report_incident_projection_cursors ?? [],
+    report_incident_detections: seed.report_incident_detections ?? [],
+    report_incident_mutations: seed.report_incident_mutations ?? [],
+    report_incident_bucket_summaries: seed.report_incident_bucket_summaries ?? [],
+    report_incident_time_buckets: seed.report_incident_time_buckets ?? [],
+    report_incident_time_bucket_cursors: seed.report_incident_time_bucket_cursors ?? [],
+    report_incident_projection_cursors_v2: seed.report_incident_projection_cursors_v2 ?? [],
+    report_incident_detections_v2: seed.report_incident_detections_v2 ?? [],
+    report_incident_mutations_v2: seed.report_incident_mutations_v2 ?? [],
+    report_incident_time_buckets_v2: seed.report_incident_time_buckets_v2 ?? [],
+    report_incident_time_bucket_cursors_v2: seed.report_incident_time_bucket_cursors_v2 ?? [],
+  });
   const service = new ReportsTenantPurgeService(reportSettingsModel, connection as never);
   return { service, seed };
 }
@@ -84,30 +123,44 @@ describe('reports.tenant.purge', () => {
   });
 
   // MANDATORY: another tenant's rows survive. Mutation proof recorded alongside this lane's report —
-  // widening any of the three filters to `{}` (or dropping `tenantId` from it) turns this red because
+  // widening any of the tenant filters to `{}` turns this red because
   // `tenant-b`'s row is then also removed.
   it('purges only the target tenant, leaving every other tenant untouched, across all three owned collections', async () => {
     const { service, seed } = buildService({
       reportSettings: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       reports: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       reportRuns: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_projection_cursors: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_detections: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_mutations: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_bucket_summaries: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_buckets: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_bucket_cursors: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_projection_cursors_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_detections_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_mutations_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_buckets_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_incident_time_bucket_cursors_v2: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
     });
 
     const result = await service.purgeTenant({ tenantId: 'tenant-a', internalToken: 'test-token' });
 
     expect(result).toEqual({
       ok: true,
-      deleted: { reportSettings: 1, reports: 1, reportRuns: 1 },
+      deleted: { reportSettings: 1, reports: 1, reportRuns: 12 },
     });
     expect(seed.reportSettings).toEqual([{ tenantId: 'tenant-b' }]);
     expect(seed.reports).toEqual([{ tenantId: 'tenant-b' }]);
     expect(seed.reportRuns).toEqual([{ tenantId: 'tenant-b' }]);
+    for (const collection of REPORT_RUN_STORAGE.slice(1)) {
+      expect(seed[collection as keyof typeof seed]).toEqual([{ tenantId: 'tenant-b' }]);
+    }
   });
 
   // Coverage: the `deleted` map covers EXACTLY the owned set the contract declares for
   // `reports.tenant.purge` — no more, no fewer keys — which is what lets `readPurgeResult` credit
   // the reply at all.
-  it('reports a count for every owned collection, honest zero for the two that have no backing store', async () => {
+  it('reports a count for every logical owned collection, combining the report-run stores', async () => {
     const { service } = buildService({
       reportSettings: [{ tenantId: 'tenant-a' }],
       reports: [],

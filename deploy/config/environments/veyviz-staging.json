@@ -89,5 +89,10 @@
   "spotSurgePool": true,
   "publicMachineIngress": true,
   "turnTcpProxy": true,
-  "cleanInstall": true
+  "cleanInstall": true,
+  "whatsappProvider": "meta",
+  "attachImage": true,
+  "enableSecretManagerRotation": true,
+  "enableReportsPrivateMediaSigning": true,
+  "enableForensicsMachineInbox": true
 }

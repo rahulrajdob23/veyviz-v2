@@ -1,0 +1,21 @@
+{{- if and (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "alerts")) "true") (eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taxonomy-topology-to-alerts
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alerts-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7001
+{{- end }}

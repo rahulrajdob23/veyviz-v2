@@ -1,0 +1,1988 @@
+{
+  "status": "passed",
+  "readsOnly": true,
+  "checks": 3,
+  "source": {
+    "dbName": "veyviz_prod_analytics",
+    "tenantId": "workflow-summary-admission-73edf678-df91-450d-a0fa-7deeba156ded",
+    "receipt": "R15-R16-expanded-real-analytics-2026-10-02T23-39-13.600Z-73edf678-df91-450d-a0fa-7deeba156ded.json",
+    "claimedNativeCount": 7
+  },
+  "collections": [
+    {
+      "collection": "reportRuns",
+      "rows": 18,
+      "sha": "dcc770469c47aa4928f91fbd4c117d1961cb8eb20be04f6935b365cf68562c6d",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_reportRunId_1",
+          "key": {
+            "tenantId": 1,
+            "reportRunId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "frozenAt",
+        "reportRunId",
+        "scope",
+        "snapshot",
+        "summary",
+        "tenantId"
+      ]
+    },
+    {
+      "collection": "sync_counters",
+      "rows": 1,
+      "sha": "8f98f3164e9652c5d2cd09c1b127c3257c79314faf32e50472bec1c3067b9a74",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "nextSeq",
+        "updatedAt"
+      ]
+    },
+    {
+      "collection": "camera_calibration_readiness",
+      "rows": 1,
+      "sha": "b003bcff94e1ac2a201b6ac83f40d6559c84e0e53e526dd4d0d531c32bd19fef",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "siteId_1",
+          "key": {
+            "siteId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "agentId_1",
+          "key": {
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "cameraId_1",
+          "key": {
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "registryId_1",
+          "key": {
+            "registryId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "status_1",
+          "key": {
+            "status": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "calibrationVersion_1",
+          "key": {
+            "calibrationVersion": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "streamVariant_1",
+          "key": {
+            "streamVariant": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "receivedAt_1",
+          "key": {
+            "receivedAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_calibrationVersion_1_streamVariant_1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "calibrationVersion": 1,
+            "streamVariant": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_receivedAt_-1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "receivedAt": -1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "appliedAt",
+        "calibrationVersion",
+        "cameraId",
+        "checkedAt",
+        "errors",
+        "processorGeneration",
+        "receivedAt",
+        "registryId",
+        "reportHash",
+        "ruleReadiness",
+        "siteId",
+        "status",
+        "streamVariant",
+        "tenantId",
+        "topologyCursor",
+        "warnings"
+      ]
+    },
+    {
+      "collection": "camera_calibrations",
+      "rows": 2,
+      "sha": "71d7f3766c4c0c3fbbe49e4e27bc3472eac5fd45841e885f2cef93c7ae46f491",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "id_1",
+          "key": {
+            "id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "registryId_1",
+          "key": {
+            "registryId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "cameraId_1",
+          "key": {
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "agentId_1",
+          "key": {
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "siteId_1",
+          "key": {
+            "siteId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "zoneId_1",
+          "key": {
+            "zoneId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "status_1",
+          "key": {
+            "status": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_id_1",
+          "key": {
+            "tenantId": 1,
+            "id": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_status_1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "status": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_calibrationVersion_-1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "calibrationVersion": -1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_reviewedPublication.publishRequestId_1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "reviewedPublication.publishRequestId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": {
+            "reviewedPublication.publishRequestId": {
+              "$exists": true
+            }
+          }
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "calibrationVersion",
+        "cameraId",
+        "createdAt",
+        "entranceLines",
+        "frame",
+        "id",
+        "ignoreRegions",
+        "lastPublishedDraftUpdatedAt",
+        "lastPublishedRequestId",
+        "perimeterPolygons",
+        "publicationResult",
+        "publishedAt",
+        "registryId",
+        "reviewedPublication",
+        "schemaVersion",
+        "siteId",
+        "status",
+        "tenantId",
+        "updatedAt",
+        "validationErrors"
+      ]
+    },
+    {
+      "collection": "camera_calibration_frames",
+      "rows": 1,
+      "sha": "b234a4cf36de02e524fde2918af72752a7617a746929c000588adc6ebc747b20",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "frameId_1",
+          "key": {
+            "frameId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "siteId_1",
+          "key": {
+            "siteId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "agentId_1",
+          "key": {
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "cameraId_1",
+          "key": {
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "registryId_1",
+          "key": {
+            "registryId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "frameHash_1",
+          "key": {
+            "frameHash": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "status_1",
+          "key": {
+            "status": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_frameId_1",
+          "key": {
+            "tenantId": 1,
+            "frameId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_registryId_1_status_1_capturedAt_-1",
+          "key": {
+            "tenantId": 1,
+            "registryId": 1,
+            "status": 1,
+            "capturedAt": -1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "cameraId",
+        "capturedAt",
+        "createdAt",
+        "frameHash",
+        "frameId",
+        "height",
+        "imageBase64",
+        "mimeType",
+        "mirrored",
+        "registryId",
+        "rotationDegrees",
+        "siteId",
+        "sizeBytes",
+        "source",
+        "status",
+        "streamVariant",
+        "tenantId",
+        "width"
+      ]
+    },
+    {
+      "collection": "sites",
+      "rows": 1,
+      "sha": "74a0d1bd7486922842d55a3cda0dd0fa2cb217e61fede780e78bd6e6ab54f935",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "id_1",
+          "key": {
+            "id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "name_1",
+          "key": {
+            "name": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "groupId_1",
+          "key": {
+            "groupId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_groupId_1",
+          "key": {
+            "tenantId": 1,
+            "groupId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_name_text",
+          "key": {
+            "tenantId": 1,
+            "_fts": "text",
+            "_ftsx": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_id_1",
+          "key": {
+            "tenantId": 1,
+            "id": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "id",
+        "name",
+        "reportingTimePolicy",
+        "tenantId"
+      ]
+    },
+    {
+      "collection": "cameras",
+      "rows": 1,
+      "sha": "766cf37bc07c3476834daf70814b8096f15d86a352ec247e8feadc30aa19fedc",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "id_1",
+          "key": {
+            "id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "agentId_1",
+          "key": {
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "cameraId_1",
+          "key": {
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "zoneId_1",
+          "key": {
+            "zoneId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "siteId_1",
+          "key": {
+            "siteId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_agentId_1",
+          "key": {
+            "tenantId": 1,
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_id_1",
+          "key": {
+            "tenantId": 1,
+            "id": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_agentId_1_cameraId_1",
+          "key": {
+            "tenantId": 1,
+            "agentId": 1,
+            "cameraId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_siteId_1",
+          "key": {
+            "tenantId": 1,
+            "siteId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "name_text",
+          "key": {
+            "_fts": "text",
+            "_ftsx": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_agentId_1_zoneId_1",
+          "key": {
+            "tenantId": 1,
+            "agentId": 1,
+            "zoneId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "cameraId",
+        "enabledAiRuleIntents",
+        "gateControlEnabled",
+        "id",
+        "labels",
+        "lnprEnabled",
+        "lprFlowRole",
+        "name",
+        "permitted",
+        "rtspUrl",
+        "siteId",
+        "tenantId"
+      ]
+    },
+    {
+      "collection": "topology_sync_events",
+      "rows": 2,
+      "sha": "ca4ea33b26feaf20f5cc2dc92c9802da3f5d044e2fc29f767ac2cfb8be01ad42",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "seq_1",
+          "key": {
+            "seq": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "entityType_1",
+          "key": {
+            "entityType": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "entityId_1",
+          "key": {
+            "entityId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_seq_1",
+          "key": {
+            "tenantId": 1,
+            "seq": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "eventId_1",
+          "key": {
+            "eventId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_entityType_1_entityId_1_seq_1",
+          "key": {
+            "tenantId": 1,
+            "entityType": 1,
+            "entityId": 1,
+            "seq": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_occurredAt_1",
+          "key": {
+            "tenantId": 1,
+            "occurredAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "correlationId",
+        "createdAt",
+        "entityId",
+        "entityType",
+        "entityVersion",
+        "eventId",
+        "occurredAt",
+        "payload",
+        "schemaVersion",
+        "seq",
+        "tenantId",
+        "type"
+      ]
+    },
+    {
+      "collection": "perimeter_events",
+      "rows": 2,
+      "sha": "1990b25a6b39a4fd580b246568c84a0c7a42893dded8306ddac8ac32053e0eb2",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "perimeterId_1",
+          "key": {
+            "perimeterId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "type_1",
+          "key": {
+            "type": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tsDate_1",
+          "key": {
+            "tsDate": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_perimeterId_1_ts_-1",
+          "key": {
+            "tenantId": 1,
+            "perimeterId": 1,
+            "ts": -1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_perimeterId_1_sourceEventId_1",
+          "key": {
+            "tenantId": 1,
+            "perimeterId": 1,
+            "sourceEventId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "aiRuleIntent",
+        "calibrationVersion",
+        "cameraId",
+        "count",
+        "eventId",
+        "objectClass",
+        "observationDigest",
+        "perimeterId",
+        "polygonCalibrationId",
+        "polygonId",
+        "registryId",
+        "siteId",
+        "slug",
+        "sourceEventId",
+        "tenantId",
+        "topologyCursor",
+        "ts",
+        "tsDate",
+        "type"
+      ]
+    },
+    {
+      "collection": "perimeters",
+      "rows": 1,
+      "sha": "67befc4451d8a0260cdadd85ac0b25fa0fda0ede35c14539a7d27f38aa70962f",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "id_1",
+          "key": {
+            "id": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "slug_1",
+          "key": {
+            "slug": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1",
+          "key": {
+            "tenantId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "agentId_1",
+          "key": {
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "cameraId_1",
+          "key": {
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "type_1",
+          "key": {
+            "type": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_agentId_1",
+          "key": {
+            "tenantId": 1,
+            "agentId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_cameraId_1",
+          "key": {
+            "tenantId": 1,
+            "cameraId": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "name": "tenantId_1_id_1",
+          "key": {
+            "tenantId": 1,
+            "id": 1
+          },
+          "unique": true,
+          "partialFilterExpression": null
+        }
+      ],
+      "identityKeys": [
+        "_id",
+        "agentId",
+        "aiRuleGeometryId",
+        "aiRuleId",
+        "aiRuleIntent",
+        "calibrationVersion",
+        "cameraId",
+        "category",
+        "count",
+        "criteriaHash",
+        "eventId",
+        "id",
+        "is_floor_entry",
+        "is_mall_entry",
+        "is_passage",
+        "is_stall",
+        "is_stall_entry",
+        "label",
+        "lastUpdated",
+        "latestCount",
+        "lineCalibrationId",
+        "lineId",
+        "objectClass",
+        "observationConflict",
+        "occupancy",
+        "polygonCalibrationId",
+        "polygonId",
+        "registryId",
+        "siteId",
+        "slug",
+        "sourceEventId",
+        "subjectCount",
+        "tenantId",
+        "topologyCursor",
+        "ts",
+        "type",
+        "updatedAt",
+        "zoneId",
+        "zoneName"
+      ]
+    }
+  ],
+  "wholeBeforeSha": "44ec7059e11f58ba390222318072221c9e2eea975f817ec26e41383984301640",
+  "wholeAfterSha": "44ec7059e11f58ba390222318072221c9e2eea975f817ec26e41383984301640",
+  "originalSix": {
+    "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+    "count": 6,
+    "originalJsonSha": "c2ee16fa9b6ae5d5118327c3e8bb52c12f55851c416923dc68fa7b376c5ebb31",
+    "rawSha": "191a2b29136c8e2cbd835153c1dfb813c4fd7c309c604e4d5aa76b29a110f0ca"
+  },
+  "retainedTemplates": [
+    {
+      "runId": "RPT-fixture-10c14c2b-71a5-41c2-8fb2-1eca1b673d20",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "UTC",
+        "sourceRevision": "alerts.incidents.changes.page.v2@168",
+        "watermark": "168",
+        "capturedAt": "2026-10-02T04:44:01.918Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "resource-a",
+            "local-a"
+          ],
+          "from": 1783641600000,
+          "to": 1790899200000,
+          "timezone": "UTC"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "UTC",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 168,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T04:44:01.918Z",
+          "ownerRevision": 168
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 168,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [
+            "rule-episode:005ae75aacb210b5b887fa1c9bd2a3a093ae21dcd560e23a5b1ebbf11d898bb4",
+            "rule-episode:00a74dfe485033aa06f1c2556257aee645f276601989f01c2afa4f59cc968400",
+            "rule-episode:01947418cbced2328e3092ec3764dedc945af21c046cea5853b908c5302943b7",
+            "rule-episode:02ff7c403f71be1026466b1697b7b1b6bbb31887caf6ba2cd2e76871c587e756",
+            "rule-episode:033d337dce15416e2c76fa26c58dd80a60de7ee9d2086bb1074a28aa31579890",
+            "rule-episode:039b639d7f5a297c2865fff5bb730298e42599a449412f47144b824fb71ca565",
+            "rule-episode:040d056b88cd12aa3b21708c55e4732c8e4083f2aa05c7c97141cede6c262d46",
+            "rule-episode:05fb729f981e86c31de307a307bc528d71f2ee29babe191c90840a3cfae27824",
+            "rule-episode:07f01865de7178dce4f6e6368790d67b3ddf78f7cb5b7e4eba42b52262b02922",
+            "rule-episode:0aa440b6297cd3d8256be499bc86384304b8375e0c7dff057148354fa95bd914",
+            "rule-episode:0b567fd167cd0309c22796386a27153c6a0737f1c1a36db1f3c6be372bc1ad11",
+            "rule-episode:0bb64c907bca895cb64adf3b3a182eff64bd7d072e8057bb5ec88a01c5a5c7ae",
+            "rule-episode:0c6112d16821b224b617d9482f80d9416cc6cd4c05bb3031c44535ef815ebdc0",
+            "rule-episode:0e142464c39ccf5623fb817efcf90c386999da363ecbae3e2f5ef6729e45a928",
+            "rule-episode:1001eb8d567c0505cfb24ba37c51f0dfedc7fd68782bff317d69fbbb51b6d617",
+            "rule-episode:113ab069091db345f868517f9222b1c9bdde2f07ccb1165fcf9ef7ff76a150e3",
+            "rule-episode:11b9744728d7f3ad8cca30242b79cf26bfc660114ec9d2a8eb026a0b435a9d8f",
+            "rule-episode:15bd83b7b089ab1b67821d27350806905180829ca0096882b9fb2f1f82bca98e",
+            "rule-episode:1b96943740faadccf017df280915b8235e1c6608083fd69ea356f25e1ec3e94c",
+            "rule-episode:1e391ae5087d26a8b9ff2b66cbd1fb18944ebbbd9924b3b9fa77e51b811c0f96",
+            "rule-episode:22b1b7105f7698b97358c4d01c17c890d87458952b7da94390f6417923647ab6",
+            "rule-episode:23e19b3c725dfa80d19fb545e5f77be387906b7352d4ad2e75200287063d01b0",
+            "rule-episode:24b992010d3e1a24d273032e029887ae82a167b8d01549f5b44079fe2e5955a9",
+            "rule-episode:2506673ca21b93b11973e89310f717e9828ca5e95fc4110afdbf8fc8ace1da35",
+            "rule-episode:25450cd677d86b0a37a29cf5e4c53a336139eaca2285341d39b2d87ab2dad6c2",
+            "rule-episode:2b01b00e593edbfcbf7c553fc193f54ac536ada4adb42d0b58b7a7754c1a9682",
+            "rule-episode:2c7d4df3426096841d562cc33df37e7076cd07f2f60f63554d7bec3adba0bf10",
+            "rule-episode:2d6234a03fe804d9206257138b01efa7d4aca96cd6cfa84d7bc5c60c218a38c0",
+            "rule-episode:2d739935100d772bb82c2d680361d9ed210635dc313342284ad7b844eee71c9f",
+            "rule-episode:2da2a742c6d6fa77f8403981b2df2c5f85428c1b2e771eaa6512b8c8f5042764",
+            "rule-episode:2e54ac5410ba23d04a569176c1b10cd72b13514dc2a093b4f1551639e9c43a7a",
+            "rule-episode:30361ab9e17258752a1c242ac92a6cc6145b1d3251201ee63b652a2917804908",
+            "rule-episode:3041360111b46c923256978507183cb7249a0ec43ae38dfbe45d83be9298104e",
+            "rule-episode:31b22f94e706adb26892eae06efd200c9e17cd0a1fafdc9127b42cfb1428ad07",
+            "rule-episode:321ceb06207f589cd5c6e30edd92df3c6ed4c8ee719aa04405c28d5d3d2cd2b5",
+            "rule-episode:334f336b1c3e9afad8b4cca0e28e576fc7a4966c851262c3ab3a28afc81ae4ea",
+            "rule-episode:34248223c7fc32692ddbb7e85bcea05d5c9daec09e3997e15ad2d1d93631d8ae",
+            "rule-episode:34d3eed26db9929b683f39d383ec0cc6243d85174623aa6d3997b2072bd70bd4",
+            "rule-episode:3546663347732b4f98bc8186454e554bdeb41d6030065bf82dc26de4c43b7e3a",
+            "rule-episode:3572e7d1f7d09d1332932f2aa49d88bd3bd65d50f9e4c103044d1a2cf86e7fb7",
+            "rule-episode:36a32b6345f6d8da5eb6349234c0e6d624560dd28962be2891aa17aee5c60552",
+            "rule-episode:382c83b418a74a104c4e58bf1f4f4d5d3e99cbcf9421d65ba6cb1ab0acc48bd7",
+            "rule-episode:384a85e5990ece200426efed679989391e826c91f3b450fed0ab4046d7fce928",
+            "rule-episode:3867e4e48b1f27c80d41068d7e56fafd0b17d88e383d7ec996c3058c457e94c5",
+            "rule-episode:3938678e23ebc8255b67dfbf35653ee6eb3f4c3ee8fe6a11598f497544b26a0b",
+            "rule-episode:393fcd459591f9530b5215ea2bc8fa9ffc0f244baab90bb765822a9fe2876b96",
+            "rule-episode:3963792eae0b0197f9137d65b79a3d9f684814fdd5a2074fde497a1ec635eb5d",
+            "rule-episode:3a2d074dfd38f55745d1c58701d75d48d120a2183acfbc6a2f9974f842d7b82f",
+            "rule-episode:3acabaccde6d3e9cbe3a1ea71fa4a3848e601da0cf64e6f4975a3f058b43e9dc",
+            "rule-episode:3b63735d8221f1c94869986fea8bd2eeed0ff817d97481424bfbc9fe08f24ca6",
+            "rule-episode:3e5cb4f4075dbaae5df02e510f92daa82b36506d224c73dd880e4fde4ef17044",
+            "rule-episode:3e697671d3aaab32b94e69d11ffa634b0d9415596d29ac7c61f88953c8825c10",
+            "rule-episode:3f3d6c0587c3f00c9587189dcfea922ae9c7ab40321e73ace2a5ca4f903fb672",
+            "rule-episode:3f62917d39544d0784e387d2275ac038a12a9e9f5007701b339ef19849f938e9",
+            "rule-episode:407f036a83551cc335c62b0f6fad01d65620aaf802f62f6d9030d121c471d40d",
+            "rule-episode:45567c8cb6bc4ae87b3ce4daa3e28f52a57557e66195b76f7ffbdf74b733f4f6",
+            "rule-episode:470cde0acda77b34742bab7104e9bdb398b11cbf93fa57d43b13ab5f1c5cb911",
+            "rule-episode:4918348aed61c0c9d5f0f7c5b7fb7e4ae3bdd8c8a384749ecb78a2e9ad2c08e5",
+            "rule-episode:49ff23becd1ab7d19b3bd5f7c4f07eb7a8122aa49683aaf7e12f30bf07c8a607",
+            "rule-episode:4a08b70a2e279807f16b834c029a979a7c1d103681e7a95d86390f684d23cfe4",
+            "rule-episode:4aa00ebd65dc641f2e8e3efe5e7d4f74ddc0f39b32159b4552d8deb2ee7cc01f",
+            "rule-episode:4f50d1dba2dbf2e8cb9b46132b400014112aa6b2e8c6c8dec00d6158609fdb31",
+            "rule-episode:4f8ddb1fcb283f049d3abbd032059b86d43f44e96ec6d2f97282ff3225e292b2",
+            "rule-episode:4fe0ffadfacfe60996fed0b6d6fc3b3ceddd98deeb7157a18ef47061cf1c5d28",
+            "rule-episode:502dd7aa3397982bec371fdfd85e6edb497738003fca437279560836b4b7a32b",
+            "rule-episode:5186ea932874e477fe14c498d709ced18ecbe2b082145321de2bc0a0a3f118fa",
+            "rule-episode:5396e4b681a23ab4709314ea6b7657edd66dee3f5fbfeb920b674fd644fa3fd1",
+            "rule-episode:554a188823bac92ea51d889434bc5d4a0cf0e1a5363fe4003b40a80c02065ef3",
+            "rule-episode:5673d532d649152556d9bd4817d1c21ad86c57edcd3bd87bfe3018fc3c9e9b38",
+            "rule-episode:5a09d68d2f1a07cdd2ff4928ecfe6d373e1a47ec0b520dfaf65d289d7af5b112",
+            "rule-episode:5f1133277991fdfc112f500bf4cb4e1cf17479fc8c4de168dfebc4a0c484b5eb",
+            "rule-episode:5f59b5514dd80c3052f5b8dced3f0a69013cbbec820bd8c3799fd019797f248d",
+            "rule-episode:5f6aa25f1c18d4ea9996cc2e708bd868f3c601bd59b613c725ae5f97da6df671",
+            "rule-episode:5fd90e0967e163303f30c2eb4130c6fe885711b6028fa9c737ce6108d6b482cc",
+            "rule-episode:60633f1653b3913c5d32f7cad0c262fc5fb85ee60570c1f671445008fef3a3da",
+            "rule-episode:61b3142b542fb6a1cc39d0363805ad05f40ac46cd6b7b4bf123d7f771fc23ad4",
+            "rule-episode:63c5b36044e96cb95ba428097bdde00185f050d182b008ccf0c51687f4b0c3d8",
+            "rule-episode:6743fba3afd3a524cb4d5cb98e5c43952b3a06e17f09bb5e8b0033af1fef4c55",
+            "rule-episode:678bdae3a917f76f5a98aa29d05c37d5bfdf14b1c26f2d123663fa9cf900bccc",
+            "rule-episode:68eddf7ed9ef697b268b53c998194e17ee5f4745972df811326b3f61208ae493",
+            "rule-episode:699c01778b49293380dd55ac0272c1dee048fab4c7ee6924aeda2f5e2e31e5a1",
+            "rule-episode:6c947cba69a2d3100e4a93c5cd1332bcc8d3245bf3b6755b30156f6bc04f4b86",
+            "rule-episode:6d5611f07f5679a3684c00df6b98bc5e13c8cfdc6876af62f24a4c96731402e6",
+            "rule-episode:71f6dc9fbe552f1f7c9b79607ee82e8e82f8d2335ced1e99f42f5401e7bb6c62",
+            "rule-episode:73ff7194796698deb0a121d7d4467aadf6eaa43d9b606b44769274cc85efafde",
+            "rule-episode:7a4f7c8cd4b6d9946de0b52835827dce864b74b04be30ed7232e33cda9b2fc38",
+            "rule-episode:7c2ceddb38e1af681a45149ef0619767561da8c2553b6557fbf91623c4ae0dcb",
+            "rule-episode:818d9c6b4c09133b818ab10c54e689c9b8dfcee49d4b657817bc549792a7db9c",
+            "rule-episode:829e72fbf0f90c32d984598e5b406b9c46fbd9c7357e34b28a33cbd772330d45",
+            "rule-episode:8353c434603bc0d74a7b7eb8b86b1eb8013da1c24130ab716eb60e3317d6e0fb",
+            "rule-episode:86b7a86c61ca070fe86792d5d3c58e0a262b97b070a9bb74064a574c5e64b6c9",
+            "rule-episode:89ecadf07a716f25992dd4ad86807137beede3ac0719aea56c0fbe1066585594",
+            "rule-episode:8a2eed3a3aceaeae5ee4ec240b75b94c2f930fdb4384d8f9aab45f35f5d28e1c",
+            "rule-episode:8a9b9878d222b5cd713d4f519e108780bc622d2906923c0a81ebfe581e2eaf52",
+            "rule-episode:8c7533e78f516bead4b2123e30abc1060c3b6a1f87e1017582a3e50f7914441f",
+            "rule-episode:8ce484dedaf270b719e50eeac1fa740674242b8e0fe89d442b23ca5710f7d56b",
+            "rule-episode:8f00a2c08907f9718f2ba5e64f4fea2d6082043307663a581958ed5176be1afe",
+            "rule-episode:8f02c040b4a515b394c62c5c0647450c5ae4a05f82cf2573451d8fe52b9bf8a1",
+            "rule-episode:908bf3ec22c9771bc1ab258f91f5fa5d4cf65e6ff36ebd36786d6ed555c1acb9",
+            "rule-episode:90d8435c6a44f7c68aa7a9c0ae7cb24e8350551ba05c04519bdb1637579cc313",
+            "rule-episode:9200b4f8c20eb91b4b6027be601ed4a9fd8ae2ca6823555a2306744ddff7161d",
+            "rule-episode:929071fde4500939c69aeb17a804511fa308e7a11a8f48f37bb69e72bf709761",
+            "rule-episode:93344b04db708c8dc23519b567f72b3eef034f25136582fda0f79a0db71e7741",
+            "rule-episode:94a90397382a7a7ccf062018827a8508703732214bba940adb5bd58d0410e888",
+            "rule-episode:9538894a7c947c7cc57d69859d89a29b8f4d5298d9fdd7a838bb6fe7c4693d83",
+            "rule-episode:95d33e51d704557294f9bed67bf0526c28ba66bc4cbf6b9c676e7404fd23e8b1",
+            "rule-episode:961ae7d46aaa7deff641a378a2ad97ca345e2847e96a0ce22d394b98b884adde",
+            "rule-episode:98055e6c4a4da93a4a0dfc70672b2bcba24f4ea3a8340f04be5a40cd1e8262c4",
+            "rule-episode:9824351086abe537a8a94c0e60e48e4f05f4e031d1db432d0bfbc5b35d60aedd",
+            "rule-episode:988a6e6f3ab1dc85c970d65e69a23e0a40b0f6318021f12a7acf33469e9a8215",
+            "rule-episode:9dd7824e9203655c1aadda6818adae9b939fae0f231aed98efe6a5ff932e9c8f",
+            "rule-episode:9dd8c854f9d5954ba34173552e62eee5ab22ded457d4daa5dcc37514b450e7c3",
+            "rule-episode:9de22268418cc550aeb9a804fe28d35acefbbcf25eb00194794a737f503b3e15",
+            "rule-episode:9e67ef78a82bac130886cb0aad9dc2ada91b16b73f6b13156200ca5159b05e69",
+            "rule-episode:9f5194605ccb2dd0d93b0ed2ec0c63d353c05a6307e731d1c9efa5057394d098",
+            "rule-episode:9fee6c815e616269377096fc0cf5b0123a424c8f4be908fe29c38e35c1707455",
+            "rule-episode:a026b365614f6e4c0426470a90f02e47f8188029ebf4ea67962014acc36c744d",
+            "rule-episode:a0515cc6f3ad0c945df25f97deaab1be144600cde3136487fab552c320e72e52",
+            "rule-episode:a1cafc3aa60c9ba11d96be500595386512daa1967e4edb046e5d39fc83cd70af",
+            "rule-episode:a6d4ea1e9acd95c0fb5b503f92116a1740152a315ef8780e4ce3733c34a9153f",
+            "rule-episode:a86298040524a366e2138b3319bb7791b82235ffa4d7d3622038953939c3cf36",
+            "rule-episode:a8fe497c1d359354190bebfb47064d60cc7e79aa67cfe0596ca5a630f7f853f4",
+            "rule-episode:aa310435d84456e52fa2993ae4b59b0e59b64e8568c954a1313b907532d2c4d2",
+            "rule-episode:aa9cae40de37fe8d8945f024d639eda997f8aa719fe74ba4e80bbe6125c630d9",
+            "rule-episode:ac6d7fba0acc1fa452cc147e5812beb66643b145d9c5ca3d7c96b6d5cf437bfc",
+            "rule-episode:aef1d88c6ced7884803e1e0dc76957af1b6c476700636a4627a6594a18e19ae6",
+            "rule-episode:b0a8a9995c68103d932319ca8918bd3900956b4f698c3aa0d7c8519d6d072fa1",
+            "rule-episode:b2db6541adf6f3bb76f751753de8358b90cf446e51a7b7a5bd610b6a9e00a8e7",
+            "rule-episode:b38bfe84cad8b82d9f52989bbb110b38f27ee9580be0bd9100ce07c169fc4732",
+            "rule-episode:b4cad9761cc73a2e1cc78528104ea777b1bbb9f72629e4e32d407fc494d0f8b5",
+            "rule-episode:b5d450da12b2a52a0204d038ffee4c66e6bf82098be724875f9fdb1883c2b7b7",
+            "rule-episode:b8898fd7190059317422d824d24ed3d1e9097d382121d3c22b409c888e15d402",
+            "rule-episode:b9e2e08d5428ca63545fb9a364efd506e7ac0b0dec4b14a78e4e6231c79d8528",
+            "rule-episode:bb2f93590b8a7c08880be314625051f110c3af7b9ab36b378702b17da7190a44",
+            "rule-episode:bdff27ac4b506ad4d85f86273d9ae41ba0b866050d960ef7531f7fa21d7527c9",
+            "rule-episode:c0e04559806d774e88ede4ec1d2c8bf1f1712ea383cfd86f7282baaf6bdaa05f",
+            "rule-episode:c578a05e0396afd1732c28490911853f3d270669c789faf9ad305c0378c150d0",
+            "rule-episode:cb1e623809d4ebe894cd003c066e40cf1cb2aeff7e88d60ea2f19601ffe12825",
+            "rule-episode:cd315e2ae710351b28e08f7521aaf6fc3e01fe9de843cdabcf1f78a4e3f478ff",
+            "rule-episode:ce5bee097dbfee96a302b0570b3954af40e763dd7fd89ef52db151761f2a6c80",
+            "rule-episode:ce5c4439a83b5ecb69ff55e997609b75d301552039ede7f065f28144b37282f6",
+            "rule-episode:ce61f8f5fcef292cc97739abce0c3381a5ccba7dfde34ba98aa93c775563dc90",
+            "rule-episode:cf9ecdd0410fa48695cf34e51b885ba6053d3492ff72a50ef25c50cdf815b80b",
+            "rule-episode:d014dd87c5e64d286532999db40bcbd93f6939f9c5889a13b2a1efca6473c99b",
+            "rule-episode:d0eab98e9db4e277abb87e6b05932e780557cf40e85d2ae802173d8a93af8860",
+            "rule-episode:d132344810a5b0fe1c73b10ecb6e20104c37069278e09cb7c8f46086a7363c1d",
+            "rule-episode:d8805a6816165e82912c5bccc3e1b2619e50671bf2fe325b878dad25e2aaf523",
+            "rule-episode:d8e845b570a1171252306726c541fc1a6efd7e6b58db46d713f777e0cb2e6573",
+            "rule-episode:da6807e2838b9e3bd05a1d266b8158ec75b94b08cd47a02fa8a3c9991d05c7ad",
+            "rule-episode:dcc577bab81a406c4434e6ce8492a55fd41d4a4879929b9eb0c0cfb06b4a54a5",
+            "rule-episode:df1c2f3df85c25947b0fccd0f8366e46a0c50877074ab417be895171cea2d6db",
+            "rule-episode:e55dfdffb3826a7f835463385479dbdfc339b589aa8c0a440e50cda0df783421",
+            "rule-episode:e6485d29b9028b7ccbc61d55ad37b4459e6d05ec849279407c05cc827b5b85ad",
+            "rule-episode:e7679a13348d6ebcdb7f8d615dbb3b4634e8794fcd995a15bd7fb67343f92041",
+            "rule-episode:eb91918146ac4f0010516829d2d4505b4756a2025471393c91219254329ff862",
+            "rule-episode:eba7104c9738a6c9e1a27bedceef769b99648d0d195b644b99ea5373d36d2389",
+            "rule-episode:ec28abcfb4a55ed80d8202e34cf357dbade2a0be8117b9b061667cfea158549b",
+            "rule-episode:ee164ea898d47e0ddd3635fa32d6692f6f6dbd2b36e5011e9cd897e25094d738",
+            "rule-episode:f1e08987fbc661cfca982edd4070c5d4478b0f1c3dfeca049bf79315fae326de",
+            "rule-episode:f3863de4147cbf62a36052812ffcee6e5d73962c46f079e064350b2d56a93048",
+            "rule-episode:f3f44ddb6ad4819674d3768dc033aa0b4099dbac99610a776a23b2a3005a92b4",
+            "rule-episode:f535d850a0c2ca081bd5099694e25e2d16518e87981a5ac9a3067b0f2fc60971",
+            "rule-episode:f6f30f9a6ae26d8e364b3e0f491b13c8cc8400698f4d95f3906bec309022c55f",
+            "rule-episode:f806c0d526cb19802077f9621f4fc21e23f534cd6dbc27b511ab9f51d9f2f735",
+            "rule-episode:f80ed609780c4b85650713131925d2063885e0c69d4f2e95c3c2d8a5e7da83bd",
+            "rule-episode:f88eebb7a18a8a73a866c0ed2aa77742fbcf1f5d1a0d7cb9b53940d408d3d132",
+            "rule-episode:f9122c8a6c44844b8f02781a55953151331e2b51566ba0e78b3bb79f94c493b2",
+            "rule-episode:fb7dd3ea898c8161263660b03b30abb33d493556554e13b72a9fb3bb0566c8ab"
+          ],
+          "incidentIds": [
+            "0070b886-543c-4b2d-a652-797fbab6758a",
+            "064ad0ef-259c-4380-8601-bead200a8650",
+            "083fb127-abf4-4aeb-b905-07f374168ca2",
+            "0b3d58ac-cde9-4e79-bc96-aebe710dbaba",
+            "0c9027fb-a6af-4b6e-a1af-93641bdeff27",
+            "0c9a1fcb-5a07-4d7c-8709-a95ff787f4ba",
+            "0e3bbc28-8559-40f1-8aaf-7baa0d823c4a",
+            "10415ff4-f750-4152-81b6-ecc38fa54b18",
+            "10ac21c5-f434-4753-857a-59824f64b31d",
+            "11700df4-b4bc-406f-b03a-6f0ebcd9629a",
+            "12178c51-75d1-4963-9a97-190ec54b843d",
+            "183cf8d0-6a3e-4c10-9a96-7ae520b23e77",
+            "18478f6b-4daa-49e3-a243-8706a27e26df",
+            "18903546-a4c4-426f-bbea-c51631ed5fc4",
+            "1bc110a8-e3e8-4c0b-a439-1e6c0d89a631",
+            "2407e551-4e0a-4013-9874-ef9663ec7af6",
+            "24b656e4-4766-47d5-94fd-84b9c2967ad3",
+            "2d59334c-8f2a-4c5b-9fa6-5d724b6b19a5",
+            "320498ec-2885-4d7d-b7ea-5148d267cccc",
+            "378bd40a-6237-4bc2-a503-87e9428738f2",
+            "3b787983-d9f8-4113-920d-46c2f27826f5",
+            "3fdae752-d860-4b08-a28b-5aeaa8965819",
+            "49322473-e4da-48a8-8338-b5798a796b3b",
+            "499e8907-ec14-4462-b3e5-f3baa75f6456",
+            "50098a7f-d6b5-40e0-8e09-90da129227e5",
+            "509218ee-bd1f-4031-a1a0-9c7b6ff6eaef",
+            "59ba0b0f-9e77-4376-af29-169bad76a6f3",
+            "5cddd159-c67c-44bf-81c4-b94859a16e05",
+            "61709e4c-2d6a-4e85-8745-1c006e4d793f",
+            "6317d72b-4667-45ad-aae2-33bb3d6c71e2",
+            "66373db7-4245-4507-940c-2d720c309938",
+            "685143ba-3708-40b2-8a2c-706ba6ef1480",
+            "68c565d2-2567-442b-b0f5-95bf56654c20",
+            "691b987d-0d9c-466d-ab8a-71a05a9d07ee",
+            "6a20967d-d5d2-4195-bb28-1e75b1e21adc",
+            "6e5f4b38-c73f-4991-864d-5d68675ca2fb",
+            "6ea18fa8-ba32-4008-b405-bdb7a10846a9",
+            "73cd0d65-1609-4dc0-a5ae-bf46b9a3cc2d",
+            "795d98b2-7515-4c4d-8bfe-182f6ff41c71",
+            "7a0d7c6f-5c84-429d-ac83-bc4b2e8aedc8",
+            "83abaf37-468a-4b30-95ba-8a1fa1a69872",
+            "85d5858f-2a76-4711-b1b7-b795524278d3",
+            "8b6bf127-371a-430d-a6df-f09713f75d4d",
+            "8bf82e83-542a-48e1-a4d6-e89f71181437",
+            "8eedfddd-3418-4a1f-ba38-fb47dcf9fe5d",
+            "9727cadc-1236-4912-b5d2-8270cc0b065f",
+            "97b23fd1-4218-451c-bb08-c4eec97b334e",
+            "9828ae06-0090-4dbb-90f8-0f2d834b31c4",
+            "9acbc48f-609b-4ddd-a847-e643b6986a8f",
+            "9fdfc5b0-fbf0-470d-8de0-29c6a57fb5b7",
+            "a0281773-6dba-4411-883f-17ef548f49f9",
+            "a0c14ffe-a3e3-40d2-ab92-3b9eea6889db",
+            "a1689271-7449-4668-a847-858dc45404e7",
+            "a28c9cd2-c45e-468d-8ae4-713e92fd049b",
+            "a3a2524d-8008-4094-b21f-5c54ac133c89",
+            "a57c43cb-03d0-4eed-b675-1ee542d241cf",
+            "a6f5202d-9214-4e70-bb39-bd660d878815",
+            "a70885ab-2a89-4a00-81fe-3763181d66ca",
+            "ab0e2051-57d1-4d71-b8de-2d5069fda0cb",
+            "ad0696c1-efde-4fe3-b6b4-39279d237439",
+            "ae9a0709-b326-4a59-9104-437c37bd56ca",
+            "b7492826-207a-4efa-8ac4-51987afdf58d",
+            "b85ecb9c-c29a-415b-8380-445d7bfc722b",
+            "bd7d5c51-ed43-4275-b641-902f3507ca1d",
+            "c9026edf-d8da-4275-bf8b-6e831759a24b",
+            "c968d312-7d3f-4579-9242-3949b189af4e",
+            "ce2c8491-677a-4aef-9e29-15f7e1e39aa7",
+            "d16a95ac-1136-4278-b089-69b1060de2b1",
+            "d2f73390-34fd-48eb-8bce-80cee4d1dbf2",
+            "d736380f-65dd-4086-9d00-0d09d33d69c8",
+            "dc0ecb89-b943-4e3a-bfd0-cc7900fde895",
+            "dc3d7678-fbd3-4b5a-bde5-fc3c0cf91e9b",
+            "e24e9d67-805e-4165-8be0-767f5140b98a",
+            "e2805925-0bac-4063-9294-aeab607d8d48",
+            "e630366b-91ba-4396-93fa-b249b52cf23f",
+            "e9831694-ee05-46ad-ad74-574838e413b3",
+            "eda275ee-3e62-4d05-b692-0ea19fee2f12",
+            "ef0811ba-a17f-405d-9520-7c6cb8f9ce14",
+            "f0051990-77d1-400a-ae90-fa3b17bfa9bc",
+            "f2ddbdfe-ca3f-4650-a19a-07164362fe84",
+            "f77bed4c-a034-4d49-9869-d817c0ef751c",
+            "fb54c368-b60d-4e9a-9a53-59a2207f32f5",
+            "fe1764c3-cdf5-49e7-a9a0-b0f28284ce61",
+            "fee84b5e-376a-4cb3-8f62-080d41b152bf"
+          ]
+        }
+      }
+    },
+    {
+      "runId": "RPT-tenanta-IDEM-60a6dc89e2ebf79ca116ede1",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "Asia/Calcutta",
+        "sourceRevision": "",
+        "watermark": "",
+        "capturedAt": "2026-10-02T05:54:51.074Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "local-a",
+            "resource-a"
+          ],
+          "from": 1790916891074,
+          "to": 1790920491074,
+          "timezone": "Asia/Calcutta"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "Asia/Calcutta",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 169,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T05:54:51.119Z",
+          "ownerRevision": 169
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 169,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [],
+          "incidentIds": []
+        }
+      },
+      "siteSources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "timeBasis": "Current camera status snapshot captured at 2026-10-02T05:54:51.710Z; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime."
+        }
+      }
+    },
+    {
+      "runId": "RPT-tenanta-IDEM-91e19d40eb7425760975edd6",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "Asia/Calcutta",
+        "sourceRevision": "",
+        "watermark": "",
+        "capturedAt": "2026-10-02T05:54:55.948Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "local-a",
+            "resource-a"
+          ],
+          "from": 1790916895948,
+          "to": 1790920495948,
+          "timezone": "Asia/Calcutta"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "Asia/Calcutta",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 169,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T05:54:55.963Z",
+          "ownerRevision": 169
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 169,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [],
+          "incidentIds": []
+        }
+      },
+      "siteSources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "timeBasis": "Current camera status snapshot captured at 2026-10-02T05:54:56.014Z; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime."
+        }
+      }
+    },
+    {
+      "runId": "RPT-tenanta-IDEM-7de752ed7df736119b19da1b",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "Asia/Calcutta",
+        "sourceRevision": "",
+        "watermark": "",
+        "capturedAt": "2026-10-02T05:59:14.662Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "local-a",
+            "resource-a"
+          ],
+          "from": 1790917154662,
+          "to": 1790920754662,
+          "timezone": "Asia/Calcutta"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "Asia/Calcutta",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 169,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T05:59:14.699Z",
+          "ownerRevision": 169
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 169,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [],
+          "incidentIds": []
+        }
+      },
+      "siteSources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "timeBasis": "Current camera status snapshot captured at 2026-10-02T05:59:14.779Z; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime."
+        }
+      }
+    },
+    {
+      "runId": "RPT-tenanta-IDEM-659a79499a169ce413702a60",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "Asia/Calcutta",
+        "sourceRevision": "",
+        "watermark": "",
+        "capturedAt": "2026-10-02T05:59:16.484Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "local-a",
+            "resource-a"
+          ],
+          "from": 1790918956484,
+          "to": 1790920756484,
+          "timezone": "Asia/Calcutta"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "Asia/Calcutta",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 170,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T05:59:16.503Z",
+          "ownerRevision": 170
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 170,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [
+            "rule-episode:710e7138a9055750362012948112bcb523cb86db607efcb4f58f845d91b89665"
+          ],
+          "incidentIds": [
+            "022b4fe9-d7ed-4e09-8865-d7be2a0d60b9"
+          ]
+        }
+      },
+      "siteSources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "timeBasis": "Current camera status snapshot captured at 2026-10-02T05:59:16.610Z; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime."
+        }
+      }
+    },
+    {
+      "runId": "RPT-tenanta-IDEM-710b1c1dbacba216fe1f02ff",
+      "forecast": {
+        "metric": "daily_detection_count",
+        "unit": "detections",
+        "siteId": "site-a",
+        "timezone": "Asia/Calcutta",
+        "sourceRevision": "",
+        "watermark": "",
+        "capturedAt": "2026-10-02T05:59:17.961Z"
+      },
+      "incidentSnapshot": {
+        "schemaVersion": "reports.incident-summary.v2",
+        "source": "alerts.incidents.changes.page.v2",
+        "scope": {
+          "tenantId": "tenant-a",
+          "siteId": "site-a",
+          "cameraIds": [
+            "local-a",
+            "resource-a"
+          ],
+          "from": 1790917157961,
+          "to": 1790920757961,
+          "timezone": "Asia/Calcutta"
+        },
+        "metric": "grouped_incidents",
+        "timeBasis": "detection_event_time",
+        "timezone": "Asia/Calcutta",
+        "dimensions": [],
+        "buckets": {
+          "hourly": "available",
+          "daily": "available"
+        },
+        "capturedAt": "2026-10-02T04:44:12.124Z",
+        "journalCursor": {
+          "fromRevision": 168,
+          "throughRevision": 170,
+          "baselineComplete": true
+        },
+        "completeness": "complete",
+        "sourceContractVersion": "alerts.incidents.changes.page.v2",
+        "freshness": {
+          "status": "current",
+          "checkedAt": "2026-10-02T05:59:17.980Z",
+          "ownerRevision": 170
+        },
+        "missingData": [],
+        "identityEvidence": {
+          "revisionBasis": "alerts.incidents.changes.page.v2",
+          "ownerRevision": 170,
+          "completeness": "complete",
+          "overflow": false,
+          "sourceEventIds": [
+            "rule-episode:710e7138a9055750362012948112bcb523cb86db607efcb4f58f845d91b89665"
+          ],
+          "incidentIds": [
+            "022b4fe9-d7ed-4e09-8865-d7be2a0d60b9"
+          ]
+        }
+      },
+      "siteSources": {
+        "forensics": {
+          "source": "forensics.report.site-summary",
+          "timeBasis": "Forensics searches created in the half-open report window [from, to); owner snapshot capturedAt.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lpr": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprPolicies": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "lprDecisions": {
+          "source": "lpr.report_summary",
+          "timeBasis": "Visits whose entry time falls in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordings": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingMedia": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "recordingPlayback": {
+          "source": "recordings.report_summary",
+          "timeBasis": "Recording intervals overlapping the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlist": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "watchlistProfiles": {
+          "source": "watchlist.report_summary",
+          "timeBasis": "Watchlist decision records in the half-open report window [from, to).",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "notifications": {
+          "source": "notification-deliveries.summary",
+          "timeBasis": "Alert-owned notification delivery states for source alerts in [from, to), captured at report generation.",
+          "status": "unavailable",
+          "reason": "Owner read failed or returned invalid scope or facts."
+        },
+        "systemHealth": {
+          "status": "partial",
+          "source": "topology.cameras + live_state.current_status",
+          "timeBasis": "Current camera status snapshot captured at 2026-10-02T05:59:18.073Z; historical uptime is unavailable.",
+          "metrics": {
+            "configuredCameras": 1,
+            "onlineCameras": 0,
+            "degradedCameras": 0,
+            "confirmedOfflineCameras": 0,
+            "unreportedCameras": 1
+          },
+          "reason": "Counts are scoped to configured cameras at this site. Missing or unrecognized live state is unreported, not offline. This point-in-time snapshot does not establish historical uptime."
+        }
+      }
+    }
+  ],
+  "closed": true
+}

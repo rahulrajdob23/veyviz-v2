@@ -1,0 +1,2 @@
+{"type":"w06_business_progress","phase":"supervision_requested","pid":16076,"parentPid":12064,"mode":"business","actualPty":true}
+{"artifact":"W06-resume-first-failure-2026-10-05T07-23-24.715Z.json","completed":false,"error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"business_supervision_ACK_timeout"}}

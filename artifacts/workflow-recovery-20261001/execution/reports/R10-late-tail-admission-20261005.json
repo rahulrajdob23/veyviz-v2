@@ -1,0 +1,103 @@
+{
+  "family": "R10",
+  "classification": "Prepared partial late event tail only; root admission pending; not family acceptance",
+  "capturedAt": "2026-10-05T07:41:42.984Z",
+  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
+  "tenantId": "tenant-a",
+  "scope": {
+    "tenantId": "tenant-a",
+    "siteId": "site-a",
+    "cameraIds": [
+      "resource-a",
+      "local-a"
+    ],
+    "timezone": "UTC",
+    "from": 1783641600000,
+    "to": 1790899200000
+  },
+  "expectedRevision": 170,
+  "timezones": [
+    "UTC",
+    "Asia/Calcutta"
+  ],
+  "retainedReadPreflight": {
+    "ownerRevision": 170,
+    "projectionRevision": 170,
+    "sourceAlerts": 170,
+    "ownerChanges": 170,
+    "detections": 170,
+    "baselineComplete": true,
+    "resetRequired": false,
+    "execution": "Read-only metadata inspection; no native owner instance or writer started"
+  },
+  "pins": {
+    "services/alerts/src/services/alerts-incident-changes.service.ts": "e7c2dfab0053ca5fce2d701ce130b651f6f49fbe18f2668b38ae20b11e6adc30",
+    "services/alerts/dist/services/alerts-incident-changes.service.js": "0ab6fc6d1a49690bafd963e0742f280e6e1b0a8603eb234b44983927ed4cf0d3",
+    "services/alerts/src/models/alerts-incident-change.model.ts": "6b86a5bf48f81fc42ac723f041acecf5774c2b87269b18f913bf1cf96652d541",
+    "services/alerts/dist/models/alerts-incident-change.model.js": "095eb8d3b6f66ca5142ce12c848babb7d3146826bf1db586190058a4d1ec6f4c",
+    "services/reports/src/services/report-incident-projection.service.ts": "6f82c1182143434f97b634852296c6aab9e1015ae6de5473828c96ad6917a897",
+    "services/reports/dist/services/reports/src/services/report-incident-projection.service.js": "1ad7036a02148be367c78f58af9e3d679609641e588b0e2bb49fb71272610a2d",
+    "services/reports/src/services/report-incident-facts.ts": "9ef5720aa8fd8555c5b65b2bd8c9897e5febb7e2db749d67918fcc0a4e8a102b",
+    "services/reports/dist/services/reports/src/services/report-incident-facts.js": "143512e94aae23775f28cecae0143677350b3deabf3ac4c013bbd89d9b5e22e8",
+    "services/reports/src/models/incident-projection.model.ts": "9b9a0b199afeb98357189200459ae1a6daec516dfb4e4116b2c56815bce42ddb",
+    "services/reports/dist/services/reports/src/models/incident-projection.model.js": "6d9db844efab8d5a5b7844f6a485f59f346c6370a4199c61ea5caefa8fb81eee",
+    "artifacts/workflow-recovery-20261001/execution/reports/r3-r4-real-owner.json": "c360f517b6200217fda70d08a01209aec8b01d5f85e8986dfc4603cfcfec74cd",
+    "artifacts/workflow-recovery-20261001/execution/lpr-effects/runtime.cjs": "f664789d5ff07294110f4e0eb0eb0629d796ecbb47ffe1fd7318c25576125272"
+  },
+  "freshness": [
+    {
+      "source": "services/alerts/src/services/alerts-incident-changes.service.ts",
+      "dist": "services/alerts/dist/services/alerts-incident-changes.service.js",
+      "sourceMs": 1790881240717.0225,
+      "distMs": 1791095658945.4036,
+      "fresh": true
+    },
+    {
+      "source": "services/alerts/src/models/alerts-incident-change.model.ts",
+      "dist": "services/alerts/dist/models/alerts-incident-change.model.js",
+      "sourceMs": 1790849945136.1804,
+      "distMs": 1791095658896.3115,
+      "fresh": true
+    },
+    {
+      "source": "services/reports/src/services/report-incident-projection.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-incident-projection.service.js",
+      "sourceMs": 1790910524662.0605,
+      "distMs": 1791126323941.5073,
+      "fresh": true
+    },
+    {
+      "source": "services/reports/src/services/report-incident-facts.ts",
+      "dist": "services/reports/dist/services/reports/src/services/report-incident-facts.js",
+      "sourceMs": 1790910578708.873,
+      "distMs": 1791126322909.5261,
+      "fresh": true
+    },
+    {
+      "source": "services/reports/src/models/incident-projection.model.ts",
+      "dist": "services/reports/dist/services/reports/src/models/incident-projection.model.js",
+      "sourceMs": 1790849945279.5254,
+      "distMs": 1791126319661.5488,
+      "fresh": true
+    }
+  ],
+  "mainSha": "e9a1d11bf8b83a009856cc91ffd1f1ca653f3355d3a5212cb8872a060c3b85fa",
+  "coldSha": "0fcaad5ea045f15a6f39920ff2ed15d6f4194f1a26d9fc1ef057a2eeee215afd",
+  "remaining": [
+    "Actual source-contract bump unsupported under fixed v2; do not simulate by cursor corruption",
+    "Actual native snapshot-gap recovery not added or promoted from mock tests"
+  ],
+  "proposedEffects": [
+    "One new labeled late source row in retained isolated alerts collection and one actual native appendInSession create change",
+    "One native Reports catchup of that revision with original rows/saved reports preserved",
+    "One independent fresh process read after actual main exit0"
+  ],
+  "excluded": [
+    "New database/store",
+    "Backfill",
+    "User/grant/session mutation",
+    "Owner TCP/browser/build starts",
+    "Provider messages",
+    "Rollout"
+  ]
+}

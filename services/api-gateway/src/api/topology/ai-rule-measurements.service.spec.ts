@@ -7,15 +7,49 @@ jest.mock('../../common/production-observability', () => ({
   recordQueueBreachIngestion: jest.fn(),
 }));
 
-import { of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
 import { AiRuleMeasurementsService } from './ai-rule-measurements.service';
+import type { CanonicalCameraMeasurementFrameV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+import type { RequestUser } from '../../auth/types';
 
 describe('AiRuleMeasurementsService gateway client', () => {
+  it('refuses a mismatched measurement body tenant before any owner RPC or accepted telemetry', async () => {
+    const topologySend = jest.fn();
+    const analyticsSend = jest.fn();
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-b', eventId: 'evt-wrong-tenant' })).rejects.toMatchObject({ status: 403 });
+    expect(topologySend).not.toHaveBeenCalled();
+    expect(analyticsSend).not.toHaveBeenCalled();
+    expect(recordQueueBreachIngestion).not.toHaveBeenCalled();
+  });
+
+  it.each(['topology', 'analytics'] as const)('preserves a typed %s owner refusal without a generic 500 or accepted effect', async (owner) => {
+    const topologySend = jest.fn().mockReturnValue(owner === 'topology' ? throwError(() => ({ statusCode: 404, message: 'criteria not found' })) :
+      of({ data: { accepted: true, event: { tenantId: 'tenant-a', eventId: 'evt-1' }, criteria: {} } }));
+    const analyticsSend = jest.fn().mockReturnValue(throwError(() => ({ statusCode: 409,
+      message: 'AI measurement replay conflicts with the original observation' })));
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-a', eventId: 'evt-1' })).rejects.toMatchObject({ status: owner === 'topology' ? 404 : 409 });
+    expect(topologySend).toHaveBeenCalledTimes(1);
+    expect(analyticsSend).toHaveBeenCalledTimes(owner === 'analytics' ? 1 : 0);
+    expect(recordQueueBreachIngestion).not.toHaveBeenCalled();
+  });
+
+  it('refuses a topology-validated event that loses authoritative tenant binding before analytics', async () => {
+    const topologySend = jest.fn().mockReturnValue(of({ data: { accepted: true, event: { tenantId: 'tenant-b', eventId: 'evt-1' }, criteria: {} } }));
+    const analyticsSend = jest.fn();
+    (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: topologySend }).mockReturnValueOnce({ send: analyticsSend });
+    const service = new AiRuleMeasurementsService();
+    await expect(service.ingest('tenant-a', { tenantId: 'tenant-a', eventId: 'evt-1' })).rejects.toMatchObject({ status: 403 });
+    expect(analyticsSend).not.toHaveBeenCalled();
+  });
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
 
@@ -69,7 +103,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
 
     await expect(
       service.ingest('tenant-a', {
-        tenantId: 'spoofed-tenant',
+        tenantId: 'tenant-a',
         eventId: 'evt-1',
       }),
     ).resolves.toEqual({
@@ -84,7 +118,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
       { cmd: 'ai-rule-measurements.validate' },
       expect.objectContaining({
         tenantId: 'tenant-a',
-        body: { tenantId: 'spoofed-tenant', eventId: 'evt-1' },
+        body: { tenantId: 'tenant-a', eventId: 'evt-1' },
         internalToken: 'internal-token',
       }),
     );
@@ -278,5 +312,53 @@ describe('AiRuleMeasurementsService gateway client', () => {
       },
     });
     expect(analyticsSend).not.toHaveBeenCalled();
+  });
+
+  describe('canonical V2 frame door', () => {
+    const body = { eventId: 'frame-1', registryId: 'camera-1' } as CanonicalCameraMeasurementFrameV2;
+    const user: RequestUser = {
+      sub: 'worker-1', tenantId: 'tenant-a', principalType: 'client',
+      authnMethod: 'service-client-mtls', roles: [], permissions: [], raw: {},
+    };
+    function makeService(response: unknown) {
+      const topologySend = jest.fn();
+      const analyticsSend = jest.fn().mockReturnValue(response);
+      (createInternalTcpClient as jest.Mock)
+        .mockReturnValueOnce({ send: topologySend })
+        .mockReturnValueOnce({ send: analyticsSend });
+      return { service: new AiRuleMeasurementsService(), analyticsSend, topologySend };
+    }
+
+    it.each(['accepted', 'duplicate', 'conflict'] as const)('preserves durable owner %s instead of inventing legacy acceptance', async (result) => {
+      const fixture = makeService(of({ data: { eventId: 'frame-1', result } }));
+      await expect(fixture.service.ingestFrame('tenant-a', body, user)).resolves.toEqual({ data: { eventId: 'frame-1', result } });
+      expect(fixture.analyticsSend).toHaveBeenCalledWith(
+        { cmd: 'analytics.measurement-frame.submit' },
+        { tenantId: 'tenant-a', body, publisherId: 'worker-1', internalToken: 'internal-token' },
+      );
+      expect(fixture.topologySend).not.toHaveBeenCalled();
+    });
+
+    it('refuses malformed owner acknowledgments', async () => {
+      const fixture = makeService(of({ data: { accepted: true } }));
+      await expect(fixture.service.ingestFrame('tenant-a', body, user)).rejects.toThrow();
+    });
+
+    it.each([undefined, { ...user, principalType: 'user' as const }, { ...user, authnMethod: 'bearer' as const }, { ...user, tenantId: 'tenant-b' }])('requires matching authenticated machine identity', async (principal) => {
+      const fixture = makeService(of({ data: { eventId: 'frame-1', result: 'accepted' } }));
+      await expect(fixture.service.ingestFrame('tenant-a', body, principal)).rejects.toMatchObject({ name: 'ForbiddenException' });
+      expect(fixture.analyticsSend).not.toHaveBeenCalled();
+    });
+
+    it('times out without an accepted acknowledgment or a second send', async () => {
+      jest.useFakeTimers();
+      try {
+        const fixture = makeService(NEVER);
+        const rejected = expect(fixture.service.ingestFrame('tenant-a', body, user)).rejects.toMatchObject({ code: 'TIMEOUT' });
+        await jest.advanceTimersByTimeAsync(5001);
+        await rejected;
+        expect(fixture.analyticsSend).toHaveBeenCalledTimes(1);
+      } finally { jest.useRealTimers(); }
+    });
   });
 });

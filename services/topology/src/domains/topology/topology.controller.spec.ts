@@ -1,3 +1,7 @@
+import { PATTERN_METADATA } from '@nestjs/microservices/constants';
+import { DRAWING_PRESENTATION_LIST } from '@veyviz/shared/dist/domain/drawing-presentation';
+import { TopologyDomainController } from './topology.controller';
+import type { TopologyDomainService } from './topology.service';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -59,5 +63,20 @@ describe('Topology ownership boundary', () => {
     ]) {
       expect(existsSync(join(__dirname, relativePath))).toBe(false);
     }
+  });
+});
+
+describe('Drawing presentation additive RPC contract', () => {
+  it('registers the shared command and preserves drawing-rule.list', async () => {
+    expect(Reflect.getMetadata(PATTERN_METADATA, TopologyDomainController.prototype.drawingPresentationList))
+      .toEqual([{ cmd: DRAWING_PRESENTATION_LIST }]);
+    expect(Reflect.getMetadata(PATTERN_METADATA, TopologyDomainController.prototype.drawingRuleList))
+      .toEqual([{ cmd: 'drawing-rule.list' }]);
+    const result = { tenantId: 'tenant-a', items: [] };
+    const owner = { drawingPresentationList: jest.fn().mockResolvedValue(result) };
+    const controller = new TopologyDomainController(owner as unknown as TopologyDomainService);
+    const request = { internalToken: 'test-token', tenantId: 'tenant-a', registryIds: ['registry-a'] };
+    await expect(controller.drawingPresentationList(request)).resolves.toEqual(result);
+    expect(owner.drawingPresentationList).toHaveBeenCalledWith(request);
   });
 });

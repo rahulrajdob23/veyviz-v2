@@ -1,0 +1,552 @@
+{
+  "receipt": "MR04-independent-cold-2026-10-04T04-54-58.715Z-305d91cb-409a-4c15-9f68-b65a5a899f9a.json",
+  "receiptSHA": "a2aa5197ef16aa1d576a41000f0c062332cd45c50a22fedc09f69168e6e97165",
+  "helper": "MR04-independent-cold.cjs",
+  "helperSHA": "a6c05e0d1f364bc1da15645536f3e5a4ea97d0fcdc1f3ecdb44da2e74df0f6c7",
+  "completed": true,
+  "exitCode": 0,
+  "heapMiB": 192,
+  "databases": 11,
+  "checks": 34,
+  "nativeGuardedDetailReads": 25,
+  "originals": [
+    {
+      "file": "two-rule-policy-frame-2026-10-02T13-20-56.567Z-3047ee62-1761-4705-9485-4f84e9377cd6.json",
+      "sha": "13f80fc296a0e9f9fb635ab1446576d18eae6e7f01c7331996f387524596ab19"
+    },
+    {
+      "file": "two-rule-frame-alerts-2026-10-02T12-38-54.746Z-bc5d1eaa-72fe-463f-8bc0-8f3a27db70c9.json",
+      "sha": "553529da7c0de07e9f55004ac8d4d4d6bbe0700bc6bcb139d13c1e867dd908a9"
+    }
+  ],
+  "custody": {
+    "name": "current-source-dist-helper-original-custody-explicit-historical-qualification",
+    "pass": true,
+    "pairs": 36,
+    "originalPairs": 35,
+    "historicalChanged": [
+      "services/alerts/src/app.service.ts",
+      "services/topology/src/domains/topology/topology.service.ts",
+      "services/topology/src/services/cameras.service.ts",
+      "services/api-gateway/src/common/problem.filter.ts"
+    ],
+    "absentHistoricalPins": [
+      "services/alerts/src/common/internal-tcp-client.ts"
+    ]
+  },
+  "cases": [
+    {
+      "family": "policy",
+      "name": "schedule",
+      "dbName": "workflow_two_rules_583c280db6a842f7a656abf53d30cb80",
+      "tenantId": "tenant-e84ecc3e-33ca-4f60-9b31-53846b0f3dc6",
+      "collections": 20,
+      "rows": 44,
+      "wholeBeforeSHA": "86cfb49d3179b2e23ac552a29b3af2f51a1cc09b7ac2d0e0190e9ee03e9338d8",
+      "wholeAfterSHA": "86cfb49d3179b2e23ac552a29b3af2f51a1cc09b7ac2d0e0190e9ee03e9338d8",
+      "nativeCounts": {
+        "measurement_inbox": 4,
+        "measurement_current_state": 2,
+        "measurement_history": 2,
+        "rule_episodes": 2,
+        "analytics_business_outbox": 7,
+        "alerts": 6,
+        "alerts_incident_journal": 6,
+        "alerts_incident_changes": 6
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-b3a25e34019fe3f529da9b717b79e0d181b22107",
+          "active": false,
+          "phase": "closed",
+          "closeReason": "schedule_ended",
+          "openedAt": 1791174600000,
+          "closedAt": 1791174660000,
+          "cooldownUntil": 1791174660000,
+          "lastEvidenceAt": 1791174659000
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 4
+        },
+        {
+          "ruleId": "queue-rule",
+          "status": "closed",
+          "detectionCount": 2,
+          "closedAt": 1791174660000,
+          "closeReason": "schedule_ended"
+        }
+      ],
+      "retainedPolicySteps": 5,
+      "reads": 6
+    },
+    {
+      "family": "policy",
+      "name": "reset-cooldown",
+      "dbName": "workflow_two_rules_2870ce3a97d349e89f5b57edf04c24e5",
+      "tenantId": "tenant-64e6355e-9d3e-44a2-9718-4cc2a6b7919b",
+      "collections": 20,
+      "rows": 72,
+      "wholeBeforeSHA": "d2e5e9fd8d15ab5d557f3f68160fb39926cd323e044aa97932841ba2504edae1",
+      "wholeAfterSHA": "d2e5e9fd8d15ab5d557f3f68160fb39926cd323e044aa97932841ba2504edae1",
+      "nativeCounts": {
+        "measurement_inbox": 8,
+        "measurement_current_state": 2,
+        "measurement_history": 4,
+        "rule_episodes": 3,
+        "analytics_business_outbox": 12,
+        "alerts": 11,
+        "alerts_incident_journal": 11,
+        "alerts_incident_changes": 11
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3",
+          "active": false,
+          "phase": "closed",
+          "closeReason": "condition_cleared",
+          "openedAt": 1791174599000,
+          "closedAt": 1791174615000,
+          "cooldownUntil": 1791174635000,
+          "lastEvidenceAt": 1791174614000
+        },
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-1dd25bf7945d485cb3dc03c50b5e5868dabeac88",
+          "active": true,
+          "phase": "open",
+          "openedAt": 1791174635000,
+          "lastEvidenceAt": 1791174635000,
+          "predecessorEpisodeId": "ep-b3977f437e6fa7f3a9f3fed32f2363a048b384e3"
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 8
+        },
+        {
+          "ruleId": "queue-rule",
+          "status": "closed",
+          "detectionCount": 2,
+          "closedAt": 1791174615000,
+          "closeReason": "condition_cleared"
+        },
+        {
+          "ruleId": "queue-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "retainedPolicySteps": 9,
+      "reads": 11
+    },
+    {
+      "family": "boundary",
+      "name": "neither",
+      "dbName": "workflow_two_rules_93881bae2b49438aa68c4f61cfd8be5b",
+      "tenantId": "tenant-664d6eb2-f59b-4fdc-8412-72bd01c3f475",
+      "collections": 19,
+      "rows": 8,
+      "wholeBeforeSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "wholeAfterSHA": "43514199991997c7c3f644e24ea843feb043b8e71445c21270cbabc4b2204d09",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 0,
+        "analytics_business_outbox": 0,
+        "alerts": 0,
+        "alerts_incident_journal": 0,
+        "alerts_incident_changes": 0
+      },
+      "queueEpisodes": [],
+      "incidents": [],
+      "boundary": {
+        "comparison": "gte",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          0,
+          0
+        ],
+        "originalOpenings": 0
+      },
+      "reads": 0
+    },
+    {
+      "family": "boundary",
+      "name": "queue-only",
+      "dbName": "workflow_two_rules_5be1d8b5559745dfa74667d30ce8ead7",
+      "tenantId": "tenant-3f04abce-f178-4a07-a048-211ca856729e",
+      "collections": 20,
+      "rows": 17,
+      "wholeBeforeSHA": "42f11d1ec3e79929ffa0ae03215c74482c3504e69cdeb25f041b9cdf06848b1d",
+      "wholeAfterSHA": "42f11d1ec3e79929ffa0ae03215c74482c3504e69cdeb25f041b9cdf06848b1d",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 1,
+        "analytics_business_outbox": 1,
+        "alerts": 1,
+        "alerts_incident_journal": 1,
+        "alerts_incident_changes": 1
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-6cd1d294a6ca9db8772e812479c30db5399a8d3f",
+          "active": true,
+          "phase": "open"
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "queue-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "boundary": {
+        "comparison": "gte",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          12,
+          0
+        ],
+        "originalOpenings": 1
+      },
+      "reads": 1
+    },
+    {
+      "family": "boundary",
+      "name": "crowd-only",
+      "dbName": "workflow_two_rules_3480c248156749eb89c5d645fa0003bf",
+      "tenantId": "tenant-dc18e745-ff1d-4b7d-a156-95fc254230da",
+      "collections": 20,
+      "rows": 17,
+      "wholeBeforeSHA": "1eb3c417aa64bdd25646b8c73c36a04e81757b9cac31a2be529ed22347b0252f",
+      "wholeAfterSHA": "1eb3c417aa64bdd25646b8c73c36a04e81757b9cac31a2be529ed22347b0252f",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 1,
+        "analytics_business_outbox": 1,
+        "alerts": 1,
+        "alerts_incident_journal": 1,
+        "alerts_incident_changes": 1
+      },
+      "queueEpisodes": [],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "boundary": {
+        "comparison": "gte",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          0,
+          20
+        ],
+        "originalOpenings": 1
+      },
+      "reads": 1
+    },
+    {
+      "family": "boundary",
+      "name": "both",
+      "dbName": "workflow_two_rules_e26b5bf82c0f4f8c9d7ed524a57acc3d",
+      "tenantId": "tenant-57be13e0-15e3-45ec-b9ac-e03e1a754f20",
+      "collections": 20,
+      "rows": 25,
+      "wholeBeforeSHA": "e2bb8f434ad5b2d82009e426d1196b7396284f95b2ef0cf74970f2d83f6be761",
+      "wholeAfterSHA": "e2bb8f434ad5b2d82009e426d1196b7396284f95b2ef0cf74970f2d83f6be761",
+      "nativeCounts": {
+        "measurement_inbox": 2,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 2,
+        "analytics_business_outbox": 3,
+        "alerts": 2,
+        "alerts_incident_journal": 2,
+        "alerts_incident_changes": 2
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-00bc2a32e3c3da5fdf4807f35dfa337aca177e5a",
+          "active": false,
+          "phase": "closed",
+          "closeReason": "condition_cleared"
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 1
+        },
+        {
+          "ruleId": "queue-rule",
+          "status": "closed",
+          "detectionCount": 1,
+          "closeReason": "condition_cleared"
+        }
+      ],
+      "boundary": {
+        "comparison": "gte",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          12,
+          20
+        ],
+        "originalOpenings": 2
+      },
+      "reads": 2
+    },
+    {
+      "family": "boundary",
+      "name": "both-below",
+      "dbName": "workflow_two_rules_6ce7494b3b1b4fb3b6c79813cf82ce86",
+      "tenantId": "tenant-1e55f5dc-f8e0-498d-b0a4-c270aeec8b50",
+      "collections": 19,
+      "rows": 8,
+      "wholeBeforeSHA": "1445bceeb33afad87795129d0b668e4bcefb47083f41b1d04ab6be4a07aacdc2",
+      "wholeAfterSHA": "1445bceeb33afad87795129d0b668e4bcefb47083f41b1d04ab6be4a07aacdc2",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 0,
+        "analytics_business_outbox": 0,
+        "alerts": 0,
+        "alerts_incident_journal": 0,
+        "alerts_incident_changes": 0
+      },
+      "queueEpisodes": [],
+      "incidents": [],
+      "boundary": {
+        "comparison": "gt",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          9,
+          14
+        ],
+        "originalOpenings": 0
+      },
+      "reads": 0
+    },
+    {
+      "family": "boundary",
+      "name": "both-equal",
+      "dbName": "workflow_two_rules_21e07ce65d2d49cea9be8c1fc7c2ba0a",
+      "tenantId": "tenant-4687b721-1e3f-440c-9931-5ce54750c78b",
+      "collections": 19,
+      "rows": 8,
+      "wholeBeforeSHA": "7f1c1513a4bb79acaf169af203244d9aae8d8685fed37e34e7f7082bd0588b60",
+      "wholeAfterSHA": "7f1c1513a4bb79acaf169af203244d9aae8d8685fed37e34e7f7082bd0588b60",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 0,
+        "analytics_business_outbox": 0,
+        "alerts": 0,
+        "alerts_incident_journal": 0,
+        "alerts_incident_changes": 0
+      },
+      "queueEpisodes": [],
+      "incidents": [],
+      "boundary": {
+        "comparison": "gt",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          10,
+          15
+        ],
+        "originalOpenings": 0
+      },
+      "reads": 0
+    },
+    {
+      "family": "boundary",
+      "name": "queue-just-above",
+      "dbName": "workflow_two_rules_e668502de0224c588cf0b6be948bd285",
+      "tenantId": "tenant-54649e91-5713-45fe-90f2-637b6962e4d4",
+      "collections": 20,
+      "rows": 17,
+      "wholeBeforeSHA": "9bb40999015bb87cdb32a78ed64e2d140c9a8f168aac0cbd9d9d3cc5a23c42b1",
+      "wholeAfterSHA": "9bb40999015bb87cdb32a78ed64e2d140c9a8f168aac0cbd9d9d3cc5a23c42b1",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 1,
+        "analytics_business_outbox": 1,
+        "alerts": 1,
+        "alerts_incident_journal": 1,
+        "alerts_incident_changes": 1
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-8af232655e52bad076de26e2f16c273a13569f6c",
+          "active": true,
+          "phase": "open"
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "queue-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "boundary": {
+        "comparison": "gt",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          11,
+          15
+        ],
+        "originalOpenings": 1
+      },
+      "reads": 1
+    },
+    {
+      "family": "boundary",
+      "name": "crowd-just-above",
+      "dbName": "workflow_two_rules_2e4002df5db540d59006cd23c72377e2",
+      "tenantId": "tenant-f5e80521-66ce-4886-88b7-52bbeaebb825",
+      "collections": 20,
+      "rows": 17,
+      "wholeBeforeSHA": "81c097e2b01f2c0aebc22533b47481b79c3a2f2b9aa8711243a9906781e008c7",
+      "wholeAfterSHA": "81c097e2b01f2c0aebc22533b47481b79c3a2f2b9aa8711243a9906781e008c7",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 1,
+        "analytics_business_outbox": 1,
+        "alerts": 1,
+        "alerts_incident_journal": 1,
+        "alerts_incident_changes": 1
+      },
+      "queueEpisodes": [],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "boundary": {
+        "comparison": "gt",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          10,
+          16
+        ],
+        "originalOpenings": 1
+      },
+      "reads": 1
+    },
+    {
+      "family": "boundary",
+      "name": "both-just-above",
+      "dbName": "workflow_two_rules_9f96f23658164e1f98806f8a6c680a40",
+      "tenantId": "tenant-9bd4f7a8-43fb-4d8e-97df-6c7642d99e02",
+      "collections": 20,
+      "rows": 23,
+      "wholeBeforeSHA": "6814aa57858addf6ec0037533264354aad6b66c148d658707d272dc0b6d899af",
+      "wholeAfterSHA": "6814aa57858addf6ec0037533264354aad6b66c148d658707d272dc0b6d899af",
+      "nativeCounts": {
+        "measurement_inbox": 1,
+        "measurement_current_state": 2,
+        "measurement_history": 1,
+        "rule_episodes": 2,
+        "analytics_business_outbox": 2,
+        "alerts": 2,
+        "alerts_incident_journal": 2,
+        "alerts_incident_changes": 2
+      },
+      "queueEpisodes": [
+        {
+          "ruleId": "queue-rule",
+          "episodeId": "ep-e2c583616aa566cfb3b7e934f4cecb0a83354d2a",
+          "active": true,
+          "phase": "open"
+        }
+      ],
+      "incidents": [
+        {
+          "ruleId": "crowd-rule",
+          "status": "active",
+          "detectionCount": 1
+        },
+        {
+          "ruleId": "queue-rule",
+          "status": "active",
+          "detectionCount": 1
+        }
+      ],
+      "boundary": {
+        "comparison": "gt",
+        "limits": [
+          10,
+          15
+        ],
+        "readings": [
+          11,
+          16
+        ],
+        "originalOpenings": 2
+      },
+      "reads": 2
+    }
+  ],
+  "limits": [
+    "Retained actual strict Gateway HTTP/native Analytics transaction/outbox/Alerts/Topology prefix; no new ingestion or publication.",
+    "Current internal-token-validated native detection detail reads; controlled original principal/projection/model input remains synthetic. No mTLS/DeviceIdentity/physical inference claim.",
+    "Whole raw equality covers CURRENT before/after only; historical whole raw BSON baseline absent. Original selected primitive identity/count/policy facts compared exactly.",
+    "IncidentDetail skipped because it invokes closeStaleIncidents; incident/episode identities and states read directly. No sweep/DST/new policy scenarios."
+  ],
+  "connectionsClosed": true,
+  "noListeners": true,
+  "noIngestion": true,
+  "noClone": true
+}

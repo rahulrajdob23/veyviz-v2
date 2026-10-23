@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -11,6 +12,9 @@ import {
 } from './rpc-http-error';
 
 describe('rpc http error translation', () => {
+  it('preserves owner evidence unavailable status', () => {
+    expect(() => throwRpcHttpException({statusCode:410,message:'Evidence unavailable'})).toThrow(GoneException);
+  });
   it('maps direct bad request envelopes', () => {
     expect(() =>
       throwRpcHttpException({

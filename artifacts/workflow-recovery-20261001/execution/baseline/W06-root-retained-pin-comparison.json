@@ -1,0 +1,48 @@
+{
+  "inventory": "W06-setup-freeze.json",
+  "checked": 386,
+  "unchanged": 378,
+  "mismatches": [
+    {
+      "path": "libs/shared/dist/domain/camera-calibration.js",
+      "expected": "becf0474ec91a8d1be97d3fcf04df4c097fffd0723963cf7c303071f15ee3442",
+      "actual": "7f303a27c4da1dfc8b1f14f07396b336084d44406bdb5c79617a3b54afcdeaec"
+    },
+    {
+      "path": "libs/shared/src/domain/camera-calibration.ts",
+      "expected": "c32c316486bfb1c608d318e0195c3729771694d7022045dc908610572dd9c7ba",
+      "actual": "8df23e93cd67552efc146a6934e81e243ea7d219e2a1f6d1b4971709bb9a1d9c"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.ts",
+      "expected": "b6a770e9e5cf4ddeb87edf4446c74234baa6d182044a6b8e42ba26b5c4b4ce58",
+      "actual": "c8861df819b07b0710519c8a13683c81642e3c332827aca5863b028da4b84868"
+    },
+    {
+      "path": "services/topology/src/models/camera-calibration.model.ts",
+      "expected": "f01959ed06a5993843ec58aed12e709eccdf98c3a6ce0dc1e49252a377fad724",
+      "actual": "fb6c76cbe523d47fee34ce6856ab8f229168ae5ad9077743f2f3a65ba4946132"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibrations.service.ts",
+      "expected": "6fec3a1a028d9e27ef0e2fe6312dad97e0a59f8b0d7d7af88732ce1669eed1ec",
+      "actual": "d66ad7178bc13f633cba8d640514d12ee3023721ca0d3931baa52ae88fb7fa1d"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync-outbox.service.ts",
+      "expected": "0e1a8bac0a965a99de2b16c64c5dc4217c4995ec1bf20a4e480f66e38bf3dc09",
+      "actual": "4670ac29f5964c5a63a059bfe8bf9136ddebceba8272796d7a90edc3352d6cc7"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.service.ts",
+      "expected": "8f07d9610e91fe92b008c32f6d07ced3a3d2118dabc972b2680e26122ab817be",
+      "actual": "cce0a60d05da03c18ed61be2e72c3e414054f5f05e121029c33cfe93af1709eb"
+    },
+    {
+      "path": "services/topology/src/services/topology-sync.utils.ts",
+      "expected": "67ede904bd11e408bad0653020acb0764162f3e4b69da988162a4307d8c27b1e",
+      "actual": "13ff880c5f87c2bc6b24c962bc470ae701351f64543ba9cea67201d33593adc6"
+    }
+  ],
+  "qualification": "Whole retained inventory comparison only; consumed revision admission remains separate"
+}

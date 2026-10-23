@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "originalAdmission": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-three-replacements-ROOT-ADMITTED-native01.json",
+    "sha256": "aae049af9a0e0c8fffe115869573cdc49f67a1f0ae95cd007872d3cbeb160ec2"
+  },
+  "correctedPacket": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-three-replacements-PATH-CORRECTED-native02.json",
+    "sha256": "8238703b289065e8fd2ef7cab278bf6d108cea59a85fb2bc265f1b2d2a63892a"
+  },
+  "diagnosis": {
+    "path": "E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/baseline/signing-attempt01-guard2085-exact-diagnosis-20261006.json",
+    "sha256": "d12c7bd1585583ddf04a9c25369a42bc3032fb1b1e191309bdc486160055e0eb"
+  },
+  "onlyChangedField": "currentSigningConfig.path",
+  "change": "Forward slash representation to exact canonical Windows path of same file",
+  "originalApprovedFlagsPreserved": true,
+  "configSHA256Unchanged": "f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b",
+  "exactGuard2085ExecutedAfterCorrection": true,
+  "allFourMismatchOperandsFalse": true,
+  "originalFailedAttemptPreserved": true,
+  "newAttempt": "native-three-20261006-attempt02",
+  "cachedProofRechecks": 0,
+  "rootApprovalReruns": 0,
+  "sourceEdits": 0,
+  "remoteCalls": 0,
+  "paidSubmissions": 0,
+  "rootReviewOfMetadataCorrectionPending": true
+}

@@ -1,3 +1,4 @@
+import { insightsT, type InsightsTranslator } from './insightsTranslation';
 import type {
   MobileOperatorFact,
   MobileOperatorSiteFactSnapshot,
@@ -40,88 +41,41 @@ export type InsightsPeopleCopy = {
   saveReportingTime: string;
 };
 
-const COPY: Record<InsightsLanguage, InsightsPeopleCopy> = {
-  en: {
-    peopleCounts: 'People counts',
-    peopleInsideNow: 'People inside now',
-    mallPeopleEstimate: 'Mall people estimate',
-    directCameraReading: 'Direct camera reading',
-    openingBalanceMethod: 'Opening count + entries − exits',
-    latestMovement: 'Latest movement',
-    reportingDay: 'Reporting day',
-    entered: 'entered',
-    exited: 'exited',
-    good: 'Good',
-    stale: 'Out of date',
-    incomplete: 'Some camera data missing',
-    unavailable: 'Unavailable',
-    observed: 'Observed',
-    observedUnknown: 'Observation time unavailable',
-    dataMissing: 'Setup or complete camera data is missing',
-    reportingTimeUnavailable: 'Reporting time is unavailable',
-    dayStarts: 'day starts',
-    loading: 'Loading people counts…',
-    denied: 'Your account cannot view people counts for this site.',
-    loadFailed: 'People counts could not be loaded. Pull down to try again.',
-    unavailableHere: 'People counts are not switched on for this site.',
-    signInAgain: 'Sign in again to view people counts.',
-    offline: 'Reconnect to load current people counts.',
-    staleData: 'These saved people counts may be out of date.',
-    noFacts: 'No approved people-count areas or entrances are configured for this site.',
-    setupIncomplete: 'Setup incomplete',
-    exteriorSetupMissing: 'The exterior entrances and exits have not been confirmed.',
-    completeExteriorSetup:
-      'Add and confirm every exterior entrance and exit before using a whole-site estimate.',
-    confirmExteriorCoverage:
-      'Confirm that every exterior entrance and exit is covered once before using this estimate.',
-    addOpeningCount: 'Add the opening people count and its exact time before using this estimate.',
-    saveReportingTime: 'Save the reporting timezone and day start before using this estimate.',
-  },
-  ar: {
-    peopleCounts: 'أعداد الأشخاص',
-    peopleInsideNow: 'الأشخاص في الداخل الآن',
-    mallPeopleEstimate: 'تقدير عدد الأشخاص في المركز',
-    directCameraReading: 'قراءة مباشرة من الكاميرا',
-    openingBalanceMethod: 'العدد الافتتاحي + الدخول − الخروج',
-    latestMovement: 'آخر حركة',
-    reportingDay: 'يوم التقارير',
-    entered: 'دخلوا',
-    exited: 'خرجوا',
-    good: 'جيد',
-    stale: 'قديمة',
-    incomplete: 'بعض بيانات الكاميرا مفقودة',
-    unavailable: 'غير متاح',
-    observed: 'تمت المشاهدة',
-    observedUnknown: 'وقت المشاهدة غير متاح',
-    dataMissing: 'الإعداد أو بيانات الكاميرا الكاملة مفقودة',
-    reportingTimeUnavailable: 'وقت التقارير غير متاح',
-    dayStarts: 'يبدأ اليوم',
-    loading: 'جارٍ تحميل أعداد الأشخاص…',
-    denied: 'لا يمكن لهذا الحساب عرض أعداد الأشخاص في هذا الموقع.',
-    loadFailed: 'تعذر تحميل أعداد الأشخاص. اسحب للأسفل للمحاولة مرة أخرى.',
-    unavailableHere: 'أعداد الأشخاص غير مفعلة لهذا الموقع.',
-    signInAgain: 'سجّل الدخول مرة أخرى لعرض أعداد الأشخاص.',
-    offline: 'أعد الاتصال لتحميل أعداد الأشخاص الحالية.',
-    staleData: 'قد تكون أعداد الأشخاص المحفوظة هذه قديمة.',
-    noFacts: 'لا توجد مناطق أو مداخل معتمدة لعد الأشخاص في هذا الموقع.',
-    setupIncomplete: 'الإعداد غير مكتمل',
-    exteriorSetupMissing: 'لم يتم تأكيد المداخل والمخارج الخارجية.',
-    completeExteriorSetup: 'أضف كل مدخل ومخرج خارجي وأكّد إعداده قبل استخدام تقدير الموقع بالكامل.',
-    confirmExteriorCoverage: 'أكّد تغطية كل مدخل ومخرج خارجي مرة واحدة قبل استخدام هذا التقدير.',
-    addOpeningCount: 'أضف عدد الأشخاص عند الافتتاح ووقته الدقيق قبل استخدام هذا التقدير.',
-    saveReportingTime: 'احفظ المنطقة الزمنية للتقارير ووقت بدء اليوم قبل استخدام هذا التقدير.',
-  },
-};
-
-export function resolveInsightsLanguage(
-  locale = Intl.DateTimeFormat().resolvedOptions().locale,
-  isRtl = false,
-): InsightsLanguage {
-  return isRtl || locale.toLowerCase().startsWith('ar') ? 'ar' : 'en';
-}
-
-export function insightsPeopleCopy(language: InsightsLanguage): InsightsPeopleCopy {
-  return COPY[language];
+export function insightsPeopleCopy(language: InsightsLanguage, tx: InsightsTranslator = insightsT): InsightsPeopleCopy {
+  return {
+    peopleCounts: tx('people.peopleCounts', { lng: language }),
+    peopleInsideNow: tx('people.peopleInsideNow', { lng: language }),
+    mallPeopleEstimate: tx('people.mallPeopleEstimate', { lng: language }),
+    directCameraReading: tx('people.directCameraReading', { lng: language }),
+    openingBalanceMethod: tx('people.openingBalanceMethod', { lng: language }),
+    latestMovement: tx('people.latestMovement', { lng: language }),
+    reportingDay: tx('people.reportingDay', { lng: language }),
+    entered: tx('people.entered', { lng: language }),
+    exited: tx('people.exited', { lng: language }),
+    good: tx('people.good', { lng: language }),
+    stale: tx('people.stale', { lng: language }),
+    incomplete: tx('people.incomplete', { lng: language }),
+    unavailable: tx('people.unavailable', { lng: language }),
+    observed: tx('people.observed', { lng: language }),
+    observedUnknown: tx('people.observedUnknown', { lng: language }),
+    dataMissing: tx('people.dataMissing', { lng: language }),
+    reportingTimeUnavailable: tx('people.reportingTimeUnavailable', { lng: language }),
+    dayStarts: tx('people.dayStarts', { lng: language }),
+    loading: tx('people.loading', { lng: language }),
+    denied: tx('people.denied', { lng: language }),
+    loadFailed: tx('people.loadFailed', { lng: language }),
+    unavailableHere: tx('people.unavailableHere', { lng: language }),
+    signInAgain: tx('people.signInAgain', { lng: language }),
+    offline: tx('people.offline', { lng: language }),
+    staleData: tx('people.staleData', { lng: language }),
+    noFacts: tx('people.noFacts', { lng: language }),
+    setupIncomplete: tx('people.setupIncomplete', { lng: language }),
+    exteriorSetupMissing: tx('people.exteriorSetupMissing', { lng: language }),
+    completeExteriorSetup: tx('people.completeExteriorSetup', { lng: language }),
+    confirmExteriorCoverage: tx('people.confirmExteriorCoverage', { lng: language }),
+    addOpeningCount: tx('people.addOpeningCount', { lng: language }),
+    saveReportingTime: tx('people.saveReportingTime', { lng: language }),
+  };
 }
 
 export type ProjectedFactQuality = {
@@ -192,15 +146,16 @@ export type ProjectedPeopleCounts = {
 export function projectOperatorFacts(
   snapshot: MobileOperatorSiteFactSnapshot,
   language: InsightsLanguage,
+  tx: InsightsTranslator = insightsT,
 ): ProjectedPeopleCounts {
-  const copy = insightsPeopleCopy(language);
+  const copy = insightsPeopleCopy(language, tx);
   return {
     language,
     rtl: language === 'ar',
     copy,
     reportingTime:
       snapshot.reportingTime.status === 'available'
-        ? `${snapshot.reportingTime.ianaTimezone} · ${copy.dayStarts} ${snapshot.reportingTime.businessDayStartsAt}`
+        ? tx('people.reportingTime', { lng: language, timezone: language === 'ar' ? `\u2066${snapshot.reportingTime.ianaTimezone}\u2069` : snapshot.reportingTime.ianaTimezone, time: reportingClock(snapshot.reportingTime.businessDayStartsAt, language) })
         : copy.reportingTimeUnavailable,
     areas: snapshot.areas.map((fact) => ({
       id: fact.scope.id,
@@ -244,7 +199,7 @@ export function projectOperatorFacts(
           value: factValue(estimate, language, copy),
           available: estimate.status === 'available',
           metricLabel: ['floor', 'named_area'].includes(estimate.scope.kind)
-            ? (language === 'ar' ? 'تقدير الإشغال' : 'Occupancy estimate')
+            ? tx('people.occupancyEstimate', { lng: language })
             : copy.mallPeopleEstimate,
           methodLabel: copy.openingBalanceMethod,
           quality: qualityLabel(estimate, copy),
@@ -364,4 +319,11 @@ export function formatOperatorCount(value: number, language: InsightsLanguage): 
     maximumFractionDigits: 0,
     useGrouping: true,
   }).format(value);
+}
+
+function reportingClock(clock: string, language: InsightsLanguage): string {
+  const match = /^(\d{2}):(\d{2})$/.exec(clock);
+  if (!match || language === 'en') return clock;
+  return new Intl.DateTimeFormat('ar-u-nu-arab', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })
+    .format(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
 }

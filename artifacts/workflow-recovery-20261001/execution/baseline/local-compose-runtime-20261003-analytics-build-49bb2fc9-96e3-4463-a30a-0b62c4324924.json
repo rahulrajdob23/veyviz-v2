@@ -1,0 +1,10 @@
+{
+  "buildId": "49bb2fc9-96e3-4463-a30a-0b62c4324924",
+  "startedUtc": "2026-10-03T01:48:24.9942453Z",
+  "pid": 18204,
+  "service": "analytics-service",
+  "stdoutLog": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\local-compose-runtime-20261003-analytics-build-49bb2fc9-96e3-4463-a30a-0b62c4324924.log",
+  "stderrLog": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\local-compose-runtime-20261003-analytics-build-49bb2fc9-96e3-4463-a30a-0b62c4324924.err.log",
+  "status": "running",
+  "composeProject": "workflow-recovery-local"
+}

@@ -1,0 +1,25 @@
+{
+  "phase": "read_only_transport_reuse",
+  "checks": [],
+  "status": "fail",
+  "runtimeMutation": false,
+  "acceptance": false,
+  "transport": {
+    "certificate": "..\\owners\\tls-local-test.crt",
+    "key": "..\\owners\\tls-local-test.key",
+    "notBefore": "2026-10-01T19:28:56.000Z",
+    "notAfter": "2026-10-02T19:28:56.000Z",
+    "subjectAlternativeNames": [
+      {
+        "type": 2,
+        "value": "localhost"
+      }
+    ]
+  },
+  "error": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "existing_loopback_TLS_certificate_expired"
+  },
+  "nativeExit": 1
+}

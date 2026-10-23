@@ -1,0 +1,737 @@
+{
+  "status": "failed",
+  "startedAt": "2026-10-02T20:48:46.422Z",
+  "checks": [
+    {
+      "id": "LP04",
+      "variant": "denied_entry: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-denied_entry",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "authorized_once: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_once",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "authorized_by_manager: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-authorized_by_manager",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "false_read: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-false_read",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "escalated: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-escalated",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    },
+    {
+      "id": "LP04",
+      "variant": "resolved: accepted save/detail transport failure → details retry → cold read",
+      "status": "failed",
+      "step": "Open owned visit owned-resolved",
+      "errorType": "AssertionError",
+      "error": "Saved-but-unavailable confirmation must retain keyboard focus within the dialog\n\nfalse !== true\n",
+      "frames": [
+        "    at E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:111:16",
+        "    at async check (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:28:90)",
+        "    at async main (E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-browser.cjs:89:7)"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/web-api/lpr/visit-sessions",
+      "status": 200
+    }
+  ],
+  "blockedMutations": [
+    {
+      "path": "/api/auth/_log",
+      "method": "POST"
+    }
+  ],
+  "productResponsesFulfilled": false,
+  "matrixVariants": [],
+  "limitations": [
+    "LP04 six real committed actions with blocked immediate detail transport; retry only owner details; native local JWE/controlled IAM identity leaves, no Keycloak, external delivery or physical gate proof."
+  ],
+  "currentStep": "Open owned visit owned-resolved",
+  "confirmations": [
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH001"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-denied_entry"
+        },
+        {
+          "label": "Decision",
+          "value": "Denied entry"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a denied-entry decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH002"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_once"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized once"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-once decision to this visit history; it does not open or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH003"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-authorized_by_manager"
+        },
+        {
+          "label": "Decision",
+          "value": "Authorized by manager"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an authorized-by-manager decision to this visit history; it does not verify the manager or control the gate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH004"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-false_read"
+        },
+        {
+          "label": "Decision",
+          "value": "False read"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a false-read decision to this visit history; it does not delete the detection."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH005"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-escalated"
+        },
+        {
+          "label": "Decision",
+          "value": "Escalated"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds an escalation decision and asks Alerts to create an alert. Notification delivery is separate."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "facts": [
+        {
+          "label": "Plate",
+          "value": "SYNTH006"
+        },
+        {
+          "label": "Visit",
+          "value": "owned-resolved"
+        },
+        {
+          "label": "Decision",
+          "value": "Resolved"
+        },
+        {
+          "label": "What this records",
+          "value": "Adds a resolved decision to this visit history."
+        },
+        {
+          "label": "Scope",
+          "value": "This records an LPR decision for this visit only. It does not change vehicle policy or operate a gate."
+        }
+      ]
+    }
+  ],
+  "focusObservations": [
+    {
+      "visitId": "owned-denied_entry",
+      "decision": "denied_entry",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable denied_entry note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable denied_entry note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    },
+    {
+      "visitId": "owned-authorized_once",
+      "decision": "authorized_once",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable authorized_once note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable authorized_once note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    },
+    {
+      "visitId": "owned-authorized_by_manager",
+      "decision": "authorized_by_manager",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable authorized_by_manager note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable authorized_by_manager note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    },
+    {
+      "visitId": "owned-false_read",
+      "decision": "false_read",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable false_read note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable false_read note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    },
+    {
+      "visitId": "owned-escalated",
+      "decision": "escalated",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable escalated note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable escalated note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    },
+    {
+      "visitId": "owned-resolved",
+      "decision": "resolved",
+      "focusRetained": false,
+      "focusDiagnostic": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "role": null,
+          "text": "[body]"
+        },
+        "events": [
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable resolved note",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusin",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": false,
+              "inside": true
+            },
+            "related": {
+              "tag": "TEXTAREA",
+              "id": "lpr-visit-decision-note",
+              "role": null,
+              "text": "Saved unavailable resolved note",
+              "disabled": false,
+              "inside": true
+            }
+          },
+          {
+            "type": "focusout",
+            "target": {
+              "tag": "BUTTON",
+              "id": "",
+              "role": null,
+              "text": "Save decision",
+              "disabled": true,
+              "inside": true
+            },
+            "related": {
+              "inside": false
+            }
+          }
+        ],
+        "dialogTabIndex": -1
+      }
+    }
+  ],
+  "failureUi": {
+    "bodyText": "Watchlist\nLive Feed\nLPR\nSite Topology\nSystem Settings\nSign out\nDashboard\nAll sites\nEnglish\nE\nVISITS IN SELECTED TIME RANGE\n12\nAll matches for the selected camera (if set); excludes plate search, policy and page filters.\nMONITORED VISITS ON THIS PAGE\n0\nALLOWED VISITS ON THIS PAGE\n0\nRESTRICTED VISITS ON THIS PAGE\n0\nActive policies on this page: 12\nOPEN VISITS ON THIS PAGE\n0\nExited on this page: 0 • Avg dwell in range 0m\nAll\nMonitored\nAllowed\nRestricted\nNo special policy\nRefresh\nFilters\nExport\nAdd plate policy\nView\nLPR visit ledger\n\nEntry evidence leads by default. Exit evidence, recordings, and passenger logs stay attached to the same vehicle visit.\n\nPage 1 of 1\n#\tEVIDENCE\t\nPlate\n\t\nStatus\n\t\nCamera\n\t\nEntry\n\t\nExit\n\t\nDuration\n\tPASSENGERS\tACTIONS\n1\t\nNo image\n\t\nSYNTH003\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n2\t\nNo image\n\t\nSYNTH002\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n3\t\nNo image\n\t\nSYNTH010\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n4\t\nNo image\n\t\nSYNTH001\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n5\t\nNo image\n\t\nSYNTH012\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n6\t\nNo image\n\t\nSYNTH005\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n7\t\nNo image\n\t\nSYNTH004\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n8\t\nNo image\n\t\nSYNTH007\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n9\t\nNo image\n\t\nSYNTH011\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n10\t\nNo image\n\t\nSYNTH008\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n11\t\nNo image\n\t\nSYNTH006\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\n\n12\t\nNo image\n\t\nSYNTH009\nVehicle / 0%\n\t\nUnknown\nLog only\nInside site\n\t\nowned-camera\n--\n\t\nOct 3, 2026, 2:17 AM\nCapture direction: Unknown\n\t\n--\nExit pending\n\t\nUnavailable\n\t\n--\n\t\nROWS\n20\nPrevious\nNext\nVisit inspector\n\nReview evidence, confirm the session state, play back any recording the AI provided, and add operator-side visit details for passenger record keeping.\n\nSYNTH006\nowned-camera\nUnknown\nLog only\nInside site\nSESSION STATE\nInside site\nENTRY\nOct 3, 2026, 2:17 AM\nEXIT\n--\nDURATION\nUnavailable\nEVIDENCE TRAIL\nEntry snapshot: Evidence is restricted for your role\nExit snapshot: Evidence is restricted for your role\nRecording: Evidence is restricted for your role\nNo visit logs\nACTIONS\nVEHICLE POLICY\nAlert on Detection\nAllow Entry\nRestrict Entry\nConfigure policy\nESCALATION\nFlag to authorities\nVISIT RECORD\nAdd visit log\nVISIT DECISION\nResolved\nDenied entry\nAuthorized once\nAuthorized by manager\nFalse read\nEscalated\nResolved\nDECISION HISTORY\nResolved\nSaved unavailable resolved note\nOct 3, 2026, 2:19 AM\ne2e-admin\nView live\nSNAPSHOTS\nNo snapshots were attached to this visit session yet.\nRECORDINGS\nYou are not authorized to open or download recordings.\nPASSENGER AND VISIT DETAILS\nAdd visit log\nNo passenger or visit details have been recorded for this vehicle visit yet.\nClose",
+    "buttons": [
+      {
+        "label": "Alert on Detection",
+        "disabled": false
+      },
+      {
+        "label": "Allow Entry",
+        "disabled": false
+      },
+      {
+        "label": "Restrict Entry",
+        "disabled": false
+      },
+      {
+        "label": "Configure policy",
+        "disabled": false
+      },
+      {
+        "label": "Flag to authorities",
+        "disabled": true
+      },
+      {
+        "label": "Add visit log",
+        "disabled": false
+      },
+      {
+        "label": "Denied entry",
+        "disabled": false
+      },
+      {
+        "label": "Authorized once",
+        "disabled": false
+      },
+      {
+        "label": "Authorized by manager",
+        "disabled": false
+      },
+      {
+        "label": "False read",
+        "disabled": false
+      },
+      {
+        "label": "Escalated",
+        "disabled": false
+      },
+      {
+        "label": "Resolved",
+        "disabled": false
+      },
+      {
+        "label": "View live",
+        "disabled": false
+      },
+      {
+        "label": "Add visit log",
+        "disabled": false
+      },
+      {
+        "label": "Close",
+        "disabled": false
+      }
+    ]
+  },
+  "finishedAt": "2026-10-02T20:49:04.753Z"
+}

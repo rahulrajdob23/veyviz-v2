@@ -1,0 +1,94 @@
+{
+  "capturedAt": "2026-10-04T23:17:04.5527983+05:30",
+  "phase": "focused_test_closed_pass",
+  "worktree": "C:/Users/rahul/.codex/worktrees/customer-native-signin/veyviz-mobile-app-v2",
+  "branch": "codex/customer-native-signin",
+  "previousHead": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+  "newHead": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+  "upstream": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+  "commit": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+  "commitParent": "67885b8f3d33d7762a4c85ec07b0dfe820c724f9",
+  "localOnlyNotPushed": true,
+  "worktreeStatus": "clean; one local commit ahead of origin",
+  "currentCommitPaths": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+  ],
+  "expectedGuardPaths": [
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
+    "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+  ],
+  "unexpectedPaths": [],
+  "nativeFiles": [
+    {
+      "preCherryPickBlob": "4f65f7bf64c48df104adf6c04484522bcb1f0898",
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+      "postCherryPickBlob": "4f65f7bf64c48df104adf6c04484522bcb1f0898",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "8b4f25e032116efa478dfab610165444acf97609",
+      "path": "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+      "postCherryPickBlob": "8b4f25e032116efa478dfab610165444acf97609",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "457fb7575a34993bce31e204f8273c38053f5167",
+      "path": "deploy/helm/veyviz-hub/templates/tenant-client-reconcile-job.yaml",
+      "postCherryPickBlob": "457fb7575a34993bce31e204f8273c38053f5167",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "ed96707e6f25e22cd7acd3346e3deb38faf0ffcb",
+      "path": "deploy/k8s/base/platform-core/tenancy/deployment.yaml",
+      "postCherryPickBlob": "ed96707e6f25e22cd7acd3346e3deb38faf0ffcb",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "33000f092049765d6a1946397c9165803bf34a25",
+      "path": "services/iam/src/tenant-client-reconcile.main.spec.ts",
+      "postCherryPickBlob": "33000f092049765d6a1946397c9165803bf34a25",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "f00a98fee4927dfa40cb7d025c47d937bd7d5979",
+      "path": "services/iam/src/tenant-client-reconcile.main.ts",
+      "postCherryPickBlob": "f00a98fee4927dfa40cb7d025c47d937bd7d5979",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "0c50990313c0962b63ab499671700d09704c85b0",
+      "path": "services/tenancy/src/iam-identity-provisioner.spec.ts",
+      "postCherryPickBlob": "0c50990313c0962b63ab499671700d09704c85b0",
+      "byteExact": true
+    },
+    {
+      "preCherryPickBlob": "4969e2396514832209272945e2b6bc4cd9dc0f2f",
+      "path": "services/tenancy/src/iam-identity-provisioner.ts",
+      "postCherryPickBlob": "4969e2396514832209272945e2b6bc4cd9dc0f2f",
+      "byteExact": true
+    }
+  ],
+  "nativeFilesByteExact": true,
+  "allOriginalOtherLineBytesPreserved": true,
+  "changedLines": "44 insertions, 0 deletions",
+  "focusedSevenCaseTest": "PASS: reviewed build image set stops fallback or changed scope before any submission",
+  "testExecuted": true,
+  "pushExecuted": false,
+  "testCommand": "node --max-old-space-size=128 --test --test-name-pattern \"reviewed build image set stops fallback or changed scope before any submission\" tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
+  "testNativeExitCode": 0,
+  "testSummary": "1 passed, 0 failed; test duration 4070.1959 ms; seven PowerShell guard cases asserted by passing test; per-case child exit codes not individually emitted",
+  "guardSourceSha256": [
+    {
+      "sha256": "94EBBFCB44C972585ADC665E27879B9D51B5B826D3633743C939DDF507328D5F",
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1"
+    },
+    {
+      "sha256": "8352BB85950EAC077211B232E924FB311AAD5AC2917691E35B44B8932CD072EE",
+      "path": "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs"
+    }
+  ],
+  "nativeEightFilesStillByteExact": true,
+  "headAfterTest": "44d8dfb14df7323319e93c528d8ca0af7bd1e4ae",
+  "worktreeCleanAfterTest": true
+}

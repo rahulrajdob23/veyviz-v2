@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "capturedAt": "2026-10-02T02:33:30.997Z",
+  "disposableLocalCertificates": true,
+  "results": [
+    "forensics: non-test missing CA refuses client creation",
+    "forensics: real TLS handshake valid accepted",
+    "forensics: real TLS handshake wrong-ca rejected",
+    "forensics: real TLS handshake wrong-server-name rejected"
+  ]
+}

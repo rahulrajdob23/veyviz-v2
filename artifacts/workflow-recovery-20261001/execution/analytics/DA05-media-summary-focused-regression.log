@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-10-03T04:30:55.152Z",
+  "checks": [
+    "queue actual value and reported limit outside technical details",
+    "missing limit stays explicitly unreported and zero measurement is retained",
+    "invalid and unknown measurements do not invent a primary value",
+    "invalid reported limit does not become a guessed threshold",
+    "crowd dwell and restricted metrics keep their own actual limits",
+    "Arabic uses actual catalogue labels and locale number formatting"
+  ],
+  "count": 6
+}

@@ -1,7 +1,36 @@
 import { NotFoundException } from '@nestjs/common';
 import { RecordingsDomainService } from './recordings.service';
+import { of } from 'rxjs';
 
 describe('RecordingsDomainService', () => {
+  it('validates optional recording site against canonical topology membership before ingest', async () => {
+    const recordings = { ingest: jest.fn().mockResolvedValue({ id: 'recording-a' }) };
+    const topology = { send: jest.fn((pattern) => of(pattern.cmd === 'sites.list' ?
+      { data: [{ id: 'site-a', tenantId: 'tenant-a' }, { id: 'site-b', tenantId: 'tenant-a' }] } :
+      { data: [{ id: 'resource-a', cameraId: 'local-a', siteId: 'site-a', tenantId: 'tenant-a' }], meta: { page: 1, limit: 2 } })) };
+    const service = new RecordingsDomainService(recordings as never, topology as never);
+    const body = { recordingId: 'recording-a', camera: { id: 'local-a' }, site: { id: 'site-a' },
+      floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: 100, end: 200 },
+      media: { bucket: 'bucket', objectKey: 'tenants/tenant-a/clip.mp4' } };
+    await service.ingest({ tenantId: 'tenant-a', internalToken, body });
+    expect(recordings.ingest).toHaveBeenCalledWith({ ...body, camera: { id: 'resource-a' } }, 'tenant-a');
+    await expect(service.ingest({ tenantId: 'tenant-a', internalToken, body: { ...body, site: { id: 'site-b' } } })).rejects.toThrow('does not belong');
+    expect(recordings.ingest).toHaveBeenCalledTimes(1);
+    const { site: _site, ...withoutSite } = body;
+    await service.ingest({ tenantId: 'tenant-a', internalToken, body: withoutSite });
+    expect(recordings.ingest).toHaveBeenLastCalledWith({ ...body, camera: { id: 'resource-a' } }, 'tenant-a');
+  });
+
+  it('authenticates internal archive before touching the owner and propagates pending or owner failure', async () => {
+    const siteWrites = { archive: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', siteId: 'site-a', state: 'pending', uploadsExpireAt: 100 }) };
+    const service = new RecordingsDomainService({} as never, {} as never, siteWrites as never);
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken: 'wrong' })).rejects.toThrow();
+    expect(siteWrites.archive).not.toHaveBeenCalled();
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken })).resolves.toMatchObject({ state: 'pending' });
+    expect(siteWrites.archive).toHaveBeenCalledWith('tenant-a', 'site-a');
+    siteWrites.archive.mockRejectedValueOnce(new Error('owner unavailable'));
+    await expect(service.archiveSite({ tenantId: 'tenant-a', siteId: 'site-a', internalToken })).rejects.toThrow('owner unavailable');
+  });
   const internalToken = 'test-internal-token';
 
   beforeEach(() => {
@@ -10,6 +39,20 @@ describe('RecordingsDomainService', () => {
 
   afterEach(() => {
     delete process.env.INTERNAL_SERVICE_TOKEN;
+  });
+
+  it('opts into availability only for an authenticated strict true metadata flag', async () => {
+    const recordings = { getMediaMetadata: jest.fn().mockResolvedValue({ id: 'rec-1' }) };
+    const service = new RecordingsDomainService(recordings as never);
+    const payload = { internalToken, tenantId: 'tenant-a', id: 'rec-1', allowedCameraIds: ['cam-1'] };
+    await service.mediaMetadata(payload);
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], false);
+    await service.mediaMetadata({ ...payload, includeAvailability: 'true' as never });
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], false);
+    await service.mediaMetadata({ ...payload, includeAvailability: true });
+    expect(recordings.getMediaMetadata).toHaveBeenLastCalledWith('rec-1', 'tenant-a', ['cam-1'], true);
+    await expect(service.mediaMetadata({ ...payload, internalToken: 'wrong', includeAvailability: true })).rejects.toThrow();
+    expect(recordings.getMediaMetadata).toHaveBeenCalledTimes(3);
   });
 
   it('serializes unavailable thumbnails as structured RPC not found errors', async () => {

@@ -1,0 +1,593 @@
+{
+    "schema":  1,
+    "mode":  "Check",
+    "authenticatedReadOnly":  true,
+    "originalRecords":  38,
+    "submittedIds":  15,
+    "retainedProofIndex":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-resume-index-20261006.json",
+    "retainedProofIndexSha256":  "ef12bc81f529a139fe1b43f6defe805f5efb68bd178245217c8d9cf0861ba549",
+    "newNativeIdReads":  0,
+    "nativeSuccesses":  14,
+    "nativeProofEligibleReuses":  9,
+    "admittedReuses":  0,
+    "rootExecutorAdmissionPending":  true,
+    "allAdmitted":  false,
+    "results":  [
+                    {
+                        "key":  "alerts-service",
+                        "id":  "76676996-4642-47e7-99cb-af54ef009eb5",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "alerts-service",
+                                                         "buildId":  "76676996-4642-47e7-99cb-af54ef009eb5",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/alerts-service@sha256:ad95b2ee0ad5b0f10db3c6bc3a6d2fedb1b6b006257c8076f3533060ae31b46a",
+                                                         "originBuildId":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-sbom.cdx.json",
+                                                                             "generation":  "1791165369071900",
+                                                                             "sha256":  "4c0acf4180ecd2e4c28f2f05efc23fb4d901cb1b9a917131f6d0b5904509e243",
+                                                                             "md5":  "+N6OJ2/7sxqz0UAvZ3KIIQ=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-provenance.json",
+                                                                             "generation":  "1791165376415949",
+                                                                             "sha256":  "0b3e33d1ce5ed966f701a6e999faf6679c58df4861faf56bbe1f26a8e0216182",
+                                                                             "md5":  "okPrPrEGOKP7K8c2fac5DQ=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/alerts-service/image-vulnerabilities.json",
+                                                                             "generation":  "1791165383778146",
+                                                                             "sha256":  "93ada697a0b1e92898f9b42d89cac9c6dc6077f1fd16e564240de21507122b1d",
+                                                                             "md5":  "R6IirKLm8deoKnfYGgY2fw=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "76676996-4642-47e7-99cb-af54ef009eb5",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T01:55:12.314710867Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "76676996-4642-47e7-99cb-af54ef009eb5",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\alerts-service.proof.result.json",
+                                              "sha256":  "56c75eafabbf842e0c075a213ee1b38becc678c23de742459bca0d251db42983"
+                                          }
+                    },
+                    {
+                        "key":  "analytics-service",
+                        "id":  "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "analytics-service",
+                                                         "buildId":  "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service@sha256:9c0b4929b07a367675656e3f8e07a73186c4182e5b0888137f5bb09e9274a55c",
+                                                         "originBuildId":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-sbom.cdx.json",
+                                                                             "generation":  "1791165388132063",
+                                                                             "sha256":  "9b5a9d12491486f8698d453d673f6194991d2f0ecee3b1ed690e5ea45cde76bc",
+                                                                             "md5":  "7cx5AnsJdQm5qnZ4GaWNbw=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-provenance.json",
+                                                                             "generation":  "1791165395103635",
+                                                                             "sha256":  "77f016f11e5b9736e264e84abd3e279a57c7b494bac880fc1ca4588a7d76b19c",
+                                                                             "md5":  "jrrTi0IZUfc17f/y0B6qWA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/analytics-service/image-vulnerabilities.json",
+                                                                             "generation":  "1791165402065784",
+                                                                             "sha256":  "8580aa6399df4103fc3798fb7515618a35012356cf29b307bef05873585e7ec8",
+                                                                             "md5":  "B0B7ODyharbEz6PvBRnUFw=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T01:55:30.894087655Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "4e5bdc3a-e96d-46a4-b509-3c3de0cb7671",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\analytics-service.proof.result.json",
+                                              "sha256":  "7deeaa944868dba2cb7c5aa1d48bf45c4ee69d861fbc7a911f7b62de95ee44b2"
+                                          }
+                    },
+                    {
+                        "key":  "api-gateway",
+                        "id":  "a630d0e2-939b-418f-a449-49142d9d6e67",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "api-gateway",
+                                                         "buildId":  "a630d0e2-939b-418f-a449-49142d9d6e67",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c",
+                                                         "originBuildId":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/api-gateway/image-sbom.cdx.json",
+                                                                             "generation":  "1791166018095200",
+                                                                             "sha256":  "a182abb06d6a40939053e504502646e5a0df5e85c349473f01ac95d7d37e79b6",
+                                                                             "md5":  "XYL7jepDj9yk7kgw2Jb11g=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/api-gateway/image-provenance.json",
+                                                                             "generation":  "1791166026223264",
+                                                                             "sha256":  "66b61ccd274aba628e07d2eec373e2edb5ea9ea75a842896a303269864173d89",
+                                                                             "md5":  "NbMBCooVXtrGugE4/qLPmw=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/api-gateway/image-vulnerabilities.json",
+                                                                             "generation":  "1791166034417340",
+                                                                             "sha256":  "aa65695eb3eed02357c07151231474b6b4149a4bdc3dddeb9bbceeccd07a4459",
+                                                                             "md5":  "yDVDaWPHUji86NvRKL8vOA=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "a630d0e2-939b-418f-a449-49142d9d6e67",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:06:01.438051676Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "a630d0e2-939b-418f-a449-49142d9d6e67",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\api-gateway.proof.result.json",
+                                              "sha256":  "978b55ee77ca57e83b3c0fda1b3fe1b7121bbdb162a03768c4cb58d2bd2c1bd6"
+                                          }
+                    },
+                    {
+                        "key":  "clamav",
+                        "id":  "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "clamav",
+                                                         "buildId":  "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/clamav@sha256:745104894cac4d72b6e60d20f1c3e49eb30ca18a4b2d01fd386d6e7f82bb6ac3",
+                                                         "originBuildId":  "aed318b4-ce6c-4a02-88ca-d034cae52e53",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/clamav/image-sbom.cdx.json",
+                                                                             "generation":  "1791165697224363",
+                                                                             "sha256":  "cfb5a840577cb34ade05b21a51dc5df36e45a764eefedf94e55dae39a1e9c820",
+                                                                             "md5":  "wyvM3+/bks/7dNZRhC7OaA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/clamav/image-provenance.json",
+                                                                             "generation":  "1791165705384048",
+                                                                             "sha256":  "a5ad7ca3dabf85f21ce24587afcbacba0ac994b7ca7c09e014adc548979db48e",
+                                                                             "md5":  "/6/0G5V6KcXRqw/GUX4BuA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/clamav/image-vulnerabilities.json",
+                                                                             "generation":  "1791165713232337",
+                                                                             "sha256":  "fb7ffa38e905a7c3edeaea28b4f25bc1eb0a969c6a7b014f7fda6b053c53944b",
+                                                                             "md5":  "mWwyC/GxbCDzJBuuNP9AVw=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:00:39.764278028Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "dda05a4e-0c0e-4361-abf0-12f4846c68da",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\clamav.proof.result.json",
+                                              "sha256":  "8393b649f0eb16782f6c38955e22ebad8e883e2669d53c00d7e96fd325156f20"
+                                          }
+                    },
+                    {
+                        "key":  "cloud-processor",
+                        "id":  "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "cloud-processor",
+                                                         "buildId":  "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-processor@sha256:4e9102922ef9ad8a1e7fbf8705a0249161d8737574604e8ea15a6570b607d402",
+                                                         "originBuildId":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-processor/image-sbom.cdx.json",
+                                                                             "generation":  "1791165787217222",
+                                                                             "sha256":  "f8f0da0b842f0d1219560f0ea3d6b98ec19f37ab193c1abe48c170e927816445",
+                                                                             "md5":  "sygchzyDiztFs335HSYpKA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-processor/image-provenance.json",
+                                                                             "generation":  "1791165795476626",
+                                                                             "sha256":  "b434c2c47d29ca11adb36e9dc451e172930afb137dd4f8917c3f4fd053338b04",
+                                                                             "md5":  "HTnCprnh3phHdx6JmONlpA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-processor/image-vulnerabilities.json",
+                                                                             "generation":  "1791165803732872",
+                                                                             "sha256":  "b58099a09162293355a3672198054591864b7c8f2d5ae5b0f78833144f9d6bcd",
+                                                                             "md5":  "S1+fUgWYSeuj37hpltcU5g=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:02:07.361236596Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "85cc30ea-3fe3-4328-b0f0-d1e82ec2142c",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-processor.proof.result.json",
+                                              "sha256":  "a119709eb7eda5d56ba7f3e18f312a3159d4901eb3ff7ab5aa6c312f6b0377a5"
+                                          }
+                    },
+                    {
+                        "key":  "cloud-sdk",
+                        "id":  "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "cloud-sdk",
+                                                         "buildId":  "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sdk@sha256:fcdcd857e3a785ffe1488152a573b2d5c710385f9851af1ff0a419ae1ff4c4da",
+                                                         "originBuildId":  "aed318b4-ce6c-4a02-88ca-d034cae52e53",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sdk/image-sbom.cdx.json",
+                                                                             "generation":  "1791166489327032",
+                                                                             "sha256":  "4ac475209db1f615c66596379a794f9c9857bbc036ec30f2735b8d7db8ea317d",
+                                                                             "md5":  "7W+1pGkN9Zp2gKckrIGaDw=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sdk/image-provenance.json",
+                                                                             "generation":  "1791166496492356",
+                                                                             "sha256":  "47226b7d5f21088a1be21411992a52b8e66d7ba71183729f57b5b93813bc5cb1",
+                                                                             "md5":  "mRiFnvE9z2EPzlhY1yjiFA=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sdk/image-vulnerabilities.json",
+                                                                             "generation":  "1791166504005599",
+                                                                             "sha256":  "a616b8ce941aef5b88259d25adebb85fb7c00ba5f4d66f7c5cfb6785424032ed",
+                                                                             "md5":  "1fHxHVcj5KuviFNkQ3r4kA=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:13:53.337884209Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "b0889391-c4ad-45f0-bdce-bbc229f17da6",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-sdk.proof.result.json",
+                                              "sha256":  "15af297ba3a9c61d1ae658f2b75b4200b24fe48a88d6d02c5f7f124faf1365be"
+                                          }
+                    },
+                    {
+                        "key":  "cloud-sql-proxy",
+                        "id":  "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "cloud-sql-proxy",
+                                                         "buildId":  "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/cloud-sql-proxy@sha256:38e6b05578040eac62c74b6026cf879898ef01347799667dfb1cd74e7f5a1814",
+                                                         "originBuildId":  "aed318b4-ce6c-4a02-88ca-d034cae52e53",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sql-proxy/image-sbom.cdx.json",
+                                                                             "generation":  "1791166410640844",
+                                                                             "sha256":  "d5d7352aac982b4d09cb8914ae563eec154035796bd961524d46c912529af632",
+                                                                             "md5":  "27ZNBrS/w6q1+mpp5cGp5Q=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sql-proxy/image-provenance.json",
+                                                                             "generation":  "1791166418968093",
+                                                                             "sha256":  "273d0b1bb5908030e5b16eadfa513596ce164d98103a7c508f7c0d481e435b8d",
+                                                                             "md5":  "u3Y9CsiCTp9WmE6ChfDHdQ=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/cloud-sql-proxy/image-vulnerabilities.json",
+                                                                             "generation":  "1791166427230174",
+                                                                             "sha256":  "370d231f6755255528699a2a88ff471ff7ae3c2c99e83790a7e3e35a89d4ca09",
+                                                                             "md5":  "yhBXvrQG7xilUAwB3g6oUw=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:12:25.479456853Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "df7c115b-4bdd-4d59-a433-8e3294b805a6",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\cloud-sql-proxy.proof.result.json",
+                                              "sha256":  "c129509d9cc10c2ac91d78299119edce21e75f3fbe3e246304ea12c3be1de65c"
+                                          }
+                    },
+                    {
+                        "key":  "coturn",
+                        "id":  "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "coturn",
+                                                         "buildId":  "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d",
+                                                         "originBuildId":  "aed318b4-ce6c-4a02-88ca-d034cae52e53",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/coturn/image-sbom.cdx.json",
+                                                                             "generation":  "1791166687102682",
+                                                                             "sha256":  "6a6d2cd31deaa70c50460bec28747ef45374b18fa3d8f59c34f18a83b28821ba",
+                                                                             "md5":  "Cglzlnynb2OzcI/MGNO7Bw=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/coturn/image-provenance.json",
+                                                                             "generation":  "1791166694276272",
+                                                                             "sha256":  "cb42eeafe32773cfc1c2fdd36cbf47907869831bec6281a217015eb6d92056a2",
+                                                                             "md5":  "bVOiUuFnUmdOeooE89fK/A=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/coturn/image-vulnerabilities.json",
+                                                                             "generation":  "1791166701455959",
+                                                                             "sha256":  "bdddd413bb960d61cb4f75a029bb6aad765c85df512ffd3c470cd7843025af94",
+                                                                             "md5":  "AQGcCo7ENyKhZt3khcRz9g=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:17:17.002691655Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "3a3fc0f0-c956-4ee8-9794-bfa981ecc09d",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\coturn.proof.result.json",
+                                              "sha256":  "5d28ecd6e09e7db043bec2102521d704770186cf279bb22eaad98b6180167387"
+                                          }
+                    },
+                    {
+                        "key":  "device-identity-service",
+                        "id":  "09823090-ec6d-4f80-a2d3-9ef47e160928",
+                        "nativeStatus":  "SUCCESS",
+                        "nativeProofEligible":  true,
+                        "admitted":  false,
+                        "blocker":  "root_reviewed_integrated_executor_admission_required",
+                        "verifiedNativeConditions":  {
+                                                         "key":  "device-identity-service",
+                                                         "buildId":  "09823090-ec6d-4f80-a2d3-9ef47e160928",
+                                                         "imageRef":  "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/device-identity-service@sha256:974575df1399620ff258e9628ef3fbef1ed0b8fc39dcf2d64f5d43c86f7b3091",
+                                                         "originBuildId":  "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+                                                         "signingConfigDigest":  "sha256:cefb9a17ea539e8accf5784822fe9906d01396d1173d2520db7c70207d455f39",
+                                                         "currentPolicySHA256":  "4089251ae25816a8ab51de11e16df4b9edd32d7576aeb312c0faf4b656990ad7",
+                                                         "objects":  [
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/device-identity-service/image-sbom.cdx.json",
+                                                                             "generation":  "1791166986088640",
+                                                                             "sha256":  "055d406b67e4a96cb1912301b5faa8f5b177dea6ad8f89c537947dda90f1ba79",
+                                                                             "md5":  "HtTwjONL0h6cL2FLpJLmGg=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/device-identity-service/image-provenance.json",
+                                                                             "generation":  "1791166993188958",
+                                                                             "sha256":  "0d2378e26ff05b93b726bb6311aab9077b61f733fbd6df9467de6b23f6fa32f1",
+                                                                             "md5":  "FFPbkRYJFmV0eThwbqFfBg=="
+                                                                         },
+                                                                         {
+                                                                             "uri":  "gs://veyviz-staging-release-evidence/release-evidence/customer-native-44d8dfb14df7-20261004-prep01/device-identity-service/image-vulnerabilities.json",
+                                                                             "generation":  "1791167000311238",
+                                                                             "sha256":  "c00802e14d5a52a9e684920a6cf1dae0c42913c0252f5c2b50e38905068a6d05",
+                                                                             "md5":  "3zZ7domDm2xIzowGIyseYA=="
+                                                                         }
+                                                                     ],
+                                                         "security":  {
+                                                                          "nativeBuildId":  "09823090-ec6d-4f80-a2d3-9ef47e160928",
+                                                                          "scannerImage":  "docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d",
+                                                                          "scannerVersion":  "0.112.0",
+                                                                          "scanTimestamp":  "2026-10-05T02:22:13.692699767Z",
+                                                                          "databaseBuilt":  "2026-10-04T08:11:47Z",
+                                                                          "databaseArchiveSHA256":  "sha256:2bd87418b8877e75d07351ef8daa9636ef98d69e09e0f69a15ae9c191e895d39",
+                                                                          "maximumDatabaseAgeNanoseconds":  432000000000000,
+                                                                          "expiresAt":  "2026-10-09T08:11:47.000Z",
+                                                                          "criticalActive":  0,
+                                                                          "newScanPerformed":  false
+                                                                      },
+                                                         "kmsVerification":  {
+                                                                                 "nativeBuildId":  "09823090-ec6d-4f80-a2d3-9ef47e160928",
+                                                                                 "atBuildTime":  true,
+                                                                                 "newLocalVerification":  false
+                                                                             },
+                                                         "provenanceBuildIdOmitted":  true
+                                                     },
+                        "retainedProof":  {
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\device-identity-service.proof.result.json",
+                                              "sha256":  "bb431b42f884dafef9b604fa3215e74ebd87c1b1b087014dbe6ef90868592839"
+                                          }
+                    },
+                    {
+                        "key":  "keycloak",
+                        "id":  "47fb44ff-8dd7-4d7a-bc95-53040bec0b60",
+                        "nativeStatus":  "FAILURE",
+                        "nativeProofEligible":  false,
+                        "admitted":  false,
+                        "blocker":  "native_signing_not_success",
+                        "retainedBuild":  {
+                                              "key":  "keycloak",
+                                              "id":  "47fb44ff-8dd7-4d7a-bc95-53040bec0b60",
+                                              "path":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-readback-20261006T051448131Z-ccc5c4b32dbf489583a0e41e65381583\\keycloak.47fb44ff-8dd7-4d7a-bc95-53040bec0b60.build.json",
+                                              "sha256":  "1c880330941d1bd24ddb7d682dad0e40cb737c3691a6b0d110b362c4ebea417a"
+                                          }
+                    },
+                    {
+                        "key":  "forensics-service",
+                        "id":  "afa9c5ed-eca7-4783-a488-d60f1624f682",
+                        "nativeStatus":  "SUCCESS",
+                        "admitted":  false,
+                        "blocker":  "offline_native_read_seam_only"
+                    },
+                    {
+                        "key":  "haproxy",
+                        "id":  "b0d7eb2b-4447-404c-b997-b71f9c363fca",
+                        "nativeStatus":  "SUCCESS",
+                        "admitted":  false,
+                        "blocker":  "offline_native_read_seam_only"
+                    },
+                    {
+                        "key":  "iam-service",
+                        "id":  "45b72ce8-2b79-4dc6-b3b1-969b1fd3e786",
+                        "nativeStatus":  "SUCCESS",
+                        "admitted":  false,
+                        "blocker":  "retained_authenticated_origin_missing"
+                    },
+                    {
+                        "key":  "integration-dispatcher",
+                        "id":  "b91402f1-335c-41bc-8ac6-6ac09a669251",
+                        "nativeStatus":  "SUCCESS",
+                        "admitted":  false,
+                        "blocker":  "offline_native_read_seam_only"
+                    },
+                    {
+                        "key":  "kubectl",
+                        "id":  "aaa4af94-e671-4461-b44c-3155af32b30d",
+                        "nativeStatus":  "SUCCESS",
+                        "admitted":  false,
+                        "blocker":  "offline_native_read_seam_only"
+                    }
+                ],
+    "receiptDirectory":  "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\baseline\\signing-validator-offline-resume-06e5ee33f945432e8e1a18578c38aafb",
+    "cloudSubmissions":  0,
+    "remoteObjectWrites":  0,
+    "permissionsChanges":  0,
+    "deployments":  0
+}

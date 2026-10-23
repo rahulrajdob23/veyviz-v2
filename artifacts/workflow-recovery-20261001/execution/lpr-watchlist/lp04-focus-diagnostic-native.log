@@ -1,0 +1,5 @@
+[lpr-watchlist-connected] starting TopologyDomainController
+[lpr-watchlist-connected] starting LprReadController/LprWriteController
+[lpr-watchlist-connected] actual owners and compiled Web ready; starting artifact browser runner
+[lpr-watchlist-connected] closing only owned processes/connections
+{"completed":false,"dbName":"workflow_lpr_watchlist_1aafdc005c9c48e68cd41b68267363d6","receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\lp04-focus-diagnostic-2026-10-02T20-48-41.286Z-c3acde5f-4175-421a-9da8-bbdf318752ad-connected-ui.json"}

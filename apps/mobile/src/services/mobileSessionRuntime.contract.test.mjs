@@ -82,7 +82,7 @@ const sessionTwo = {
   expiresAt: '2030-07-10T12:30:00.000Z',
 };
 
-test('stores session material only through secure storage', async () => {
+test('password session material stays in memory and never reaches persistent storage', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   const cacheStorage = createCacheStorage();
@@ -96,8 +96,38 @@ test('stores session material only through secure storage', async () => {
   const loaded = await runtime.loadSession();
 
   assert.deepEqual(plain(loaded), sessionOne);
-  assert.equal(secureStorage.values.size, 1);
+  assert.equal(secureStorage.values.size, 0);
   assert.equal(cacheStorage.values.size, 0);
+});
+
+test('a new runtime cannot restore a password session and removes legacy ungated material', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  secureStorage.values.set('veyviz.mobile.session.v1', JSON.stringify(sessionOne));
+  const runtime = new NativeMobileSessionRuntime({ api: createApi(), secureStorage });
+  assert.equal(await runtime.loadSession(), null);
+  assert.equal(secureStorage.values.has('veyviz.mobile.session.v1'), false);
+});
+
+test('logout revokes the held enrolled session after ordinary local storage was cleared', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const revoked = [];
+  const runtime = new NativeMobileSessionRuntime({ api: createApi({ logout: async (session) => { revoked.push(session); return ok({}); } }), secureStorage: createSecureStorage() });
+  await runtime.saveSession(sessionOne);
+  await runtime.clearLocalState();
+  assert.equal((await runtime.logoutCurrentSession(sessionOne)).ok, true);
+  assert.deepEqual(plain(revoked), [sessionOne]);
+});
+
+test('cancelled protected refresh cannot publish renewed authority', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  let finish;
+  const runtime = new NativeMobileSessionRuntime({ api: createApi({ refreshSession: () => new Promise((resolve) => { finish = resolve; }) }), secureStorage: createSecureStorage() });
+  const pending = runtime.refreshProtectedSession(sessionOne);
+  runtime.cancelPendingAuthority();
+  finish(ok(sessionTwo));
+  assert.equal((await pending).ok, false);
+  assert.equal(await runtime.loadSession(), null);
 });
 
 test('refresh success rotates stored session atomically through the BFF port', async () => {
@@ -188,6 +218,150 @@ test('coalesces concurrent refreshes when Keycloak rotates refresh tokens', asyn
   assert.equal(secondResult.ok, true);
   assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
 });
+
+test('account API absence preserves the issued replacement without claiming account access', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ me: async () => err('mobile_api_unavailable', 'Unavailable.', false, 404) }),
+    secureStorage,
+  });
+  await runtime.saveSession(sessionOne);
+
+  const result = await runtime.refreshStoredSession();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'mobile_api_unavailable');
+  assert.deepEqual(plain(result.retainedSession), sessionTwo);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
+});
+
+test('a protected rotation survives an account denial only in the returned authentication context', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ me: async () => err('MOBILE_PERMISSION_DENIED', 'Denied.', false, 403) }),
+    secureStorage,
+  });
+  const result = await runtime.refreshProtectedSession(sessionOne);
+  assert.equal(result.ok, false);
+  assert.deepEqual(plain(result.retainedSession), sessionTwo);
+  assert.equal(await runtime.loadSession(), null);
+});
+
+test('a revoked or mismatched account rejects the replacement and clears stored authority', async () => {
+  for (const access of [
+    err('MOBILE_UNAUTHENTICATED', 'Revoked.', false, 401),
+    ok({ principalIds: ['another-principal'] }),
+  ]) {
+    const { NativeMobileSessionRuntime } = loadRuntime();
+    const secureStorage = createSecureStorage();
+    const runtime = new NativeMobileSessionRuntime({
+      api: createApi({ me: async () => access }), secureStorage,
+    });
+    await runtime.saveSession(sessionOne);
+    const result = await runtime.refreshStoredSession();
+    assert.equal(result.ok, false);
+    assert.equal(result.retainedSession, undefined);
+    assert.equal(await runtime.loadSession(), null);
+  }
+});
+
+test('an account exception after rotation retains the replacement for recovery', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ me: async () => { throw new Error('Network unavailable.'); } }), secureStorage,
+  });
+  await runtime.saveSession(sessionOne);
+  const result = await runtime.refreshStoredSession();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.retryable, true);
+  assert.deepEqual(plain(result.retainedSession), sessionTwo);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
+});
+
+test('a fresh stored session survives account API unavailability at cold bootstrap', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ me: async () => err('mobile_api_unavailable', 'Unavailable.', false, 404) }),
+    secureStorage, clock: () => new Date('2026-07-10T12:00:00.000Z'),
+  });
+  await runtime.saveSession(sessionOne);
+  const result = await runtime.bootstrapForLaunch();
+  assert.equal(result.status, 'error');
+  assert.deepEqual(plain(result.session), sessionOne);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionOne);
+});
+
+test('a disabled refresh route is unavailable rather than evidence of a dead saved credential', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ refreshSession: async () => err('mobile_api_unavailable', 'Unavailable.', false, 404) }),
+    secureStorage,
+  });
+  await runtime.saveSession(sessionOne);
+  const result = await runtime.refreshStoredSession();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.retryable, true);
+  assert.equal(result.retainedSession, undefined);
+  assert.deepEqual(plain(await runtime.loadSession()), sessionOne);
+});
+
+test('late validation failure cannot return authority after sign-out', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  let rejectValidation;
+  let validationStarted;
+  const started = new Promise((resolve) => { validationStarted = resolve; });
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({ me: async () => {
+      validationStarted();
+      return new Promise((_resolve, reject) => { rejectValidation = reject; });
+    } }),
+    secureStorage, clock: () => new Date('2026-07-10T12:00:00.000Z'),
+  });
+  const checking = runtime.revalidateProtectedSession(sessionOne);
+  await started;
+  await runtime.clearLocalState();
+  rejectValidation(new Error('Network unavailable.'));
+  const result = await checking;
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'MOBILE_SESSION_CONTEXT_CHANGED');
+  assert.equal(result.retainedSession, undefined);
+});
+
+for (const replaceAccount of [false, true]) {
+  test(`foreground bootstrap cannot retain old authority after ${replaceAccount ? 'account replacement' : 'sign-out'}`, async () => {
+    const { NativeMobileSessionRuntime } = loadRuntime();
+    const secureStorage = createSecureStorage();
+    let finishRefresh;
+    let refreshStarted;
+    const started = new Promise((resolve) => { refreshStarted = resolve; });
+    const runtime = new NativeMobileSessionRuntime({
+      api: createApi({ refreshSession: async () => {
+        refreshStarted();
+        return new Promise((resolve) => { finishRefresh = resolve; });
+      } }),
+      secureStorage,
+      clock: () => new Date('2026-07-10T12:00:00.000Z'),
+    });
+    await runtime.saveSession({ ...sessionOne, expiresAt: '2026-07-10T12:00:30.000Z' });
+    const checking = runtime.bootstrapForForeground();
+    await started;
+    await runtime.clearLocalState();
+    const replacement = { ...sessionTwo, tenantId: 'replacement-business', sessionId: 'replacement-session' };
+    if (replaceAccount) await runtime.saveSession(replacement);
+    finishRefresh(ok(sessionTwo));
+    const result = await checking;
+    assert.equal(result.status, 'error');
+    assert.equal(result.error.code, 'MOBILE_SESSION_CONTEXT_CHANGED');
+    assert.equal(result.session, null);
+    assert.deepEqual(plain(await runtime.loadSession()), replaceAccount ? replacement : null);
+  });
+}
 
 test('launch and foreground bootstrap restore fresh sessions and refresh expiring sessions', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
@@ -459,7 +633,7 @@ test('offline cache is limited to approved metadata resources', async () => {
   });
 });
 
-test('offline metadata requires a secure authenticated scope', async () => {
+test('offline metadata requires a held authenticated scope and disappears after authority is cleared', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const cacheStorage = createCacheStorage();
   const secureStorage = createSecureStorage();
@@ -471,6 +645,8 @@ test('offline metadata requires a secure authenticated scope', async () => {
   await runtime.saveSession(sessionOne);
   assert.equal(await runtime.cacheMetadata('/sites', [{ id: 'site-a' }]), true);
   await secureStorage.deleteItemAsync('veyviz.mobile.session.v1');
+  assert.deepEqual(plain((await runtime.readCachedMetadata('/sites')).data), [{ id: 'site-a' }]);
+  await runtime.clearLocalState();
   assert.equal(await runtime.readCachedMetadata('/sites'), null);
 });
 
@@ -709,7 +885,8 @@ test('clears metadata when tenant or account context changes', async () => {
   await runtime.cacheMetadata('/sites', [{ id: 'site-1' }]);
   await runtime.saveSession({ ...sessionOne, tenantId: 'tenant-b' });
   assert.equal(cacheStorage.values.size, 0);
-  assert.deepEqual(secureStorage.deletions, ['veyviz.mobile.session.v1']);
+  assert.ok(secureStorage.deletions.includes('veyviz.mobile.session.v1'));
+  assert.equal(secureStorage.values.has('veyviz.mobile.session.v1'), false);
   assert.equal((await runtime.loadSession()).tenantId, 'tenant-b');
 });
 
@@ -717,13 +894,14 @@ function ok(data) {
   return { ok: true, data, meta: {} };
 }
 
-function err(code, message) {
+function err(code, message, retryable = false, status = undefined) {
   return {
     ok: false,
     error: {
       code,
       message,
-      retryable: false,
+      retryable,
+      ...(status === undefined ? {} : { status }),
     },
     meta: {},
   };

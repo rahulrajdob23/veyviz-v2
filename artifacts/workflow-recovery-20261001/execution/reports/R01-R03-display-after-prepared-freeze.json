@@ -1,0 +1,56 @@
+{
+  "capturedAt": "2026-10-03T08:44:40.629Z",
+  "files": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-display-after.cjs",
+      "sha256": "1f24075e6987e2a5a6c263f90a99b20efd9baf0808412ab199e237d99901ece8"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R01-R03-display-after-prepared-pins.json",
+      "sha256": "27dd8edfe82f6d02feb976c119f211125d424451a4f8e178f9ab83d5965a7ebc"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/reports/R03-output-extract.py",
+      "sha256": "f12984d4a155320b08d042af78def0aa8c4eafc78bdcabb42c0331173e0dbe5c"
+    },
+    {
+      "path": "apps/web/tests/e2e/report-preview-generation-output-connected-owner.spec.ts",
+      "sha256": "88b73d7703025f9c80fba8482f0efd01d610e3c208679cedd30a3cf66bcae923"
+    }
+  ],
+  "reviewedNativeAdvance": [
+    {
+      "source": "services/reports/src/services/reports.service.ts",
+      "dist": "services/reports/dist/services/reports/src/services/reports.service.js",
+      "sourceSha256": "c51439b7961b334a8756e7b9d8d5936b208b2f8e38d136cdb7cb3036fdcee37a",
+      "distSha256": "1e75605db2629b96e725661cbd01d35f32742be9631ecb2e40e21f6be2cfdea5"
+    }
+  ],
+  "otherNativePairsUnchanged": 256,
+  "webSourcePinsUnchanged": 8,
+  "webBuildId": "wDmce6NhWKfNMrf27dN2D",
+  "command": "rtk proxy node artifacts/workflow-recovery-20261001/execution/reports/R01-R03-joined-display-after.cjs",
+  "proof": "Same original joined goldens, paired HTML/body saved; original public-download PDF hash+native pypdf text semantic site/timezone/window/count comparisons before source mutation/final cold; no new visual/native sender suites.",
+  "fixtureCorrection": {
+    "passed": true,
+    "fixtureCorrection": "Expanded enterprise HTML date interval versus abbreviated PDF/meta interval; SAME frozen endpoints/timezone, no product change.",
+    "actual": "10/03/2026, 03:46 – 10/03/2026, 04:46 (America/New_York)",
+    "expected": "10/03/2026, 03:46 – 10/03/2026, 04:46 (America/New_York)",
+    "originalFailedReceipt": "R01-R03-display-after-2026-10-03T08-45-46.400Z-77084419-1850-473f-ab19-c182c9963d86.json"
+  },
+  "extractorCorrection": {
+    "passed": true,
+    "fields": [
+      "RPT-reportchai-IDEM-9c5f4a9241e268db509eb48f",
+      "siteA",
+      "America/New_York",
+      "03:49 - 04:49 (America/New_York)",
+      "Alerts: 1",
+      "operational=1",
+      "Mall People Estimate: Unavailable",
+      "Reporting-day Entries: Unavailable"
+    ],
+    "originalPdfSha256": "e5257753493274d22e600b4914903d1592d4b3c484ecfb6b92da08c1adc9eac8",
+    "semanticTextSha256": "25889793529adef2dade62caf37c98a3cf5c3d1e68f2285b7b8cc6017f8bedba"
+  }
+}

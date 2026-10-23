@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[1A[2K(node:12316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:12316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/1] [chromium] › tests\e2e\drawing-coordinate-persistence-connected-owner.spec.ts:26:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes
+[1A[2K  1) [chromium] › tests\e2e\drawing-coordinate-persistence-connected-owner.spec.ts:26:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m200[39m
+    Received: [31m503[39m
+
+      20 | async function drag(context:BrowserContext,page:Page,from:Point,to:Point){await page.getByRole('button',{name:'Select',exact:true}).click();const box=await bounds(page),cdp=await context.newCDPSession(page);
+      21 |  try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width*from.x,y:box.y+box.height*from.y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+box.width*to.x,y:box.y+box.height*to.y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}finally{await cdp.detach();}return box;}
+    > 22 | async function save(page:Page){const pending=page.waitForResponse(r=>new URL(r.url()).pathname===api&&r.request().method()==='PUT');await page.getByRole('button',{name:'Save Draft',exact:true}).click();const response=await pending;expect(response.status()).toBe(200);const submitted=response.request().postDataJSON();const result=await response.json();const frozen=await cold(page.request);expect(frozen.draft).toEqual(result.data);expect(frozen.draft.frame).toEqual(fixture.frame);return{cold:frozen,submitted};}
+         |                                                                                                                                                                                                                                                                  ^
+      23 | function pixelClose(actual:Point,target:Point,box:{width:number;height:number}){expect(Math.abs(actual.x-target.x)*box.width).toBeLessThanOrEqual(1);expect(Math.abs(actual.y-target.y)*box.height).toBeLessThanOrEqual(1);}
+      24 |
+      25 | test.use({serviceWorkers:'block'});
+        at save (E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-coordinate-persistence-connected-owner.spec.ts:22:258)
+        at E:\vw\veyviz-mobile-app-v2\apps\web\tests\e2e\drawing-coordinate-persistence-connected-owner.spec.ts:32:84
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\coordinate-persistence-2026-10-02T16-01-22.586Z-93ed2272-4c60-4006-9072-2c39dd5615de-test-results\drawing-coordinate-persist-d621a-ontext-and-viewport-changes-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\artifacts\workflow-recovery-20261001\execution\drawing\coordinate-persistence-2026-10-02T16-01-22.586Z-93ed2272-4c60-4006-9072-2c39dd5615de-test-results\drawing-coordinate-persist-d621a-ontext-and-viewport-changes-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\artifacts\workflow-recovery-20261001\execution\drawing\coordinate-persistence-2026-10-02T16-01-22.586Z-93ed2272-4c60-4006-9072-2c39dd5615de-test-results\drawing-coordinate-persist-d621a-ontext-and-viewport-changes-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[1A[2K  1 failed
+    [chromium] › tests\e2e\drawing-coordinate-persistence-connected-owner.spec.ts:26:5 › D20 connected touch coordinates persist exactly through cold context and viewport changes 

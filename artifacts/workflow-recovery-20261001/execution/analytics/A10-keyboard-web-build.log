@@ -1,0 +1,26 @@
+   ▲ Next.js 15.5.24
+   - Experiments (use with caution):
+     ⨯ devtoolSegmentExplorer
+     · middlewareClientMaxBodySize: "21mb"
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 36.7s
+   Skipping linting
+   Checking validity of types ...
+Failed to compile.
+
+./app/[locale]/analytics/page.tsx:2897:10
+Type error: Type '{ children: Element[]; tabIndex: number; onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void; inert?: string | undefined; className: string; }' is not assignable to type 'DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>'.
+  Type '{ children: Element[]; tabIndex: number; onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void; inert?: string | undefined; className: string; }' is not assignable to type 'HTMLAttributes<HTMLDivElement>'.
+    Types of property 'inert' are incompatible.
+      Type 'string | undefined' is not assignable to type 'boolean | undefined'.
+        Type 'string' is not assignable to type 'boolean | undefined'.
+
+  2895 |           onClick={() => setSelectedEntity(null)}
+  2896 |         />
+> 2897 |         <div
+       |          ^
+  2898 |           className={cn(
+  2899 |             'border-border bg-background fixed inset-y-0 z-50 flex w-full flex-col shadow-2xl transition-transform duration-300 sm:w-[min(42rem,100vw)] lg:w-[700px]',
+  2900 |             isArabic ? 'left-0 border-r' : 'right-0 border-l',
+Next.js build worker exited with code: 1 and signal: null

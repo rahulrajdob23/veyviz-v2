@@ -1,0 +1,13 @@
+{
+  "observedAt": "2026-10-20T16:07:46.277673+00:00",
+  "serial": "RZ8RB02EZ6B",
+  "package": "ai.veyviz.mobile.v1",
+  "versionCode": 31,
+  "cloudBuildId": "ae364713-339f-4388-89d3-958799c2f63b",
+  "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+  "installedBaseAPKSHA256": "19eaf266ced0731c9acc8e1ff2639d4a7a1a267f1a3f99ebf6c4ccec190f451f",
+  "localAPKSHA256": "19eaf266ced0731c9acc8e1ff2639d4a7a1a267f1a3f99ebf6c4ccec190f451f",
+  "sameSigningCertificateProvedByExactArtifactHash": "7e137dec183946c830aaafe8f214a24cf58dd861ff9d8e025c0ad6cfb45a1000",
+  "adbInstallResult": "Success",
+  "uninstallOrDowngradeOrStorageWipe": false
+}

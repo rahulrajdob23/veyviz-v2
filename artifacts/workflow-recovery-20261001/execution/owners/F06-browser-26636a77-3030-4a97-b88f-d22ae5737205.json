@@ -1,0 +1,265 @@
+{
+  "checks": [
+    {
+      "name": "exact native Search/person/task/job context and same protected frame bytes decode",
+      "passed": true
+    },
+    {
+      "name": "result recording handoff lands at exact captured frame offset5s BEFORE manual seeking",
+      "passed": true
+    },
+    {
+      "name": "actual result link lands5s without manual seeking and decodes advancing frames; closing preserves inspector",
+      "passed": true
+    },
+    {
+      "name": "explicit native owned Alert context detail and Back preserve exact Search/result",
+      "passed": true
+    }
+  ],
+  "responses": [
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/watchlist",
+      "status": 404
+    },
+    {
+      "path": "/web-api/recordings",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "path": "/web-api/forensics/searches/51eed707-ff2a-498b-89f1-f0726b2fc01f",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence",
+      "status": 200
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/agents",
+      "status": 403
+    },
+    {
+      "path": "/web-api/zones",
+      "status": 403
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "path": "/web-api/alerts",
+      "status": 200
+    },
+    {
+      "path": "/web-api/alerts/taxonomy",
+      "status": 200
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "path": "/web-api/alerts/F06-context-26636a77-3030-4a97-b88f-d22ae5737205/deliveries",
+      "status": 403
+    },
+    {
+      "path": "/web-api/iam/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/legal/me",
+      "status": 200
+    },
+    {
+      "path": "/web-api/ws-ticket",
+      "status": 404
+    },
+    {
+      "path": "/web-api/watchlist",
+      "status": 404
+    },
+    {
+      "path": "/web-api/recordings",
+      "status": 404
+    },
+    {
+      "path": "/web-api/sites",
+      "status": 500
+    },
+    {
+      "path": "/web-api/cameras/registry",
+      "status": 500
+    },
+    {
+      "path": "/web-api/forensics/searches/51eed707-ff2a-498b-89f1-f0726b2fc01f",
+      "status": 200
+    },
+    {
+      "path": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence",
+      "status": 410
+    },
+    {
+      "path": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence",
+      "status": 200
+    }
+  ],
+  "blocked": [],
+  "limits": [
+    "Synthetic E2E human/session input; actual native IAM scope, Gateway/BFF, owner reads and private-media proxy. No OIDC or mTLS acceptance.",
+    "Original recording link must carry owner-derived5s offset; native player decoding verified, no automatic Search→Alert association.",
+    "Report generation/PDF/rendered aggregate is independently native and cold; this browser stage does not claim a public Reports generation UI."
+  ],
+  "webPinsBefore": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "56a7d84ca4c8f4e69878a3dae762e9cca30ae9f3098c4c68ae368915d1a3e21d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/components/alerts/incident-event-history.tsx": "ea97dcb05f7edb09252cb2eabf6ceb92c97b9738d0d8d47c2b915b6a291d5230",
+    "apps/web/components/alerts/incident-summary-details.tsx": "4d66aac7f6bb914434aa6f633dece4d9fc089e02d774412404c7dbec0ef50aa3",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/.next/BUILD_ID": "1f84d887f18e42a727351ddb79ff32227203d483f497f7d09486ff3399c5770b"
+  },
+  "buildId": "kuK906RMyKxgjeQ_ICdZ-",
+  "frame": {
+    "path": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence?path=%5B%22items%22%2C%220%22%2C%22frameUrl%22%5D",
+    "sha256": "bc7bdc3791dbfd3212f7f2d90093d9db62ce5dc1dbb4d1f77c5684e0cc797347",
+    "width": 1280
+  },
+  "clipPath": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5",
+  "clipBytes": {
+    "sha256": "bfd684df43fb5997bc52dbcdfb9706578048cf6e252f8bcce6bc3a48b6290f5f",
+    "rangeStatus": 206,
+    "contentRange": "bytes 0-127/4392489"
+  },
+  "landing": {
+    "currentTime": 5.066504,
+    "paused": true,
+    "readyState": 4,
+    "currentSrc": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence",
+    "expectedOffsetSeconds": 5,
+    "expectedCapturedAt": "2026-10-02T00:00:05.000Z",
+    "href": "/web-api/media/forensics/51eed707-ff2a-498b-89f1-f0726b2fc01f/evidence?path=%5B%22items%22%2C%220%22%2C%22recordingUrl%22%5D#t=5"
+  },
+  "video": {
+    "duration": 16.466667,
+    "expectedLandingOffset": 5,
+    "decoded": {
+      "first": {
+        "mediaTime": 5.133333,
+        "presentedFrames": 3
+      },
+      "second": {
+        "mediaTime": 5.2,
+        "presentedFrames": 4
+      },
+      "currentTime": 5.180418,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "nativeAlertContext": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "F06-context-26636a77-3030-4a97-b88f-d22ae5737205",
+          "incidentId": "b439952b-963a-43f5-a2a6-e195131e321c",
+          "incidentStatus": "closed",
+          "tenantId": "f06-26636a77",
+          "cameraId": "owned-camera",
+          "cameraName": "Controlled F06 context camera",
+          "siteId": "owned-site",
+          "floorId": "controlled-agent",
+          "floorName": "Controlled F06 floor",
+          "zoneId": "owned-zone",
+          "zoneName": "Controlled F06 zone",
+          "ts": 1790899205000,
+          "firstSeenAt": 1790899205000,
+          "lastSeenAt": 1790899205000,
+          "type": "f06_context",
+          "category": "operational",
+          "severity": "medium",
+          "status": "closed",
+          "ruleId": "f06_context",
+          "detectionCount": 1,
+          "summary": "F06 Context",
+          "sourceEventIds": [
+            "F06-context-26636a77-3030-4a97-b88f-d22ae5737205"
+          ],
+          "latestImage": null,
+          "payloadShort": "F06 Context",
+          "alertTags": [],
+          "payload": {
+            "fixture": "synthetic_context_not_automatic_face_search_alert",
+            "zoneId": "owned-zone",
+            "floorId": "controlled-agent"
+          }
+        }
+      ],
+      "meta": {
+        "page": 1,
+        "limit": 200,
+        "total": 1
+      }
+    }
+  },
+  "alertContextText": "MEDIUM\nOPERATIONAL\nSynthetic Forensics context\n\n02/10/2026, 05:30:05 - Controlled F06 context camera\n\nControlled F06 floor · Controlled F06 zone\n\nF06 Context\n\n1 detections · 05:30 AM–05:30 AM\n\nThis camera is not in your camera list, so its name and location may be wrong. The floor and zone named on this alert are not in your site plan.\n\nDetection history · 1\nOpen Live Feed\nFind recording near this alert\nDelivery\n\nDelivery proof could not be loaded.\n\nClose\nClose",
+  "webPinsAfter": {
+    "apps/web/components/forensics/forensics-workspace.tsx": "56a7d84ca4c8f4e69878a3dae762e9cca30ae9f3098c4c68ae368915d1a3e21d",
+    "apps/web/components/alerts/alert-snapshot-image.tsx": "1c7b86e8dfdd5de84d20478b5b01fcdb1cadb46d1d6c746bdd67602de48e00e3",
+    "apps/web/app/[locale]/forensics/page.tsx": "e07c2d3574bd523eaf3d34890a1730255ad888e63cdebb8e844a361dd1a00f51",
+    "apps/web/app/[locale]/alerts/page.tsx": "e6f10c9110be2cdf41455fbbedcb29ebaf5cdf77344b33dfc426d8b7887d188f",
+    "apps/web/components/alerts/incident-event-history.tsx": "ea97dcb05f7edb09252cb2eabf6ceb92c97b9738d0d8d47c2b915b6a291d5230",
+    "apps/web/components/alerts/incident-summary-details.tsx": "4d66aac7f6bb914434aa6f633dece4d9fc089e02d774412404c7dbec0ef50aa3",
+    "apps/web/app/web-api/upstream-proxy.ts": "ae73368b5b8605c3d45c75bc7a3625a0d3cb7e5c290c498dc7c68feed08cf68b",
+    "apps/web/lib/server/upstream-policy.ts": "3b6beb238a3cf7741f5794f5b543203354423288ea4829ffa8d175997982db99",
+    "apps/web/middleware.ts": "893c0756cb2ed09b28dd25902a3cff069fb95a9958a8c8492a38335d92e8ac74",
+    "apps/web/.next/BUILD_ID": "1f84d887f18e42a727351ddb79ff32227203d483f497f7d09486ff3399c5770b"
+  },
+  "status": "passed",
+  "cleanupErrors": [],
+  "closedAt": "2026-10-03T07:29:27.328Z",
+  "driverSha256": "0442b0aef39aa06908dc426f1d5185c19b24cc3b990a2b9d7752df5ad156a973"
+}

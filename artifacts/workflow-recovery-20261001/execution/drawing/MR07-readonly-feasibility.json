@@ -1,0 +1,33 @@
+{
+  "family": "MR07",
+  "status": "open",
+  "runtimeExecuted": false,
+  "literal": "Crash after durable detection before outbox ack → replay → owner/API/UI/notification; one detection/effect under idempotency contract; grouped summary and raw records reconcile.",
+  "retainedComponents": [
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/owners/alerts-rule-episode-real-mongo.json",
+      "sha": "a4cf2e8dcd787bf6bd5ce75f3cc3b595042f287bd65c2bc046a95bc97e092c64",
+      "status": "passed",
+      "checks": 8,
+      "qualified": "Native owner commit followed by response failure; exact retry duplicate/one incident. Actual Analytics sender/UI absent; notification/workflow adapters substituted.",
+      "assertionBody": "owners/alerts-rule-episode-real-mongo.cjs:140-148"
+    },
+    {
+      "path": "artifacts/workflow-recovery-20261001/execution/drawing/D19-current-custody-report.json",
+      "sha": "1a0b49bd3e534007702df952eaa483ec378f8d6cae98571513ef6e7dec9a94af",
+      "status": "passed",
+      "qualified": "D19 publication race/recovery; no same-detection outbox replay/browser/notification claim."
+    }
+  ],
+  "missing": [
+    "Actual AnalyticsBusinessOutbox unacknowledged state and sender recreation/replay bound to exact same durable detection",
+    "Actual Gateway/API grouped/raw reconciliation of that detection and incident",
+    "Actual browser rendering of the same native IDs/results",
+    "One actual native notification intent/effect bound to the same detection; no unrelated provider-worker receipt substitution"
+  ],
+  "nativeFeasibility": "A durable internal outbox replay inherently needs no new certificate or IAM binding. A full connected native/API/browser/notification tail is not already available from these retained component fixtures; root has ordered this packet stopped rather than partial backend execution.",
+  "limits": [
+    "Read-only source and selected receipt inspection only; no ingestion, fixture clone, authority mutation, owner runtime, browser or cold.",
+    "No ledger/context/product edits; MR01 remains separately held for explicit human authorization."
+  ]
+}

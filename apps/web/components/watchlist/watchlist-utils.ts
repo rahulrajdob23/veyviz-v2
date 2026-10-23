@@ -53,9 +53,9 @@ export async function requestJson<T>(input: string, init?: RequestInit): Promise
   return payload as T;
 }
 
-export function formatTimestamp(value?: string) {
+export function formatTimestamp(value: string | undefined, fallback: string) {
   if (!value) {
-    return 'Never';
+    return fallback;
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();

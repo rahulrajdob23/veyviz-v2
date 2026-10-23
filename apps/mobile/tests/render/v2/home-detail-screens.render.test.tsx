@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -17,7 +17,7 @@ const item = {
   siteId: 'site-1',
   occurredAt: null,
   severityRank: 0,
-  evidence: { label: 'Video + still evidence', icon: 'videocam' },
+  evidence: { labelKey: 'videoStill', label: 'Video + still evidence', icon: 'videocam' },
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
 };
 
@@ -58,6 +58,78 @@ const wrap = (node: React.ReactElement, granted: string[] = ['live', 'recordings
   );
 
 describe('v2 home detail screens', () => {
+  it('opens the current site online subset and separates today/open intent with unknown counts', () => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: 0, openAlerts: null, tone: 'unknown' as const, cameras: [] };
+    const onOpenOnlineCameras = jest.fn();
+    const onOpenIncidents = jest.fn();
+    const onRetryIncidents = jest.fn();
+    const onRetry = jest.fn();
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status: 'error', data: null, error: { code: 'HTTP_502', message: 'Unavailable', retryable: true }, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={onRetry} onRetryIncidents={onRetryIncidents}
+      onOpenOnlineCameras={onOpenOnlineCameras} onOpenIncidents={onOpenIncidents} />);
+    fireEvent.press(view.getByLabelText('Cameras online: Unavailable of 0'));
+    fireEvent.press(view.getByLabelText('Incidents today: Unavailable'));
+    fireEvent.press(view.getByLabelText('Open incidents today: Unavailable'));
+    expect(onOpenOnlineCameras).toHaveBeenCalledWith(site);
+    expect(onOpenIncidents.mock.calls).toEqual([[false], [true]]);
+    fireEvent.press(view.getByText('Try again'));
+    expect(onRetryIncidents).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(view.getByText('No cameras in your scope at this site.')).toBeTruthy();
+  });
+  it.each(['error', 'denied'] as const)('a %s incident-count response leaves readable metrics and cameras outside the error panel', (status) => {
+    const onOpenCamera = jest.fn();
+    const site = { id: 'aluva', name: 'Aluva', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: 9, camerasStatusNotReported: 5, openAlerts: null,
+      tone: 'unknown' as const, cameras: [{ id: 'camera-1', name: 'Dubbing Studio', health: 'online' as const }] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status, data: null, error: { code: status === 'denied' ? 'HTTP_403' : 'HTTP_502', message: 'Incident totals unavailable', retryable: status === 'error' }, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={onOpenCamera}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    const metrics = within(view.getByTestId('site-metrics'));
+    expect(metrics.getByLabelText('Known online. 9. of 14 · 5 statuses not reported')).toBeTruthy();
+    expect(metrics.getByLabelText('Incidents today. Unavailable')).toBeTruthy();
+    const errorTitle = status === 'error' ? "We couldn’t load today’s incident count" : 'Not available to you';
+    expect(metrics.queryByText(errorTitle)).toBeNull();
+    expect(metrics.queryByLabelText('Incidents today. 0')).toBeNull();
+    expect(view.getByText(errorTitle)).toBeTruthy();
+    expect(view.getByText(status === 'error' ? 'This site’s incident count is unavailable.' : 'Your account cannot view this.')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Dubbing Studio. Online'));
+    expect(onOpenCamera).toHaveBeenCalledWith('camera-1');
+    if (status === 'error') expect(view.getByText('Try again')).toBeTruthy();
+    view.unmount();
+  });
+
+  it('renders certified site incidents and open incidents independently of raw alert totals', () => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: 12, camerasTotal: 14,
+      openAlerts: 54884, tone: 'danger' as const, cameras: [] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      incidentsState={{ status: 'ready', data: { total: 217, openTotal: 3 }, error: null, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    expect(view.getByLabelText('Incidents today. 217')).toBeTruthy();
+    expect(view.getByLabelText('Open incidents today. 3')).toBeTruthy();
+    expect(view.getByText('Recent alerts and camera issues')).toBeTruthy();
+    expect(view.queryByLabelText('Open alerts. 54884')).toBeNull();
+  });
+
+  it.each([9, 0])('a site with %s known online cameras distinguishes unreported health from exact zero', (known) => {
+    const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: 14,
+      camerasKnownOnline: known, camerasStatusNotReported: 14 - known, openAlerts: 2,
+      tone: 'unknown' as const, cameras: [] };
+    const view = wrap(<SiteOverviewScreen site={site}
+      state={{ status: 'ready', data: { ...model, sites: [site] }, error: null, truncated: null }}
+      onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()}
+      onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()} />);
+    expect(view.getByLabelText(`${known === 0 ? 'Confirmed online' : 'Known online'}. ${known}. of 14 · ${14 - known} statuses not reported`)).toBeTruthy();
+    expect(view.queryByLabelText('Cameras online. 0. of 14')).toBeNull();
+  });
+
   it('lists everything needing attention', () => {
     const view = wrap(
       <AttentionCentreScreen
@@ -108,7 +180,7 @@ describe('v2 home detail screens', () => {
         onRetry={jest.fn()}
       />,
     );
-    expect(view.getByText('Warehouse')).toBeTruthy();
+    expect(view.getAllByText('Warehouse').length).toBeGreaterThan(0);
     expect(view.getByText('12')).toBeTruthy();
     // "12" on its own says nothing. The denominator is what makes it readable.
     expect(view.getByText('of 14')).toBeTruthy();
@@ -208,7 +280,7 @@ describe('v2 home detail screens', () => {
         onRetry={jest.fn()}
       />,
     );
-    expect(view.getByText('Recent incidents could not be confirmed.')).toBeTruthy();
+    expect(view.getByText('Recent alerts and camera issues are incomplete')).toBeTruthy();
     expect(view.queryByText('Nothing has happened here recently.')).toBeNull();
     expect(view.queryByText('Perimeter breach')).toBeNull();
   });
@@ -243,19 +315,21 @@ describe('v2 home detail screens', () => {
     expect(view.getByText('Cameras')).toBeTruthy();
     expect(view.getByText('Main Gate')).toBeTruthy();
     expect(view.getByText('Loading Bay')).toBeTruthy();
-    // Same wording live/cameraDetailProjection.ts uses for this camera's own page -
-    // one fact, one sentence, wherever you read it.
-    expect(view.getByText('Camera unavailable')).toBeTruthy();
+    // Full labels distinguish reported offline from unreported status.
+    expect(view.getByText('Online')).toBeTruthy();
+    expect(view.getByText('Camera offline')).toBeTruthy();
     // No identifier ever reaches the screen, only the name.
     expect(view.queryByText(/camera-/)).toBeNull();
 
-    fireEvent.press(view.getByLabelText('Loading Bay. Camera unavailable'));
-    expect(onOpenCamera).toHaveBeenCalledWith('camera-2');
+    fireEvent.press(view.getByLabelText('Main Gate. Online'));
+    fireEvent.press(view.getByLabelText('Loading Bay. Camera offline'));
+    expect(onOpenCamera.mock.calls).toEqual([['camera-1'], ['camera-2']]);
   });
 
   // The cameras endpoint really does answer "unknown" for a working camera, so this
   // must read as an unanswered question and never as a fault.
   it('shows a camera of unknown status as unknown, not as broken', () => {
+    const onOpenCamera = jest.fn();
     const view = wrap(
       <SiteOverviewScreen
         site={{
@@ -270,13 +344,16 @@ describe('v2 home detail screens', () => {
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
-        onOpenCamera={jest.fn()}
+        onOpenCamera={onOpenCamera}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}
       />,
     );
     expect(view.getByText('Status not reported')).toBeTruthy();
+    expect(view.queryByText('Camera offline')).toBeNull();
+    fireEvent.press(view.getByLabelText('Reception. Status not reported'));
+    expect(onOpenCamera).toHaveBeenCalledWith('camera-1');
     expect(view.queryByText('Camera not working properly')).toBeNull();
   });
 
@@ -407,4 +484,32 @@ describe('v2 home detail screens', () => {
     expect(view.queryByText('Everything looks normal.')).toBeNull();
     expect(view.getByText('Alerts could not be loaded.')).toBeTruthy();
   });
+});
+
+it.each(['loading', 'incomplete', 'zero', 'denied'] as const)('site %s count has honest state and useful permitted actions', (variant) => {
+  const site = { id: 'site-1', name: 'Warehouse', camerasOnline: null, camerasTotal: null, openAlerts: null, tone: 'unknown' as const, cameras: [] };
+  const onOpenIncidents = jest.fn();
+  const onRetryIncidents = jest.fn();
+  const incidentsState = variant === 'loading' ? { status: 'loading' as const, data: null, error: null, truncated: null }
+    : variant === 'denied' ? { status: 'denied' as const, data: null, error: { code: 'HTTP_403', message: 'Not allowed', retryable: false }, truncated: null }
+    : { status: 'ready' as const, data: { total: variant === 'zero' ? 0 : null, openTotal: variant === 'zero' ? 0 : null, ...(variant === 'incomplete' ? { countState: 'incomplete' as const } : {}) }, error: null, truncated: null };
+  const view = wrap(<SiteOverviewScreen site={site} state={{ status: 'ready', data: model, error: null, truncated: null }} incidentsState={incidentsState}
+    onOpenAttention={jest.fn()} onBack={jest.fn()} onOpenCamera={jest.fn()} onOpenLive={jest.fn()} onOpenRecordings={jest.fn()} onRetry={jest.fn()}
+    onRetryIncidents={onRetryIncidents} onOpenIncidents={onOpenIncidents} />);
+  expect(view.getByText('Camera details are unavailable')).toBeTruthy();
+  expect(view.queryByText('No cameras in your scope at this site.')).toBeNull();
+  expect(view.queryByText('Try again')).toBeNull();
+  if (variant === 'incomplete') {
+    expect(view.getByText('Today’s incident count is incomplete')).toBeTruthy();
+    fireEvent.press(view.getByText('View incidents'));
+    expect(onOpenIncidents.mock.calls).toEqual([[false]]);
+  } else if (variant === 'zero') {
+    expect(view.getByText('No incidents today')).toBeTruthy();
+  } else if (variant === 'loading') {
+    expect(view.getByLabelText('Incidents today: Loading')).toBeTruthy();
+  } else {
+    expect(view.queryByText('View incidents')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Incidents today: Unavailable' })).toBeNull();
+  }
+  expect(onRetryIncidents).not.toHaveBeenCalled();
 });

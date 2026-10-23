@@ -1,3 +1,6 @@
+import { operatorTerm, unavailableLabel } from '../../services/operatorPresentation';
+import { getAppLanguage } from '../i18n/translate';
+import { insightsT, type InsightsTranslator } from './insightsTranslation';
 // apps/mobile/src/redesign-v2/insights/analyticsProjection.ts
 //
 // Turns the already-parsed /analytics response (see veyvizPorts.ts's
@@ -31,38 +34,28 @@ export type AnalyticsWindow = '24h' | '7d' | '30d';
 // The design's segmented control, in its order, with its labels
 // (Veyviz Mobile v2.dc.html line 576; `anWinOpts`, default '7d').
 export const ANALYTICS_WINDOWS: readonly { key: AnalyticsWindow; label: string }[] = [
-  { key: '24h', label: '24h' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
+  { key: '24h', label: 'window.24h' },
+  { key: '7d', label: 'window.7d' },
+  { key: '30d', label: 'window.30d' },
 ];
 
 export const DEFAULT_ANALYTICS_WINDOW: AnalyticsWindow = '7d';
 
-export function windowLabel(window: string): string {
-  return ANALYTICS_WINDOWS.find((option) => option.key === window)?.label ?? window;
+export function windowLabel(window: string, tx: InsightsTranslator = insightsT): string {
+  return ANALYTICS_WINDOWS.find((option) => option.key === window)?.label ? tx(`window.${window}`) : window;
 }
 
 // A number renders as a number (with its unit appended); a string metric is passed
 // through untouched; anything unreadable is an em dash, never a zero.
-export function formatMetricValue(value: unknown, unit?: string): string {
+export function formatMetricValue(value: unknown, unit?: string, language = getAppLanguage()): string {
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return `${value}${unit ?? ''}`;
+  if (typeof value === 'number' && Number.isFinite(value)) return `${new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en', { useGrouping: false, maximumFractionDigits: 20 }).format(value)}${unit ?? ''}`;
   return '—';
 }
 
-// camelCase / snake_case -> "Sentence case". Never Title Case, never raw. Bucket
-// keys are always machine keys ('crowd_threshold_exceeded', 'suspicious'), so
-// they always go through here before they can reach a screen - the same leak
-// already caught on Alerts (context/CURRENT_TASK.md), fixed in one place.
+// Unknown analytics keys are identifiers, never a source of invented labels.
 export function humanizeKey(key: string | number): string {
-  const raw = String(key);
-  const spaced = raw
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[._-]+/g, ' ')
-    .trim();
-  if (!spaced) return raw;
-  const lower = spaced.toLowerCase();
-  return lower[0].toUpperCase() + lower.slice(1);
+  return operatorTerm(String(key), getAppLanguage());
 }
 
 // Every projector below starts here. A section the server never sent, or one
@@ -94,16 +87,17 @@ const MINUTE = 60_000;
 export function updatedLabel(
   generatedAt: string | null | undefined,
   now: Date = new Date(),
+  tx: InsightsTranslator = insightsT,
 ): string {
-  if (!generatedAt) return 'Updated — unknown';
+  if (!generatedAt) return tx('analytics.updatedUnknown');
   const generated = Date.parse(generatedAt);
-  if (Number.isNaN(generated)) return 'Updated — unknown';
+  if (Number.isNaN(generated)) return tx('analytics.updatedUnknown');
   const elapsed = now.getTime() - generated;
-  if (elapsed < MINUTE) return 'Updated just now';
+  if (elapsed < MINUTE) return tx('analytics.updatedNow');
   const minutes = Math.floor(elapsed / MINUTE);
-  if (minutes < 60) return `Updated ${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  if (minutes < 60) return tx('analytics.updatedMinutes', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  return `Updated ${hours} hour${hours === 1 ? '' : 's'} ago`;
+  return tx('analytics.updatedHours', { count: hours });
 }
 
 // A section the account is not entitled to is not a hole in the numbers - LNPR
@@ -137,6 +131,7 @@ export type ProjectedCompleteness = { label: string; complete: boolean };
 
 export function projectCompleteness(
   response: MobileAnalyticsResponse | null | undefined,
+  tx: InsightsTranslator = insightsT,
 ): ProjectedCompleteness {
   // The legacy `occupancy` section is intentionally no longer rendered. Its
   // ambiguous currentOccupancy value has been replaced by a separately fetched
@@ -159,7 +154,7 @@ export function projectCompleteness(
   // The design's header carries one word after the dot. "Complete" implies its
   // counterpart exists; the counterpart names what it means rather than saying
   // "partial", which is a status value, not owner language.
-  return { label: complete ? 'Complete' : 'Some parts missing', complete };
+  return { label: complete ? tx('analytics.complete') : tx('analytics.missing'), complete };
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +163,6 @@ export function projectCompleteness(
 
 export type ProjectedTrendPoint = { label: string; total: number };
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
 // A point's key is whatever the aggregation grouped by, and when that value is
 // neither a string nor a number the server substitutes the row's own array
 // index (mobile-experience.service.ts, settledAnalyticsPoints). An index is not
@@ -177,25 +170,25 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 // position in the series is the only true thing left to say about it. A date
 // key becomes a weekday, matching the design's `d.day` bar labels; anything
 // else is de-slugged like every other machine key on this surface.
-export function pointLabel(key: string | number, index: number): string {
-  if (typeof key !== 'string') return `Day ${index + 1}`;
+export function pointLabel(key: string | number, index: number, tx: InsightsTranslator = insightsT, language = getAppLanguage()): string {
+  if (typeof key !== 'string') return tx('analytics.day', { day: formatMetricValue(index + 1, undefined, language) });
   if (/^\d{4}-\d{2}-\d{2}/.test(key)) {
     const parsed = Date.parse(key);
-    // getUTCDay, not getDay: a date-only key parses as UTC midnight, and reading
-    // it back in the phone's local zone shifts the weekday by one either side of
-    // the date line.
-    if (!Number.isNaN(parsed)) return WEEKDAYS[new Date(parsed).getUTCDay()];
+    // Keep date buckets in UTC so a device timezone cannot shift the weekday.
+    if (!Number.isNaN(parsed)) return new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en', { weekday: 'short', timeZone: 'UTC' }).format(parsed);
   }
-  return humanizeKey(key);
+  return tx(`terms.${String(key).toLowerCase()}`, { defaultValue: humanizeKey(key) });
 }
 
 export function projectTrend(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedTrendPoint[] {
   const source = readable(section);
   if (!source) return [];
   return source.points.map((point, index) => ({
-    label: pointLabel(point.key, index),
+    label: pointLabel(point.key, index, tx, language),
     total: Object.values(point.values ?? {}).reduce((sum, value) => sum + value, 0),
   }));
 }
@@ -208,6 +201,8 @@ export function projectTrend(
 // facts and are rendered in the separate People counts section.
 export function projectSampledMovementTrend(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedTrendPoint[] {
   const source = readable(section);
   if (!source) return [];
@@ -220,7 +215,7 @@ export function projectSampledMovementTrend(
     if (movement.length === 0) return [];
     return [
       {
-        label: pointLabel(point.key, index),
+        label: pointLabel(point.key, index, tx, language),
         total: movement.reduce((sum, value) => sum + value, 0),
       },
     ];
@@ -240,11 +235,12 @@ function metricValue(metrics: MobileAnalyticsMetric[], key: string): MobileAnaly
 }
 
 // The design authors every label on this surface; none is computed from a key.
-// A key the table has never seen is still shown, de-slugged, rather than
-// dropped - hiding a number the server chose to send is its own kind of lie.
+// Unmapped measures retain their numbers and use an authorized label or an unavailable-name fallback.
 function namedMetrics(
   section: MobileAnalyticsSection,
   table: readonly MetricLabel[],
+  tx: InsightsTranslator,
+  language: 'en' | 'ar',
 ): ProjectedMetric[] {
   const named = table.flatMap(({ key, label, emphasis }) => {
     const metric = metricValue(section.metrics, key);
@@ -252,8 +248,8 @@ function namedMetrics(
     return [
       {
         key,
-        label,
-        value: formatMetricValue(metric.value, metric.unit),
+        label: tx(label),
+        value: formatMetricValue(metric.value, metric.unit, language),
         emphasis: emphasis === true,
       },
     ];
@@ -263,8 +259,8 @@ function namedMetrics(
     .filter((metric) => !known.has(metric.key))
     .map((metric) => ({
       key: metric.key,
-      label: humanizeKey(metric.key).toLowerCase(),
-      value: formatMetricValue(metric.value, metric.unit),
+      label: metric.label ?? tx(`metric.${metric.key}`, { defaultValue: unavailableLabel('metric', language) }),
+      value: formatMetricValue(metric.value, metric.unit, language),
       emphasis: false,
     }));
   return [...named, ...rest];
@@ -275,7 +271,7 @@ function namedMetrics(
 // ---------------------------------------------------------------------------
 
 const OVERVIEW_METRIC_LABELS: readonly MetricLabel[] = [
-  { key: 'totalVisitors', label: 'sampled activity reading' },
+  { key: 'totalVisitors', label: 'metric.totalVisitors' },
 ];
 
 // Older servers can pack these fields into Overview as well as the retired
@@ -286,10 +282,12 @@ const OVERVIEW_EXCLUDED_KEYS = new Set(['currentOccupancy', 'avgDwellMinutes', '
 
 export function projectOverview(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedMetric[] | null {
   const source = readable(section);
   if (!source) return null;
-  const metrics = namedMetrics(source, OVERVIEW_METRIC_LABELS).filter(
+  const metrics = namedMetrics(source, OVERVIEW_METRIC_LABELS, tx, language).filter(
     (metric) => !OVERVIEW_EXCLUDED_KEYS.has(metric.key),
   );
   return metrics.length > 0 ? metrics : null;
@@ -334,14 +332,14 @@ function bucketsIn(section: MobileAnalyticsSection, category: string): MobileAna
   return section.buckets.filter((bucket) => bucket.category === category);
 }
 
-function toShareRows(buckets: MobileAnalyticsBucket[]): ProjectedShareRow[] {
+function toShareRows(buckets: MobileAnalyticsBucket[], tx: InsightsTranslator): ProjectedShareRow[] {
   const rows = buckets
     .filter((bucket) => Number.isFinite(bucket.value))
     .sort((left, right) => right.value - left.value);
   const largest = rows[0]?.value ?? 0;
   return rows.map((bucket) => ({
     key: String(bucket.key),
-    label: humanizeKey(bucket.key),
+    label: bucket.label ?? tx(`terms.${String(bucket.key).toLowerCase()}`, { defaultValue: operatorTerm(String(bucket.key), getAppLanguage()) }),
     count: bucket.value,
     // Share of the largest row, so the bars read as "which of these dominates".
     // Never share of a total the response did not send.
@@ -351,22 +349,24 @@ function toShareRows(buckets: MobileAnalyticsBucket[]): ProjectedShareRow[] {
 
 export function projectAlertAnalytics(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedAlertAnalytics | null {
   const source = readable(section);
   if (!source) return null;
   const total = metricValue(source.metrics, 'total');
   const statusBuckets = bucketsIn(source, 'status');
-  const categories = toShareRows(bucketsIn(source, 'category'));
-  const severities = toShareRows(bucketsIn(source, 'severity'));
+  const categories = toShareRows(bucketsIn(source, 'category'), tx);
+  const severities = toShareRows(bucketsIn(source, 'severity'), tx);
   // A bucket list that carries no `category` at all is still a breakdown, and
   // dropping it would render an available card blank. It becomes its own group
   // rather than being poured in with either named facet.
   const uncategorised =
     categories.length === 0 && severities.length === 0
-      ? toShareRows(source.buckets.filter((bucket) => !bucket.category))
+      ? toShareRows(source.buckets.filter((bucket) => !bucket.category), tx)
       : [];
   return {
-    total: total ? formatMetricValue(total.value, total.unit) : null,
+    total: total ? formatMetricValue(total.value, total.unit, language) : null,
     activeNow:
       statusBuckets.length === 0
         ? null
@@ -377,9 +377,9 @@ export function projectAlertAnalytics(
     groups: [
       // Owner-facing headings, authored here. The bucket `category` values
       // themselves ('category', 'severity') are wire vocabulary and never shown.
-      { key: 'category', label: 'What triggered them', rows: categories },
-      { key: 'severity', label: 'How serious', rows: severities },
-      { key: 'breakdown', label: 'Breakdown', rows: uncategorised },
+      { key: 'category', label: tx('analytics.triggered'), rows: categories },
+      { key: 'severity', label: tx('analytics.serious'), rows: severities },
+      { key: 'breakdown', label: tx('analytics.breakdown'), rows: uncategorised },
     ].filter((group) => group.rows.length > 0),
   };
 }
@@ -467,11 +467,12 @@ export type ProjectedSiteAvailability = {
 // its own siteId, so this needs no new wire field - only a name per site. A site
 // this account has no name for is grouped under plain words; a raw site id is
 // never a label.
-export const UNNAMED_SITE_LABEL = 'Site not named';
+export const UNNAMED_SITE_LABEL = 'analytics.unnamedSite';
 
 export function projectCameraSites(
   section: MobileAnalyticsSection | null | undefined,
   siteNames: ReadonlyMap<string, string>,
+  tx: InsightsTranslator = insightsT,
 ): ProjectedSiteAvailability[] {
   const source = readable(section);
   if (!source) return [];
@@ -479,7 +480,7 @@ export function projectCameraSites(
   for (const camera of source.cameras) {
     const siteId = camera.siteId ?? '';
     const entry = groups.get(siteId) ?? {
-      name: (siteId ? siteNames.get(siteId) : undefined) ?? UNNAMED_SITE_LABEL,
+      name: (siteId ? siteNames.get(siteId) : undefined) ?? tx(UNNAMED_SITE_LABEL),
       online: 0,
       total: 0,
       statusNotReported: 0,
@@ -507,18 +508,20 @@ export function projectCameraSites(
 // draws one "watchlist hits" figure and the wire carries two fields, and
 // merging them is a product decision nobody has made.
 const VEHICLE_METRIC_LABELS: readonly MetricLabel[] = [
-  { key: 'totalVisits', label: 'visits' },
-  { key: 'uniqueVehicles', label: 'unique plates' },
-  { key: 'monitoredHits', label: 'watchlist matches', emphasis: true },
-  { key: 'restrictedHits', label: 'restricted matches', emphasis: true },
+  { key: 'totalVisits', label: 'metric.totalVisits' },
+  { key: 'uniqueVehicles', label: 'metric.uniqueVehicles' },
+  { key: 'monitoredHits', label: 'metric.monitoredHits', emphasis: true },
+  { key: 'restrictedHits', label: 'metric.restrictedHits', emphasis: true },
 ];
 
 export function projectVehicleActivity(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedMetric[] | null {
   const source = readable(section);
   if (!source) return null;
-  const metrics = namedMetrics(source, VEHICLE_METRIC_LABELS);
+  const metrics = namedMetrics(source, VEHICLE_METRIC_LABELS, tx, language);
   return metrics.length > 0 ? metrics : null;
 }
 
@@ -531,6 +534,8 @@ export type ProjectedPlateSummary = { headline: string | null; caption: string |
 
 export function projectPlateSummary(
   section: MobileAnalyticsSection | null | undefined,
+  tx: InsightsTranslator = insightsT,
+  language = getAppLanguage(),
 ): ProjectedPlateSummary | null {
   const source = readable(section);
   if (!source) return null;
@@ -539,12 +544,12 @@ export function projectPlateSummary(
   const unique = metricValue(source.metrics, 'uniqueVehicles');
   if (!visits && !monitored && !unique) return null;
   const captionParts = [
-    visits ? 'plate reads' : null,
-    unique ? `${formatMetricValue(unique.value, unique.unit)} unique plates` : null,
-    monitored ? `${formatMetricValue(monitored.value, monitored.unit)} watchlist matches` : null,
+    visits ? tx('plates.reads') : null,
+    unique ? typeof unique.value === 'number' ? tx('plates.uniqueCount', { count: unique.value }) : `${formatMetricValue(unique.value, unique.unit, language)} ${tx('metric.uniqueVehicles')}` : null,
+    monitored ? typeof monitored.value === 'number' ? tx('plates.watchlistCount', { count: monitored.value }) : `${formatMetricValue(monitored.value, monitored.unit, language)} ${tx('metric.monitoredHits')}` : null,
   ].filter((part): part is string => Boolean(part));
   return {
-    headline: visits ? formatMetricValue(visits.value, visits.unit) : null,
+    headline: visits ? formatMetricValue(visits.value, visits.unit, language) : null,
     caption: captionParts.length > 0 ? captionParts.join(' · ') : null,
   };
 }
@@ -564,6 +569,7 @@ export type AnalyticsEmptyReason = { title: string; body: string };
 
 export function analyticsEmptyReason(
   response: MobileAnalyticsResponse | null | undefined,
+  tx: InsightsTranslator = insightsT,
 ): AnalyticsEmptyReason {
   const sections: MobileAnalyticsSection[] = response
     ? Object.values(response.sections).filter((section): section is MobileAnalyticsSection =>
@@ -573,8 +579,8 @@ export function analyticsEmptyReason(
 
   if (sections.length > 0 && sections.every((section) => section.reason === 'forbidden')) {
     return {
-      title: 'Not available to you',
-      body: 'This account cannot see insights for this site. An administrator can change that.',
+      title: tx('analytics.deniedTitle'),
+      body: tx('analytics.deniedBody'),
     };
   }
 
@@ -584,14 +590,14 @@ export function analyticsEmptyReason(
     sections.some((section) => section.reason === 'camera_scope_empty');
   if (noCameras) {
     return {
-      title: 'No cameras here yet',
-      body: 'Insights are built from what the cameras see, and this site has none yet.',
+      title: tx('analytics.noCamerasTitle'),
+      body: tx('analytics.noCamerasBody'),
     };
   }
 
   return {
-    title: 'Nothing to show yet',
-    body: 'Once activity is recorded at this site, insights appear here.',
+    title: tx('analytics.emptyTitle'),
+    body: tx('analytics.emptyBody'),
   };
 }
 
@@ -626,10 +632,11 @@ export function resolveAnalyticsSite(
 // the owner to use a site selector that has nothing in it.
 export function analyticsScopeNotice(
   siteId: string | null | undefined,
+  tx: InsightsTranslator = insightsT,
 ): { title: string; body: string } | null {
   if (siteId) return null;
   return {
-    title: 'No sites to report on',
-    body: 'Insights are reported one site at a time, and this account cannot see a site yet.',
+    title: tx('analytics.noSitesTitle'),
+    body: tx('analytics.noSitesBody'),
   };
 }

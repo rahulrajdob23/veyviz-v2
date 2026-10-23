@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-05T03:20:26.141Z",
+  "humanApproved": true,
+  "source": "direct human asynchronous reply",
+  "reply": "approved",
+  "packet": {
+    "path": "artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-guard-tail-approval-packet-20261005.json",
+    "sha256": "0125355e45425d874793aa8b27804f96d839c49d3df8784d78843723213893af"
+  },
+  "additionalCodeLogins": 3,
+  "cumulativeCodeLoginMaximum": 12,
+  "existingUsers": 3,
+  "passwordResets": 0,
+  "newIdentities": 0,
+  "newGrants": 0,
+  "newFixtures": 0,
+  "stagingChanges": 0,
+  "externalMessages": 0
+}

@@ -36,6 +36,7 @@ describe('runtime-config device identity snapshot', () => {
     const original = { ...process.env };
     try {
       process.env.FORENSICS_AI_INBOX_ENABLED = '1';
+      process.env.TOPOLOGY_SYNC_MQTT_ENABLED = '0';
       process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'v41_acl_test';
       delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;
       const source = Object.create(
@@ -64,6 +65,26 @@ describe('runtime-config device identity snapshot', () => {
     } finally {
       process.env = { ...original };
     }
+  });
+  it('projects dual-purpose clients with distinct family epochs and fails closed on a wrong-family owner reply', async () => {
+    const original = { ...process.env };
+    try {
+      process.env.FORENSICS_AI_INBOX_ENABLED = '1';
+      process.env.TOPOLOGY_SYNC_MQTT_ENABLED = '1';
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-token';
+      delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;
+      const topology = { ...association, family: 'topology', associationVersion: 17 };
+      const source = Object.create(RuntimeConfigDeviceIdentitySource.prototype) as RuntimeConfigDeviceIdentitySource;
+      const send = jest.fn().mockReturnValueOnce(of({ data: [] }))
+        .mockReturnValueOnce(of({ data: { aiWakeAssociations: [association] } }))
+        .mockReturnValueOnce(of({ data: { aiWakeAssociations: [topology] } }));
+      (source as any).client = { send };
+      expect((await source.loadTenantSnapshot('v41_acl_a')).aiWakeAssociations).toEqual([association, topology]);
+      expect(send).toHaveBeenLastCalledWith({ cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
+        { tenantId: 'v41_acl_a', internalToken: 'test-token', family: 'topology' });
+      send.mockReturnValueOnce(of({ data: { aiWakeAssociations: [association] } }));
+      await expect(source.loadAiWakeAssociations('v41_acl_a', 'topology')).rejects.toThrow('family_mismatch');
+    } finally { process.env = { ...original }; }
   });
   it('builds complete device and binding facts for one tenant', () => {
     expect(

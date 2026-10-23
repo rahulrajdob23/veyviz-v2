@@ -1,0 +1,60 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "kind": "ConfigMap",
+      "name": "api-gateway-core-config",
+      "allowed": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap",
+      "container": "keycloak-prod-bootstrap",
+      "allowed": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-bhive-workspace",
+      "container": "keycloak-prod-bootstrap",
+      "allowed": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-pukalakkatt-builders",
+      "container": "keycloak-prod-bootstrap",
+      "allowed": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    },
+    {
+      "kind": "Job",
+      "name": "keycloak-prod-bootstrap-sparemate",
+      "container": "keycloak-prod-bootstrap",
+      "allowed": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    }
+  ],
+  "limit": "rendered desired configuration, not live Keycloak grant or deployment proof"
+}

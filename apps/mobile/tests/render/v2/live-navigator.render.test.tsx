@@ -1,7 +1,9 @@
 // apps/mobile/tests/render/v2/live-navigator.render.test.tsx
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BackHandler, Text } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
 // side under jest, so it is stubbed to report "online" rather than throwing
@@ -19,10 +21,13 @@ jest.mock('@react-native-community/netinfo', () => ({
 const mockVideoSession = {
   status: 'connecting' as string,
   streamUrl: undefined as string | undefined,
+  startupSlow: false,
 };
+const mockUseLiveVideoSession = jest.fn(({ active }: { active: boolean }) =>
+  active ? mockVideoSession : { status: 'idle' },
+);
 jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
-  useLiveVideoSession: ({ active }: { active: boolean }) =>
-    active ? mockVideoSession : { status: 'idle' },
+  useLiveVideoSession: (input: { active: boolean }) => mockUseLiveVideoSession(input),
 }));
 
 // The video view itself is a native component with no JS side under jest. What is
@@ -32,6 +37,7 @@ jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
 jest.mock('react-native-webrtc', () => ({ RTCView: 'RTCView' }));
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { RawLiveVideoView } from '../../../src/native/media/NativeLiveVideoSurface';
 import LiveNavigator from '../../../src/redesign-v2/live/LiveNavigator';
 import LiveTab from '../../../src/redesign-v2/navigation/tabs/LiveTab';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -65,7 +71,7 @@ const LIVE_ROWS = [
 ];
 
 const api = {
-  getLiveGroups: jest.fn(() => apiResult(LIVE_ROWS)),
+  getLiveGroups: jest.fn((_session?: unknown, _query?: { siteId?: string }) => apiResult(LIVE_ROWS)),
   getCameraDetail: jest.fn(() => apiResult(LIVE_ROWS[0])),
   listSites: jest.fn(() => apiResult([{ id: 'site-1', name: 'Apex Warehouse' }])),
   listZones: jest.fn(() => apiResult([])),
@@ -96,10 +102,10 @@ const services = {
   onRequestReauth: jest.fn(),
 };
 
-function wrap(initialState?: object) {
-  return render(
+function tree(activeWorkspaceId = 'tenant-1', initialState?: object) {
+  return (
     <ThemeProvider scheme="light">
-      <ServicesProvider value={services as never}>
+      <ServicesProvider value={{ ...services, activeWorkspaceId } as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
           <ScopeProvider>
             <NavigationContainer initialState={initialState as never}>
@@ -108,13 +114,49 @@ function wrap(initialState?: object) {
           </ScopeProvider>
         </CapabilityProvider>
       </ServicesProvider>
+    </ThemeProvider>
+  );
+}
+
+function wrap(initialState?: object) {
+  return render(tree('tenant-1', initialState));
+}
+
+const Tabs = createBottomTabNavigator();
+function HomeDestination() { return <Text>Retained Home destination</Text>; }
+function AlertsDestination() { return <Text>Retained Alerts destination</Text>; }
+
+function wrapTabs(returnTab: 'Home' | 'Alerts', initiallyFocused = true) {
+  const navigation = createNavigationContainerRef();
+  const view = render(
+    <ThemeProvider scheme="light">
+      <ServicesProvider value={services as never}>
+        <CapabilityProvider granted={['live', 'recordings']}>
+          <ScopeProvider>
+            <NavigationContainer ref={navigation} initialState={{ index: initiallyFocused ? 1 : 0, routes: [
+              { name: 'Home' },
+              { name: 'Live', state: { index: 0, routes: [{ name: 'LiveGrid', params: { openCameraId: 'cam-01', returnTab } }] } },
+              { name: 'Alerts' },
+            ] } as never}>
+              <Tabs.Navigator screenOptions={{ headerShown: false, lazy: false }}>
+                <Tabs.Screen name="Home" component={HomeDestination} />
+                <Tabs.Screen name="Live" component={LiveNavigator} />
+                <Tabs.Screen name="Alerts" component={AlertsDestination} />
+              </Tabs.Navigator>
+            </NavigationContainer>
+          </ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
     </ThemeProvider>,
   );
+  return { view, navigation };
 }
 
 beforeEach(() => {
   mockVideoSession.status = 'connecting';
+  mockVideoSession.startupSlow = false;
   mockVideoSession.streamUrl = undefined;
+  mockUseLiveVideoSession.mockClear();
   api.getLiveGroups.mockClear();
   api.getLiveGroups.mockImplementation(() => apiResult(LIVE_ROWS));
   api.getCameraDetail.mockImplementation(() => apiResult(LIVE_ROWS[0]));
@@ -132,7 +174,129 @@ async function showCameras(view: ReturnType<typeof wrap>) {
   await waitFor(() => expect(view.getByRole('button', { name: /Loading Dock C/ })).toBeTruthy());
 }
 
+function fullscreenSurfaces(view: ReturnType<typeof wrap>) {
+  return view.UNSAFE_queryAllByType(RawLiveVideoView).filter((surface) => surface.props.objectFit === 'contain');
+}
+
+function fullscreenConnecting(view: ReturnType<typeof wrap>) {
+  const videoArea = view.getByTestId('fullscreen-top-row').parent;
+  return videoArea ? within(videoArea).queryByText('Connecting') : null;
+}
+
 describe('LiveNavigator', () => {
+  it.each(['Home', 'Alerts'] as const)('consumes an exact camera intent once and closes back to %s', async (returnTab) => {
+    const { view, navigation } = wrapTabs(returnTab);
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    const rootState = navigation.getRootState();
+    const live = rootState.routes.find(route => route.name === 'Live');
+    const grid = live?.state?.routes.find(route => route.name === 'LiveGrid');
+    expect(grid?.params).toEqual(expect.objectContaining({ openCameraId: undefined, returnTab }));
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.getByText(`Retained ${returnTab} destination`)).toBeTruthy());
+    expect(navigation.getCurrentRoute()?.name).toBe(returnTab);
+    const callsAfterClose = api.getLiveGroups.mock.calls.length;
+    await act(async () => navigation.navigate('Live'));
+    await showCameras(view);
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    expect(api.getLiveGroups.mock.calls.length).toBe(callsAfterClose);
+  });
+
+  it('keeps a camera intent pending while Live is blurred, then consumes it on focus', async () => {
+    const { view, navigation } = wrapTabs('Home', false);
+    await waitFor(() => expect(api.getLiveGroups).toHaveBeenCalled());
+    expect(navigation.getCurrentRoute()?.name).toBe('Home');
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    const live = navigation.getRootState().routes.find(route => route.name === 'Live');
+    expect(live?.state?.routes.find(route => route.name === 'LiveGrid')?.params).toEqual(expect.objectContaining({ openCameraId: 'cam-01' }));
+    await act(async () => navigation.navigate('Live'));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(navigation.getCurrentRoute()?.name).toBe('Home'));
+  });
+
+  it.each(['Home', 'Alerts'] as const)('camera Details carries its %s origin into focused hardware Back', async (returnTab) => {
+    const listener = jest.spyOn(BackHandler, 'addEventListener');
+    try {
+      const { view, navigation } = wrapTabs(returnTab);
+      await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+      const registrationsBeforeDetails = listener.mock.calls.length;
+      fireEvent.press(view.getByRole('button', { name: 'Details' }));
+      await waitFor(() => expect(view.getByRole('button', { name: 'Go back' })).toBeTruthy());
+      const handler = listener.mock.calls.slice(registrationsBeforeDetails).find(([event]) => event === 'hardwareBackPress')?.[1];
+      expect(handler).toBeDefined();
+      act(() => expect(handler?.()).toBe(true));
+      await waitFor(() => expect(view.getByText(`Retained ${returnTab} destination`)).toBeTruthy());
+      expect(navigation.getCurrentRoute()?.name).toBe(returnTab);
+      view.unmount();
+    } finally {
+      listener.mockRestore();
+    }
+  });
+
+  it('a new online route intent replaces a remembered zone filter and can clear to every camera', async () => {
+    api.getLiveGroups.mockImplementation(() => apiResult([LIVE_ROWS[0], { ...LIVE_ROWS[1], status: 'offline' }]));
+    const { view, navigation } = wrapTabs('Home');
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await act(async () => navigation.navigate('Live'));
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
+    fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+    await act(async () => navigation.navigate('Live', { screen: 'LiveGrid', params: { siteId: 'site-1', cameraHealth: 'online' }, initial: false }));
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    expect(view.queryByText('Side Gate')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Show all cameras' }));
+    await waitFor(() => expect(view.getByText('Side Gate')).toBeTruthy());
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
+    expect(view.queryByTestId('live-filter-active-dot')).toBeNull();
+  });
+
+  it('closes a fullscreen camera when the workspace changes under the mounted navigator', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+
+    view.rerender(tree('tenant-2'));
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    view.rerender(tree('tenant-1'));
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('ignores a deep-link camera lookup that completes after the workspace changes', async () => {
+    type LookupResult = { ok: true; data: typeof LIVE_ROWS; meta: object };
+    let finishLookup!: (result: LookupResult) => void;
+    const pendingLookup = new Promise<LookupResult>((resolve) => {
+      finishLookup = resolve;
+    });
+    // Grid and deep-link playback both ask for the unscoped live list. Camera
+    // detail now also checks this camera's site health before exposing its
+    // action; that scoped read must not consume the deferred playback answer.
+    let unscopedReads = 0;
+    api.getLiveGroups.mockImplementation((_session?: unknown, query?: { siteId?: string }) => {
+      if (query?.siteId === 'site-1') return apiResult([]);
+      unscopedReads += 1;
+      return unscopedReads === 2 ? pendingLookup : apiResult([]);
+    });
+    const initialState = {
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    };
+    const view = wrap(initialState);
+    fireEvent.press(await waitFor(() => view.getByRole('button', { name: 'Open live view' })));
+    await waitFor(() => expect(view.getByText('Opening live view…')).toBeTruthy());
+    expect(api.getLiveGroups).toHaveBeenCalledWith({}, { siteId: 'site-1' });
+
+    view.rerender(tree('tenant-2', initialState));
+    await waitFor(() => expect(view.queryByText('Opening live view…')).toBeNull());
+    await act(async () => finishLookup({ ok: true, data: LIVE_ROWS, meta: {} }));
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    expect(view.queryByText('Opening live view…')).toBeNull();
+  });
+
   it('is the default export the tab entry file re-exports', () => {
     // LiveTab.tsx is `export { default } from '../../live/LiveNavigator'`. A
     // named export alone makes that undefined, the tab silently keeps its
@@ -189,9 +353,41 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getAllByText('Connecting').length).toBeGreaterThan(0));
+    expect(fullscreenSurfaces(view)).toHaveLength(1);
     expect(view.queryByText('LIVE')).toBeNull();
   });
 
+  it('keeps delayed-start feedback while connecting without a transport badge', async () => {
+    mockVideoSession.startupSlow = true;
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    expect(view.getByText('Taking longer than expected')).toBeTruthy();
+    expect(fullscreenConnecting(view)).toBeTruthy();
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
+    expect(view.queryByText('LIVE')).toBeNull();
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.queryByText('Taking longer than expected')).toBeNull());
+  });
+  it('keeps recovery and retry feedback without a transport badge', async () => {
+    mockVideoSession.status = 'stale';
+    mockVideoSession.streamUrl = 'recovering-stream';
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Try again')).toBeTruthy());
+    expect(view.getByText('Reconnecting')).toBeTruthy();
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
+    expect(view.queryByText('LIVE')).toBeNull();
+    const attempt = mockUseLiveVideoSession.mock.calls[mockUseLiveVideoSession.mock.calls.length - 1]?.[0] as unknown as { attempt: number };
+    fireEvent.press(view.getByLabelText('Try again'));
+    expect(mockUseLiveVideoSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({ attempt: attempt.attempt + 1, active: true }));
+    fireEvent.press(view.getByLabelText('Exit fullscreen'));
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+  });
   it('says Live view not available for a camera with no agent id, and offers no retry', async () => {
     // Side Gate has no agentId, so this client cannot stream it at all. That is
     // a gap on our side, not a camera fault - it must never read "Camera
@@ -208,6 +404,9 @@ describe('LiveNavigator', () => {
     );
     expect(view.queryByText('Camera unavailable')).toBeNull();
     expect(view.queryByLabelText('Try again')).toBeNull();
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    expect(fullscreenConnecting(view)).toBeNull();
+    expect(mockUseLiveVideoSession).toHaveBeenLastCalledWith(expect.objectContaining({ active: false }));
   });
 
   it('offers Try again only when a real session failed', async () => {
@@ -218,6 +417,8 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getByLabelText('Try again')).toBeTruthy());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+    expect(fullscreenConnecting(view)).toBeNull();
     fireEvent.press(view.getByLabelText('Try again'));
     // A retry rebuilds the session rather than re-rendering a dead one, so the
     // overlay is still there afterwards.
@@ -251,6 +452,8 @@ describe('LiveNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
     await waitFor(() => expect(view.getByText('LIVE')).toBeTruthy());
+    expect(fullscreenSurfaces(view)).toHaveLength(1);
+    expect(view.queryByText('Connection mode unknown')).toBeNull();
     expect(view.queryByText('Connecting')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });

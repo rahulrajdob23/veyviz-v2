@@ -92,7 +92,7 @@ export class AlertTypesController {
   @Patch(':id')
   @Roles('admin')
   @RequirePermission('alerts.types.configure')
-  update(
+  async update(
     @Param(new ZodValidationPipe(AlertTypeIdParamSchema))
     params: { id: string },
     @Body(new ZodValidationPipe(AlertTypeUpdateSchema))
@@ -101,6 +101,18 @@ export class AlertTypesController {
     @Headers() headers?: AlertTypesTraceHeaders,
   ) {
     const options = this.toGatewayOptions(headers);
+    if (
+      body.enabled === false ||
+      body.scope !== undefined ||
+      body.key !== undefined
+    ) {
+      await this.refuseWhenDrawingRulesReference(
+        params.id,
+        tenantId,
+        options,
+        'disable, remap, or change scope for',
+      );
+    }
     return options
       ? this.service.update(params.id, body, tenantId, options)
       : this.service.update(params.id, body, tenantId);
@@ -138,6 +150,7 @@ export class AlertTypesController {
     id: string,
     tenantId: string,
     options?: AlertTypesGatewayOptions,
+    action = 'delete',
   ) {
     const rows = (await (options
       ? this.service.list(tenantId, options)
@@ -163,7 +176,7 @@ export class AlertTypesController {
       return;
     }
     throw new ConflictException({
-      message: `alert type ${target.key} is used by ${rules.length} active drawing rule(s)`,
+      message: `cannot ${action} alert type ${target.key}; it is used by ${rules.length} active drawing rule(s)`,
       code: 'alert_type_referenced',
       alertTypeKey: target.key,
       rules,

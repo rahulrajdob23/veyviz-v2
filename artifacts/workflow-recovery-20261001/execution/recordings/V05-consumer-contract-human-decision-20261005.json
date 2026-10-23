@@ -1,0 +1,8 @@
+{
+  "questionItemId": "call_XRZvlh9XwuKmLZMbaJ6Olx22",
+  "humanAnswer": "Preserve proxies; test each consumer’s actual access contract",
+  "backendConsumer": "Actual owner-issued signed access expires, replacement requested through owner, identical media bytes; revoked authorization prevents new issuance.",
+  "humanConsumers": "Keep existing Web/mobile private proxies. Test real session expiry and permission revocation before open and during playback; protected new range requests must fail. Already buffered frames do not establish continued authorization.",
+  "constraints": "No enabled browser signing endpoints, architecture change, new IAM effects or extra capped W06 sign-ins authorized by this criteria clarification.",
+  "accepted": false
+}

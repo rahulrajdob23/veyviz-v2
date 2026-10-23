@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { Model } from 'mongoose';
+import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
@@ -55,11 +56,38 @@ describe('CameraCalibrationReadinessService', () => {
     modelVersion: 'people-v1',
   };
 
+  const readyRule = {
+    ruleId: 'rule_queue_1',
+    geometryId: 'cal_poly_queue_1',
+    intent: 'queue_zone',
+    status: 'ready',
+    criteriaRevisionId: 'crit-queue-1',
+    criteriaHash: `sha256:${'a'.repeat(64)}`,
+    supportedMetricKinds: ['queue_depth'],
+    errors: [],
+    warnings: [],
+  };
+  const activeCriteria = {
+    tenantId: 'tenant-a',
+    siteId: camera.siteId,
+    registryId: camera.id,
+    cameraId: camera.cameraId,
+    calibrationVersion: 7,
+    active: true,
+    ruleId: readyRule.ruleId,
+    geometryId: readyRule.geometryId,
+    intent: readyRule.intent,
+    criteriaRevisionId: readyRule.criteriaRevisionId,
+    criteriaHash: readyRule.criteriaHash,
+  };
+
   function makeService(input?: {
     cameraRow?: unknown;
     publishedRow?: unknown;
     savedRow?: unknown;
     listRows?: unknown[];
+    publication?: unknown;
+    criteriaRows?: unknown[];
   }) {
     const cameraRow = Object.prototype.hasOwnProperty.call(input ?? {}, 'cameraRow')
       ? input?.cameraRow
@@ -85,12 +113,17 @@ describe('CameraCalibrationReadinessService', () => {
       findOneAndUpdate: jest.fn().mockReturnValue(query(savedRow)),
       find: jest.fn().mockReturnValue(query(input?.listRows ?? [savedRow])),
     };
+    const criteriaModel = {
+      find: jest.fn().mockReturnValue(query(input?.criteriaRows ?? [])),
+    };
     const service = new CameraCalibrationReadinessService(
       readinessModel as unknown as Model<CameraCalibrationReadinessEntity>,
       cameraModel as unknown as Model<CameraEntity>,
       calibrationModel as unknown as Model<CameraCalibrationEntity>,
+      { findOne: jest.fn().mockReturnValue(query(input?.publication ?? { seq: 123 })) } as never,
+      criteriaModel as unknown as Model<AiRuleCriteriaEntity>,
     );
-    return { service, readinessModel, cameraModel, calibrationModel };
+    return { service, readinessModel, cameraModel, calibrationModel, criteriaModel };
   }
 
   it('accepts a ready payload for a known camera with matching published calibrationVersion', async () => {
@@ -105,7 +138,14 @@ describe('CameraCalibrationReadinessService', () => {
         registryId: 'agent-1-cam-01',
         calibrationVersion: 7,
         streamVariant: 'hd_ai',
-        $or: [{ checkedAt: { $lte: new Date(readyPayload.checkedAt) } }, { checkedAt: { $exists: false } }],
+        $or: [
+          { checkedAt: { $lt: new Date(readyPayload.checkedAt) } },
+          { checkedAt: { $exists: false } },
+          {
+            checkedAt: new Date(readyPayload.checkedAt),
+            reportHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+          },
+        ],
       },
       expect.objectContaining({
         $set: expect.objectContaining({
@@ -122,6 +162,32 @@ describe('CameraCalibrationReadinessService', () => {
       expect.objectContaining({ upsert: true, new: true, setDefaultsOnInsert: true }),
     );
     expect(JSON.stringify(result)).not.toContain('rtsp://');
+  });
+
+  it('accepts an application receipt only after its published cursor', async () => {
+    const { service, readinessModel } = makeService();
+    const receipt = {
+      ...readyPayload,
+      appliedAt: readyPayload.checkedAt,
+      processorGeneration: 'generation-1',
+    };
+    await service.ingest('tenant-a', receipt);
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          appliedAt: new Date(readyPayload.checkedAt),
+          processorGeneration: 'generation-1',
+        }),
+      }),
+      expect.anything(),
+    );
+    await expect(service.ingest('tenant-a', { ...receipt, topologyCursor: '122' })).rejects.toThrow(
+      'published calibration cursor',
+    );
+    await expect(service.ingest('tenant-a', { ...receipt, status: 'blocked' })).rejects.toThrow(
+      'published calibration cursor',
+    );
   });
 
   it('rejects readiness ingest for an unknown registryId', async () => {
@@ -195,6 +261,7 @@ describe('CameraCalibrationReadinessService', () => {
       },
     ];
     const { service, readinessModel } = makeService({
+      criteriaRows: [activeCriteria],
       savedRow: {
         ...readyPayload,
         tenantId: 'tenant-a',
@@ -219,6 +286,93 @@ describe('CameraCalibrationReadinessService', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['revision', { criteriaRevisionId: 'crit-forged', criteriaHash: undefined }],
+    ['hash', { criteriaRevisionId: undefined, criteriaHash: `sha256:${'c'.repeat(64)}` }],
+    ['geometry', { geometryId: 'cal_poly_other' }],
+    ['intent', { intent: 'count_zone' }],
+    ['rule', { ruleId: 'rule_other' }],
+  ])('rejects unsubstantiated ready %s before any readiness write', async (_field, change) => {
+    const { service, readinessModel } = makeService({ criteriaRows: [activeCriteria] });
+    await expect(
+      service.ingest('tenant-a', { ...readyPayload, ruleReadiness: [{ ...readyRule, ...change }] }),
+    ).rejects.toThrow('Ready rule criteria identity must match the active owner criteria');
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects ready legacy metadata without an active owner row, including an applied receipt', async () => {
+    const { service, readinessModel } = makeService();
+    await expect(
+      service.ingest('tenant-a', {
+        ...readyPayload,
+        appliedAt: readyPayload.checkedAt,
+        processorGeneration: 'generation-1',
+        ruleReadiness: [readyRule],
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('validates supplied fields against one bounded camera-scoped active owner query', async () => {
+    const second = { ...readyRule, ruleId: 'rule_queue_2', criteriaHash: undefined };
+    const { service, criteriaModel, readinessModel } = makeService({
+      criteriaRows: [activeCriteria, { ...activeCriteria, ruleId: second.ruleId }],
+    });
+    await service.ingest('tenant-a', { ...readyPayload, ruleReadiness: [readyRule, second] });
+    expect(criteriaModel.find).toHaveBeenCalledTimes(1);
+    expect(criteriaModel.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      registryId: 'agent-1-cam-01',
+      cameraId: 'cam-01',
+      calibrationVersion: 7,
+      active: true,
+      $or: [readyRule, second].map(({ ruleId, geometryId, intent }) => ({ ruleId, geometryId, intent })),
+    });
+    expect(criteriaModel.find.mock.results[0].value.limit).toHaveBeenCalledWith(500);
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('validates ready children of a blocked report and retains non-ready diagnostics', async () => {
+    const diagnostic = { ...readyRule, ruleId: 'rule_blocked', status: 'blocked', criteriaRevisionId: 'old' };
+    const { service, readinessModel } = makeService({ criteriaRows: [activeCriteria] });
+    const payload = { ...readyPayload, status: 'blocked', ruleReadiness: [readyRule, diagnostic] };
+    await service.ingest('tenant-a', payload);
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ $set: expect.objectContaining({ ruleReadiness: payload.ruleReadiness }) }),
+      expect.anything(),
+    );
+    readinessModel.findOneAndUpdate.mockClear();
+    await expect(service.ingest('tenant-a', {
+      ...payload,
+      ruleReadiness: [{ ...readyRule, criteriaRevisionId: 'forged' }, diagnostic],
+    })).rejects.toThrow(BadRequestException);
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('retains basic ready and non-ready echoes without a legacy criteria lookup', async () => {
+    const { criteriaRevisionId: _revision, criteriaHash: _hash, ...basic } = readyRule;
+    const { service, criteriaModel, readinessModel } = makeService();
+    await service.ingest('tenant-a', {
+      ...readyPayload,
+      ruleReadiness: [basic, { ...readyRule, ruleId: 'rule_error', status: 'error' }],
+    });
+    expect(criteriaModel.find).not.toHaveBeenCalled();
+    expect(readinessModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed without writing when criteria authority cannot be read', async () => {
+    const { service, criteriaModel, readinessModel } = makeService();
+    const unavailable = query([]);
+    unavailable.exec.mockRejectedValue(new Error('criteria unavailable'));
+    criteriaModel.find.mockReturnValue(unavailable);
+    await expect(service.ingest('tenant-a', {
+      ...readyPayload, ruleReadiness: [readyRule],
+    })).rejects.toThrow('criteria unavailable');
+    expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects URL-like readiness values before storing AI service reports', async () => {

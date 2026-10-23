@@ -1,0 +1,623 @@
+{
+  "sourceRevision": "staging unchanged; local repair not deployed",
+  "fixture": {
+    "tenant": "gated-community",
+    "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+    "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+    "registryId": "workflow-recovery-drawing-20261002-6136987f-camera"
+  },
+  "writes": [
+    {
+      "url": "/web-api/topology/cameras/workflow-recovery-drawing-20261002-6136987f-camera/calibration",
+      "status": 200,
+      "request": {
+        "schemaVersion": "1",
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "expectedDraftUpdatedAt": "2026-10-01T18:38:30.145Z"
+      },
+      "result": {
+        "data": {
+          "schemaVersion": "1",
+          "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:draft",
+          "tenantId": "gated-community",
+          "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+          "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+          "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+          "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+          "status": "draft",
+          "frame": {
+            "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+            "streamVariant": "sd",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+              "enabled": true,
+              "areaType": "generic_zone",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1994750656167979,
+                  "y": 0.19871420222092342
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.19871420222092342
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                }
+              ],
+              "rule": {
+                "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-01T18:38:27.283Z",
+            "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+            "updatedAt": "2026-10-01T19:09:26.512Z",
+            "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+          }
+        }
+      }
+    },
+    {
+      "url": "/web-api/topology/cameras/workflow-recovery-drawing-20261002-6136987f-camera/calibration/publish",
+      "status": 201,
+      "request": {
+        "changeReason": "operator-ui-calibration-v1"
+      },
+      "result": {
+        "data": {
+          "schemaVersion": "1",
+          "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:v1",
+          "tenantId": "gated-community",
+          "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+          "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+          "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+          "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+          "status": "published",
+          "calibrationVersion": 1,
+          "frame": {
+            "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+            "streamVariant": "sd",
+            "width": 640,
+            "height": 360,
+            "rotationDegrees": 0,
+            "mirrored": false,
+            "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+          },
+          "entranceLines": [],
+          "perimeterPolygons": [
+            {
+              "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+              "enabled": true,
+              "areaType": "generic_zone",
+              "isStall": false,
+              "isCommonArea": true,
+              "points": [
+                {
+                  "x": 0.1994750656167979,
+                  "y": 0.19871420222092342
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.19871420222092342
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                },
+                {
+                  "x": 0.699475065616798,
+                  "y": 0.6990064289888954
+                }
+              ],
+              "rule": {
+                "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+                "intent": "count_zone",
+                "objectClass": "person",
+                "countBehavior": "count_latest"
+              }
+            }
+          ],
+          "ignoreRegions": [],
+          "validationErrors": [],
+          "audit": {
+            "createdAt": "2026-10-01T18:38:30.589Z",
+            "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+            "updatedAt": "2026-10-01T18:38:30.589Z",
+            "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+            "publishedAt": "2026-10-01T18:38:30.589Z",
+            "publishedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+          }
+        }
+      }
+    },
+    {
+      "url": "/web-api/topology/cameras/workflow-recovery-drawing-20261002-6136987f-camera/calibration",
+      "status": 409,
+      "request": {
+        "schemaVersion": "1",
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only after publish",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "expectedDraftUpdatedAt": null
+      },
+      "result": {
+        "type": "https://httpstatuses.com/409",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Drawing draft changed; reload before saving",
+        "instance": "/api/topology/cameras/workflow-recovery-drawing-20261002-6136987f-camera/calibration"
+      }
+    }
+  ],
+  "before": {
+    "data": {
+      "draft": {
+        "schemaVersion": "1",
+        "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:draft",
+        "tenantId": "gated-community",
+        "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+        "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+        "status": "draft",
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "audit": {
+          "createdAt": "2026-10-01T18:38:27.283Z",
+          "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "updatedAt": "2026-10-01T18:38:30.145Z",
+          "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+        }
+      },
+      "published": {
+        "schemaVersion": "1",
+        "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:v1",
+        "tenantId": "gated-community",
+        "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+        "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+        "status": "published",
+        "calibrationVersion": 1,
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "audit": {
+          "createdAt": "2026-10-01T18:38:30.589Z",
+          "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "updatedAt": "2026-10-01T18:38:30.589Z",
+          "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "publishedAt": "2026-10-01T18:38:30.589Z",
+          "publishedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+        }
+      }
+    }
+  },
+  "prePublishSaveStatus": 200,
+  "publishStatus": 201,
+  "postPublishSaveStatus": 409,
+  "postPublishSaveRequest": {
+    "schemaVersion": "1",
+    "frame": {
+      "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+      "streamVariant": "sd",
+      "width": 640,
+      "height": 360,
+      "rotationDegrees": 0,
+      "mirrored": false,
+      "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+    },
+    "entranceLines": [],
+    "perimeterPolygons": [
+      {
+        "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+        "name": "workflow-recovery-drawing-20261002-6136987f count-only after publish",
+        "enabled": true,
+        "areaType": "generic_zone",
+        "isStall": false,
+        "isCommonArea": true,
+        "points": [
+          {
+            "x": 0.1994750656167979,
+            "y": 0.19871420222092342
+          },
+          {
+            "x": 0.699475065616798,
+            "y": 0.19871420222092342
+          },
+          {
+            "x": 0.699475065616798,
+            "y": 0.6990064289888954
+          },
+          {
+            "x": 0.699475065616798,
+            "y": 0.6990064289888954
+          },
+          {
+            "x": 0.699475065616798,
+            "y": 0.6990064289888954
+          }
+        ],
+        "rule": {
+          "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+          "intent": "count_zone",
+          "objectClass": "person",
+          "countBehavior": "count_latest"
+        }
+      }
+    ],
+    "ignoreRegions": [],
+    "validationErrors": [],
+    "expectedDraftUpdatedAt": null
+  },
+  "postPublishSaveResult": {
+    "type": "https://httpstatuses.com/409",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Drawing draft changed; reload before saving",
+    "instance": "/api/topology/cameras/workflow-recovery-drawing-20261002-6136987f-camera/calibration"
+  },
+  "after": {
+    "data": {
+      "draft": {
+        "schemaVersion": "1",
+        "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:draft",
+        "tenantId": "gated-community",
+        "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+        "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+        "status": "draft",
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "audit": {
+          "createdAt": "2026-10-01T18:38:27.283Z",
+          "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "updatedAt": "2026-10-01T19:09:26.512Z",
+          "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+        }
+      },
+      "published": {
+        "schemaVersion": "1",
+        "id": "workflow-recovery-drawing-20261002-6136987f-camera:calibration:v1",
+        "tenantId": "gated-community",
+        "registryId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "cameraId": "workflow-recovery-drawing-20261002-6136987f-camera",
+        "agentId": "workflow-recovery-drawing-20261002-6136987f-floor",
+        "siteId": "workflow-recovery-drawing-20261002-6136987f-site",
+        "status": "published",
+        "calibrationVersion": 1,
+        "frame": {
+          "sourceFrameId": "workflow-recovery-drawing-20261002-6136987f-camera:calibration-frame:6bf81f88-cc89-4a50-aa8f-9e8d18903720",
+          "streamVariant": "sd",
+          "width": 640,
+          "height": 360,
+          "rotationDegrees": 0,
+          "mirrored": false,
+          "frameHash": "sha256:7304768e25f4b3b312ae76052c5913a135afccc5849f0c9e024d5b00ad6d5cae"
+        },
+        "entranceLines": [],
+        "perimeterPolygons": [
+          {
+            "id": "a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+            "name": "workflow-recovery-drawing-20261002-6136987f count-only polygon",
+            "enabled": true,
+            "areaType": "generic_zone",
+            "isStall": false,
+            "isCommonArea": true,
+            "points": [
+              {
+                "x": 0.1994750656167979,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.19871420222092342
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              },
+              {
+                "x": 0.699475065616798,
+                "y": 0.6990064289888954
+              }
+            ],
+            "rule": {
+              "ruleId": "rule_a88415d5-84e2-4fef-b1b7-f5467f528dbd",
+              "intent": "count_zone",
+              "objectClass": "person",
+              "countBehavior": "count_latest"
+            }
+          }
+        ],
+        "ignoreRegions": [],
+        "validationErrors": [],
+        "audit": {
+          "createdAt": "2026-10-01T18:38:30.589Z",
+          "createdBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "updatedAt": "2026-10-01T18:38:30.589Z",
+          "updatedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff",
+          "publishedAt": "2026-10-01T18:38:30.589Z",
+          "publishedBy": "ff7c6694-6fff-4b28-ac72-868e0031b8ff"
+        }
+      }
+    }
+  },
+  "completed": true
+}
