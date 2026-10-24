@@ -64,7 +64,8 @@ describe('Selected incident audit in the existing Operations Ledger route', () =
     await act(async () => { root.render(selected); await settle(); });
     expect(host.textContent).toBe(''); expect(fetchMock).not.toHaveBeenCalled(); expect(mockGateCalls).toHaveBeenLastCalledWith('operationsLedger');
     mockGate = true;
-    await act(async () => { root.render(selected); await settle(); });
+    // This mock grant is outside React context; a new element makes React re-evaluate the gate.
+    await act(async () => { root.render(React.cloneElement(selected)); await settle(); });
     expect(host.querySelector('[data-testid="legacy-ledger"]')).toBeNull(); expect(host.textContent).toContain('Latest projected status: Resolved');
     expect(fetchMock).toHaveBeenCalledWith(mockScope, '/web-api/operations-ledger/alert-triage?incidentId=incident-a&limit=200', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }));
     await act(async () => root.unmount());
