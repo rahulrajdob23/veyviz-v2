@@ -1,3 +1,11 @@
+# All-authorized-sites Reports repair — IN PROGRESS, 24 October 2026
+
+- Latest user scope: fix realmtesting aggregate Reports generation/history/PDF without weakening tenant isolation. Preserve working fixes, all thirteen peer-policy reverts and HD fix; connector bundle untouched. Do not resume unrelated acceptance/mobile work.
+- Reports-only staging205 deployed successfully via canonical8bf97f0b/global; image0917fa30, exact source7474fa0b. Summary/run now201 with site all instead of scheduler default entire-mall. Final original PDF still404: generation alone is NOT completion. Bad205 run RPT-realmtesti-IDEM-f2dee57572716174e2ba3b1f lacks trusted aggregate authority and must remain denied.
+- Root implemented explicit frozen tenant-wide camera/site authority and current-reader checks, preserving single-site delivery authorization. Initial isolatedf258 image2d3e767c succeeded; checks310defce failed on two new test-code errors and a genuine retained historical-camera oracle. No second release dispatched from those failed checks.
+- Astra reviewed the alternative: preserve default internal historical reads; restrict only owner-authorized downloadable aggregate assembly, including legacy/owner detection, bucket and identity evidence. Corrected authoritative source1e9e9b5f9 pushed; isolated image30bea502 (parentf258) pushed. Seven-suite/shared3 corrected Cloud qualification pending; Root sole release/browser/effect owner. All controls unchanged from full132Python+506Node qualification986900fb.
+- Next: corrected Cloud checks/image → fresh205-only Reports release → new aggregate generation/history/original PDF download plus own-positive/foreign-negative controls. Actual native receipts, source bindings, failed cases and private browser evidence remain artifacts/reports-all-sites-20261024/. Do not claim completion before those actual browser assertions pass.
+
 # Tenant isolation repair — staging 204, 24 October 2026
 
 - Completed this security repair: canonical Web203 b3a31555-ceae-464b-a15d-c2c8d5a2d5f1/global and Topology204 d1fcb2a6-7adb-40fb-945a-abf6fe6f9c3b/global SUCCESS, one image-only Helm upgrade each. Final independent48f8bb1b/asia capture SUCCESS204/36; runtime2edfd1be SUCCESS5/5. No release or Cloud job remains running for this repair.
