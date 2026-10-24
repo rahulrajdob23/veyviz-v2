@@ -84,15 +84,16 @@ export class RuntimeConfigRefreshOwnerBackend implements RuntimeConfigRefreshBac
   }
 
   async confirmCameraWithdrawal(tenantId: string, cameraIds: string[]) {
-    const response = await this.fetchJson<{ ok?: boolean; result?: Array<{ cameraRecordId?: string; sdEnabled?: boolean; aiHdEnabled?: boolean; publication?: { status?: string } }> }>(
+    const response = await this.fetchJson<{ ok?: boolean; result?: Array<{ id?: string; streamPolicy?: { sdEnabled?: boolean; aiHdEnabled?: boolean; publication?: { status?: string } } }> }>(
       '/runtime-config/camera-stream-policies/query', {
         method: 'POST', body: JSON.stringify({ tenantId }), headers: { 'content-type': 'application/json' },
       },
     );
     if (!response.ok || !Array.isArray(response.result)) throw new ServiceUnavailableException('Stream withdrawal receipt unavailable');
     return cameraIds.every((id) => {
-      const matches = response.result!.filter((row) => row.cameraRecordId === id);
-      return matches.length === 1 && matches[0].sdEnabled === false && matches[0].aiHdEnabled === false && matches[0].publication?.status === 'published';
+      const matches = response.result!.filter((row) => row.id === id);
+      const policy = matches.length === 1 ? matches[0].streamPolicy : undefined;
+      return policy?.sdEnabled === false && policy.aiHdEnabled === false && policy.publication?.status === 'published';
     });
   }
 

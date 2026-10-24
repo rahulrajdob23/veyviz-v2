@@ -688,6 +688,21 @@ test('mobile API and Keycloak public client stay disabled by default', () => {
   }
 });
 
+test('Topology pins the recording owner TCP endpoint instead of ambient Service ports', () => {
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const config = fs.readFileSync(templatePath, 'utf8').split(/\r?\n---\r?\n/).find(
+      (document) => /kind: ConfigMap/.test(document) && /name: topology-service-config/.test(document),
+    );
+    assert.ok(config, templatePath);
+    assert.match(config, /^  RECORDINGS_SERVICE_HOST: recordings-service$/m);
+    assert.match(config, /^  RECORDINGS_SERVICE_PORT: '7001'$/m);
+    assert.match(config, /^  RECORDINGS_SERVICE_TLS_ENABLED:.*"recordings-service-tls-enabled"/m);
+  }
+});
+
 test('camera stream policy runtime belongs to runtime config and admits only scoped callers', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

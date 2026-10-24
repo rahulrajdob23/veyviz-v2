@@ -1987,6 +1987,9 @@ data:
   POLICY_AUDIT_SERVICE_HOST: policy-audit-service
   POLICY_AUDIT_SERVICE_PORT: '7001'
   POLICY_AUDIT_TRAFFIC_SWITCHED: {{ ternary "true" "false" (.Values.policyAuditService.trafficSwitched | default false) | quote }}
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: topology-redis
   REDIS_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-host") | quote }}

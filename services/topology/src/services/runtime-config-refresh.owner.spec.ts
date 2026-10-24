@@ -13,11 +13,14 @@ describe('RuntimeConfigRefreshOwnerBackend', () => {
   });
 
   it.each([
-    ['pending', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'pending' } }], false],
-    ['still enabled', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: true, publication: { status: 'published' } }], false],
+    ['pending', [{ id: 'camera-a', streamPolicy: { sdEnabled: false, aiHdEnabled: false, publication: { status: 'pending' } } }], false],
+    ['still enabled', [{ id: 'camera-a', streamPolicy: { sdEnabled: false, aiHdEnabled: true, publication: { status: 'published' } } }], false],
     ['absent', [], false],
-    ['duplicate', Array(2).fill({ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } }), false],
-    ['acknowledged', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } }], true],
+    ['missing policy', [{ id: 'camera-a' }], false],
+    ['foreign camera', [{ id: 'camera-b', streamPolicy: { sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } } }], false],
+    ['obsolete flat receipt', [{ cameraRecordId: 'camera-a', sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } }], false],
+    ['duplicate', Array(2).fill({ id: 'camera-a', streamPolicy: { sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } } }), false],
+    ['acknowledged', [{ id: 'camera-a', streamPolicy: { sdEnabled: false, aiHdEnabled: false, publication: { status: 'published' } } }], true],
   ])('classifies %s camera withdrawal from the owner receipt', async (_label, result, expected) => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true, result }) }) as never;
     const backend = new RuntimeConfigRefreshOwnerBackend({ baseUrl: 'http://runtime-config-owner:4012', internalToken: 'test-internal-token' });
