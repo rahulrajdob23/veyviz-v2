@@ -2974,6 +2974,114 @@ class ReportsOwnerSummaryImageBridgeTests(unittest.TestCase):
             control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15, seconds=1), self.run_command)
 
 
+class ArchiveOwnerClosureBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        ReportsOwnerSummaryImageBridgeTests.setUp(self)
+        self.owner_builds['runtime-config-controller'] = self.owner_builds.pop('web')
+        self.owner_checks['runtime-config-controller'] = self.owner_checks.pop('web')
+        images, checks, pins = {}, {}, {}
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            revision = control.ARCHIVE_OWNER_SOURCES[service]
+            build, check = self.owner_builds[service], self.owner_checks[service]
+            for native in [build, check]:
+                native['source']['connectedRepository']['revision'] = revision
+                native['substitutions']['_SOURCE_REVISION'] = revision
+            build['steps'] = [{'id': step, 'status': 'SUCCESS'} for step in control.ARCHIVE_OWNER_BUILD_STEPS[service]]
+            build['results']['images'][0]['name'] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture'
+            check['steps'][0]['args'][1] = 'source=' + revision + '; build=' + check['id'] + '; status=$?'
+            pins[service] = control.report_owner_summary_check_steps_sha256(check['steps'], revision, check['id'])
+            provider = self.member('archive-build.' + service + '.original.json', build)
+            checks[service] = self.member('archive-checks.' + service + '.original.json', check)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': revision, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.ARCHIVE_OWNER_BUILD_STEPS[service].copy(), 'qualifiedImageServices': [service], 'providerNative': provider}
+        patcher = patch.object(control, 'ARCHIVE_OWNER_CHECK_STEP_SHA256', pins)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.proof = copy.deepcopy(self.owner_checks['reports-service'])
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(archiveOwnerClosure=True, slots=copy.deepcopy(control.ARCHIVE_OWNER_SLOTS))
+        self.admission['imageUpdate'].update(archiveOwnerClosure=True, images=images, checksStepIds=[s['id'] for s in self.proof['steps']], checksNative=checks)
+        self.reseal_owner_summary()
+
+    def reseal_owner_summary(self):
+        ReportsOwnerSummaryImageBridgeTests.reseal_owner_summary(self)
+        if self.admission['imageUpdate'].get('archiveOwnerClosure') is True:
+            self.manifest['imageUpdate']['archiveOwnerClosure'] = True
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+
+    def test_archive_exact_five_sources_six_slots_and_shared_native_are_accepted(self):
+        shared = self.admission['imageUpdate']['checksNative']['reports-service']
+        for service in ['recordings-service', 'watchlist-service']:
+            self.admission['imageUpdate']['checksNative'][service] = shared
+        self.reseal_owner_summary()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_archive_all_five_must_change_and_sources_are_fixed(self):
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            for key, value in [('toDigest', 'sha256:' + '0' * 64), ('imageSourceRevision', 'f' * 40)]:
+                self.setUp()
+                self.admission['imageUpdate']['images'][service][key] = value
+                self.reseal_owner_summary()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_archive_rejects_services_slots_markers_and_config_exceptions(self):
+        changes = [lambda u: u['images'].pop('lpr-service'), lambda u: u['images'].update(web=copy.deepcopy(u['images']['reports-service'])), lambda u: u['images'].update({'api-gateway': copy.deepcopy(u['images']['reports-service'])}), lambda u: u['images'].update({'alerts-service': copy.deepcopy(u['images']['reports-service'])}), lambda u: u.update(archiveOwnerClosure=False), lambda u: u.update(archiveOwnerClosure='true'), lambda u: u.update(networkPolicy={}), lambda u: u.update(recordingsRepair={}), lambda u: u['checksNative'].pop('watchlist-service'), lambda u: u['checksNative'].update({'runtime-config-controller': u['checksNative']['reports-service']})]
+        for change in changes:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+        for change in [lambda r: r.update(archiveOwnerClosure=False), lambda r: r['slots'].pop(), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])), lambda r: r['slots'][0].update(container='other'), lambda r: r['controllerUids'].pop('Deployment/controller-0')]:
+            self.setUp()
+            change(self.runtime)
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+
+    def test_archive_rejects_resealed_native_recipe_or_proof_changes(self):
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            for change in [lambda c: c.update(syntheticMerged=True), lambda c: c['steps'][0].update(status='FAILURE'), lambda c: c['steps'][-1].update(args=['-ceu', 'true']), lambda c: c['steps'][0].update(allowExitCodes=[0]), lambda c: c['substitutions'].update(_EXTRA='changed')]:
+                changed = copy.deepcopy(self.owner_checks[service])
+                change(changed)
+                with self.assertRaises(ValueError):
+                    control.validate_report_owner_summary_checks(changed, service, control.ARCHIVE_OWNER_SOURCES[service], archive_owner=True)
+        with self.assertRaises(ValueError):
+            control.validate_report_owner_summary_checks(self.proof, 'reports-service', control.ARCHIVE_OWNER_SOURCES['reports-service'], True, True)
+
+    def test_archive_marker_cannot_mix_with_another_admission_kind(self):
+        for kind in [control.HELD_FIVE_KIND, control.TOPOLOGY_IMAGE_KIND, control.WEB_IMAGE_KIND]:
+            self.setUp()
+            self.admission['kind'] = kind
+            with self.assertRaises(ValueError):
+                control.validate_operator_image_only(self.admission, self.admission['qualification'], self.proof, self.repo)
+
+    def test_archive_preparer_rejects_mixed_modes_and_wrong_image_inventory_before_commands(self):
+        spec = importlib.util.spec_from_file_location('archive_owner_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'archiveOwnerClosure': True}, {'archiveOwnerClosure': 'true', 'reportsOwnerSummaryOnly': True}, {'archiveOwnerClosure': True, 'heldFiveOnly': True}, {'archiveOwnerClosure': True, 'reportsOwnerSummaryOnly': True, 'imageInputs': {}}] + [{'archiveOwnerClosure': True, 'reportsOwnerSummaryOnly': True, key: True} for key in ['webOnly', 'topologyOnly', 'bundleOnly', 'jpegPreviewRepair']]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No commands')) as command:
+                prepare.main(config, self.repo/'not-created')
+            command.assert_not_called()
+
+
 class HeldFiveImageBridgeTests(unittest.TestCase):
     seal_proof = BridgeControlTests.seal_proof
     seal = BridgeControlTests.seal

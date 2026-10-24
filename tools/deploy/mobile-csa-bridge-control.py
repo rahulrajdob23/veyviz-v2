@@ -1087,6 +1087,21 @@ REPORT_OWNER_SUMMARY_BUILD_STEPS = {
     'recordings-service': ['verify-release-provenance', 'buildx-init', 'recordings-service'],
 }
 HELD_FIVE_KIND = 'qualified-held-five-image-only-cloud-submission-v1'
+ARCHIVE_OWNER_SERVICES = ['reports-service', 'lpr-service', 'watchlist-service', 'recordings-service', 'runtime-config-controller']
+ARCHIVE_OWNER_SLOTS = [
+    {'part': 'manifest', 'kind': 'Deployment', 'name': service, 'container': container, 'service': service}
+    for service in ARCHIVE_OWNER_SERVICES
+    for container in (['reports-service', 'reports-printer'] if service == 'reports-service' else [service])
+]
+ARCHIVE_OWNER_BUILD_STEPS = {service: ['verify-release-provenance', 'buildx', service] if service == 'runtime-config-controller' else REPORT_OWNER_SUMMARY_BUILD_STEPS[service].copy() for service in ARCHIVE_OWNER_SERVICES}
+ARCHIVE_OWNER_SOURCES = {service: '734120b63855c64ca9f38bb5a540b16f8b05c6d5' if service == 'runtime-config-controller' else '17384123f8ce7bc9f9ab9cfd6d91b0c00e0fdc84' if service == 'lpr-service' else '43f796efe00d0aea79429b87e0634aff22d759c7' for service in ARCHIVE_OWNER_SERVICES}
+ARCHIVE_OWNER_CHECK_STEP_SHA256 = {
+    'reports-service': '809995554a1b819e4e0e50c1d4602544a7476ca4f61be23f60b36535abd5948f',
+    'lpr-service': '28ccf0bced7f044ee43021acde932b296de475ade75b3db5e2e3df7fc88cbe54',
+    'watchlist-service': '809995554a1b819e4e0e50c1d4602544a7476ca4f61be23f60b36535abd5948f',
+    'recordings-service': '809995554a1b819e4e0e50c1d4602544a7476ca4f61be23f60b36535abd5948f',
+    'runtime-config-controller': '4e9e60292b55b9a0adf0530cd35f52bb5d2d24cc59c4b4816f8cb33b882dfe54',
+}
 HELD_FIVE_EFFECT = 'held-five-image-only'
 HELD_FIVE_SERVICES = ['web', 'reports-service', 'api-gateway', 'watchlist-service', 'recordings-service', 'topology-service']
 HELD_FIVE_SLOTS = [s.copy() for s in REPORT_OWNER_SUMMARY_SLOTS if s['service'] in HELD_FIVE_SERVICES] + [s.copy() for s in SETUP_BUNDLE_SLOTS if s['service'] in ['api-gateway', 'topology-service']]
@@ -1155,9 +1170,12 @@ def report_owner_summary_check_request_sha256(request, source_revision):
     return report_owner_summary_check_steps_sha256(request.get('steps'), source_revision)
 
 
-def validate_report_owner_summary_checks(native, service, source_revision, held_five=False):
-    services = HELD_FIVE_SERVICES if held_five else REPORT_OWNER_SUMMARY_SERVICES
-    pins = HELD_FIVE_CHECK_STEP_SHA256 if held_five else REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256
+def validate_report_owner_summary_checks(native, service, source_revision, held_five=False, archive_owner=False):
+    require(type(archive_owner) is bool and not (archive_owner and held_five), 'ARCHIVE_OWNER_MODE_REFUSED')
+    if archive_owner:
+        require(source_revision == ARCHIVE_OWNER_SOURCES.get(service), 'ARCHIVE_OWNER_FIXED_SOURCE_REQUIRED')
+    services = HELD_FIVE_SERVICES if held_five else ARCHIVE_OWNER_SERVICES if archive_owner else REPORT_OWNER_SUMMARY_SERVICES
+    pins = HELD_FIVE_CHECK_STEP_SHA256 if held_five else ARCHIVE_OWNER_CHECK_STEP_SHA256 if archive_owner else REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256
     require(service in services and is_hash(pins.get(service)), 'REPORT_OWNER_SUMMARY_RECIPE_NOT_PINNED')
     require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'REPORT_OWNER_SUMMARY_SYNTHETIC_CHECK_REFUSED')
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')) and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS', 'REPORT_OWNER_SUMMARY_NATIVE_CHECK_SUCCESS_REQUIRED')
@@ -1210,14 +1228,18 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     web = admission.get('kind') == WEB_IMAGE_KIND
     alerts = admission.get('kind') == ALERTS_IMAGE_KIND
     topology = admission.get('kind') == TOPOLOGY_IMAGE_KIND
-    services = HELD_FIVE_SERVICES if held_five else REPORT_OWNER_SUMMARY_SERVICES if owner_summary else JPEG_PREVIEW_SERVICES if jpeg else SETUP_BUNDLE_SERVICES if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else OPERATOR_IMAGE_SERVICES
+    update = admission.get('imageUpdate')
+    archive_owner = type(update) is dict and 'archiveOwnerClosure' in update
+    if archive_owner:
+        require(admission.get('kind') == REPORT_OWNER_SUMMARY_KIND and update['archiveOwnerClosure'] is True, 'ARCHIVE_OWNER_OPT_IN_REQUIRED')
+    services = HELD_FIVE_SERVICES if held_five else ARCHIVE_OWNER_SERVICES if archive_owner else REPORT_OWNER_SUMMARY_SERVICES if owner_summary else JPEG_PREVIEW_SERVICES if jpeg else SETUP_BUNDLE_SERVICES if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else OPERATOR_IMAGE_SERVICES
     build_steps = ['verify-release-provenance', 'buildx', 'iam-service'] if iam else ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else ['verify-release-provenance', 'buildx', 'alerts-service'] if alerts else ['verify-release-provenance', 'buildx', 'topology-service'] if topology else OPERATOR_IMAGE_BUILD_STEPS
     common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
     require(set(admission) == common and admission.get('qualificationMethod') is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'OPERATOR_IMAGE_CLOSED_ADMISSION_REQUIRED')
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
     update = admission.get('imageUpdate')
     topology_recordings = topology and type(update) is dict and 'recordingsRepair' in update
-    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'archiveOwnerClosure'} if archive_owner else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
     if topology_recordings:
         validate_topology_recordings_repair(update['recordingsRepair'])
     if held_five:
@@ -1229,8 +1251,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(type(image) is dict and set(image) == fields and all(isinstance(image.get(k), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image.get('imageSourceRevision'), 40) and is_hash(image.get('qualifiedBuildSha256')) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', image.get('qualifiedBuildId', '')), 'OPERATOR_IMAGE_DESCRIPTOR_REFUSED')
         require(type(image['qualifiedStepIds']) is list and len(image['qualifiedStepIds']) > 0 and all(isinstance(s, str) and s for s in image['qualifiedStepIds']) and len(set(image['qualifiedStepIds'])) == len(image['qualifiedStepIds']), 'OPERATOR_IMAGE_NATIVE_STEPS_REQUIRED')
         require(type(image['qualifiedImageServices']) is list and service in image['qualifiedImageServices'] and set(image['qualifiedImageServices']) <= set(services) and len(set(image['qualifiedImageServices'])) == len(image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_INVENTORY_REQUIRED')
+        if archive_owner:
+            require(image['imageSourceRevision'] == ARCHIVE_OWNER_SOURCES[service], 'ARCHIVE_OWNER_FIXED_SOURCE_REQUIRED')
         if owner_summary:
-            require(image['qualifiedStepIds'] == (HELD_FIVE_BUILD_STEPS if held_five else REPORT_OWNER_SUMMARY_BUILD_STEPS)[service] and image['qualifiedImageServices'] == [service], 'REPORT_OWNER_SUMMARY_SINGLE_NATIVE_IMAGE_REQUIRED')
+            require(image['qualifiedStepIds'] == (HELD_FIVE_BUILD_STEPS if held_five else ARCHIVE_OWNER_BUILD_STEPS if archive_owner else REPORT_OWNER_SUMMARY_BUILD_STEPS)[service] and image['qualifiedImageServices'] == [service], 'REPORT_OWNER_SUMMARY_SINGLE_NATIVE_IMAGE_REQUIRED')
         elif jpeg:
             require(image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service], 'JPEG_SINGLE_NATIVE_IMAGE_REQUIRED')
         elif bundle:
@@ -1260,10 +1284,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
     if owner_summary:
         require(type(update.get('checksNative')) is dict and set(update['checksNative']) == set(services), 'HELD_FIVE_SIX_ORIGINAL_CHECKS_REQUIRED' if held_five else 'REPORT_OWNER_SUMMARY_FIVE_ORIGINAL_CHECKS_REQUIRED')
-        require(update['checksNative']['web']['sha256'] == qualification['proofSha256'] and checks.get('id') == qualification['buildId'] and update['checksStepIds'] == [step.get('id') for step in checks.get('steps', [])], 'REPORT_OWNER_SUMMARY_PRIMARY_CHECK_JOIN_REQUIRED')
+        require(update['checksNative'][services[0]]['sha256'] == qualification['proofSha256'] and checks.get('id') == qualification['buildId'] and update['checksStepIds'] == [step.get('id') for step in checks.get('steps', [])], 'REPORT_OWNER_SUMMARY_PRIMARY_CHECK_JOIN_REQUIRED')
         for service in services:
             check = fresh_json(fresh_bytes(update['checksNative'][service]))
-            validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five)
+            validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five, archive_owner)
     else:
         require(update['checksStepIds'] == ([s.get('id') for s in checks.get('steps', [])] if topology_recordings else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
         if topology_recordings:
@@ -1304,8 +1328,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             require(len(matches) == 1 and matches[0].get('digest') == images[sibling]['toDigest'] and ('@' not in matches[0].get('name', '') or matches[0]['name'] == prefix + sibling + '@' + matches[0]['digest']), 'OPERATOR_IMAGE_NATIVE_RESULT_DIGEST_CHANGED')
     runtime_raw = fresh_bytes(update['runtimeInput'])
     runtime = fresh_json(runtime_raw)
+    if archive_owner:
+        require(runtime.get('archiveOwnerClosure') is True, 'ARCHIVE_OWNER_RUNTIME_OPT_IN_REQUIRED')
     expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
-    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and runtime.get('kind') == ('held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) | ({'archiveOwnerClosure'} if archive_owner else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and runtime.get('kind') == ('held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
     if topology_recordings:
         require(runtime.get('recordingsRepair') == update['recordingsRepair'] and type(runtime.get('controllerUids')) is dict and len(runtime['controllerUids']) == 36, 'TOPOLOGY_RECORDINGS_RUNTIME_BINDING_CHANGED')
     if jpeg:
@@ -1316,7 +1342,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     if held_five:
         require(runtime.get('networkPolicy') == update['networkPolicy'], 'HELD_FIVE_NETWORK_POLICY_RUNTIME_BINDING_CHANGED')
     if owner_summary:
-        require(type(runtime.get('slots')) is list and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in (HELD_FIVE_SLOTS if held_five else REPORT_OWNER_SUMMARY_SLOTS)), 'HELD_FIVE_EXACT_TWELVE_SLOTS_REQUIRED' if held_five else 'REPORT_OWNER_SUMMARY_EXACT_SIX_SLOTS_REQUIRED')
+        require(type(runtime.get('slots')) is list and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in (HELD_FIVE_SLOTS if held_five else ARCHIVE_OWNER_SLOTS if archive_owner else REPORT_OWNER_SUMMARY_SLOTS)), 'HELD_FIVE_EXACT_TWELVE_SLOTS_REQUIRED' if held_five else 'REPORT_OWNER_SUMMARY_EXACT_SIX_SLOTS_REQUIRED')
         require(type(runtime.get('controllerUids')) is dict and len(runtime['controllerUids']) == 36, 'REPORT_OWNER_SUMMARY_36_CONTROLLERS_REQUIRED')
     if bundle:
         require(type(runtime.get('slots')) is list and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in SETUP_BUNDLE_SLOTS), 'SETUP_BUNDLE_EXACT_EIGHT_SLOTS_REQUIRED')
@@ -1342,6 +1368,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     image_update = {'baselineRevision': update['baselineRevision'], 'images': expected_images}
     if jpeg:
         image_update['repair'] = repair
+    if archive_owner:
+        image_update['archiveOwnerClosure'] = True
     if held_five:
         image_update['networkPolicy'] = update['networkPolicy']
     if topology_recordings:

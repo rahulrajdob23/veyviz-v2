@@ -89,6 +89,9 @@ def main(config, output):
     held_five = config.get('heldFiveOnly', False)
     old_owner_summary = config.get('reportsOwnerSummaryOnly', False)
     assert type(held_five) is bool and type(old_owner_summary) is bool and not (held_five and old_owner_summary)
+    archive_owner = config.get('archiveOwnerClosure', False)
+    assert type(archive_owner) is bool and (not archive_owner or old_owner_summary and not held_five)
+    archive_services = ['reports-service', 'lpr-service', 'watchlist-service', 'recordings-service', 'runtime-config-controller']
     owner_summary = held_five or old_owner_summary
     jpeg = config.get('jpegPreviewRepair', False)
     bundle = config.get('bundleOnly', False)
@@ -103,10 +106,10 @@ def main(config, output):
     if owner_summary or bundle or jpeg or alerts or topology or iam:
         assert all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
     if owner_summary or bundle or jpeg:
-        assert type(config.get('imageInputs')) is dict and set(config['imageInputs']) == ({'web', 'reports-service', 'api-gateway', 'watchlist-service', 'recordings-service', 'topology-service'} if held_five else {'web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'} if owner_summary else {'runtime-config-controller', 'api-gateway', 'cloud-processor'} if jpeg else {'topology-service', 'api-gateway', 'web'})
+        assert type(config.get('imageInputs')) is dict and set(config['imageInputs']) == ({'web', 'reports-service', 'api-gateway', 'watchlist-service', 'recordings-service', 'topology-service'} if held_five else set(archive_services) if archive_owner else {'web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'} if owner_summary else {'runtime-config-controller', 'api-gateway', 'cloud-processor'} if jpeg else {'topology-service', 'api-gateway', 'web'})
         assert 'providerPath' not in config and 'checksPath' not in config
         assert all(type(inputs) is dict and set(inputs) == {'providerPath', 'providerSha256', 'checksPath', 'checksSha256'} for inputs in config['imageInputs'].values())
-    services = ['web', 'reports-service', 'api-gateway', 'watchlist-service', 'recordings-service', 'topology-service'] if held_five else ['web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'] if owner_summary else ['runtime-config-controller', 'api-gateway', 'cloud-processor'] if jpeg else ['topology-service', 'api-gateway', 'web'] if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else SERVICES
+    services = ['web', 'reports-service', 'api-gateway', 'watchlist-service', 'recordings-service', 'topology-service'] if held_five else archive_services if archive_owner else ['web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'] if owner_summary else ['runtime-config-controller', 'api-gateway', 'cloud-processor'] if jpeg else ['topology-service', 'api-gateway', 'web'] if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else SERVICES
     steps = ['verify-release-provenance', 'buildx', 'iam-service'] if iam else ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else ['verify-release-provenance', 'buildx', 'alerts-service'] if alerts else ['verify-release-provenance', 'buildx', 'topology-service'] if topology else STEPS
     repo = Path(config['repo']).resolve()
     control_spec = importlib.util.spec_from_file_location('operator_release_control', repo / CONTROL)
@@ -168,11 +171,13 @@ def main(config, output):
             native_images = service_provider['results']['images']
             matches = [i for i in native_images if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
             assert len(matches) == 1
-            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': (control.HELD_FIVE_BUILD_STEPS if held_five else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service].copy() if owner_summary else ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if owner_summary or bundle or jpeg else services.copy()}
+            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': (control.HELD_FIVE_BUILD_STEPS if held_five else control.ARCHIVE_OWNER_BUILD_STEPS if archive_owner else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service].copy() if owner_summary else ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if owner_summary or bundle or jpeg else services.copy()}
         baseline_hashes = {k + 'Sha256': baseline_file_hashes[name] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}
         runtime = {'kind': 'held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     if jpeg:
         runtime['repair'] = read(config['repairPath'])
+    if archive_owner:
+        runtime['archiveOwnerClosure'] = True
     if held_five:
         policy = read(config['networkPolicyPath'])
         control.validate_held_five_network_policy(policy)
@@ -217,9 +222,9 @@ def main(config, output):
         for service in services:
             build, check = json.loads(provider_raws[service]), json.loads(check_raws[service])
             image = runtime['images'][service]
-            expected_steps = (control.HELD_FIVE_BUILD_STEPS if held_five else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service]
+            expected_steps = (control.HELD_FIVE_BUILD_STEPS if held_five else control.ARCHIVE_OWNER_BUILD_STEPS if archive_owner else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service]
             native(build, expected_steps, expected_revision=image['imageSourceRevision'])
-            control.validate_report_owner_summary_checks(check, service, image['imageSourceRevision'], held_five)
+            control.validate_report_owner_summary_checks(check, service, image['imageSourceRevision'], held_five, archive_owner)
             assert set(image) == set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
             assert image['qualifiedStepIds'] == expected_steps and image['qualifiedImageServices'] == [service]
             assert image['qualifiedBuildId'] == build['id'] and image['qualifiedBuildSha256'] == sha(provider_raws[service])
@@ -311,7 +316,7 @@ def main(config, output):
     if jpeg:
         assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.JPEG_PREVIEW_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 35 and runtime['repair']['enabled'] is True and 'Deployment/cloud-processor' not in dict(uid_rows)
     if owner_summary:
-        assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.HELD_FIVE_SLOTS if held_five else control.REPORT_OWNER_SUMMARY_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 36
+        assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.HELD_FIVE_SLOTS if held_five else control.ARCHIVE_OWNER_SLOTS if archive_owner else control.REPORT_OWNER_SUMMARY_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 36
     if bundle:
         assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.SETUP_BUNDLE_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 35
     if gateway:
@@ -409,6 +414,8 @@ def main(config, output):
     update = {'baselineRevision': revision, 'images': runtime['images']}
     if jpeg:
         update['repair'] = copy.deepcopy(runtime['repair'])
+    if archive_owner:
+        update['archiveOwnerClosure'] = True
     if held_five:
         update['networkPolicy'] = copy.deepcopy(runtime['networkPolicy'])
     if topology_recordings:
