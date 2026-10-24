@@ -1498,7 +1498,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'iam.users.discover-tenants-by-email',
     handlers: ['services/iam/src/iam.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
   },
   {
     command: 'iam.users.display-name.resolve',
