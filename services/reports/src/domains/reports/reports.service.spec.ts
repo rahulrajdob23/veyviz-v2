@@ -110,7 +110,7 @@ describe('ReportsDomainService', () => {
     expect(() => service.artifactRead({...input, objectKey: 'private'})).toThrow();
     expect(() => service.artifactRead({...input, allowedCameraIds: undefined})).toThrow();
     await service.artifactHistory({internalToken: 'test-token', tenantId: 'tenant-a', allowedCameraIds: []});
-    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', []);
+    expect(reports.artifactHistory).toHaveBeenCalledWith('tenant-a', [], undefined);
     expect(reports.readArtifact).toHaveBeenCalledTimes(1);
   });
 
