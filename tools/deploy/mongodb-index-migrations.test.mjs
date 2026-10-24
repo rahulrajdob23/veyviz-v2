@@ -27,6 +27,37 @@ import {
 const CHART = 'deploy/helm/veyviz-hub';
 const helmCache = new Map();
 
+test('staging Alerts projector and Ledger owner explicitly share plaintext under global TLS', () => {
+  const result = helmTemplate([
+    '--set-string', 'runtimePlaceholders.internal-service-tls-enabled=true',
+    '--set-string', 'runtimePlaceholders.operations-ledger-service-tls-enabled=false',
+  ], { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` });
+  assert.equal(result.status, 0, result.stderr);
+  const documents = yaml.loadAll(result.stdout).filter(Boolean);
+  const config = name => {
+    const matches = documents.filter(d => d.kind === 'ConfigMap' && d.metadata.name === name);
+    assert.equal(matches.length, 1, `exact rendered ${name}`);
+    return matches[0];
+  };
+  const alerts = config('alerts-service-config'), ledger = config('operations-ledger-config');
+  assert.equal(alerts.data.INTERNAL_SERVICE_TLS_ENABLED, 'true');
+  assert.equal(alerts.data.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED, 'false');
+  assert.equal(ledger.data.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED, 'false');
+  const key = 'checksum.veyviz.com/alerts-triage-ledger-transport';
+  const affected = documents.filter(d => d.spec?.template?.metadata?.annotations?.[key]);
+  assert.deepEqual(affected.map(d => d.metadata.name).sort(), ['alerts-service', 'operations-ledger-service']);
+  for (const owner of affected) assert.match(owner.spec.template.metadata.annotations[key], /^sha256:[a-f0-9]{64}$/);
+  const changed = helmTemplate([
+    '--set-string', 'runtimePlaceholders.internal-service-tls-enabled=true',
+    '--set-string', 'runtimePlaceholders.operations-ledger-service-tls-enabled=true',
+  ], { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` });
+  assert.equal(changed.status, 0, changed.stderr);
+  const next = yaml.loadAll(changed.stdout).filter(Boolean);
+  const changedOwners = next.filter(d => d.spec?.template?.metadata?.annotations?.[key]);
+  assert.deepEqual(changedOwners.map(d => d.metadata.name).sort(), ['alerts-service', 'operations-ledger-service']);
+  for (const owner of changedOwners) assert.notEqual(owner.spec.template.metadata.annotations[key], affected.find(d => d.metadata.name === owner.metadata.name).spec.template.metadata.annotations[key]);
+});
+
 function helmTemplate(extraArgs = [], target = { namespace: 'veyviz-product', values: `${CHART}/veyviz-product-premium-shared-cost.yaml` }) {
   const cacheKey = JSON.stringify({ extraArgs, target });
   if (helmCache.has(cacheKey)) return helmCache.get(cacheKey);

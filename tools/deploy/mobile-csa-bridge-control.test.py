@@ -3388,5 +3388,147 @@ class TopologyRecordingsRepairBridgeTests(unittest.TestCase):
                 prepare.patch_topology_recordings_chart(value, descriptor)
 
 
+class AlertsWorkspaceProfileTests(unittest.TestCase):
+    def workspace(self, phase='owners'):
+        return {'phase': phase, 'featureSourceRevision': control.WORKSPACE_SOURCE, 'migrationsSha256': control.WORKSPACE_MIGRATIONS_SHA, 'ownerProofSha256': None if phase == 'owners' else 'a' * 64}
+
+    def test_exact_owner_and_driver_inventories(self):
+        self.assertEqual(control.workspace_services(self.workspace()), ['web', 'api-gateway', 'alerts-service', 'operations-ledger-service'])
+        owners = control.workspace_slots(self.workspace())
+        self.assertEqual(len(owners), 9)
+        self.assertEqual(sorted(s['name'] for s in owners if s['service'] == 'api-gateway' and s['kind'] == 'Deployment'), ['api-gateway-alerts', 'api-gateway-core'])
+        self.assertEqual(len([s for s in owners if s['part'] == 'hooks']), 4)
+        self.assertEqual(control.workspace_services(self.workspace('driver')), ['tenancy-service'])
+        self.assertEqual(len(control.workspace_slots(self.workspace('driver'))), 1)
+
+    def test_closed_profile_rejects_unqualified_source_order_and_options(self):
+        for key, value in [('phase', 'all-five'), ('featureSourceRevision', 'a' * 40), ('migrationsSha256', 'b' * 64), ('ownerProofSha256', 'a' * 64), ('skipMigration', True)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                control.workspace_services({**self.workspace(), key: value})
+        with self.assertRaises(ValueError):
+            control.workspace_services({**self.workspace('driver'), 'ownerProofSha256': None})
+
+    def test_later_executor_requires_identical_actual_docker_inputs(self):
+        calls = []
+        def same_tree(args):
+            calls.append(args)
+            return b'100644 blob same\tservices/alerts/src/app.service.ts\n'
+        control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['alerts-service'], same_tree)
+        self.assertIn('services/alerts', calls[0])
+        self.assertNotIn('tools', calls[0])
+        self.assertIn(control.WORKSPACE_SOURCE, calls[0])
+        results = iter([b'old', b'new'])
+        with self.assertRaises(ValueError):
+            control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['alerts-service'], lambda _: next(results))
+
+    def test_new_profile_never_admits_failed_or_source_mismatched_qualification(self):
+        for native in [{'status': 'FAILURE'}, {'status': 'SUCCESS', 'projectId': 'elsewhere'}, {'status': 'SUCCESS', 'projectId': 'veyviz-staging', 'id': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'}]:
+            with self.assertRaises(ValueError):
+                control.validate_workspace_checks(native, control.WORKSPACE_SOURCE)
+
+    def test_full_preparation_to_bridge_preserves_owner_and_driver_time_budgets(self):
+        # External provenance/Git are fixtures; actual preparation, lease, capsule and POST gates execute.
+        from types import SimpleNamespace
+        spec = importlib.util.spec_from_file_location('workspace_budget_prepare', Path(__file__).parent / 'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        for phase, lease_minutes, budget in [('owners', 120, '7200s'), ('driver', 80, '4800s')]:
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as temporary:
+                repo = Path(temporary) / 'repo'
+                repo.mkdir()
+                output, previous, baseline = [repo / name for name in ['prepared', 'previous', 'baseline']]
+                executor, account = 'a' * 40, 'root@example.invalid'
+                now = datetime.datetime(2026, 10, 25, tzinfo=datetime.timezone.utc)
+                stamp = lambda minutes: (now + datetime.timedelta(minutes=minutes)).isoformat().replace('+00:00', 'Z')
+                write = lambda path, raw: (path.parent.mkdir(parents=True, exist_ok=True), path.write_bytes(raw))
+                encoded = lambda value: (json.dumps(value, sort_keys=True) + '\n').encode()
+                helper_names = [control.CONTROL, control.WRAPPER, control.DISPATCHER, 'tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/drawing-capability.cjs']
+                for name in helper_names:
+                    write(repo / name, ('fixture control ' + name).encode())
+                prior_files = {'guard-operator-label-image-only.py': b"import os\nos.environ['REPORTS_OWNER_SUMMARY_IMAGE_ONLY']='1'\n", 'verify-source.py': b'fixture source verifier', 'source/tools/deploy/cloud-runtime/install-toolchain.sh': b'fixture toolchain', 'reports-image-update-runtime/read-runtime.py': b'fixture owner reader', 'reports-image-update-runtime/owner-read.cjs': b'fixture owner RPC', 'prospective-gate-policy.actual.json': b'fixture policy'}
+                prior_files.update({'prospective-policy-evidence/fixture-' + str(i): b'fixture evidence' for i in range(22)})
+                for name, raw in prior_files.items():
+                    write(previous / 'source' / name, raw)
+                prior_manifest = encoded({'files': [{'path': name, 'sha256': control.digest(raw), 'bytes': len(raw)} for name, raw in prior_files.items()]})
+                prior_request = encoded({'serviceAccount': 'projects/veyviz-staging/serviceAccounts/release@veyviz-staging.iam.gserviceaccount.com', 'steps': [{'id': 'verify'}, {'id': 'tooling'}, {'id': 'setup', 'env': []}, {'id': 'guard', 'entrypoint': 'python3'}]})
+                write(previous / 'source/capsule-manifest.json', prior_manifest)
+                write(previous / 'cloud-request.actual.json', prior_request)
+                plan = b'    - name: alerts-workspace\n      secretPath: ALERTS_URI\n'
+                plan_sha = control.digest(plan)
+                with patch.object(control, 'WORKSPACE_MIGRATIONS_SHA', plan_sha), patch.object(control, 'validate_workspace_checks'), patch.object(control, 'workspace_verify_executor_inputs'):
+                    workspace = self.workspace(phase)
+                    all_services = control.WORKSPACE_OWNERS + ['tenancy-service']
+                    builds, inputs = {}, {}
+                    check = {'id': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': prepare.REPOSITORY, 'revision': control.WORKSPACE_SOURCE}}, 'substitutions': {'_SOURCE_REVISION': control.WORKSPACE_SOURCE}, 'steps': [{'id': 'fixture-qualification', 'status': 'SUCCESS'}]}
+                    check_path = repo / 'qualification.json'
+                    write(check_path, encoded(check))
+                    for i, service in enumerate(all_services):
+                        build = {'id': '0000000' + str(i) + '-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': copy.deepcopy(check['source']), 'substitutions': copy.deepcopy(check['substitutions']), 'steps': [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', service]], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':qualified', 'digest': 'sha256:' + str(i + 1) * 64}]}}
+                        path = repo / (service + '.json')
+                        raw = encoded(build)
+                        write(path, raw)
+                        builds[service] = build
+                        inputs[service] = {'providerPath': str(path), 'providerSha256': control.digest(raw), 'checksPath': str(check_path), 'checksSha256': control.digest(encoded(check))}
+                    revision = 212 if phase == 'owners' else 213
+                    values = {'images': {service: {'digest': 'sha256:' + '0' * 64} for service in all_services}}
+                    baseline_raws = {'values.before.json': encoded(values), 'manifest.before.yaml': b'fixture manifest', 'hooks.before.yaml': b'fixture hooks', 'release-metadata.before.json': encoded({'revision': revision}), 'chart.before.tar': b'fixture chart'}
+                    baseline_read = {'kind': 'actual-private-helm-baseline-read-v1', 'revision': revision, 'files': {name: {'sha256': control.digest(raw)} for name, raw in baseline_raws.items()}, 'chartSha256': 'b' * 64}
+                    for name, raw in baseline_raws.items():
+                        write(baseline / name, raw)
+                    write(baseline / 'baseline-read.actual.json', encoded(baseline_read))
+                    write(baseline / 'image-slots.actual.json', encoded([]))
+                    write(baseline / 'runtime.before.private.json', encoded({'items': [{'kind': 'Deployment', 'metadata': {'name': 'controller-' + str(i), 'uid': 'uid-' + str(i)}} for i in range(36)]}))
+                    config = {'repo': str(repo), 'alertsWorkspace': workspace, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'expectedExecutorRevision': executor, 'previousPreparedDirectory': str(previous), 'baselineDirectory': str(baseline), 'baselineRevision': revision, 'operatorAccount': account, 'issuedAt': stamp(0), 'startNotAfter': stamp(29), 'completeNotAfter': stamp(lease_minutes), 'sourceGeneration': '1', 'requestGeneration': '2', 'checksStepIds': ['fixture-qualification'], 'imageInputs': {s: inputs[s] for s in control.workspace_services(workspace)}}
+                    if phase == 'driver':
+                        owner_images = {s: {'imageSourceRevision': control.WORKSPACE_SOURCE, 'qualifiedBuildId': builds[s]['id'], 'qualifiedBuildSha256': inputs[s]['providerSha256'], 'qualifiedStepIds': ['verify-release-provenance', 'buildx', s], 'qualifiedImageServices': [s], 'toDigest': builds[s]['results']['images'][0]['digest']} for s in control.WORKSPACE_OWNERS}
+                        owner_raw = encoded({'status': 'alerts-workspace-owners-update-proved', 'helmRevision': 213, 'allCurrentControllersBound': True, 'fullCurrentRenderBound': True, 'images': owner_images, 'effectLedger': [{'phase': 'alerts-workspace-owners', 'commandReturnedSuccess': True, 'postproofPassed': True, 'actualRevision': 213}]})
+                        write(repo / 'owner-proof.json', owner_raw)
+                        workspace['ownerProofSha256'] = control.digest(owner_raw)
+                        config.update(ownerProofPath=str(repo / 'owner-proof.json'), ownerBuildInputs={s: {'path': inputs[s]['providerPath'], 'sha256': inputs[s]['providerSha256']} for s in control.WORKSPACE_OWNERS})
+                    def git(args):
+                        if args[-2:] == ['rev-parse', 'HEAD']:
+                            return executor.encode()
+                        target = args[-1]
+                        if target == control.WORKSPACE_SOURCE + ':deploy/helm/veyviz-hub/values.yaml':
+                            return plan + b'    - name: reports\n'
+                        return (repo / target.split(':', 1)[1]).read_bytes()
+                    real_sha = prepare.sha
+                    fixture_sha = lambda raw: 'c89f077c311b956f2b895d7b8f7404b2377fd54d1684c5cedadb08443b8a6842' if raw == prior_manifest else '163ea757725496535373031d64d1fe3c9a3bb453929c4209ffe08fa51905c7be' if raw == prior_request else real_sha(raw)
+                    module_spec = SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module: None))
+                    with patch.object(prepare.importlib.util, 'spec_from_file_location', return_value=module_spec), patch.object(prepare.importlib.util, 'module_from_spec', return_value=control), patch.object(prepare.subprocess, 'check_output', side_effect=git), patch.object(prepare, 'sha', side_effect=fixture_sha), patch('builtins.print'):
+                        prepare.main(config, output)
+                    admission_path = output / 'admission.actual.json'
+                    admission = json.loads(admission_path.read_bytes())
+                    request_path = output / 'cloud-request.actual.json'
+                    request = json.loads(request_path.read_bytes())
+                    self.assertEqual(request['timeout'], budget)
+                    self.assertEqual(json.loads((output / 'preparation.actual.json').read_bytes())['cloudBudgetSeconds'], int(budget[:-1]))
+                    arguments = {**admission['cloudRequest'], 'admissionPath': str(admission_path), 'admissionSha256': control.digest(admission_path.read_bytes()), 'sourceRevision': executor, 'caller': account, 'execute': True}
+                    reserve_edge = lease_minutes - (100 if phase == 'owners' else 65)
+                    control.validate(arguments, admission, repo, now + datetime.timedelta(minutes=reserve_edge), lambda _: executor.encode())
+                    with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                        control.validate(arguments, admission, repo, now + datetime.timedelta(minutes=reserve_edge, seconds=1), lambda _: executor.encode())
+                    for candidate in ['4800s', '6000s', '7200s']:
+                        sent = []
+                        altered = {**request, 'timeout': candidate}
+                        raw = encoded(altered)
+                        sealed = copy.deepcopy(admission)
+                        sealed['cloudRequest']['sha256'] = control.digest(raw)
+                        write(admission_path, encoded(sealed))
+                        bound = {**arguments, 'sha256': control.digest(raw), 'admissionSha256': control.digest(encoded(sealed))}
+                        def cloud(args):
+                            if args[0] == 'git': return executor.encode()
+                            if 'auth' in args: return account.encode()
+                            return raw
+                        with patch.dict(control.os.environ, {'CLOUDSDK_AUTH_ACCESS_TOKEN': 'fixture-only'}):
+                            if candidate == budget:
+                                result = control.submit(bound, repo, run=cloud, send=lambda body, token: (sent.append(body) or {'name': 'operations/fixture', 'metadata': {'build': {'id': 'fixture', 'status': 'QUEUED'}}}), now=lambda: now + datetime.timedelta(minutes=5))
+                                self.assertTrue(result['submitted'])
+                                self.assertEqual(sent, [raw])
+                            else:
+                                with self.assertRaisesRegex(ValueError, 'FIXED_CLOUD_REQUEST'):
+                                    control.submit(bound, repo, run=cloud, send=lambda *_: self.fail('wrong budget submitted'), now=lambda: now + datetime.timedelta(minutes=5))
+
+
 if __name__ == '__main__':
     unittest.main()
