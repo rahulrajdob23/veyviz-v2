@@ -156,7 +156,7 @@ describe('WebRTCPlayer route lifetime', () => {
   const response = (payload: unknown, text = '') => ({
     ok: true, status: 200, json: async () => payload, text: async () => text,
     headers: { get: () => null },
-  }) as Response;
+  }) as unknown as Response;
 
   beforeEach(() => {
     jest.useFakeTimers();
