@@ -8122,7 +8122,7 @@ spec:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: live-video-secret-manager-placeholder
+              secretProviderClass: cloud-processor-secrets
           name: secret-manager-csi
   progressDeadlineSeconds: 4200
 {{- end }}

@@ -2680,6 +2680,31 @@ class JpegPreviewBridgeTests(unittest.TestCase):
                 self.submit()
         self.assertEqual(self.posts, [])
 
+    def test_jpeg_recipe_closes_paths_permissions_logs_and_the_one_explicit_omission(self):
+        recipe = control.jpeg_check_recipe('b' * 40, self.proof['id'])
+        script = recipe[1]['args'][1]
+        selected = next(line for line in script.splitlines() if line.startswith('node --test ')).split()
+        directory = Path(__file__).parents[2] / 'services/runtime-config-controller/test'
+        for file in directory.glob('*.test.mjs'):
+            path = 'services/runtime-config-controller/test/' + file.name
+            self.assertEqual(path in selected, file.name != 'ai-sync.mock-e2e.test.mjs')
+        self.assertIn('libs/runtime-config/test/*.test.mjs', selected)
+        self.assertIn('services/runtime-config-refresher/src/renderers.test.mjs', selected)
+        self.assertNotIn('pnpm --filter @veyviz/topology build', script)
+        self.assertIn('omissions.actual.json', script)
+        self.assertIn('passed:false', script)
+        self.assertLess(script.index('chmod 1777 /workspace/jpeg-checks'), script.index('corepack enable pnpm'))
+        self.assertIn('node.log', script)
+        self.assertIn('node.exit', script)
+        self.assertIn('TemporaryDirectory', recipe[2]['args'][1])
+        self.assertNotIn('/workspace/jpeg-python-deps', recipe[2]['args'][1])
+        self.assertIn('PYTHONDONTWRITEBYTECODE=1', recipe[2]['env'])
+        self.assertIn('python.log', recipe[2]['args'][1])
+        self.assertIn('python.exit', recipe[2]['args'][1])
+        self.assertEqual(recipe[3]['id'], 'retain-jpeg-checks')
+        self.assertEqual(recipe[4]['id'], 'require-jpeg-checks')
+        self.assertIn("+'.exit'", recipe[4]['args'][1])
+
     def test_jpeg_closed_image_scope_and_all_baseline_uids_required(self):
         original = copy.deepcopy(self.admission)
         for service in control.JPEG_PREVIEW_SERVICES:

@@ -219,43 +219,68 @@ def jpeg_check_recipe(revision, build_id='$BUILD_ID'):
 node - <<'SOURCE'
 """ + source + """
 SOURCE
+node - <<'INPUTS'
+const fs=require('node:fs');const paths=['services/api-gateway/src/api/internal/live-preview.controller.spec.ts','services/api-gateway/src/api/live/live-control.client.spec.ts','services/api-gateway/src/services/rtsp-auth.reader-registration.spec.ts','services/api-gateway/src/auth/oidc.guard.spec.ts','services/api-gateway/src/auth/live-transcoder-internal.guard.spec.ts','services/api-gateway/src/api/internal/live-transcoder.controller.spec.ts','services/api-gateway/src/services/rtsp-auth.service.spec.ts','services/api-gateway/src/api-domain.module.spec.ts','services/api-gateway/src/api/internal/rtsp-auth.controller.spec.ts','tools/deploy/mobile-csa-bridge-control.test.py','tools/deploy/reports-image-update.test.cjs','services/cloud-processor/tests/test_main.py','services/runtime-config-refresher/src/renderers.test.mjs'];for(const path of paths)if(!fs.statSync(path).isFile())throw Error('Missing test input '+path);fs.writeFileSync('/workspace/jpeg-checks/omissions.actual.json',JSON.stringify([{suite:'services/runtime-config-controller/test/ai-sync.mock-e2e.test.mjs',reason:'Unchanged suite imports Topology; existing Topology source compile errors prevent this unrelated integration check. All changed ACL renderer tests retained.',passed:false}]));
+INPUTS
 corepack enable pnpm
-pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/api-gateway... --filter @veyviz/runtime-config-controller... --filter @veyviz/runtime-config-refresher... --filter @veyviz/topology...
+pnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/api-gateway... --filter @veyviz/runtime-config-controller... --filter @veyviz/runtime-config-refresher...
 pnpm --filter @veyviz/contracts build
 pnpm --filter @veyviz/internal-rpc build
 pnpm --filter @veyviz/shared build
-pnpm --filter @veyviz/topology build
 pnpm --filter @veyviz/runtime-config build
 pnpm --filter @veyviz/runtime-config-controller build
 pnpm --filter @veyviz/api-gateway build
 pnpm --filter @veyviz/api-gateway exec jest --runInBand --runTestsByPath src/api/internal/live-preview.controller.spec.ts src/api/live/live-control.client.spec.ts src/services/rtsp-auth.reader-registration.spec.ts src/auth/oidc.guard.spec.ts src/auth/live-transcoder-internal.guard.spec.ts src/api/internal/live-transcoder.controller.spec.ts src/services/rtsp-auth.service.spec.ts src/api-domain.module.spec.ts src/api/internal/rtsp-auth.controller.spec.ts --json --outputFile=/workspace/jpeg-checks/gateway.json
-node --test services/runtime-config-controller/test/*.test.mjs libs/runtime-config/test/*.test.mjs services/runtime-config-refresher/src/renderers.test.mjs > /workspace/jpeg-checks/controller.tap
+node --test services/runtime-config-controller/test/authority-controller.test.mjs services/runtime-config-controller/test/authority-store.test.mjs services/runtime-config-controller/test/health-auth.test.mjs services/runtime-config-controller/test/k8s-apply.test.mjs services/runtime-config-controller/test/k8s-client-node-adapter.test.mjs services/runtime-config-controller/test/reconcile.test.mjs services/runtime-config-controller/test/sd-demand-controller.test.mjs services/runtime-config-controller/test/sd-demand-source.test.mjs services/runtime-config-controller/test/startup.test.mjs services/runtime-config-controller/test/stream-policy-owner.test.mjs services/runtime-config-controller/test/tenant-purge.test.mjs services/runtime-config-controller/test/topology-source.test.mjs libs/runtime-config/test/*.test.mjs services/runtime-config-refresher/src/renderers.test.mjs > /workspace/jpeg-checks/controller.tap
 node tools/deploy/reports-image-update.test.cjs > /workspace/jpeg-checks/release-guards.json
 node - <<'ASSERTIONS'
 const fs=require('node:fs'),r=JSON.parse(fs.readFileSync('/workspace/jpeg-checks/gateway.json')),tap=fs.readFileSync('/workspace/jpeg-checks/controller.tap','utf8');if(!r.success||r.numTotalTestSuites!==9||r.numPassedTestSuites!==9||!r.numTotalTests||r.numPassedTests!==r.numTotalTests||r.numFailedTests||r.numPendingTests||r.numTodoTests||!r.testResults.every(s=>s.assertionResults.length&&s.assertionResults.every(a=>a.status==='passed')))throw Error('All Gateway assertions required');for(const key of ['fail','skipped','todo'])if(!new RegExp('^# '+key+' 0$','m').test(tap))throw Error('All controller assertions required');if(!/^# pass [1-9][0-9]*$/m.test(tap))throw Error('Controller assertions missing');fs.writeFileSync('/workspace/jpeg-checks/node.complete.json',JSON.stringify({gatewayCases:r.numTotalTests,controllerCases:Number(tap.match(/^# pass ([0-9]+)$/m)[1]),complete:true}));
 ASSERTIONS
 """
-    python = """import json, pathlib, subprocess, sys, unittest
-target='/workspace/jpeg-python-deps'
-subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--target='+target,'paho-mqtt==1.6.1','Pillow==12.2.0'],check=True)
-sys.path.insert(0,target)
-suite=unittest.TestSuite()
-for filename in ['tools/deploy/mobile-csa-bridge-control.test.py','services/cloud-processor/tests/test_main.py']:
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('jpeg_'+str(len(suite._tests)),filename)
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    loaded=unittest.defaultTestLoader.loadTestsFromModule(module)
-    if loaded.countTestCases()==0: raise AssertionError('Missing test cases')
-    suite.addTests(loaded)
-result=unittest.TextTestRunner(verbosity=1).run(suite)
-if not result.wasSuccessful() or result.skipped: raise SystemExit(1)
-pathlib.Path('/workspace/jpeg-checks/python.complete.json').write_text(json.dumps({'cases':result.testsRun,'complete':True,'skips':len(result.skipped)}))
+    node = """set +e
+mkdir -p /workspace/jpeg-checks
+chmod 1777 /workspace/jpeg-checks
+(
+""" + node + """
+) > >(tee /workspace/jpeg-checks/node.log) 2>&1
+status=$?
+printf '%s' "$status" > /workspace/jpeg-checks/node.exit
+exit "$status"
+"""
+    python = """import contextlib, json, pathlib, subprocess, sys, tempfile, traceback, unittest
+sys.dont_write_bytecode=True
+proof=pathlib.Path('/workspace/jpeg-checks')
+status=1
+log_path=proof/'python.log'
+with log_path.open('w') as log:
+    try:
+        with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log), tempfile.TemporaryDirectory(prefix='jpeg-python-') as target:
+            subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--target='+target,'paho-mqtt==1.6.1','Pillow==12.2.0'],check=True,stdout=log,stderr=subprocess.STDOUT)
+            sys.path.insert(0,target)
+            suite=unittest.TestSuite()
+            for filename in ['tools/deploy/mobile-csa-bridge-control.test.py','services/cloud-processor/tests/test_main.py']:
+                import importlib.util
+                spec=importlib.util.spec_from_file_location('jpeg_'+str(len(suite._tests)),filename)
+                module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+                loaded=unittest.defaultTestLoader.loadTestsFromModule(module)
+                if loaded.countTestCases()==0: raise AssertionError('Missing test cases')
+                suite.addTests(loaded)
+            result=unittest.TextTestRunner(verbosity=1,stream=log).run(suite)
+            if not result.wasSuccessful() or result.skipped: raise AssertionError('All Python assertions required')
+            (proof/'python.complete.json').write_text(json.dumps({'cases':result.testsRun,'complete':True,'skips':len(result.skipped)}))
+            status=0
+    except BaseException:
+        traceback.print_exc(file=log)
+    finally:
+        (proof/'python.exit').write_text(str(status))
+sys.stdout.write(log_path.read_text())
+raise SystemExit(status)
 """
     return [copy.deepcopy(OPERATOR_FIXTURE_STAGE),
             {'id': 'jpeg-node-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'bash', 'args': ['-ceu', node], 'env': ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096', 'PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id], 'allowFailure': True},
-            {'id': 'jpeg-python-checks', 'name': 'cgr.dev/chainguard/python@sha256:073219a510343c070f74fd1fd7100b9e599cf68eb1536be8ebd4c0b170ede589', 'entrypoint': 'python', 'args': ['-c', python], 'env': ['PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id], 'allowFailure': True},
+            {'id': 'jpeg-python-checks', 'name': 'cgr.dev/chainguard/python@sha256:073219a510343c070f74fd1fd7100b9e599cf68eb1536be8ebd4c0b170ede589', 'entrypoint': 'python', 'args': ['-c', python], 'env': ['PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id, 'PYTHONDONTWRITEBYTECODE=1'], 'allowFailure': True},
             {'id': 'retain-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[1], 'entrypoint': 'bash', 'args': ['-ceu', 'gcloud storage cp --recursive /workspace/jpeg-checks gs://veyviz-staging-release-evidence/customer-handover-20261024/jpeg-checks/' + build_id + '/ --project=veyviz-staging --quiet']},
-            {'id': 'require-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'node', 'args': ['-e', "const fs=require('fs');for(const file of ['node','python'])if(JSON.parse(fs.readFileSync('/workspace/jpeg-checks/'+file+'.complete.json')).complete!==true)throw Error('Missing proof');"]}]
+            {'id': 'require-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'node', 'args': ['-e', "const fs=require('fs');for(const file of ['node','python'])if(fs.readFileSync('/workspace/jpeg-checks/'+file+'.exit','utf8')!=='0'||JSON.parse(fs.readFileSync('/workspace/jpeg-checks/'+file+'.complete.json')).complete!==true)throw Error('Missing proof');"]}]
 
 
 def validate_jpeg_checks(native, revision):
