@@ -108,21 +108,50 @@ SETUP_BUNDLE_SLOTS = [
 TOPOLOGY_IMAGE_KIND = 'qualified-topology-image-only-cloud-submission-v1'
 TOPOLOGY_IMAGE_EFFECT = 'topology-image-only'
 TOPOLOGY_IMAGE_SOURCE = '27fab2b7da8f9476ec64094f9cf52438f869b1ec'
+TOPOLOGY_IMAGE_BUILD_ID = '3239fd39-36ce-42e1-8cea-66981b6d61d9'
+TOPOLOGY_IMAGE_TREE = '507b2f6599952432e60b01e9ad9c1a6f13a15a86'
+TOPOLOGY_CHECK_SOURCE = '99dcac38cbe3e40fb9c034781f103f15ce3448f0'
+TOPOLOGY_CHECK_FIXTURE = 'services/iam/src/domain/iam.authorization.hierarchy.spec.ts'
+TOPOLOGY_CHECK_OLD_BLOB = '83deaafc8c148125f1a965d3e223ba9994e2eafe'
+TOPOLOGY_CHECK_REVIEWED_BLOB = '6641259c3516dedbc264cf68ce50fc549209dc23'
 TOPOLOGY_CHECK_STEPS = ['focused-topology-checks', 'retain-focused-proof', 'require-focused-proof']
 TOPOLOGY_CHECK_ARGS = [['-cu', 'node - <<\'SOURCE\'\nconst fs = require(\'node:fs\');\nconst expected = \'__SOURCE_REVISION__\';\nlet observed = fs.readFileSync(\'.git/HEAD\', \'utf8\').trim();\nif (observed.startsWith(\'ref: \')) {\n  const ref = observed.slice(5);\n  if (!/^refs\\/[A-Za-z0-9_./-]+$/.test(ref) || ref.includes(\'..\')) throw Error(\'Invalid Git HEAD reference\');\n  const file = \'.git/\' + ref;\n  observed = fs.existsSync(file) ? fs.readFileSync(file, \'utf8\').trim()\n    : fs.readFileSync(\'.git/packed-refs\', \'utf8\').split(\'\\n\').find(line => line.endsWith(\' \' + ref))?.split(\' \')[0];\n}\nif (observed !== expected || !/^[a-f0-9]{40}$/.test(observed)) throw Error(\'Exact Cloud source revision required\');\nfs.mkdirSync(\'/workspace/results\', {recursive: true});\nfs.writeFileSync(\'/workspace/results/source-binding.actual.json\', JSON.stringify({expected, observed, exactMatch: true}));\nSOURCE\nif test "$?" != 0; then exit 1; fi\n( set -e\ncorepack enable pnpm\npnpm install --frozen-lockfile --filter veyviz-hub --filter @veyviz/topology... --filter @veyviz/iam...\npnpm --filter @veyviz/contracts build\npnpm --filter @veyviz/shared build\npnpm --filter @veyviz/topology build\npnpm --filter @veyviz/iam build\npnpm --filter @veyviz/topology exec jest --runInBand --runTestsByPath src/domains/topology/topology.service.spec.ts src/services/sites.service.spec.ts src/services/iam-authorization.client.spec.ts src/services/topology-reference-validation.service.spec.ts --json --outputFile=/workspace/results/topology.json\npnpm --filter @veyviz/iam exec jest --runInBand --runTestsByPath src/domain/iam.authorization.hierarchy.spec.ts --json --outputFile=/workspace/results/iam.json\nnode - <<\'ASSERTIONS\'\nconst fs = require(\'node:fs\');\nconst summary = {};\nfor (const [name, suites] of [[\'topology\',4],[\'iam\',1]]) {\n const r=JSON.parse(fs.readFileSync(\'/workspace/results/\'+name+\'.json\'));\n if (!r.success || r.numTotalTestSuites!==suites || r.numPassedTestSuites!==suites || !r.numTotalTests || r.numPassedTests!==r.numTotalTests || r.numFailedTests || r.numPendingTests || r.numTodoTests || !r.testResults.every(s=>s.assertionResults.length && s.assertionResults.every(a=>a.status===\'passed\'))) throw Error(name+\' requires every discovered native assertion, zero skips\');\n summary[name]={suites:r.numTotalTestSuites, cases:r.numTotalTests, passed:r.numPassedTests, skipped:r.numPendingTests};\n}\nfs.writeFileSync(\'/workspace/results/assertion-counts.actual.json\',JSON.stringify(summary,null,2));\nASSERTIONS\n)\nrc=$?\nprintf \'%s\' "$rc" > /workspace/results/topology-status\nexit "$rc"'], ['-ceu', 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/site-create-20261022/topology-checks/__BUILD_ID__/ --project=veyviz-staging --quiet'], ['-ceu', 'test "$(cat /workspace/results/topology-status)" = 0']]
 TOPOLOGY_CHECK_BUILDERS = ['node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8', 'gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae', 'node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8']
 TOPOLOGY_CHECK_ENV = [['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096'], [], []]
 
+# The check-only child repairs one Mongo fixture; every other source entry must equal the built image.
+TOPOLOGY_CHECK_EQUIVALENCE = r"""const cp=require('node:child_process'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const parent=__IMAGE_SOURCE__,rootTree=__IMAGE_TREE__,imageBuildId=__IMAGE_BUILD__,fixture=__FIXTURE__,oldBlob=__OLD_BLOB__,reviewedBlob=__REVIEWED_BLOB__;
+const git=(args,env=process.env)=>cp.execFileSync('git',args,{encoding:'utf8',env}).trim();
+if(git(['rev-parse','HEAD'])!==expected)throw Error('Exact check-source HEAD required');
+const parents=[...git(['cat-file','-p','HEAD']).matchAll(/^parent ([a-f0-9]{40})$/gm)].map(m=>m[1]);
+if(parents.length!==1||parents[0]!==parent)throw Error('Check source must be direct child of fixed image source');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'topology-git-index-')),env={...process.env,GIT_INDEX_FILE:path.join(tmp,'index')};
+try{
+ git(['read-tree','HEAD'],env);
+ if(git(['ls-files','--stage','--',fixture],env)!=='100644 '+reviewedBlob+' 0\t'+fixture)throw Error('Reviewed fixture blob or mode changed');
+ const raw=fs.readFileSync(fixture),actual=crypto.createHash('sha1').update(Buffer.from('blob '+raw.length+'\0')).update(raw).digest('hex');
+ if(actual!==reviewedBlob)throw Error('Checked fixture bytes changed');
+ git(['update-index','--cacheinfo','100644,'+oldBlob+','+fixture],env);
+ if(git(['write-tree','--missing-ok'],env)!==rootTree)throw Error('Source outside the reviewed fixture differs from fixed image source');
+ fs.writeFileSync('/workspace/results/source-equivalence.actual.json',JSON.stringify({complete:true,checkSource:expected,imageSource:parent,imageBuildId,normalizedTree:rootTree,reviewedFixture:{[fixture]:reviewedBlob}}));
+}finally{fs.rmSync(tmp,{recursive:true,force:true});}
+"""
+for placeholder, value in [('__IMAGE_SOURCE__', TOPOLOGY_IMAGE_SOURCE), ('__IMAGE_TREE__', TOPOLOGY_IMAGE_TREE), ('__IMAGE_BUILD__', TOPOLOGY_IMAGE_BUILD_ID), ('__FIXTURE__', TOPOLOGY_CHECK_FIXTURE), ('__OLD_BLOB__', TOPOLOGY_CHECK_OLD_BLOB), ('__REVIEWED_BLOB__', TOPOLOGY_CHECK_REVIEWED_BLOB)]:
+    TOPOLOGY_CHECK_EQUIVALENCE = TOPOLOGY_CHECK_EQUIVALENCE.replace(placeholder, json.dumps(value))
+TOPOLOGY_CHECK_ARGS[0][1] = 'command -v git >/dev/null || exit 1\n' + TOPOLOGY_CHECK_ARGS[0][1].replace("fs.writeFileSync('/workspace/results/source-binding.actual.json'", TOPOLOGY_CHECK_EQUIVALENCE + "\nfs.writeFileSync('/workspace/results/source-binding.actual.json'")
+TOPOLOGY_CHECK_ARGS[2][1] += "\nnode - <<'EQUIVALENCE'\nconst fs=require('node:fs'),actual=JSON.parse(fs.readFileSync('/workspace/results/source-equivalence.actual.json'));\nconst expected=" + json.dumps({'complete': True, 'checkSource': TOPOLOGY_CHECK_SOURCE, 'imageSource': TOPOLOGY_IMAGE_SOURCE, 'imageBuildId': TOPOLOGY_IMAGE_BUILD_ID, 'normalizedTree': TOPOLOGY_IMAGE_TREE, 'reviewedFixture': {TOPOLOGY_CHECK_FIXTURE: TOPOLOGY_CHECK_REVIEWED_BLOB}}, separators=(',', ':')) + ";\nif(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Whole-source equivalence missing');\nEQUIVALENCE"
+
 
 def validate_topology_checks(native):
     if native.get('source', {}).get('connectedRepository', {}).get('revision') == PRIORITY_CHECK_RECIPES['topology']['source']:
         return validate_priority_checks(native, 'topology')
-    require(native.get('source', {}).get('connectedRepository', {}).get('revision') == TOPOLOGY_IMAGE_SOURCE and native.get('substitutions', {}).get('_SOURCE_REVISION') == TOPOLOGY_IMAGE_SOURCE, 'TOPOLOGY_FOCUSED_SOURCE_CHANGED')
+    require(native.get('source', {}).get('connectedRepository', {}).get('revision') == TOPOLOGY_CHECK_SOURCE and native.get('substitutions', {}).get('_SOURCE_REVISION') == TOPOLOGY_CHECK_SOURCE, 'TOPOLOGY_FOCUSED_SOURCE_CHANGED')
     steps = native.get('steps')
     require(type(steps) is list and [step.get('id') for step in steps] == TOPOLOGY_CHECK_STEPS, 'TOPOLOGY_EXACT_FOCUSED_CHECKS_REQUIRED')
     for index, step in enumerate(steps):
         require(step.get('status') == 'SUCCESS' and step.get('allowFailure', False) is (index == 0) and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0), 'TOPOLOGY_CHECKS_ACTUAL_SUCCESS_REQUIRED')
-        expected = [arg.replace('__SOURCE_REVISION__', TOPOLOGY_IMAGE_SOURCE).replace('__BUILD_ID__', native['id']) for arg in TOPOLOGY_CHECK_ARGS[index]]
+        expected = [arg.replace('__SOURCE_REVISION__', TOPOLOGY_CHECK_SOURCE).replace('__BUILD_ID__', native['id']) for arg in TOPOLOGY_CHECK_ARGS[index]]
         require(step.get('entrypoint') == 'bash' and step.get('args') == expected, 'TOPOLOGY_FOCUSED_RECIPE_OR_FINAL_GATE_CHANGED')
         require(step.get('name') == TOPOLOGY_CHECK_BUILDERS[index] and step.get('env', []) == TOPOLOGY_CHECK_ENV[index], 'TOPOLOGY_FOCUSED_BUILDERS_OR_ENV_CHANGED')
         require(step.get('waitFor', []) == [] and step.get('dir', '') == '' and not step.get('secretEnv'), 'TOPOLOGY_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED')
@@ -1066,6 +1095,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         elif bundle:
             fixed = SETUP_BUNDLE_IMAGES[service]
             require(image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service] and image['imageSourceRevision'] == fixed['source'] and image['qualifiedBuildId'] == fixed['buildId'] and image['toDigest'] == fixed['digest'], 'SETUP_BUNDLE_FIXED_NATIVE_IMAGE_REQUIRED')
+        elif topology:
+            require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID, 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
         else:
             require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     if jpeg:
@@ -1087,7 +1118,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
 
     require(type(update['checksStepIds']) is list and len(update['checksStepIds']) > 0 and all(isinstance(s, str) and s for s in update['checksStepIds']) and len(set(update['checksStepIds'])) == len(update['checksStepIds']), 'OPERATOR_IMAGE_CHECKS_STEPS_REQUIRED')
     require(update['checksStepIds'] == ([s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
-    native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (jpeg or bundle or gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, jpeg_checks=jpeg)
+    native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (jpeg or bundle or gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, jpeg_checks=jpeg, expected_revision=TOPOLOGY_CHECK_SOURCE if topology else None)
     if jpeg:
         validate_jpeg_checks(checks, revision)
     elif bundle:

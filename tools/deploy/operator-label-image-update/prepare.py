@@ -183,7 +183,7 @@ def main(config, output):
     else:
         native(provider, steps)
         assert config['checksStepIds'] == control.operator_check_steps(gateway, web, alerts, topology, iam, checks)
-        native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, priority=control.priority_checks_selected(checks))
+        native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, priority=control.priority_checks_selected(checks), expected_revision=control.TOPOLOGY_CHECK_SOURCE if topology else None)
         if iam or gateway and control.priority_checks_selected(checks):
             control.validate_priority_checks(checks, 'gateway-iam')
         elif topology:

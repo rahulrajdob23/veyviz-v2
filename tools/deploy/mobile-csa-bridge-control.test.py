@@ -2211,20 +2211,21 @@ class TopologyImageBridgeTests(unittest.TestCase):
         self.native['results']['images'] = [image for image in self.native['results']['images'] if '/topology-service:' in image['name']]
         self.native['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
         self.native['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.native['id'] = control.TOPOLOGY_IMAGE_BUILD_ID
         provider = self.reseal_member('qualified-build.original.json', self.native)
-        self.proof['source']['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
-        self.proof['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+        self.proof['source']['connectedRepository']['revision'] = control.TOPOLOGY_CHECK_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_CHECK_SOURCE
         self.proof['steps'] = [
             {'id': name, 'status': 'SUCCESS', 'name': control.TOPOLOGY_CHECK_BUILDERS[index],
              'entrypoint': 'bash', 'env': control.TOPOLOGY_CHECK_ENV[index].copy(),
-             'args': [arg.replace('__SOURCE_REVISION__', control.TOPOLOGY_IMAGE_SOURCE).replace('__BUILD_ID__', self.proof['id']) for arg in control.TOPOLOGY_CHECK_ARGS[index]],
+             'args': [arg.replace('__SOURCE_REVISION__', control.TOPOLOGY_CHECK_SOURCE).replace('__BUILD_ID__', self.proof['id']) for arg in control.TOPOLOGY_CHECK_ARGS[index]],
              **({'allowFailure': True} if index == 0 else {})}
             for index, name in enumerate(control.TOPOLOGY_CHECK_STEPS)
         ]
         self.seal_proof()
         self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
         image = self.admission['imageUpdate']['images']['topology-service']
-        image.update(imageSourceRevision=control.TOPOLOGY_IMAGE_SOURCE, qualifiedStepIds=['verify-release-provenance', 'buildx', 'topology-service'], qualifiedImageServices=['topology-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        image.update(imageSourceRevision=control.TOPOLOGY_IMAGE_SOURCE, qualifiedBuildId=control.TOPOLOGY_IMAGE_BUILD_ID, qualifiedStepIds=['verify-release-provenance', 'buildx', 'topology-service'], qualifiedImageServices=['topology-service'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
         self.runtime.update(kind='topology-image-update-v1', images={'topology-service': {key: value for key, value in image.items() if key != 'providerNative'}}, slots=[{'part': 'manifest', 'kind': 'Deployment', 'name': 'topology-service', 'container': 'topology-service', 'service': 'topology-service'}])
         runtime_binding = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
         self.manifest.update(kind='qualified-topology-image-only-live-source-v1', imageUpdate={'baselineRevision': 183, 'images': self.runtime['images']})
@@ -2265,6 +2266,36 @@ class TopologyImageBridgeTests(unittest.TestCase):
             mutate(proof)
             with self.assertRaises(ValueError):
                 control.validate_topology_checks(proof)
+
+    def test_topology_check_child_is_bound_to_the_reviewed_fixture_and_whole_image_tree(self):
+        script = self.proof['steps'][0]['args'][1]
+        self.assertNotEqual(control.TOPOLOGY_CHECK_SOURCE, control.TOPOLOGY_IMAGE_SOURCE)
+        for value in [control.TOPOLOGY_CHECK_SOURCE, control.TOPOLOGY_IMAGE_SOURCE, control.TOPOLOGY_IMAGE_TREE, control.TOPOLOGY_IMAGE_BUILD_ID, control.TOPOLOGY_CHECK_FIXTURE, control.TOPOLOGY_CHECK_OLD_BLOB, control.TOPOLOGY_CHECK_REVIEWED_BLOB]:
+            self.assertIn(value, script)
+        for required in ['command -v git', 'parents.length!==1', "['cat-file','-p','HEAD']", 'GIT_INDEX_FILE', "['read-tree','HEAD']", "'100644 '+reviewedBlob", "['update-index','--cacheinfo'", "['write-tree','--missing-ok']", 'source-equivalence.actual.json']:
+            self.assertIn(required, script)
+        self.assertLess(script.index('write-tree'), script.index('corepack enable pnpm'))
+        self.assertIn('Whole-source equivalence missing', self.proof['steps'][2]['args'][1])
+        for old, new in [(control.TOPOLOGY_CHECK_SOURCE, control.TOPOLOGY_IMAGE_SOURCE), (control.TOPOLOGY_IMAGE_TREE, '0' * 40), (control.TOPOLOGY_IMAGE_BUILD_ID, '0' * 36), (control.TOPOLOGY_CHECK_REVIEWED_BLOB, '0' * 40), (control.TOPOLOGY_CHECK_FIXTURE, 'services/topology/src/domains/topology/topology.service.ts'), ('parents.length!==1', 'false'), ("'100644 '+reviewedBlob", "'100755 '+reviewedBlob")]:
+            proof = copy.deepcopy(self.proof)
+            proof['steps'][0]['args'][1] = script.replace(old, new)
+            with self.assertRaisesRegex(ValueError, 'RECIPE_OR_FINAL_GATE_CHANGED'):
+                control.validate_topology_checks(proof)
+        for field in ['source', 'substitutions']:
+            proof = copy.deepcopy(self.proof)
+            if field == 'source':
+                proof[field]['connectedRepository']['revision'] = control.TOPOLOGY_IMAGE_SOURCE
+            else:
+                proof[field]['_SOURCE_REVISION'] = control.TOPOLOGY_IMAGE_SOURCE
+            with self.assertRaisesRegex(ValueError, 'FOCUSED_SOURCE_CHANGED'):
+                control.validate_topology_checks(proof)
+
+    def test_topology_check_child_cannot_replace_the_fixed_runtime_image_build(self):
+        for field, value in [('imageSourceRevision', control.TOPOLOGY_CHECK_SOURCE), ('qualifiedBuildId', '12345678-1234-1234-1234-123456789abc')]:
+            admission = copy.deepcopy(self.admission)
+            admission['imageUpdate']['images']['topology-service'][field] = value
+            with self.assertRaisesRegex(ValueError, 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED'):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
 
     def test_topology_closed_focused_step_envelope(self):
         original = copy.deepcopy(self.proof)
