@@ -212,10 +212,36 @@ OPERATOR_FIXTURE_STAGE = {'id': 'stage-guard-fixtures', 'name': 'gcr.io/cloud-bu
 OPERATOR_CHECK_GATE_ARGS = ['-e', '''const fs=require('fs');const ids=["topology","alerts","gateway","mobile-experience","reports","web","mobile"];const results=ids.map(id=>({id,exit:fs.existsSync('/workspace/label-checks/'+id+'.exit')?fs.readFileSync('/workspace/label-checks/'+id+'.exit','utf8').trim():'missing'}));console.log(JSON.stringify(results));if(results.some(x=>x.exit!=='0'))process.exit(1);''']
 
 
+JPEG_FIXTURE_PATHS = ['prospective-gate-policy.actual.json', 'prospective-policy-evidence/collect-six.py', 'prospective-policy-evidence/controller.actual.json', 'prospective-policy-evidence/current-125.private.json', 'prospective-policy-evidence/current-126.private.json', 'prospective-policy-evidence/current-127.private.json', 'prospective-policy-evidence/current-128.private.json', 'prospective-policy-evidence/current-49.private.json', 'prospective-policy-evidence/current-53.private.json', 'prospective-policy-evidence/old-125.private.json', 'prospective-policy-evidence/old-126.private.json', 'prospective-policy-evidence/old-127.private.json', 'prospective-policy-evidence/old-128.private.json', 'prospective-policy-evidence/old-49.private.json', 'prospective-policy-evidence/old-53.private.json', 'prospective-policy-evidence/provider.actual.json', 'prospective-policy-evidence/six-current-drift.safe.json', 'prospective-policy-evidence/source-pins.actual.json', 'prospective-source/deploy/helm/veyviz-hub/templates/autoscaling-hpa.yaml', 'prospective-source/deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml', 'prospective-source/deploy/helm/veyviz-hub/templates/runtime-config-request.yaml', 'prospective-source/libs/runtime-config/src/configmaps.ts', 'prospective-source/services/runtime-config-controller/src/k8s/client.ts']
+
+
 def jpeg_check_recipe(revision, build_id='$BUILD_ID'):
     require(is_hash(revision, 40), 'JPEG_CHECK_SOURCE_REQUIRED')
+    stage = copy.deepcopy(OPERATOR_FIXTURE_STAGE)
+    stage['args'][1] += "\npython3 - <<'FIXTURE_PERMISSIONS'\n" + """import hashlib, json, os
+from pathlib import Path
+root=Path('/workspace')
+files=""" + json.dumps(JPEG_FIXTURE_PATHS) + """
+parents=set()
+for name in files:
+    file=root/name
+    assert file.is_file() and not file.is_symlink()
+    digest=hashlib.sha256(file.read_bytes()).digest()
+    os.chown(file,65532,-1);os.chmod(file,0o400)
+    assert hashlib.sha256(file.read_bytes()).digest()==digest
+    parent=file.parent
+    while parent!=root:
+        assert parent.is_dir() and not parent.is_symlink()
+        parents.add(parent);parent=parent.parent
+for parent in parents:
+    os.chown(parent,65532,-1);os.chmod(parent,0o500)
+print(json.dumps({'jobFixtureFiles':len(files),'readOwnerUid':65532,'bytesUnchanged':True}))
+FIXTURE_PERMISSIONS
+"""
     source = """const fs=require('node:fs');let observed=fs.readFileSync('.git/HEAD','utf8').trim();if(observed.startsWith('ref: ')){const ref=observed.slice(5);if(!/^refs\\/[A-Za-z0-9_./-]+$/.test(ref)||ref.includes('..'))throw Error('Unsafe source ref');observed=fs.existsSync('.git/'+ref)?fs.readFileSync('.git/'+ref,'utf8').trim():fs.readFileSync('.git/packed-refs','utf8').split('\\n').find(l=>l.endsWith(' '+ref))?.split(' ')[0];}if(observed!==__REVISION__)throw Error('Exact source required');fs.mkdirSync('/workspace/jpeg-checks',{recursive:true});""".replace('__REVISION__', json.dumps(revision))
     node = """set -eu
+node --check tools/deploy/reports-image-update.cjs
+node --check tools/deploy/reports-image-update.test.cjs
 node - <<'SOURCE'
 """ + source + """
 SOURCE
@@ -247,7 +273,7 @@ status=$?
 printf '%s' "$status" > /workspace/jpeg-checks/node.exit
 exit "$status"
 """
-    python = """import contextlib, json, pathlib, subprocess, sys, tempfile, traceback, unittest
+    python = """import contextlib, json, os, pathlib, subprocess, sys, tempfile, traceback, unittest
 sys.dont_write_bytecode=True
 proof=pathlib.Path('/workspace/jpeg-checks')
 status=1
@@ -255,6 +281,11 @@ log_path=proof/'python.log'
 with log_path.open('w') as log:
     try:
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log), tempfile.TemporaryDirectory(prefix='jpeg-python-') as target:
+            assert os.getuid()==65532, 'Pinned nonroot Python UID required'
+            fixture_files=['prospective-gate-policy.actual.json', 'prospective-policy-evidence/collect-six.py', 'prospective-policy-evidence/controller.actual.json', 'prospective-policy-evidence/current-125.private.json', 'prospective-policy-evidence/current-126.private.json', 'prospective-policy-evidence/current-127.private.json', 'prospective-policy-evidence/current-128.private.json', 'prospective-policy-evidence/current-49.private.json', 'prospective-policy-evidence/current-53.private.json', 'prospective-policy-evidence/old-125.private.json', 'prospective-policy-evidence/old-126.private.json', 'prospective-policy-evidence/old-127.private.json', 'prospective-policy-evidence/old-128.private.json', 'prospective-policy-evidence/old-49.private.json', 'prospective-policy-evidence/old-53.private.json', 'prospective-policy-evidence/provider.actual.json', 'prospective-policy-evidence/six-current-drift.safe.json', 'prospective-policy-evidence/source-pins.actual.json', 'prospective-source/deploy/helm/veyviz-hub/templates/autoscaling-hpa.yaml', 'prospective-source/deploy/helm/veyviz-hub/templates/runtime-config-generated-skeletons.yaml', 'prospective-source/deploy/helm/veyviz-hub/templates/runtime-config-request.yaml', 'prospective-source/libs/runtime-config/src/configmaps.ts', 'prospective-source/services/runtime-config-controller/src/k8s/client.ts']
+            for name in fixture_files:
+                pathlib.Path('/workspace',name).read_bytes()
+            (proof/'fixture-readability.actual.json').write_text(json.dumps({'uid':os.getuid(),'readable':len(fixture_files),'complete':len(fixture_files)==23}))
             subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--target='+target,'paho-mqtt==1.6.1','Pillow==12.2.0'],check=True,stdout=log,stderr=subprocess.STDOUT)
             sys.path.insert(0,target)
             suite=unittest.TestSuite()
@@ -276,7 +307,7 @@ with log_path.open('w') as log:
 sys.stdout.write(log_path.read_text())
 raise SystemExit(status)
 """
-    return [copy.deepcopy(OPERATOR_FIXTURE_STAGE),
+    return [stage,
             {'id': 'jpeg-node-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'bash', 'args': ['-ceu', node], 'env': ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096', 'PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id], 'allowFailure': True},
             {'id': 'jpeg-python-checks', 'name': 'cgr.dev/chainguard/python@sha256:073219a510343c070f74fd1fd7100b9e599cf68eb1536be8ebd4c0b170ede589', 'entrypoint': 'python', 'args': ['-c', python], 'env': ['PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id, 'PYTHONDONTWRITEBYTECODE=1'], 'allowFailure': True},
             {'id': 'retain-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[1], 'entrypoint': 'bash', 'args': ['-ceu', 'gcloud storage cp --recursive /workspace/jpeg-checks gs://veyviz-staging-release-evidence/customer-handover-20261024/jpeg-checks/' + build_id + '/ --project=veyviz-staging --quiet']},
