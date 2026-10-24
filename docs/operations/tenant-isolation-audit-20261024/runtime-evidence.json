@@ -1,0 +1,101 @@
+{
+  "capturedAt": "2026-10-24T08:19:04.774Z",
+  "environment": "veyviz-staging",
+  "url": "https://staging.veyviz.com/en/live?siteId=Supermarket-UK",
+  "reproduction": "Supplied foreign-looking URL selector in an audit-owned tab using existing authenticated browser session. Original screenshot request URL was not captured.",
+  "actorEmail": "quadb2026@gmail.com",
+  "sessionTenant": "gated-community",
+  "iamTenant": {
+    "realm": "gated-community",
+    "displayName": "Gated Community"
+  },
+  "requests": [
+    {
+      "id": "6276.208",
+      "path": "/api/auth/session",
+      "status": 200,
+      "cache": false
+    },
+    {
+      "id": "6276.263",
+      "path": "/web-api/iam/me",
+      "status": 200,
+      "cache": false
+    },
+    {
+      "id": "6276.274",
+      "path": "/web-api/live/cameras",
+      "status": 403,
+      "cache": false
+    },
+    {
+      "id": "6276.284",
+      "path": "/web-api/cameras/registry",
+      "status": 200,
+      "cache": false
+    },
+    {
+      "id": "6276.283",
+      "path": "/web-api/sites",
+      "status": 200,
+      "cache": false
+    },
+    {
+      "id": "6276.294",
+      "path": "/web-api/live/cameras",
+      "status": 200,
+      "cache": false
+    }
+  ],
+  "requestScopes": [
+    {
+      "id": "6276.263",
+      "path": "/web-api/iam/me",
+      "scopeQuery": []
+    },
+    {
+      "id": "6276.274",
+      "path": "/web-api/live/cameras",
+      "scopeQuery": [
+        [
+          "siteId",
+          "Supermarket-UK"
+        ]
+      ]
+    },
+    {
+      "id": "6276.283",
+      "path": "/web-api/sites",
+      "scopeQuery": []
+    },
+    {
+      "id": "6276.294",
+      "path": "/web-api/live/cameras",
+      "scopeQuery": []
+    }
+  ],
+  "sites": {
+    "count": 12,
+    "tenantIds": [
+      "gated-community"
+    ],
+    "foreignLabelReturned": false
+  },
+  "registry": {
+    "count": 28,
+    "tenantIds": [
+      "gated-community"
+    ]
+  },
+  "live": {
+    "count": 28,
+    "allMatchOwnRegistry": true,
+    "foreignSiteReturned": false
+  },
+  "limitations": [
+    "No original screenshot network trace",
+    "No second-account session switch test",
+    "No known foreign Reports/media object probe",
+    "No staging or connector changes"
+  ]
+}
