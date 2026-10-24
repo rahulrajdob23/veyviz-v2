@@ -1,3 +1,7 @@
+# Windows customer handover — 24 October 2026
+
+- Current human scope: repair A deadlines/C preview URL and investigate B policy delivery; connector bundle untouched; peer-policy13 stay reverted and HD recovery preserved. Root owns all effects. Authoritative branch codex/customer-windows-handover-20261024;9Webfiles checkpoint799c73607 plus test-only77d00cfd1. Current actual staging200 independently captured by read-only18164b35 SUCCESS. Cloud check/image results and exact source isolation: [handover record](../docs/operations/customer-windows-handover-20261024.md). No repair deployment or acceptance pass claimed yet. Earlier programme notes remain historical where inconsistent.
+
 # Master reconciliation — 23 October 2026
 
 - Human-authorized merge of consolidated14666ca14 into remote master5e146dd62. Four master-only commits reviewed: incident grouping/summaries and external-camera-ID fix already survive in newer consolidated source; expired Keycloak exception stays removed. Merge preserves application/source blobs exactly, including peer-policy revertf78a9b5ff and HD fixdc5a3b7a5. Authoritative folder remains E:/vw/veyviz-mobile-app-v2, working branch master. Mobile worktree unchanged. No staging deployment or connector-bundle operation. [Reconciliation record](../docs/operations/master-reconciliation-20261023.md). Earlier branch/status headers below are historical.
