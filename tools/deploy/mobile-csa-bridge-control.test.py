@@ -2815,5 +2815,164 @@ class JpegPreviewBridgeTests(unittest.TestCase):
         self.assertEqual(self.posts, [])
 
 
+class ReportsOwnerSummaryImageBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.REPORT_OWNER_SUMMARY_KIND, effectType=control.REPORT_OWNER_SUMMARY_EFFECT)
+        images, checks, hashes = {}, {}, {}
+        self.owner_builds, self.owner_checks = {}, {}
+        for i, service in enumerate(control.REPORT_OWNER_SUMMARY_SERVICES):
+            revision = str(i + 1) * 40
+            build = copy.deepcopy(self.native)
+            build['id'] = '0000000' + str(i) + '-1234-1234-1234-123456789abc'
+            build['source']['connectedRepository']['revision'] = revision
+            build['substitutions']['_SOURCE_REVISION'] = revision
+            build['steps'] = [{'id': step, 'status': 'SUCCESS'} for step in control.REPORT_OWNER_SUMMARY_BUILD_STEPS[service]]
+            build['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + str(i + 1) * 64}]
+            provider = self.member('qualified-build.' + service + '.original.json', build)
+            self.owner_builds[service] = build
+            check = copy.deepcopy(build)
+            check['id'] = '1000000' + str(i) + '-1234-1234-1234-123456789abc'
+            check.pop('results')
+            check['options'] = {'logging': 'CLOUD_LOGGING_ONLY', 'pool': {}, 'workerRelease': 'legacy'}
+            recipe = [{'id': 'owner-checks', 'name': 'pinned-node', 'entrypoint': 'bash', 'args': ['-ceu', 'source=${_SOURCE_REVISION}; build=$BUILD_ID; status=$$?'], 'allowFailure': True}, {'id': 'enforce-owner-checks', 'name': 'pinned-node', 'entrypoint': 'bash', 'args': ['-ceu', 'test complete = complete']}]
+            hashes[service] = control.report_owner_summary_check_steps_sha256(recipe, revision)
+            check['steps'] = copy.deepcopy(recipe)
+            check['steps'][0]['args'][1] = 'source=' + revision + '; build=' + check['id'] + '; status=$?'
+            for step in check['steps']:
+                step.update(status='SUCCESS', exitCode=0, timing={'startTime': 'retained'})
+            self.owner_checks[service] = check
+            checks[service] = self.member('owner-checks.' + service + '.original.json', check)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': revision, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.REPORT_OWNER_SUMMARY_BUILD_STEPS[service].copy(), 'qualifiedImageServices': [service], 'providerNative': provider}
+        patcher = patch.object(control, 'REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256', hashes)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.proof = copy.deepcopy(self.owner_checks['web'])
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(kind='reports-owner-summary-image-update-v1', baselineRevision=207, slots=copy.deepcopy(control.REPORT_OWNER_SUMMARY_SLOTS), controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(36)})
+        self.admission['imageUpdate'].update(baselineRevision=207, images=images, checksStepIds=[step['id'] for step in self.proof['steps']], checksNative=checks)
+        self.manifest['kind'] = 'qualified-reports-owner-summary-image-only-live-source-v1'
+        self.reseal_owner_summary()
+
+    def reseal_owner_summary(self):
+        self.runtime['images'] = {service: {k: v for k, v in image.items() if k != 'providerNative'} for service, image in self.admission['imageUpdate']['images'].items()}
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': 207, 'images': self.runtime['images']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_five_independent_sources_preview_exact_submission_and_no_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-reports-owner-summary-image-only-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_five_recipe_normalization_uses_actual_source_and_only_cloud_escapes(self):
+        for service, check in self.owner_checks.items():
+            actual = control.report_owner_summary_check_steps_sha256(check['steps'], check['substitutions']['_SOURCE_REVISION'], check['id'])
+            self.assertEqual(actual, control.REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256[service])
+        with self.assertRaises(ValueError), patch.object(control, 'REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256', dict.fromkeys(control.REPORT_OWNER_SUMMARY_SERVICES, 'ROOT_REQUIRED')):
+            self.submit()
+
+    def test_five_identical_steps_cannot_change_build_execution_options_or_substitutions(self):
+        for service, original in self.owner_checks.items():
+            revision = original['substitutions']['_SOURCE_REVISION']
+            for change in [lambda c: c['options'].update(env=['NODE_OPTIONS=--require=/unreviewed']), lambda c: c['options'].update(secretEnv=['TOKEN']), lambda c: c['options'].update(volumes=[{'name': 'extra', 'path': '/extra'}]), lambda c: c['options'].update(automapSubstitutions=True), lambda c: c['options'].update(dynamicSubstitutions=True), lambda c: c['substitutions'].update(_EXTRA='unreviewed'), lambda c: c.update(availableSecrets={'secretManager': []})]:
+                changed = copy.deepcopy(original)
+                change(changed)
+                self.assertEqual(changed['steps'], original['steps'])
+                with self.assertRaises(ValueError):
+                    control.validate_report_owner_summary_checks(changed, service, revision)
+
+    def test_five_request_envelope_and_native_substitution_produce_same_recipe_pin(self):
+        for service, native in self.owner_checks.items():
+            revision = native['substitutions']['_SOURCE_REVISION']
+            steps = [{k: copy.deepcopy(v) for k, v in step.items() if k not in ['status', 'exitCode', 'timing']} for step in native['steps']]
+            steps[0]['args'][1] = 'source=${_SOURCE_REVISION}; build=$BUILD_ID; status=$$?'
+            request = {'steps': steps, 'options': {'logging': 'CLOUD_LOGGING_ONLY'}, 'substitutions': {'_SOURCE_REVISION': revision}, 'source': copy.deepcopy(native['source'])}
+            self.assertEqual(control.report_owner_summary_check_request_sha256(request, revision), control.REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256[service])
+            request['options']['env'] = ['NODE_OPTIONS=unreviewed']
+            with self.assertRaisesRegex(ValueError, 'BUILD_OPTIONS'):
+                control.report_owner_summary_check_request_sha256(request, revision)
+
+    def test_five_checks_reject_source_or_recipe_or_success_changes_even_if_resealed(self):
+        for service in control.REPORT_OWNER_SUMMARY_SERVICES:
+            for change in [lambda c: c.update(synthetic=True), lambda c: c['source']['connectedRepository'].update(revision='f' * 40), lambda c: c['steps'][0].update(status='FAILURE'), lambda c: c['steps'][-1].update(args=['-ceu', 'true']), lambda c: c['steps'][0].update(allowExitCodes=[0]), lambda c: c['steps'][0].update(secretEnv=['UNREVIEWED'])]:
+                self.setUp()
+                check = copy.deepcopy(self.owner_checks[service])
+                change(check)
+                self.admission['imageUpdate']['checksNative'][service] = self.reseal_member('owner-checks.' + service + '.original.json', check)
+                self.reseal_owner_summary()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_five_missing_extra_or_swapped_checks_are_rejected(self):
+        for change in [lambda u: u['checksNative'].pop('watchlist-service'), lambda u: u['checksNative'].update(other=u['checksNative']['web']), lambda u: u['checksNative'].update(web=u['checksNative']['recordings-service']), lambda u: u['images'].pop('lpr-service'), lambda u: u['images'].update({'api-gateway': copy.deepcopy(u['images']['web'])})]:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_five_native_images_cannot_borrow_sources_or_results(self):
+        for service in control.REPORT_OWNER_SUMMARY_SERVICES:
+            for change in [lambda b: b.update(syntheticMerged=True), lambda b: b['source']['connectedRepository'].update(revision='f' * 40), lambda b: b['steps'][1].update(allowFailure=True), lambda b: b['results']['images'].append(copy.deepcopy(b['results']['images'][0]))]:
+                self.setUp()
+                build = copy.deepcopy(self.owner_builds[service])
+                change(build)
+                binding = self.reseal_member('qualified-build.' + service + '.original.json', build)
+                self.admission['imageUpdate']['images'][service].update(providerNative=binding, qualifiedBuildSha256=binding['sha256'])
+                self.reseal_owner_summary()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_five_exact_six_slots_and_36_uid_inventory_are_mandatory(self):
+        for change in [lambda r: r['slots'].pop(), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])), lambda r: r['slots'][0].update(part='hooks'), lambda r: r['slots'][2].update(container='other'), lambda r: r['controllerUids'].pop('Deployment/controller-0')]:
+            self.setUp()
+            change(self.runtime)
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+
+    def test_five_preparer_rejects_mixed_modes_and_sends_before_commands(self):
+        spec = importlib.util.spec_from_file_location('five_owner_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'reportsOwnerSummaryOnly': True, key: True} for key in ['bundleOnly', 'jpegPreviewRepair', 'iamOnly', 'gatewayOnly', 'webOnly', 'alertsOnly', 'topologyOnly', 'providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']] + [{'reportsOwnerSummaryOnly': 'true'}, {'reportsOwnerSummaryOnly': True}, {'reportsOwnerSummaryOnly': True, 'imageInputs': {'web': {}}}]
+        self.assertEqual(prepare.REPORT_OWNER_SUMMARY_PRIOR_MANIFEST_SHA, '250ad53f4de2f61a6bdbb74fc93a25db1dab5662ab4ab5e9597258c3917bf158')
+        self.assertEqual(prepare.REPORT_OWNER_SUMMARY_PRIOR_REQUEST_SHA, '56785ebfc7215c84f0da31ef71e837c23252d5bdf7dbcdaf114f6f973b3cc44e')
+        self.assertEqual(prepare.PRIOR_MANIFEST_SHA, '2ad81770e96f9550e920d68fb0012a981fcf1ce5cd492cc92722265bf53ee209')
+        self.assertEqual(prepare.PRIOR_REQUEST_SHA, '8d18b1ded2b0bf8b9004b815b78c068da083a9d404eda577d5c72b32f05de078')
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No commands')) as command:
+                prepare.main(config, self.repo/'not-created')
+            command.assert_not_called()
+
+    def test_five_65_minute_reserve_remains_mandatory(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15, seconds=1), self.run_command)
+
+
 if __name__ == '__main__':
     unittest.main()

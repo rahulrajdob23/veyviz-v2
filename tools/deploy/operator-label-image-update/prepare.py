@@ -20,6 +20,8 @@ WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
 DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
 PRIOR_MANIFEST_SHA = '2ad81770e96f9550e920d68fb0012a981fcf1ce5cd492cc92722265bf53ee209'
 PRIOR_REQUEST_SHA = '8d18b1ded2b0bf8b9004b815b78c068da083a9d404eda577d5c72b32f05de078'
+REPORT_OWNER_SUMMARY_PRIOR_MANIFEST_SHA = '250ad53f4de2f61a6bdbb74fc93a25db1dab5662ab4ab5e9597258c3917bf158'
+REPORT_OWNER_SUMMARY_PRIOR_REQUEST_SHA = '56785ebfc7215c84f0da31ef71e837c23252d5bdf7dbcdaf114f6f973b3cc44e'
 REPOSITORY = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
 
@@ -50,6 +52,7 @@ def stamp(value):
 
 
 def main(config, output):
+    owner_summary = config.get('reportsOwnerSummaryOnly', False)
     jpeg = config.get('jpegPreviewRepair', False)
     bundle = config.get('bundleOnly', False)
     iam = config.get('iamOnly', False)
@@ -57,14 +60,14 @@ def main(config, output):
     web = config.get('webOnly', False)
     alerts = config.get('alertsOnly', False)
     topology = config.get('topologyOnly', False)
-    assert all(type(mode) is bool for mode in [bundle, gateway, web, alerts, topology, iam, jpeg]) and sum([bundle, gateway, web, alerts, topology, iam, jpeg]) <= 1
-    if bundle or jpeg or alerts or topology or iam:
+    assert all(type(mode) is bool for mode in [owner_summary, bundle, gateway, web, alerts, topology, iam, jpeg]) and sum([owner_summary, bundle, gateway, web, alerts, topology, iam, jpeg]) <= 1
+    if owner_summary or bundle or jpeg or alerts or topology or iam:
         assert all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
-    if bundle or jpeg:
-        assert type(config.get('imageInputs')) is dict and set(config['imageInputs']) == ({'runtime-config-controller', 'api-gateway', 'cloud-processor'} if jpeg else {'topology-service', 'api-gateway', 'web'})
+    if owner_summary or bundle or jpeg:
+        assert type(config.get('imageInputs')) is dict and set(config['imageInputs']) == ({'web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'} if owner_summary else {'runtime-config-controller', 'api-gateway', 'cloud-processor'} if jpeg else {'topology-service', 'api-gateway', 'web'})
         assert 'providerPath' not in config and 'checksPath' not in config
         assert all(type(inputs) is dict and set(inputs) == {'providerPath', 'providerSha256', 'checksPath', 'checksSha256'} for inputs in config['imageInputs'].values())
-    services = ['runtime-config-controller', 'api-gateway', 'cloud-processor'] if jpeg else ['topology-service', 'api-gateway', 'web'] if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else SERVICES
+    services = ['web', 'reports-service', 'lpr-service', 'watchlist-service', 'recordings-service'] if owner_summary else ['runtime-config-controller', 'api-gateway', 'cloud-processor'] if jpeg else ['topology-service', 'api-gateway', 'web'] if bundle else ['iam-service'] if iam else ['api-gateway'] if gateway else ['web'] if web else ['alerts-service'] if alerts else ['topology-service'] if topology else SERVICES
     steps = ['verify-release-provenance', 'buildx', 'iam-service'] if iam else ['verify-release-provenance', 'buildx', 'api-gateway'] if gateway else ['verify-release-provenance', 'buildx', 'web'] if web else ['verify-release-provenance', 'buildx', 'alerts-service'] if alerts else ['verify-release-provenance', 'buildx', 'topology-service'] if topology else STEPS
     repo = Path(config['repo']).resolve()
     control_spec = importlib.util.spec_from_file_location('operator_release_control', repo / CONTROL)
@@ -80,7 +83,7 @@ def main(config, output):
     previous = Path(config['previousPreparedDirectory'])
     prior_manifest_raw = (previous / 'source/capsule-manifest.json').read_bytes()
     prior_request_raw = (previous / 'cloud-request.actual.json').read_bytes()
-    assert sha(prior_manifest_raw) == PRIOR_MANIFEST_SHA and sha(prior_request_raw) == PRIOR_REQUEST_SHA
+    assert sha(prior_manifest_raw) == (REPORT_OWNER_SUMMARY_PRIOR_MANIFEST_SHA if owner_summary else PRIOR_MANIFEST_SHA) and sha(prior_request_raw) == (REPORT_OWNER_SUMMARY_PRIOR_REQUEST_SHA if owner_summary else PRIOR_REQUEST_SHA)
     prior_members = {m['path']: m for m in json.loads(prior_manifest_raw)['files']}
 
     def reuse(name):
@@ -89,7 +92,7 @@ def main(config, output):
         return raw
 
     provider_raws, check_raws = {}, {}
-    if bundle or jpeg:
+    if owner_summary or bundle or jpeg:
         assert type(config.get('imageInputs')) is dict and set(config['imageInputs']) == set(services)
         assert 'providerPath' not in config and 'checksPath' not in config
         for service, inputs in config['imageInputs'].items():
@@ -111,7 +114,7 @@ def main(config, output):
     slots_path = Path(config.get('slotInventoryPath', str(baseline_directory / 'image-slots.actual.json')))
     snapshot_path = Path(config.get('runtimeSnapshotPath', str(baseline_directory / 'runtime.before.private.json')))
     slots_raw, snapshot_raw = slots_path.read_bytes(), snapshot_path.read_bytes()
-    slots = [s for s in json.loads(slots_raw) if s['service'] in services] if bundle or jpeg else [s for s in json.loads(slots_raw) if s['service'] == services[0]] if gateway or web or alerts or topology or iam else json.loads(slots_raw)
+    slots = [s for s in json.loads(slots_raw) if s['service'] in services] if owner_summary or bundle or jpeg else [s for s in json.loads(slots_raw) if s['service'] == services[0]] if gateway or web or alerts or topology or iam else json.loads(slots_raw)
     if jpeg and not any(s['service'] == 'cloud-processor' for s in slots):
         slots.append(control.JPEG_PREVIEW_SLOTS[-1].copy())
     uid_rows = [(o['kind'] + '/' + o['metadata']['name'], o['metadata']['uid']) for o in json.loads(snapshot_raw)['items'] if o['kind'] in ['Deployment', 'StatefulSet', 'DaemonSet']]
@@ -121,17 +124,17 @@ def main(config, output):
         native_images = provider['results']['images']
         runtime_images = {}
         for service in services:
-            service_raw = provider_raws[service] if bundle or jpeg else provider_raw
-            service_provider = json.loads(service_raw) if bundle or jpeg else provider
+            service_raw = provider_raws[service] if owner_summary or bundle or jpeg else provider_raw
+            service_provider = json.loads(service_raw) if owner_summary or bundle or jpeg else provider
             native_images = service_provider['results']['images']
             matches = [i for i in native_images if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
             assert len(matches) == 1
-            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if bundle or jpeg else services.copy()}
+            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': control.REPORT_OWNER_SUMMARY_BUILD_STEPS[service].copy() if owner_summary else ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if owner_summary or bundle or jpeg else services.copy()}
         baseline_hashes = {k + 'Sha256': baseline_file_hashes[name] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}
-        runtime = {'kind': 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+        runtime = {'kind': 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     if jpeg:
         runtime['repair'] = read(config['repairPath'])
-    assert runtime['kind'] == ('jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
+    assert runtime['kind'] == ('reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
     revision = runtime['baselineRevision']
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
     source_revision = runtime['repair']['checkSourceRevision'] if jpeg else runtime['images'][services[0]]['imageSourceRevision']
@@ -147,7 +150,22 @@ def main(config, output):
         assert [s['id'] for s in native['steps']] == step_ids
         assert all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((priority and s.get('id') == native['steps'][0]['id'] or product_checks and s.get('id') in control.OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks' or focused_topology and s.get('id') == 'focused-topology-checks' or jpeg_checks and s.get('id') in ['jpeg-node-checks','jpeg-python-checks']) and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
 
-    if jpeg:
+    if owner_summary:
+        assert config['checksStepIds'] == [step['id'] for step in checks['steps']]
+        for service in services:
+            build, check = json.loads(provider_raws[service]), json.loads(check_raws[service])
+            image = runtime['images'][service]
+            expected_steps = control.REPORT_OWNER_SUMMARY_BUILD_STEPS[service]
+            native(build, expected_steps, expected_revision=image['imageSourceRevision'])
+            control.validate_report_owner_summary_checks(check, service, image['imageSourceRevision'])
+            assert set(image) == set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
+            assert image['qualifiedStepIds'] == expected_steps and image['qualifiedImageServices'] == [service]
+            assert image['qualifiedBuildId'] == build['id'] and image['qualifiedBuildSha256'] == sha(provider_raws[service])
+            assert re.fullmatch('sha256:[a-f0-9]{64}', image['fromDigest']) and image['fromDigest'] != image['toDigest']
+            results = build['results']['images']
+            assert len(results) == 1 and results[0]['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and results[0]['digest'] == image['toDigest']
+            assert '@' not in results[0]['name'] or results[0]['name'].endswith('@' + image['toDigest'])
+    elif jpeg:
         expected_check = None
         for service in services:
             build, check = json.loads(provider_raws[service]), json.loads(check_raws[service])
@@ -207,7 +225,7 @@ def main(config, output):
             if '@' in match[0]['name']:
                 assert match[0]['name'].endswith('@' + image['toDigest'])
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90 if bundle or jpeg or gateway or web or alerts or topology or iam else 180) and complete - issued >= datetime.timedelta(minutes=65 if bundle or jpeg or gateway or web or alerts or topology or iam else 160)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=90 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 180) and complete - issued >= datetime.timedelta(minutes=65 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 160)
     assert runtime['lease']['owner'] == 'Root' and runtime['lease']['exclusive'] is True and stamp(runtime['lease']['issuedAt']) == issued and stamp(runtime['lease']['expiresAt']) == stamp(runtime['expiresAt']) == complete
     assert runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False
     assert baseline['kind'] == 'actual-private-helm-baseline-read-v1' and baseline['revision'] == revision
@@ -225,6 +243,8 @@ def main(config, output):
     assert runtime['slots'] == slots
     if jpeg:
         assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.JPEG_PREVIEW_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 35 and runtime['repair']['enabled'] is True and 'Deployment/cloud-processor' not in dict(uid_rows)
+    if owner_summary:
+        assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.REPORT_OWNER_SUMMARY_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 36
     if bundle:
         assert sorted(slots, key=lambda row: json.dumps(row, sort_keys=True)) == sorted(control.SETUP_BUNDLE_SLOTS, key=lambda row: json.dumps(row, sort_keys=True)) and len(uid_rows) == 35
     if gateway:
@@ -263,6 +283,8 @@ def main(config, output):
         guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['SETUP_BUNDLE_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'setup-bundle-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-setup-bundle-image-control-outcome-v1').replace('FINITE_OPERATOR_LABEL_IMAGE_EFFECT', 'FINITE_SETUP_BUNDLE_IMAGE_EFFECT').replace('/private/operator-label-image-control/', '/private/setup-bundle-image-control/')
     if jpeg:
         guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['JPEG_PREVIEW_REPAIR']='1'").replace('operator-label-image-control-private', 'jpeg-preview-repair-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-jpeg-preview-repair-control-outcome-v1').replace('FINITE_OPERATOR_LABEL_IMAGE_EFFECT', 'FINITE_JPEG_PREVIEW_REPAIR_EFFECT')
+    if owner_summary:
+        guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['REPORTS_OWNER_SUMMARY_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'reports-owner-summary-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-reports-owner-summary-image-control-outcome-v1').replace('FINITE_OPERATOR_LABEL_IMAGE_EFFECT', 'FINITE_REPORTS_OWNER_SUMMARY_IMAGE_EFFECT').replace('/private/operator-label-image-control/', '/private/reports-owner-summary-image-control/')
     guard = guard.encode()
     files = {**helpers, **baseline_files, 'operator-label-image-update.REQUIRED.json': encoded(runtime), 'operator-checks.original.json': checks_raw, 'guard-operator-label-image-only.py': guard, 'verify-source.py': reuse('verify-source.py'), 'source/tools/deploy/cloud-runtime/install-toolchain.sh': reuse('source/tools/deploy/cloud-runtime/install-toolchain.sh')}
     # The complete legacy gate tests consume this existing, hash-bound private fixture closure.
@@ -271,8 +293,8 @@ def main(config, output):
     for name in policy_names:
         files[name] = reuse(name)
     for service in services:
-        files['qualified-build.' + service + '.original.json'] = provider_raws[service] if bundle or jpeg else provider_raw
-        if bundle:
+        files['qualified-build.' + service + '.original.json'] = provider_raws[service] if owner_summary or bundle or jpeg else provider_raw
+        if owner_summary or bundle:
             files['operator-checks.' + service + '.original.json'] = check_raws[service]
     for name in ['read-runtime.py', 'owner-read.cjs']:
         files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)
@@ -297,9 +319,9 @@ def main(config, output):
     source_generation, request_generation = config.get('sourceGeneration', 'ROOT_REQUIRED'), config.get('requestGeneration', 'ROOT_REQUIRED')
     for generation in [source_generation, request_generation]:
         assert generation == 'ROOT_REQUIRED' or re.fullmatch('[0-9]+', generation)
-    source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('jpeg-preview-repair-' if jpeg else 'setup-bundle-image-only-' if bundle else 'iam-image-only-' if iam else 'gateway-image-only-' if gateway else 'web-image-only-' if web else 'alerts-image-only-' if alerts else 'topology-image-only-' if topology else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
+    source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('reports-owner-summary-image-only-' if owner_summary else 'jpeg-preview-repair-' if jpeg else 'setup-bundle-image-only-' if bundle else 'iam-image-only-' if iam else 'gateway-image-only-' if gateway else 'web-image-only-' if web else 'alerts-image-only-' if alerts else 'topology-image-only-' if topology else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
-    request.update(source=source, timeout='4800s' if bundle or jpeg or gateway or web or alerts or topology or iam else '9000s', tags=['jpeg-preview-repair' if jpeg else 'setup-bundle-image-only' if bundle else 'iam-image-only' if iam else 'gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'topology-image-only' if topology else 'operator-label-image-only'])
+    request.update(source=source, timeout='4800s' if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else '9000s', tags=['reports-owner-summary-image-only' if owner_summary else 'jpeg-preview-repair' if jpeg else 'setup-bundle-image-only' if bundle else 'iam-image-only' if iam else 'gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'topology-image-only' if topology else 'operator-label-image-only'])
     request['steps'][0]['id'] = 'verify-operator-label-image-source'
     request['steps'][0]['args'] = ['/workspace/verify-source.py', sha(capsule_raw), archive_sha]
     setup = request['steps'][2]
@@ -315,7 +337,7 @@ def main(config, output):
     update = {'baselineRevision': revision, 'images': runtime['images']}
     if jpeg:
         update['repair'] = copy.deepcopy(runtime['repair'])
-    source_manifest = {'kind': 'qualified-jpeg-preview-repair-live-source-v1' if jpeg else 'qualified-setup-bundle-image-only-live-source-v1' if bundle else 'qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': copy.deepcopy(update), 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': sha(guard)}, 'controlFiles': members + [{'path': 'capsule-manifest.json', 'sha256': sha(capsule_raw), 'bytes': len(capsule_raw)}], 'requestStepSha256': [sha(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+    source_manifest = {'kind': 'qualified-reports-owner-summary-image-only-live-source-v1' if owner_summary else 'qualified-jpeg-preview-repair-live-source-v1' if jpeg else 'qualified-setup-bundle-image-only-live-source-v1' if bundle else 'qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': copy.deepcopy(update), 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': sha(guard)}, 'controlFiles': members + [{'path': 'capsule-manifest.json', 'sha256': sha(capsule_raw), 'bytes': len(capsule_raw)}], 'requestStepSha256': [sha(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     manifest_raw = encoded(source_manifest)
     manifest_path = output / ('source-manifest' + suffix)
     immutable(manifest_path, manifest_raw)
@@ -325,7 +347,7 @@ def main(config, output):
 
     update['images'] = {s: {**copy.deepcopy(i), 'providerNative': binding('qualified-build.' + s + '.original.json')} for s, i in runtime['images'].items()}
     update.update(checksStepIds=config['checksStepIds'], runtimeInput=binding('operator-label-image-update.REQUIRED.json'), runtimeGuard=binding('guard-operator-label-image-only.py'), sourceManifest={'path': str(manifest_path.resolve()), 'sha256': sha(manifest_raw)})
-    if bundle:
+    if owner_summary or bundle:
         update['checksNative'] = {service: binding('operator-checks.' + service + '.original.json') for service in services}
     request_uri = 'gs://veyviz-staging-release-evidence/release-evidence/operator-label-fixes-20261020/private/image-update-requests/' + request_sha + '.json'
     admission = {'kind': 'qualified-operator-label-image-only-cloud-submission-v1', 'effectType': 'operator-label-image-only', 'qualificationMethod': None, 'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER, 'cloudRequest': {'uri': request_uri, 'generation': request_generation, 'sha256': request_sha}, 'executorSourceRevision': head, 'expectedOperatorAccount': config['operatorAccount'], 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'issuedAt': config['issuedAt'], 'startNotAfter': config['startNotAfter'], 'completeNotAfter': config['completeNotAfter'], 'qualification': {'buildId': checks['id'], 'proofPath': str((output / 'source/operator-checks.original.json').resolve()), 'proofSha256': sha(checks_raw)}, 'source': source, 'sourceArchiveSha256': archive_sha, 'buildServiceAccount': request['serviceAccount'], 'wrapperSha256': sha(helpers[WRAPPER]), 'dispatcherSha256': sha(helpers[DISPATCHER]), 'controlSha256': sha(helpers[CONTROL]), 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noAutomaticRetry': True, 'providerEffectsAuthorized': False, 'phoneEffectsAuthorized': False, 'sendAuthorized': False, 'imageUpdate': update}
@@ -343,14 +365,16 @@ def main(config, output):
         admission.update(kind=control.JPEG_PREVIEW_KIND, effectType=control.JPEG_PREVIEW_EFFECT)
     if bundle:
         admission.update(kind=control.SETUP_BUNDLE_KIND, effectType=control.SETUP_BUNDLE_EFFECT)
+    if owner_summary:
+        admission.update(kind=control.REPORT_OWNER_SUMMARY_KIND, effectType=control.REPORT_OWNER_SUMMARY_EFFECT)
     ready = source_generation != 'ROOT_REQUIRED' and request_generation != 'ROOT_REQUIRED'
     phase = '.actual.json' if ready else ('.source-generation-ROOT_REQUIRED.json' if source_generation == 'ROOT_REQUIRED' else '.request-generation-ROOT_REQUIRED.json')
     immutable(output / ('admission' + phase), encoded(admission))
     receipt = {'kind': 'operator-label-image-only-preparation-v1', 'executorRevision': head, 'sourceArchiveSha256': archive_sha, 'sourceManifestSha256': sha(manifest_raw), 'cloudRequestSha256': request_sha, 'source': source, 'requestUri': request_uri, 'rootReviewedMetadataBindingComplete': ready, 'cloudCalls': 0, 'runtimeEffects': 0, 'testsRunLocally': False, 'imageBuilds': 0, 'cloudBudgetSeconds': 9000, 'effectReserveMinutes': 130, 'ownerEffectReserveMinutes': 100, 'consumerEffectReserveMinutes': 65, 'topologyRevision': revision + 1, 'ownerRevision': revision + 2, 'consumerRevision': revision + 3, 'phaseHelmTimeoutMinutes': {'topology': 30, 'owners': 30, 'consumers': 30}}
-    if bundle or jpeg or gateway or web or alerts or topology or iam:
+    if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam:
         for key in ['topologyRevision', 'ownerEffectReserveMinutes', 'consumerEffectReserveMinutes', 'ownerRevision', 'consumerRevision']:
             receipt.pop(key)
-        receipt.update(kind='jpeg-preview-repair-preparation-v1' if jpeg else 'setup-bundle-image-only-preparation-v1' if bundle else 'iam-image-only-preparation-v1' if iam else 'gateway-image-only-preparation-v1' if gateway else 'alerts-image-only-preparation-v1' if alerts else 'topology-image-only-preparation-v1' if topology else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'jpeg' if jpeg else 'bundle' if bundle else 'iam' if iam else 'gateway' if gateway else 'alerts' if alerts else 'topology' if topology else 'web': 30})
+        receipt.update(kind='reports-owner-summary-image-only-preparation-v1' if owner_summary else 'jpeg-preview-repair-preparation-v1' if jpeg else 'setup-bundle-image-only-preparation-v1' if bundle else 'iam-image-only-preparation-v1' if iam else 'gateway-image-only-preparation-v1' if gateway else 'alerts-image-only-preparation-v1' if alerts else 'topology-image-only-preparation-v1' if topology else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'reports-owner-summary' if owner_summary else 'jpeg' if jpeg else 'bundle' if bundle else 'iam' if iam else 'gateway' if gateway else 'alerts' if alerts else 'topology' if topology else 'web': 30})
     immutable(output / ('preparation' + phase), encoded(receipt))
     print(json.dumps(receipt))
 
