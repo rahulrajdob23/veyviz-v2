@@ -111,7 +111,10 @@ function workspaceMigrationReadback(log,authorities){
  for(const wanted of expected){const found=rows.filter(r=>r.authority===wanted.authority&&r.collection===wanted.collection&&r.index.name===wanted.index.name);assert.equal(found.length,1,'WORKSPACE_INDEX_READBACK_DUPLICATE');const live=clone(found[0].index);assert.equal(JSON.stringify(Object.entries(live.key)),JSON.stringify(wanted.index.key),'WORKSPACE_ORDERED_INDEX_KEY_CHANGED');delete live.v;delete live.ns;same(live,{name:wanted.index.name,key:Object.fromEntries(wanted.index.key),...(wanted.index.options||{})},'WORKSPACE_FULL_INDEX_SPEC_CHANGED');}return rows;
 }
 function workspaceDispatchMigration(migration,chart,io){
- assert.equal(JSON.parse(io.helm('list','--all','--filter','^'+migration.name+'$','--output=json')).length,0,'WORKSPACE_MIGRATION_PRIOR_ATTEMPT_REQUIRES_RECONCILIATION');let actual,log;
+ const releases=JSON.parse(io.helm('list','--filter','^'+migration.name+'$','--output=json'));assert(Array.isArray(releases),'WORKSPACE_MIGRATION_RELEASE_LIST_UNREADABLE');assert.equal(releases.length,0,'WORKSPACE_MIGRATION_PRIOR_ATTEMPT_REQUIRES_RECONCILIATION');
+ // Names only: retained Helm records include statuses omitted by helm list; a bare Job is also a prior attempt.
+ const secrets=io.kube('get','secrets','--selector=owner=helm,name='+migration.name,'--output=name');assert(typeof secrets==='string'&&secrets.trim()==='','WORKSPACE_MIGRATION_RETAINED_RELEASE_REQUIRES_RECONCILIATION');
+ const jobs=io.kube('get','jobs','--field-selector=metadata.name='+migration.name,'--output=name');assert(typeof jobs==='string'&&jobs.trim()==='','WORKSPACE_MIGRATION_EXISTING_JOB_REQUIRES_RECONCILIATION');let actual,log;
  // A failed prerequisite retains the Job and additive database state. Main application rollback is separate.
  try{io.run('helm',['upgrade','--install',migration.name,chart,'--namespace=veyviz-staging','--no-hooks','--wait','--wait-for-jobs','--timeout','30m','--history-max','2'],{timeout:1900000});}
  finally{
