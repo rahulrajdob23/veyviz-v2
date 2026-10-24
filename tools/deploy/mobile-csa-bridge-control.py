@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+from types import MappingProxyType
 import urllib.request
 
 WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
@@ -1220,11 +1221,18 @@ def validate_topology_recordings_checks(native, source_revision):
 
 WORKSPACE_KIND = 'qualified-alerts-workspace-cloud-submission-v1'
 WORKSPACE_EFFECT = 'alerts-workspace-ordered-images'
-WORKSPACE_SOURCE = '374147555dcf1d8a284eba8ca239a26739ac8ed8'
+WORKSPACE_SOURCE = '016f532e4bba533577ff7d0f818be21696019f58'
+WORKSPACE_IMAGE_SOURCES = MappingProxyType({
+    'web': WORKSPACE_SOURCE,
+    'api-gateway': '374147555dcf1d8a284eba8ca239a26739ac8ed8',
+    'alerts-service': '374147555dcf1d8a284eba8ca239a26739ac8ed8',
+    'operations-ledger-service': '374147555dcf1d8a284eba8ca239a26739ac8ed8',
+    'tenancy-service': '374147555dcf1d8a284eba8ca239a26739ac8ed8',
+})
 WORKSPACE_MIGRATIONS_SHA = 'f50aaead522d6f53bcf462ed551bf6b3012f5a6e6d949903e9b4abeaf769a7f1'
 # Native Cloud serialization omits the final step's empty env array.
-WORKSPACE_CHECK_RECIPE_SHA = 'd285f307e755546f5e797a7e3a88d360a4b7d4686a5c46c96fb1da31e4a50887'
-WORKSPACE_CHECK_SUBSTITUTIONS = {'_SOURCE_REVISION': WORKSPACE_SOURCE, '_SOURCE_TREE': '79cf3fbb20591666c8dd503f8cb1102ced38e34a', '_EVIDENCE_PREFIX': 'gs://veyviz-staging-release-evidence/alerts-workspace-20261025/qualification-v7'}
+WORKSPACE_CHECK_RECIPE_SHA = 'e2772d09c828083a6d15478aecc05a14b081304419347041d2d12e10cee79d69'
+WORKSPACE_CHECK_SUBSTITUTIONS = {'_SOURCE_REVISION': WORKSPACE_SOURCE, '_SOURCE_TREE': '36fb934cc7b502ad9397f0c93a6198bb167f641b', '_EVIDENCE_PREFIX': 'gs://veyviz-staging-release-evidence/alerts-workspace-20261025/qualification-v8'}
 WORKSPACE_OWNERS = ['web', 'api-gateway', 'alerts-service', 'operations-ledger-service']
 
 
@@ -1247,15 +1255,32 @@ def workspace_slots(workspace):
     return [s.copy() for s in SETUP_BUNDLE_SLOTS if s['service'] in ['web', 'api-gateway']] + [{'part': 'manifest', 'kind': 'Deployment', 'name': s, 'container': s, 'service': s} for s in services if s not in ['web', 'api-gateway']]
 
 
-def workspace_verify_executor_inputs(repo, executor_revision, services, run=command):
-    # Controls may advance after qualification; every application/Docker input must remain identical.
+def workspace_image_source(service):
+    require(isinstance(service, str) and service in WORKSPACE_IMAGE_SOURCES, 'WORKSPACE_IMAGE_SERVICE_REFUSED')
+    return WORKSPACE_IMAGE_SOURCES[service]
+
+
+def workspace_docker_input_roots(service):
+    workspace_image_source(service)
     roots = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.dockerignore', 'patches', 'libs/contracts', 'libs/shared', 'docker/prune-node-runtime.sh', 'docker/strip-package-managers.sh']
-    roots += ['apps/web' if s == 'web' else 'services/' + s.removesuffix('-service') for s in services]
-    if 'api-gateway' in services:
+    roots.append('apps/web' if service == 'web' else 'services/' + service.removesuffix('-service'))
+    if service == 'api-gateway':
         roots.append('libs/internal-rpc')
-    before = run(['git', '-C', str(repo), 'ls-tree', '-r', WORKSPACE_SOURCE, '--', *roots])
-    after = run(['git', '-C', str(repo), 'ls-tree', '-r', executor_revision, '--', *roots])
-    require(before and before == after, 'WORKSPACE_EXECUTOR_APPLICATION_INPUTS_CHANGED')
+    return roots
+
+
+def workspace_verify_executor_inputs(repo, executor_revision, services, run=command):
+    # Reused native images and a later controls executor must share every consumed Docker input.
+    proofs = []
+    for service in services:
+        roots = workspace_docker_input_roots(service)
+        image = run(['git', '-C', str(repo), 'ls-tree', '-r', workspace_image_source(service), '--', *roots])
+        feature = run(['git', '-C', str(repo), 'ls-tree', '-r', WORKSPACE_SOURCE, '--', *roots])
+        executor = run(['git', '-C', str(repo), 'ls-tree', '-r', executor_revision, '--', *roots])
+        require(image and image == feature, 'WORKSPACE_IMAGE_FEATURE_INPUTS_CHANGED')
+        require(feature == executor, 'WORKSPACE_EXECUTOR_APPLICATION_INPUTS_CHANGED')
+        proofs.append({'service': service, 'imageSourceRevision': workspace_image_source(service), 'featureSourceRevision': WORKSPACE_SOURCE, 'executorSourceRevision': executor_revision, 'inputRoots': roots, 'inputTreeSha256': digest(feature)})
+    return proofs
 
 
 def validate_workspace_checks(native, source_revision):
@@ -1317,7 +1342,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(type(image['qualifiedStepIds']) is list and len(image['qualifiedStepIds']) > 0 and all(isinstance(s, str) and s for s in image['qualifiedStepIds']) and len(set(image['qualifiedStepIds'])) == len(image['qualifiedStepIds']), 'OPERATOR_IMAGE_NATIVE_STEPS_REQUIRED')
         require(type(image['qualifiedImageServices']) is list and service in image['qualifiedImageServices'] and set(image['qualifiedImageServices']) <= set(services) and len(set(image['qualifiedImageServices'])) == len(image['qualifiedImageServices']), 'OPERATOR_IMAGE_NATIVE_INVENTORY_REQUIRED')
         if workspace:
-            require(image['imageSourceRevision'] == WORKSPACE_SOURCE, 'WORKSPACE_IMAGE_SOURCE_CHANGED')
+            require(image['imageSourceRevision'] == workspace_image_source(service), 'WORKSPACE_IMAGE_SOURCE_CHANGED')
         if archive_owner:
             require(image['imageSourceRevision'] == ARCHIVE_OWNER_SOURCES[service], 'ARCHIVE_OWNER_FIXED_SOURCE_REQUIRED')
         if owner_summary:
@@ -1335,7 +1360,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(type(update.get('repair')) is dict and is_hash(update['repair'].get('checkSourceRevision'), 40), 'JPEG_CHECK_SOURCE_REQUIRED')
     revisions = {i['imageSourceRevision'] for i in images.values()}
     require(owner_summary or bundle or len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
-    revision = update['repair']['checkSourceRevision'] if jpeg else images[services[0]]['imageSourceRevision']
+    revision = WORKSPACE_SOURCE if workspace else update['repair']['checkSourceRevision'] if jpeg else images[services[0]]['imageSourceRevision']
     if jpeg:
         require(all(i['imageSourceRevision'] == JPEG_IMAGE_SOURCE for i in images.values()), 'JPEG_FIXED_IMAGE_SOURCE_REQUIRED')
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
@@ -1355,7 +1380,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         for service in services:
             check = fresh_json(fresh_bytes(update['checksNative'][service]))
             if workspace:
-                validate_workspace_checks(check, images[service]['imageSourceRevision'])
+                validate_workspace_checks(check, WORKSPACE_SOURCE)
             else:
                 validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five, archive_owner)
     else:
@@ -1462,13 +1487,14 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             owner = fresh_json(owner_raw)
             require(owner.get('status') == 'alerts-workspace-owners-update-proved' and owner.get('helmRevision') == 213 and owner.get('allCurrentControllersBound') is True and owner.get('fullCurrentRenderBound') is True and type(owner.get('images')) is dict and set(owner['images']) == set(WORKSPACE_OWNERS), 'WORKSPACE_OWNER_CONVERGENCE_UNPROVED')
             require(owner.get('effectLedger') and len(owner['effectLedger']) == 1 and all(owner['effectLedger'][0].get(k) == v for k, v in {'phase': 'alerts-workspace-owners', 'commandReturnedSuccess': True, 'postproofPassed': True, 'actualRevision': 213}.items()), 'WORKSPACE_OWNER_ORDER_UNPROVED')
+            workspace_verify_executor_inputs(repo, admission['executorSourceRevision'], WORKSPACE_OWNERS)
             for service in WORKSPACE_OWNERS:
                 image = owner['images'][service]
                 original = (directory / ('workspace-owner-build.' + service + '.original.json')).read_bytes()
                 require(any(m['path'] == 'workspace-owner-build.' + service + '.original.json' and m['sha256'] == digest(original) for m in members), 'WORKSPACE_OWNER_NATIVE_MEMBER_REQUIRED')
-                require(digest(original) == image.get('qualifiedBuildSha256') and image.get('imageSourceRevision') == WORKSPACE_SOURCE and image.get('qualifiedStepIds') == ['verify-release-provenance', 'buildx', service] and image.get('qualifiedImageServices') == [service], 'WORKSPACE_OWNER_NATIVE_JOIN_CHANGED')
+                require(digest(original) == image.get('qualifiedBuildSha256') and image.get('imageSourceRevision') == workspace_image_source(service) and image.get('qualifiedStepIds') == ['verify-release-provenance', 'buildx', service] and image.get('qualifiedImageServices') == [service], 'WORKSPACE_OWNER_NATIVE_JOIN_CHANGED')
                 native = fresh_json(original)
-                native_build(native, image.get('qualifiedBuildId'), image['qualifiedStepIds'], expected_revision=WORKSPACE_SOURCE)
+                native_build(native, image.get('qualifiedBuildId'), image['qualifiedStepIds'], expected_revision=workspace_image_source(service))
                 result = native.get('results', {}).get('images')
                 require(type(result) is list and len(result) == 1 and result[0].get('name', '').split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and result[0].get('digest') == image.get('toDigest'), 'WORKSPACE_OWNER_QUALIFIED_DIGEST_CHANGED')
     for member in members:

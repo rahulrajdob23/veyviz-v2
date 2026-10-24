@@ -217,7 +217,7 @@ def main(config, output):
     assert runtime['kind'] == ('alerts-workspace-image-update-v1' if workspace_mode else 'held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
     revision = runtime['baselineRevision']
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
-    source_revision = runtime['repair']['checkSourceRevision'] if jpeg else runtime['images'][services[0]]['imageSourceRevision']
+    source_revision = control.WORKSPACE_SOURCE if workspace_mode else runtime['repair']['checkSourceRevision'] if jpeg else runtime['images'][services[0]]['imageSourceRevision']
 
     def native(native, step_ids, product_checks=False, focused_web=False, focused_alerts=False, focused_topology=False, priority=False, expected_revision=None, jpeg_checks=False):
         expected_revision = expected_revision or source_revision
@@ -238,7 +238,8 @@ def main(config, output):
             expected_steps = ({s: ['verify-release-provenance', 'buildx', s] for s in services} if workspace_mode else control.HELD_FIVE_BUILD_STEPS if held_five else control.ARCHIVE_OWNER_BUILD_STEPS if archive_owner else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service]
             native(build, expected_steps, expected_revision=image['imageSourceRevision'])
             if workspace_mode:
-                control.validate_workspace_checks(check, image['imageSourceRevision'])
+                assert image['imageSourceRevision'] == control.workspace_image_source(service)
+                control.validate_workspace_checks(check, control.WORKSPACE_SOURCE)
             else:
                 control.validate_report_owner_summary_checks(check, service, image['imageSourceRevision'], held_five, archive_owner)
             assert set(image) == set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
@@ -396,10 +397,17 @@ def main(config, output):
             files['workspace-owner-proof.original.json'] = raw
             owner_proof = json.loads(raw)
             assert set(config['ownerBuildInputs']) == set(control.WORKSPACE_OWNERS)
+            control.workspace_verify_executor_inputs(repo, head, control.WORKSPACE_OWNERS)
             for service, binding in config['ownerBuildInputs'].items():
                 assert set(binding) == {'path', 'sha256'}
                 original = Path(binding['path']).read_bytes()
                 assert sha(original) == binding['sha256'] == owner_proof['images'][service]['qualifiedBuildSha256']
+                image = owner_proof['images'][service]
+                assert image['imageSourceRevision'] == control.workspace_image_source(service)
+                owner_native = json.loads(original)
+                native(owner_native, ['verify-release-provenance', 'buildx', service], expected_revision=control.workspace_image_source(service))
+                result = owner_native['results']['images']
+                assert len(result) == 1 and result[0]['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and result[0]['digest'] == image['toDigest']
                 files['workspace-owner-build.' + service + '.original.json'] = original
     # The complete legacy gate tests consume this existing, hash-bound private fixture closure.
     policy_names = [name for name in prior_members if name == 'prospective-gate-policy.actual.json' or name.startswith(('prospective-policy-evidence/', 'prospective-source/'))]

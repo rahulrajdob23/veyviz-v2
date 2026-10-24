@@ -3413,13 +3413,37 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
         def same_tree(args):
             calls.append(args)
             return b'100644 blob same\tservices/alerts/src/app.service.ts\n'
-        control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['alerts-service'], same_tree)
+        proofs = control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['alerts-service'], same_tree)
         self.assertIn('services/alerts', calls[0])
         self.assertNotIn('tools', calls[0])
-        self.assertIn(control.WORKSPACE_SOURCE, calls[0])
-        results = iter([b'old', b'new'])
+        self.assertIn(control.workspace_image_source('alerts-service'), calls[0])
+        self.assertIn(control.WORKSPACE_SOURCE, calls[1])
+        self.assertIn('a' * 40, calls[2])
+        self.assertEqual(proofs[0]['imageSourceRevision'], control.workspace_image_source('alerts-service'))
+        self.assertEqual(proofs[0]['featureSourceRevision'], control.WORKSPACE_SOURCE)
+        self.assertEqual(proofs[0]['inputTreeSha256'], control.digest(same_tree([])))
+        results = iter([b'old', b'new', b'new'])
         with self.assertRaises(ValueError):
             control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['alerts-service'], lambda _: next(results))
+
+    def test_reused_backend_changed_inputs_and_foreign_service_are_refused(self):
+        for snapshots, error in [([b'old-image', b'new-feature', b'new-feature'], 'IMAGE_FEATURE_INPUTS'), ([b'same-image', b'same-image', b'new-executor'], 'EXECUTOR_APPLICATION_INPUTS')]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                values = iter(snapshots)
+                control.workspace_verify_executor_inputs(Path('/fixture'), 'a' * 40, ['tenancy-service'], lambda _: next(values))
+        for service in ['reports-service', '__proto__']:
+            with self.assertRaisesRegex(ValueError, 'IMAGE_SERVICE_REFUSED'):
+                control.workspace_image_source(service)
+        with self.assertRaises(TypeError):
+            control.WORKSPACE_IMAGE_SOURCES['web'] = 'a' * 40
+
+    def test_qualification_cannot_borrow_a_known_backend_image_source(self):
+        foreign = control.workspace_image_source('tenancy-service')
+        native = {'id': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': foreign}}, 'substitutions': {'_SOURCE_REVISION': foreign}}
+        with self.assertRaisesRegex(ValueError, 'QUALIFICATION_SOURCE_CHANGED'):
+            control.validate_workspace_checks(native, control.WORKSPACE_SOURCE)
+        with self.assertRaisesRegex(ValueError, 'QUALIFICATION_REQUIRED'):
+            control.validate_workspace_checks(native, foreign)
 
     def test_new_profile_never_admits_failed_or_source_mismatched_qualification(self):
         for native in [{'status': 'FAILURE'}, {'status': 'SUCCESS', 'projectId': 'elsewhere'}, {'status': 'SUCCESS', 'projectId': 'veyviz-staging', 'id': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'}]:
@@ -3455,7 +3479,7 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                 write(previous / 'cloud-request.actual.json', prior_request)
                 plan = b'    - name: alerts-workspace\n      secretPath: ALERTS_URI\n'
                 plan_sha = control.digest(plan)
-                with patch.object(control, 'WORKSPACE_MIGRATIONS_SHA', plan_sha), patch.object(control, 'validate_workspace_checks'), patch.object(control, 'workspace_verify_executor_inputs'):
+                with patch.object(control, 'WORKSPACE_MIGRATIONS_SHA', plan_sha), patch.object(control, 'validate_workspace_checks') as qualification_check, patch.object(control, 'workspace_verify_executor_inputs'):
                     workspace = self.workspace(phase)
                     all_services = control.WORKSPACE_OWNERS + ['tenancy-service']
                     builds, inputs = {}, {}
@@ -3464,6 +3488,8 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                     write(check_path, encoded(check))
                     for i, service in enumerate(all_services):
                         build = {'id': '0000000' + str(i) + '-1234-1234-1234-123456789abc', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': copy.deepcopy(check['source']), 'substitutions': copy.deepcopy(check['substitutions']), 'steps': [{'id': name, 'status': 'SUCCESS'} for name in ['verify-release-provenance', 'buildx', service]], 'results': {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':qualified', 'digest': 'sha256:' + str(i + 1) * 64}]}}
+                        build['source']['connectedRepository']['revision'] = control.workspace_image_source(service)
+                        build['substitutions']['_SOURCE_REVISION'] = control.workspace_image_source(service)
                         path = repo / (service + '.json')
                         raw = encoded(build)
                         write(path, raw)
@@ -3480,7 +3506,7 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                     write(baseline / 'runtime.before.private.json', encoded({'items': [{'kind': 'Deployment', 'metadata': {'name': 'controller-' + str(i), 'uid': 'uid-' + str(i)}} for i in range(36)]}))
                     config = {'repo': str(repo), 'alertsWorkspace': workspace, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'expectedExecutorRevision': executor, 'previousPreparedDirectory': str(previous), 'baselineDirectory': str(baseline), 'baselineRevision': revision, 'operatorAccount': account, 'issuedAt': stamp(0), 'startNotAfter': stamp(29), 'completeNotAfter': stamp(lease_minutes), 'sourceGeneration': '1', 'requestGeneration': '2', 'checksStepIds': ['fixture-qualification'], 'imageInputs': {s: inputs[s] for s in control.workspace_services(workspace)}}
                     if phase == 'driver':
-                        owner_images = {s: {'imageSourceRevision': control.WORKSPACE_SOURCE, 'qualifiedBuildId': builds[s]['id'], 'qualifiedBuildSha256': inputs[s]['providerSha256'], 'qualifiedStepIds': ['verify-release-provenance', 'buildx', s], 'qualifiedImageServices': [s], 'toDigest': builds[s]['results']['images'][0]['digest']} for s in control.WORKSPACE_OWNERS}
+                        owner_images = {s: {'imageSourceRevision': control.workspace_image_source(s), 'qualifiedBuildId': builds[s]['id'], 'qualifiedBuildSha256': inputs[s]['providerSha256'], 'qualifiedStepIds': ['verify-release-provenance', 'buildx', s], 'qualifiedImageServices': [s], 'toDigest': builds[s]['results']['images'][0]['digest']} for s in control.WORKSPACE_OWNERS}
                         owner_raw = encoded({'status': 'alerts-workspace-owners-update-proved', 'helmRevision': 213, 'allCurrentControllersBound': True, 'fullCurrentRenderBound': True, 'images': owner_images, 'effectLedger': [{'phase': 'alerts-workspace-owners', 'commandReturnedSuccess': True, 'postproofPassed': True, 'actualRevision': 213}]})
                         write(repo / 'owner-proof.json', owner_raw)
                         workspace['ownerProofSha256'] = control.digest(owner_raw)
@@ -3497,6 +3523,8 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                     module_spec = SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module: None))
                     with patch.object(prepare.importlib.util, 'spec_from_file_location', return_value=module_spec), patch.object(prepare.importlib.util, 'module_from_spec', return_value=control), patch.object(prepare.subprocess, 'check_output', side_effect=git), patch.object(prepare, 'sha', side_effect=fixture_sha), patch('builtins.print'):
                         prepare.main(config, output)
+                    self.assertEqual(qualification_check.call_count, len(control.workspace_services(workspace)))
+                    self.assertTrue(all(call.args[1] == control.WORKSPACE_SOURCE for call in qualification_check.call_args_list))
                     admission_path = output / 'admission.actual.json'
                     admission = json.loads(admission_path.read_bytes())
                     request_path = output / 'cloud-request.actual.json'
@@ -3504,6 +3532,11 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                     self.assertEqual(request['timeout'], budget)
                     self.assertEqual(json.loads((output / 'preparation.actual.json').read_bytes())['cloudBudgetSeconds'], int(budget[:-1]))
                     arguments = {**admission['cloudRequest'], 'admissionPath': str(admission_path), 'admissionSha256': control.digest(admission_path.read_bytes()), 'sourceRevision': executor, 'caller': account, 'execute': True}
+                    wrong_source = copy.deepcopy(admission)
+                    backend = 'api-gateway' if phase == 'owners' else 'tenancy-service'
+                    wrong_source['imageUpdate']['images'][backend]['imageSourceRevision'] = control.WORKSPACE_SOURCE
+                    with self.assertRaisesRegex(ValueError, 'WORKSPACE_IMAGE_SOURCE_CHANGED'):
+                        control.validate(arguments, wrong_source, repo, now + datetime.timedelta(minutes=5), lambda _: executor.encode())
                     reserve_edge = lease_minutes - (100 if phase == 'owners' else 65)
                     control.validate(arguments, admission, repo, now + datetime.timedelta(minutes=reserve_edge), lambda _: executor.encode())
                     with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
