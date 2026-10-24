@@ -1085,11 +1085,11 @@ REPORT_OWNER_SUMMARY_BUILD_STEPS = {
 }
 # Root-reviewed source-specific request/native recipe joins; terminal success is checked separately.
 REPORT_OWNER_SUMMARY_CHECK_STEP_SHA256 = {
-    "web": "9b54b042db4605e9319516a57479fd0944888b567c9429913d0905dff55a5cb3",
-    "reports-service": "9c004f97c747869f7bf922bdd943e67b3767379015feed84a91d35e87dff8d0b",
-    "lpr-service": "ba4e3e18ee6dce122eb29372928866b02d22cb86d9c825d7281fd08156ec0ed7",
-    "watchlist-service": "67f04b32cd51d733f69e34792fe8308516a5f2269831cde951fe9aff477e8d9f",
-    "recordings-service": "7fc2f73b4440fd04d8eb1c40528cde4b2b2b3b1ad71c69f7c8c6b704d323c934"
+    "web": "f1f52c40a47eb74b86ede166a57bc4e024a9fb1bd219b707125c6c8279039504",
+    "reports-service": "7adb941ba3ae24c29d8ea7670828d8a077f04ec2d9d2be34d0dd218f224d7280",
+    "lpr-service": "f5edacc070a4005ed8bd019a16d5acb88eebe9b3af400847d9f39baf26ebc09b",
+    "watchlist-service": "dcf24e9f438a4fa265175c2773d7eb81a5c301bb8f63c0cd0fa3669ac3aa0541",
+    "recordings-service": "dfe3c6797d402dd67493d5d2798919ba70066c52635ad2f83b9aa19c0f928af9"
 }
 
 
