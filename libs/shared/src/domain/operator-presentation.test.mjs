@@ -31,9 +31,9 @@ test('detection counts use English plural rules', () => {
   assert.equal(detectionCountLabel(2),'2 detections');
 });
 
-// Human-directed exclusion: Arabic verification is outside this execution.
-test.skip('Arabic built-in labels and plural rules remain unverified', () => {
-  assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence', configuredLabel:'Restricted zone presence',locale:'ar'}), 'وجود في منطقة محظورة');
+test('Arabic built-in labels and plural rules preserve configured labels', () => {
+  assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence',locale:'ar'}), 'وجود في منطقة محظورة');
+  assert.equal(resolveAlertDisplayLabel({key:'ai_rule_restricted_presence',configuredLabel:'Restricted zone presence',locale:'ar'}), 'Restricted zone presence');
   assert.equal(detectionCountLabel(0,'ar'),'لا توجد عمليات رصد');
   assert.equal(detectionCountLabel(1,'ar'),'عملية رصد واحدة');
   assert.equal(detectionCountLabel(2,'ar'),'عمليتا رصد');

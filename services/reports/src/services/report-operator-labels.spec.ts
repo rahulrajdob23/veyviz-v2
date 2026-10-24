@@ -3,7 +3,7 @@ import { createReportsServiceFixture, DEFAULT_REPORT_FIXTURE_DOCS, FIXED_FROM, F
 import type { ReportRunContext } from './report-run-context';
 
 describe('report operator presentation', () => {
-  it.each(['en'])('keeps exact frozen custom and renamed labels in %s', locale => {
+  it.each(['en', 'ar'])('keeps exact frozen custom and renamed labels in %s', locale => {
     expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence', label: 'north_gate_v2'}, locale)).toBe('north_gate_v2');
     expect(reportAlertTypeLabel({type: 'custom_internal_key', label: 'gate_review_A-01'}, locale)).toBe('gate_review_A-01');
     expect(reportAlertTypeLabel({type: 'custom_internal_key', label: 'north_gate_v2', testReplay: true}, locale)).toBe('TEST REPLAY — north_gate_v2');
@@ -14,8 +14,7 @@ describe('report operator presentation', () => {
     expect(reportAlertTypeLabel({type: 'missing_custom_type'}, 'en')).toBe('Alert type unavailable');
   });
 
-  // Human instruction defers Arabic testing; implementation support remains available.
-  it.skip('translates built-in and unavailable alert labels in Arabic', () => {
+  it('translates built-in and unavailable alert labels in Arabic', () => {
     expect(reportAlertTypeLabel({type: 'ai_rule_restricted_presence'}, 'ar')).toBe('وجود في منطقة محظورة');
     expect(reportAlertTypeLabel({type: 'missing_custom_type'}, 'ar')).toBe('نوع التنبيه غير متاح');
   });
@@ -25,13 +24,13 @@ describe('report operator presentation', () => {
     const access = service as unknown as {
       readSiteOwner: jest.Mock;
       readReportAlertLabels: (tenantId: string) => Promise<Map<string, string>>;
-      readReportLocationNames: (tenantId: string, site: string) => Promise<{floors: Map<string, string>; zones: Map<string, string>}>;
+      readReportLocationNames: (tenantId: string, authority: {siteIds: string[]; cameraSites: Map<string, string>; cameras: Map<string, {agentId?: string}>}) => Promise<{floors: Map<string, string>; zones: Map<string, string>}>;
     };
     access.readSiteOwner = jest.fn(async (_owner: string, command: string) => command === 'alert-types.list'
       ? [{key: 'ai_rule_restricted_presence', label: 'Private foreign label', tenantId: 'foreign'}]
       : {data: [{id: 'floor-a', name: 'Private foreign floor', siteId: 'site-a', tenantId: 'foreign'}], meta: {page: 1, limit: 200}});
     expect(await access.readReportAlertLabels('tenant-1')).toEqual(new Map());
-    expect(await access.readReportLocationNames('tenant-1', 'site-a')).toEqual({floors: new Map(), zones: new Map()});
+    expect(await access.readReportLocationNames('tenant-1', {siteIds: ['site-a'], cameraSites: new Map([['cam-a-1', 'site-a']]), cameras: new Map([['cam-a-1', {agentId: 'floor-a'}]])})).toEqual({floors: new Map(), zones: new Map()});
     expect(access.readSiteOwner).not.toHaveBeenCalledWith('topology', 'zones.list', expect.anything());
   });
 
@@ -39,7 +38,8 @@ describe('report operator presentation', () => {
     const priorMode = process.env.REPORTS_INCIDENT_SOURCE_MODE;
     process.env.REPORTS_INCIDENT_SOURCE_MODE = 'legacy';
     try {
-      const fixture = createReportsServiceFixture({alertDocs: [{
+      const fixture = createReportsServiceFixture({cameraDocs: DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs.map(camera => ({...camera,
+        zoneId: camera.agentId === 'floor-a' ? 'zone-a' : 'zone-b'})), alertDocs: [{
         ...DEFAULT_REPORT_FIXTURE_DOCS.alertDocs[0],
         type: 'ai_rule_restricted_presence',
         message: 'TEST REPLAY incident',

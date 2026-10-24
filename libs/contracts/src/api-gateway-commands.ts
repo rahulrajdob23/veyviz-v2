@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
   .regex(/^[A-Za-z0-9_-]+$/)
   .refine(key => !['__proto__', 'prototype', 'constructor', 'rawSnapshot', 'storageKey'].includes(key)))
@@ -887,6 +888,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaUploadUrl]: recordingMediaUploadSchema,
+  [RECORDING_SITE_ARCHIVE_COMMAND]: RecordingsSiteArchiveRequestSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.request]: recordingExportRequestSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.read]: recordingExportReadSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.status]: recordingExportReadSchema,

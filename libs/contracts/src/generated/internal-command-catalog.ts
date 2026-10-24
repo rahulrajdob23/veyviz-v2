@@ -337,6 +337,7 @@ export const INTERNAL_COMMANDS = [
   'recordings.media_upload_url',
   'recordings.report_summary',
   'recordings.signed_url',
+  'recordings.site.archive',
   'recordings.tenant.purge',
   'recordings.thumbnail_metadata',
   'redis-publisher-access.acl-fragment',
@@ -2148,6 +2149,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'recordings.signed_url',
+    handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'recordings.site.archive',
     handlers: ['services/recordings/src/domains/recordings/recordings.controller.ts'],
     gatewaySenders: [],
   },

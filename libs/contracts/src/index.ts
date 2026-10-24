@@ -33,3 +33,4 @@ export * from './ai-scope-v1';
 export * from './report-owner-summary';
 export * from './report-artifact-access';
 export * from './forensics-evidence-upload';
+export * from './recording-site-archive';

@@ -203,6 +203,7 @@
     "recordings.media_upload_url": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "recordings.report_summary": "Reports report-site-facts reads the scoped recording facts directly from the Recordings owner.",
     "recordings.signed_url": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "recordings.site.archive": "Topology SitesService closes the authenticated Recordings owner write barrier directly; the Gateway sends sites.delete to Topology and never fabricates this owner receipt.",
     "recordings.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "recordings.thumbnail_metadata": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "redis-publisher-access.acl-fragment": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",

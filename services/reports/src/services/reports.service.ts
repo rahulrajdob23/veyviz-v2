@@ -1080,32 +1080,54 @@ export class ReportsService implements OnModuleDestroy {
       cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))};
   }
 
-  private async readReportLocationNames(tenantId: string, site: string) {
+  private async readReportLocationNames(tenantId: string, authority: {
+    siteIds: string[]; cameraSites: Map<string, string>;
+    cameras?: Map<string, {agentId?: string; zoneId?: string}>;
+  }) {
     const floors = new Map<string, string>();
     const zones = new Map<string, string>();
     try {
+      const sites = new Set(authority.siteIds);
+      const admittedFloors = new Map<string, string>();
+      const admittedZones = new Map<string, string>();
+      for (const [id, camera] of authority.cameras ?? []) {
+        const siteId = authority.cameraSites.get(id);
+        if (!siteId || !sites.has(siteId) || !camera.agentId) continue;
+        if (admittedFloors.has(camera.agentId) && admittedFloors.get(camera.agentId) !== siteId) throw new Error('Ambiguous report floor');
+        admittedFloors.set(camera.agentId, siteId);
+        if (camera.zoneId) {
+          if (admittedZones.has(camera.zoneId) && admittedZones.get(camera.zoneId) !== camera.agentId) throw new Error('Ambiguous report zone');
+          admittedZones.set(camera.zoneId, camera.agentId);
+        }
+      }
+      if (!admittedFloors.size) return { floors, zones };
+      const verifiedFloors = new Set<string>();
       const seen = new Set<string>();
       let exhausted = false;
       for (let page = 1; page <= 50; page++) {
         const reply = await this.readSiteOwner('topology', 'agents.list', {
-          tenantId, query: { siteId: site, page, limit: 200 },
+          tenantId, query: { ...(sites.size === 1 ? {siteId: authority.siteIds[0]} : {}), page, limit: 200 },
         }) as { data?: Array<{id: string; tenantId: string; siteId: string; name?: string}>; meta?: {page: number; limit: number} };
         if (!Array.isArray(reply?.data) || reply.data.length > 200 || reply.meta?.page !== page || reply.meta.limit !== 200) throw new Error('Invalid floor inventory');
         for (const row of reply.data) {
-          if (row.tenantId !== tenantId || row.siteId !== site || typeof row.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || seen.has(row.id)) throw new Error('Foreign/duplicate floor');
+          if (row.tenantId !== tenantId || typeof row.siteId !== 'string' || !row.siteId.trim() || row.siteId !== row.siteId.trim() || typeof row.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || seen.has(row.id)) throw new Error('Foreign/duplicate floor');
           seen.add(row.id);
+          if (!admittedFloors.has(row.id)) continue;
+          if (admittedFloors.get(row.id) !== row.siteId) throw new Error('Foreign report floor');
+          verifiedFloors.add(row.id);
           if (typeof row.name === 'string' && row.name.trim()) floors.set(row.id, row.name);
         }
         if (reply.data.length < 200) { exhausted = true; break; }
       }
       if (!exhausted) throw new Error('Truncated floor inventory');
-      const rows = await this.readSiteOwner('topology', 'zones.list', { tenantId }) as Array<{id: string; floorId: string; name?: string}>;
+      const rows = await this.readSiteOwner('topology', 'zones.list', { tenantId }) as Array<{id: string; tenantId?: string; floorId: string; name?: string}>;
       if (!Array.isArray(rows) || rows.length > 10_000) throw new Error('Invalid zone inventory');
       const zoneIds = new Set<string>();
       for (const row of rows) {
-        if (typeof row?.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || typeof row.floorId !== 'string' || zoneIds.has(row.id)) throw new Error('Invalid/duplicate zone');
+        if ((row?.tenantId !== undefined && row.tenantId !== tenantId) || typeof row?.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || typeof row.floorId !== 'string' || zoneIds.has(row.id)) throw new Error('Invalid/duplicate zone');
         zoneIds.add(row.id);
-        if (seen.has(row.floorId) && typeof row.name === 'string' && row.name.trim()) zones.set(row.id, row.name);
+        if (admittedZones.has(row.id) && admittedZones.get(row.id) !== row.floorId) throw new Error('Foreign report zone');
+        if (admittedZones.has(row.id) && verifiedFloors.has(row.floorId) && typeof row.name === 'string' && row.name.trim()) zones.set(row.id, row.name);
       }
       return { floors, zones };
     } catch {
@@ -1897,7 +1919,7 @@ export class ReportsService implements OnModuleDestroy {
       throw new ForbiddenException('Archived sites cannot create new reports');
     }
     const [locationNames, alertLabels] = await Promise.all([
-      authoritative ? this.readReportLocationNames(tenantId, site) : Promise.resolve({floors: new Map<string, string>(), zones: new Map<string, string>()}),
+      authoritative ? this.readReportLocationNames(tenantId, authoritative) : Promise.resolve({floors: new Map<string, string>(), zones: new Map<string, string>()}),
       authoritative ? this.readReportAlertLabels(tenantId) : Promise.resolve(new Map<string, string>()),
     ]);
     const { agents, agentIds, cameraIds } = scope;

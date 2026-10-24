@@ -12965,6 +12965,13 @@ spec:
       ports:
         - port: 7001
           protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - port: 7001
+          protocol: TCP
   podSelector:
     matchLabels:
       veyviz.io/service-pack: recordings
