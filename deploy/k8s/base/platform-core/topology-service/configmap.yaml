@@ -53,6 +53,9 @@ data:
   POLICY_AUDIT_SERVICE_HOST: policy-audit-service
   POLICY_AUDIT_SERVICE_PORT: '7001'
   POLICY_AUDIT_TRAFFIC_SWITCHED: <policy-audit-traffic-switched>
+  RECORDINGS_SERVICE_HOST: recordings-service
+  RECORDINGS_SERVICE_PORT: '7001'
+  RECORDINGS_SERVICE_TLS_ENABLED: <recordings-service-tls-enabled>
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: topology-redis
   REDIS_HOST: <topology-redis-host>

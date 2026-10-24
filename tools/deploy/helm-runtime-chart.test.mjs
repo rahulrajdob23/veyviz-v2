@@ -700,6 +700,7 @@ test('Topology pins the recording owner TCP endpoint instead of ambient Service 
     assert.match(config, /^  RECORDINGS_SERVICE_HOST: recordings-service$/m);
     assert.match(config, /^  RECORDINGS_SERVICE_PORT: '7001'$/m);
     assert.match(config, /^  RECORDINGS_SERVICE_TLS_ENABLED:.*"recordings-service-tls-enabled"/m);
+    assert.match(fs.readFileSync(templatePath, 'utf8'), /^        checksum\.veyviz\.com\/recordings-owner:.*"RECORDINGS_SERVICE_HOST".*"RECORDINGS_SERVICE_PORT".*"RECORDINGS_SERVICE_TLS_ENABLED".*sha256sum/m);
   }
 });
 

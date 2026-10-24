@@ -10344,6 +10344,7 @@ spec:
 {{- end }}
         checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
         checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
+        checksum.veyviz.com/recordings-owner: '{{ printf "sha256:%s" (toJson (dict "RECORDINGS_SERVICE_HOST" "recordings-service" "RECORDINGS_SERVICE_PORT" "7001" "RECORDINGS_SERVICE_TLS_ENABLED" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled"))) | sha256sum) }}'
 {{- if $measurementV2Enabled }}
         checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))) | sha256sum }}'
 {{- end }}
