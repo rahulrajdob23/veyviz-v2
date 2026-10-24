@@ -1,0 +1,260 @@
+{
+  "kind": "reports-source-read-fix-20261024",
+  "status": "COMPLETE",
+  "revision": 208,
+  "executorRevision": "948a83936e5b5f7e4edc6cefb379cf328232a013",
+  "productCommit": "7cf2c5c77",
+  "canonicalRelease": {
+    "id": "7866020c-4c7b-4809-bd37-adeb2443a877",
+    "region": "global",
+    "status": "SUCCESS"
+  },
+  "postCapture": {
+    "id": "86db7250-9005-4a29-a27e-accad0f6f245",
+    "region": "asia-south1",
+    "status": "SUCCESS"
+  },
+  "runtimeSmoke": {
+    "id": "66191170-6733-4d4a-b1da-e97b0a7f90f3",
+    "region": "asia-south1",
+    "status": "SUCCESS",
+    "checksPassed": 5
+  },
+  "checks": {
+    "web": "3234186d-c9a1-4ef7-9db1-ec1109ea2e13",
+    "reports": "9120203d-4490-4549-ba91-e93ada71ddaf",
+    "lpr": "ab30dbbe-c3e5-4414-928e-0bbefbdb1baa",
+    "recordings": "8fc14a73-3615-4ca9-8943-58fa15d9c977",
+    "watchlist": "35abcbfd-0d94-48da-80b3-0185ca814db6"
+  },
+  "jestAssertions": 417,
+  "jestSuites": 22,
+  "sharedOwnerCaseExecutions": 16,
+  "qualification": {
+    "id": "2f577862-2896-41e5-8cad-d5232f4604da",
+    "region": "global",
+    "status": "SUCCESS",
+    "python": 142,
+    "node": 566
+  },
+  "postOwnerProbe": {
+    "id": "31ced8c8-a6c3-41df-b11a-0c441a897209",
+    "region": "asia-south1",
+    "status": "SUCCESS",
+    "validResponses": 6,
+    "maskedRequestRejections": 3,
+    "sameFrozenReportWindow": true,
+    "numericsMatchSavedReport": true,
+    "maskedRpcErrorsAreNotStandaloneAuthorizationProof": true
+  },
+  "preservationComparison": {
+    "id": "1cf6e9fd-5e97-4bc2-9ed7-08588cf83923",
+    "region": "asia-south1",
+    "status": "SUCCESS",
+    "proof": {
+      "kind": "final208-retained-evidence-summary-v1",
+      "complete": true,
+      "baselineRevision": 207,
+      "finalRevision": 208,
+      "controllerUidsEqual": true,
+      "controllers": 36,
+      "changedServices": [
+        "web",
+        "reports-service",
+        "lpr-service",
+        "watchlist-service",
+        "recordings-service"
+      ],
+      "changedImageSlots": 6,
+      "changedControllerImages": {
+        "Deployment/lpr-service": {
+          "containers/lpr-service": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:ce563c17006ac269711368a7fd6a3803d67793f063b73e99976f92b45549fea4",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/lpr-service@sha256:17e2012d40250d3d9cbde744c87194a502992ce59c8c7232bcbe8f3758c9a580"
+          }
+        },
+        "Deployment/recordings-service": {
+          "containers/recordings-service": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:8004aba088596972c8326302febf2e6b4234de9cd53e44d4a90413b00bdc8008",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:e9da29eeb57d05cc912e990346a189bded52c698ea195dc32ddb8be6c29de279"
+          }
+        },
+        "Deployment/reports-service": {
+          "containers/reports-service": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:76ed2e031c30ed08379937e074e0cce9bad64e051af81593bc199f0bbf8f1aa0",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:48cdd1083d1632dec56a4bd5bac49b43c66b6f70e6d03fa2007a9245bca73770"
+          },
+          "containers/reports-printer": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:76ed2e031c30ed08379937e074e0cce9bad64e051af81593bc199f0bbf8f1aa0",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/reports-service@sha256:48cdd1083d1632dec56a4bd5bac49b43c66b6f70e6d03fa2007a9245bca73770"
+          }
+        },
+        "Deployment/watchlist-service": {
+          "containers/watchlist-service": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:2f2a5972e3213597f100a4acf50ee9588e4e12f7a4acfe7643231afd4fef2d3b",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/watchlist-service@sha256:44db5fb00649cc3ebc7acb4b7d8a63ab8292ea35048ea88ed13a0dcf7a9ade48"
+          }
+        },
+        "Deployment/web": {
+          "containers/web": {
+            "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:624635d398da29f16e2321bd9099b54b4d6e8b9454519e9453f601c9910c6d75",
+            "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/web@sha256:774201df897790dda81682245067615e288793ce6272e296e336a2fa175c66ae"
+          }
+        }
+      },
+      "onlyFiveValuesImageDigestsChanged": true,
+      "fullManifestEqualAfterSixSlotImageNormalization": true,
+      "fullHooksEqual": true,
+      "storedChartSemanticContentEqual": true,
+      "protectedRuntimeObjects": {
+        "ServiceAccount": {
+          "count": 36,
+          "equal": true,
+          "sha256": "81225e245f675a53274a2c1df912bcdfaa45f25f0f21d2f923b7ac61126ac6f1"
+        },
+        "NetworkPolicy": {
+          "count": 48,
+          "equal": true,
+          "sha256": "1778265409fdea8aa00f0a88c810d3df983517e7a2ad5166e0e9aa4d5b087c76"
+        },
+        "SecretProviderClass": {
+          "count": 35,
+          "equal": true,
+          "sha256": "649ec592fa9343024c8b3c95a308a860f43c223651363460d81c8880ba9514e5"
+        },
+        "ConfigMap": {
+          "count": 42,
+          "equal": true,
+          "sha256": "d31d5822995e9610952ca17d7e8fbb6c30b06fc6b10f70432692b624f4233da5"
+        },
+        "HorizontalPodAutoscaler": {
+          "count": 20,
+          "equal": true,
+          "sha256": "4546da0ce55abb231411f139d1b142d1491856cc602228c0cff13bc19a4bff61"
+        }
+      },
+      "aclBytesHashesEqual": true,
+      "aclEntries": 4,
+      "runtimeStatusOnlyIgnoredKeys": [
+        "lastReconcileAt",
+        "lastAppliedAt"
+      ],
+      "canonicalHelmUpgradesDispatched": 1,
+      "nativeBuildIds": {
+        "baseline": "47a5f672-dacb-4297-a236-fa63ec3e5336",
+        "release": "7866020c-4c7b-4809-bd37-adeb2443a877",
+        "capture": "86db7250-9005-4a29-a27e-accad0f6f245",
+        "smoke": "66191170-6733-4d4a-b1da-e97b0a7f90f3"
+      },
+      "runtimeSlo": {
+        "checks": [
+          {
+            "name": "gateway-health",
+            "ok": true,
+            "status": 200,
+            "latencyMs": 239
+          },
+          {
+            "name": "gateway-deep-health",
+            "ok": true,
+            "status": 200,
+            "latencyMs": 126
+          },
+          {
+            "name": "login-page",
+            "ok": true,
+            "status": 200,
+            "latencyMs": 74
+          },
+          {
+            "name": "bff-browser-block",
+            "ok": true,
+            "status": 403,
+            "latencyMs": 15
+          },
+          {
+            "name": "query-token-rejection",
+            "ok": true,
+            "status": 400,
+            "latencyMs": 101
+          }
+        ]
+      },
+      "cloudSubmissionsByComparator": 0,
+      "runtimeEffects": 0,
+      "productAcceptance": false
+    }
+  },
+  "browser": {
+    "revision": 208,
+    "tenant": "realmtesting",
+    "reportId": "RPT-realmtesti-IDEM-b604c0f2edd56b7671c6cea2",
+    "historyLabel": "All authorized sites",
+    "generation": "201",
+    "preview": "200",
+    "pdf": {
+      "bytes": 999626,
+      "sha256": "1c9feaa38648aee6c0ca9487d4c90cfc3bccff1af0f024b2ecce5eafb7e23931",
+      "refreshSameArtifact": true
+    },
+    "oldAggregatePdf": {
+      "unchanged": true,
+      "bytes": 706421,
+      "sha256": "ead989c2c43db4ae0ed1af3488afa6efaf32c4b0ab246fa3213b3577477f4cfe"
+    },
+    "ownConcretePdf": {
+      "available": true,
+      "bytes": 1007401
+    },
+    "denials": [
+      {
+        "case": "foreign-site",
+        "expected": 403,
+        "observedBodyStatus": 403
+      },
+      {
+        "case": "foreign-tenant-pdf",
+        "expected": 404,
+        "observedBodyStatus": 404
+      },
+      {
+        "case": "older-untrusted-report",
+        "expected": 404,
+        "observedBodyStatus": 404
+      }
+    ],
+    "unsupportedReasons": {
+      "forecast": "aggregate_forecast_not_supported",
+      "operatorFacts": "aggregate_operator_facts_not_supported"
+    },
+    "sourceReadFailuresAbsent": [
+      "lpr",
+      "watchlist",
+      "recordings"
+    ],
+    "scope": {
+      "tenantId": "realmtesting",
+      "siteId": "all",
+      "cameraIds": [
+        "setup-floor-20261022-setup-cam-01"
+      ],
+      "from": 1792850255217,
+      "to": 1792853855217,
+      "siteIds": [
+        "setup-proof-20261022"
+      ]
+    }
+  },
+  "browserProofPrefix": "gs://veyviz-staging-release-evidence/reports-partial-warnings-20261024/private/browser208/",
+  "noTerraformChanges": true,
+  "connectorBundleAccessed": false,
+  "peerPolicyRevertAncestor": "f78a9b5ff3f033c4798398957313a2d393efaad8",
+  "hdFixAncestor": "dc5a3b7a5",
+  "wholeReportsAcceptanceClaimed": false,
+  "fullAutomatedBrowserSuitesRerun": false,
+  "privateOriginals": "artifacts/reports-partial-warnings-20261024/",
+  "receiptLimitations": [
+    "PyYAML dependency version pinned; wheel archive not independently hash pinned.",
+    "Full automated browser suites and wider acceptance programme not rerun."
+  ]
+}
