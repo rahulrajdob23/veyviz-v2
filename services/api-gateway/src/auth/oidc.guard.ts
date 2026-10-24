@@ -106,6 +106,7 @@ const INTERNAL_BYPASS_PATHS = new Set([
   // reason: it is consulted while deciding which realm a sign-in is even for.
   '/api/internal/iam/tenant-realm-admission',
   '/api/internal/live-transcoder/read-ticket',
+  '/api/internal/live-preview/read-ticket',
   '/api/internal/live-transcoder/publish-ticket',
   '/api/internal/live-transcoder/ready-sources',
   '/api/internal/media-proof/publish-tickets',

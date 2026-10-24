@@ -96,6 +96,7 @@ import { AiSyncService } from './api/topology/ai-sync.service';
 import { InternalAuditController } from './api/internal/audit.controller';
 import { InternalIamBootstrapController } from './api/internal/iam-bootstrap.controller';
 import { LiveTranscoderInternalController } from './api/internal/live-transcoder.controller';
+import { LivePreviewInternalController } from './api/internal/live-preview.controller';
 import { AiSessionInternalController } from './api/internal/ai-session.controller';
 import { InternalMediaProofController } from './api/internal/media-proof.controller';
 import { RtspAuthInternalController } from './api/internal/rtsp-auth.controller';
@@ -154,6 +155,7 @@ const CORE_BUNDLE: RouteBundle = {
     WsTicketController,
     InternalAuditController,
     LiveTranscoderInternalController,
+    LivePreviewInternalController,
     AiSessionInternalController,
     InternalMediaProofController,
     RtspAuthInternalController,
@@ -179,6 +181,7 @@ const CORE_BUNDLE: RouteBundle = {
     LiveHdLeaseService,
     LiveSdTranscodeLeaseService,
     RtspAuthService,
+    CamerasService,
     MobileReadService,
     MobileExperienceClient,
     MobileRecordingExportProxyService,

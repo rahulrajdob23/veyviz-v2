@@ -179,7 +179,9 @@ function policyRulesForInternalUser(
     if (!scopedCameraTopics.length) {
       return [];
     }
-    const rules: MqttAclRule[] = [];
+    const rules: MqttAclRule[] = [
+      { access: 'read', topic: 'tenants/+/agents/+/cameras/+/sd/fallback-demand' },
+    ];
     for (const topic of scopedCameraTopics) {
       rules.push({ access: 'write', topic: `${topic}/sd/frame` });
       rules.push({ access: 'write', topic: `${topic}/proc/state` });

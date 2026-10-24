@@ -51,6 +51,12 @@ export type LiveCameraInventoryRow = Record<string, unknown> & {
   cameraId?: string;
 };
 
+type SdPreviewDemandEntry = {
+  tenantId: string;
+  agentId: string;
+  cameraId: string;
+};
+
 export type LiveReaderRegistration = {
   tenantId: string;
   subjectHash: string;
@@ -172,6 +178,24 @@ export class LiveControlClient {
       'POST',
       { entries },
     );
+  }
+
+  async sdDemand(entries: SdPreviewDemandEntry[]) {
+    const data = await this.request<unknown>('/sd/demand', 'POST', { entries });
+    const rows = data && typeof data === 'object'
+      ? (data as { entries?: unknown }).entries
+      : undefined;
+    if (
+      !Array.isArray(rows) || rows.length !== entries.length ||
+      entries.some(entry => rows.filter(row =>
+        row && typeof row === 'object' &&
+        row.tenantId === entry.tenantId && row.agentId === entry.agentId && row.cameraId === entry.cameraId &&
+        Number.isSafeInteger(row.fallbackClients) && row.fallbackClients >= 0,
+      ).length !== 1)
+    ) {
+      throw new BadGatewayException('SD demand owner returned an invalid response');
+    }
+    return data as { entries: Array<SdPreviewDemandEntry & { fallbackClients: number }> };
   }
 
   async claimTranscoderTargets(input: {

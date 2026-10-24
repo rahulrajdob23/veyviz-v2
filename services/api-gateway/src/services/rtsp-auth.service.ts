@@ -31,6 +31,7 @@ import {
 import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
 import { LiveControlClient } from '../api/live/live-control.client';
+import { CamerasService } from '../api/cameras/cameras.service';
 
 type MediaMtxStreamVariant =
   | 'sd'
@@ -77,7 +78,7 @@ type ReadGrant = {
   protocol?: 'rtsp' | 'webrtc';
   clientSurface?: 'web' | 'mobile' | 'machine';
   readerQuota?: number;
-  workloadKind?: 'live-transcoder';
+  workloadKind?: 'live-transcoder' | 'sd-preview';
   workloadTargetVariant?: 'sd_h264' | 'hd_hevc';
   agentId: string;
   cameraId: string;
@@ -108,7 +109,7 @@ type MediaMtxTokenClaims = JWTPayload & {
   authorizationRevision?: number;
   clientSurface?: 'web' | 'mobile' | 'machine';
   readerQuota?: number;
-  workloadKind?: 'live-transcoder';
+  workloadKind?: 'live-transcoder' | 'sd-preview';
   workloadSourceVariant?: 'sd' | 'hd_source';
   workloadTargetVariant?: 'sd_h264' | 'hd_hevc';
   transcoderOwnerId?: string;
@@ -225,6 +226,8 @@ export class RtspAuthService {
     private readonly permissionsResolver?: PermissionsResolverService,
     @Optional()
     private readonly liveControl?: LiveControlClient,
+    @Optional()
+    private readonly cameras?: CamerasService,
   ) {}
 
   async issuePublishTicket(grant: PublishGrant) {
@@ -409,6 +412,7 @@ export class RtspAuthService {
       );
     }
     const isTranscoderSubject = grant.subject === 'veyviz-live-transcoder';
+    const isPreviewSubject = grant.subject === 'veyviz-processor';
     const validTranscoderGrant =
       grant.workloadKind === 'live-transcoder' &&
       isTranscoderSubject &&
@@ -418,15 +422,26 @@ export class RtspAuthService {
       ((grant.variant === 'sd' && grant.workloadTargetVariant === 'sd_h264') ||
         (grant.variant === 'hd_source' &&
           grant.workloadTargetVariant === 'hd_hevc'));
+    const validPreviewGrant =
+      isPreviewSubject && grant.workloadKind === 'sd-preview' &&
+      grant.principalType === 'client' && grant.clientSurface === 'machine' &&
+      grant.protocol === 'rtsp' && grant.variant === 'sd' &&
+      grant.workloadTargetVariant === undefined && grant.aiSession === undefined &&
+      grant.directFeed === undefined;
     if (
-      (isTranscoderSubject ||
+      (isTranscoderSubject || isPreviewSubject ||
         grant.workloadKind !== undefined ||
         grant.workloadTargetVariant !== undefined) &&
-      !validTranscoderGrant
+      !validTranscoderGrant && !validPreviewGrant
     ) {
       throw new ForbiddenException('invalid live transcoder workload grant');
     }
     const path = requireTenantStreamPath(grant);
+    if (validPreviewGrant) {
+      await this.requireCurrentSdPreviewDemand({
+        tenant: grant.tenantId, agentId: grant.agentId, cameraId: grant.cameraId,
+      });
+    }
     const direct = this.resolveDirectReadTarget(grant);
     if (
       grant.aiSession &&
@@ -799,7 +814,13 @@ export class RtspAuthService {
     const workloadClaimsValid =
       (claims.workloadKind === undefined &&
         claims.workloadTargetVariant === undefined &&
-        claims.sub !== 'veyviz-live-transcoder') ||
+        claims.sub !== 'veyviz-live-transcoder' && claims.sub !== 'veyviz-processor') ||
+      (claims.workloadKind === 'sd-preview' && claims.sub === 'veyviz-processor' &&
+        claims.principalType === 'client' && claims.clientSurface === 'machine' &&
+        claims.grantProtocol === 'rtsp' && claims.variant === 'sd' &&
+        claims.workloadSourceVariant === undefined && claims.workloadTargetVariant === undefined &&
+        claims.transcoderOwnerId === undefined && claims.transcoderClaimId === undefined &&
+        claims.transcoderFence === undefined) ||
       (claims.workloadKind === 'live-transcoder' &&
         claims.sub === 'veyviz-live-transcoder' &&
         claims.principalType === 'client' &&
@@ -851,6 +872,10 @@ export class RtspAuthService {
     sourceIp?: string,
     requestId?: string,
   ) {
+    if (claims.workloadKind === 'sd-preview') {
+      await this.requireCurrentSdPreviewDemand(claims);
+      return;
+    }
     if (claims.workloadKind === 'live-transcoder') {
       await this.requireCurrentTranscoderDemand(
         claims,
@@ -877,6 +902,39 @@ export class RtspAuthService {
       !ids.has(claims.agentId + '-' + claims.cameraId)
     ) {
       throw new UnauthorizedException('camera access denied');
+    }
+  }
+
+  private async requireCurrentSdPreviewDemand(
+    identity: { tenant: string; agentId: string; cameraId: string },
+  ) {
+    if (!this.liveControl || !this.cameras) {
+      throw new ServiceUnavailableException('SD preview authorization authority unavailable');
+    }
+    let registry: {
+      tenantId?: unknown; items?: Array<Record<string, unknown>>;
+    };
+    try {
+      registry = await this.cameras.registry(identity.tenant) as typeof registry;
+    } catch {
+      throw new ServiceUnavailableException('SD preview camera authority unavailable');
+    }
+    if (registry?.tenantId !== identity.tenant || !Array.isArray(registry.items)) {
+      throw new ServiceUnavailableException('camera registry owner returned an invalid response');
+    }
+    if (!registry.items.some(row =>
+      row && row.tenantId === identity.tenant && row.agentId === identity.agentId &&
+      row.cameraId === identity.cameraId && row.permitted === true,
+    )) {
+      throw new UnauthorizedException('SD preview camera access denied');
+    }
+    const entry = { tenantId: identity.tenant, agentId: identity.agentId, cameraId: identity.cameraId };
+    const demand = await this.liveControl.sdDemand([entry]);
+    if (!demand.entries.some(row =>
+      row.tenantId === entry.tenantId && row.agentId === entry.agentId && row.cameraId === entry.cameraId &&
+      Number.isSafeInteger(row.fallbackClients) && row.fallbackClients > 0,
+    )) {
+      throw new UnauthorizedException('SD preview fallback demand is no longer active');
     }
   }
 

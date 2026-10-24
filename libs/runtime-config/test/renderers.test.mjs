@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { renderMqttAclDocument as renderRefresherMqttAclDocument } from '../../../services/runtime-config-refresher/src/renderers.mjs';
 import {
   GENERATED_RUNTIME_CONFIG_MAPS,
   buildGeneratedRuntimeConfigMap,
@@ -299,6 +300,50 @@ test('renderMqttAclDocument emits only bridge baseline reads without scoped topo
   );
   assert.doesNotMatch(result.text, /topic write tenants\/\+/);
   assert.doesNotMatch(result.text, /topic (?:read|write) agents\//);
+  assert.deepEqual(rulesForUser(result.text, 'veyviz-processor'), []);
+});
+
+test('both renderers grant only the processor central fallback-demand read and retain scoped writes', () => {
+  const snapshot = {
+    devices: [{ tenantId: 'tenant-a', deviceId: 'device-a', mqttIdentityEnabled: true }],
+    cameras: [
+      { tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'cam-a' },
+      { tenantId: 'tenant-b', agentId: 'agent-b', cameraId: 'cam-b' },
+    ],
+  };
+  const demand = 'topic read tenants/+/agents/+/cameras/+/sd/fallback-demand';
+  for (const options of [{}, {
+    internalUsers: ['custom-bridge', 'custom-signaling', 'custom-processor', 'unknown-service'],
+    bridgeUser: 'custom-bridge', signalingUser: 'custom-signaling', processorUser: 'custom-processor',
+    internalAclMode: 'least-privilege',
+  }]) {
+    const processor = options.processorUser ?? 'veyviz-processor';
+    const expected = [demand,
+      'topic write tenants/tenant-a/agents/agent-a/cameras/cam-a/sd/frame',
+      'topic write tenants/tenant-a/agents/agent-a/cameras/cam-a/proc/state',
+      'topic write tenants/tenant-b/agents/agent-b/cameras/cam-b/sd/frame',
+      'topic write tenants/tenant-b/agents/agent-b/cameras/cam-b/proc/state',
+    ];
+    for (const render of [renderMqttAclDocument, renderRefresherMqttAclDocument]) {
+      const { text } = render(snapshot, options);
+      assert.deepEqual(rulesForUser(text, processor), expected);
+      for (const user of [options.bridgeUser ?? 'veyviz-bridge', options.signalingUser ?? 'veyviz-signaling', 'device-a', 'unknown-service'])
+        assert.ok(!rulesForUser(text, user).includes(demand));
+    }
+  }
+});
+
+test('both processor renderers retain no-camera and legacy-mode denial', () => {
+  const disabledBinding = {
+    devices: [{ tenantId: 'tenant-a', deviceId: 'device-a', mqttIdentityEnabled: false }],
+    cameraBindings: [{ tenantId: 'tenant-a', deviceId: 'device-a', agentId: 'agent-a', cameraId: 'cam-a' }],
+  };
+  for (const render of [renderMqttAclDocument, renderRefresherMqttAclDocument]) {
+    for (const snapshot of [{}, disabledBinding, { cameras: [{ tenantId: 'tenant-a', agentId: 'agent-a' }] }])
+      assert.deepEqual(rulesForUser(render(snapshot).text, 'veyviz-processor'), []);
+    const snapshot = { cameras: [{ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'cam-a' }] };
+    assert.deepEqual(rulesForUser(render(snapshot, { internalAclMode: 'legacy-wildcard' }).text, 'veyviz-processor'), []);
+  }
 });
 
 test('renderProcessorCameraManifest filters cameras and renders stable paths', () => {

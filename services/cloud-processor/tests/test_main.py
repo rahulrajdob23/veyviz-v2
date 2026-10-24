@@ -156,6 +156,11 @@ class FakeContainer:
 
 
 class CloudProcessorTests(unittest.TestCase):
+    def setUp(self):
+        ticket = mock.patch.object(MODULE, "request_preview_read_ticket", return_value="fixture-read-ticket")
+        self.read_ticket = ticket.start()
+        self.addCleanup(ticket.stop)
+
     def test_dockerfile_starts_with_virtualenv_python_and_mqtt_key_owner(self):
         dockerfile = (MODULE_PATH.parent / "Dockerfile").read_text(encoding="utf-8")
 
@@ -1058,6 +1063,80 @@ class CloudProcessorTests(unittest.TestCase):
         self.assertEqual(payload["decodeSkips"], 2)
         self.assertEqual(payload["errorStreak"], 0)
         self.assertEqual(payload["latestJpegAgeMs"], 1000)
+
+
+class PreviewReadTicketTests(unittest.TestCase):
+    def setUp(self):
+        self.cam = MODULE.CameraConfig("agent", "cam", "tenants/demo/agents/agent/cam/sd", "demo")
+        self.settings = make_settings(
+            read_ticket_api_base="https://gateway.internal:4000",
+            read_ticket_token_file="/run/token",
+            read_ticket_ca_file="/run/ca.crt",
+        )
+        self.data = {"data": {
+            "agentId": "agent", "cameraId": "cam", "variant": "sd", "path": self.cam.sd_path,
+            "token": "signed-camera-ticket", "expiresAt": "2099-01-01T00:00:00Z",
+        }}
+        self.file = mock.patch("builtins.open", mock.mock_open(read_data="service-credential\n"))
+        self.file.start()
+        self.addCleanup(self.file.stop)
+        self.context = mock.patch.object(MODULE.ssl, "create_default_context")
+        self.ssl_context = self.context.start()
+        self.addCleanup(self.context.stop)
+        self.url = mock.patch.object(MODULE.urllib.request, "urlopen")
+        self.urlopen = self.url.start()
+        self.addCleanup(self.url.stop)
+        self.urlopen.return_value.__enter__.return_value.read.side_effect = lambda _: json_bytes(self.data)
+
+    def test_requests_exact_scope_with_machine_token_and_verified_tls(self):
+        token = MODULE.request_preview_read_ticket(self.settings, self.cam)
+        self.assertEqual(token, "signed-camera-ticket")
+        request = self.urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://gateway.internal:4000/api/internal/live-preview/read-ticket")
+        self.assertEqual(request.get_header("X-internal-token"), "service-credential")
+        self.assertEqual(json.loads(request.data), {
+            "tenantId": "demo", "agentId": "agent", "cameraId": "cam", "sourcePath": self.cam.sd_path,
+        })
+        self.assertEqual(self.urlopen.call_args.kwargs["timeout"], 3)
+        self.ssl_context.assert_called_once_with(cafile="/run/ca.crt")
+
+    def test_rejects_missing_or_insecure_authority_and_foreign_source_before_network(self):
+        for base in ["", "http://gateway.internal", "https://user:password@gateway.internal"]:
+            with self.subTest(base=base), self.assertRaises(RuntimeError):
+                MODULE.request_preview_read_ticket(make_settings(read_ticket_api_base=base), self.cam)
+        with self.assertRaises(RuntimeError):
+            MODULE.request_preview_read_ticket(self.settings, MODULE.CameraConfig("agent", "cam", "tenants/foreign/agents/agent/cam/sd", "demo"))
+        self.urlopen.assert_not_called()
+
+    def test_rejects_foreign_variant_camera_path_or_expired_response(self):
+        for key, value in [("variant", "hd_ai"), ("cameraId", "other"), ("path", "other"), ("token", ""), ("expiresAt", "2000-01-01T00:00:00Z")]:
+            original = self.data["data"][key]
+            self.data["data"][key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                MODULE.request_preview_read_ticket(self.settings, self.cam)
+            self.data["data"][key] = original
+
+    def test_missing_credential_and_denied_authority_fail_closed_without_disclosure(self):
+        with mock.patch("builtins.open", side_effect=FileNotFoundError("private-path")), self.assertRaisesRegex(RuntimeError, "credential unavailable"):
+            MODULE.request_preview_read_ticket(self.settings, self.cam)
+        self.urlopen.assert_not_called()
+        self.urlopen.side_effect = MODULE.urllib.error.HTTPError("https://private", 403, "secret-response", {}, None)
+        with self.assertRaisesRegex(RuntimeError, "denied HTTP 403") as raised:
+            MODULE.request_preview_read_ticket(self.settings, self.cam)
+        self.assertNotIn("secret-response", str(raised.exception))
+
+    def test_worker_uses_fresh_scoped_ticket_on_each_capture_url(self):
+        worker = MODULE.CameraWorker(self.settings, self.cam, FakeClient(), MODULE.DecodeScheduler(1), autostart=False)
+        with mock.patch.object(MODULE, "request_preview_read_ticket", side_effect=["first+ticket", "second/ticket"]) as issuer:
+            first, second = worker._rtsp_url(), worker._rtsp_url()
+        self.assertEqual(MODULE.urllib.parse.parse_qs(MODULE.urllib.parse.urlsplit(first).query), {"jwt": ["first+ticket"]})
+        self.assertEqual(MODULE.urllib.parse.parse_qs(MODULE.urllib.parse.urlsplit(second).query), {"jwt": ["second/ticket"]})
+        self.assertEqual(issuer.call_count, 2)
+
+    def test_runtime_error_logs_remove_signed_read_credentials(self):
+        safe = MODULE.sanitize_log_line("rtsp://reader:password@mediamtx/stream?jwt=private-ticket&other=1")
+        self.assertNotIn("password", safe)
+        self.assertNotIn("private-ticket", safe)
 
 
 if __name__ == "__main__":

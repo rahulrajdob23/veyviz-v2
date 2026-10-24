@@ -74,6 +74,32 @@ describe('LiveControlClient', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('reads only the exact SD fallback count from the authenticated owner', async () => {
+    const entry = { tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a' };
+    const data = { entries: [{ ...entry, fallbackClients: 1, demand: 99, viewers: 98 }] };
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data })));
+    await expect(new LiveControlClient().sdDemand([entry])).resolves.toEqual(data);
+    expect(fetchSpy).toHaveBeenCalledWith('http://signaling:5000/internal/live-control/sd/demand', expect.objectContaining({
+      method: 'POST', headers: expect.objectContaining({ 'x-internal-token': 'test-internal-token' }),
+      body: JSON.stringify({ entries: [entry] }),
+    }));
+  });
+
+  it.each([
+    { entries: [] },
+    { entries: [{ tenantId: 'tenant-b', agentId: 'agent-a', cameraId: 'camera-a', fallbackClients: 1 }] },
+    { entries: [{ tenantId: 'tenant-a', agentId: 'agent-b', cameraId: 'camera-a', fallbackClients: 1 }] },
+    { entries: [{ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-b', fallbackClients: 1 }] },
+    { entries: [{ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', fallbackClients: '1' }] },
+    { entries: [{ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', fallbackClients: -1 }] },
+    { entries: [{ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', demand: 100 }] },
+  ])('rejects an incomplete or mismatched fallback authority response %p', async ({ entries }) => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: { entries } })));
+    await expect(new LiveControlClient().sdDemand([
+      { tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a' },
+    ])).rejects.toBeInstanceOf(BadGatewayException);
+  });
+
   it('fails closed when the signaling target is outside the allowlist', async () => {
     process.env.SIGNALING_INTERNAL_BASE_URL = 'http://unexpected:5000';
     const client = new LiveControlClient();

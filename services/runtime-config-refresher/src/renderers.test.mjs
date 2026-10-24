@@ -31,6 +31,16 @@ test('renderMqttAclDocument includes device and internal rules', () => {
   );
   assert.doesNotMatch(result.text, /topic (?:read|write) agents\//);
   assert.match(result.text, /user veyviz-processor/);
+  const processorRules = result.text.split('user veyviz-processor\n')[1].split('\nuser ')[0]
+    .split('\n').filter((line) => line.startsWith('topic '));
+  assert.deepEqual(processorRules, [
+    'topic read tenants/+/agents/+/cameras/+/sd/fallback-demand',
+    'topic write tenants/demo/agents/a1/cameras/cam-1/sd/frame',
+    'topic write tenants/demo/agents/a1/cameras/cam-1/proc/state',
+    'topic write tenants/demo/agents/a1/cameras/a1-cam-1/sd/frame',
+    'topic write tenants/demo/agents/a1/cameras/a1-cam-1/proc/state',
+  ]);
+  assert.equal(result.text.split('topic read tenants/+/agents/+/cameras/+/sd/fallback-demand').length - 1, 1);
   assert.match(
     result.text,
     /user veyviz-signaling[\s\S]*topic write tenants\/demo\/agents\/a1\/cameras\/cam-1\/control/,
@@ -51,6 +61,21 @@ test('renderMqttAclDocument grants bridge platform reads before cameras exist', 
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/state/);
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/proc\/state/);
   assert.match(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/frame/);
+  assert.doesNotMatch(result.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/fallback-demand/);
+});
+
+test('processor fallback-demand read follows its configured principal and stays disabled in legacy mode', () => {
+  const snapshot = { cameras: [{ tenantId: 'demo', agentId: 'a1', cameraId: 'cam-1' }] };
+  const options = {
+    internalUsers: ['custom-processor', 'veyviz-processor', 'unknown-service'],
+    processorUser: 'custom-processor',
+  };
+  const result = renderMqttAclDocument(snapshot, options);
+  assert.match(result.text, /user custom-processor\ntopic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/fallback-demand/);
+  for (const user of ['veyviz-processor', 'unknown-service'])
+    assert.doesNotMatch(result.text.split(`user ${user}\n`)[1].split('\nuser ')[0], /topic /);
+  for (const rendered of [renderMqttAclDocument({}, options), renderMqttAclDocument(snapshot, { ...options, internalAclMode: 'legacy-wildcard' })])
+    assert.doesNotMatch(rendered.text, /topic read tenants\/\+\/agents\/\+\/cameras\/\+\/sd\/fallback-demand/);
 });
 
 test('renderMqttAclDocument grants Signaling from an active device camera binding without inventory projection', () => {

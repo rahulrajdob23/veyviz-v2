@@ -2620,5 +2620,108 @@ class SetupBundleImageBridgeTests(unittest.TestCase):
             command.assert_not_called()
 
 
+class JpegPreviewBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        GatewayImageBridgeTests.setUp(self)
+        self.admission.update(kind=control.JPEG_PREVIEW_KIND, effectType=control.JPEG_PREVIEW_EFFECT)
+        self.proof['steps'] = [{**step, 'status': 'SUCCESS'} for step in control.jpeg_check_recipe('b' * 40, self.proof['id'])]
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        images = {}
+        for index, service in enumerate(control.JPEG_PREVIEW_SERVICES):
+            build = copy.deepcopy(self.native)
+            build['id'] = '12345678-1234-1234-1234-123456789ab' + str(index)
+            build['steps'] = [{'id': s, 'status': 'SUCCESS'} for s in ['verify-release-provenance', 'buildx', service]]
+            build['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + str(index + 1) * 64}]
+            binding = self.member('qualified-build.' + service + '.original.json', build)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': binding['sha256'], 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': [service], 'providerNative': binding}
+        self.runtime.update(kind='jpeg-preview-repair-v1', baselineRevision=201, slots=copy.deepcopy(control.JPEG_PREVIEW_SLOTS), controllerUids={'Deployment/protected-' + str(i): 'uid-' + str(i) for i in range(35)}, repair={'enabled': True, 'egressCidr': '203.0.113.10/32', 'egressCidrBefore': None, 'checkSourceRevision': 'b' * 40, 'chart': {}, 'parts': {'manifest': [], 'hooks': []}, 'aclBefore': 'before', 'aclAfter': 'after', 'processorMessageBefore': 'optional absent', 'processorMessageAfter': 'processor ready'})
+        self.admission['imageUpdate'].update(baselineRevision=201, images=images, checksStepIds=[s['id'] for s in self.proof['steps']], repair=copy.deepcopy(self.runtime['repair']))
+        self.manifest['kind'] = 'qualified-jpeg-preview-repair-live-source-v1'
+        self.reseal_jpeg()
+
+    def reseal_jpeg(self):
+        self.runtime['images'] = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in self.admission['imageUpdate']['images'].items()}
+        self.admission['imageUpdate']['repair'] = copy.deepcopy(self.runtime['repair'])
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': 201, 'images': self.runtime['images'], 'repair': self.runtime['repair']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_jpeg_exact_original_submission_and_no_unchanged_retry(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        self.assertTrue((self.repo / 'canonical-jpeg-preview-repair-submission.intent.actual.json').exists())
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_jpeg_exact_recipe_and_zero_skip_gate_cannot_be_resealed_away(self):
+        original = copy.deepcopy(self.proof)
+        for change in [lambda p: p['steps'].pop(), lambda p: p['steps'][1].update(args=['-ceu', 'true']), lambda p: p['steps'][1].update(name='node:latest'), lambda p: p['steps'][2].update(allowFailure=False), lambda p: p['steps'][3].update(waitFor=['-']), lambda p: p['steps'][-1].update(args=['-e', 'true'])]:
+            self.proof = copy.deepcopy(original)
+            change(self.proof)
+            self.seal_proof()
+            self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+            self.seal()
+            with self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_jpeg_closed_image_scope_and_all_baseline_uids_required(self):
+        original = copy.deepcopy(self.admission)
+        for service in control.JPEG_PREVIEW_SERVICES:
+            self.admission = copy.deepcopy(original)
+            self.admission['imageUpdate']['images'].pop(service)
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CLOSED_SERVICES'):
+                self.submit()
+        self.admission = original
+        self.runtime['controllerUids'].pop('Deployment/protected-0')
+        self.reseal_jpeg()
+        with self.assertRaisesRegex(ValueError, 'ALL_CONTROLLER_UIDS'):
+            self.submit()
+
+    def test_jpeg_full_configuration_and_source_manifest_must_bind_same_bytes(self):
+        self.runtime['repair']['parts']['manifest'].append({'kind': 'unexpected'})
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+        with self.assertRaisesRegex(ValueError, 'REPAIR_BINDING'):
+            self.submit()
+
+    def test_jpeg_reserved_rollback_time_is_not_spent_by_preparation(self):
+        control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15), self.run_command)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            control.validate(self.inputs, self.admission, self.repo, self.now + datetime.timedelta(minutes=15, seconds=1), self.run_command)
+
+    def test_jpeg_forward_images_cannot_borrow_checks_from_another_source(self):
+        for image in self.admission['imageUpdate']['images'].values():
+            image['imageSourceRevision'] = 'c' * 40
+        self.reseal_jpeg()
+        with self.assertRaisesRegex(ValueError, 'IMAGE_CHECK_SOURCE_MISMATCH'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_jpeg_manual_rollback_is_not_an_arbitrary_source_qualification_escape(self):
+        self.runtime['repair']['enabled'] = False
+        self.reseal_jpeg()
+        with self.assertRaisesRegex(ValueError, 'REPAIR_BINDING'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()

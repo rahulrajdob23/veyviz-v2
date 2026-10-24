@@ -1,0 +1,20 @@
+{{- if .Values.cloudProcessor.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloud-processor-ticket-egress
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloud-processor
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ required "cloudProcessor.readTicketEgressCidr must identify the public Hub HTTPS edge" .Values.cloudProcessor.readTicketEgressCidr | quote }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}

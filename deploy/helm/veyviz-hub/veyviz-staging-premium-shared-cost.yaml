@@ -45,8 +45,9 @@ runtimeConfig:
     enabled: false
 
 cloudProcessor:
-  enabled: false
+  enabled: true
   replicas: 1
+  readTicketEgressCidr: 8.233.188.49/32
 
 terraformEdgeServices:
   enabled: true
@@ -1296,6 +1297,7 @@ redisPublisherLifecycleService:
 
 workloadIdentity:
   deriveGoogleServiceAccounts:
+    - cloud-processor
     - alerts-service
     - analytics-service
     - api-gateway-alerts

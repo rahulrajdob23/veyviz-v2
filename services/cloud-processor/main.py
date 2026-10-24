@@ -8,6 +8,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -440,6 +441,9 @@ class Settings:
     offline_backoff_max_sec: float
     cache_max_age_sec: float
     persistent_fallback_enabled: bool
+    read_ticket_api_base: str = ""
+    read_ticket_token_file: str = ""
+    read_ticket_ca_file: str = ""
 
 
 def load_settings() -> Settings:
@@ -537,6 +541,9 @@ def load_settings() -> Settings:
             "PROCESSOR_PERSISTENT_FALLBACK_ENABLED",
             False,
         ),
+        read_ticket_api_base=os.getenv("PROCESSOR_READ_TICKET_API_BASE", "").rstrip("/"),
+        read_ticket_token_file=os.getenv("PROCESSOR_READ_TICKET_TOKEN_FILE", ""),
+        read_ticket_ca_file=os.getenv("PROCESSOR_READ_TICKET_CA_FILE", ""),
     )
 
 
@@ -770,6 +777,60 @@ class DecodeScheduler:
             return self._active
 
 
+def request_preview_read_ticket(settings: Settings, cam: CameraConfig) -> str:
+    base = urllib.parse.urlsplit(settings.read_ticket_api_base)
+    expected_path = f"tenants/{cam.tenant_id}/agents/{cam.agent_id}/{cam.camera_id}/sd"
+    if (
+        base.scheme != "https" or not base.hostname or base.username or base.password
+        or base.query or base.fragment or cam.sd_path != expected_path
+        or any(not value or any(char in value for char in "/+#")
+               for value in [cam.tenant_id, cam.agent_id, cam.camera_id])
+    ):
+        raise RuntimeError("preview read-ticket configuration or camera scope invalid")
+    try:
+        with open(settings.read_ticket_token_file, encoding="utf-8") as handle:
+            credential = handle.read().strip()
+    except OSError:
+        raise RuntimeError("preview read-ticket credential unavailable") from None
+    if not credential:
+        raise RuntimeError("preview read-ticket credential unavailable")
+    request = urllib.request.Request(
+        settings.read_ticket_api_base + "/api/internal/live-preview/read-ticket",
+        data=json.dumps({
+            "tenantId": cam.tenant_id, "agentId": cam.agent_id,
+            "cameraId": cam.camera_id, "sourcePath": expected_path,
+        }).encode("utf-8"),
+        method="POST",
+        headers={"content-type": "application/json", "x-internal-token": credential},
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=3,
+            context=ssl.create_default_context(cafile=settings.read_ticket_ca_file or None),
+        ) as response:
+            data = json.loads(response.read(65537))
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"preview read-ticket denied HTTP {error.code}") from None
+    except (urllib.error.URLError, OSError, ValueError):
+        raise RuntimeError("preview read-ticket authority unavailable") from None
+    data = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        raise RuntimeError("invalid preview read-ticket response")
+    try:
+        expiry = datetime.fromisoformat(str(data.get("expiresAt", "")).replace("Z", "+00:00"))
+        valid_expiry = expiry.tzinfo is not None and expiry.timestamp() > time.time() + 1
+    except ValueError:
+        valid_expiry = False
+    token = data.get("token")
+    if (
+        data.get("path") != expected_path or data.get("variant") != "sd"
+        or data.get("agentId") != cam.agent_id or data.get("cameraId") != cam.camera_id
+        or not isinstance(token, str) or not token.strip() or not valid_expiry
+    ):
+        raise RuntimeError("preview read-ticket response scope or expiry invalid")
+    return token.strip()
+
+
 class CameraWorker:
     def __init__(
         self,
@@ -814,7 +875,8 @@ class CameraWorker:
             self.state_thread.join(timeout=2)
 
     def _rtsp_url(self) -> str:
-        return f"{self.settings.rtsp_base}/{self.cam.sd_path}"
+        token = request_preview_read_ticket(self.settings, self.cam)
+        return f"{self.settings.rtsp_base}/{self.cam.sd_path}?{urllib.parse.urlencode({'jwt': token})}"
 
     def _publish_state_loop(self) -> None:
         topic = expand_template(
@@ -1047,10 +1109,9 @@ class CameraWorker:
             self.scheduler.release()
 
     def _run(self) -> None:
-        rtsp_url = self._rtsp_url()
         print(
             sanitize_log_line(
-                f"[proc] start {self.cam.agent_id}/{self.cam.camera_id} rtsp={rtsp_url}"
+                f"[proc] start {self.cam.agent_id}/{self.cam.camera_id} path={self.cam.sd_path}"
             )
         )
         next_capture_at = time.time() + initial_capture_offset_sec(

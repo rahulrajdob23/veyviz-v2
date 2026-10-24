@@ -618,6 +618,18 @@ describe('OidcGuard', () => {
     ).rejects.toMatchObject({ name: 'UnauthorizedException' });
   });
 
+  it('leaves only the exact preview read-ticket route to its dedicated internal guard', async () => {
+    const guard = await createGuard();
+    await expect(guard.canActivate(createContext({
+      method: 'POST', url: '/api/internal/live-preview/read-ticket', headers: {},
+    }) as never)).resolves.toBe(true);
+    for (const suffix of ['publish-ticket', 'read-ticket/extra', 'unknown']) {
+      await expect(guard.canActivate(createContext({
+        method: 'POST', url: `/api/internal/live-preview/${suffix}`, headers: {},
+      }) as never)).rejects.toMatchObject({ name: 'UnauthorizedException' });
+    }
+  });
+
   /**
    * THE FENCE'S OWN DOOR, DERIVED FROM THE ROUTE NEST REGISTERS RATHER THAN RETYPED.
    *

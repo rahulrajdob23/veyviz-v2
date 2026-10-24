@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, generateKeyPairSync } from 'crypto';
-import { decodeJwt } from 'jose';
+import { decodeJwt, importPKCS8, SignJWT } from 'jose';
 import { mediamtx1155WebrtcAuthContract } from './fixtures/mediamtx-1.15.5-webrtc-auth-callback';
 import { RtspAuthService } from './rtsp-auth.service';
 
@@ -46,6 +48,29 @@ function callback(password: string) {
     ...mediamtx1155WebrtcAuthContract.callback,
     password,
   };
+}
+
+const previewGrant = () => ({
+  tenantId: 'tenant-a', subject: 'veyviz-processor', principalType: 'client' as const,
+  clientSurface: 'machine' as const, workloadKind: 'sd-preview' as const, protocol: 'rtsp' as const,
+  agentId: 'agent-a', cameraId: 'camera-a', variant: 'sd' as const,
+  path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
+});
+
+function previewAuthority() {
+  const row = { tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', permitted: true };
+  const cameras = { registry: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', items: [row] }) };
+  const registrations = {
+    ...registrationAuthority(),
+    sdDemand: jest.fn().mockResolvedValue({ entries: [{ ...row, fallbackClients: 1, demand: 100 }] }),
+  };
+  const permissions = permissionAuthority();
+  const service = new RtspAuthService(permissions as never, registrations as never, cameras as never);
+  const read = (token: string) => service.authorizeMediamtxHttpCallback({
+    action: 'read', protocol: 'rtsp', id: mediamtx1155WebrtcAuthContract.callback.id,
+    path: previewGrant().path, user: 'jwt', password: token,
+  });
+  return { row, cameras, registrations, permissions, service, read };
 }
 
 describe('RtspAuthService active WebRTC reader registration', () => {
@@ -309,6 +334,116 @@ describe('RtspAuthService active WebRTC reader registration', () => {
         path: 'tenants/tenant-a/agents/agent-a/camera-a/sd',
       }),
     ).rejects.toThrow('invalid live transcoder workload grant');
+  });
+
+  it('registers the real SD processor RTSP reader only after owner and fallback demand checks at mint and callback', async () => {
+    const { service, read, cameras, registrations, permissions } = previewAuthority();
+    const issued = await service.issueReadTicket(previewGrant());
+    expect(decodeJwt(issued.token)).toMatchObject({
+      sub: 'veyviz-processor', tenant: 'tenant-a', principalType: 'client', clientSurface: 'machine',
+      workloadKind: 'sd-preview', ticketKind: 'read', aud: 'mediamtx-read', grantProtocol: 'rtsp',
+      agentId: 'agent-a', cameraId: 'camera-a', variant: 'sd',
+      parentJtiHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      mediamtx_permissions: [{ action: 'read', path: previewGrant().path }],
+    });
+    expect(decodeJwt(issued.token)).not.toHaveProperty('workloadTargetVariant');
+    await expect(read(issued.token)).resolves.toMatchObject({
+      ok: true, subject: 'veyviz-processor', readerId: mediamtx1155WebrtcAuthContract.callback.id,
+    });
+    expect(cameras.registry).toHaveBeenCalledTimes(2);
+    expect(cameras.registry).toHaveBeenCalledWith('tenant-a');
+    expect(registrations.sdDemand).toHaveBeenCalledTimes(2);
+    expect(registrations.sdDemand).toHaveBeenCalledWith([
+      { tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a' },
+    ]);
+    expect(registrations.registerReader).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a',
+      principalType: 'client', clientSurface: 'machine', protocol: 'rtsp', variant: 'sd',
+      subjectHash: createHash('sha256').update('veyviz-processor').digest('hex'),
+      parentJtiHash: expect.stringMatching(/^[a-f0-9]{64}$/), path: previewGrant().path,
+    }));
+    expect(permissions.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    await expect(service.authorizeMediamtxHttpCallback({
+      action: 'publish', protocol: 'rtsp', path: issued.path, user: 'jwt', password: issued.token,
+    })).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it.each([
+    { subject: 'other-workload' }, { workloadKind: 'unknown' }, { workloadKind: undefined },
+    { principalType: 'user' }, { principalType: 'device' }, { clientSurface: 'web' },
+    { protocol: 'webrtc' }, { workloadTargetVariant: 'sd_h264' },
+    { variant: 'hd_source', path: 'tenants/tenant-a/agents/agent-a/camera-a/hd_source' },
+    { variant: 'sd_h264', path: 'tenants/tenant-a/agents/agent-a/camera-a/sd_h264' },
+  ])('never mints a malformed processor workload grant %p', async override => {
+    const { service, cameras, registrations } = previewAuthority();
+    await expect(service.issueReadTicket({ ...previewGrant(), ...override } as never))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(cameras.registry).not.toHaveBeenCalled();
+    expect(registrations.sdDemand).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { tenantId: 'tenant-b' }, { agentId: 'agent-b' }, { cameraId: 'camera-b' }, { permitted: false },
+  ])('rejects a processor ticket without the current exact permitted topology owner %p', async override => {
+    const { service, row, cameras, registrations } = previewAuthority();
+    cameras.registry.mockResolvedValue({ tenantId: 'tenant-a', items: [{ ...row, ...override }] });
+    await expect(service.issueReadTicket(previewGrant())).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(registrations.sdDemand).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, '1', undefined])('does not use aggregate demand when fallbackClients is %p', async fallbackClients => {
+    const { service, row, registrations } = previewAuthority();
+    registrations.sdDemand.mockResolvedValue({ entries: [{ ...row, fallbackClients, demand: 100, viewers: 50, sdH264Leases: 50 }] });
+    await expect(service.issueReadTicket(previewGrant())).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+  });
+
+  it.each(['topology', 'fallback'])('fails closed if the %s authority fails at mint or callback', async authority => {
+    const { service, read, cameras, registrations } = previewAuthority();
+    const issued = await service.issueReadTicket(previewGrant());
+    const lookup = authority === 'topology' ? cameras.registry : registrations.sdDemand;
+    lookup.mockRejectedValue(new ServiceUnavailableException('authority unavailable'));
+    await expect(service.issueReadTicket(previewGrant())).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(read(issued.token)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { tenantId: 'tenant-b', items: [] }, { tenantId: 'tenant-a', items: null },
+  ])('rejects an invalid or cross-tenant registry response at mint and callback %p', async registry => {
+    const { service, read, cameras, registrations } = previewAuthority();
+    const issued = await service.issueReadTicket(previewGrant());
+    cameras.registry.mockResolvedValue(registry);
+    await expect(service.issueReadTicket(previewGrant())).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(read(issued.token)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+  });
+
+  it.each(['demand-ended', 'camera-deleted', 'camera-reassigned'])('rechecks %s before admitting the processor reader', async state => {
+    const { service, read, row, cameras, registrations } = previewAuthority();
+    const issued = await service.issueReadTicket(previewGrant());
+    if (state === 'demand-ended') registrations.sdDemand.mockResolvedValue({ entries: [{ ...row, fallbackClients: 0, demand: 100 }] });
+    else cameras.registry.mockResolvedValue({ tenantId: 'tenant-a', items: state === 'camera-deleted' ? [] : [{ ...row, agentId: 'new-agent' }] });
+    await expect(read(issued.token)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { sub: 'other-workload' }, { workloadKind: 'unknown' }, { workloadKind: undefined },
+    { tenant: 'tenant-b' }, { cameraId: 'camera-b' }, { variant: 'hd_source' },
+    { workloadTargetVariant: 'sd_h264' }, { exp: 1 },
+  ])('rejects signed invalid or expired preview claims %p before registration', async override => {
+    const { service, read, registrations } = previewAuthority();
+    const issued = await service.issueReadTicket(previewGrant());
+    const token = await new SignJWT({ ...decodeJwt(issued.token), ...override })
+      .setProtectedHeader({ alg: 'RS256' }).sign(await importPKCS8(privateKeyPem, 'RS256'));
+    await expect(read(token)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(registrations.registerReader).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the preview authorities are not injected', async () => {
+    await expect(new RtspAuthService().issueReadTicket(previewGrant()))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('never issues an HD_AI admission grant to a human principal', async () => {

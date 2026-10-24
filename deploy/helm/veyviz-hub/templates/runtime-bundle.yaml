@@ -1084,6 +1084,9 @@ data:
   PROCESSOR_AI_FPS: '1'
   PROCESSOR_AI_TIMEOUT_MS: '2000'
   PROCESSOR_CAMERAS_FILE: /run/runtime-config/processor-cameras.json
+  PROCESSOR_READ_TICKET_API_BASE: {{ printf "https://%s" (.Values.publicAppIngress.domain | default .Values.tenant.domains.hub) | quote }}
+  PROCESSOR_READ_TICKET_TOKEN_FILE: /run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN
+  PROCESSOR_BACKGROUND_REFRESH_ENABLED: 'false'
   PROCESSOR_RTSP_RETRY_BACKOFF: '3'
   PROCESSOR_SD_FRAME_TOPIC_TEMPLATE: tenants/{tenantId}/agents/{agentId}/cameras/{cameraId}/sd/frame
   PROCESSOR_SD_JPEG_FPS: '1'
