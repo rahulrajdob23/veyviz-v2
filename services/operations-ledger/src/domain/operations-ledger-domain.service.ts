@@ -49,6 +49,7 @@ import { OperationsObservationEntity } from '../models/operations-observation.mo
 import { OperationsRetentionPolicyEntity } from '../models/operations-retention-policy.model';
 import { OperationsReportEntity } from '../models/operations-report.model';
 import { OperationsRuleEntity } from '../models/operations-rule.model';
+import { AlertsTriageReportService } from '../alerts-triage-report.service';
 
 export type OperationsListEventsInput = {
   tenantId: string;
@@ -391,6 +392,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     private readonly reportModel: Model<OperationsReportEntity>,
     @InjectModel(OperationsAuditLogEntity.name)
     private readonly auditModel: Model<OperationsAuditLogEntity>,
+    private readonly alertsTriageReports: AlertsTriageReportService,
   ) {}
 
   async onModuleInit() {
@@ -1763,8 +1765,15 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     siteId?: string;
     areaId?: string;
     allowedCameraIds?: string[];
+    section?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
   }) {
     await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    if (input.section === 'alerts_triage') return this.alertsTriageReports.read(input);
+    if (input.section) throw new BadRequestException('UNSUPPORTED_OPERATIONS_REPORT_SECTION');
     return this.listEvents({
       tenantId: input.tenantId,
       siteId: input.siteId,
@@ -1790,6 +1799,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     allowedCameraIds?: string[];
   }) {
     await this.getSettingsOrThrow(input.tenantId, input.body.siteId);
+    if (!Array.isArray(input.body.sections) || input.body.sections.some(section => typeof section !== 'string')) {
+      throw new BadRequestException('OPERATIONS_REPORT_SECTIONS_REQUIRED');
+    }
     if (input.body.areaIds?.length) {
       await this.assertAllAreasAllowed({
         tenantId: input.tenantId,
@@ -1818,6 +1830,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       (event) => String(event.financialBasisStatus ?? '') === 'not_configured',
     );
     const now = new Date();
+    const alertsTriage = input.body.sections.includes('alerts_triage')
+      ? await this.alertsTriageReports.read({
+          tenantId: input.tenantId, siteId: input.body.siteId,
+          from: input.body.from, to: input.body.to, areaIds: input.body.areaIds,
+          allowedCameraIds: input.allowedCameraIds, limit: 1,
+        }) : undefined;
     const report = await this.reportModel.create({
       id: `ops-report:${input.tenantId}:${randomUUID()}`,
       tenantId: input.tenantId,
@@ -1836,6 +1854,10 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         weakEvidence: weakEvidence.length,
         billingPending: billingPending.length,
         amountStatus: billingPending.length > 0 ? 'not_configured' : 'configured_or_not_applicable',
+        ...(alertsTriage ? { alertsTriage: {
+          ...alertsTriage.summary, window: alertsTriage.window,
+          generatedAt: alertsTriage.generatedAt, projectionFreshness: alertsTriage.projectionFreshness,
+        } } : {}),
       },
       status: 'preview_ready',
       createdBy: input.actorId,

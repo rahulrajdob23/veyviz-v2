@@ -18,6 +18,21 @@ export class AlertIncidentEntity {
   @Prop({ required: true, default: 'active', index: true })
   status!: AlertIncidentStatus;
 
+  @Prop({ enum: ['new', 'acknowledged', 'resolved'] })
+  triageStatus?: 'new' | 'acknowledged' | 'resolved';
+
+  @Prop({ min: 0 })
+  triageVersion?: number;
+
+  @Prop()
+  triageUpdatedAt?: number;
+
+  @Prop()
+  triageUpdatedBy?: string;
+
+  @Prop()
+  lastTriageTransitionId?: string;
+
   @Prop({ required: true, index: true })
   severity!: string;
 
@@ -156,4 +171,12 @@ AlertIncidentSchema.index(
     name: 'tenant_rule_episode_unique',
     partialFilterExpression: { lifecycle: 'rule_episode' },
   },
+);
+AlertIncidentSchema.index(
+  { tenantId: 1, lastSeenAt: -1, _id: -1 },
+  { name: 'alerts_incident_keyset_v1' },
+);
+AlertIncidentSchema.index(
+  { tenantId: 1, cameraId: 1, lastSeenAt: -1, _id: -1 },
+  { name: 'alerts_incident_camera_keyset_v1' },
 );

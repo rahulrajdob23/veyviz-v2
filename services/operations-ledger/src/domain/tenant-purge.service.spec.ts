@@ -5,7 +5,7 @@ import { OperationsLedgerTenantPurgeService } from './tenant-purge.service';
  * (`libs/contracts/src/tenancy-commands.ts`), same as the iam reference spec restates
  * `PURGED_COLLECTIONS`. Adding a collection to the service without adding it here goes red.
  */
-const OWNED_COLLECTIONS = ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports'];
+const OWNED_COLLECTIONS = ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'];
 
 function execResult<T>(value: T) {
   return { exec: jest.fn().mockResolvedValue(value) };
@@ -18,6 +18,8 @@ function collectionModels(deletedCount = 2) {
 }
 
 function buildService(models = collectionModels()) {
+  const triageProjection = { purgeTenant: jest.fn(async (tenantId: string) =>
+    (await models[5].deleteMany({ tenantId }).exec()).deletedCount) };
   // Positional, in the same order `tenant-purge.service.ts` pairs against OWNED_COLLECTIONS --
   // written out rather than spread so a swap here would be visible in the diff.
   const service = new OperationsLedgerTenantPurgeService(
@@ -26,8 +28,9 @@ function buildService(models = collectionModels()) {
     models[2] as never,
     models[3] as never,
     models[4] as never,
+    triageProjection as never,
   );
-  return { service, models };
+  return { service, models, triageProjection };
 }
 
 describe('operations-ledger.tenant.purge', () => {
@@ -78,6 +81,7 @@ describe('operations-ledger.tenant.purge', () => {
         contexts: 3,
         evidenceHealth: 4,
         ledgerReports: 5,
+        alertTriageTransitions: 6,
       },
     });
   });
@@ -97,6 +101,7 @@ describe('operations-ledger.tenant.purge', () => {
         contexts: 0,
         evidenceHealth: 0,
         ledgerReports: 0,
+        alertTriageTransitions: 0,
       },
     });
   });

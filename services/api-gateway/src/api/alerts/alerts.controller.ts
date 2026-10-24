@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
@@ -21,6 +21,10 @@ import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
 import { z } from 'zod';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
+import {
+  AlertPreferencesPatchSchema, AlertTriageRequestSchema,
+  type AlertPreferencesPatch, type AlertTriageRequest,
+} from '@veyviz/contracts/dist/alerts-workspace';
 
 const NotificationRoutingSchema = z.object({
   recipients: z
@@ -70,6 +74,47 @@ export class AlertsController {
   @RequirePermission('alerts.alerts.read')
   taxonomy(@Tenant() tenantId: string) {
     return this.alertsService.taxonomy(tenantId);
+  }
+
+  @Get('facets')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  facets(
+    @Query(new ZodValidationPipe(AlertsListQuerySchema)) query: AlertsListQuery,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.alertsService.facets(query, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
+
+  @Get('preferences')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  preferences(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.alertsService.preferences(tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
+
+  @Patch('preferences')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  updatePreferences(
+    @Body(new ZodValidationPipe(AlertPreferencesPatchSchema)) body: AlertPreferencesPatch,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.alertsService.updatePreferences(body, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
+
+  @Patch('incidents/:incidentId/lifecycle')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.write')
+  transitionIncident(
+    @Param('incidentId') incidentId: string,
+    @Body(new ZodValidationPipe(AlertTriageRequestSchema)) body: AlertTriageRequest,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.alertsService.transitionIncident(incidentId, body, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
   }
 
   @Get('notification-routing')

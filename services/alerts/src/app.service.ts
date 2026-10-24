@@ -10,6 +10,8 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { AlertSearchTypeAliasesSchema } from '@veyviz/contracts/dist/alert-search';
 import { ClientProxy } from '@nestjs/microservices';
+import type { AlertFacetsResponse, AlertFacetBucket } from '@veyviz/contracts/dist/alerts-workspace';
+import { workspaceContext, workspaceFilter, cursorFilter, nextWorkspaceCursor, facetBucketStages, type IncidentWorkspaceQuery } from './incident-workspace-query';
 import Redis from 'ioredis';
 import {
   FilterQuery,
@@ -60,6 +62,8 @@ import { ZoneEntity } from './models/zone.model';
 import { AgentEntity } from './models/agent.model';
 import { AlertAcknowledgementAudit, AlertEntity } from './models/alert.model';
 import { AlertIncidentEntity } from './models/alert-incident.model';
+import { assertWorkspaceActive } from './services/alerts-workspace.store';
+import { AlertTriageGenerationEntity } from './models/alert-triage.model';
 import {
   incidentListEvent,
   incidentListPayload,
@@ -143,7 +147,7 @@ type TrustedRuleEpisode = {
   severityOverride?: string;
 };
 
-type AlertsListQuery = {
+type AlertsListQuery = IncidentWorkspaceQuery & {
   page: number;
   limit: number;
   alertId?: string;
@@ -168,7 +172,7 @@ type AlertsListQuery = {
   timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
-type AlertIncidentsQuery = {
+type AlertIncidentsQuery = IncidentWorkspaceQuery & {
   projection?: 'summary';
   page: number;
   limit: number;
@@ -587,6 +591,9 @@ export class AppService {
     private readonly incidentJournal?: AlertsIncidentJournalService,
     @Optional()
     private readonly incidentChanges?: AlertsIncidentChangesService,
+    @Optional()
+    @InjectModel(AlertTriageGenerationEntity.name)
+    private readonly triageGenerationModel?: Model<AlertTriageGenerationEntity>,
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -2596,7 +2603,8 @@ export class AppService {
   }
 
   async list(query: AlertsListQuery, tenantId: string, requestId?: string) {
-    if (query.view === 'incidents') {
+    if (query.pagination === 'cursor' && query.view === 'events') throw new BadRequestException('Cursor pagination requires incident view');
+    if (query.view === 'incidents' || query.pagination === 'cursor') {
       return this.listIncidents(query, tenantId, requestId);
     }
     const filter: FilterQuery<AlertEntity> = { tenantId };
@@ -2764,6 +2772,7 @@ export class AppService {
     tenantId: string,
     requestId?: string,
   ) {
+    await this.incidentTriageGeneration(tenantId);
     const startedAt = performance.now();
     const stages: Record<string, number> = {
       detectionTimeMs: 0,
@@ -2786,6 +2795,7 @@ export class AppService {
       }
     };
     const model = this.incidentModel;
+    if (!model && query.pagination === 'cursor') throw new ServiceUnavailableException('Incident store unavailable');
     if (!model)
       return {
         data: [],
@@ -2793,7 +2803,8 @@ export class AppService {
       };
     const now = Date.now();
 
-    const filter: FilterQuery<AlertIncidentEntity> = { tenantId };
+    let filter: FilterQuery<AlertIncidentEntity> = { tenantId };
+    const context = query.pagination === 'cursor' ? workspaceContext(query, tenantId, now) : undefined;
     const cameraId = normalizeId(query.cameraId);
     if (cameraId && cameraId !== 'all') {
       filter.cameraId = cameraId;
@@ -2854,7 +2865,7 @@ export class AppService {
     const tag = query.tag?.trim();
     if (tag && tag.toLowerCase() !== 'all') filter.alertTags = tag;
     if (
-      query.timeBasis === 'detection_event_time' &&
+      !context && query.timeBasis === 'detection_event_time' &&
       (query.from !== undefined || query.to !== undefined)
     ) {
       const eventRange: Record<string, number> = {};
@@ -2880,26 +2891,36 @@ export class AppService {
     const searchPredicate = alertSearchPredicate(query.query?.trim(), query.searchTypeAliases, INCIDENT_SEARCH_FIELDS);
     if (searchPredicate) filter.$and = [...(filter.$and ?? []), searchPredicate];
 
+    if (context) {
+      const membership = await measure('detectionTimeMs', () => this.workspaceDetectionIncidentIds(query, tenantId, context.window));
+      filter = workspaceFilter(query, tenantId, context.window, searchPredicate, undefined, now, membership);
+    }
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
     const summaryProjection = query.projection === 'summary';
     const pageQuery = summaryProjection
-      ? model.find(filter)
-      : model.find(filter, { listProjection: 0 });
+      ? model.find(context ? cursorFilter(filter, context.cursor) : filter)
+      : model.find(context ? cursorFilter(filter, context.cursor) : filter, { listProjection: 0 });
     if (summaryProjection) pageQuery.select('-sourceEventIds');
     stages.filterMs =
       performance.now() - startedAt - (stages.detectionTimeMs ?? 0);
-    const [total, data] = await Promise.all([
-      measure('countMs', () => model.countDocuments(filter).exec()),
-      measure('pageMs', () =>
-        pageQuery
-          .sort({ lastSeenAt: -1, _id: -1 })
-          .skip((page - 1) * limit)
-          .limit(limit)
-          .lean()
-          .exec(),
-      ),
+    const [counts, rows] = await Promise.all([
+      measure('countMs', async () => {
+        if (!context) return { total: await model.countDocuments(filter).exec(), detectionCount: undefined };
+        const result = await model.aggregate<{ total: number; detectionCount: number }>([
+          { $match: filter }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
+        ]).exec();
+        return result[0] ?? { total: 0, detectionCount: 0 };
+      }),
+      measure('pageMs', () => {
+        const sorted = pageQuery.sort({ lastSeenAt: -1, _id: -1 });
+        const selected = context ? sorted : sorted.skip((page - 1) * limit);
+        return selected.limit(context ? limit + 1 : limit).lean().exec();
+      }),
     ]);
+    const total = counts.total;
+    const hasMore = Boolean(context && rows.length > limit);
+    const data = context ? rows.slice(0, limit) : rows;
     const enrichmentRows = summaryProjection
       ? data.filter((incident) => !incident.listProjection?.latestEvent)
       : data;
@@ -2981,6 +3002,11 @@ export class AppService {
           id: latestAlertId ?? incident.id,
           incidentId: incident.id,
           incidentStatus: status,
+          triageStatus: incident.triageStatus ?? 'new',
+          triageVersion: incident.triageVersion ?? 0,
+          triageUpdatedAt: incident.triageUpdatedAt,
+          triageUpdatedBy: incident.triageUpdatedBy,
+          lastTriageTransitionId: incident.lastTriageTransitionId,
           tenantId: incident.tenantId,
           cameraId: incident.cameraId,
           cameraName: displayResourceName(incident.presentation.cameraName, 'camera'),
@@ -3041,7 +3067,11 @@ export class AppService {
           ),
         };
       }),
-      meta: { page, limit, total },
+      meta: { page, limit, total, ...(context ? {
+        window: context.window, generatedAt: Date.now(), hasMore,
+        nextCursor: hasMore && data.length ? nextWorkspaceCursor(context, data[data.length - 1]) : null,
+        detectionCount: counts.detectionCount ?? 0,
+      } : {}) },
     };
     stages.mapMs = performance.now() - mappingStarted;
     const elapsedMs = performance.now() - startedAt;
@@ -3068,6 +3098,91 @@ export class AppService {
         diagnosticJsonMs,
       });
     }
+    await this.incidentTriageGeneration(tenantId);
+    return response;
+  }
+
+  private async workspaceDetectionIncidentIds(query: IncidentWorkspaceQuery, tenantId: string, window: { from: number; to: number }): Promise<string[] | undefined> {
+    if (query.timeBasis !== 'detection_event_time' || query.olderCritical) return undefined;
+    return this.alertModel.distinct('incidentId', {
+      tenantId, cameraId: { $in: query.cameraIds ?? [] },
+      ts: { $gte: window.from, $lt: window.to }, incidentId: { $type: 'string', $ne: '' },
+    }).exec();
+  }
+
+  private async incidentTriageGeneration(tenantId: string): Promise<number | undefined> {
+    if (!this.triageGenerationModel) return undefined;
+    const row = await this.triageGenerationModel.findOne({ tenantId }).lean().exec();
+    assertWorkspaceActive(row);
+    return row?.generation ?? 0;
+  }
+
+  private async facetCacheOperation<T>(operation: Promise<T>): Promise<T | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([operation, new Promise<undefined>(resolve => { timer = setTimeout(resolve, 150); })]);
+    } catch {
+      return undefined;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async incidentFacets(query: IncidentWorkspaceQuery, tenantId: string): Promise<AlertFacetsResponse> {
+    const startedAt = Date.now();
+    const context = workspaceContext({ ...query, cursor: undefined }, tenantId, startedAt);
+    const search = alertSearchPredicate(query.query?.trim(), query.searchTypeAliases, INCIDENT_SEARCH_FIELDS);
+    const generation = await this.incidentTriageGeneration(tenantId);
+    const cacheKey = generation === undefined ? undefined : `alerts:facets:${context.hash}:${generation}`;
+    if (cacheKey && this.redis?.status === 'ready') {
+      const cached = await this.facetCacheOperation(this.redis.get(cacheKey));
+      if (cached) {
+        try {
+          const response = JSON.parse(cached) as AlertFacetsResponse;
+          if (Number.isSafeInteger(response.generatedAt) && Date.now() - response.generatedAt < 5000
+            && await this.incidentTriageGeneration(tenantId) === generation) return response;
+        } catch { /* A malformed cache value is recomputed from the owner. */ }
+      }
+    }
+    const membership = await this.workspaceDetectionIncidentIds(query, tenantId, context.window);
+    const match = (exclude?: 'severity' | 'category' | 'type' | 'topology' | 'all') =>
+      workspaceFilter(query, tenantId, context.window, search, exclude, startedAt, membership);
+    const totals: PipelineStage.FacetPipelineStage[] = [
+      { $match: match() }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
+    ];
+    const facets: Record<string, PipelineStage.FacetPipelineStage[]> = { totals };
+    for (const dimension of ['severity', 'category', 'type'] as const) {
+      facets[dimension] = [{ $match: match(dimension) }, ...facetBucketStages(dimension)];
+    }
+    for (const kind of ['site', 'floor', 'zone', 'camera'] as const) {
+      facets[kind] = [{ $match: match('topology') }, ...facetBucketStages(`${kind}Id`, kind)];
+    }
+    const model = this.incidentModel;
+    if (!model) throw new ServiceUnavailableException('Incident store unavailable');
+    const [rows, olderCriticalCount] = await Promise.all([
+      model.aggregate<{ totals: { total: number; detectionCount: number }[]; severity: AlertFacetBucket[];
+        category: AlertFacetBucket[]; type: AlertFacetBucket[]; site: AlertFacetBucket[];
+        floor: AlertFacetBucket[]; zone: AlertFacetBucket[]; camera: AlertFacetBucket[] }>([
+        { $match: match('all') }, { $facet: facets },
+      ]).exec(),
+      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, search, undefined, startedAt)).exec(),
+    ]);
+    const grouped = rows[0];
+    const response: AlertFacetsResponse = {
+      window: context.window, generatedAt: startedAt,
+      total: grouped?.totals?.[0]?.total ?? 0,
+      detectionCount: grouped?.totals?.[0]?.detectionCount ?? 0,
+      olderCriticalCount,
+      dimensions: {
+        severity: grouped?.severity ?? [], category: grouped?.category ?? [], type: grouped?.type ?? [],
+        topology: (['site', 'floor', 'zone', 'camera'] as const).flatMap(kind => grouped?.[kind] ?? []),
+      },
+    };
+    const remainingTtl = 5000 - (Date.now() - startedAt);
+    const currentGeneration = await this.incidentTriageGeneration(tenantId);
+    if (cacheKey && this.redis?.status === 'ready' && remainingTtl > 0 && currentGeneration === generation) {
+      await this.facetCacheOperation(this.redis.set(cacheKey, JSON.stringify(response), 'PX', remainingTtl));
+    }
     return response;
   }
 
@@ -3076,6 +3191,7 @@ export class AppService {
     tenantId: string,
     allowedCameraIds: string[],
   ) {
+    await this.incidentTriageGeneration(tenantId);
     const model = this.incidentModel;
     if (!model) throw new NotFoundException('Incident not found');
     const now = Date.now();
@@ -3105,10 +3221,15 @@ export class AppService {
     ], tenantId);
     const presented = presentedRows[0];
     const presentedEvents = events.map((event, index) => ({ ...event, presentation: presentedRows[index + 1].presentation }));
-    return {
+    const detail = {
       id: incident.id,
       tenantId: incident.tenantId,
       status: this.incidentStatusAt(incident, now),
+      triageStatus: incident.triageStatus ?? 'new',
+      triageVersion: incident.triageVersion ?? 0,
+      triageUpdatedAt: incident.triageUpdatedAt,
+      triageUpdatedBy: incident.triageUpdatedBy,
+      lastTriageTransitionId: incident.lastTriageTransitionId,
       severity: incident.severity,
       type: incident.type,
       category: incident.category,
@@ -3159,6 +3280,8 @@ export class AppService {
         }),
       ),
     };
+    await this.incidentTriageGeneration(tenantId);
+    return detail;
   }
 
   async backfillIncidentReadModel(

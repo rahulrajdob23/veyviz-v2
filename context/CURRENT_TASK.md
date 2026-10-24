@@ -1,3 +1,12 @@
+# Alerts workspace redesign — isolated implementation, 25 October 2026
+
+- Current task: implement the approved full screenshot/HTML Alerts redesign, including real facets/cursor, saved account views, durable triage, secure evidence and audit projection. Source owner: this chat's root on `codex/alerts-workspace-20261025`; primary held-five checkout/release remains owned by its existing chat. Do not infer release ownership from this isolated copy.
+- Original acceptance variants, ownership and gates: [Alerts workspace implementation record](../docs/operations/alerts-workspace-20261025.md). Every assertion pending runtime evidence. No Cloud job or staging mutation by this task yet. Server checks Cloud-only; visible staging browser proof required.
+- Current source checkpoint: full UI/backend is frozen and reviewed. The late-write tenant-purge race, retained incident triage fields and unassigned-pin collision have source repairs; targeted backend review found no further defect. Purge HTTP410 now clears UI caches/stale actions/floating media. No runtime acceptance yet.
+- Next: finish and review that bounded cleanup closure, preserve newer primary-branch fixes, commit/push the isolated branch, then submit the audited `artifacts/alerts-workspace-20261025/checks/request.prepared.json` (40 Jest suites/12 Node files). Read its README for exact source-generation custody. No local product tests. The isolated staging browser is still on sign-in and the user handoff request remains pending.
+
+# Preserved operational programme context
+
 # Five held product areas — implementation active, 24 October 2026
 
 - 25Oct continuation: Web recovery native imageaf5de502 +frozen53/53 +regression33/33 and assembledcapsuleba6bb2c7 SUCCESS; canonical2d633535 SUCCESS, postcaptureacbd2e1c/SLOd9b25772 submitted. Actual archive reconciled correctownedsubject/time but pending. Diagnosticb14 SUCCESS proves wrongambientRPCport3000, nestedownerreplymismatch, controller965Applied but ownedpublicationpending0attempts. Root fixes explicit3TopologyRecordingsconnection keys and nestedreceiptconsumer, noauthweakening. Combinedreadonly66542294 pending. Three held areas staging-proven; Reports recovery/archive finalproof andmasterconsolidation incomplete.

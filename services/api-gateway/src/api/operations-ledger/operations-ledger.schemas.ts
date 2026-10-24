@@ -24,6 +24,32 @@ export type OperationsLedgerScopeQuery = z.infer<
   typeof OperationsLedgerScopeQuerySchema
 >;
 
+export const OperationsLedgerAlertTriageQuerySchema = z.object({
+  incidentId: z.string().trim().min(1).max(200),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+}).strict();
+export type OperationsLedgerAlertTriageQuery = z.infer<typeof OperationsLedgerAlertTriageQuerySchema>;
+
+export const OperationsLedgerReportDataQuerySchema = z.object({
+  siteId: optionalText,
+  areaId: optionalText,
+  section: z.literal('alerts_triage').optional(),
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  cursor: z.string().min(1).max(8192).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+}).superRefine((value, context) => {
+  if (value.section === 'alerts_triage') {
+    if (!value.from || !value.to || Date.parse(value.from) > Date.parse(value.to)) {
+      context.addIssue({ code: 'custom', path: ['from'], message: 'A valid from/to window is required for alert triage' });
+    }
+    if (value.areaId) {
+      context.addIssue({ code: 'custom', path: ['areaId'], message: 'Operational areas cannot filter alert triage' });
+    }
+  }
+});
+export type OperationsLedgerReportDataQuery = z.infer<typeof OperationsLedgerReportDataQuerySchema>;
+
 export const OperationsLedgerAreaBodySchema = z.object({
   id: z.string().trim().min(1).max(160),
   siteId: z.string().trim().min(1).max(160),
@@ -168,6 +194,7 @@ export const OperationsLedgerReportBodySchema = z.object({
         'evidence_health',
         'rule_performance',
         'billing_pending',
+        'alerts_triage',
       ]),
     )
     .min(1),

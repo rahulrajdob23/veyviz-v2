@@ -1736,6 +1736,7 @@ data:
   CONFIG_PROFILE: platform-core
   HOST: 0.0.0.0
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-bootstrap-enabled") | quote }}
   OPERATIONS_LEDGER_HOST: 0.0.0.0
   OPERATIONS_LEDGER_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-mongodb-database") | quote }}

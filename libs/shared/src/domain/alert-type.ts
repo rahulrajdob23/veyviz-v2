@@ -58,6 +58,8 @@ export const AlertTypeDefinitionSchema = z.object({
   key: AlertTypeSchema,
   alertTypeKey: AlertTypeSchema.optional(),
   label: z.string().min(1),
+  shortName: z.string().trim().min(1).max(32).optional(),
+  iconKey: z.string().regex(/^[a-z][a-z0-9-]{0,47}$/).optional(),
   category: AlertCategorySchema,
   description: z.string().optional(),
   thresholds: AlertThresholdsSchema.optional(),
@@ -71,9 +73,12 @@ export const AlertTypeDefinitionSchema = z.object({
 });
 
 export const AlertTaxonomyEntrySchema = AlertTypeDefinitionSchema.pick({
+  id: true,
   key: true,
   tenantId: true,
   label: true,
+  shortName: true,
+  iconKey: true,
   category: true,
   enabled: true,
   isDefault: true,

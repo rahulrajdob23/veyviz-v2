@@ -43,8 +43,14 @@ import {
   ALERTS_OUTBOX_MODEL,
   AlertsWorkflowOutboxSchema,
 } from '../workflow/alerts-outbox.store';
+import { AlertTriageReceiptEntity, AlertTriageReceiptSchema, AlertTriageGenerationEntity, AlertTriageGenerationSchema } from '../models/alert-triage.model';
+import { AlertPreferenceEntity, AlertPreferenceSchema, AlertPreferenceReceiptEntity, AlertPreferenceReceiptSchema } from '../models/alert-preference.model';
 
 const MODEL_DEFINITIONS = [
+  { name: AlertTriageReceiptEntity.name, schema: AlertTriageReceiptSchema },
+  { name: AlertTriageGenerationEntity.name, schema: AlertTriageGenerationSchema },
+  { name: AlertPreferenceEntity.name, schema: AlertPreferenceSchema },
+  { name: AlertPreferenceReceiptEntity.name, schema: AlertPreferenceReceiptSchema },
   { name: TaxonomyOperationEntity.name, schema: TaxonomyOperationSchema },
   { name: AlertEntity.name, schema: AlertSchema },
   { name: AlertIncidentEntity.name, schema: AlertIncidentSchema },

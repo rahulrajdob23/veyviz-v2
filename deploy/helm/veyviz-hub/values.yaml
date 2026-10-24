@@ -909,6 +909,112 @@ mongodbIndexMigrations:
                     - [incidentId, 1]
                     - [ts, -1]
                     - [_id, -1]
+    # Workspace indexes are Alerts-owned and must not enter the shared delivery anchor.
+    - name: alerts-workspace
+      secretPath: ALERTS_URI
+      migrations:
+        - id: 20261025-alerts-workspace-v1
+          collections:
+            - name: alert_triage_receipts
+              indexes:
+                - name: alert_triage_receipt_key_unique
+                  key:
+                    - [tenantId, 1]
+                    - [idempotencyKey, 1]
+                  options:
+                    unique: true
+                - name: alert_triage_incident_version_unique
+                  key:
+                    - [tenantId, 1]
+                    - [incidentId, 1]
+                    - [triageVersion, 1]
+                  options:
+                    unique: true
+            - name: alert_triage_generations
+              indexes:
+                - name: alert_triage_generation_tenant_unique
+                  key:
+                    - [tenantId, 1]
+                  options:
+                    unique: true
+            - name: alert_preferences
+              indexes:
+                - name: alert_preference_authority_unique
+                  key:
+                    - [tenantId, 1]
+                    - [principalId, 1]
+                  options:
+                    unique: true
+            - name: alert_preference_receipts
+              indexes:
+                - name: alert_preference_receipt_key_unique
+                  key:
+                    - [tenantId, 1]
+                    - [principalId, 1]
+                    - [idempotencyKey, 1]
+                  options:
+                    unique: true
+            - name: alerts_workflow_outbox
+              indexes:
+                - name: alerts_outbox_idempotency_unique
+                  key:
+                    - [tenantId, 1]
+                    - [idempotencyKey, 1]
+                  options:
+                    unique: true
+                    partialFilterExpression:
+                      idempotencyKey:
+                        $type: string
+            - name: alert_incidents
+              indexes:
+                - name: alerts_incident_keyset_v1
+                  key:
+                    - [tenantId, 1]
+                    - [lastSeenAt, -1]
+                    - [_id, -1]
+                - name: alerts_incident_camera_keyset_v1
+                  key:
+                    - [tenantId, 1]
+                    - [cameraId, 1]
+                    - [lastSeenAt, -1]
+                    - [_id, -1]
+    - name: operations-ledger-alert-triage
+      secretPath: OPERATIONS_LEDGER_URI
+      migrations:
+        - id: 20261025-operations-alert-triage-v1
+          collections:
+            - name: operations_alert_triage_transitions
+              indexes:
+                - name: operations_alert_triage_transition_unique
+                  key:
+                    - [tenantId, 1]
+                    - [transitionId, 1]
+                  options:
+                    unique: true
+                - name: operations_alert_triage_version_unique
+                  key:
+                    - [tenantId, 1]
+                    - [incidentId, 1]
+                    - [triageVersion, -1]
+                  options:
+                    unique: true
+                - name: operations_alert_triage_camera_time
+                  key:
+                    - [tenantId, 1]
+                    - [cameraId, 1]
+                    - [occurredAt, -1]
+                - name: operations_alert_triage_report_cursor
+                  key:
+                    - [tenantId, 1]
+                    - [occurredAt, -1]
+                    - [transitionId, -1]
+            - name: operations_alert_triage_tenant_fences
+              # createIndex materializes the collection before the first projection transaction.
+              # Native _id_ reports no unique option; declaring unique:true would request a forbidden rebuild.
+              indexes:
+                - name: _id_
+                  key:
+                    - [_id, 1]
     - name: reports
       secretPath: REPORTS_URI
       migrations: *deliveryOutboxIndexMigrations

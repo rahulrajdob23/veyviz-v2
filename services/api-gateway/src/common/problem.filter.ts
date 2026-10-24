@@ -11,6 +11,7 @@ import { ZodError } from 'zod';
 import { AppI18nService } from '../i18n/app-i18n.service';
 import { MediaRangeNotSatisfiableException } from '../services/storage.service';
 import { sanitizeLogText } from './log-sanitization';
+import { extractRpcConflictState } from './rpc-http-error';
 
 type ProblemDetails = {
   type: string;
@@ -21,6 +22,9 @@ type ProblemDetails = {
   traceId?: string;
   errors?: unknown;
   code?: string;
+  currentVersion?: number;
+  currentRevision?: number;
+  currentStatus?: string;
 };
 
 type MongoLikeError = Error & {
@@ -171,6 +175,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
             : this.translateExceptionResponse(response, lang),
           instance,
           ...(code ? { code } : {}),
+          ...(status === HttpStatus.CONFLICT ? extractRpcConflictState(response) : {}),
           errors: this.readErrors(response, lang),
         },
       };

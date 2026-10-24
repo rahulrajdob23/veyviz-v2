@@ -1,0 +1,404 @@
+// Run only in the Cloud Build isolated replica-set fixture, never against staging/customer Mongo.
+import { randomUUID } from 'node:crypto';
+import { createConnection, type ClientSession, type Connection, type Model } from 'mongoose';
+import { of } from 'rxjs';
+import { AppService } from '../app.service';
+import { AlertEntity, AlertSchema } from '../models/alert.model';
+import { AlertTypeEntity, AlertTypeSchema } from '../models/alert-type.model';
+import { CameraEntity, CameraSchema } from '../models/camera.model';
+import { ZoneEntity, ZoneSchema } from '../models/zone.model';
+import { AgentEntity, AgentSchema } from '../models/agent.model';
+import { AlertsIncidentJournalEntity, AlertsIncidentJournalSchema, AlertsIncidentJournalCursorEntity, AlertsIncidentJournalCursorSchema } from '../models/alerts-incident-journal.model';
+import { AlertsIncidentChangeEntity, AlertsIncidentChangeSchema, AlertsIncidentChangeCursorEntity, AlertsIncidentChangeCursorSchema } from '../models/alerts-incident-change.model';
+import { RuleEpisodeOpenSchema } from '../dto/rule-episode.dto';
+import { AlertIncidentEntity, AlertIncidentSchema } from '../models/alert-incident.model';
+import { AlertTriageGenerationEntity, AlertTriageGenerationSchema, AlertTriageReceiptEntity, AlertTriageReceiptSchema } from '../models/alert-triage.model';
+import { AlertPreferenceEntity, AlertPreferenceSchema, AlertPreferenceReceiptEntity, AlertPreferenceReceiptSchema } from '../models/alert-preference.model';
+import { ALERTS_OUTBOX_MODEL, AlertsOutboxStore, AlertsWorkflowOutboxEntity, AlertsWorkflowOutboxSchema } from '../workflow/alerts-outbox.store';
+import { AlertsTriageService } from './alerts-triage.service';
+import { AlertsPreferencesService } from './alerts-preferences.service';
+import { AlertsIncidentJournalService } from './alerts-incident-journal.service';
+import { AlertsIncidentChangesService } from './alerts-incident-changes.service';
+import { AlertTypesService } from './alert-types.service';
+import { ALERT_TRIAGE_EVENT } from '@veyviz/contracts/dist/alerts-workspace';
+import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
+import { AlertsDomainService } from '../domains/alerts/alerts.service';
+import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
+import { TaxonomyOperationService } from './taxonomy-operation.service';
+import { AlertsWorkspaceStore } from './alerts-workspace.store';
+
+const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+function signal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+(uri ? describe : describe.skip)('AR-TRIAGE/PREFS isolated Mongo atomicity and durable retries', () => {
+  const dbName = `alerts_workspace_${randomUUID().replaceAll('-', '')}`;
+  let connection: Connection;
+  let incidents: Model<AlertIncidentEntity>;
+  let receipts: Model<AlertTriageReceiptEntity>;
+  let generations: Model<AlertTriageGenerationEntity>;
+  let outbox: Model<AlertsWorkflowOutboxEntity>;
+  let preferences: Model<AlertPreferenceEntity>;
+  let preferenceReceipts: Model<AlertPreferenceReceiptEntity>;
+  let triage: AlertsTriageService;
+  let prefs: AlertsPreferencesService;
+  let workspace: AlertsWorkspaceStore;
+  const previousInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const command = { tenantId: 'tenant-a', actorId: 'operator-a', allowedCameraIds: ['cam-a'],
+    incidentId: 'incident-a', targetStatus: 'resolved' as const, expectedVersion: 0, idempotencyKey: 'resolve-once' };
+  const scope = { tenantId: 'tenant-a', principalId: 'operator-a' };
+  const preferenceCommand = { expectedRevision: 0, idempotencyKey: 'pin-once', operations: [
+    { op: 'saveView' as const, view: { id: 'view-a', label: 'Camera A', filters: { cameraId: 'cam-a', windowMs: 7200_000 } } },
+    { op: 'pinType' as const, type: 'intrusion' },
+    { op: 'pinTopology' as const, topology: { kind: 'camera' as const, id: 'cam-a' } },
+  ] };
+
+  beforeAll(async () => {
+    connection = await createConnection(uri!, { dbName }).asPromise();
+    const hello = await connection.db!.admin().command({ hello: 1 });
+    if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('AR-TRIAGE/PREFS requires a transactional fixture');
+    incidents = connection.model(AlertIncidentEntity.name, AlertIncidentSchema);
+    receipts = connection.model(AlertTriageReceiptEntity.name, AlertTriageReceiptSchema);
+    generations = connection.model(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
+    outbox = connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
+    preferences = connection.model(AlertPreferenceEntity.name, AlertPreferenceSchema);
+    preferenceReceipts = connection.model(AlertPreferenceReceiptEntity.name, AlertPreferenceReceiptSchema);
+    connection.model(AlertEntity.name, AlertSchema);
+    connection.model(AlertTypeEntity.name, AlertTypeSchema);
+    connection.model(TaxonomyOperationEntity.name, TaxonomyOperationSchema);
+    connection.model(CameraEntity.name, CameraSchema);
+    connection.model(ZoneEntity.name, ZoneSchema);
+    connection.model(AgentEntity.name, AgentSchema);
+    connection.model(AlertsIncidentJournalEntity.name, AlertsIncidentJournalSchema);
+    connection.model(AlertsIncidentJournalCursorEntity.name, AlertsIncidentJournalCursorSchema);
+    connection.model(AlertsIncidentChangeEntity.name, AlertsIncidentChangeSchema);
+    connection.model(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
+    await Promise.all(Object.values(connection.models).map(model => model.init()));
+    workspace = new AlertsWorkspaceStore(generations, incidents, receipts, preferences, preferenceReceipts, outbox);
+    triage = new AlertsTriageService(incidents, receipts, generations, outbox, workspace);
+    prefs = new AlertsPreferencesService(preferences, preferenceReceipts, workspace);
+    process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-alerts-workspace-fixture';
+  }, 30000);
+
+  beforeEach(async () => {
+    jest.restoreAllMocks();
+    await Promise.all(Object.values(connection.models).map(model => model.deleteMany({})));
+    await connection.collection('alerts_daily').deleteMany({});
+    await incidents.create({ id: 'incident-a', tenantId: 'tenant-a', activeMatchKey: 'match-a', cameraId: 'cam-a',
+      status: 'active', severity: 'critical', type: 'intrusion', ruleId: 'rule-a', firstSeenAt: Date.now(), lastSeenAt: Date.now() });
+  });
+
+  afterAll(async () => {
+    jest.restoreAllMocks();
+    if (previousInternalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousInternalToken;
+    if (connection) {
+      if (connection.name !== dbName || !/^alerts_workspace_[a-f0-9]{32}$/.test(dbName)) throw new Error('Refusing foreign fixture cleanup');
+      await connection.dropDatabase();
+      await connection.close();
+    }
+  });
+
+  it('keeps operator resolve through actual episode open/observe/close and starts the next episode unreviewed', async () => {
+    const alerts = connection.model<AlertEntity>(AlertEntity.name);
+    const agents = connection.model<AgentEntity>(AgentEntity.name);
+    const types = connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await agents.create({ id: 'floor-a', tenantId: 'tenant-a', name: 'Fixture floor', siteId: 'site-a', lastSeen: Date.now() });
+    await types.create({ tenantId: 'tenant-a', key: 'workspace-intrusion', label: 'Fixture intrusion',
+      category: 'suspicious', defaultSeverity: 'critical', enabled: true });
+    const journal = new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name), connection.model(AlertsIncidentJournalCursorEntity.name));
+    const changes = new AlertsIncidentChangesService(connection.model(AlertsIncidentChangeEntity.name),
+      connection.model(AlertsIncidentChangeCursorEntity.name), alerts);
+    const topologySend = jest.fn((pattern: { cmd: string }, payload: { tenantId: string; internalToken: string }) => {
+      expect(payload.tenantId).toBe('tenant-a');
+      expect(payload.internalToken).toBe('synthetic-alerts-workspace-fixture');
+      const items = pattern.cmd === 'cameras.registry' ? [{ tenantId: 'tenant-a', id: 'cam-a', cameraId: 'source-camera-a',
+        agentId: 'floor-a', siteId: 'site-a', name: 'Fixture camera', permitted: true }] :
+        pattern.cmd === 'sites.list' ? [{ id: 'site-a', tenantId: 'tenant-a', name: 'Fixture site' }] :
+          pattern.cmd === 'agents.list' ? [{ id: 'floor-a', tenantId: 'tenant-a', siteId: 'site-a', name: 'Fixture floor' }] : [];
+      return of({ tenantId: 'tenant-a', items });
+    });
+    const notify = jest.fn().mockResolvedValue(undefined);
+    // Actual AppService methods and persistence owners; only external topology/notification/media adapters are fixture inputs.
+    // Avoid starting network clients: their deployed configuration/transport remains a separate staging assertion.
+    const owner = Object.assign(Object.create(AppService.prototype), {
+      alertModel: alerts, incidentModel: incidents, triageGenerationModel: generations,
+      cameraModel: connection.model(CameraEntity.name), zoneModel: connection.model(ZoneEntity.name), agentModel: agents,
+      alertTypes: new AlertTypesService(types as never), incidentJournal: journal, incidentChanges: changes,
+      alertsOutbox: new AlertsOutboxStore(outbox), topologyClient: { send: topologySend },
+      notifier: { notify }, storage: { isEnabled: () => false }, watchlistEvents: {}, redis: null,
+      signedUrlCache: new Map(), logger: { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() },
+    }) as AppService;
+    const openedAt = Date.now() - 5000;
+    const opening = RuleEpisodeOpenSchema.parse({ tenantId: 'tenant-a', ruleId: 'rule-owner-a', episodeId: 'episode-a',
+      ruleRevisionId: 'revision-a', ruleHash: 'hash-a', registryId: 'cam-a', cameraId: 'source-camera-a', siteId: 'site-a',
+      calibrationVersion: 1, geometryId: 'geometry-a', geometryRevisionId: 'geometry-revision-a', geometryHash: 'geometry-hash-a',
+      alertTypeKey: 'workspace-intrusion', severityOverride: 'critical', openedAt: new Date(openedAt).toISOString(),
+      sourceEventId: 'episode-open-a', measurementBindingIds: ['object-count'], measuredEvidence: { objectCount: 1 } });
+    const opened = await owner.openRuleEpisode(opening);
+    expect(opened.data.status).toBe('accepted');
+    const incidentId = opened.data.incidentId;
+    const receipt = await triage.transition({ ...command, incidentId });
+    const observed = await owner.observeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId,
+      episodeId: opening.episodeId, sourceEventId: 'episode-observe-a', occurredAt: new Date(openedAt + 1000).toISOString(),
+      measuredEvidence: { objectCount: 2 } });
+    expect(observed.data.incidentId).toBe(incidentId);
+    expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({
+      triageStatus: 'resolved', status: 'active', triageVersion: 1, detectionCount: 2, lastSeenAt: openedAt + 1000,
+    });
+    expect((await triage.history({ ...command, incidentId }))[0]).toMatchObject({ transitionId: receipt.transitionId, triageStatus: 'resolved' });
+    await owner.closeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId, episodeId: opening.episodeId,
+      closedAt: new Date(openedAt + 2000).toISOString(), reason: 'condition_cleared', sourceEventId: 'episode-close-a' });
+    expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({ triageStatus: 'resolved', status: 'closed' });
+    const next = await owner.openRuleEpisode({ ...opening, episodeId: 'episode-b', sourceEventId: 'episode-open-b',
+      openedAt: new Date(openedAt + 3000).toISOString() });
+    expect(next.data.incidentId).not.toBe(incidentId);
+    expect(await owner.getIncidentDetail(next.data.incidentId, 'tenant-a', ['cam-a'])).toMatchObject({
+      triageStatus: 'new', triageVersion: 0, status: 'active', detectionCount: 1,
+    });
+    expect(await receipts.countDocuments({ tenantId: 'tenant-a', incidentId })).toBe(1);
+    expect(await alerts.countDocuments({ tenantId: 'tenant-a', incidentId })).toBe(2);
+    expect(topologySend).toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledTimes(2);
+  }, 30000);
+
+  it('returns an earlier exact receipt before stale-version validation without duplicate audit or effects', async () => {
+    const acknowledge = { ...command, targetStatus: 'acknowledged' as const, idempotencyKey: 'ack-once' };
+    const original = await triage.transition(acknowledge);
+    await triage.transition({ ...command, expectedVersion: 1 });
+    expect(await triage.transition(acknowledge)).toEqual(original);
+    expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(2);
+    expect(await outbox.countDocuments({ tenantId: 'tenant-a' })).toBe(2);
+    expect(await triage.getGeneration('tenant-a')).toBe(2);
+    await expect(triage.transition({ ...acknowledge, note: 'different command' })).rejects.toThrow();
+  });
+
+  it('allows one of two concurrent version-zero transitions and keeps one committed event', async () => {
+    const results = await Promise.allSettled([triage.transition(command), triage.transition({ ...command,
+      targetStatus: 'acknowledged', idempotencyKey: 'other-command' })]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(await receipts.countDocuments({})).toBe(1);
+    expect(await outbox.countDocuments({})).toBe(1);
+    expect(await triage.getGeneration('tenant-a')).toBe(1);
+  });
+
+  it('rolls back state, history and generation when the outbox write fails', async () => {
+    jest.spyOn(outbox, 'create').mockRejectedValueOnce(new Error('fixture outbox write failure') as never);
+    await expect(triage.transition(command)).rejects.toThrow('fixture outbox write failure');
+    expect((await incidents.findOne({ id: 'incident-a' }).lean())?.triageVersion ?? 0).toBe(0);
+    expect(await receipts.countDocuments({})).toBe(0);
+    expect(await generations.countDocuments({})).toBe(0);
+    expect(await outbox.countDocuments({})).toBe(0);
+  });
+
+  it('denies foreign camera/tenant history and retries even when a receipt exists', async () => {
+    await triage.transition(command);
+    await expect(triage.transition({ ...command, allowedCameraIds: ['foreign-camera'] })).rejects.toThrow('Incident not found');
+    await expect(triage.history({ ...command, tenantId: 'tenant-b' })).rejects.toThrow('Incident not found');
+    expect(await receipts.countDocuments({})).toBe(1);
+  });
+
+  it('derives projection status only from the tenant, incident and transition-bound published event without changing history facts', async () => {
+    const original = await triage.transition(command);
+    const stored = await receipts.findOne({ tenantId: 'tenant-a', transitionId: original.transitionId }).lean();
+    await outbox.create([
+      { tenantId: 'tenant-b', aggregateId: 'incident-a', idempotencyKey: original.transitionId,
+        eventType: ALERT_TRIAGE_EVENT, status: 'published', payload: { tenantId: 'tenant-b', incidentId: 'incident-a', transitionId: original.transitionId } },
+      { tenantId: 'tenant-a', aggregateId: 'other-incident', idempotencyKey: 'other-transition',
+        eventType: ALERT_TRIAGE_EVENT, status: 'published', payload: { tenantId: 'tenant-a', incidentId: 'other-incident', transitionId: original.transitionId } },
+      { tenantId: 'tenant-a', aggregateId: 'incident-a', idempotencyKey: 'wrong-key',
+        eventType: ALERT_TRIAGE_EVENT, status: 'published', payload: { tenantId: 'tenant-a', incidentId: 'incident-a', transitionId: original.transitionId } },
+    ]);
+    expect((await triage.history(command))[0].projectionStatus).toBe('pending');
+    const store = new AlertsOutboxStore(outbox);
+    const [claimed] = await store.claimDueByEventType(ALERT_TRIAGE_EVENT);
+    expect(claimed.tenantId).toBe('tenant-a');
+    expect(claimed.aggregateId).toBe('incident-a');
+    await store.markPublished(claimed);
+    expect((await triage.history(command))[0].projectionStatus).toBe('projected');
+    expect(await receipts.findOne({ tenantId: 'tenant-a', transitionId: original.transitionId }).lean()).toEqual(stored);
+    expect(await triage.transition(command)).toEqual(original);
+  });
+
+  it('reads saved filters on another device while isolating other accounts and tenants', async () => {
+    const saved = await prefs.patch(scope, preferenceCommand);
+    const secondDevice = new AlertsPreferencesService(preferences, preferenceReceipts, workspace);
+    expect(await secondDevice.get(scope)).toEqual(saved);
+    expect((await secondDevice.get({ ...scope, principalId: 'other-user' })).savedViews).toEqual([]);
+    expect((await secondDevice.get({ ...scope, tenantId: 'tenant-b' })).typePins).toEqual([]);
+    expect(await prefs.patch(scope, preferenceCommand)).toEqual(saved);
+    expect(await preferenceReceipts.countDocuments({})).toBe(1);
+    await expect(prefs.patch(scope, { ...preferenceCommand, operations: [{ op: 'unpinType', type: 'intrusion' }] })).rejects.toThrow();
+    await expect(prefs.patch(scope, { ...preferenceCommand, idempotencyKey: 'stale-edit' })).rejects.toThrow();
+    expect(await prefs.get(scope)).toEqual(saved);
+  });
+
+  it('rolls back preferences if saving the immutable retry receipt fails', async () => {
+    jest.spyOn(preferenceReceipts, 'create').mockRejectedValueOnce(new Error('fixture receipt failure') as never);
+    await expect(prefs.patch(scope, preferenceCommand)).rejects.toThrow('fixture receipt failure');
+    expect((await prefs.get(scope)).revision).toBe(0);
+    expect(await preferences.countDocuments({})).toBe(0);
+  });
+
+  it('applies unpin, remove and restore operations durably and detects concurrent account edits', async () => {
+    await prefs.patch(scope, preferenceCommand);
+    const results = await Promise.allSettled([prefs.patch(scope, { expectedRevision: 1, idempotencyKey: 'edit-a',
+      operations: [{ op: 'unpinType', type: 'intrusion' }, { op: 'unpinTopology', topology: { kind: 'camera', id: 'cam-a' } },
+        { op: 'removeView', id: 'view-a' }] }), prefs.patch(scope, { expectedRevision: 1, idempotencyKey: 'edit-b',
+      operations: [{ op: 'removeView', id: 'view-b' }] })]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    const current = await prefs.get(scope);
+    expect(current.revision).toBe(2);
+    const restored = await prefs.patch(scope, { expectedRevision: 2, idempotencyKey: 'restore', operations: [{ op: 'restoreDefaultViews' }] });
+    expect(restored.savedViews).toEqual([]);
+    expect(restored.removedDefaultViewIds).toEqual([]);
+  });
+
+  it('purges all new collections and the workflow outbox through the actual handler, retaining another tenant', async () => {
+    await triage.transition(command);
+    await prefs.patch(scope, preferenceCommand);
+    await incidents.create({ id: 'foreign-incident', tenantId: 'tenant-b', activeMatchKey: 'foreign-match', cameraId: 'cam-b',
+      status: 'active', severity: 'critical', type: 'intrusion', ruleId: 'foreign-rule', firstSeenAt: Date.now(), lastSeenAt: Date.now() });
+    await triage.transition({ ...command, tenantId: 'tenant-b', allowedCameraIds: ['cam-b'], incidentId: 'foreign-incident' });
+    const foreignPreferences = await prefs.patch({ ...scope, tenantId: 'tenant-b' }, preferenceCommand);
+    const alerts = connection.model<AlertEntity>(AlertEntity.name);
+    const types = connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    const taxonomyOperations = new TaxonomyOperationService(connection.model(TaxonomyOperationEntity.name), types as never);
+    const changes = new AlertsIncidentChangesService(connection.model(AlertsIncidentChangeEntity.name),
+      connection.model(AlertsIncidentChangeCursorEntity.name), alerts);
+    const domain = new AlertsDomainService({} as never, new AlertTypesService(types as never, taxonomyOperations),
+      {} as never, {} as never, {} as never, undefined, new AlertsOutboxStore(outbox), alerts, types, changes, triage, prefs, workspace);
+    const purge = { internalToken: 'synthetic-alerts-workspace-fixture', tenantId: 'tenant-a', purgeId: 'purge-fixture' };
+    const incidentBefore = await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean();
+    const foreignBefore = await Promise.all(Object.values(connection.models).map(model => model.find({ tenantId: 'tenant-b' }).sort({ _id: 1 }).lean().exec()));
+    const purgedWorkspace = jest.spyOn(workspace, 'purgeTenant');
+    const result = await domain.purgeTenant(purge);
+    expect(await purgedWorkspace.mock.results[0].value).toMatchObject({ alertIncidentTriageCleared: 1,
+      alertTriageReceipts: 1, alertPreferences: 1, alertPreferenceReceipts: 1, triageWorkflowOutboxDeleted: 1 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('Actual owner purge failed');
+    expect(Object.keys(result.deleted).sort()).toEqual([...TENANT_PURGE_OWNED_COLLECTIONS['alerts.tenant.purge']].sort());
+    expect(result.deleted).toMatchObject({ alertTriageReceipts: 1,
+      alertPreferences: 1, alertPreferenceReceipts: 1, alertsWorkflowOutbox: 1 });
+    expect(result.deleted).not.toHaveProperty('alertTriageGenerations');
+    const firstFence = await generations.findOne({ tenantId: 'tenant-a' }).lean();
+    expect(firstFence).toMatchObject({ generation: 2, purgedAt: expect.any(Date) });
+    const retried = await domain.purgeTenant(purge);
+    expect(retried.ok && Object.values(retried.deleted).every(count => count === 0)).toBe(true);
+    const repeatedFence = await generations.findOne({ tenantId: 'tenant-a' }).lean();
+    expect(repeatedFence?.generation).toBe(3);
+    expect(repeatedFence?.purgedAt).toEqual(firstFence?.purgedAt);
+    await expect(triage.getGeneration('tenant-a')).rejects.toThrow('Alerts workspace has been purged');
+    await expect(triage.history(command)).rejects.toThrow('Alerts workspace has been purged');
+    await expect(prefs.get(scope)).rejects.toThrow('Alerts workspace has been purged');
+    await expect(triage.transition(command)).rejects.toThrow('Alerts workspace has been purged');
+    await expect(prefs.patch(scope, preferenceCommand)).rejects.toThrow('Alerts workspace has been purged');
+    expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await receipts.countDocuments({ tenantId: 'tenant-b' })).toBe(1);
+    expect(await triage.getGeneration('tenant-b')).toBe(1);
+    expect(await prefs.get({ ...scope, tenantId: 'tenant-b' })).toEqual(foreignPreferences);
+    expect(await outbox.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await outbox.countDocuments({ tenantId: 'tenant-b' })).toBe(1);
+    const expectedIncident = { ...incidentBefore };
+    for (const field of ['triageStatus', 'triageVersion', 'triageUpdatedAt', 'triageUpdatedBy', 'lastTriageTransitionId'] as const) delete expectedIncident[field];
+    expect(await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean()).toEqual(expectedIncident);
+    expect(await Promise.all(Object.values(connection.models).map(model => model.find({ tenantId: 'tenant-b' }).sort({ _id: 1 }).lean().exec()))).toEqual(foreignBefore);
+  });
+
+  it('blocks an already authorized triage request resumed after a purge commits', async () => {
+    const ready = signal(), resume = signal();
+    const seam = triage as unknown as { authorizedIncident: (tenantId: string, incidentId: string, cameras: string[], session?: ClientSession) => Promise<AlertIncidentEntity> };
+    const authorize = seam.authorizedIncident.bind(triage);
+    let paused = false;
+    jest.spyOn(seam, 'authorizedIncident').mockImplementation(async (...args) => {
+      const incident = await authorize(...args);
+      if (!args[3] && !paused) { paused = true; ready.resolve(); await resume.promise; }
+      return incident;
+    });
+    const pending = triage.transition(command);
+    await ready.promise;
+    try { await workspace.purgeTenant('tenant-a'); }
+    finally { resume.resolve(); }
+    await expect(pending).rejects.toThrow('Alerts workspace has been purged');
+    expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await outbox.countDocuments({ tenantId: 'tenant-a', eventType: ALERT_TRIAGE_EVENT })).toBe(0);
+    expect((await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean())?.triageStatus).toBeUndefined();
+  });
+
+  it('blocks an authenticated preference request paused before its first fence write until after purge', async () => {
+    const ready = signal(), resume = signal();
+    const seam = workspace as unknown as { transaction: (tenantId: string, operation: (session: ClientSession) => Promise<unknown>, purge?: boolean) => Promise<unknown> };
+    const transaction = seam.transaction.bind(workspace);
+    let paused = false;
+    jest.spyOn(seam, 'transaction').mockImplementation(async (...args) => {
+      if (!args[2] && !paused) { paused = true; ready.resolve(); await resume.promise; }
+      return transaction(...args);
+    });
+    const pending = prefs.patch(scope, preferenceCommand);
+    await ready.promise;
+    try { await workspace.purgeTenant('tenant-a'); }
+    finally { resume.resolve(); }
+    await expect(pending).rejects.toThrow('Alerts workspace has been purged');
+    expect(await preferences.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+  });
+
+  it('serializes a purge racing the first preference write when no generation fence exists yet', async () => {
+    expect(await generations.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    const results = await Promise.allSettled([workspace.purgeTenant('tenant-a'), prefs.patch(scope, preferenceCommand)]);
+    expect(results[0].status).toBe('fulfilled');
+    expect(await generations.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+    expect((await generations.findOne({ tenantId: 'tenant-a' }).lean())?.purgedAt).toBeInstanceOf(Date);
+    expect(await preferences.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+    await expect(prefs.patch(scope, preferenceCommand)).rejects.toThrow('Alerts workspace has been purged');
+  });
+
+  it.each(['triage', 'preferences'] as const)('reconciles a lost successful %s commit reply only inside the next fenced transaction', async (kind) => {
+    const startSession = connection.startSession.bind(connection);
+    let loseReply = true;
+    jest.spyOn(connection, 'startSession').mockImplementation(async (...args) => {
+      const session = await startSession(...args);
+      const commit = session.commitTransaction.bind(session);
+      jest.spyOn(session, 'commitTransaction').mockImplementation(async () => {
+        await commit();
+        if (loseReply) {
+          loseReply = false;
+          throw Object.assign(new Error('fixture lost commit reply'), { hasErrorLabel: (label: string) => label === 'UnknownTransactionCommitResult' });
+        }
+      });
+      return session;
+    });
+    if (kind === 'triage') {
+      const original = await triage.transition(command);
+      expect(await triage.transition(command)).toEqual(original);
+      expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+      expect(await outbox.countDocuments({ tenantId: 'tenant-a', eventType: ALERT_TRIAGE_EVENT })).toBe(1);
+      expect(await triage.getGeneration('tenant-a')).toBe(1);
+    } else {
+      const original = await prefs.patch(scope, preferenceCommand);
+      expect(await prefs.patch(scope, preferenceCommand)).toEqual(original);
+      expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+      expect((await prefs.get(scope)).revision).toBe(1);
+    }
+    expect(loseReply).toBe(false);
+  });
+
+  it('rolls the fence, incident field clearing and deletes back if workspace purge fails', async () => {
+    await triage.transition(command);
+    await prefs.patch(scope, preferenceCommand);
+    const before = await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean();
+    jest.spyOn(preferences, 'deleteMany').mockReturnValue({ session: jest.fn().mockReturnThis(), maxTimeMS: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockRejectedValue(new Error('fixture workspace purge failure')) } as never);
+    await expect(workspace.purgeTenant('tenant-a')).rejects.toThrow('fixture workspace purge failure');
+    expect((await generations.findOne({ tenantId: 'tenant-a' }).lean())?.purgedAt).toBeUndefined();
+    expect(await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean()).toEqual(before);
+    expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+    expect(await outbox.countDocuments({ tenantId: 'tenant-a', eventType: ALERT_TRIAGE_EVENT })).toBe(1);
+    expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+  });
+});

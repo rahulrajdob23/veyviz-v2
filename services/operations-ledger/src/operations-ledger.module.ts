@@ -6,15 +6,21 @@ import { OperationsLedgerHealthController } from './operations-ledger-health.con
 import { OperationsLedgerService } from './operations-ledger.service';
 import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
 import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.service';
+import { AlertsTriageProjectionController } from './alerts-triage-projection.controller';
+import { AlertsTriageProjectionService } from './alerts-triage-projection.service';
+import { AlertsTriageReportService } from './alerts-triage-report.service';
 
 @Module({
   imports: [OperationsLedgerMongoModule],
   controllers: [
+    AlertsTriageProjectionController,
     OperationsLedgerCommandController,
     OperationsLedgerHealthController,
     OperationsLedgerObservabilityController,
   ],
   providers: [
+    AlertsTriageProjectionService,
+    AlertsTriageReportService,
     OperationsLedgerService,
     OperationsLedgerDomainService,
     OperationsLedgerTenantPurgeService,

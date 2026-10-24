@@ -3,7 +3,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
 }));
 
 import { of, throwError } from 'rxjs';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { OperationsLedgerService } from './operations-ledger.service';
 
@@ -17,6 +17,74 @@ describe('OperationsLedgerService', () => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     delete process.env.VV_TENANT_MENU_CONFIG_JSON;
+  });
+
+  it('reads incident triage through explicit Ledger permission and IAM camera scope', async () => {
+    const response = { items: [], latest: null, total: 0, generatedAt: 1000 };
+    const send = jest.fn().mockReturnValue(of(response));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    await expect(service.listAlertTriage({ tenantId: 'tenant-a', query: { incidentId: 'incident-a', limit: 20 } })).resolves.toEqual(response);
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', permissionId: 'operations.ledger.read', requireExplicitCameraIds: true,
+    }));
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.alert-triage.list.v1' }, expect.objectContaining({
+      tenantId: 'tenant-a', incidentId: 'incident-a', limit: 20,
+      allowedCameraIds: ['cam-1'], permissionId: 'operations.ledger.read', internalToken: 'test-token',
+    }));
+  });
+
+  it('does not bypass the tenant module gate for the new triage reader', async () => {
+    process.env.VV_TENANT_MENU_CONFIG_JSON = JSON.stringify({ 'tenant-a': { topLevel: { operationsLedger: false } } });
+    const send = jest.fn().mockReturnValue(of([]));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn() };
+    const service = new OperationsLedgerService(objectAuth as never);
+    await expect(service.listAlertTriage({ tenantId: 'tenant-a', query: { incidentId: 'incident-a' } })).rejects.toThrow(ForbiddenException);
+    expect(send).not.toHaveBeenCalled();
+    expect(objectAuth.resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it('forwards the dedicated triage report query and keeps the legacy report request compatible', async () => {
+    const send = jest.fn().mockReturnValue(of([]));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    const query = { siteId: 'site-a', section: 'alerts_triage' as const, from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z', cursor: 'opaque', limit: 20 };
+    await service.reportData({ tenantId: 'tenant-a', query });
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.report_data' }, expect.objectContaining({
+      tenantId: 'tenant-a', ...query, allowedCameraIds: ['cam-1'], internalToken: 'test-token',
+    }));
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenLastCalledWith(expect.objectContaining({ permissionId: 'operations.reports.run', requireExplicitCameraIds: true }));
+    objectAuth.resolveAllowedCameraIds.mockResolvedValue(undefined as never);
+    await expect(service.reportData({ tenantId: 'tenant-a', query: { siteId: 'site-a' } })).resolves.toEqual([]);
+    expect(objectAuth.resolveAllowedCameraIds.mock.calls[1][0]).not.toHaveProperty('requireExplicitCameraIds');
+  });
+
+  it('requests exact camera scope only when creating a report containing the triage section', async () => {
+    const send = jest.fn().mockReturnValue(of({ id: 'report-a' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    await service.createReport({ tenantId: 'tenant-a', body: {
+      siteId: 'site-a', from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z',
+      areaIds: [], sections: ['alerts_triage'],
+    } });
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({ permissionId: 'operations.reports.run', requireExplicitCameraIds: true }));
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.reports.create' }, expect.objectContaining({ body: expect.objectContaining({ sections: ['alerts_triage'] }), allowedCameraIds: ['cam-1'] }));
+  });
+
+  it.each(['triage', 'legacy'] as const)('preserves a bounded owner conflict code through the %s RPC error mapping', async (reader) => {
+    const send = jest.fn().mockReturnValue(throwError(() => ({ statusCode: 409, code: 'ALERT_TRIAGE_TRANSITION_CONFLICT', message: 'Stored receipt conflicts' })));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new OperationsLedgerService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) } as never);
+    const request = reader === 'triage'
+      ? service.listAlertTriage({ tenantId: 'tenant-a', query: { incidentId: 'incident-a' } })
+      : service.listEvents({ tenantId: 'tenant-a', query: {} });
+    const error = await request.catch(value => value);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.getResponse()).toMatchObject({ statusCode: 409, code: 'ALERT_TRIAGE_TRANSITION_CONFLICT' });
   });
 
   it('targets the operations-ledger owner service before analytics compatibility', async () => {

@@ -6,11 +6,161 @@ import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { AlertsService } from './alerts.service';
 import { AlertsListQuerySchema } from '../../dto/common';
+import { HttpException, UnauthorizedException } from '@nestjs/common';
+import type { RequestUser } from '../../auth/types';
+import { AlertPreferencesPatchSchema, AlertTriageRequestSchema } from '@veyviz/contracts/dist/alerts-workspace';
 
 const mockedCreateInternalTcpClient =
   createInternalTcpClient as jest.MockedFunction<
     typeof createInternalTcpClient
   >;
+
+describe('AlertsService workspace caller contract', () => {
+  const user: RequestUser = {
+    sub: 'operator-1', tenantId: 'tenant-a', principalType: 'user',
+    principalIds: ['operator-1', 'group-soc'], roles: ['viewer'],
+    permissions: ['alerts.alerts.read', 'alerts.alerts.write'], raw: {},
+  };
+  const triage = AlertTriageRequestSchema.parse({
+    targetStatus: 'acknowledged', expectedVersion: 3, idempotencyKey: 'triage-1',
+  });
+  const preferences = AlertPreferencesPatchSchema.parse({
+    expectedRevision: 4, idempotencyKey: 'preferences-1',
+    operations: [{ op: 'pinType', type: 'intrusion' }],
+  });
+  function setup(response: unknown = { ok: true }) {
+    const send = jest.fn().mockReturnValue(of(response));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const resolveAllowedCameraIds = jest.fn().mockResolvedValue(['cam-allowed']);
+    const service = new AlertsService({ resolveAllowedCameraIds } as never,
+      { currentLocale: () => 'en' } as never, {} as never);
+    return { service, send, resolveAllowedCameraIds };
+  }
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+  });
+
+  it('forwards an out-of-scope cursor camera with authorized scope and preserves the complete owner metadata', async () => {
+    const response = { data: [], meta: {
+      page: 1, limit: 25, total: 0, window: { from: 1000, to: 2000 },
+      generatedAt: 2001, hasMore: false, nextCursor: null, detectionCount: 0,
+    } };
+    const { service, send, resolveAllowedCameraIds } = setup(response);
+    const query = AlertsListQuerySchema.parse({ view: 'incidents', projection: 'summary',
+      pagination: 'cursor', cursor: 'opaque-cursor', cameraId: 'cam-denied',
+      triageStatus: 'new', topologyKind: 'site', topologyId: 'site-a',
+      olderCritical: 'true', windowMs: '7200000', limit: '25' });
+    await expect(service.list(query, 'tenant-a', user, '10.0.0.8')).resolves.toEqual(response);
+    expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user',
+      ['operator-1', 'group-soc'], 'alerts.alerts.read', '10.0.0.8');
+    expect(send).toHaveBeenCalledWith({ cmd: 'alerts.list' }, expect.objectContaining({
+      tenantId: 'tenant-a', query: { ...query, cameraId: 'cam-denied', cameraIds: ['cam-allowed'] },
+    }));
+  });
+
+  it('derives lifecycle actor and authorized write cameras from the authenticated principal', async () => {
+    const { service, send, resolveAllowedCameraIds } = setup();
+    await service.transitionIncident('incident-1', triage, 'tenant-a', user, '10.0.0.8');
+    expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user',
+      ['operator-1', 'group-soc'], 'alerts.alerts.write', '10.0.0.8');
+    expect(send).toHaveBeenCalledWith({ cmd: 'alerts.incidents.lifecycle.v1' }, {
+      tenantId: 'tenant-a', id: 'incident-1', body: triage, actorId: 'operator-1',
+      actorType: 'user', permissionId: 'alerts.alerts.write', allowedCameraIds: ['cam-allowed'],
+      internalToken: 'test-internal-token',
+    });
+    expect(AlertTriageRequestSchema.safeParse({ ...triage, actorId: 'forged' }).success).toBe(false);
+  });
+
+  it('derives preferences identity from the principal for both reads and writes', async () => {
+    const { service, send, resolveAllowedCameraIds } = setup();
+    await service.preferences('tenant-a', user, '10.0.0.8');
+    await service.updatePreferences(preferences, 'tenant-a', user, '10.0.0.8');
+    expect(send).toHaveBeenNthCalledWith(1, { cmd: 'alerts.preferences.get.v1' }, {
+      tenantId: 'tenant-a', principalId: 'operator-1', permissionId: 'alerts.alerts.read',
+      internalToken: 'test-internal-token',
+    });
+    expect(send).toHaveBeenNthCalledWith(2, { cmd: 'alerts.preferences.patch.v1' }, {
+      tenantId: 'tenant-a', principalId: 'operator-1', permissionId: 'alerts.alerts.read',
+      body: preferences, internalToken: 'test-internal-token',
+    });
+    expect(resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    expect(AlertPreferencesPatchSchema.safeParse({ ...preferences, principalId: 'forged' }).success).toBe(false);
+  });
+
+  it('facets forward workspace filters with server-authorized read cameras', async () => {
+    const response = { window: { from: 1000, to: 2000 }, generatedAt: 2001,
+      total: 0, detectionCount: 0, olderCriticalCount: 0,
+      dimensions: { severity: [], category: [], type: [], topology: [] } };
+    const { service, send } = setup(response);
+    const query = AlertsListQuerySchema.parse({ view: 'incidents', pagination: 'cursor',
+      topologyKind: 'floor', topologyId: 'floor-a', triageStatus: 'acknowledged', windowMs: '7200000' });
+    await expect(service.facets(query, 'tenant-a', user)).resolves.toEqual(response);
+    expect(send).toHaveBeenCalledWith({ cmd: 'alerts.incidents.facets.v1' }, {
+      tenantId: 'tenant-a', permissionId: 'alerts.alerts.read',
+      query: { ...query, cameraIds: ['cam-allowed'] }, internalToken: 'test-internal-token',
+    });
+  });
+
+  it.each([
+    undefined,
+    { ...user, sub: ' ' },
+    { ...user, principalType: 'device' as const },
+    { ...user, principalType: 'client' as const },
+    { ...user, tenantId: 'tenant-b' },
+  ])('refuses an absent, machine or mismatched workspace principal before owner calls (%p)', async (principal) => {
+    const { service, send, resolveAllowedCameraIds } = setup();
+    const query = AlertsListQuerySchema.parse({ view: 'incidents', pagination: 'cursor' });
+    for (const call of [
+      () => service.list(query, 'tenant-a', principal),
+      () => service.facets(query, 'tenant-a', principal),
+      () => service.transitionIncident('incident-1', triage, 'tenant-a', principal),
+      () => service.preferences('tenant-a', principal),
+      () => service.updatePreferences(preferences, 'tenant-a', principal),
+    ]) await expect(call()).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(send).not.toHaveBeenCalled();
+    expect(resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { operation: 'lifecycle', conflict: { code: 'TRIAGE_VERSION_CONFLICT', currentVersion: 5 } },
+    { operation: 'lifecycle', conflict: { code: 'INVALID_TRANSITION', currentStatus: 'resolved' } },
+    { operation: 'preferences', conflict: { code: 'PREFERENCE_REVISION_CONFLICT', currentRevision: 8 } },
+  ])('preserves owner 409 conflict state for $conflict.code', async ({ operation, conflict }) => {
+    const { service, send } = setup();
+    send.mockReturnValue(throwError(() => ({ error: { response: {
+      statusCode: 409, message: 'Reload before retrying', ...conflict,
+    } } })));
+    const promise = operation === 'lifecycle'
+      ? service.transitionIncident('incident-1', triage, 'tenant-a', user)
+      : service.updatePreferences(preferences, 'tenant-a', user);
+    await expect(promise.catch((error: unknown) => {
+      expect(error).toBeInstanceOf(HttpException);
+      return { status: (error as HttpException).getStatus(), body: (error as HttpException).getResponse() };
+    })).resolves.toEqual({ status: 409, body: {
+      statusCode: 409, message: 'Reload before retrying', ...conflict,
+    } });
+  });
+
+  it('rewrites cursor media and removes payload signed URLs without losing owner metadata', async () => {
+    const rawUrl = 'https://storage.googleapis.com/private/image.jpg?X-Goog-Signature=private';
+    const meta = { page: 1, limit: 50, total: 1, window: { from: 1000, to: 2000 },
+      generatedAt: 2001, hasMore: true, nextCursor: 'opaque-next', detectionCount: 7 };
+    const { service } = setup({ data: [{ id: 'incident-1', snapshotUrl: rawUrl,
+      latestImage: { sourceEventId: 'event-1', url: rawUrl }, alertRecordingUrl: rawUrl,
+      payload: { snapshotUrl: rawUrl, alertRecordingUrl: rawUrl, signedUrl: rawUrl, signedReadUrl: rawUrl },
+    }], meta });
+    const result = await service.list(AlertsListQuerySchema.parse({ view: 'incidents', pagination: 'cursor' }), 'tenant-a', user);
+    expect(result).toMatchObject({ meta, data: [{ snapshotUrl: '/web-api/media/alerts/event-1/preview',
+      latestImage: { url: '/web-api/media/alerts/event-1/preview' },
+      alertRecordingUrl: '/web-api/media/alerts/incident-1/clip',
+      payload: { snapshotUrl: '/web-api/media/alerts/incident-1/preview', alertRecordingUrl: '/web-api/media/alerts/incident-1/clip' },
+    }] });
+    expect(JSON.stringify(result)).not.toContain(rawUrl);
+    expect(JSON.stringify(result)).not.toContain('signedUrl');
+    expect(JSON.stringify(result)).not.toContain('signedReadUrl');
+  });
+});
 
 describe('AlertsService taxonomy catalog', () => {
   beforeEach(() => {

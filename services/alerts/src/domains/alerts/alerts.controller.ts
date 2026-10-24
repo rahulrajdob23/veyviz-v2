@@ -51,6 +51,26 @@ export class AlertsDomainController {
     return this.alertsService.incidentCameraCounts(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.incidents.facets.v1' })
+  incidentFacets(@Payload() payload: AlertsControllerPayload<'incidentFacets'>) {
+    return this.alertsService.incidentFacets(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.incidents.lifecycle.v1' })
+  transitionIncident(@Payload() payload: AlertsControllerPayload<'transitionIncident'>) {
+    return this.alertsService.transitionIncident(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.preferences.get.v1' })
+  getPreferences(@Payload() payload: AlertsControllerPayload<'getPreferences'>) {
+    return this.alertsService.getPreferences(payload);
+  }
+
+  @MessagePattern({ cmd: 'alerts.preferences.patch.v1' })
+  patchPreferences(@Payload() payload: AlertsControllerPayload<'patchPreferences'>) {
+    return this.alertsService.patchPreferences(payload);
+  }
+
   @MessagePattern({ cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail })
   detail(@Payload() payload: AlertsControllerPayload<'detail'>) {
     return this.alertsService.detail(payload);

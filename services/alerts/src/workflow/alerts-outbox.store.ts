@@ -25,6 +25,9 @@ export class AlertsWorkflowOutboxEntity {
   @Prop({ type: Object, required: true })
   payload!: Record<string, unknown>;
 
+  @Prop()
+  idempotencyKey?: string;
+
   @Prop({ required: true, default: 'pending', index: true })
   status!: AlertsOutboxStatus;
 
@@ -62,6 +65,11 @@ export const AlertsWorkflowOutboxSchema = SchemaFactory.createForClass(
 
 AlertsWorkflowOutboxSchema.index({ tenantId: 1, status: 1, nextAttemptAt: 1 });
 AlertsWorkflowOutboxSchema.index({ tenantId: 1, eventType: 1, aggregateId: 1 });
+AlertsWorkflowOutboxSchema.index(
+  { tenantId: 1, idempotencyKey: 1 },
+  { unique: true, name: 'alerts_outbox_idempotency_unique',
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } } },
+);
 // Serves claimDueByEventType (eventType + status:'pending' + nextAttemptAt, sorted by
 // {nextAttemptAt, createdAt}) and the eventType+status prefix of recoverStaleClaimsByEventType.
 // Neither query carries tenantId, so the tenant-prefixed indexes above cannot serve them.
@@ -588,6 +596,11 @@ export class AlertsOutboxStore {
         $unset: { lastError: '' },
       },
     );
+  }
+
+  async purgeTenant(tenantIdValue: string) {
+    const tenantId = this.requireTenant(tenantIdValue);
+    return this.outboxModel.deleteMany({ tenantId }).exec();
   }
 
   async runReplayFailedProof({

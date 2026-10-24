@@ -1,0 +1,51 @@
+# Alerts workspace redesign — implementation in progress
+
+User-authorized result: rebuild the Alerts tab to match the supplied 1707×880 screenshot and `veyviz_web_alerts_multi_dimensional_1_click_triage_ui.html`, with real Veyviz data and durable actions. Approved plan is the oracle; the attached agent confession is execution guidance, not permission to change scope.
+
+This is a new Alerts redesign assignment. These work IDs do not replace or award any historical programme family.
+
+## Ownership and current state
+
+- Source: isolated `codex/alerts-workspace-20261025`, base `c372bc0bee639e6c302da2860683837aa07fdbd6`.
+- Root: contracts, Gateway/BFF, model registration, migrations, integration and evidence. Workers: UI, Alerts reads, triage/preferences, Ledger projection and taxonomy, with disjoint file ownership.
+- Existing held-five chat retains its primary checkout and current release/effect ownership. No concurrent staging mutation by this task. Root must establish a free release window and reconcile the latest deployed baseline before submitting any rollout.
+- Current deployed version and actual actor/resources must be read back before release/acceptance; historical release209 is context, not a current measurement.
+- No local server, compiler, database, dependency bridge or product-test harness. Server checks in Cloud Build; visible journeys directly in staging browser.
+- No task Cloud job or staging effect has yet occurred.
+
+## Acceptance ledger
+
+All rows start **PENDING**. Track source-fixed, Cloud-check-proven, deployed and actual-user-proven separately. No build/smoke/sample awards a row. Preserve failed evidence before any changed retry.
+
+| ID | Required original result and variants | Evidence destination |
+| --- | --- | --- |
+| AR-VISUAL | Screenshot geometry/density/colours/typography, four facets, 50/50 queue-inspector, reference state at1707×880; dark/light;1024px breakpoint and smaller-screen Queue/Inspector | artifacts/alerts-workspace-20261025/ui/ |
+| AR-READ | All filter intersections and self-excluding CHML counts; same queue/facet window; incident vs detection totals; explicit OlderC; zero/unassigned topology;500-type catalogue;100k+ history | artifacts/alerts-workspace-20261025/read/ |
+| AR-CURSOR | Keyset ties, next-page/filter/scope binding, expiry/invalid errors, live refresh/selection/deduplication; legacy page callers retain behavior | artifacts/alerts-workspace-20261025/read/ |
+| AR-PREFS | Same-account cross-device save/remove/restore and type/topology pins; other-account/tenant isolation; conflicting edits preserved; lost-response replay | artifacts/alerts-workspace-20261025/triage/ |
+| AR-TRIAGE | One-click Ack/Resolve persists; actual continued detection preserves resolved state; real new episode unreviewed; competing actors, retries, transaction rollback; unauthorized camera/tenant refusals | artifacts/alerts-workspace-20261025/triage/ |
+| AR-EVIDENCE | Real snapshot/clip/live, floating window lifecycle, pivot chips, actual grouped detections; unavailable states; capability/permission-gated PTZ; playback stops on scope loss | artifacts/alerts-workspace-20261025/ui/ |
+| AR-AUDIT | One immutable transition received once by Ledger; out-of-order delivery preserves latest state; history remains Alerts-authorized; full Ledger/report gating preserved; projection freshness honest | artifacts/alerts-workspace-20261025/ledger/ |
+| AR-TAXONOMY | Allowed administrator saves icon/short name and sees readback/reload; other users refused; existing policy/defaults/settings retained | artifacts/alerts-workspace-20261025/taxonomy/ |
+| AR-RELEASE | Complete submitted source/tests/fixtures/config audited; affected Cloud checks and digest images; canonical staging rollout/convergence; actual browser journeys and auth/protected-route regressions; prior-digest rollback references; final Git reconciliation | artifacts/alerts-workspace-20261025/release/ |
+
+## Decisions locked by the user and plan
+
+- Full visual and functional redesign; no silent reduction to existing UI with connected buttons.
+- Resolve stays resolved during continued detection and shows “Still being detected”; a new episode starts unreviewed. Machine state remains independent.
+- Saved views follow authenticated tenant/account. One-click triage has no mandatory reason modal or added reopen feature.
+- Preserve customer Ledger capability gate and discarded rule engine. New triage projection is separate from old required-topology event schema.
+- Window is server-established and shared by queue/facets/cursor until refresh. Five-second cache freshness is not a frozen live-data guarantee or cached authorization.
+- Tenant purge fences new triage and preference writes on a retained Alerts-local tenant generation record; Ledger retains its independent delivery fence. Only minimal tenant identity/counters/purge time remain. New incident triage fields are unset without deleting legacy incident authority; this does not establish complete legacy incident erasure. Actual concurrent-purge proof remains required.
+
+## Advance gates
+
+1. Source gate: inspect actual caller, contracts, transport, receiving owner, persistence, configuration and UI readback together. Review every submitted check input before spending on Cloud execution.
+2. Check gate: actual Cloud result with exact source/fixture custody; missing/skipped prerequisites remain pending. Reuse qualified unchanged inputs.
+3. Release gate: one effect owner; exact deployed baseline, previous digests and reviewed changes; canonical Cloud/Helm path with waited convergence. Reconcile actual effects after ambiguous responses before retrying.
+4. Acceptance gate: current staging actor, resource and scope plus original positive/negative variants and independent saved-state evidence. Source/test/build/deployment are supporting evidence only.
+5. Retry gate: after one failed correction, require discriminating evidence and bounded independent judgment before another paid retry. Keep product/test/tooling/missing-input failures distinct.
+
+Budget checkpoint: reassess at the first integrated source/check slice. The36–84 elapsed-hour estimate is provisional, not a completion or spending guarantee. No fixed monetary/token allowance was supplied.
+
+Final source review found an unassigned-pin identity collision and a late-write tenant-purge race. Both source repairs are written; targeted backend review found no further introduced defect. The UI also clears caches, stale actions and floating media on the purge refusal. The prepared focused package contains40 Jest suites and12 Node files; no tests, staging rollout or original acceptance variants have passed yet.

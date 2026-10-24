@@ -145,6 +145,23 @@ export function extractRpcErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
+export function extractRpcConflictState(error: unknown): Record<string, number | string> {
+  const result: Record<string, number | string> = {};
+  for (const record of walkRpcErrorRecords(error)) {
+    for (const key of ['currentVersion', 'currentRevision'] as const) {
+      const value = record[key];
+      if (Number.isSafeInteger(value) && (value as number) >= 0 && result[key] === undefined) {
+        result[key] = value as number;
+      }
+    }
+    if (typeof record.currentStatus === 'string' &&
+        ['new', 'acknowledged', 'resolved'].includes(record.currentStatus) && result.currentStatus === undefined) {
+      result.currentStatus = record.currentStatus;
+    }
+  }
+  return result;
+}
+
 export function extractRpcErrorMessage(error: unknown): string | undefined {
   for (const record of walkRpcErrorRecords(error)) {
     for (const key of ['message', 'detail', 'error_description']) {

@@ -22,6 +22,10 @@ import { AlertsWatchlistProjectionDispatcher } from '../services/alerts-watchlis
 import { WatchlistMatchReconciliationService } from '../services/watchlist-match-reconciliation.service';
 import { AlertsIncidentJournalService } from '../services/alerts-incident-journal.service';
 import { AlertsIncidentChangesService } from '../services/alerts-incident-changes.service';
+import { AlertsTriageService } from '../services/alerts-triage.service';
+import { AlertsPreferencesService } from '../services/alerts-preferences.service';
+import { AlertsTriageProjectionDispatcher } from '../services/alerts-triage-projection-dispatcher';
+import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -33,6 +37,10 @@ import { AlertsIncidentChangesService } from '../services/alerts-incident-change
     AlertsMediaOwnerController,
   ],
   providers: [
+    AlertsWorkspaceStore,
+    AlertsTriageService,
+    AlertsPreferencesService,
+    AlertsTriageProjectionDispatcher,
     TaxonomyOperationService,
     AppService,
     NotificationService,

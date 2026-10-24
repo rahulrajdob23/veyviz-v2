@@ -37,6 +37,12 @@ export class AlertTypeEntity {
   @Prop({ required: true, index: true })
   label!: string;
 
+  @Prop({ trim: true, minlength: 1, maxlength: 32 })
+  shortName?: string;
+
+  @Prop({ match: /^[a-z][a-z0-9-]{0,47}$/ })
+  iconKey?: string;
+
   @Prop({ required: true, enum: ['operational', 'suspicious'] })
   category!: 'operational' | 'suspicious';
 

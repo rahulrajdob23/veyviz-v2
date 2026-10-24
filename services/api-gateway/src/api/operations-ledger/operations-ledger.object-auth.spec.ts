@@ -1,6 +1,35 @@
 import { OperationsLedgerObjectAuth } from './operations-ledger.object-auth';
 
 describe('OperationsLedgerObjectAuth', () => {
+  it('enumerates fresh IAM cameras for explicit triage scope despite a global token permission', async () => {
+    const permissionsResolver = {
+      resolvePermissions: jest.fn(),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1', 'cam-2']),
+    };
+    const objectAuth = new OperationsLedgerObjectAuth(permissionsResolver as never);
+    await expect(objectAuth.resolveAllowedCameraIds({
+      tenantId: 'tenant-a', permissionId: 'operations.ledger.read', requireExplicitCameraIds: true,
+      user: { sub: 'user-1', tenantId: 'tenant-a', roles: ['admin'], permissions: ['operations.ledger.read'], raw: {} },
+    })).resolves.toEqual(['cam-1', 'cam-2']);
+    expect(permissionsResolver.resolvePermissions).not.toHaveBeenCalled();
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'tenant-a', 'user', ['user-1'], 'operations.ledger.read', undefined, undefined,
+    );
+  });
+
+  it('preserves empty IAM scope for explicit triage reports instead of granting tenant-wide access', async () => {
+    const permissionsResolver = {
+      resolvePermissions: jest.fn().mockResolvedValue(['operations.reports.run']),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue([]),
+    };
+    const objectAuth = new OperationsLedgerObjectAuth(permissionsResolver as never);
+    await expect(objectAuth.resolveAllowedCameraIds({
+      tenantId: 'tenant-a', permissionId: 'operations.reports.run', requireExplicitCameraIds: true,
+      user: { sub: 'user-1', tenantId: 'tenant-a', roles: ['admin'], permissions: [], raw: {} },
+    })).resolves.toEqual([]);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalled();
+  });
+
   it('deduplicates principal ids and resolves allowed cameras for operations scope', async () => {
     const permissionsResolver = {
       resolvePermissions: jest.fn().mockResolvedValue([]),

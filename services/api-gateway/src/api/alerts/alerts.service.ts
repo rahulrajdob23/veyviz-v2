@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { AlertCreateInput, AlertsListQuery } from '../../dto/common';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
@@ -29,6 +29,8 @@ import {
 } from '../../common/request-principal';
 import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/alert-diagnostics';
+import { extractRpcConflictState, extractRpcErrorCode, extractRpcErrorMessage, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
+import type { AlertPreferencesPatch, AlertTriageRequest } from '@veyviz/contracts/dist/alerts-workspace';
 
 export type NotificationRoutingRecipient = {
   id: string;
@@ -86,13 +88,14 @@ export class AlertsService {
     sourceIp?: string,
     requestId?: string,
   ) {
+    if (query.pagination === 'cursor') this.workspacePrincipal(tenantId, user);
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'alerts.alerts.read',
       user,
       sourceIp,
     );
-    if (allowedCameraIds && query.cameraId) {
+    if (query.pagination !== 'cursor' && allowedCameraIds && query.cameraId) {
       const normalizedRequestedCameraId = query.cameraId.trim();
       if (!allowedCameraIds.includes(normalizedRequestedCameraId)) {
         return {
@@ -113,7 +116,7 @@ export class AlertsService {
           ...(requestId ? { requestId } : {}),
           query: {
             ...query,
-            cameraIds: allowedCameraIds,
+            cameraIds: query.pagination === 'cursor' ? (allowedCameraIds ?? []) : allowedCameraIds,
           },
           locale: this.appI18n.currentLocale(),
         }),
@@ -172,6 +175,62 @@ export class AlertsService {
       ),
     );
     return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  async facets(query: AlertsListQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    this.workspacePrincipal(tenantId, user);
+    const cameraIds = await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.incidents.facets.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), permissionId: 'alerts.alerts.read',
+      query: { ...query, view: 'incidents', cameraIds: cameraIds ?? [] },
+    })));
+  }
+
+  async transitionIncident(id: string, body: AlertTriageRequest, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    const allowedCameraIds = await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.write', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.incidents.lifecycle.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), id, body, actorId, actorType: 'user',
+      permissionId: 'alerts.alerts.write', allowedCameraIds: allowedCameraIds ?? [],
+    })));
+  }
+
+  async preferences(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalId = this.workspacePrincipal(tenantId, user);
+    await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.preferences.get.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), principalId, permissionId: 'alerts.alerts.read',
+    })));
+  }
+
+  async updatePreferences(body: AlertPreferencesPatch, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalId = this.workspacePrincipal(tenantId, user);
+    await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.preferences.patch.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), principalId, permissionId: 'alerts.alerts.read', body,
+    })));
+  }
+
+  private workspacePrincipal(tenantId: string, user?: RequestUser) {
+    if (!user?.sub?.trim() || (user.principalType && user.principalType !== 'user') ||
+        user.tenantId !== requireTenant(tenantId)) {
+      throw new UnauthorizedException('An authenticated tenant user is required');
+    }
+    return user.sub.trim();
+  }
+
+  private async workspaceRequest(request: Observable<unknown>) {
+    try {
+      return await firstValueFrom(request);
+    } catch (error) {
+      const statusCode = extractRpcStatusCode(error);
+      if (statusCode && statusCode >= 400 && statusCode <= 599) {
+        throw new HttpException({ statusCode, message: extractRpcErrorMessage(error) ?? 'Alerts request failed',
+          ...(extractRpcErrorCode(error) ? { code: extractRpcErrorCode(error) } : {}),
+          ...(statusCode === 409 ? extractRpcConflictState(error) : {}) }, statusCode);
+      }
+      throwRpcHttpException(error);
+    }
   }
 
   async acknowledge(
@@ -262,6 +321,9 @@ export class AlertsService {
       category: entry.category,
       enabled: entry.enabled ?? true,
       isDefault: entry.isDefault ?? false,
+      ...(entry.id ? { id: entry.id } : {}),
+      ...(entry.shortName ? { shortName: entry.shortName } : {}),
+      ...(entry.iconKey ? { iconKey: entry.iconKey } : {}),
     }));
   }
 

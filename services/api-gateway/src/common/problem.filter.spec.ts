@@ -23,6 +23,14 @@ describe('trusted local media range response headers', () => {
     return response;
   }
 
+  it('preserves bounded owner conflict state on the actual HTTP problem response', () => {
+    const response = caught(new HttpException({ code: 'TRIAGE_VERSION_CONFLICT',
+      message: 'Incident changed', currentVersion: 2, currentStatus: 'resolved', secret: 'hidden' }, 409));
+    expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ status: 409,
+      code: 'TRIAGE_VERSION_CONFLICT', currentVersion: 2, currentStatus: 'resolved' }));
+    expect(response.json.mock.calls[0][0]).not.toHaveProperty('secret');
+  });
+
   it.each([0, 12, Number.MAX_SAFE_INTEGER])('preserves local416 and bounded known size%s', (size) => {
     const response = caught(new MediaRangeNotSatisfiableException(size));
     expect(response.status).toHaveBeenCalledWith(416);

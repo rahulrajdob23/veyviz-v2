@@ -2,6 +2,7 @@ import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-s
 import { AlertTypeDefinitionSchema } from '@veyviz/shared/dist/domain/alert-type';
 
 import { AlertTypesService } from './alert-types.service';
+import { AlertTypeSchema } from '../models/alert-type.model';
 
 type Row = {
   key: string;
@@ -113,6 +114,72 @@ describe('AlertTypesService.resolve', () => {
 });
 
 describe('AlertTypesService public definitions', () => {
+  it('declares both presentation fields in the persisted Mongo schema', () => {
+    expect(AlertTypeSchema.path('shortName').options).toMatchObject({ trim: true, minlength: 1, maxlength: 32 });
+    expect(AlertTypeSchema.path('iconKey').options).toMatchObject({ match: /^[a-z][a-z0-9-]{0,47}$/ });
+  });
+
+  it('persists a presentation-only patch and returns it on a tenant-scoped reload without policy changes', async () => {
+    let stored = {
+      ...row('Intrusion'), tenantId: 'tenant-a', id: 'type-a',
+      notifications: { email: ['operator@example.com'] },
+      schedule: { timezone: 'UTC' }, scope: { siteIds: ['site-a'] },
+    };
+    const model = {
+      findOne: jest.fn(() => ({ lean: () => ({ exec: async () => stored }) })),
+      findOneAndUpdate: jest.fn((_query: unknown, update: { $set: Record<string, unknown> }) => {
+        stored = { ...stored, ...update.$set };
+        return { lean: async () => stored };
+      }),
+      find: jest.fn(() => ({ sort: () => ({ lean: async () => [stored] }) })),
+    };
+    const taxonomy = { mutate: jest.fn() };
+    const service = new AlertTypesService(model as never, taxonomy as never);
+    const patch = { shortName: '  Perimeter  ', iconKey: 'shield-alert' };
+    const updated = await service.update('type-a', patch, 'tenant-a');
+    expect(model.findOneAndUpdate).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a', $or: [{ id: 'type-a' }, { key: 'type-a' }] },
+      { $set: { shortName: 'Perimeter', iconKey: 'shield-alert' } },
+      { new: true },
+    );
+    const [reloaded] = await service.list('tenant-a');
+    expect(reloaded).toEqual(updated);
+    expect(AlertTypeDefinitionSchema.parse(reloaded)).toMatchObject({
+      id: 'type-a', shortName: 'Perimeter', iconKey: 'shield-alert',
+      notifications: { email: ['operator@example.com'] },
+      schedule: { timezone: 'UTC' }, scope: { siteIds: ['site-a'] },
+    });
+    expect(taxonomy.mutate).not.toHaveBeenCalled();
+    expect(patch.shortName).toBe('  Perimeter  ');
+  });
+
+  it('rejects unsafe presentation metadata on every owner write path before persistence', async () => {
+    const model = { findOne: jest.fn(), findOneAndUpdate: jest.fn() };
+    const service = new AlertTypesService(model as never);
+    for (const presentation of [{ iconKey: '<svg />' }, { shortName: ' '.repeat(2) }]) {
+      await expect(service.create({ ...row('Intrusion'), ...presentation }, 'tenant-a'))
+        .rejects.toThrow();
+      await expect(service.update('type-a', presentation, 'tenant-a')).rejects.toThrow();
+      await expect(service.upsertOwnedPolicy({
+        tenantId: 'tenant-a', owner: 'watchlist', revision: 1,
+        idempotencyKey: 'revision-1', policy: { key: 'intrusion', ...presentation },
+      })).rejects.toThrow();
+    }
+    expect(model.findOne).not.toHaveBeenCalled();
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('preserves owner-managed taxonomy refusal for presentation-only patches', async () => {
+    const model = {
+      findOne: jest.fn(() => ({ lean: () => ({ exec: async () => ({ key: 'intrusion', policyOwner: 'watchlist' }) }) })),
+      findOneAndUpdate: jest.fn(),
+    };
+    const service = new AlertTypesService(model as never);
+    await expect(service.update('type-a', { iconKey: 'shield-alert', shortName: 'Watchlist' }, 'tenant-a'))
+      .rejects.toThrow('owned by watchlist');
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
   it('retains the exact owner tenant through scoped list serialization and schema parsing', async () => {
     const rows = [
       { ...row('Current tenant label'), tenantId: 'tenant-a', id: 'type-a' },
@@ -166,6 +233,7 @@ describe('AlertTypesService public definitions', () => {
       defaultSeverity: 'high', isDefault: true, enabled: true,
       thresholds: null, scope: null, schedule: null, alertTags: null,
       alertTypeKey: null, description: null, notifications: null,
+      shortName: null, iconKey: null,
     };
     const original = JSON.parse(JSON.stringify(stored));
     const service = serviceWithDefinitions([stored]);
@@ -174,7 +242,7 @@ describe('AlertTypesService public definitions', () => {
     expect(AlertTypeDefinitionSchema.parse(result)).toMatchObject({
       key: 'watchlist_match', defaultSeverity: 'high', enabled: true,
     });
-    for (const key of ['thresholds', 'scope', 'schedule', 'alertTags', 'alertTypeKey', 'description', 'notifications']) {
+    for (const key of ['thresholds', 'scope', 'schedule', 'alertTags', 'alertTypeKey', 'description', 'notifications', 'shortName', 'iconKey']) {
       expect(result[key as keyof typeof result]).toBeUndefined();
       expect(JSON.parse(JSON.stringify(result))).not.toHaveProperty(key);
     }

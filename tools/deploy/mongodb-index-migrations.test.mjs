@@ -27,8 +27,8 @@ import {
 const CHART = 'deploy/helm/veyviz-hub';
 const helmCache = new Map();
 
-function helmTemplate(extraArgs = []) {
-  const cacheKey = extraArgs.join(',');
+function helmTemplate(extraArgs = [], target = { namespace: 'veyviz-product', values: `${CHART}/veyviz-product-premium-shared-cost.yaml` }) {
+  const cacheKey = JSON.stringify({ extraArgs, target });
   if (helmCache.has(cacheKey)) return helmCache.get(cacheKey);
 
   const args = [
@@ -36,11 +36,11 @@ function helmTemplate(extraArgs = []) {
     'index-migrations',
     CHART,
     '--namespace',
-    'veyviz-product',
+    target.namespace,
     '-f',
     `${CHART}/values.yaml`,
     '-f',
-    `${CHART}/veyviz-product-premium-shared-cost.yaml`,
+    target.values,
     ...extraArgs,
   ];
 
@@ -56,8 +56,8 @@ function helmTemplate(extraArgs = []) {
   return result;
 }
 
-function renderMigrationJob(extraArgs = []) {
-  const result = helmTemplate(['-s', 'templates/mongodb-index-migrations.yaml', ...extraArgs]);
+function renderMigrationJob(extraArgs = [], target) {
+  const result = helmTemplate(['-s', 'templates/mongodb-index-migrations.yaml', ...extraArgs], target);
   if (result.status !== 0) return null;
   return yaml.loadAll(result.stdout).filter(Boolean)[0] ?? null;
 }
@@ -72,8 +72,7 @@ function runnerSource() {
   return script.slice(start + "<<'JS'\n".length, end);
 }
 
-function migrationPayloadFor(authority) {
-  const job = renderMigrationJob();
+function migrationPayloadFor(authority, job = renderMigrationJob()) {
   const script = job.spec.template.spec.containers[0].args[0].split('\n');
   const open = script.indexOf(`cat >/tmp/migrations-${authority}.json <<'JSON'`);
   assert.ok(open > -1, `no migration payload rendered for authority ${authority}`);
@@ -687,6 +686,95 @@ test('incident enrichment index belongs only to the Alerts authority', () => {
       .readFileSync('services/alerts/src/models/alert.model.ts', 'utf8')
       .includes("name: 'alerts_incident_latest_v1'"),
   );
+});
+
+test('staging workspace index migrations match owner schemas without extending the shared delivery anchor', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const rendered = helmTemplate(['-s', 'templates/mongodb-index-migrations.yaml'], target);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const job = renderMigrationJob([], target);
+  assert.ok(job, 'staging workspace migration Job must render');
+  const values = yaml.load(fs.readFileSync(`${CHART}/values.yaml`, 'utf8'));
+  const authorities = values.mongodbIndexMigrations.authorities;
+  const workspace = authorities.find(authority => authority.name === 'alerts-workspace');
+  const ledger = authorities.find(authority => authority.name === 'operations-ledger-alert-triage');
+  assert.equal(workspace.secretPath, 'ALERTS_URI');
+  assert.equal(ledger.secretPath, 'OPERATIONS_LEDGER_URI');
+  const alertsPayload = migrationPayloadFor('alerts-workspace', job);
+  const ledgerPayload = migrationPayloadFor('operations-ledger-alert-triage', job);
+  assert.equal(alertsPayload.migrations.length, 1);
+  assert.equal(ledgerPayload.migrations.length, 1);
+  assert.equal(alertsPayload.migrations[0].id, '20261025-alerts-workspace-v1');
+  assert.equal(ledgerPayload.migrations[0].id, '20261025-operations-alert-triage-v1');
+
+  const modelForCollection = {
+    alert_triage_receipts: 'services/alerts/src/models/alert-triage.model.ts',
+    alert_triage_generations: 'services/alerts/src/models/alert-triage.model.ts',
+    alert_preferences: 'services/alerts/src/models/alert-preference.model.ts',
+    alert_preference_receipts: 'services/alerts/src/models/alert-preference.model.ts',
+    alerts_workflow_outbox: 'services/alerts/src/workflow/alerts-outbox.store.ts',
+    alert_incidents: 'services/alerts/src/models/alert-incident.model.ts',
+    operations_alert_triage_transitions: 'services/operations-ledger/src/models/operations-alert-triage-transition.model.ts',
+    operations_alert_triage_tenant_fences: 'services/operations-ledger/src/models/operations-alert-triage-tenant-fence.model.ts',
+  };
+  const schemaIndexes = new Map();
+  for (const sourcePath of new Set(Object.values(modelForCollection))) {
+    const source = fs.readFileSync(sourcePath, 'utf8');
+    // These named indexes use flat literal keys and literal options; compare shipped declarations to the actual schema calls.
+    for (const match of source.matchAll(/\.index\(\s*(\{[^{}]*\})\s*,\s*(\{[\s\S]*?\})\s*,?\s*\)/g)) {
+      const key = vm.runInNewContext(`(${match[1]})`);
+      const { name, ...options } = JSON.parse(JSON.stringify(vm.runInNewContext(`(${match[2]})`)));
+      if (name) schemaIndexes.set(name, { key: Object.entries(key), options });
+    }
+  }
+  for (const payload of [alertsPayload, ledgerPayload]) {
+    for (const collection of payload.migrations[0].collections) {
+      assert.ok(modelForCollection[collection.name], `unexpected workspace collection ${collection.name}`);
+      const source = fs.readFileSync(modelForCollection[collection.name], 'utf8');
+      assert.ok(source.includes(`collection: '${collection.name}'`));
+      for (const index of collection.indexes) {
+        if (collection.name === 'operations_alert_triage_tenant_fences' && index.name === '_id_') {
+          assert.deepEqual(index, { name: '_id_', key: [['_id', 1]] });
+          assert.ok(source.includes('_id!: string;'), 'the tenant fence uses Mongo native _id identity');
+          continue;
+        }
+        assert.deepEqual({ key: index.key, options: index.options ?? {} }, schemaIndexes.get(index.name),
+          `${collection.name}/${index.name} differs from the owner schema`);
+      }
+    }
+  }
+  assert.equal(alertsPayload.migrations[0].collections.reduce((count, collection) => count + collection.indexes.length, 0), 8);
+  assert.equal(ledgerPayload.migrations[0].collections.reduce((count, collection) => count + collection.indexes.length, 0), 5);
+  assert.deepEqual(ledgerPayload.migrations[0].collections.find(collection => collection.name === 'operations_alert_triage_tenant_fences').indexes,
+    [{ name: '_id_', key: [['_id', 1]] }]);
+  const workflow = alertsPayload.migrations[0].collections.find(collection => collection.name === 'alerts_workflow_outbox');
+  assert.deepEqual(workflow.indexes[0].options, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } });
+  const shared = migrationPayloadFor('alerts', job).migrations;
+  assert.deepEqual(shared.map(migration => migration.id), ['20260704-notification-report-delivery-outbox-indexes']);
+  for (const authority of ['reports', 'mobile-experience']) {
+    assert.deepEqual(migrationPayloadFor(authority, job).migrations, shared);
+  }
+  assert.ok(shared.every(migration => migration.collections.every(collection => collection.name.startsWith('notification_delivery_'))));
+  const script = job.spec.template.spec.containers[0].args[0];
+  assert.ok(script.includes('/run/secrets/veyviz/ALERTS_URI'));
+  assert.ok(script.includes('/run/secrets/veyviz/OPERATIONS_LEDGER_URI'));
+});
+
+test('the shipped native fence index creates an absent collection and leaves an existing native index untouched', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const payload = migrationPayloadFor('operations-ledger-alert-triage', renderMigrationJob([], target));
+  const fence = payload.migrations[0].collections.find(collection => collection.name === 'operations_alert_triage_tenant_fences');
+  assert.deepEqual(fence.indexes, [{ name: '_id_', key: [['_id', 1]] }]);
+  const scoped = { ...payload, migrations: [{ ...payload.migrations[0], collections: [fence] }] };
+  const absent = runRunner({ payload: scoped, collections: { [fence.name]: null } });
+  assert.equal(absent.exitCode, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(indexWrites(absent.log))),
+    [{ op: 'createIndex', collection: fence.name, key: { _id: 1 }, options: { name: '_id_' } }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(absent.database.getCollection(fence.name).getIndexes())), [{ name: '_id_', key: { _id: 1 } }]);
+  // Native Mongo getIndexes() includes v:2 but omits unique; no explicit unique:true belongs in this declaration.
+  const existing = runRunner({ payload: scoped, collections: { [fence.name]: [{ v: 2, name: '_id_', key: { _id: 1 } }] } });
+  assert.equal(existing.exitCode, 0);
+  assert.deepEqual(indexWrites(existing.log), [], 'a native _id_ index must never be dropped or rebuilt');
 });
 
 test('the Job runs before application pods roll, and is credential-scoped per authority', () => {

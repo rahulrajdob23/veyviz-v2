@@ -7,12 +7,13 @@ import { OperationsEvidenceHealthSnapshotEntity } from '../models/operations-evi
 import { OperationsLedgerEventEntity } from '../models/operations-ledger-event.model';
 import { OperationsReportEntity } from '../models/operations-report.model';
 import { OperationsRuleEntity } from '../models/operations-rule.model';
+import { AlertsTriageProjectionService } from '../alerts-triage-projection.service';
 
 /**
  * `operations-ledger.tenant.purge` -- pinned in
  * `TENANT_PURGE_OWNED_COLLECTIONS['operations-ledger.tenant.purge']` (`libs/contracts`).
  *
- * All five models carry `tenantId!: string` and are indexed on it (see each model file), so
+ * All declared models carry `tenantId!: string` and are indexed on it (see each model file), so
  * `deleteMany({ tenantId })` is an indexed exact-match delete, not a scan. Fifteen other models in
  * this service (`operations-area`, `operations-audit-log`, `operations-dead-letter`, etc.) are NOT
  * in this list and are deliberately left untouched -- they are not declared owned by this command,
@@ -41,6 +42,7 @@ export class OperationsLedgerTenantPurgeService {
     private readonly evidenceHealth: Model<OperationsEvidenceHealthSnapshotEntity>,
     @InjectModel(OperationsReportEntity.name)
     private readonly ledgerReports: Model<OperationsReportEntity>,
+    private readonly alertTriageProjection: AlertsTriageProjectionService,
   ) {}
 
   /**
@@ -66,6 +68,8 @@ export class OperationsLedgerTenantPurgeService {
 
     const deleted: Record<string, number> = {};
     try {
+      // Commit the retained fence with projection deletion before other owner cleanup.
+      deleted.alertTriageTransitions = await this.alertTriageProjection.purgeTenant(scope);
       for (const [collection, model] of this.tenantScopedModels()) {
         const result = await model.deleteMany({ tenantId: scope }).exec();
         deleted[collection] = result?.deletedCount ?? 0;
