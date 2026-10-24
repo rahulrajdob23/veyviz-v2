@@ -1,0 +1,216 @@
+{
+  "kind": "final204-retained-evidence-summary-v1",
+  "baselineRevision": 203,
+  "finalRevision": 204,
+  "controllers": 36,
+  "controllerUidsEqual": true,
+  "changedControllerImages": {
+    "Deployment/topology-service": {
+      "containers/topology-service": {
+        "before": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:8cccd496e11a28bb82b55a41d42039b6566363ff36caadd8d708bc1e6bc694d1",
+        "after": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/topology-service@sha256:2439b8ee1b2db8adba169e4972fc97dc864052ad594e942329f5ea25fbd4289c"
+      }
+    }
+  },
+  "onlyValuesDelta": "images.topology-service.digest",
+  "webDigestPreserved": "sha256:624635d398da29f16e2321bd9099b54b4d6e8b9454519e9453f601c9910c6d75",
+  "fullManifestEqualAfterOnlyTopologyImageNormalization": true,
+  "fullHooksEqual": true,
+  "storedChartSemanticContentEqual": true,
+  "storedChartRawEqual": false,
+  "storedChartOnlyIgnoredMetadata": [
+    "modtime",
+    "schemamodtime"
+  ],
+  "protectedRuntimeObjects": {
+    "ServiceAccount": {
+      "beforeCount": 36,
+      "afterCount": 36,
+      "equal": true,
+      "changedObjects": [],
+      "beforeSha256": "81225e245f675a53274a2c1df912bcdfaa45f25f0f21d2f923b7ac61126ac6f1",
+      "afterSha256": "81225e245f675a53274a2c1df912bcdfaa45f25f0f21d2f923b7ac61126ac6f1"
+    },
+    "NetworkPolicy": {
+      "beforeCount": 48,
+      "afterCount": 48,
+      "equal": true,
+      "changedObjects": [],
+      "beforeSha256": "1778265409fdea8aa00f0a88c810d3df983517e7a2ad5166e0e9aa4d5b087c76",
+      "afterSha256": "1778265409fdea8aa00f0a88c810d3df983517e7a2ad5166e0e9aa4d5b087c76"
+    },
+    "SecretProviderClass": {
+      "beforeCount": 35,
+      "afterCount": 35,
+      "equal": true,
+      "changedObjects": [],
+      "beforeSha256": "649ec592fa9343024c8b3c95a308a860f43c223651363460d81c8880ba9514e5",
+      "afterSha256": "649ec592fa9343024c8b3c95a308a860f43c223651363460d81c8880ba9514e5"
+    },
+    "ConfigMap": {
+      "beforeCount": 42,
+      "afterCount": 42,
+      "equal": false,
+      "changedObjects": [
+        "ConfigMap/runtime-config-status"
+      ],
+      "beforeSha256": "18fb9307d586519997e5bce7f26fefcbf58975755e3d68d06b6d670bcf9f58c2",
+      "afterSha256": "4f57c3bd148ee9016369674d89b3a38642258caf2737c7b2ddae648fd1f0c9c9",
+      "runtimeConfigStatusOnlyChangedFields": [
+        "lastReconcileAt",
+        "targets.acl.lastAppliedAt",
+        "targets.processor.lastAppliedAt",
+        "targets.transcoder.lastAppliedAt"
+      ],
+      "allOtherContentEqual": true
+    }
+  },
+  "aclBytesHashesEqual": true,
+  "aclEntryCounts": {
+    "before": 4,
+    "after": 4
+  },
+  "aclHashes": {
+    "before": {
+      "ConfigMap/redis-publisher-lifecycle-service-config/REDIS_PUBLISHER_ACL_STATUS": "b4267ce93cbba4e415504feb895f662dcced5d7aa406f27e8447c8fd5f0d48c8",
+      "ConfigMap/runtime-config-mqtt-acl/vmq.acl": "7cb8abaa1cf7f80d464a856a1d390f79dc12821644b377bb86e782552750e1f0",
+      "ConfigMap/vernemq-config/DOCKER_VERNEMQ_PLUGINS__VMQ_ACL": "b8d31e852725afb1e26d53bab6095b2bff1749c9275be13ed1c05a56ed31ec09",
+      "ConfigMap/vernemq-config/DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE": "1088ab70d9432a9ffb5bdbe4f1e79718129f8a0d793c0fc575564017d7788683"
+    },
+    "after": {
+      "ConfigMap/redis-publisher-lifecycle-service-config/REDIS_PUBLISHER_ACL_STATUS": "b4267ce93cbba4e415504feb895f662dcced5d7aa406f27e8447c8fd5f0d48c8",
+      "ConfigMap/runtime-config-mqtt-acl/vmq.acl": "7cb8abaa1cf7f80d464a856a1d390f79dc12821644b377bb86e782552750e1f0",
+      "ConfigMap/vernemq-config/DOCKER_VERNEMQ_PLUGINS__VMQ_ACL": "b8d31e852725afb1e26d53bab6095b2bff1749c9275be13ed1c05a56ed31ec09",
+      "ConfigMap/vernemq-config/DOCKER_VERNEMQ_VMQ_ACL__ACL_FILE": "1088ab70d9432a9ffb5bdbe4f1e79718129f8a0d793c0fc575564017d7788683"
+    }
+  },
+  "browserAcceptanceInferred": false,
+  "runtimeSlo": {
+    "buildId": "2edfd1be-dce9-4053-8310-dddfb2c53af7",
+    "status": "SUCCESS",
+    "checks": [
+      {
+        "name": "gateway-health",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 414
+      },
+      {
+        "name": "gateway-deep-health",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 118
+      },
+      {
+        "name": "login-page",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 72
+      },
+      {
+        "name": "bff-browser-block",
+        "ok": true,
+        "status": 403,
+        "latencyMs": 50
+      },
+      {
+        "name": "query-token-rejection",
+        "ok": true,
+        "status": 400,
+        "latencyMs": 85
+      }
+    ]
+  },
+  "captureBuildId": "48f8bb1b-4d73-4aab-babe-0e44dd927a8c",
+  "web-canonical": {
+    "buildId": "b3a31555-ceae-464b-a15d-c2c8d5a2d5f1",
+    "status": "SUCCESS",
+    "outcome": {
+      "complete": true,
+      "stage": "WEB_IMAGE_AND_NO_SEND_STATE_PROVED",
+      "helmUpgradesDispatched": 1,
+      "providerRequests": 0,
+      "sendRequests": 0,
+      "productAcceptance": false
+    },
+    "runtimePostproof": {
+      "helmRevision": 203,
+      "images": {
+        "web": {
+          "fromDigest": "sha256:c8761b2af1d5959a57966eedbb855e76015366411a2e8aeceea314849126c434",
+          "imageSourceRevision": "54f69680782968da6747045231a627af04377cc0",
+          "qualifiedBuildId": "34b92e3f-9985-43a1-b38f-221aceefbab5",
+          "qualifiedBuildSha256": "dfbb9e7aace5c0e9a49970708b1a8dc9b212bd83da4ce581a433b70a11827d17",
+          "qualifiedImageServices": [
+            "web"
+          ],
+          "qualifiedStepIds": [
+            "verify-release-provenance",
+            "buildx",
+            "web"
+          ],
+          "toDigest": "sha256:624635d398da29f16e2321bd9099b54b4d6e8b9454519e9453f601c9910c6d75"
+        }
+      },
+      "allCurrentControllersBound": true,
+      "fullCurrentRenderBound": true,
+      "protectedImagesAndHpaBound": true,
+      "chartSemanticContentPreserved": true
+    },
+    "outcomeSha256": "c8ab3748cd4319cba61fa898a94b6be35e3b9943648e59a5c6eb57232cb1cbc1"
+  },
+  "topology-canonical": {
+    "buildId": "d1fcb2a6-7adb-40fb-945a-abf6fe6f9c3b",
+    "status": "SUCCESS",
+    "outcome": {
+      "complete": true,
+      "stage": "TOPOLOGY_IMAGE_AND_NO_SEND_STATE_PROVED",
+      "helmUpgradesDispatched": 1,
+      "providerRequests": 0,
+      "sendRequests": 0,
+      "productAcceptance": false
+    },
+    "runtimePostproof": {
+      "helmRevision": 204,
+      "images": {
+        "topology-service": {
+          "fromDigest": "sha256:8cccd496e11a28bb82b55a41d42039b6566363ff36caadd8d708bc1e6bc694d1",
+          "imageSourceRevision": "27fab2b7da8f9476ec64094f9cf52438f869b1ec",
+          "qualifiedBuildId": "3239fd39-36ce-42e1-8cea-66981b6d61d9",
+          "qualifiedBuildSha256": "669cd35a8163bbe167597943c4b68e3fdab3d8cbda183e96d32215bcdeda29d4",
+          "qualifiedImageServices": [
+            "topology-service"
+          ],
+          "qualifiedStepIds": [
+            "verify-release-provenance",
+            "buildx",
+            "topology-service"
+          ],
+          "toDigest": "sha256:2439b8ee1b2db8adba169e4972fc97dc864052ad594e942329f5ea25fbd4289c"
+        }
+      },
+      "allCurrentControllersBound": true,
+      "fullCurrentRenderBound": true,
+      "protectedImagesAndHpaBound": true,
+      "chartSemanticContentPreserved": true
+    },
+    "outcomeSha256": "c7f6d4a92dba53dd8487d579f1ed7193d9c782c84e9273255a19ba3d2090e3ce"
+  },
+  "assessmentOnly": true,
+  "assessmentRuntimeEffects": 0,
+  "actualCanonicalHelmUpgrades": 2,
+  "browserEvidenceDocument": "tenant-isolation-fix-20261024.md",
+  "sourcePreservation": {
+    "implementationHead": "8ea9f41fd1cfa3bfd4f444e24300d12840cf6396",
+    "peerPolicyRevertAncestor": "f78a9b5ff3f033c4798398957313a2d393efaad8",
+    "hdFixAncestor": "dc5a3b7a5d038fe8e9ca3eb165c4979489ee5f2c",
+    "removedModulesStillAbsent": [
+      "libs/shared/src/domain/viewer-delivery-policy.ts",
+      "apps/web/lib/live/viewer-route-attempts.ts"
+    ],
+    "connectorBundleOperations": 0,
+    "authoritativeFolder": "E:/vw/veyviz-mobile-app-v2",
+    "mobileHead": "4881d69e8d0d34df572186e9a646686e38b43965",
+    "mobileWorkingTreeClean": true
+  }
+}
