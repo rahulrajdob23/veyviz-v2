@@ -111,6 +111,9 @@ TOPOLOGY_IMAGE_SOURCE = '27fab2b7da8f9476ec64094f9cf52438f869b1ec'
 TOPOLOGY_IMAGE_BUILD_ID = '3239fd39-36ce-42e1-8cea-66981b6d61d9'
 TOPOLOGY_IMAGE_TREE = '507b2f6599952432e60b01e9ad9c1a6f13a15a86'
 TOPOLOGY_CHECK_SOURCE = '99dcac38cbe3e40fb9c034781f103f15ce3448f0'
+TOPOLOGY_RECORDINGS_IMAGE_SOURCE = 'c372bc0bee639e6c302da2860683837aa07fdbd6'
+# Freeze only this new repair recipe after Root prepares its exact Cloud request.
+TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256 = 'a3e4e5412c61fcbdc7352af0897c2de1c5dd18d36bc34bd52a482135d6829e1a'
 TOPOLOGY_CHECK_FIXTURE = 'services/iam/src/domain/iam.authorization.hierarchy.spec.ts'
 TOPOLOGY_CHECK_OLD_BLOB = '83deaafc8c148125f1a965d3e223ba9994e2eafe'
 TOPOLOGY_CHECK_REVIEWED_BLOB = '6641259c3516dedbc264cf68ce50fc549209dc23'
@@ -1175,6 +1178,28 @@ def validate_held_five_network_policy(policy):
     require(sorted(t['name'] for t in templates) == ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml'], 'HELD_FIVE_TEMPLATE_NAMES_REQUIRED')
 
 
+def validate_topology_recordings_repair(repair):
+    require(type(repair) is dict and set(repair) == set('kind configMapName tlsEnabled dataBeforeSha256 dataAfterSha256 checksumAfter templates'.split()), 'TOPOLOGY_RECORDINGS_REPAIR_FIELDS_REFUSED')
+    require(repair['kind'] == 'topology-recordings-dependency-repair-v1' and repair['configMapName'] == 'topology-service-config' and repair['tlsEnabled'] in ['true', 'false'], 'TOPOLOGY_RECORDINGS_REPAIR_SCOPE_REFUSED')
+    require(all(is_hash(repair[k]) for k in ['dataBeforeSha256', 'dataAfterSha256']) and repair['dataBeforeSha256'] != repair['dataAfterSha256'], 'TOPOLOGY_RECORDINGS_DATA_HASH_REQUIRED')
+    values = {'RECORDINGS_SERVICE_HOST': 'recordings-service', 'RECORDINGS_SERVICE_PORT': '7001', 'RECORDINGS_SERVICE_TLS_ENABLED': repair['tlsEnabled']}
+    require(repair['checksumAfter'] == 'sha256:' + digest(json.dumps(values, sort_keys=True, separators=(',', ':')).encode()), 'TOPOLOGY_RECORDINGS_DERIVED_CHECKSUM_REQUIRED')
+    templates = repair['templates']
+    require(type(templates) is list and len(templates) == 2 and all(type(t) is dict and set(t) == {'name', 'beforeSha256', 'afterSha256'} and is_hash(t['beforeSha256']) and is_hash(t['afterSha256']) and t['beforeSha256'] != t['afterSha256'] for t in templates), 'TOPOLOGY_RECORDINGS_TEMPLATE_HASH_REQUIRED')
+    require(sorted(t['name'] for t in templates) == ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml'], 'TOPOLOGY_RECORDINGS_TEMPLATE_NAMES_REQUIRED')
+
+
+def validate_topology_recordings_checks(native, source_revision):
+    require(is_hash(TOPOLOGY_RECORDINGS_IMAGE_SOURCE, 40) and source_revision == TOPOLOGY_RECORDINGS_IMAGE_SOURCE and is_hash(TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256), 'TOPOLOGY_RECORDINGS_FROZEN_SOURCE_AND_RECIPE_REQUIRED')
+    require(native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')), 'TOPOLOGY_RECORDINGS_NATIVE_SUCCESS_REQUIRED')
+    repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
+    require(native.get('source', {}).get('connectedRepository') == {'repository': repository, 'revision': source_revision} and not any(key in native for key in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'TOPOLOGY_RECORDINGS_NATIVE_SOURCE_REQUIRED')
+    validate_report_owner_summary_check_options(native, source_revision, True)
+    steps = native.get('steps')
+    require(type(steps) is list and len(steps) == 6 and len({s.get('id') for s in steps}) == len(steps) and all(s.get('status') == 'SUCCESS' and s.get('exitCode', 0) == 0 and not s.get('allowExitCodes') and type(s.get('allowFailure', False)) is bool for s in steps), 'TOPOLOGY_RECORDINGS_ALL_CHECK_STEPS_REQUIRED')
+    require(report_owner_summary_check_steps_sha256(steps, source_revision, native['id']) == TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256, 'TOPOLOGY_RECORDINGS_CHECK_RECIPE_CHANGED')
+
+
 def validate_operator_image_only(admission, qualification, checks, repo):
     held_five = admission.get('kind') == HELD_FIVE_KIND
     owner_summary = held_five or admission.get('kind') == REPORT_OWNER_SUMMARY_KIND
@@ -1191,7 +1216,10 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     require(set(admission) == common and admission.get('qualificationMethod') is None and set(qualification) == {'buildId', 'proofPath', 'proofSha256'}, 'OPERATOR_IMAGE_CLOSED_ADMISSION_REQUIRED')
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
     update = admission.get('imageUpdate')
-    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    topology_recordings = topology and type(update) is dict and 'recordingsRepair' in update
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    if topology_recordings:
+        validate_topology_recordings_repair(update['recordingsRepair'])
     if held_five:
         validate_held_five_network_policy(update.get('networkPolicy'))
     images = update.get('images')
@@ -1209,7 +1237,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             fixed = SETUP_BUNDLE_IMAGES[service]
             require(image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service] and image['imageSourceRevision'] == fixed['source'] and image['qualifiedBuildId'] == fixed['buildId'] and image['toDigest'] == fixed['digest'], 'SETUP_BUNDLE_FIXED_NATIVE_IMAGE_REQUIRED')
         elif topology:
-            require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID, 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
+            require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and (is_hash(TOPOLOGY_RECORDINGS_IMAGE_SOURCE, 40) and image['imageSourceRevision'] == TOPOLOGY_RECORDINGS_IMAGE_SOURCE if topology_recordings else image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID), 'TOPOLOGY_RECORDINGS_FIXED_NATIVE_IMAGE_REQUIRED' if topology_recordings else 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
         else:
             require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     if jpeg:
@@ -1237,8 +1265,12 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             check = fresh_json(fresh_bytes(update['checksNative'][service]))
             validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five)
     else:
-        require(update['checksStepIds'] == ([s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
-        native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (jpeg or bundle or gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, jpeg_checks=jpeg, expected_revision=TOPOLOGY_CHECK_SOURCE if topology else None)
+        require(update['checksStepIds'] == ([s.get('id') for s in checks.get('steps', [])] if topology_recordings else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
+        if topology_recordings:
+            require(checks.get('id') == qualification['buildId'] and update['checksStepIds'] == [s.get('id') for s in checks.get('steps', [])], 'TOPOLOGY_RECORDINGS_CHECKS_NATIVE_JOIN_REQUIRED')
+            validate_topology_recordings_checks(checks, revision)
+        else:
+            native_build(checks, qualification['buildId'], update['checksStepIds'], priority=priority_checks_selected(checks), product_checks=not (jpeg or bundle or gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, jpeg_checks=jpeg, expected_revision=TOPOLOGY_CHECK_SOURCE if topology else None)
         if jpeg:
             validate_jpeg_checks(checks, revision)
         elif bundle:
@@ -1251,7 +1283,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         elif iam or gateway and priority_checks_selected(checks):
             validate_priority_checks(checks, 'gateway-iam')
         elif topology:
-            validate_topology_checks(checks)
+            if not topology_recordings:
+                validate_topology_checks(checks)
         elif alerts:
             validate_alerts_checks(checks)
         elif web:
@@ -1272,7 +1305,9 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     runtime_raw = fresh_bytes(update['runtimeInput'])
     runtime = fresh_json(runtime_raw)
     expected_images = {s: {k: v for k, v in i.items() if k != 'providerNative'} for s, i in images.items()}
-    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) and runtime.get('kind') == ('held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    require(set(runtime) == set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized'.split()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and runtime.get('kind') == ('held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and runtime.get('baselineRevision') == update['baselineRevision'] and runtime.get('images') == expected_images and runtime.get('expiresAt') == admission['completeNotAfter'] and runtime.get('lease', {}).get('issuedAt') == admission['issuedAt'] and runtime['lease'].get('expiresAt') == admission['completeNotAfter'] and runtime['lease'].get('owner') == 'Root' and runtime['lease'].get('exclusive') is True and runtime.get('providerEffectsAuthorized') is False and runtime.get('sendAuthorized') is False, 'OPERATOR_IMAGE_RUNTIME_ADMISSION_CHANGED')
+    if topology_recordings:
+        require(runtime.get('recordingsRepair') == update['recordingsRepair'] and type(runtime.get('controllerUids')) is dict and len(runtime['controllerUids']) == 36, 'TOPOLOGY_RECORDINGS_RUNTIME_BINDING_CHANGED')
     if jpeg:
         require(type(runtime.get('slots')) is list and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in JPEG_PREVIEW_SLOTS), 'JPEG_EXACT_EIGHT_SLOTS_REQUIRED')
         repair = update.get('repair')
@@ -1309,6 +1344,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         image_update['repair'] = repair
     if held_five:
         image_update['networkPolicy'] = update['networkPolicy']
+    if topology_recordings:
+        image_update['recordingsRepair'] = update['recordingsRepair']
     require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest.get('kind') == ('qualified-held-five-image-only-live-source-v1' if held_five else 'qualified-reports-owner-summary-image-only-live-source-v1' if owner_summary else 'qualified-jpeg-preview-repair-live-source-v1' if jpeg else 'qualified-setup-bundle-image-only-live-source-v1' if bundle else 'qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1') and manifest.get('liveSource') == admission['source'] and manifest.get('liveSourceArchiveSha256') == admission['sourceArchiveSha256'] and manifest.get('imageUpdate') == image_update and manifest.get('mandatoryImageOnlyFullRenderGuard') is True and manifest.get('providerEffectsAuthorized') is False and manifest.get('sendAuthorized') is False, 'OPERATOR_IMAGE_SOURCE_MANIFEST_REQUIRED')
     members = manifest.get('controlFiles')
     require(type(members) is list and len(members) > 0 and all(type(m) is dict and set(m) == {'path', 'sha256', 'bytes'} and isinstance(m.get('path'), str) and m['path'] and not m['path'].startswith(('/', '\\')) and ':' not in m['path'] and '\\' not in m['path'] and '..' not in m['path'].split('/') and is_hash(m.get('sha256')) and type(m.get('bytes')) is int and m['bytes'] >= 0 for m in members) and len({m['path'] for m in members}) == len(members), 'OPERATOR_IMAGE_CONTROL_MEMBERS_REQUIRED')

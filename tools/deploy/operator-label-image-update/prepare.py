@@ -1,5 +1,6 @@
 """Metadata assembly only; Root submits immutable bytes through the staging wrapper."""
 import argparse
+import base64
 import copy
 import datetime
 import gzip
@@ -53,6 +54,37 @@ def stamp(value):
     return datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
+TOPOLOGY_RECORDINGS_TEMPLATE = '  RECORDINGS_SERVICE_HOST: recordings-service\n  RECORDINGS_SERVICE_PORT: \'7001\'\n  RECORDINGS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled") | quote }}\n'
+TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE = '        checksum.veyviz.com/recordings-owner: \'{{ printf "sha256:%s" (toJson (dict "RECORDINGS_SERVICE_HOST" "recordings-service" "RECORDINGS_SERVICE_PORT" "7001" "RECORDINGS_SERVICE_TLS_ENABLED" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled"))) | sha256sum) }}\''
+
+
+def patch_topology_recordings_chart(original, repair):
+    chart = copy.deepcopy(original)
+    for template in repair['templates']:
+        matches = [t for t in chart['templates'] if t['name'] == template['name']]
+        assert len(matches) == 1
+        member = matches[0]
+        raw = base64.b64decode(member['data'], validate=True)
+        assert sha(raw) == template['beforeSha256']
+        source = raw.decode()
+        docs = source.split('\n---\n')
+        indexes = [i for i, body in enumerate(docs) if re.search(r'^  name: topology-service-config$', body, re.M)]
+        assert len(indexes) == 1
+        body = docs[indexes[0]]
+        assert not any(re.search(r'^  ' + key + ':', body, re.M) for key in ['RECORDINGS_SERVICE_HOST', 'RECORDINGS_SERVICE_PORT', 'RECORDINGS_SERVICE_TLS_ENABLED'])
+        marker = "  REDIS_DURABLE_AUTHORITY: 'false'\n"
+        assert body.count(marker) == 1 and '\nkind: ConfigMap\n' in body
+        docs[indexes[0]] = body.replace(marker, TOPOLOGY_RECORDINGS_TEMPLATE + marker)
+        lines = '\n---\n'.join(docs).split('\n')
+        indexes = [i for i, line in enumerate(lines) if line.startswith('        checksum.veyviz.com/configmap-topology-service-config:')]
+        assert len(indexes) == 1 and 'checksum.veyviz.com/recordings-owner:' not in source
+        lines.insert(indexes[0] + 1, TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE)
+        changed = '\n'.join(lines).encode()
+        assert sha(changed) == template['afterSha256']
+        member['data'] = base64.b64encode(changed).decode()
+    return chart
+
+
 def main(config, output):
     held_five = config.get('heldFiveOnly', False)
     old_owner_summary = config.get('reportsOwnerSummaryOnly', False)
@@ -65,7 +97,9 @@ def main(config, output):
     web = config.get('webOnly', False)
     alerts = config.get('alertsOnly', False)
     topology = config.get('topologyOnly', False)
+    topology_recordings = 'topologyRecordingsRepairPath' in config
     assert all(type(mode) is bool for mode in [owner_summary, bundle, gateway, web, alerts, topology, iam, jpeg]) and sum([owner_summary, bundle, gateway, web, alerts, topology, iam, jpeg]) <= 1
+    assert not topology_recordings or topology and isinstance(config['topologyRecordingsRepairPath'], str) and config['topologyRecordingsRepairPath']
     if owner_summary or bundle or jpeg or alerts or topology or iam:
         assert all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
     if owner_summary or bundle or jpeg:
@@ -144,6 +178,24 @@ def main(config, output):
         control.validate_held_five_network_policy(policy)
         assert 'networkPolicy' not in runtime or runtime['networkPolicy'] == policy
         runtime['networkPolicy'] = policy
+    if topology_recordings:
+        repair = read(config['topologyRecordingsRepairPath'])
+        control.validate_topology_recordings_repair(repair)
+        assert 'recordingsRepair' not in runtime or runtime['recordingsRepair'] == repair
+        runtime['recordingsRepair'] = repair
+        assert len(uid_rows) == 36 and values['runtimePlaceholders']['recordings-service-tls-enabled'] == repair['tlsEnabled']
+        maps = [d for d in json.loads(snapshot_raw)['items'] if d['kind'] == 'ConfigMap' and d['metadata']['name'] == 'topology-service-config']
+        assert len(maps) == 1
+        data = copy.deepcopy(maps[0]['data'])
+        assert sha(json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) == repair['dataBeforeSha256']
+        additions = {'RECORDINGS_SERVICE_HOST': 'recordings-service', 'RECORDINGS_SERVICE_PORT': '7001', 'RECORDINGS_SERVICE_TLS_ENABLED': repair['tlsEnabled']}
+        assert not set(data) & set(additions)
+        data.update(additions)
+        assert sha(json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()) == repair['dataAfterSha256']
+        deployments = [d for d in json.loads(snapshot_raw)['items'] if d['kind'] == 'Deployment' and d['metadata']['name'] == 'topology-service']
+        assert len(deployments) == 1 and 'checksum.veyviz.com/recordings-owner' not in deployments[0]['spec']['template']['metadata']['annotations']
+        patched_chart = patch_topology_recordings_chart(read(baseline_directory / 'stored-release.before.private.json')['chart'], repair)
+        immutable(output / 'topology-recordings-chart.candidate.metadata.json', encoded(patched_chart))
     assert runtime['kind'] == ('held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1') and set(runtime['images']) == set(services)
     revision = runtime['baselineRevision']
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
@@ -210,12 +262,17 @@ def main(config, output):
             assert '@' not in results[0]['name'] or results[0]['name'].endswith('@' + image['toDigest'])
     else:
         native(provider, steps)
-        assert config['checksStepIds'] == control.operator_check_steps(gateway, web, alerts, topology, iam, checks)
-        native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, priority=control.priority_checks_selected(checks), expected_revision=control.TOPOLOGY_CHECK_SOURCE if topology else None)
+        if topology_recordings:
+            assert config['checksStepIds'] == [s['id'] for s in checks['steps']]
+            control.validate_topology_recordings_checks(checks, source_revision)
+        else:
+            assert config['checksStepIds'] == control.operator_check_steps(gateway, web, alerts, topology, iam, checks)
+            native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, priority=control.priority_checks_selected(checks), expected_revision=control.TOPOLOGY_CHECK_SOURCE if topology else None)
         if iam or gateway and control.priority_checks_selected(checks):
             control.validate_priority_checks(checks, 'gateway-iam')
         elif topology:
-            control.validate_topology_checks(checks)
+            if not topology_recordings:
+                control.validate_topology_checks(checks)
         elif alerts:
             control.validate_alerts_checks(checks)
         elif web:
@@ -354,6 +411,8 @@ def main(config, output):
         update['repair'] = copy.deepcopy(runtime['repair'])
     if held_five:
         update['networkPolicy'] = copy.deepcopy(runtime['networkPolicy'])
+    if topology_recordings:
+        update['recordingsRepair'] = copy.deepcopy(runtime['recordingsRepair'])
     source_manifest = {'kind': 'qualified-held-five-image-only-live-source-v1' if held_five else 'qualified-reports-owner-summary-image-only-live-source-v1' if owner_summary else 'qualified-jpeg-preview-repair-live-source-v1' if jpeg else 'qualified-setup-bundle-image-only-live-source-v1' if bundle else 'qualified-iam-image-only-live-source-v1' if iam else 'qualified-gateway-image-only-live-source-v1' if gateway else 'qualified-web-image-only-live-source-v1' if web else 'qualified-alerts-image-only-live-source-v1' if alerts else 'qualified-topology-image-only-live-source-v1' if topology else 'qualified-operator-label-image-only-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': copy.deepcopy(update), 'runtimeGuard': {'path': 'guard-operator-label-image-only.py', 'sha256': sha(guard)}, 'controlFiles': members + [{'path': 'capsule-manifest.json', 'sha256': sha(capsule_raw), 'bytes': len(capsule_raw)}], 'requestStepSha256': [sha(json.dumps(s, sort_keys=True, separators=(',', ':')).encode()) for s in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     manifest_raw = encoded(source_manifest)
     manifest_path = output / ('source-manifest' + suffix)

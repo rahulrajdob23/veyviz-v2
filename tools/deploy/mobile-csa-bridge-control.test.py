@@ -3159,5 +3159,126 @@ class HeldFiveImageBridgeTests(unittest.TestCase):
             self.assertEqual(self.posts, [])
 
 
+class TopologyRecordingsRepairBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        TopologyImageBridgeTests.setUp(self)
+        self.repair = {'kind': 'topology-recordings-dependency-repair-v1', 'configMapName': 'topology-service-config', 'tlsEnabled': 'true', 'dataBeforeSha256': 'a' * 64, 'dataAfterSha256': 'b' * 64, 'checksumAfter': 'sha256:' + control.digest(json.dumps({'RECORDINGS_SERVICE_HOST': 'recordings-service', 'RECORDINGS_SERVICE_PORT': '7001', 'RECORDINGS_SERVICE_TLS_ENABLED': 'true'}, sort_keys=True, separators=(',', ':')).encode()), 'templates': [{'name': name, 'beforeSha256': 'c' * 64, 'afterSha256': 'd' * 64} for name in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']]}
+        source = control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE
+        self.native['source']['connectedRepository']['revision'] = self.native['substitutions']['_SOURCE_REVISION'] = source
+        self.native['id'] = '12345678-1234-1234-1234-123456789abc'
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['source']['connectedRepository'] = {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': source}
+        self.proof['substitutions'] = {'_SOURCE_REVISION': source}
+        self.proof['options'] = {'logging': 'CLOUD_LOGGING_ONLY'}
+        self.proof['steps'] = [{'id': 'owned-step-' + str(i), 'name': 'node@sha256:' + '1' * 64, 'entrypoint': 'bash', 'args': ['-ceu', 'exact fixture ' + str(i)], 'allowFailure': i < 4, 'status': 'SUCCESS', 'exitCode': 0} for i in range(6)]
+        pin = control.report_owner_summary_check_steps_sha256(self.proof['steps'], source, self.proof['id'])
+        patcher = patch.object(control, 'TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256', pin)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['topology-service']
+        image.update(imageSourceRevision=source, qualifiedBuildId=self.native['id'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(recordingsRepair=copy.deepcopy(self.repair), images={'topology-service': {k: v for k, v in image.items() if k != 'providerNative'}}, controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(36)})
+        self.admission['imageUpdate'].update(recordingsRepair=copy.deepcopy(self.repair), checksStepIds=[s['id'] for s in self.proof['steps']])
+        self.reseal_repair()
+
+    def reseal_repair(self):
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': self.runtime['baselineRevision'], 'images': self.runtime['images'], 'recordingsRepair': self.admission['imageUpdate']['recordingsRepair']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    # Historical Topology tests retain their own fixture; this class covers only the opt-in.
+    def test_repair_exact_native_source_recipe_preview_submit_and_no_retry(self):
+        control.validate_topology_recordings_checks(self.proof, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_repair_descriptor_refuses_extra_keys_foreign_scope_and_non_derived_checksum(self):
+        changes = [lambda r: r.update(ignoreOtherConfig=True), lambda r: r.update(configMapName='other'), lambda r: r.update(tlsEnabled=True), lambda r: r.update(checksumAfter='sha256:' + '0' * 64), lambda r: r.update(dataAfterSha256=r['dataBeforeSha256']), lambda r: r['templates'].pop(), lambda r: r['templates'].__setitem__(1, copy.deepcopy(r['templates'][0]))]
+        for change in changes:
+            with self.subTest(change=change):
+                repair = copy.deepcopy(self.repair)
+                change(repair)
+                with self.assertRaises(ValueError):
+                    control.validate_topology_recordings_repair(repair)
+
+    def test_repair_native_proof_rejects_source_step_gate_cleanup_or_allowance_drift(self):
+        changes = [lambda n: n.update(status='FAILURE'), lambda n: n['source']['connectedRepository'].update(revision=control.TOPOLOGY_CHECK_SOURCE), lambda n: n['source']['connectedRepository'].update(repository='other'), lambda n: n['substitutions'].update(_EXTRA='1'), lambda n: n['steps'][1].update(status='FAILURE'), lambda n: n['steps'][1].update(exitCode=1), lambda n: n['steps'][1].update(allowExitCodes=[0]), lambda n: n['steps'][2].update(args=['-c', 'skip cleanup']), lambda n: n['steps'][-1].update(args=['-c', 'skip final gate']), lambda n: n['steps'][0].update(allowFailure=False), lambda n: n['steps'].pop(), lambda n: n.update(syntheticMerged=True)]
+        for change in changes:
+            native = copy.deepcopy(self.proof)
+            change(native)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                control.validate_topology_recordings_checks(native, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+        with patch.object(control, 'TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256', 'ROOT_REQUIRED'), self.assertRaises(ValueError):
+            control.validate_topology_recordings_checks(self.proof, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+
+    def test_repair_does_not_admit_old_image_or_mismatched_runtime_descriptor(self):
+        for target in ['old-source', 'runtime', 'controllers', 'manifest']:
+            admission = copy.deepcopy(self.admission)
+            if target == 'old-source':
+                admission['imageUpdate']['images']['topology-service']['imageSourceRevision'] = control.TOPOLOGY_IMAGE_SOURCE
+            elif target == 'runtime':
+                runtime = copy.deepcopy(self.runtime)
+                runtime['recordingsRepair']['tlsEnabled'] = 'false'
+                admission['imageUpdate']['runtimeInput'] = self.bind(self.repo / 'foreign-runtime.json', runtime)
+            elif target == 'controllers':
+                runtime = copy.deepcopy(self.runtime)
+                runtime['controllerUids'].pop(next(iter(runtime['controllerUids'])))
+                admission['imageUpdate']['runtimeInput'] = self.bind(self.repo / 'foreign-runtime.json', runtime)
+            else:
+                manifest = copy.deepcopy(self.manifest)
+                manifest['imageUpdate']['recordingsRepair']['dataAfterSha256'] = 'e' * 64
+                admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'foreign-manifest.json', manifest)
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                control.validate_operator_image_only(admission, admission['qualification'], self.proof, self.repo)
+
+    def test_repair_preparer_refuses_opt_in_in_any_other_mode_before_commands(self):
+        path = Path(__file__).with_name('operator-label-image-update') / 'prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_recordings_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        for config in [{'topologyRecordingsRepairPath': 'reviewed.json'}, {'webOnly': True, 'topologyRecordingsRepairPath': 'reviewed.json'}, {'topologyOnly': True, 'topologyRecordingsRepairPath': None}, {'topologyOnly': True, 'webOnly': True, 'topologyRecordingsRepairPath': 'reviewed.json'}]:
+            with self.subTest(config=config), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No Git command permitted for invalid mode')), self.assertRaises(AssertionError):
+                prepare.main(config, self.repo / 'never-created')
+
+    def test_repair_preparer_patches_only_bound_chart_members_at_exact_two_insertions(self):
+        path = Path(__file__).with_name('operator-label-image-update') / 'prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_recordings_chart_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        import base64
+        before = "apiVersion: v1\ndata:\n  REDIS_DURABLE_AUTHORITY: 'false'\nkind: ConfigMap\nmetadata:\n  name: topology-service-config\n---\nkind: Deployment\n        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n"
+        after = before.replace("  REDIS_DURABLE_AUTHORITY: 'false'\n", prepare.TOPOLOGY_RECORDINGS_TEMPLATE + "  REDIS_DURABLE_AUTHORITY: 'false'\n").replace("        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n", "        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n" + prepare.TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE + '\n')
+        descriptor = copy.deepcopy(self.repair)
+        for template in descriptor['templates']:
+            template.update(beforeSha256=control.digest(before.encode()), afterSha256=control.digest(after.encode()))
+        chart = {'templates': [{'name': t['name'], 'data': base64.b64encode(before.encode()).decode()} for t in descriptor['templates']], 'files': [{'name': 'kept', 'data': 'a2VwdA=='}], 'values': {'settings': 'kept'}}
+        result = prepare.patch_topology_recordings_chart(chart, descriptor)
+        self.assertEqual(result['files'], chart['files'])
+        self.assertEqual(result['values'], chart['values'])
+        self.assertTrue(all(base64.b64decode(t['data']).decode() == after for t in result['templates']))
+        for changed in [before + 'foreign', before.replace("  REDIS_DURABLE_AUTHORITY: 'false'\n", "  RECORDINGS_SERVICE_PORT: '3000'\n  REDIS_DURABLE_AUTHORITY: 'false'\n"), before + prepare.TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE]:
+            value = copy.deepcopy(chart)
+            value['templates'][0]['data'] = base64.b64encode(changed.encode()).decode()
+            with self.assertRaises(AssertionError):
+                prepare.patch_topology_recordings_chart(value, descriptor)
+
+
 if __name__ == '__main__':
     unittest.main()
