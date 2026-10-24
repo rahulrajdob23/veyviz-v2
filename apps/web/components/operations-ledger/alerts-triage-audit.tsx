@@ -23,7 +23,7 @@ export function AlertsTriageAudit({ incidentId: input }: { incidentId: unknown }
   const { access, loading, error } = useEffectiveAccess();
   const site = useGlobalSiteScope();
   const permitted = Boolean(scope && tenantId && status === 'authenticated' && !loading && !error && hasAccess(access, OPERATIONS_LEDGER_NAV_ACCESS));
-  const fresh = permitted && site.ready;
+  const fresh = permitted;
   // Camera grants belong to operations.ledger.read at the Gateway, not camera.registry.read.
   const authority = JSON.stringify([scope, tenantId, access, fresh, site.siteId]);
   const lifetime = useRef({ authority, generation: 0 });

@@ -16,6 +16,7 @@ let mockPermission = true;
 let mockScopedPermission = false;
 let mockGate = true;
 let mockSite = 'all';
+let mockSiteReady = true;
 const mockGateCalls = jest.fn();
 jest.mock('@/components/layout/menu-route-gate', () => ({ MenuRouteGate: ({ children, menuId }: { children: React.ReactNode; menuId: string }) => {
   mockGateCalls(menuId); return mockGate ? children : null;
@@ -32,7 +33,7 @@ jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticate
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, error: null,
   access: { roles: ['viewer'], permissions: mockPermission ? ['operations.ledger.read'] : [],
     scopedPermissions: mockScopedPermission ? ['operations.ledger.read'] : [] } }) }));
-jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ ready: true, siteId: mockSite }) }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ ready: mockSiteReady, siteId: mockSite }) }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 const fetchMock = authenticatedFetch as jest.MockedFunction<typeof authenticatedFetch>;
 const response = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body } as Response);
@@ -47,7 +48,7 @@ const settle = async () => { for (let index = 0; index < 12; index++) await Prom
 describe('Selected incident audit in the existing Operations Ledger route', () => {
   beforeEach(() => {
     mockScope = 'tenant-a:account-a:session-a'; mockLocale = 'en'; mockPermission = true; mockGate = true; mockSite = 'all';
-    mockScopedPermission = false;
+    mockScopedPermission = false; mockSiteReady = true;
     mockTenant = 'tenant-a'; fetchMock.mockReset(); mockGateCalls.mockClear();
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     fetchMock.mockResolvedValue(response(result()));
@@ -98,6 +99,19 @@ describe('Selected incident audit in the existing Operations Ledger route', () =
     await act(async () => { root.render(<AlertsTriageAudit incidentId="incident-a" />); await settle(); });
     expect(fetchMock).toHaveBeenCalledTimes(1); expect(host.textContent).toContain('operator-2');
     expect(host.querySelector('[role="alert"]')).toBeNull();
+    fetchMock.mockResolvedValue(response({}, 403));
+    await act(async () => { (host.querySelector('button') as HTMLButtonElement).click(); await settle(); });
+    expect(fetchMock).toHaveBeenCalledTimes(2); expect(host.textContent).not.toContain('operator-2');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('current authorised scope');
+    await act(async () => root.unmount());
+  });
+
+  it('reads with Ledger permission when unrelated site and camera catalogues are unavailable, then honors a fresh refusal', async () => {
+    mockSiteReady = false;
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => { root.render(<AlertsTriageAudit incidentId="incident-a" />); await settle(); });
+    expect(fetchMock).toHaveBeenCalledWith(mockScope, '/web-api/operations-ledger/alert-triage?incidentId=incident-a&limit=200', expect.any(Object));
+    expect(host.textContent).toContain('operator-2'); expect(host.querySelector('[role="alert"]')).toBeNull();
     fetchMock.mockResolvedValue(response({}, 403));
     await act(async () => { (host.querySelector('button') as HTMLButtonElement).click(); await settle(); });
     expect(fetchMock).toHaveBeenCalledTimes(2); expect(host.textContent).not.toContain('operator-2');
