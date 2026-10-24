@@ -3121,7 +3121,7 @@ export class AppService {
   private async facetCacheOperation<T>(operation: Promise<T>): Promise<T | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await Promise.race([operation, new Promise<undefined>(resolve => { timer = setTimeout(resolve, 150); })]);
+      return await Promise.race([operation, new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), 150); })]);
     } catch {
       return undefined;
     } finally {

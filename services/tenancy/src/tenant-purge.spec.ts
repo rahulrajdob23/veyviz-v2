@@ -899,10 +899,10 @@ for (const contract of WORKSPACE_PURGE_CONTRACTS) {
     const required = TENANT_PURGE_OWNED_COLLECTIONS[contract.command];
     assert.deepEqual(required, contract.collections);
     for (const count of [0, 3]) {
-      const deleted = Object.fromEntries(required.map((collection) => [collection, count]));
-      const receipt = { ok: true, deleted };
+      const deleted: Record<string, number> = Object.fromEntries(required.map((collection) => [collection, count]));
+      const receipt: TenantPurgeResult = { ok: true, deleted };
       assert.deepEqual(readPurgeResult(receipt, contract.command), receipt);
-      const surplus = { ok: true, deleted: { ...deleted, futureOwnerCollection: 2 } };
+      const surplus: TenantPurgeResult = { ok: true, deleted: { ...deleted, futureOwnerCollection: 2 } };
       assert.deepEqual(readPurgeResult(surplus, contract.command), surplus);
     }
   });
