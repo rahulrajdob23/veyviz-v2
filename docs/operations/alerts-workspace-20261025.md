@@ -1,4 +1,4 @@
-# Alerts workspace redesign — implementation in progress
+# Alerts workspace redesign — deployed, acceptance pending
 
 User-authorized result: rebuild the Alerts tab to match the supplied 1707×880 screenshot and `veyviz_web_alerts_multi_dimensional_1_click_triage_ui.html`, with real Veyviz data and durable actions. Approved plan is the oracle; the attached agent confession is execution guidance, not permission to change scope.
 
@@ -8,14 +8,32 @@ This is a new Alerts redesign assignment. These work IDs do not replace or award
 
 - Source: isolated `codex/alerts-workspace-20261025`, base `c372bc0bee639e6c302da2860683837aa07fdbd6`.
 - Root: contracts, Gateway/BFF, model registration, migrations, integration and evidence. Workers: UI, Alerts reads, triage/preferences, Ledger projection and taxonomy, with disjoint file ownership.
-- Existing held-five chat retains its primary checkout and current release/effect ownership. No concurrent staging mutation by this task. Root must establish a free release window and reconcile the latest deployed baseline before submitting any rollout.
-- Current deployed version and actual actor/resources must be read back before release/acceptance; historical release209 is context, not a current measurement.
+- The existing held-five chat retains its primary checkout. Root took the exclusive Alerts release window only after fresh idle snapshots and actual baseline reconciliation; no cross-chat messages or primary-checkout edits were made.
+- Actual deployed version is214: owners213 through canonical1639be8a, then Tenancy-only214 through canonical0dcef6a2. Both native jobs and their original runtime proofs passed. All36 controller UIDs, complete rendered resources and protected settings remain bound.
 - No local server, compiler, database, dependency bridge or product-test harness. Server checks in Cloud Build; visible journeys directly in staging browser.
-- First Cloud qualification87a3c2f4-1762-438c-b65c-8dee13d04698 onfa321350 finished FAILURE. Exact type errors corrected in source; Cloud rerun pending. Ledger42/Web93 assertions and all12Node files passed on that prior effective source, not full acceptance. Originals under artifacts/alerts-workspace-20261025/checks/results-87a3c2f4/results. No staging effects or runtime acceptance yet.
+- Frozen implementation executor is76a1ba8b63fb81c0ae6f3d9bd4d5f27b30f7725d. Web image uses actual feature016f532; four backend images retain actual source374147555. Full consumed Docker inputs match the final feature/executor; no native receipt is relabeled.
+
+## Current evidence and remaining work
+
+The implementation includes the four facet bars, compact queue/inspector, account saved views and pins, shared-window keyset paging, owner-side five-second facet caching, durable triage with an immutable delivery record, Ledger projection and selected-incident audit view, secure evidence reuse, pivots and taxonomy metadata. Existing owners and UI components are reused. No new service or infrastructure was added.
+
+Final feature qualification26459439 passed427 Jest,41 Tenancy and117 Node assertions, with no skips/todos or code-generation diff. The actual isolated100k-row fixture completed two pages plus facets in2895ms; the keyset query examined51 documents/51 keys. This is an isolated Cloud measurement, not staging user-path latency. All five selected native images succeeded. Actual owners capsule6405b1e0 and driver capsule2582aea6 each passed173 Python/783 CJS cases, including the real pinned Helm parser and exact native/source/proof joins. Original source-wide catalogue checks retain seven inherited failures; no repository-wide green claim is made.
+
+The isolated migration Job completed at22:51:28UTC and all13 ordered index keys/options match. Owners213 passed full convergence and independent fresh capture54620f6b. Driver214 retained those owners and changed only Tenancy to digest92eba280. Originals are under `artifacts/alerts-workspace-20261025/release/owners-v2/`, `post-owners-capture/results-54620f6b/` and `driver/`.
+
+Post214 runtime smoke6f788ef1 passed all five original checks: gateway health/deep health200, login200, browser BFF403 and query-token400, with TLS verification enabled. Public browser jobf46abad4 passed the unmodified10 auth-entry cases and one signed-out matrix case, with zero skips, retries, unexpected or flaky outcomes. Original raw reports and assessment are retained under `release/public-entry-checks/public-entry-results-f46abad4/`; smoke originals are under `release/post-owners-capture/runtime-slo-results-6f788ef1/`. Admin/viewer protected-route coverage is blocked by missing operator credentials. The browser handoff remains unsigned. All original Alerts families below still require their complete current actor/scope, visual, positive/negative, responsive and Arabic journeys.
+
+Services rolled: Web, API Gateway (core and Alerts Deployments), Alerts, Operations Ledger and Tenancy. The canonical commands were `tools/deploy/invoke-veyviz-staging-deploy.ps1 -Phase Runtime -Execute` with the exact immutable owners/driver request, admission, generation and source arguments retained in `release/invoke-owners-v2.ps1` and `release/invoke-driver.ps1`. Server checks ran only in Cloud Build. Post214 commands were `node tools/quality/runtime-slo-security-check.mjs --json`, `pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium --reporter=json --retries=0`, and the same Playwright invocation for `prod-matrix.spec.ts` restricted to its original signed-out case. The full authenticated matrix was not run.
+
+Exact smoke URLs checked: `https://staging.veyviz.com/api/healthz`, `https://staging.veyviz.com/api/healthz/deep`, `https://staging.veyviz.com/login`, `https://staging.veyviz.com/api/cameras/registry` and `https://staging.veyviz.com/web-api/alerts?access_token=blocked`. Public browser checks additionally exercised the original localized signed-out/login/PWA paths from the unmodified specs. The protected Alerts screen still needs actual signed-in verification against the supplied oracle.
+
+Rollout used the canonical staging script and Helm rollback-on-failure; all previous selected digests were checked available. Any later manual rollback or narrow redeployment needs a fresh current-baseline canonical packet, rather than replaying an expired one-shot admission. Prefer a Web-only rollback when appropriate; retain the additive indexes and cleanup-aware backend owners after durable workspace writes. A previous-image rollback does not undo database state.
+
+Codex with Ponytail handled implementation, with bounded Sol6.1 worker/review assignments. Astra MEDIUM supplied consequential alternatives and evaluation advice only. Jev's actual OpenRouter call returned an expired-key401; no Jev approval or completion credit is claimed. Tool/index availability gaps and exact-search fallbacks were reported at startup.
 
 ## Acceptance ledger
 
-All rows start **PENDING**. Track source-fixed, Cloud-check-proven, deployed and actual-user-proven separately. No build/smoke/sample awards a row. Preserve failed evidence before any changed retry.
+All rows remain **PENDING** until all their original runtime variants are proved. Track source-fixed, Cloud-check-proven, deployed and actual-user-proven separately. No build/smoke/sample awards a row. Preserve failed evidence before any changed retry.
 
 | ID | Required original result and variants | Evidence destination |
 | --- | --- | --- |
@@ -49,7 +67,11 @@ All rows start **PENDING**. Track source-fixed, Cloud-check-proven, deployed and
 
 Budget checkpoint: reassess at the first integrated source/check slice. The36–84 elapsed-hour estimate is provisional, not a completion or spending guarantee. No fixed monetary/token allowance was supplied.
 
-Final source review found an unassigned-pin identity collision and a late-write tenant-purge race. Both source repairs are written; targeted backend review found no further introduced defect. The UI also clears caches, stale actions and floating media on the purge refusal. The prepared focused package contains40 Jest suites and12 Node files; no tests, staging rollout or original acceptance variants have passed yet.
+## Preserved chronological evidence — superseded by current state above
+
+First Cloud qualification87a3c2f4-1762-438c-b65c-8dee13d04698 onfa321350 finished FAILURE. Exact type errors were subsequently corrected. Originals remain under artifacts/alerts-workspace-20261025/checks/results-87a3c2f4/results.
+
+Final source review found an unassigned-pin identity collision and a late-write tenant-purge race. Both source repairs are written; targeted backend review found no further introduced defect. The UI also clears caches, stale actions and floating media on the purge refusal. The prepared focused package contains40 Jest suites and12 Node files; no tests, staging rollout or original acceptance variants had passed at that checkpoint.
 
 Older C now excludes a previous severity selection; normal severity choices leave the older-only view. The second Cloud run2bdb7208 proves the updated Web94, Gateway113 and Ledger42 assertions and all12 Node files, but remains FAILURE because Alerts timer typing and Tenancy fixture inference blocked those lanes. Root corrected the actual callback type after inspecting declarations and obtaining Astra medium judgment; source0645a45cb3ef1c5a18cc144f99ee8767eedaf462 is in third Cloud qualificationce559e64. That job executes only Alerts/Tenancy and reuses unchanged passed evidence through full consumed-input hashes. No staging mutation or original acceptance credit.
 
