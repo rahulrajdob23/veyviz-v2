@@ -76,7 +76,7 @@ export class RecordingsDomainService {
       this.topologyClient.send({ cmd }, { ...body, internalToken: request.internalToken })
         .pipe(timeout(2_000), defaultIfEmpty(undefined)),
     ));
-    return this.recordings.summarizeReportScope(resolved.scope, resolved.cameraKeys, resolved.canonicalByKey);
+    return this.recordings.summarizeReportScope(resolved.scope, resolved.cameraKeys, resolved.canonicalByKey, resolved.siteCameraKeys);
   }
 
   async list(payload: RecordingsListMessage) {

@@ -3,6 +3,18 @@ import { ReportsService } from './reports.service';
 import { ReportIncidentProjectionService } from './report-incident-projection.service';
 import { forecastHistoryWindow } from './report-forecast-owner-adapter';
 
+it('classifies aggregate forecast and people counts as unsupported without issuing owner reads', async () => {
+  const service: any = Object.create(ReportsService.prototype), read = jest.fn(), send = jest.fn();
+  service.forecastHistoryReader = read;
+  service.analyticsFactsClient = { send };
+  const forecast = await service.readDetectionForecast({ tenantId: 'tenant-a', siteId: 'all', cameraIds: ['camera-a'],
+    timezone: 'UTC', capturedAt: '2026-10-24T12:00:00.000Z', incidentFacts: {} });
+  expect(forecast).toMatchObject({ status: 'unavailable', reason: 'aggregate_forecast_not_supported', forecast: [] });
+  expect(await service.readOperatorFacts('tenant-a', 'all')).toEqual({ status: 'unavailable',
+    reason: 'aggregate_operator_facts_not_supported', areas: [], boundaries: [] });
+  expect(read).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
+});
+
 it.each([0, 1])('uses the authenticated daily client at the selected fact cut%d', async offset => {
   const capturedAt = '2026-10-01T12:00:00.000Z', window = forecastHistoryWindow(capturedAt, 'UTC');
   const scope = { tenantId: 'tenant', siteId: 'site', cameraIds: ['camera'], timezone: 'UTC', ...window };

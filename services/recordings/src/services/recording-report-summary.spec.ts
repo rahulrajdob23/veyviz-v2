@@ -46,4 +46,23 @@ describe('Recordings report interval facts (substituted index/storage)', () => {
     expect(result.mediaAvailable.unknownSegments).toBe(23);
     expect(result.mediaAvailable.completeness).toBe('partial');
   });
+  it('queries verified physical site/camera pairs for all-sites and rejects a cross-site row', async () => {
+    const inspect = jest.fn().mockResolvedValue('available');
+    const second = { ...row(100, 120, 'b'), siteId: 'site-b', cameraId: 'resource-b' };
+    const aggregate = { ...scope, siteId: 'all', cameraIds: ['resource-a', 'resource-b'] };
+    const keys = ['resource-a', 'resource-b'];
+    const canonical = { 'resource-a': 'resource-a', 'resource-b': 'resource-b' };
+    const sites = [{ siteId: 'site-a', cameraKeys: ['resource-a'] }, { siteId: 'site-b', cameraKeys: ['resource-b'] }];
+    const { owner, find } = service([row(100, 160, 'a'), second], inspect);
+    const result = await owner.summarizeReportScope(aggregate, keys, canonical, sites);
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', $or: [
+      { siteId: 'site-a', cameraId: { $in: ['resource-a'] } }, { siteId: 'site-b', cameraId: { $in: ['resource-b'] } },
+    ] }));
+    expect(result.indexed.cameras.map(c => c.durationMs)).toEqual([60, 20]);
+    await expect(owner.summarizeReportScope(aggregate, keys, canonical)).rejects.toThrow('owner site proof');
+    const foreign = service([{ ...second, siteId: 'site-a' }], inspect).owner;
+    await expect(foreign.summarizeReportScope(aggregate, keys, canonical, sites)).rejects.toThrow('scope mismatch');
+    const otherTenant = service([{ ...second, tenantId: 'tenant-b' }], inspect).owner;
+    await expect(otherTenant.summarizeReportScope(aggregate, keys, canonical, sites)).rejects.toThrow('scope mismatch');
+  });
 });

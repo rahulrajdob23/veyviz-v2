@@ -3,6 +3,16 @@ import { renderEnterpriseReportHtml } from './report-html.renderer';
 import type { ReportOperatorFacts } from './report-metrics';
 import { buildReportEvidence } from './report-evidence';
 
+it.each(['en', 'ar'] as const)('explains single-site people-count support in %s without false missing data', locale => {
+  const data = createReportFixture();
+  data.meta.locale = locale;
+  data.operatorFacts = { status: 'unavailable', reason: 'aggregate_operator_facts_not_supported', areas: [], boundaries: [] };
+  const html = renderEnterpriseReportHtml({ data });
+  expect(html).toContain(locale === 'ar' ? 'لكل موقع على حدة' : 'one site at a time');
+  expect(html).not.toContain('aggregate_operator_facts_not_supported');
+  expect(html).not.toContain('The report does not show zero in place of missing data.');
+});
+
 it.each(['en'])('uses frozen exact labels and replay markers in enterprise HTML/PDF input in %s', locale => {
   const data = createReportFixture();
   data.meta.locale = locale as 'en' | 'ar';

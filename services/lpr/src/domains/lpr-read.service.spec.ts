@@ -946,6 +946,31 @@ describe('LprReadService', () => {
 });
 
 describe('LPR report actor evidence', () => {
+  it('aggregates authorized site/camera pairs once, preserving tenant-wide policy and distinct actor semantics', async () => {
+    const visits = { aggregate: jest.fn().mockReturnValue({ option: async () => [] }) };
+    const policies = { aggregate: jest.fn().mockReturnValue({ option: async () => [{ _id: 'monitor', count: 2 }] }) };
+    const recognitions = { aggregate: jest.fn().mockReturnValue({ option: async () => [] }) };
+    const topology = { send: jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'sites.list'
+      ? { data: ['a', 'b'].map(id => ({ tenantId: 'tenant-a', id: `site-${id}` })) }
+      : { data: ['a', 'b'].map(id => ({ tenantId: 'tenant-a', id: `registry-${id}`, cameraId: `local-${id}`, siteId: `site-${id}` })), meta: { page: 1, limit: 200 } })) };
+    const service = new LprReadService(recognitions as never, visits as never, policies as never,
+      {} as never, {} as never, {} as never, {} as never, topology as never);
+    const result = await service.getReportSummary({ tenantId: 'tenant-a', siteId: 'all', cameraIds: ['registry-a', 'local-b'],
+      allowedCameraIds: ['registry-a', 'registry-b'], from: 100, to: 200 });
+    expect(result.scope.cameraIds).toEqual(['registry-a', 'registry-b']);
+    expect(result.policies.total).toBe(2);
+    expect(policies.aggregate).toHaveBeenCalledTimes(1);
+    expect(visits.aggregate).toHaveBeenCalledTimes(2);
+    const expected = { tenantId: 'tenant-a', $or: [
+      { siteId: 'site-a', cameraId: { $in: ['registry-a', 'local-a'] } },
+      { siteId: 'site-b', cameraId: { $in: ['registry-b', 'local-b'] } },
+    ] };
+    expect(visits.aggregate.mock.calls[0][0][0].$match).toMatchObject(expected);
+    expect(visits.aggregate.mock.calls[1][0][0].$match).toMatchObject(expected);
+    expect(recognitions.aggregate.mock.calls[0][0][0].$match).toMatchObject(expected);
+    await expect(service.getReportSummary({ tenantId: 'tenant-a', siteId: 'all', cameraIds: ['registry-b'],
+      allowedCameraIds: ['registry-a'], from: 100, to: 200 })).rejects.toThrow('permission');
+  });
   it.each([
     { events: 3, principals: ['verified-a', 'verified-b', ''], unknown: 1, distinct: 2 },
     { events: 1, principals: [''], unknown: 1, distinct: 0 },

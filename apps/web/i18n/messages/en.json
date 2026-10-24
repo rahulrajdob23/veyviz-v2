@@ -1209,6 +1209,7 @@
       "crossingPair": "{entries} / {exits}",
       "unavailable": "Not available",
       "reportFactsUnavailable": "Authoritative report facts are not available for this window. Any legacy crossing values are sampled and not auditable.",
+      "reportFactsSingleSite": "Verified people counts are provided for one site at a time. Select a site to view its available counts.",
       "previewTab": "Preview",
       "reviewTab": "Review",
       "reviewDescription": "Review the approved report facts with clear names and availability states. Legacy crossing values remain excluded from verified people counts.",

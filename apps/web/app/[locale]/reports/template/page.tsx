@@ -641,7 +641,7 @@ function TemplateInner() {
                 </div>
               ) : operatorFacts ? (
                 <p className="mt-3 text-sm text-slate-500" data-status="unavailable">
-                  {tFacts('reportFactsUnavailable')}
+                  {tFacts(operatorFacts.reason === 'aggregate_operator_facts_not_supported' ? 'reportFactsSingleSite' : 'reportFactsUnavailable')}
                 </p>
               ) : (
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">

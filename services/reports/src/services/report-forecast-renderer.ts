@@ -1,5 +1,13 @@
 import type { DailyDetectionForecast } from './report-forecast';
 import { escapeHtml } from '../utils/html';
+export function forecastUnavailableText(forecast: DailyDetectionForecast, locale: string) {
+  if (forecast.reason === 'aggregate_forecast_not_supported') return locale === 'ar'
+    ? 'تُقيَّم التوقعات لكل موقع على حدة. اختر موقعًا للتحقق من توفر التوقعات.'
+    : 'Forecasts are evaluated for one site at a time. Select a site to check forecast availability.';
+  return locale === 'ar'
+    ? 'التوقع غير متاح: يلزم سجل كامل موثق للمصدر واختبار مقبول.'
+    : 'Forecast unavailable: complete owner history and an accepted backtest are required.';
+}
 export function renderDetectionForecast(
   forecast: DailyDetectionForecast | undefined,
   locale: string,
@@ -7,9 +15,7 @@ export function renderDetectionForecast(
   if (!forecast) return '';
   const ar = locale === 'ar',
     heading = ar ? 'توقعات عدد الرصد اليومي' : 'Daily detection forecast';
-  const unavailable = ar
-    ? 'التوقع غير متاح: يلزم سجل كامل موثق للمصدر واختبار مقبول.'
-    : 'Forecast unavailable: complete owner history and an accepted backtest are required.';
+  const unavailable = forecastUnavailableText(forecast, locale);
   if (forecast.status !== 'available')
     return `<section class="panel forecast"><h3>${heading}</h3><p>${unavailable}</p></section>`;
   const number = (value: number) =>

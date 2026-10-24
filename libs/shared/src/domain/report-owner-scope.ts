@@ -85,7 +85,9 @@ export async function listReportTenantCameras(tenantId: string, lookup: Lookup) 
 }
 
 export async function resolveReportOwnerScope(request: Request, lookup: Lookup) {
-  const { aliases, keys } = await listReportSiteCameras(request, lookup);
+  const { aliases, keys, cameraSites } = request.siteId === 'all'
+    ? await listReportTenantCameras(request.tenantId, lookup)
+    : await listReportCameras(request, lookup);
   const canonical = (values: string[]) => [...new Set(values.map((id) => {
     const resolved = aliases.get(id);
     if (!resolved) throw new Error('Camera is not in tenant/site scope');
@@ -94,9 +96,15 @@ export async function resolveReportOwnerScope(request: Request, lookup: Lookup) 
   const cameraIds = canonical(request.cameraIds);
   const allowed = new Set(canonical(request.allowedCameraIds));
   if (cameraIds.length > 500 || cameraIds.some((id) => !allowed.has(id))) throw new Error('Camera is outside permission scope');
+  const siteKeys = new Map<string, string[]>();
+  for (const id of cameraIds) {
+    const siteId = cameraSites.get(id)!;
+    siteKeys.set(siteId, [...(siteKeys.get(siteId) ?? []), ...keys.get(id)!]);
+  }
   return {
     scope: { tenantId: request.tenantId, siteId: request.siteId, cameraIds, from: request.from, to: request.to },
     cameraKeys: cameraIds.flatMap((id) => keys.get(id) ?? []),
     canonicalByKey: Object.fromEntries([...aliases].filter(([, id]) => cameraIds.includes(id))),
+    siteCameraKeys: [...siteKeys].map(([siteId, cameraKeys]) => ({ siteId, cameraKeys })),
   };
 }

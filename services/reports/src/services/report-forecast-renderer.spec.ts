@@ -4,6 +4,14 @@ import {adaptDailyDetectionForecast} from './report-forecast-owner-adapter';
 import {renderDetectionForecast} from './report-forecast-renderer';
 import {renderEnterpriseReportHtml} from './report-html.renderer';
 
+it.each(['en', 'ar'])('explains aggregate forecast support in %s without pretending history is missing', locale => {
+  const forecast = { ...adaptDailyDetectionForecast({ ...reportForecastOwnerFixture().input, history: undefined }), reason: 'aggregate_forecast_not_supported' };
+  const html = renderDetectionForecast(forecast, locale);
+  expect(html).toContain(locale === 'ar' ? 'لكل موقع على حدة' : 'one site at a time');
+  expect(html).not.toContain('aggregate_forecast_not_supported');
+  expect(html).not.toContain('backtest'); expect(html).not.toContain('<table>');
+});
+
 it('renders missing authority as unavailable without invented forecast rows',()=>{
   const forecast=adaptDailyDetectionForecast({...reportForecastOwnerFixture().input,history:undefined});
   const html=renderDetectionForecast(forecast,'en');

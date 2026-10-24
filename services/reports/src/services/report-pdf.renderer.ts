@@ -11,6 +11,7 @@ import {
 import type { ReportOperatorFacts, ReportOperatorFactValue } from './report-metrics';
 import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
+import { forecastUnavailableText } from './report-forecast-renderer';
 
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
@@ -283,7 +284,7 @@ async function renderLegacyReportPdf(
               ),
               `Held-out mean absolute error: ${forecast.quality.candidateMae} detections.`,
             ]
-          : ['Forecast unavailable: complete owner history or accepted backtest is required.'],
+          : [forecastUnavailableText(forecast, i18n.locale)],
       );
     }
     const boundary = report.operatorFacts?.boundaries[0];
@@ -319,7 +320,9 @@ async function renderLegacyReportPdf(
             ),
           ]
         : [
-            'Verified people-count data is unavailable for this report. It has not been replaced with zero.',
+            report.operatorFacts?.reason === 'aggregate_operator_facts_not_supported'
+              ? 'Verified people counts are provided for one site at a time. Select a site to view its available counts.'
+              : 'Verified people-count data is unavailable for this report. It has not been replaced with zero.',
           ],
     );
     writeSection('Operational Highlights', [

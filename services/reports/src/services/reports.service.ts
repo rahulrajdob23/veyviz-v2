@@ -541,6 +541,7 @@ export class ReportsService implements OnModuleDestroy {
   }
 
   private async readDetectionForecast(input:{tenantId:string;siteId:string;cameraIds:string[];timezone:string;capturedAt:string;incidentFacts:ReportIncidentFactsWithSnapshot}):Promise<DailyDetectionForecast>{
+    if(input.siteId==='all')return {...adaptDailyDetectionForecast(input),reason:'aggregate_forecast_not_supported'};
     const incidentSnapshot=input.incidentFacts.reportSnapshot;
     if(incidentSnapshot?.source==='alerts.incidents.journal.page.v1'||incidentSnapshot?.sourceContractVersion==='alerts.incidents.journal.page.v1')return {...adaptDailyDetectionForecast(input),reason:'history_incident_cut_unavailable'};
     if(!this.forecastHistoryReader)return adaptDailyDetectionForecast(input);
@@ -591,7 +592,7 @@ export class ReportsService implements OnModuleDestroy {
 
   private async readOperatorFacts(tenantId: string, siteId: string): Promise<ReportOperatorFacts> {
     if (siteId === 'all') {
-      return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
+      return { ...normalizeReportOperatorFacts(undefined, { tenantId, siteId }), reason: 'aggregate_operator_facts_not_supported' };
     }
     try {
       const internalToken = this.resolveSecretEnv(

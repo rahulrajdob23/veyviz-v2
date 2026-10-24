@@ -117,7 +117,9 @@ export class LprReadService {
       reason: 'No valid immutable first-commit policy observations are retained for the selected recognition occurrence window; earlier or invalid records cannot establish policy hits.' };
     const byDecision = { denied_entry: 0, authorized_once: 0, authorized_by_manager: 0, false_read: 0, escalated: 0, resolved: 0, unknown: 0 };
     if (resolved.cameraKeys.length) {
-      const match = { tenantId: request.tenantId, siteId: request.siteId, cameraId: { $in: resolved.cameraKeys } };
+      const match = { tenantId: request.tenantId, ...(request.siteId === 'all'
+        ? { $or: resolved.siteCameraKeys.map(({ siteId, cameraKeys }) => ({ siteId, cameraId: { $in: cameraKeys } })) }
+        : { siteId: request.siteId, cameraId: { $in: resolved.cameraKeys } }) };
       const visits = await this.visitSessionModel.aggregate([{ $match: { ...match,
         entryAt: { $gte: request.from, $lt: request.to } } }, { $count: 'total' }]).option({ maxTimeMS: 2_000 });
       totalVisits = visits[0]?.total ?? 0;

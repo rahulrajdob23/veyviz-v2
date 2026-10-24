@@ -701,6 +701,9 @@ function operatorFactsSection(report: Report, i18n: I18n) {
 
   const facts = (report as ReportWithOperatorFacts).operatorFacts;
   if (!facts || facts.status === 'unavailable') {
+    if (facts?.reason === 'aggregate_operator_facts_not_supported') copy.unavailable = i18n.locale === 'ar'
+      ? 'يُعرض تعداد الأشخاص الموثّق لكل موقع على حدة. اختر موقعًا لعرض التعداد المتاح له.'
+      : 'Verified people counts are provided for one site at a time. Select a site to view its available counts.';
     return `<div class="section"><div class="section-header"><div><h2 class="section-title">${escapeHtml(copy.title)}</h2><p class="section-subtitle">${escapeHtml(copy.subtitle)}</p></div></div><div class="callout">${escapeHtml(copy.unavailable)}</div></div>`;
   }
 
@@ -726,6 +729,9 @@ function operatorFactsSection(report: Report, i18n: I18n) {
 
 function operatorFactsSummary(report: Report, i18n: I18n) {
   const facts = (report as ReportWithOperatorFacts).operatorFacts;
+  if (facts?.reason === 'aggregate_operator_facts_not_supported') return i18n.locale === 'ar'
+    ? 'يُعرض تعداد الأشخاص الموثّق لكل موقع على حدة. اختر موقعًا لعرض التعداد المتاح له.'
+    : 'Verified people counts are provided for one site at a time. Select a site to view its available counts.';
   if (!facts || facts.status === 'unavailable') {
     return i18n.locale === 'ar'
       ? 'تعداد الأشخاص الموثّق غير متاح. لا يعرض التقرير صفرًا بدلًا من البيانات المفقودة.'

@@ -41,6 +41,21 @@ test('canonical aliases, authorization and empty-site validation', async () => {
   assert.deepEqual((await resolveReportOwnerScope({ ...request, cameraIds: [], allowedCameraIds: [] }, lookup([]))).scope.cameraIds, []);
   await assert.rejects(resolveReportOwnerScope({ ...request, cameraIds: [] }, lookup([], [])), /Site/);
 });
+
+test('aggregate owner scope retains each authorized camera/site pair and rejects foreign permissions', async () => {
+  const sites = ['site-a', 'site-b'].map(id => ({ id, tenantId: 'tenant-a' }));
+  const rows = [camera, { ...camera, id: 'resource-b', cameraId: 'local-b', siteId: 'site-b' }];
+  const aggregate = { ...request, siteId: 'all', cameraIds: ['local-a', 'resource-b'], allowedCameraIds: ['resource-a', 'local-b'] };
+  const actual = await resolveReportOwnerScope(aggregate, lookup(rows, sites));
+  assert.deepEqual(actual.scope, { tenantId: 'tenant-a', siteId: 'all', cameraIds: ['resource-a', 'resource-b'], from: 100, to: 200 });
+  assert.deepEqual(actual.siteCameraKeys, [
+    { siteId: 'site-a', cameraKeys: ['resource-a', 'local-a'] },
+    { siteId: 'site-b', cameraKeys: ['resource-b', 'local-b'] },
+  ]);
+  await assert.rejects(resolveReportOwnerScope({ ...aggregate, allowedCameraIds: ['resource-a'] }, lookup(rows, sites)), /permission/);
+  await assert.rejects(resolveReportOwnerScope({ ...aggregate, cameraIds: ['foreign-camera'] }, lookup(rows, sites)), /tenant\/site/);
+  await assert.rejects(resolveReportOwnerScope(aggregate, lookup([camera, { ...rows[1], tenantId: 'tenant-b' }], sites)), /Foreign/);
+});
 test('fixed-size bounded paging, repeated pages and malformed metadata fail visibly', async () => {
   const rows = Array.from({ length: 600 }, (_, i) => ({ ...camera, id: `r-${i}`, cameraId: `l-${i}`, name: 'same name' }));
   const large = { ...request, cameraIds: rows.slice(0, 500).map((row) => row.id), allowedCameraIds: rows.slice(0, 500).map((row) => row.cameraId) };

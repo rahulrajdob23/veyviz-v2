@@ -28,6 +28,12 @@ it('shows current authorized site and generation time instead of an internal fil
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: [{
     reportId: 'internal-run-a', filename: 'Veyviz_Report_internal-run-a.pdf', contentType: 'application/pdf',
     version: '0'.repeat(64), sizeBytes: 128, generatedAt: '2026-10-20T12:00:00.000Z', siteId: 'site-a', siteName: 'Old snapshot name',
+  }, {
+    reportId: 'aggregate-run', filename: 'aggregate.pdf', contentType: 'application/pdf',
+    version: '1'.repeat(64), sizeBytes: 128, generatedAt: '2026-10-20T12:00:00.000Z', siteId: 'all',
+  }, {
+    reportId: 'legacy-run', filename: 'legacy.pdf', contentType: 'application/pdf',
+    version: '2'.repeat(64), sizeBytes: 128, generatedAt: '2026-10-20T12:00:00.000Z',
   }] }) } as Response));
   const host = document.createElement('div');
   const root = createRoot(host);
@@ -40,10 +46,18 @@ it('shows current authorized site and generation time instead of an internal fil
     expect(row.textContent).not.toMatch(/Old snapshot name|internal-run-a|Veyviz_Report/);
     expect(row.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-20T12:00:00.000Z');
     expect(row.querySelector('a')?.getAttribute('href')).toBe('/web-api/reports/internal-run-a/artifact');
+    const aggregate = host.querySelector('[data-report-id="aggregate-run"]')!;
+    const legacy = host.querySelector('[data-report-id="legacy-run"]')!;
+    expect(aggregate.textContent).toContain('allSites');
+    expect(aggregate.textContent).not.toContain('Site name unavailable');
+    expect(legacy.textContent).toContain('Site name unavailable');
+    expect(legacy.textContent).not.toContain('allSites');
     mockUnavailable = true;
     await act(async () => { render(); });
     expect(row.textContent).toContain('Site name unavailable');
     expect(row.textContent).not.toContain('Renamed-site_01');
+    expect(aggregate.textContent).toContain('allSites');
+    expect(legacy.textContent).toContain('Site name unavailable');
   } finally {
     await act(async () => { root.unmount(); });
     global.fetch = originalFetch;

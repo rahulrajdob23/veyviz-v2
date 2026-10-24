@@ -60,10 +60,15 @@ export class RecordingsService {
     @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
   ) {}
 
-  async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>) {
+  async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>,
+    siteCameraKeys?: Array<{ siteId: string; cameraKeys: string[] }>) {
     const capturedAt = new Date().toISOString();
+    if (scope.siteId === 'all' && !siteCameraKeys) throw new Error('Aggregate recording scope requires owner site proof');
+    const siteByKey = new Map((siteCameraKeys ?? []).flatMap(({ siteId, cameraKeys: keys }) => keys.map(key => [key, siteId] as const)));
     const rows = cameraKeys.length ? await this.recordingModel.find({
-      tenantId: scope.tenantId, siteId: scope.siteId, cameraId: { $in: cameraKeys }, identityVersion: 1,
+      tenantId: scope.tenantId, ...(scope.siteId === 'all'
+        ? { $or: siteCameraKeys!.map(({ siteId, cameraKeys: keys }) => ({ siteId, cameraId: { $in: keys } })) }
+        : { siteId: scope.siteId, cameraId: { $in: cameraKeys } }), identityVersion: 1,
       tStart: { $lt: scope.to }, tEnd: { $gt: scope.from },
     }).sort({ tStart: 1, id: 1, _id: 1 }).limit(5_001).maxTimeMS(2_000).lean().exec() : [];
     const truncated = rows.length > 5_000;
@@ -76,7 +81,8 @@ export class RecordingsService {
     for (let offset = 0; offset < validRows.length; offset += 10) {
       const outcomes = await Promise.all(validRows.slice(offset, offset + 10).map(async (row) => {
         const cameraId = canonicalByKey[row.cameraId];
-        if (!cameraId || row.tenantId !== scope.tenantId || row.siteId !== scope.siteId) throw new Error('Recording row scope mismatch');
+        if (!cameraId || row.tenantId !== scope.tenantId || row.siteId !==
+          (scope.siteId === 'all' ? siteByKey.get(row.cameraId) : scope.siteId)) throw new Error('Recording row scope mismatch');
         const interval: [number, number] = [Math.max(scope.from, row.tStart), Math.min(scope.to, row.tEnd)];
         const intervals = indexed.get(cameraId) ?? [];
         intervals.push(interval);

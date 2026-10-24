@@ -704,7 +704,7 @@ function ReportsInner() {
           {history?.length === 0 ? <p>{t('historyEmpty')}</p> : null}
           {history?.map(artifact => (
             <div key={artifact.reportId} className="mb-3 flex flex-wrap items-center gap-3" data-report-id={artifact.reportId}>
-              {artifact.siteId ? <span className="whitespace-pre-wrap">{displayResourceName(!sitesLoading && !sitesError && !sitesStale ? sites.find(site => site.id === artifact.siteId)?.name : undefined, 'site', locale)}</span> : <span>{tScope('allSites')}</span>}
+              {artifact.siteId === 'all' ? <span>{tScope('allSites')}</span> : <span className="whitespace-pre-wrap">{displayResourceName(artifact.siteId && !sitesLoading && !sitesError && !sitesStale ? sites.find(site => site.id === artifact.siteId)?.name : undefined, 'site', locale)}</span>}
               <time dateTime={artifact.generatedAt}>{new Date(artifact.generatedAt).toLocaleString(locale)}</time>
               <a className="underline" target="_blank" rel="noopener noreferrer"
                 href={`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`}>{t('openArtifact')}</a>
