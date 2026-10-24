@@ -242,7 +242,7 @@ export class ReportsDomainService {
     const tenantId = this.requireTenant(payload);
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
-    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     const templateData = await this.reports.buildTemplateData(
       windowMs,
@@ -271,7 +271,7 @@ export class ReportsDomainService {
     const tenantId = this.requireTenant(payload);
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
-    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context);
     return { data, html: this.reports.renderTemplateHtml(data) };
@@ -282,7 +282,7 @@ export class ReportsDomainService {
     const tenantId = this.requireTenant(payload);
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
-    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
     const html = await this.reports.buildTemplateHtml(windowMs, site, tenantId, payload, context);
     return { html };
@@ -293,7 +293,7 @@ export class ReportsDomainService {
     const tenantId = this.requireTenant(payload);
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
-    const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
+    const site = payload.site ?? 'all';
     const sendEmail = this.resolveEmailEnabled(payload);
     const recipients = sendEmail ? await this.resolveRecipients(tenantId, payload) : undefined;
     this.requireDeliveryRecipients(sendEmail, recipients);

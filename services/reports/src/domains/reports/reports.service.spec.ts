@@ -59,6 +59,44 @@ describe('ReportsDomainService', () => {
     jest.restoreAllMocks();
   });
 
+  it.each([undefined, 'all', 'owned-site', 'foreign-site'])(
+    'keeps manual report scope tenant-bound and independent of the scheduler site (%s)',
+    async (site) => {
+      const previousSite = process.env.REPORT_SITE;
+      process.env.REPORT_SITE = 'another-tenants-scheduled-site';
+      try {
+        const reports = {
+          buildTemplateData: jest.fn(async (..._args: unknown[]) => ({
+            meta: {}, summary: { status: 'ready', text: 'summary' },
+          })),
+          renderTemplateHtml: jest.fn(() => '<html>report</html>'),
+          buildTemplateHtml: jest.fn(async (..._args: unknown[]) => '<html>report</html>'),
+          run: jest.fn(async (..._args: unknown[]) => ({ ok: true })),
+        };
+        const service = createService({}, reports);
+        const request = { internalToken: 'test-token', tenantId: 'realmtesting',
+          windowMs: 60_000, email: false, ...(site === undefined ? {} : { site }) };
+        const expectedSite = site ?? 'all';
+        await service.summary(request);
+        await service.templateData(request);
+        await service.templateHtml(request);
+        await service.run(request);
+        for (const call of reports.buildTemplateData.mock.calls) {
+          expect(call).toEqual([60_000, expectedSite, 'realmtesting', request,
+            expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite })]);
+        }
+        expect(reports.buildTemplateHtml).toHaveBeenCalledWith(60_000, expectedSite, 'realmtesting', request,
+          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }));
+        expect(reports.run).toHaveBeenCalledWith(60_000, expectedSite, false, 'realmtesting', undefined, request,
+          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }),
+          expect.objectContaining({ tenantId: 'realmtesting', source: 'authenticated-tenant-context' }), 'configured');
+      } finally {
+        if (previousSite === undefined) delete process.env.REPORT_SITE;
+        else process.env.REPORT_SITE = previousSite;
+      }
+    },
+  );
+
   it('artifact access requires authenticated internal scope and never accepts a caller site/storage key', async () => {
     const reports = {readArtifact: jest.fn().mockResolvedValue({reportId: 'run-a'}),
       artifactHistory: jest.fn().mockResolvedValue({data: []})};
