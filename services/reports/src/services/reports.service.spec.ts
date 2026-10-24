@@ -756,6 +756,45 @@ type TestLogger = {
   error: jest.Mock;
 };
 
+it('freezes the complete owned multi-site union and excludes orphan camera observations', async () => {
+  const aggregateClock = jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+  try {
+  const fixture = createReportsServiceFixture({occupancyDocs: [
+    ...DEFAULT_REPORT_FIXTURE_DOCS.occupancyDocs,
+    {tenantId: 'tenant-1', cameraId: 'orphan', floorId: 'floor-a', peopleCount: 999,
+      ts: FIXED_FROM + 1000},
+  ]});
+  const owner = fixture.service as any;
+  const originalRead = owner.readSiteOwner;
+  owner.resolveAuthoritativeCameras = (ReportsService.prototype as any).resolveAuthoritativeCameras.bind(owner);
+  owner.readSiteOwner = jest.fn(async (service: string, command: string, request: any) => {
+    if (command === 'sites.list') return {data: ['site-a', 'site-b'].map(id => ({id, tenantId: 'tenant-1', status: 'active'}))};
+    if (command === 'cameras.list') return {data: DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs,
+      meta: {page: request.query.page, limit: 200}};
+    return originalRead(service, command, request);
+  });
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1');
+  const saved = fixture.reportSnapshots.freeze.mock.calls[0][3];
+  expect(saved.accessScope).toEqual({basis: 'topology_tenant_owner_v1', tenantId: 'tenant-1', siteId: 'all',
+    siteIds: ['site-a', 'site-b'], cameraIds: ['floor-a-cam-a', 'floor-b-cam-b']});
+  expect(saved.template.sourceAvailability.scope).toBe('available');
+  expect(data.siteFacts?.scope.siteIds).toEqual(['site-a', 'site-b']);
+  expect(fixture.occupancy.find.mock.calls[0][0]).toMatchObject({tenantId: 'tenant-1', cameraId: {
+    $in: ['cam-a-1', 'cam-b-1', 'floor-a-cam-a', 'floor-b-cam-b'],
+  }});
+  const selectedRows = await fixture.occupancy.find.mock.results[0].value.lean().exec();
+  expect(selectedRows.map((row: {cameraId: string}) => row.cameraId)).toEqual(['cam-a-1']);
+  } finally { aggregateClock.mockRestore(); }
+});
+
+it('refuses a new aggregate freeze when current tenant inventory is unavailable', async () => {
+  const fixture = createReportsServiceFixture();
+  (fixture.service as any).resolveAuthoritativeCameras = jest.fn(async () => {throw new Error('owner unavailable');});
+  await expect(fixture.service.buildTemplateData(WINDOW_MS, 'all', 'tenant-1'))
+    .rejects.toThrow('Aggregate report camera authority is unavailable');
+  expect(fixture.reportSnapshots.freeze).not.toHaveBeenCalled();
+});
+
 type ReportsServiceTestAccess = {
   analyticsFactsClient?: unknown;
   analyticsOwnerClient: () => unknown;

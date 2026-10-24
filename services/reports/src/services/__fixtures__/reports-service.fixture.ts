@@ -760,6 +760,8 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     return {
       // Explicit configured name, intentionally code-like; it is not an ID fallback.
       siteName: site,
+      siteIds: [...new Set(selected.map(camera => camera.siteId))].sort(),
+      cameraSites: new Map(selected.map(camera => [camera.cameraId, camera.siteId])),
       aliases: new Map(selected.map((camera) => [camera.cameraId, camera.cameraId])),
       keys: new Map(selected.map((camera) => [camera.cameraId, [camera.cameraId]])),
       cameras: new Map(selected.map((camera) => [camera.cameraId, {name: camera.name, agentId: camera.agentId, zoneId: camera.zoneId}])),

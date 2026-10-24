@@ -33,7 +33,7 @@ import { reportArtifactBinding, reportArtifactObjectKey, reportArtifactSchema, R
 import { ReportArtifactWork } from './report-artifact-work';
 import { authorizeReportArtifact, reportArtifactMetadata } from './report-artifact-access';
 import { MAX_REPORT_ARTIFACT_BYTES, reportArtifactAccessScopeSchema, reportArtifactReadResponseSchema } from '@veyviz/contracts/dist/report-artifact-access';
-import { listReportSiteCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
+import { listReportSiteCameras, listReportTenantCameras } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { buildReportTemplateData } from './report-template.builder';
 import { stabilizeReportPdfData, type ReportLocaleInput } from './report-pdf';
 import {
@@ -1040,7 +1040,11 @@ export class ReportsService implements OnModuleDestroy {
   }
 
   private async resolveAuthoritativeCameras(site: string, tenantId: string) {
-    if (site === 'all') throw new Error('Site inventory requires one selected site');
+    if (site === 'all') {
+      const inventory = await listReportTenantCameras(tenantId,
+        (command, payload) => this.readSiteOwner('topology', command, payload));
+      return {...inventory, siteName: undefined, siteStatus: undefined};
+    }
     let siteName: string | undefined;
     let siteStatus: unknown;
     const cameras = new Map<string, { name?: string; agentId?: string; zoneId?: string }>();
@@ -1065,7 +1069,8 @@ export class ReportsService implements OnModuleDestroy {
     if (siteStatus !== undefined && siteStatus !== 'active' && siteStatus !== 'archived') {
       throw new ServiceUnavailableException('Report site activity status is unavailable');
     }
-    return {...inventory, siteName, siteStatus,
+    return {...inventory, siteName, siteStatus, siteIds: [site],
+      cameraSites: new Map([...inventory.keys.keys()].map(id => [id, site])),
       cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))};
   }
 
@@ -1566,7 +1571,7 @@ export class ReportsService implements OnModuleDestroy {
         });
       // Run admission uses the current owner receipt even for an already frozen key.
       // Reuse it during fresh assembly rather than fetching the same inventory twice.
-      const runInventory = site === 'all' ? undefined : await this.resolveAuthoritativeCameras(site, tenantId);
+      const runInventory = await this.resolveAuthoritativeCameras(site, tenantId);
       const archivedSite = runInventory?.siteStatus === 'archived';
       const templateData = await this.buildTemplateData(
         windowMs,
@@ -1863,9 +1868,19 @@ export class ReportsService implements OnModuleDestroy {
       scope.cameras = [...authoritative.keys].map(([id,aliases])=>{
         const original = originalCameras.find(camera=>aliases.includes(camera.cameraId));
         const current = authoritative?.cameras?.get(id);
-        return {...original,cameraId:id,siteId:site,agentId:current?.agentId ?? original?.agentId ?? '',name:current?.name};
+        return {...original,cameraId:id,siteId:site === 'all' ? authoritative!.cameraSites.get(id)! : site,
+          agentId:current?.agentId ?? original?.agentId ?? '',name:current?.name};
       });
+      if (site === 'all') {
+        scope.agents = scope.agents.filter(agent => authoritative!.siteIds.includes(agent.siteId ?? ''));
+        scope.agentIds = this.uniqueIds(scope.agents.map(agent => agent.id));
+        scope.perimeters = scope.perimeters.filter(perimeter => authoritative!.aliases.has(perimeter.cameraId));
+        scope.perimeterIds = this.uniqueIds(scope.perimeters.map(perimeter => perimeter.id));
+        scope.footfallPerimeterIds = this.uniqueIds(scope.perimeters.filter(perimeter => perimeter.type === 'footfall').map(perimeter => perimeter.id));
+        scope.perimeterCameraIds = this.uniqueIds(scope.perimeters.map(perimeter => perimeter.cameraId));
+      }
     } catch {
+      if (site === 'all') throw new ServiceUnavailableException('Aggregate report camera authority is unavailable');
       // Legacy copies cannot establish full current site scope; keep their facts explicitly partial.
       authoritative = undefined;
       scope.cameras = scope.cameras.map(camera => ({...camera, name: undefined}));
@@ -1930,13 +1945,13 @@ export class ReportsService implements OnModuleDestroy {
 
     const occupancyMatch =
       site === 'all'
-        ? {}
+        ? { cameraId: { $in: cameraIds } }
         : {
             $or: [{ floorId: { $in: agentIds } }, { cameraId: { $in: cameraIds } }],
           };
     const alertMatch =
       site === 'all'
-        ? {}
+        ? { cameraId: { $in: cameraIds } }
         : {
             $or: [
               { siteId: site },
@@ -1969,7 +1984,7 @@ export class ReportsService implements OnModuleDestroy {
       .exec(),
 
       this.liveStateModel
-      .find(site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: cameraIds } })
+      .find({ tenantId, cameraId: { $in: cameraIds } })
       .select('cameraId status updatedAt')
       .lean()
       .exec(),
@@ -2013,6 +2028,7 @@ export class ReportsService implements OnModuleDestroy {
       authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
       authoritative ? cameraHealth : undefined,
     ));
+    if (site === 'all') siteFacts.scope.siteIds = authoritative!.siteIds;
 
     const authorizedZoneNames = new Set(locationNames.zones.values());
     const occupancyMetrics = buildWindowScopedOccupancyMetrics({
@@ -2237,7 +2253,8 @@ export class ReportsService implements OnModuleDestroy {
     if (summaryInput) { summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; }
 
     const frozen = await this.reportSnapshots.freeze(tenantId, reportId, snapshotScope, {
-      ...(authoritative?.keys.size ? {accessScope: {basis: 'topology_owner_v1', tenantId, siteId: site,
+      ...(authoritative?.keys.size ? {accessScope: {basis: site === 'all' ? 'topology_tenant_owner_v1' : 'topology_owner_v1',
+        tenantId, siteId: site, ...(site === 'all' ? {siteIds: authoritative.siteIds} : {}),
         cameraIds: [...authoritative.keys.keys()].sort()}} : {}),
       template: stabilizeReportPdfData(templateWithOperatorFacts),
       summaryInput,
@@ -2378,7 +2395,7 @@ export class ReportsService implements OnModuleDestroy {
       this.perimeterModel
       .find(
         site === 'all'
-          ? { tenantId, type: 'footfall' }
+          ? { tenantId, type: 'footfall', cameraId: { $in: scope.cameraIds } }
           : {
               tenantId,
               type: 'footfall',
@@ -2396,7 +2413,7 @@ export class ReportsService implements OnModuleDestroy {
         tenantId,
         type: 'footfall',
         ts: { $gte: from, $lt: to },
-        ...(site === 'all' ? {} : { perimeterId: { $in: scope.footfallPerimeterIds } }),
+        perimeterId: { $in: scope.footfallPerimeterIds },
       })
       .select('ts perimeterId cameraId agentId type count countIn countOut')
       .lean()
@@ -2408,7 +2425,7 @@ export class ReportsService implements OnModuleDestroy {
         tenantId,
         type: 'perimeter',
         ts: { $gte: from, $lt: to },
-        ...(site === 'all' ? {} : { perimeterId: { $in: scope.perimeterIds } }),
+        perimeterId: { $in: scope.perimeterIds },
       })
       .select('ts perimeterId cameraId agentId type count countIn countOut')
       .lean()
@@ -2418,7 +2435,7 @@ export class ReportsService implements OnModuleDestroy {
       this.perimeterModel
       .find(
         site === 'all'
-          ? { tenantId, type: 'perimeter' }
+          ? { tenantId, type: 'perimeter', cameraId: { $in: scope.cameraIds } }
           : {
               tenantId,
               type: 'perimeter',
@@ -2714,9 +2731,7 @@ export class ReportsService implements OnModuleDestroy {
     // ─── Offline cameras ──────────────────────────────────────
     const offlineStates = await this.liveStateModel
       .find(
-        site === 'all'
-          ? { tenantId, status: 'offline' }
-          : { tenantId, status: 'offline', cameraId: { $in: scope.cameraIds } },
+        { tenantId, status: 'offline', cameraId: { $in: scope.cameraIds } },
       )
       .lean()
       .exec();
@@ -2730,7 +2745,7 @@ export class ReportsService implements OnModuleDestroy {
 
     // ─── System uptime % ──────────────────────────────────────
     const allStates = await this.liveStateModel
-      .find(site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: scope.cameraIds } })
+      .find({ tenantId, cameraId: { $in: scope.cameraIds } })
       .lean()
       .exec();
     const onlineCount = allStates.filter(
@@ -2769,7 +2784,7 @@ export class ReportsService implements OnModuleDestroy {
 
     const occupancyMatch =
       site === 'all'
-        ? { tenantId, ts: { $gte: from, $lte: to } }
+        ? { tenantId, ts: { $gte: from, $lte: to }, cameraId: { $in: cameraIds } }
         : {
             tenantId,
             ts: { $gte: from, $lte: to },
@@ -2798,7 +2813,7 @@ export class ReportsService implements OnModuleDestroy {
 
     const alertMatch =
       site === 'all'
-        ? { tenantId, ts: { $gte: from, $lte: to } }
+        ? { tenantId, ts: { $gte: from, $lte: to }, cameraId: { $in: cameraIds } }
         : {
             tenantId,
             ts: { $gte: from, $lte: to },
@@ -2824,7 +2839,7 @@ export class ReportsService implements OnModuleDestroy {
     const uptime = await this.liveStateModel
       .aggregate([
         {
-          $match: site === 'all' ? { tenantId } : { tenantId, cameraId: { $in: cameraIds } },
+          $match: { tenantId, cameraId: { $in: cameraIds } },
         },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ])
@@ -2832,7 +2847,7 @@ export class ReportsService implements OnModuleDestroy {
 
     const recordingMatch =
       site === 'all'
-        ? { tenantId, tStart: { $gte: from }, tEnd: { $lte: to } }
+        ? { tenantId, tStart: { $gte: from }, tEnd: { $lte: to }, cameraId: { $in: cameraIds } }
         : {
             tenantId,
             tStart: { $gte: from },

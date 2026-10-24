@@ -202,7 +202,7 @@ export type ReportIncidentMetricEvent = z.infer<typeof detectionFacts> & {
   tenantId: string;
 };
 export function reportIncidentIdentityEvidence(events:Array<ReportIncidentJournalEvent|ReportIncidentMetricEvent>,scope:z.infer<typeof reportWindow>,revisionBasis:string,cursor:z.infer<typeof journalCursor>):NonNullable<ReportIncidentSnapshot['identityEvidence']>{
-  const selected=events.filter(event=>event.tenantId===scope.tenantId&&event.occurredAt>=scope.from&&event.occurredAt<scope.to&&(scope.siteId==='all'||event.siteId===scope.siteId||scope.cameraIds.includes(event.cameraId)));
+  const selected=events.filter(event=>event.tenantId===scope.tenantId&&event.occurredAt>=scope.from&&event.occurredAt<scope.to&&((scope.siteId!=='all'&&event.siteId===scope.siteId)||scope.cameraIds.includes(event.cameraId)));
   const sourceEventIds=[...new Set(selected.map(event=>event.sourceEventId))].sort(),incidentIds=[...new Set(selected.map(event=>event.incidentId))].sort();
   const overflow=sourceEventIds.length>50_000||incidentIds.length>50_000;
   return {revisionBasis,ownerRevision:cursor.throughRevision,completeness:cursor.baselineComplete?'complete':'partial',overflow,sourceEventIds:overflow?[]:sourceEventIds,incidentIds:overflow?[]:incidentIds};
@@ -351,8 +351,7 @@ export function deriveReportIncidentFacts(input: {
       event.tenantId !== input.scope.tenantId ||
       event.occurredAt < input.scope.from ||
       event.occurredAt >= input.scope.to ||
-      (input.scope.siteId !== 'all' &&
-        event.siteId !== input.scope.siteId &&
+      ((input.scope.siteId === 'all' || event.siteId !== input.scope.siteId) &&
         !input.scope.cameraIds.includes(event.cameraId))
     ) {
       continue;

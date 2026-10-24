@@ -1746,7 +1746,7 @@ export function buildReportMetricAudit(snapshot: Record<string, unknown>, tenant
   const meta = record(template.meta) ? template.meta : {};
   const context = record(meta.runContext) ? meta.runContext : {};
   const access = record(snapshot.accessScope) ? snapshot.accessScope : null;
-  const authorizedScope = access?.basis === 'topology_owner_v1' && access.tenantId === tenantId &&
+  const authorizedScope = (access?.basis === 'topology_owner_v1' || access?.basis === 'topology_tenant_owner_v1') && access.tenantId === tenantId &&
     text(access.siteId) && Array.isArray(access.cameraIds) && access.cameraIds.every(text)
     ? { tenantId, siteId: access.siteId, cameraIds: [...access.cameraIds], basis: access.basis } : null;
   const interval = { from: utcInstant(meta.dateFrom) ? meta.dateFrom : null,

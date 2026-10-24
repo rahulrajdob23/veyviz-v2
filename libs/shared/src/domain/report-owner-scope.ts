@@ -13,7 +13,7 @@ const identifier = (value: unknown): string => {
 };
 
 /** Membership proof only: the authenticated caller must provide the actual permission subset. */
-export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup) {
+async function listReportCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup, tenantWide = false) {
   const sites = record(await lookup('sites.list', { tenantId: request.tenantId }));
   if (!Array.isArray(sites.data) || sites.data.length > 10_000) throw new Error('Invalid/bounded site inventory');
   let siteFound = false;
@@ -22,12 +22,15 @@ export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 
     const site = record(raw);
     const siteId = identifier(site.id);
     if (identifier(site.tenantId) !== request.tenantId || siteIds.has(siteId)) throw new Error('Foreign/duplicate site');
+    if (tenantWide && (siteId === 'all' || site.status !== 'active')) throw new Error('Aggregate reports require active owner sites');
     siteIds.add(siteId);
     if (siteId === request.siteId) siteFound = true;
   }
-  if (!siteFound) throw new Error('Site is not in tenant scope');
+  if ((!tenantWide && !siteFound) || !siteIds.size) throw new Error('Site is not in tenant scope');
   const aliases = new Map<string, string>();
   const keys = new Map<string, string[]>();
+  const cameraSites = new Map<string, string>();
+  const cameras = new Map<string, {id: string; name?: string; agentId?: string; zoneId?: string}>();
   const seenIds = new Set<string>();
   {
     let exhausted = false;
@@ -49,18 +52,35 @@ export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 
           throw new Error('Foreign/duplicate camera');
         }
         seenIds.add(canonicalId);
+        cameraSites.set(canonicalId, cameraSite);
+        cameras.set(canonicalId, {id: canonicalId,
+          name: typeof camera.name === 'string' ? camera.name : undefined,
+          agentId: typeof camera.agentId === 'string' ? camera.agentId : undefined,
+          zoneId: typeof camera.zoneId === 'string' ? camera.zoneId : undefined});
         const cameraKeys = [...new Set([canonicalId, localId])];
         for (const key of cameraKeys) {
           if (aliases.has(key) && aliases.get(key) !== canonicalId) throw new Error('Ambiguous camera alias');
           aliases.set(key, canonicalId);
         }
-        if (cameraSite === request.siteId) keys.set(canonicalId, cameraKeys);
+        if (tenantWide || cameraSite === request.siteId) keys.set(canonicalId, cameraKeys);
       }
       if (reply.data.length < 200) { exhausted = true; break; }
     }
     if (!exhausted) throw new Error('Topology camera enumeration truncated');
   }
-  return { aliases: new Map([...aliases].filter(([, id]) => keys.has(id))), keys };
+  return { aliases: new Map([...aliases].filter(([, id]) => keys.has(id))), keys,
+    siteIds: [...siteIds].sort(), cameraSites, cameras };
+}
+
+export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup) {
+  const { aliases, keys } = await listReportCameras(request, lookup);
+  return { aliases, keys };
+}
+
+export async function listReportTenantCameras(tenantId: string, lookup: Lookup) {
+  const inventory = await listReportCameras({tenantId, siteId: 'all'}, lookup, true);
+  if (!inventory.keys.size || inventory.keys.size > 500) throw new Error('Aggregate camera scope must contain 1 to 500 cameras');
+  return inventory;
 }
 
 export async function resolveReportOwnerScope(request: Request, lookup: Lookup) {

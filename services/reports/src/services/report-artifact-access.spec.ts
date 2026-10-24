@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { authorizeReportArtifact } from './report-artifact-access';
 import { reportArtifactBinding, reportArtifactObjectKey, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
 import { ReportsService } from './reports.service';
+import { reportArtifactAccessScopeSchema } from '@veyviz/contracts/dist/report-artifact-access';
 
 function frozenRun(locale: 'en' | 'ar' = 'ar') {
   const from = Date.parse('2026-10-01T00:00:00.000Z');
@@ -24,6 +25,52 @@ function frozenRun(locale: 'en' | 'ar' = 'ar') {
 }
 
 describe('frozen report artifact access', () => {
+  function aggregateRun() {
+    const value = frozenRun();
+    const {row} = value;
+    row.scope = JSON.stringify({...JSON.parse(row.scope), site: 'all'});
+    row.snapshot.accessScope = {basis: 'topology_tenant_owner_v1', tenantId: 'tenant-a', siteId: 'all',
+      siteIds: ['site-a', 'site-b'], cameraIds: ['registry-a', 'registry-b']};
+    row.snapshot.template.meta.runContext.site = 'all';
+    Object.assign(row.snapshot.template.siteFacts.scope, {siteId: 'all', siteIds: ['site-a', 'site-b'],
+      cameraIds: ['registry-a', 'registry-b']});
+    Object.assign(row.snapshot.template.incidentFacts.reportSnapshot.scope, {siteId: 'all',
+      cameraIds: ['registry-a', 'registry-b']});
+    row.artifact.reportBinding = reportArtifactBinding(row, 'old-renderer');
+    return value;
+  }
+
+  it('reopens verified aggregate history and original bytes without extending delivery authority', async () => {
+    const {row, buffer} = aggregateRun();
+    const inspect = jest.fn(async () => ({artifact: row.artifact, buffer}));
+    const service = Object.assign(Object.create(ReportsService.prototype), {
+      reportSnapshots: {readRun: jest.fn(async () => row), listArtifacts: jest.fn(async () => [row])},
+      storage: {isEnabled: () => true, inspectReportArtifact: inspect},
+    }) as ReportsService;
+    const allowed = ['registry-a', 'registry-b'];
+    const download = await service.readArtifact('tenant-a', row.reportRunId, allowed, true);
+    expect(Buffer.from(download.bytesBase64!, 'base64')).toEqual(buffer);
+    expect((await service.artifactHistory('tenant-a', allowed, 'all')).data)
+      .toEqual([expect.objectContaining({reportId: row.reportRunId, siteId: 'all'})]);
+    expect((await service.artifactHistory('tenant-a', ['registry-a'], 'all')).data).toEqual([]);
+    expect(reportArtifactAccessScopeSchema.safeParse(row.snapshot.accessScope).success).toBe(false);
+  });
+
+  it.each(['foreign', 'partial', 'legacy', 'unavailable', 'sites', 'cameras', 'basis'])(
+    'aggregate %s authority fails closed', variant => {
+      const {row} = aggregateRun();
+      let tenant = 'tenant-a';
+      let allowed = ['registry-a', 'registry-b'];
+      if (variant === 'foreign') tenant = 'tenant-b';
+      if (variant === 'partial') allowed = ['registry-a'];
+      if (variant === 'legacy') delete row.snapshot.accessScope;
+      if (variant === 'unavailable') row.snapshot.template.sourceAvailability.scope = 'unavailable';
+      if (variant === 'sites') row.snapshot.template.siteFacts.scope.siteIds = ['site-a'];
+      if (variant === 'cameras') row.snapshot.template.siteFacts.scope.cameraIds = ['registry-a'];
+      if (variant === 'basis') row.snapshot.accessScope.basis = 'topology_owner_v1';
+      expect(() => authorizeReportArtifact(row, tenant, allowed)).toThrow('Report artifact is unavailable');
+    });
+
   it('uses canonical frozen authority for new and known-old snapshots; aliases do not grant access', () => {
     const {row} = frozenRun();
     expect(authorizeReportArtifact(row, 'tenant-a', ['registry-a']).cameraIds).toEqual(['registry-a']);

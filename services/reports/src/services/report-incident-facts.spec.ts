@@ -3,7 +3,20 @@ import {
   getReportIncidentBucketBounds,
   materializeReportIncidentFacts,
   ReportIncidentFactsSchema,
+  reportIncidentIdentityEvidence,
 } from './report-incident-facts';
+
+it('does not give aggregate facts or identity evidence an orphan camera incident', () => {
+  const scope = {tenantId: 'tenant-a', siteId: 'all', cameraIds: ['camera-a'], from: 0, to: 3_600_000, timezone: 'UTC'};
+  const owned = {tenantId: 'tenant-a', sourceEventId: 'event-a', incidentId: 'incident-a', occurredAt: 1000,
+    cameraId: 'camera-a', siteId: 'site-a', type: 'motion', severity: 'high'};
+  const events = [owned, {...owned, sourceEventId: 'orphan-event', incidentId: 'orphan-incident', cameraId: 'orphan'}];
+  const journalCursor = {fromRevision: 0, throughRevision: 2, baselineComplete: true};
+  const facts = deriveReportIncidentFacts({events, scope, journalCursor, generatedAt: '2026-10-01T12:00:00.000Z'});
+  expect(facts.total).toBe(1);
+  expect(facts.detectionTotal).toBe(1);
+  expect(reportIncidentIdentityEvidence(events, scope, 'v2', journalCursor).sourceEventIds).toEqual(['event-a']);
+});
 
 it('carries authoritative replay metadata through grouped facts without changing counts', () => {
   const scope = {tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['camera-a'], from: 0, to: 3_600_000, timezone: 'UTC'};

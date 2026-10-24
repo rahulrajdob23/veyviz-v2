@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { reportArtifactAccessScopeSchema, reportArtifactMetadataSchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { reportArtifactReadAccessScopeSchema, reportArtifactMetadataSchema } from '@veyviz/contracts/dist/report-artifact-access';
 import type { ReportRunEntity } from '../models/report-run.model';
 import { reportArtifactSchema } from './report-artifact';
 
@@ -13,7 +13,7 @@ export function authorizeReportArtifact(row: ReportRunEntity, tenantId: string, 
     const template = row.snapshot.template as any;
     const facts = template.siteFacts?.scope;
     const context = template.meta?.runContext;
-    if (!facts || facts.tenantId !== tenantId || facts.siteId !== scope.site || scope.site === 'all' ||
+    if (!facts || facts.tenantId !== tenantId || facts.siteId !== scope.site ||
       context?.tenantId !== tenantId || context?.reportRunId !== row.reportRunId ||
       (context.site !== undefined && context.site !== scope.site) ||
       Date.parse(template.meta.dateFrom) !== facts.from || Date.parse(template.meta.dateTo) !== facts.to ||
@@ -24,9 +24,11 @@ export function authorizeReportArtifact(row: ReportRunEntity, tenantId: string, 
     // Older trusted freezes already record the successful Topology scope and canonical site-facts scope.
     // Failed/legacy copy-only freezes cannot acquire authority retroactively.
     if (template.sourceAvailability?.scope !== 'available') throw new Error();
-    const authority = reportArtifactAccessScopeSchema.parse(row.snapshot.accessScope === undefined ? {
+    const authority = reportArtifactReadAccessScopeSchema.parse(row.snapshot.accessScope === undefined ? {
       basis: 'topology_owner_v1', tenantId, siteId: facts.siteId, cameraIds: facts.cameraIds,
     } : row.snapshot.accessScope);
+    if (scope.site === 'all' && (authority.basis !== 'topology_tenant_owner_v1' ||
+      !Array.isArray(facts.siteIds) || JSON.stringify([...authority.siteIds].sort()) !== JSON.stringify([...facts.siteIds].sort()))) throw new Error();
     if (authority.tenantId !== tenantId || authority.siteId !== scope.site ||
       JSON.stringify([...authority.cameraIds].sort()) !== JSON.stringify([...facts.cameraIds].sort())) throw new Error();
     const incidents = template.incidentFacts?.reportSnapshot?.scope;

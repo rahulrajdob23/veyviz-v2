@@ -19,7 +19,7 @@ export type SiteReportSource = {
   attribution?: 'tenant_wide';
 };
 export type SiteReportFacts = {
-  scope: { tenantId: string; siteId: string; cameraIds: string[]; from: number; to: number };
+  scope: { tenantId: string; siteId: string; siteIds?: string[]; cameraIds: string[]; from: number; to: number };
   capturedAt: string;
   sources: Record<string, SiteReportSource>;
 };
