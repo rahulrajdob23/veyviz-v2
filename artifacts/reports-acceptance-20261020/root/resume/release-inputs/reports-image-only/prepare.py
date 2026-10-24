@@ -114,7 +114,7 @@ def main(config, output):
     assert re.fullmatch('[a-f0-9]{40}', head)
     assert config.get('expectedExecutorRevision', head) == head
     assert config.get('rootReviewed') is True and config.get('runtimeEffectsAuthorized') is True
-    helper = {name: (repo / name).read_bytes() for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs']}
+    helper = {name: (repo / name).read_bytes() for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/drawing-capability.cjs', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs']}
     for name, raw in helper.items():
         committed = subprocess.check_output(['git', '-C', str(repo), 'show', head + ':' + name])
         assert committed == raw or (name in [WRAPPER, DISPATCHER] and committed.replace(b'\r\n', b'\n') == raw.replace(b'\r\n', b'\n')), 'Executor controls must be committed.'
@@ -161,6 +161,7 @@ def main(config, output):
         files['reports-image-update-runtime/' + name] = (runtime_dir / name).read_bytes()
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helper['tools/deploy/' + name]
+    files['reports-image-update-runtime/drawing-capability.cjs'] = helper['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     toolbox = D / 'current181-cleanup-postproof/source.tar.gz'
     assert sha(toolbox.read_bytes()) == TOOLBOX_SHA
     with tarfile.open(toolbox, 'r:gz') as archive:
