@@ -34,7 +34,9 @@ jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }
 jest.mock('next-auth/react', () => ({
   useSession: () => ({ status: 'authenticated', data: { tenant: 'registry-test', subject: 'reader', sessionHandle: 'registry-session', user: { email: 'reader@example.test' } } }),
 }));
-jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {}, deleteKv: async () => {} }));
+const mockDeleteKv = jest.fn<Promise<void>, unknown[]>(async () => {});
+jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {},
+  deleteKv: (...args: unknown[]) => mockDeleteKv(...args) }));
 const mockFetchWsTicket = jest.fn<Promise<string | null>, unknown[]>(async () => null);
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: (...args: unknown[]) => mockFetchWsTicket(...args) }));
 jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
@@ -295,6 +297,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
       expect(container.textContent).toContain('North Entrance Lens');
       registryStatus = status;
       fetchMock.mockClear();
+      mockDeleteKv.mockClear();
       await act(async () => {
         root.render(React.createElement(AnalyticsPage, { key: `denied-${status}` }));
       });
@@ -303,6 +306,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
       ).toBe(true);
       expect(container.textContent).not.toContain('North Entrance Lens');
       expect(container.textContent).not.toContain('registry-a');
+      expect(mockDeleteKv).toHaveBeenCalled();
       expect(
         fetchMock.mock.calls.some(
           ([url]) =>
