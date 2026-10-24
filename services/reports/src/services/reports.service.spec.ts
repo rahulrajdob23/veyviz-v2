@@ -729,6 +729,23 @@ it('replays after a cursor reset, pins pagination to one watermark, and freezes 
   );
 });
 
+it('restricts legacy aggregate incidents only for owner-scoped downloadable reports', async () => {
+  const fixture = createReportsServiceFixture();
+  const events = ['cam-a-1', 'removed-camera'].map((cameraId, index) => ({
+    tenantId: 'tenant-1', revision: index + 1, sourceEventId: `event-${index}`,
+    incidentId: `incident-${index}`, occurredAt: FIXED_FROM + 1000,
+    cameraId, siteId: 'site-a', type: 'queue', severity: 'high',
+  }));
+  fixture.incidentFactsSend.mockReturnValue(of({events, afterRevision: 0, nextCursor: 2,
+    highWatermark: 2, retainedFromRevision: 1, hasMore: false, resetRequired: false, baselineComplete: true}));
+  const service = fixture.service as any;
+  const historical = await service.readIncidentFactsSource('tenant-1', 'all', ['cam-a-1'], FIXED_FROM, FIXED_NOW, 'UTC', 'legacy');
+  const scoped = await service.readIncidentFactsSource('tenant-1', 'all', ['cam-a-1'], FIXED_FROM, FIXED_NOW, 'UTC', 'legacy', true);
+  expect(historical.detectionTotal).toBe(2);
+  expect(scoped.detectionTotal).toBe(1);
+  expect(scoped.reportSnapshot.identityEvidence.sourceEventIds).toEqual(['event-0']);
+});
+
 it('refuses to freeze report incident facts while an Alerts journal gap persists after replay', async () => {
   const fixture = createReportsServiceFixture();
   const reset = {
@@ -766,7 +783,7 @@ it('freezes the complete owned multi-site union and excludes orphan camera obser
   ]});
   const owner = fixture.service as any;
   const originalRead = owner.readSiteOwner;
-  owner.resolveAuthoritativeCameras = (ReportsService.prototype as any).resolveAuthoritativeCameras.bind(owner);
+  owner.resolveAuthoritativeCameras = Object.getPrototypeOf(fixture.service).resolveAuthoritativeCameras.bind(owner);
   owner.readSiteOwner = jest.fn(async (service: string, command: string, request: any) => {
     if (command === 'sites.list') return {data: ['site-a', 'site-b'].map(id => ({id, tenantId: 'tenant-1', status: 'active'}))};
     if (command === 'cameras.list') return {data: DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs,
@@ -779,10 +796,10 @@ it('freezes the complete owned multi-site union and excludes orphan camera obser
     siteIds: ['site-a', 'site-b'], cameraIds: ['floor-a-cam-a', 'floor-b-cam-b']});
   expect(saved.template.sourceAvailability.scope).toBe('available');
   expect(data.siteFacts?.scope.siteIds).toEqual(['site-a', 'site-b']);
-  expect(fixture.occupancy.find.mock.calls[0][0]).toMatchObject({tenantId: 'tenant-1', cameraId: {
+  expect(fixture.occupancy.model.find.mock.calls[0][0]).toMatchObject({tenantId: 'tenant-1', cameraId: {
     $in: ['cam-a-1', 'cam-b-1', 'floor-a-cam-a', 'floor-b-cam-b'],
   }});
-  const selectedRows = await fixture.occupancy.find.mock.results[0].value.lean().exec();
+  const selectedRows = await fixture.occupancy.model.find.mock.results[0].value.lean().exec();
   expect(selectedRows.map((row: {cameraId: string}) => row.cameraId)).toEqual(['cam-a-1']);
   } finally { aggregateClock.mockRestore(); }
 });

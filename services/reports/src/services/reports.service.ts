@@ -371,12 +371,13 @@ export class ReportsService implements OnModuleDestroy {
 
   private async readIncidentFacts(
     tenantId:string,site:string,cameraIds:string[],from:number,to:number,timezone:string,
+    restrictCameraScope = false,
   ):Promise<ReportIncidentFactsWithSnapshot>{
     const mode=readReportIncidentSourceMode(process.env.REPORTS_INCIDENT_SOURCE_MODE);
     const selected=mode==='owner'?'owner':'legacy';
     const [legacy,owner]=await Promise.all([
-      mode==='owner'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'legacy'),
-      mode==='legacy'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'owner'),
+      mode==='owner'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'legacy',restrictCameraScope),
+      mode==='legacy'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'owner',restrictCameraScope),
     ]);
     const facts=selected==='owner'?owner:legacy;
     if(!facts)throw new Error('Selected incident source is unavailable');
@@ -390,6 +391,7 @@ export class ReportsService implements OnModuleDestroy {
     to: number,
     timezone: string,
     source:'legacy'|'owner',
+    restrictCameraScope = false,
   ): Promise<ReportIncidentFactsWithSnapshot> {
     if (to <= from) {
       throw new Error('Incident facts require a non-empty report time range');
@@ -409,6 +411,7 @@ export class ReportsService implements OnModuleDestroy {
         { tenantId, siteId: site, cameraIds, from, to, timezone },
         new Date().toISOString(),
         this.incidentOwnerReader(),
+        restrictCameraScope,
       );
     }
     // ponytail: replay the full tenant journal per run; persist a Reports cursor and
@@ -496,8 +499,10 @@ export class ReportsService implements OnModuleDestroy {
     if (!journal) {
       throw new Error('Alerts journal cursor gap persisted after full replay');
     }
+    // Downloadable aggregates use current owner cameras; internal historical reads retain removed-camera facts.
+    const events = restrictCameraScope ? journal.events.filter(event => cameraIds.includes(event.cameraId)) : journal.events;
     const facts = deriveReportIncidentFacts({
-      events: journal.events,
+      events,
       generatedAt: new Date().toISOString(),
       journalCursor: {
         fromRevision: 0,
@@ -521,7 +526,7 @@ export class ReportsService implements OnModuleDestroy {
       to,
       timezone,
     };
-    return materializeReportIncidentFacts(facts,scope,{identityEvidence:reportIncidentIdentityEvidence(journal.events,scope,'alerts.incidents.journal.page.v1',facts.journalCursor)});
+    return materializeReportIncidentFacts(facts,scope,{identityEvidence:reportIncidentIdentityEvidence(events,scope,'alerts.incidents.journal.page.v1',facts.journalCursor)});
   }
 
   private incidentOwnerReader(): ReportIncidentOwnerReader {
@@ -1902,6 +1907,7 @@ export class ReportsService implements OnModuleDestroy {
       from,
       now,
       context.timezone,
+      site === 'all',
     ));
     if (!authoritative) {
       incidentFacts.completeness = 'partial';

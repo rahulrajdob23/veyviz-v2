@@ -199,11 +199,12 @@ it('keeps aggregate detections and bucket counts inside the supplied camera unio
   const orphan = {...before, sourceEventId: 'orphan-event', incidentId: 'orphan-incident', cameraId: 'orphan-camera'};
   const owner = {readSnapshot: async () => snapshot(2, [before, orphan]),
     readPage: async ({afterRevision}: {afterRevision: number}) => currentPage(afterRevision)};
-  const facts = await h.service.readFacts({...recoveryScope, siteId: 'all'}, '2026-10-01T12:00:00.000Z', owner);
+  const facts = await h.service.readFacts({...recoveryScope, siteId: 'all'}, '2026-10-01T12:00:00.000Z', owner, true);
   expect(facts.total).toBe(1);
   expect(facts.detectionTotal).toBe(1);
   expect(facts.hourly?.[0].detectionCount).toBe(1);
   expect(facts.daily?.[0].detectionCount).toBe(1);
+  expect(facts.reportSnapshot.identityEvidence?.sourceEventIds).toEqual([before.sourceEventId]);
 });
 function currentPage(afterRevision: number) {
   return { sourceContractVersion: 'alerts.incidents.changes.page.v2', events: [], afterRevision,

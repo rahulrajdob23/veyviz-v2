@@ -102,12 +102,13 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     scope: IncidentScope,
     generatedAt: string,
     owner: ReportIncidentOwnerReader,
+    restrictCameraScope = false,
   ): Promise<ReportIncidentFactsWithSnapshot> {
     if (scope.to <= scope.from) throw new Error('Incident facts require a non-empty time range');
     scope = { ...scope, timezone: normalizeTimezone(scope.timezone) };
     await this.synchronize(scope.tenantId, owner);
     await this.ensureTimezoneBuckets(scope.tenantId, scope.timezone);
-    const snapshot = await this.readProjection(scope);
+    const snapshot = await this.readProjection(scope, restrictCameraScope);
     const facts = deriveReportIncidentFacts({
       events: snapshot.events,
       generatedAt,
@@ -443,7 +444,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     if (version !== SOURCE_CONTRACT_VERSION) throw new Error('Alerts incident owner contract is unknown or incompatible');
   }
 
-  private async readProjection(scope: IncidentScope) {
+  private async readProjection(scope: IncidentScope, restrictCameraScope: boolean) {
     return this.withTransaction(async (session) => {
       const cursor = await this.cursorModel
         .findOne({ tenantId: scope.tenantId })
@@ -460,7 +461,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       };
       if (scope.siteId !== 'all') {
         match.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
-      } else {
+      } else if (restrictCameraScope) {
         match.cameraId = { $in: scope.cameraIds };
       }
       const detections = await this.detectionModel
@@ -486,7 +487,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       };
       if (scope.siteId !== 'all') {
         bucketMatch.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
-      } else {
+      } else if (restrictCameraScope) {
         bucketMatch.cameraId = { $in: scope.cameraIds };
       }
       const bucketRows = await this.bucketModel.find(bucketMatch).session(session).lean().exec();
