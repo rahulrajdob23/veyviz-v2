@@ -14,7 +14,9 @@ let mockScope: string | null = 'tenant-a/user-a/session-a';
 let mockSite = 'site-a';
 let mockSiteReady = true;
 const mockToast = jest.fn();
-jest.mock('next-auth/react', () => ({ useSession: () => ({ status: mockStatus }) }));
+const mockRecoverSavedRun = jest.fn();
+jest.mock('@/lib/report-run-recovery', () => ({ recoverSavedReportRun: (...args: unknown[]) => mockRecoverSavedRun(...args) }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant-a' }, status: mockStatus }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
@@ -43,14 +45,15 @@ async function mount(Page: typeof ReportsPage) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mockStatus = 'authenticated'; mockScope = 'tenant-a/user-a/session-a'; mockSite = 'site-a'; mockSiteReady = true;
   mockToast.mockClear();
+  mockRecoverSavedRun.mockReset().mockResolvedValue(null);
   const originalFetch = globalThis.fetch;
   const uuidDescriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID');
   if (!globalThis.crypto.randomUUID) Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: randomUUID });
-  const requests: { url: string; signal?: AbortSignal | null; finish: (payload: unknown, ok?: boolean) => void }[] = [];
+  const requests: { url: string; signal?: AbortSignal | null; finish: (payload: unknown, ok?: boolean, status?: number, raw?: string) => void }[] = [];
   globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>(resolve => {
     // Deliberately ignore cancellation to exercise the captured-lifetime response guard.
-    requests.push({ url: String(input), signal: init?.signal, finish: (payload, ok = true) => resolve({
-      ok, status: ok ? 200 : 403, json: async () => payload, text: async () => JSON.stringify(payload),
+    requests.push({ url: String(input), signal: init?.signal, finish: (payload, ok = true, status = ok ? 200 : 403, raw) => resolve({
+      ok, status, json: async () => payload, text: async () => raw ?? JSON.stringify(payload),
     } as Response) });
   }));
   const container = document.createElement('div');
@@ -59,8 +62,8 @@ async function mount(Page: typeof ReportsPage) {
   const render = async () => { await act(async () => { root.render(<Page />); }); };
   await render();
   const request = (suffix: string) => requests.filter(row => row.url.includes(suffix)).at(-1)!;
-  const finish = async (row: ReturnType<typeof request>, payload: unknown, ok = true) => {
-    await act(async () => { row.finish(payload, ok); });
+  const finish = async (row: ReturnType<typeof request>, payload: unknown, ok = true, status?: number, raw?: string) => {
+    await act(async () => { row.finish(payload, ok, status, raw); });
   };
   const click = async (label: string) => {
     const button = Array.from(container.querySelectorAll('button')).find(row => row.textContent === label)!;
@@ -80,6 +83,51 @@ const changes = [
   ['same-tenant user change', 'tenant-a/user-b/session-b'],
   ['same-account new session', 'tenant-a/user-a/session-b'],
 ] as const;
+
+it('recovers a committed run after a plain-text 504 without another POST or a delivery claim', async () => {
+  const ui = await mount(ReportsPage);
+  try {
+    mockRecoverSavedRun.mockResolvedValue(artifact);
+    await ui.click('run');
+    await ui.finish(ui.request('/run'), {}, false, 504, 'upstream request timeout');
+    expect(mockRecoverSavedRun).toHaveBeenCalledWith('tenant-a', expect.any(String), 'site-a', expect.any(Function), expect.any(AbortSignal));
+    expect(ui.requests.filter(row => row.url.endsWith('/run'))).toHaveLength(1);
+    expect(ui.container.textContent).toContain('stateReady');
+    expect(ui.container.textContent).not.toContain('runFailed');
+    expect(mockToast).not.toHaveBeenCalled();
+  } finally { await ui.cleanup(); }
+});
+
+it('keeps an ambiguous result unconfirmed if the recovery read fails', async () => {
+  const ui = await mount(ReportsPage);
+  try {
+    mockRecoverSavedRun.mockRejectedValue(new Error('history unavailable'));
+    await ui.click('run');
+    await ui.finish(ui.request('/run'), {}, false, 504, 'upstream request timeout');
+    expect(ui.container.textContent).toContain('runUnconfirmed');
+    expect(ui.container.textContent).not.toMatch(/stateCouldNotSend|stateReady/);
+    expect(ui.requests.filter(row => row.url.endsWith('/run'))).toHaveLength(1);
+  } finally { await ui.cleanup(); }
+});
+
+it('ignores recovery from a previous authenticated scope and never recovers an authorization refusal', async () => {
+  const ui = await mount(ReportsPage);
+  try {
+    let complete!: (value: typeof artifact) => void;
+    mockRecoverSavedRun.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+    await ui.click('run');
+    await ui.finish(ui.request('/run'), {}, false, 504, 'upstream request timeout');
+    mockScope = 'tenant-b/user-a/session-b';
+    await ui.render();
+    await act(async () => { complete(artifact); });
+    expect(ui.container.textContent).not.toMatch(/old-report|stateReady/);
+    mockRecoverSavedRun.mockClear();
+    await ui.click('run');
+    await ui.finish(ui.request('/run'), {}, false, 403, 'denied');
+    expect(mockRecoverSavedRun).not.toHaveBeenCalled();
+    expect(ui.container.textContent).toContain('runFailed');
+  } finally { await ui.cleanup(); }
+});
 
 it.each(changes)('clears PDF history and summary and ignores prior-login actions on %s', async (_, nextScope) => {
   const ui = await mount(ReportsPage);

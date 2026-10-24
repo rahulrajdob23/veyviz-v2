@@ -29,6 +29,7 @@ import {
 } from '@/lib/report-delivery-status';
 import { useToast } from '@/hooks/use-toast';
 import { buildReportPageRequest, buildReportScopeLink, normalizeReportTimezoneInput } from '@/lib/report-run';
+import { recoverSavedReportRun } from '@/lib/report-run-recovery';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -63,6 +64,7 @@ function readableError(reason: unknown) {
 
 /** Where the report itself has got to, in the words a customer reads. */
 const PROGRESS_KEYS: Record<string, string> = {
+  checking: 'stateCheckingRun',
   queued: 'stateWaitingToStart',
   generating: 'stateGenerating',
   generated: 'stateReady',
@@ -129,7 +131,7 @@ function ReportsInner() {
   const tScope = useTranslations('analytics.page.incidentPeriod');
   const locale = useLocale();
   const { toast } = useToast();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const authenticatedScope = useAuthenticatedScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canAccessReports = hasAccess(access, REPORTS_NAV_ACCESS);
@@ -383,7 +385,8 @@ function ReportsInner() {
       }
       if (mode === 'run') { setTrackDelivery(false); setHasDeliveryJobs(false); setJobState('generating'); }
 
-      const res = await authenticatedFetch(authenticatedScope, path, {
+      let res: Response | undefined;
+      try { res = await authenticatedFetch(authenticatedScope, path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -393,13 +396,41 @@ function ReportsInner() {
             idempotencyKey: overrideIdempotencyKey ?? idempotencyKey,
           }),
         ),
-      });
-      const text = await res.text();
-      const parsed = text ? JSON.parse(text) : {};
+      }); } catch (reason) {
+        if (!(reason instanceof TypeError) || mode !== 'run') throw reason;
+      }
       if (!isCurrent()) return;
+      if (mode === 'run' && (!res || [408, 502, 503, 504].includes(res.status))) {
+        setJobState('checking');
+        let saved: ReportArtifactMetadata | null = null;
+        try {
+          if (canReadHistory) saved = await recoverSavedReportRun(
+            session?.tenant ?? undefined, overrideIdempotencyKey ?? idempotencyKey, siteId,
+            (url, recoverySignal) => isCurrent() ? authenticatedFetch(authenticatedScope, url, {
+              signal: recoverySignal, cache: 'no-store',
+            }) : Promise.reject(new DOMException('Aborted', 'AbortError')),
+            controller.signal,
+          );
+        } catch { /* A failed read cannot establish that generation failed. */ }
+        if (!isCurrent()) return;
+        if (!saved) {
+          setJobState('unknown');
+          setError(t('runUnconfirmed'));
+          return;
+        }
+        setReportId(saved.reportId);
+        setJobState(sendEmail ? 'unknown' : 'generated');
+        setTrackDelivery(sendEmail);
+        if (sendEmail) await refreshDeliveryStatus(saved.reportId, controller.signal);
+        return;
+      }
+      if (!res) throw ownError(t('runFailed'));
       if (!res.ok) {
         throw ownError(mode === 'run' ? t('runFailed') : t('summaryFailed'));
       }
+      const text = await res.text();
+      const parsed = text ? JSON.parse(text) : {};
+      if (!isCurrent()) return;
       if (mode === 'summary') {
         const display =
           parsed && typeof parsed === 'object'

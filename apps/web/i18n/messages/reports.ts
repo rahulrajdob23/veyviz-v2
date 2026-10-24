@@ -8,6 +8,8 @@ export const REPORTS_MESSAGES = {
         invalidTimezone: 'Choose a valid IANA timezone, such as America/New_York.',
       },
       page: {
+        stateCheckingRun: 'Checking whether the report was saved',
+        runUnconfirmed: 'This run is not confirmed yet. Check saved reports before starting another. Your original run key has been kept.',
         unavailable: 'Unavailable',
         timezoneLabel: 'Report timezone (IANA)',
         timezonePlaceholder: 'Service default, or America/New_York',
@@ -44,6 +46,8 @@ export const REPORTS_MESSAGES = {
         invalidTimezone: 'اختر منطقة زمنية صالحة مثل Asia/Riyadh.',
       },
       page: {
+        stateCheckingRun: 'جارٍ التحقق مما إذا كان التقرير قد حُفظ',
+        runUnconfirmed: 'لم يتم تأكيد هذا التشغيل بعد. تحقق من التقارير المحفوظة قبل بدء تشغيل آخر. تم الاحتفاظ بمفتاح التشغيل الأصلي.',
         unavailable: 'غير متاح',
         timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',
         timezonePlaceholder: 'الافتراضية للخدمة، أو Asia/Riyadh',
