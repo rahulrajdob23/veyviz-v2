@@ -9,7 +9,16 @@ export class MemoryCursor {
   async toArray() {
     return [...this.rows];
   }
-  sort() {
+  async *[Symbol.asyncIterator]() {
+    yield* this.rows;
+  }
+  sort(spec) {
+    this.rows.sort((a, b) => {
+      for (const [key, direction] of Object.entries(spec)) {
+        if (a[key] !== b[key]) return (a[key] < b[key] ? -1 : 1) * direction;
+      }
+      return 0;
+    });
     return this;
   }
   limit(value) {

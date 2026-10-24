@@ -41,8 +41,9 @@ test('superseded outbox rows cannot starve current withdrawal or cross tenant ve
   const policies = db.collection('runtime_config_camera_stream_policies');
   const outbox = db.collection('runtime_config_stream_policy_outbox');
   for (const tenantId of ['tenant-a', 'tenant-b']) {
-    await policies.insertOne({ _id: `${tenantId}:camera-a`, tenantId, cameraRecordId: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', version: 31 });
-    for (let version = 1; version <= 31; version++) {
+    const currentVersion = tenantId === 'tenant-a' ? 31 : 41;
+    await policies.insertOne({ _id: `${tenantId}:camera-a`, tenantId, cameraRecordId: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', version: currentVersion });
+    for (let version = 1; version <= currentVersion; version++) {
       await outbox.insertOne({ _id: `${tenantId}:camera-a:${version}`, tenantId, cameraRecordId: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', version,
         sdEnabled: false, aiHdEnabled: false, status: 'pending', attempts: 0, updatedAt: version, nextAttemptAt: '1970-01-01T00:00:00.000Z' });
     }
@@ -56,7 +57,7 @@ test('superseded outbox rows cannot starve current withdrawal or cross tenant ve
   const other = await store.listPendingStreamPolicies(1);
   assert.equal(other.length, 1);
   assert.equal(other[0].tenantId, 'tenant-b');
-  assert.equal(other[0].version, 31);
+  assert.equal(other[0].version, 41);
   assert.equal((await outbox.find({ status: 'pending' }).toArray()).length, before.length - 1);
 });
 
