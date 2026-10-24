@@ -32,7 +32,7 @@ jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => mo
 jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams }));
 jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }));
 jest.mock('next-auth/react', () => ({
-  useSession: () => ({ data: { tenant: 'registry-test', user: { email: 'reader@example.test' } } }),
+  useSession: () => ({ status: 'authenticated', data: { tenant: 'registry-test', subject: 'reader', sessionHandle: 'registry-session', user: { email: 'reader@example.test' } } }),
 }));
 jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
 const mockFetchWsTicket = jest.fn<Promise<string | null>, unknown[]>(async () => null);
@@ -43,8 +43,16 @@ jest.mock('@/hooks/use-effective-access', () => ({
 }));
 jest.mock('@/store/filters', () => ({
   ...jest.requireActual('@/store/filters'),
-  useFiltersStore: (select: (state: { siteId: string }) => unknown) =>
-    select({ siteId: mockSiteId }),
+  useFiltersStore: (select?: (state: { siteId: string }) => unknown) => {
+    const actual = jest.requireActual('@/store/filters');
+    const state = { ...actual.useFiltersStore.getState(), siteId: mockSiteId,
+      authorityScope: JSON.stringify(['registry-test', 'reader', 'registry-session']),
+      authorityReady: true, sites: [
+        { id: 'site-a', name: 'North site', registered: true },
+        { id: 'site-b', name: 'South site', registered: true },
+      ] };
+    return select ? select(state) : state;
+  },
 }));
 jest.mock('@/components/layout/menu-route-gate', () => ({
   MenuRouteGate: ({ children }: { children: React.ReactNode }) => children,
