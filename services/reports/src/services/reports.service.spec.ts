@@ -785,7 +785,7 @@ it('freezes the complete owned multi-site union and excludes orphan camera obser
   const originalRead = owner.readSiteOwner;
   owner.resolveAuthoritativeCameras = Object.getPrototypeOf(fixture.service).resolveAuthoritativeCameras.bind(owner);
   owner.readSiteOwner = jest.fn(async (service: string, command: string, request: any) => {
-    if (command === 'sites.list') return {data: ['site-a', 'site-b'].map(id => ({id, tenantId: 'tenant-1', status: 'active'}))};
+    if (command === 'sites.list') return {data: ['site-a', 'site-b'].map(id => ({id, tenantId: 'tenant-1'}))};
     if (command === 'cameras.list') return {data: DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs,
       meta: {page: request.query.page, limit: 200}};
     return originalRead(service, command, request);

@@ -16,7 +16,9 @@ test('tenant report inventory preserves real sites and canonical cameras; single
   assert.deepEqual([...actual.keys.keys()], ['resource-a', 'resource-b']);
   assert.deepEqual([...actual.cameraSites], [['resource-a', 'site-a'], ['resource-b', 'site-b']]);
   await assert.rejects(listReportSiteCameras({tenantId: 'tenant-a', siteId: 'all'}, lookup(rows, sites)), /Site/);
-  for (const status of ['archived', undefined, 'unknown']) {
+  const legacySites = sites.map(({status, ...site}) => site);
+  assert.deepEqual((await listReportTenantCameras('tenant-a', lookup(rows, legacySites))).siteIds, actual.siteIds);
+  for (const status of ['archived', null, '', 'unknown']) {
     await assert.rejects(listReportTenantCameras('tenant-a', lookup(rows, [{...sites[0], status}, sites[1]])), /active/);
   }
   await assert.rejects(listReportTenantCameras('tenant-a', lookup([], sites)), /1 to 500/);
