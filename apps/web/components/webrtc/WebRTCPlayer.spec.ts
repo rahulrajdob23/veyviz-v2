@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { CameraCard } from '@/components/atoms/camera-card';
@@ -150,6 +151,8 @@ describe('WebRTCPlayer route lifetime', () => {
   const originalFetch = global.fetch;
   const originalPeer = global.RTCPeerConnection;
   const originalFrame = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'requestVideoFrameCallback');
+  const originalTimeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+  const originalUuid = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
   const peers: Array<{ close: jest.Mock }> = [];
   let cloudTrackDelayMs = 0;
   let latestCloudStream: object | undefined;
@@ -163,6 +166,16 @@ describe('WebRTCPlayer route lifetime', () => {
     peers.length = 0;
     cloudTrackDelayMs = 0;
     latestCloudStream = undefined;
+    // The pinned jsdom 20 lacks these browser APIs; keep their timing in Jest's clock.
+    Object.defineProperty(AbortSignal, 'timeout', {
+      configurable: true,
+      value: (ms: number) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+        return controller.signal;
+      },
+    });
+    Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: randomUUID });
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
@@ -199,6 +212,11 @@ describe('WebRTCPlayer route lifetime', () => {
     global.RTCPeerConnection = originalPeer;
     if (originalFrame) Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', originalFrame);
     else Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback');
+    if (originalTimeout) Object.defineProperty(AbortSignal, 'timeout', originalTimeout);
+    else Reflect.deleteProperty(AbortSignal, 'timeout');
+    if (originalUuid) Object.defineProperty(crypto, 'randomUUID', originalUuid);
+    else Reflect.deleteProperty(crypto, 'randomUUID');
+    jest.clearAllTimers();
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
