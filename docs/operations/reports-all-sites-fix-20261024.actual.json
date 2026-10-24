@@ -1,0 +1,216 @@
+{
+  "kind": "reports-all-sites-focused-repair-v1",
+  "status": "passed",
+  "sourceRevision": "50ba929f77c2f3118b78cbb1584e09bb2b9144be",
+  "project": "veyviz-staging",
+  "helmRevision": 207,
+  "reportsDigest": "sha256:76ed2e031c30ed08379937e074e0cce9bad64e051af81593bc199f0bbf8f1aa0",
+  "builds": {
+    "image": "f38e5330-ead6-4cda-b314-07a3cfcb17d5",
+    "checks": "44dd4387-1d00-4dd0-a570-23a1d14786ff",
+    "canonical": "6681b858-9841-480a-abf7-f6f73d268d27",
+    "capture": "f1570190-83f5-422b-a8e7-33bad8e264fb",
+    "slo": "49d33d21-95f6-4cc1-ac69-52da8308f101"
+  },
+  "qualification": {
+    "jest": {
+      "sourceRevision": "50ba929f77c2f3118b78cbb1584e09bb2b9144be",
+      "suites": 7,
+      "passed": 221,
+      "pending": 0,
+      "acceptedOriginalFamilies": 0
+    },
+    "nodeOwnerScope": {
+      "sourceRevision": "50ba929f77c2f3118b78cbb1584e09bb2b9144be",
+      "expectedTests": 3,
+      "acceptedOriginalFamilies": 0,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "originalExitCode": "0",
+      "passed": true
+    }
+  },
+  "identity": {
+    "tenant": "realmtesting",
+    "subjectSha256": "737d52294db60b994d196c97c4cbaccd77ce2ef50f58a13fadb1041688dd51a0",
+    "sessionHandleSha256": "d4e4b6c9cc7cc37ba5ebedda3bd88fefde43846a91c92780c5d960932cc1966d",
+    "verifiedAt": "2026-10-24T13:29:46.610Z",
+    "sessionStatus": 200
+  },
+  "summary": {
+    "tenant": "realmtesting",
+    "status": 201,
+    "site": "all",
+    "verifiedAt": "2026-10-24T13:30:22.056Z"
+  },
+  "run": {
+    "status": 201,
+    "tenant": "realmtesting",
+    "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+    "site": "all",
+    "window": {
+      "from": 1792845022478,
+      "to": 1792848622478
+    },
+    "delivery": {
+      "email": {
+        "requested": false,
+        "status": "not_requested",
+        "retryable": false,
+        "recipientCount": 0,
+        "jobs": [],
+        "semantics": "Email delivery was not requested"
+      }
+    },
+    "verifiedAt": "2026-10-24T13:31:06.228Z"
+  },
+  "history": {
+    "status": 200,
+    "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+    "siteId": "all",
+    "version": "ead989c2c43db4ae0ed1af3488afa6efaf32c4b0ab246fa3213b3577477f4cfe",
+    "sizeBytes": 706421
+  },
+  "originalPdf": {
+    "tenant": "realmtesting",
+    "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+    "signature": "%PDF-",
+    "sizeBytes": 706421,
+    "sha256": "ead989c2c43db4ae0ed1af3488afa6efaf32c4b0ab246fa3213b3577477f4cfe",
+    "matchesStoredSize": true,
+    "matchesStoredVersion": true,
+    "downloadedAt": "2026-10-24T13:32:08.531Z"
+  },
+  "preview": {
+    "status": 200,
+    "tenant": "realmtesting",
+    "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+    "scope": {
+      "tenantId": "realmtesting",
+      "siteId": "all",
+      "cameraIds": [
+        "setup-floor-20261022-setup-cam-01"
+      ],
+      "from": 1792845022478,
+      "to": 1792848622478,
+      "siteIds": [
+        "setup-proof-20261022"
+      ]
+    },
+    "independentOwnerRegistry": [
+      {
+        "id": "setup-floor-20261022-setup-cam-01",
+        "cameraId": "setup-cam-01",
+        "tenantId": "realmtesting",
+        "siteId": "setup-proof-20261022"
+      }
+    ],
+    "scopeAvailability": "available",
+    "savedFactsReused": true,
+    "partialSourceWarningsVisible": true,
+    "verifiedAt": "2026-10-24T13:36:16.037Z"
+  },
+  "accessRefresh": {
+    "status": 201,
+    "tenant": "realmtesting",
+    "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+    "version": "ead989c2c43db4ae0ed1af3488afa6efaf32c4b0ab246fa3213b3577477f4cfe",
+    "sizeBytes": 706421,
+    "sameOriginalArtifact": true,
+    "verifiedAt": "2026-10-24T13:34:21.912Z"
+  },
+  "authorizationControls": {
+    "tenant": "realmtesting",
+    "sessionHandleSha256": "d4e4b6c9cc7cc37ba5ebedda3bd88fefde43846a91c92780c5d960932cc1966d",
+    "ownAggregateArtifact": {
+      "reportId": "RPT-realmtesti-IDEM-6b245ac3a8648a422594804e",
+      "status": 200,
+      "mimeType": "application/pdf"
+    },
+    "existingSingleSiteArtifact": {
+      "reportId": "RPT-realmtesti-IDEM-b8f139da368b00074360f845",
+      "status": 200
+    },
+    "knownForeignArtifact": {
+      "reportId": "RPT-gatedcommu-20261020T162714-376-70c969a3-392f-4f86-8d70-b68d4430937a",
+      "status": 404
+    },
+    "oldUntrustedAggregate": {
+      "reportId": "RPT-realmtesti-IDEM-f2dee57572716174e2ba3b1f",
+      "status": 404
+    },
+    "knownForeignSite": {
+      "siteId": "aluva-ekm",
+      "status": 403
+    },
+    "verifiedAt": "2026-10-24T13:33:53.627Z"
+  },
+  "preservation": {
+    "controllerUidsEqual": true,
+    "controllers": 36,
+    "serviceAccounts": 36,
+    "networkPolicies": 48,
+    "csiClasses": 35,
+    "onlyReportsImagesChanged": true,
+    "fullRenderEqualAfterReportsNormalization": true,
+    "hooksEqual": true,
+    "chartSemanticEqual": true,
+    "aclBytesEqual": true,
+    "runtimeConfigStatusTimestampChangesOnly": true,
+    "fullOriginalSummarySha256": "3cceda7a26a2d3d64fa3571971c996d9290708a326d8c7caa88b8f5854a041a8"
+  },
+  "runtimeSlo": {
+    "buildId": "49d33d21-95f6-4cc1-ac69-52da8308f101",
+    "status": "SUCCESS",
+    "checks": [
+      {
+        "name": "gateway-health",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 193
+      },
+      {
+        "name": "gateway-deep-health",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 226
+      },
+      {
+        "name": "login-page",
+        "ok": true,
+        "status": 200,
+        "latencyMs": 71
+      },
+      {
+        "name": "bff-browser-block",
+        "ok": true,
+        "status": 403,
+        "latencyMs": 13
+      },
+      {
+        "name": "query-token-rejection",
+        "ok": true,
+        "status": 400,
+        "latencyMs": 88
+      }
+    ]
+  },
+  "peerPolicyChangesRemainReverted": true,
+  "hdFixRetained": true,
+  "connectorBundleAccessedOrModified": false,
+  "mobileWorktreeModified": false,
+  "externalSends": 0,
+  "permissionGrants": 0,
+  "limitations": [
+    "Focused defect repair, not Reports-family or133-family completion",
+    "Partial/unavailable source sections remain explicit; source completeness was not certified",
+    "Existing generic aggregate history label remains; held label changes were not released",
+    "Earlier aggregate without trusted ownership remains denied; generate a new report",
+    "Broad automated browser matrix and accessibility were not rerun"
+  ],
+  "privateEvidencePrefix": "gs://veyviz-staging-release-evidence/reports-all-sites-20261024/final207-browser/"
+}
