@@ -56,7 +56,7 @@ describe('Selected incident audit in the existing Operations Ledger route', () =
 
   it('keeps the ordinary workspace and existing menu gate, and selects audit only for an incident query', async () => {
     const host = document.createElement('div'); const root = createRoot(host);
-    const ordinary = await OperationsLedgerPage();
+    const ordinary = await OperationsLedgerPage({});
     await act(async () => { root.render(ordinary); await settle(); });
     expect(host.querySelector('[data-testid="legacy-ledger"]')).not.toBeNull(); expect(fetchMock).not.toHaveBeenCalled();
     const selected = await OperationsLedgerPage({ searchParams: Promise.resolve({ incidentId: 'incident-a', allowedCameraIds: 'forged' }) });
