@@ -1,6 +1,7 @@
 import {
   clearLinkedAlertSearch,
-  clearPreviousTenantAlertsUrl,
+  clearPreviousAlertsScope,
+  clearRememberedAlertsUrl,
   hasExplicitAlertsScope,
   readRememberedAlertsUrl,
   rememberAlertsUrl,
@@ -52,15 +53,35 @@ describe('Alerts URL state', () => {
     expect(clearLinkedAlertSearch(listSearch)).toBe(listSearch);
   });
 
-  it('keeps remembered URLs tenant-scoped and deletes the prior tenant on a switch', () => {
-    rememberAlertsUrl('Tenant A', 'siteId=site-a&severity=critical');
-    rememberAlertsUrl('Tenant B', 'siteId=site-b');
-    sessionValues.set('veyviz:alerts:active-tenant', 'Tenant A');
+  it.each(['tenant-b:actor-a:session-a', 'tenant-a:actor-b:session-a', 'tenant-a:actor-a:session-b'])(
+    'partitions URLs and deletes the prior authenticated scope on a switch to %s', (nextScope) => {
+    const previousScope = 'tenant-a:actor-a:session-a';
+    rememberAlertsUrl(previousScope, 'siteId=site-a&severity=critical');
+    rememberAlertsUrl(nextScope, 'siteId=site-b');
+    sessionValues.set('veyviz:alerts:active-scope', previousScope);
 
-    clearPreviousTenantAlertsUrl('Tenant B');
+    clearPreviousAlertsScope(nextScope);
 
-    expect(readRememberedAlertsUrl('Tenant A')).toBeNull();
-    expect(readRememberedAlertsUrl('Tenant B')).toBe('siteId=site-b');
-    expect(sessionValues.get('veyviz:alerts:active-tenant')).toBe('Tenant B');
+    expect(readRememberedAlertsUrl(previousScope)).toBeNull();
+    expect(readRememberedAlertsUrl(nextScope)).toBe('siteId=site-b');
+    expect(sessionValues.get('veyviz:alerts:active-scope')).toBe(nextScope);
+  });
+
+  it('ignores tenant-only legacy state and never reads or writes without authenticated scope', () => {
+    localValues.set('veyviz:alerts:last-url:tenant-a', 'alertId=legacy');
+    expect(readRememberedAlertsUrl('tenant-a:actor-a:session-a')).toBeNull();
+    rememberAlertsUrl(null, 'alertId=unresolved');
+    expect(readRememberedAlertsUrl(null)).toBeNull();
+    expect(localValues.size).toBe(1);
+  });
+
+  it('clears the active session URL and legacy tenant key on logout', () => {
+    const scope = 'tenant-a:actor-a:session-a';
+    rememberAlertsUrl(scope, 'alertId=event-a');
+    clearPreviousAlertsScope(scope);
+    localValues.set('veyviz:alerts:last-url:tenant-a', 'alertId=legacy');
+    clearRememberedAlertsUrl('Tenant-A');
+    expect(readRememberedAlertsUrl(scope)).toBeNull();
+    expect(localValues.size).toBe(0);
   });
 });

@@ -5,9 +5,11 @@ jest.mock('next-auth/react', () => ({
 jest.mock('@/lib/pwa/indexed-db', () => ({
   clearPwaStorage: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock('@/lib/live/media-cache', () => ({ resetLiveMedia: jest.fn() }));
 
 import { signOut } from 'next-auth/react';
 import { performLogout } from './logout';
+import { resetLiveMedia } from './live/media-cache';
 
 describe('logout helper', () => {
   const originalDocument = globalThis.document;
@@ -66,6 +68,9 @@ describe('logout helper', () => {
     });
 
     expect(signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(resetLiveMedia).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(resetLiveMedia).mock.invocationCallOrder[0])
+      .toBeLessThan(jest.mocked(signOut).mock.invocationCallOrder[0]);
     expect(removeLocal).toHaveBeenCalledWith('veyviz:alerts:last-url:demo');
     expect(removeSession).toHaveBeenCalledWith('veyviz:alerts:active-tenant');
     if (preserveTaxonomyDraft) expect(removeSession).not.toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');

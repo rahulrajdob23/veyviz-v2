@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import {
   parseDashboardStatsFrame,
@@ -18,6 +20,7 @@ type Status =
   | 'denied'
   | 'unavailable';
 type State = {
+  scope: string | null;
   siteId: string | null;
   status: Status;
   data: DashboardStatsData | null;
@@ -36,6 +39,7 @@ type Snapshot = {
   versions: Map<string, unknown>;
 };
 const EMPTY: State = {
+  scope: null,
   siteId: null,
   status: 'idle',
   data: null,
@@ -50,6 +54,9 @@ export function useDashboardStatsStream(
   historyRange: HistoryRange = { mode: 'rolling', durationMs: 60 * 60 * 1000 },
   sections: 'areas' | 'site-estimate-history' = 'areas',
 ): State {
+  const scope = useAuthenticatedScope();
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
   const [state, setState] = useState<State>(EMPTY);
   const generationRef = useRef(0);
   const historyMode = historyRange.mode;
@@ -59,6 +66,13 @@ export function useDashboardStatsStream(
 
   useEffect(() => {
     const generation = ++generationRef.current;
+    const isCurrent = () => !disposed && scopeRef.current === scope && generationRef.current === generation;
+    const updateState = (next: State | ((current: State) => State)) => {
+      setState((current) => {
+        if (!isCurrent()) return current;
+        return typeof next === 'function' ? next(current) : next;
+      });
+    };
     let disposed = false;
     let stopped = false;
     let socket: WebSocket | null = null;
@@ -74,15 +88,16 @@ export function useDashboardStatsStream(
     let epoch: string | null = null;
     let snapshotReady = false;
     let subscriptionId = '';
-    setState({
+    updateState({
+      scope,
       siteId,
-      status: siteId ? 'connecting' : 'idle',
+      status: scope && siteId ? 'connecting' : 'idle',
       data: null,
       historyIncomplete: false,
       hideFallback: false,
       estimateExpired: false,
     });
-    if (!siteId) return;
+    if (!scope || !siteId) return;
 
     const armEstimateExpiry = (observedAt: string | null, available: boolean) => {
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
@@ -91,7 +106,7 @@ export function useDashboardStatsStream(
       const remaining = Date.parse(observedAt) + 5 * 60 * 1000 - Date.now();
       if (remaining <= 0) return true;
       estimateExpiryTimer = setTimeout(() => {
-        setState((current) =>
+        updateState((current) =>
           current.siteId === siteId &&
           current.data?.siteEstimateHistory?.current.observedAt === observedAt
             ? { ...current, estimateExpired: true }
@@ -102,8 +117,8 @@ export function useDashboardStatsStream(
     };
 
     const retry = () => {
-      if (disposed || stopped || retryTimer) return;
-      setState((current) => ({ ...current, status: 'reconnecting' }));
+      if (!isCurrent() || stopped || retryTimer) return;
+      updateState((current) => ({ ...current, status: 'reconnecting' }));
       retryTimer = setTimeout(() => {
         retryTimer = null;
         void connect();
@@ -119,7 +134,8 @@ export function useDashboardStatsStream(
       resetSnapshot();
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
       estimateExpiryTimer = null;
-      setState((current) => ({
+      updateState((current) => ({
+        scope,
         siteId,
         status: 'reconnecting',
         data: null,
@@ -163,7 +179,7 @@ export function useDashboardStatsStream(
           versions: new Map(),
         };
         snapshotTimer = setTimeout(resync, 10000);
-        setState((current) => ({ ...current, status: 'syncing' }));
+        updateState((current) => ({ ...current, status: 'syncing' }));
       } else if (frame.kind === 'snapshot.part') {
         if (
           !snapshot ||
@@ -240,7 +256,8 @@ export function useDashboardStatsStream(
           next.siteEstimateHistory?.current.observedAt ?? null,
           next.siteEstimateHistory?.current.status === 'available',
         );
-        setState({
+        updateState({
+          scope,
           siteId,
           status: 'syncing',
           data: next,
@@ -265,7 +282,7 @@ export function useDashboardStatsStream(
               payload.siteEstimateHistory.current.status === 'available',
             )
           : null;
-        setState((current) => ({
+        updateState((current) => ({
           ...current,
           estimateExpired: estimateExpired ?? current.estimateExpired,
           data: {
@@ -276,14 +293,14 @@ export function useDashboardStatsStream(
       } else if (frame.kind === 'caught_up') {
         if (snapshot || !snapshotReady) return resync();
         retryDelay = 3000;
-        setState((current) => (current.data ? { ...current, status: 'live' } : current));
+        updateState((current) => (current.data ? { ...current, status: 'live' } : current));
       } else if (frame.kind === 'status') {
         if (frame.siteId !== siteId) return resync();
         if (
           frame.section === 'area-history' &&
           (frame.freshness === 'incomplete' || frame.freshness === 'available')
         ) {
-          setState((current) => ({
+          updateState((current) => ({
             ...current,
             historyIncomplete: frame.freshness === 'incomplete',
           }));
@@ -295,7 +312,8 @@ export function useDashboardStatsStream(
           stopped = true;
           resetSnapshot();
           if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
-          setState({
+          updateState({
+            scope,
             siteId,
             status: frame.code === 'denied' ? 'denied' : 'unavailable',
             data: null,
@@ -313,23 +331,24 @@ export function useDashboardStatsStream(
       }
     };
     const connect = async () => {
-      if (disposed || stopped) return;
+      if (!isCurrent() || stopped) return;
       ticketAbort?.abort();
       ticketAbort = new AbortController();
       const currentAbort = ticketAbort;
       let ticket: string | undefined;
       try {
-        const response = await fetch('/web-api/ws-ticket', {
+        const response = await authenticatedFetch(scope, '/web-api/ws-ticket', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ scope: 'dashboard-stats' }),
           cache: 'no-store',
           signal: currentAbort.signal,
         });
-        if (disposed || currentAbort.signal.aborted) return;
+        if (!isCurrent() || currentAbort.signal.aborted) return;
         if (response.status === 400 || response.status === 403 || response.status === 401) {
           stopped = true;
-          setState({
+          updateState({
+            scope,
             siteId,
             status: response.status === 403 ? 'denied' : 'unavailable',
             data: null,
@@ -346,7 +365,8 @@ export function useDashboardStatsStream(
         if (!currentAbort.signal.aborted) retry();
         return;
       }
-      if (!ticket || disposed || currentAbort.signal.aborted) return retry();
+      if (!isCurrent() || currentAbort.signal.aborted) return;
+      if (!ticket) return retry();
       subscriptionId = crypto.randomUUID();
       expectedSeq = null;
       lastFrame = '';
@@ -361,7 +381,7 @@ export function useDashboardStatsStream(
       }
       const activeSocket = socket;
       activeSocket.onopen = () => {
-        if (disposed || socket !== activeSocket) return;
+        if (!isCurrent() || socket !== activeSocket) return;
         const to = new Date();
         const from = new Date(to.getTime() - (durationMs ?? 60 * 60 * 1000));
         activeSocket.send(
@@ -381,7 +401,7 @@ export function useDashboardStatsStream(
         );
       };
       activeSocket.onmessage = (event) => {
-        if (disposed || socket !== activeSocket) return;
+        if (!isCurrent() || socket !== activeSocket) return;
         if (typeof event.data !== 'string' || event.data.length > 1_000_000) return resync();
         try {
           const frame = parseDashboardStatsFrame(JSON.parse(event.data));
@@ -392,7 +412,7 @@ export function useDashboardStatsStream(
         }
       };
       activeSocket.onclose = () => {
-        if (disposed || socket !== activeSocket) return;
+        if (!isCurrent() || socket !== activeSocket) return;
         socket = null;
         resetSnapshot();
         retry();
@@ -408,13 +428,14 @@ export function useDashboardStatsStream(
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
       socket?.close();
     };
-  }, [siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
+  }, [scope, siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
 
-  return state.siteId === siteId
+  return scope && state.scope === scope && state.siteId === siteId
     ? state
     : {
+        scope,
         siteId,
-        status: siteId ? 'connecting' : 'idle',
+        status: scope && siteId ? 'connecting' : 'idle',
         data: null,
         historyIncomplete: false,
         hideFallback: false,

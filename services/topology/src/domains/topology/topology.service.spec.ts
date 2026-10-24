@@ -223,6 +223,79 @@ describe('TopologyDomainService retained responsibilities', () => {
       return { service: build({ sites, cameras, iam }), sites, cameras, iam };
     }
 
+    it.each([
+      ['null', null],
+      ['string', 'viewer-a'],
+      ['number', 1],
+      ['boolean', false],
+      ['array', []],
+      ['array with authority fields', Object.assign([], authContext)],
+      ['nonplain object', Object.assign(new Date(), authContext)],
+      ['custom prototype', Object.assign(Object.create({}), authContext)],
+      ['empty object', {}],
+      ['missing principal type', { ...authContext, principalType: undefined }],
+      ['unknown principal type', { ...authContext, principalType: 'service' }],
+      ['uppercase principal type', { ...authContext, principalType: 'USER' }],
+      ['padded principal type', { ...authContext, principalType: ' user ' }],
+      ['missing principal IDs', { ...authContext, principalIds: undefined }],
+      ['null principal IDs', { ...authContext, principalIds: null }],
+      ['string principal IDs', { ...authContext, principalIds: 'viewer-a' }],
+      ['empty principal IDs', { ...authContext, principalIds: [] }],
+      ['blank principal ID', { ...authContext, principalIds: [' '] }],
+      ['mixed blank principal ID', { ...authContext, principalIds: ['viewer-a', ''] }],
+      ['mixed nonstring principal ID', { ...authContext, principalIds: ['viewer-a', 1] }],
+      ['sparse principal IDs', { ...authContext, principalIds: Array(1) }],
+      ['missing permission', { ...authContext, permissionId: undefined }],
+      ['empty permission', { ...authContext, permissionId: '' }],
+      ['other permission', { ...authContext, permissionId: 'camera.streams.read' }],
+      ['uppercase permission', { ...authContext, permissionId: 'TOPOLOGY.SITES.READ' }],
+      ['padded permission', { ...authContext, permissionId: ' topology.sites.read ' }],
+      ['null source IP', { ...authContext, sourceIp: null }],
+      ['nonstring source IP', { ...authContext, sourceIp: 1 }],
+    ])('rejects provided malformed auth context (%s) before inventory or IAM reads', async (_name, context) => {
+      const { service, sites, cameras, iam } = siteReader();
+      await expect(service.sitesList({ ...envelope, authContext: context as any })).rejects.toThrow(
+        'Site read requires valid authorization context',
+      );
+      expect(sites.list).not.toHaveBeenCalled();
+      expect(cameras.registry).not.toHaveBeenCalled();
+      expect(iam.resolveAllowedCameraIdsForPermission).not.toHaveBeenCalled();
+      expect(iam.hasSiteReadPermission).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, 'wrong'])('checks internal token %j before provided auth context', async (internalToken) => {
+      const { service, sites, cameras, iam } = siteReader();
+      for (const context of [undefined, null, authContext]) {
+        await expect(service.sitesList({ ...envelope, internalToken, authContext: context as any })).rejects.toThrow(
+          'invalid internal token',
+        );
+      }
+      expect(sites.list).not.toHaveBeenCalled();
+      expect(cameras.registry).not.toHaveBeenCalled();
+      expect(iam.resolveAllowedCameraIdsForPermission).not.toHaveBeenCalled();
+      expect(iam.hasSiteReadPermission).not.toHaveBeenCalled();
+    });
+
+    it.each(['user', 'client', 'device'] as const)('preserves scoped %s authority and normalizes both IAM reads consistently', async (principalType) => {
+      const { service, iam } = siteReader();
+      await expect(service.sitesList({ ...envelope, authContext: {
+        ...authContext, principalType, principalIds: [' viewer-a ', 'viewer-a', ' alias-a '], sourceIp: ' 198.51.100.20 ',
+      } })).resolves.toEqual({ tenantId: 'tenant-a', data: [rows[0], rows[2]] });
+      const expectedAuthority = {
+        principalType, principalIds: ['viewer-a', 'alias-a'], sourceIp: '198.51.100.20',
+      };
+      expect(iam.resolveAllowedCameraIdsForPermission).toHaveBeenCalledWith(expect.objectContaining({
+        ...expectedAuthority, permissionId: 'topology.sites.read',
+      }));
+      expect(iam.hasSiteReadPermission).toHaveBeenCalledWith(expect.objectContaining(expectedAuthority));
+    });
+
+    it('accepts a plain auth context with a null prototype', async () => {
+      const { service } = siteReader();
+      await expect(service.sitesList({ ...envelope, authContext: Object.assign(Object.create(null), authContext) }))
+        .resolves.toEqual({ tenantId: 'tenant-a', data: [rows[0], rows[2]] });
+    });
+
     it('keeps camera scope and includes only independently authorized empty sites', async () => {
       const { service, iam } = siteReader();
       await expect(
@@ -282,13 +355,14 @@ describe('TopologyDomainService retained responsibilities', () => {
       );
     });
 
-    it('preserves the existing trusted internal inventory path', async () => {
+    it.each([{}, { authContext: undefined }])('preserves the existing trusted internal inventory path: %j', async (context) => {
       const { service, cameras, iam } = siteReader();
-      await expect(service.sitesList(envelope)).resolves.toEqual({
+      await expect(service.sitesList({ ...envelope, ...context })).resolves.toEqual({
         tenantId: 'tenant-a',
         data: rows,
       });
       expect(cameras.registry).not.toHaveBeenCalled();
+      expect(iam.resolveAllowedCameraIdsForPermission).not.toHaveBeenCalled();
       expect(iam.hasSiteReadPermission).not.toHaveBeenCalled();
     });
   });

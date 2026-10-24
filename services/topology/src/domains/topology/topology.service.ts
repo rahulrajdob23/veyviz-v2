@@ -350,12 +350,24 @@ export class TopologyDomainService {
   async sitesList(payload: SiteCommandMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
-    const data = await this.sites.list(tenantId);
-    const auth = this.parsePermissionScopeAuthContext(payload.authContext);
-    const scope = await this.resolveScopedTopologyView(tenantId, payload.authContext);
-    if (!scope || !auth) {
-      return data;
+    const context = payload.authContext;
+    // Trusted internal inventory callers intentionally omit actor authority.
+    if (context === undefined) return this.sites.list(tenantId);
+    if (
+      !context || typeof context !== 'object' || Array.isArray(context) ||
+      (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null) ||
+      !['user', 'client', 'device'].includes(context.principalType ?? '') ||
+      !Array.isArray(context.principalIds) || !context.principalIds.length ||
+      Array.from(context.principalIds).some((id) => typeof id !== 'string' || !id.trim()) ||
+      context.permissionId !== 'topology.sites.read' ||
+      (context.sourceIp !== undefined && typeof context.sourceIp !== 'string')
+    ) {
+      throw new ForbiddenException('Site read requires valid authorization context');
     }
+    const auth = this.parsePermissionScopeAuthContext(context);
+    if (!auth) throw new ForbiddenException('Site read requires valid authorization context');
+    const data = await this.sites.list(tenantId);
+    const scope = await this.resolveParsedScopedTopologyView(tenantId, auth);
 
     // Empty sites have no camera selector, so resolve their exact site-read permission.
     const registry = await this.cameras.registry(tenantId);
@@ -1139,20 +1151,20 @@ export class TopologyDomainService {
   private async resolveScopedTopologyView(
     tenantId: string,
     authContext?: PermissionScopeAuthContext,
-  ): Promise<
-    | {
-        cameraIds: Set<string>;
-        agentIds: Set<string>;
-        siteIds: Set<string>;
-        zoneIds: Set<string>;
-      }
-    | undefined
-  > {
+  ) {
     const auth = this.parsePermissionScopeAuthContext(authContext);
-    if (!auth) {
-      return undefined;
-    }
+    return auth ? this.resolveParsedScopedTopologyView(tenantId, auth) : undefined;
+  }
 
+  private async resolveParsedScopedTopologyView(
+    tenantId: string,
+    auth: NonNullable<ReturnType<TopologyDomainService['parsePermissionScopeAuthContext']>>,
+  ): Promise<{
+    cameraIds: Set<string>;
+    agentIds: Set<string>;
+    siteIds: Set<string>;
+    zoneIds: Set<string>;
+  }> {
     const registry = await this.cameras.registry(tenantId);
     const items = registry.items ?? [];
     if (!items.length) {

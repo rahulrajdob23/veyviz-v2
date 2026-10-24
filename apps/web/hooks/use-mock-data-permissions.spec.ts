@@ -222,9 +222,10 @@ jest.mock('@/hooks/use-effective-access', () => ({
   } }),
 }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({
-  data: { tenant: 'hook-permissions', user: { email: 'reader@example.test' } },
+  status: 'authenticated',
+  data: { tenant: 'hook-permissions', subject: 'reader', sessionHandle: 'reader-session', user: { email: 'reader@example.test' } },
 }) }));
-jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
+jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {}, deleteKv: async () => {} }));
 jest.mock('@/store/alertsStream', () => ({ useAlertsStream: (select: (state: unknown) => unknown) =>
   select({ connectionRevision: 0, connect: mockConnect, disconnect: mockDisconnect }),
 }));

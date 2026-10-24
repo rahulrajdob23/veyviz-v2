@@ -1,13 +1,24 @@
 ﻿'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { connectionMode, type ConnectionMode } from '@veyviz/shared/dist/media/connection-mode';
 import ConnectionModeBadge from './ConnectionModeBadge';
 import { openConnectorPeer, presentConnectorFrame } from '@/lib/live/connector-peer';
 import { RecentMediaRoutes } from '@veyviz/shared/dist/media/recent-routes';
-import { useSession } from 'next-auth/react';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { AUTHENTICATED_SCOPE_CHANGED_EVENT } from '@/lib/authenticated-scope';
+import { fetchMediaSession } from '@/lib/live/media-session-fetch';
+import {
+  LIVE_MEDIA_RESET_EVENT,
+  STREAM_POSTER_CACHE_PREFIX,
+  WHEP_LOOKUP_CACHE,
+  clearLiveMediaCaches,
+  mediaCacheKey,
+  setLiveMediaScope,
+} from '@/lib/live/media-cache';
 
 export type Stats = {
   bitrateKbps: number;
@@ -99,8 +110,6 @@ const WHEP_START_DELAY_MS = Number(process.env.NEXT_PUBLIC_WHEP_START_DELAY_MS |
 // the session dies with a generic ICE failure instead of the real reason. A
 // credential outage now fails loudly and says so.
 const WHEP_LOOKUP_CACHE_TTL_MS = 2_000;
-const WHEP_LOOKUP_CACHE = new Map<string, { value: string; expiresAt: number }>();
-const FALLBACK_KEY_SUFFIX = 'anon';
 const DEFAULT_STREAM_PATH_SUFFIX: PlaybackStreamPathSuffix = 'hd_hevc';
 const EMPTY_STATS: Stats = { bitrateKbps: 0, fps: 0, packetsLost: 0, framesDecoded: 0 };
 const RECENT_VIEWER_ROUTES = new RecentMediaRoutes();
@@ -127,12 +136,13 @@ const STREAM_POSTER_CACHE_MAX_WIDTH = Math.max(
   160,
   Number(process.env.NEXT_PUBLIC_STREAM_POSTER_CACHE_MAX_WIDTH || 640),
 );
-const STREAM_POSTER_CACHE_PREFIX = 'veyviz-live-poster:';
-
-function posterCacheKey(agentId: string | undefined, cameraId: string, streamPathSuffix: string) {
-  return `${STREAM_POSTER_CACHE_PREFIX}${encodeURIComponent(agentId?.trim() || 'unknown')}:${encodeURIComponent(
-    cameraId,
-  )}:${encodeURIComponent(streamPathSuffix)}`;
+function posterCacheKey(
+  scope: string,
+  agentId: string | undefined,
+  cameraId: string,
+  streamPathSuffix: string,
+) {
+  return `${STREAM_POSTER_CACHE_PREFIX}${mediaCacheKey(scope, agentId, cameraId, streamPathSuffix)}`;
 }
 
 function readCachedPoster(key: string) {
@@ -156,11 +166,12 @@ function readCachedPoster(key: string) {
 }
 
 function readBestCachedPoster(
+  scope: string,
   agentId: string | undefined,
   cameraId: string,
   streamPathSuffix: string,
 ) {
-  const preferred = readCachedPoster(posterCacheKey(agentId, cameraId, streamPathSuffix));
+  const preferred = readCachedPoster(posterCacheKey(scope, agentId, cameraId, streamPathSuffix));
   if (preferred) return preferred;
 
   const fallbackSuffixes =
@@ -170,7 +181,7 @@ function readBestCachedPoster(
         ? ['sd_h264', 'hd_hevc']
         : ['sd', 'sd_h264'];
   for (const suffix of fallbackSuffixes) {
-    const fallback = readCachedPoster(posterCacheKey(agentId, cameraId, suffix));
+    const fallback = readCachedPoster(posterCacheKey(scope, agentId, cameraId, suffix));
     if (fallback) return fallback;
   }
   return null;
@@ -192,19 +203,21 @@ function writeCachedPoster(key: string, dataUrl: string) {
 }
 
 async function fetchCameraWhepUrl(
+  scope: string,
   agentId: string,
   cameraId: string,
   streamPathSuffix: string,
   signal?: AbortSignal,
 ): Promise<string | null> {
-  const key = `${agentId}:${cameraId}:${streamPathSuffix}:${FALLBACK_KEY_SUFFIX}`;
+  if (signal?.aborted) return null;
+  const key = mediaCacheKey(scope, agentId, cameraId, streamPathSuffix);
   const cached = WHEP_LOOKUP_CACHE.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
   }
 
   try {
-    const res = await fetch('/web-api/live/cameras', {
+    const res = await authenticatedFetch(scope, '/web-api/live/cameras', {
       headers: {
         accept: 'application/json',
       },
@@ -216,6 +229,7 @@ async function fetchCameraWhepUrl(
       return null;
     }
     const payload = (await res.json()) as { data?: Array<Record<string, unknown>> };
+    if (signal?.aborted) return null;
     const items = Array.isArray(payload?.data) ? payload.data : [];
     const expectedId = `${agentId}-${cameraId}`;
     const match = items.find((item) => {
@@ -263,7 +277,7 @@ async function fetchMediaCredentials(
   if (signal?.aborted) return null;
   return RECENT_VIEWER_ROUTES.prepareNetwork(scope, async () => {
     const request = (async () => {
-      const res = await fetch('/web-api/live/credentials', {
+      const res = await authenticatedFetch(scope, '/web-api/live/credentials', {
         headers: { accept: 'application/json' },
         cache: 'no-store',
         signal: AbortSignal.timeout(3000),
@@ -282,6 +296,7 @@ async function fetchMediaCredentials(
 }
 
 async function fetchStreamToken(
+  scope: string,
   agentId: string,
   cameraId: string,
   signal?: AbortSignal,
@@ -289,7 +304,7 @@ async function fetchStreamToken(
   const url = new URL('/web-api/live/stream-token', window.location.origin);
   url.searchParams.set('agentId', agentId);
   url.searchParams.set('cameraId', cameraId);
-  const res = await fetch(url.toString(), {
+  const res = await authenticatedFetch(scope, url.toString(), {
     headers: { accept: 'application/json' },
     cache: 'no-store',
     signal,
@@ -526,6 +541,7 @@ function isRetryableWhepStatus(status: number) {
 }
 
 async function waitForAdvertisedWhepUrl(
+  scope: string,
   agentId: string,
   cameraId: string,
   streamPathSuffix: PlaybackStreamPathSuffix,
@@ -534,7 +550,7 @@ async function waitForAdvertisedWhepUrl(
   onPending?: () => Promise<void> | void,
 ) {
   while (Date.now() < deadline && !signal?.aborted) {
-    const advertised = await fetchCameraWhepUrl(agentId, cameraId, streamPathSuffix, signal);
+    const advertised = await fetchCameraWhepUrl(scope, agentId, cameraId, streamPathSuffix, signal);
     if (signal?.aborted) {
       return null;
     }
@@ -550,7 +566,50 @@ async function waitForAdvertisedWhepUrl(
   return null;
 }
 
-export default function WebRTCPlayer({
+export default function WebRTCPlayer(props: Props) {
+  const scope = useAuthenticatedScope();
+  const [loggedOutScope, setLoggedOutScope] = useState<string | null>(null);
+  const previousAuthority = useRef(scope);
+  const stalePoster = useRef<string>();
+  if (previousAuthority.current !== scope) {
+    previousAuthority.current = scope;
+    stalePoster.current = props.posterImageUrl;
+  }
+  useLayoutEffect(() => {
+    setLiveMediaScope(scope);
+    if (!scope) invalidateLiveNetwork();
+    const reset = () => {
+      clearLiveMediaCaches();
+      setLoggedOutScope(scope);
+    };
+    window.addEventListener(LIVE_MEDIA_RESET_EVENT, reset);
+    window.addEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, reset);
+    return () => {
+      window.removeEventListener(LIVE_MEDIA_RESET_EVENT, reset);
+      window.removeEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, reset);
+    };
+  }, [scope]);
+  if (!scope || loggedOutScope === scope) {
+    return (
+      <div
+        className={cn('relative overflow-hidden bg-black', props.className)}
+        data-testid="webrtc-player"
+        data-stream-status="idle"
+      />
+    );
+  }
+  // A new authority lifetime owns new DOM, refs, callbacks and media connections.
+  return (
+    <ScopedWebRTCPlayer
+      key={scope}
+      {...props}
+      routeScope={scope}
+      posterImageUrl={props.posterImageUrl === stalePoster.current ? undefined : props.posterImageUrl}
+    />
+  );
+}
+
+function ScopedWebRTCPlayer({
   onStartupTargetMiss,
   onCloudDemand,
   cameraId,
@@ -568,15 +627,20 @@ export default function WebRTCPlayer({
   onPlaybackStateChange,
   demandActive = true,
   posterImageUrl,
-}: Props) {
-  const { data: viewerSession } = useSession();
-  const routeScope =
-    viewerSession?.tenant && viewerSession?.sessionHandle
-      ? `${viewerSession.tenant}:${viewerSession.sessionHandle}`
-      : '';
+  routeScope,
+}: Props & { routeScope: string }) {
   const t = useTranslations('live.media');
   const effectiveStreamPathSuffix = normalizeStreamPathSuffix(streamPathSuffix);
-  const effectivePosterCacheKey = posterCacheKey(agentId, cameraId, effectiveStreamPathSuffix);
+  const effectivePosterCacheKey = posterCacheKey(
+    routeScope, agentId, cameraId, effectiveStreamPathSuffix,
+  );
+  const activeRef = useRef(true);
+  useLayoutEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
   const videoRef = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const sessionUrlRef = useRef<string | null>(null);
@@ -592,7 +656,7 @@ export default function WebRTCPlayer({
   const firstFrameAttemptRef = useRef<{ key: string; startedAt: number; complete: boolean }>();
   const [startupSlow, setStartupSlow] = useState(false);
   const [handoverPoster, setHandoverPoster] = useState<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (recentRouteScope !== routeScope) {
       RECENT_VIEWER_ROUTES.clear();
       recentRouteScope = routeScope;
@@ -623,12 +687,12 @@ export default function WebRTCPlayer({
   );
   const [reason, setReason] = useState<string>('');
   const [lastPosterDataUrl, setLastPosterDataUrl] = useState<string | null>(() =>
-    readBestCachedPoster(agentId, cameraId, effectiveStreamPathSuffix),
+    readBestCachedPoster(routeScope, agentId, cameraId, effectiveStreamPathSuffix),
   );
 
   useEffect(() => {
-    setLastPosterDataUrl(readBestCachedPoster(agentId, cameraId, effectiveStreamPathSuffix));
-  }, [agentId, cameraId, effectivePosterCacheKey, effectiveStreamPathSuffix]);
+    setLastPosterDataUrl(readBestCachedPoster(routeScope, agentId, cameraId, effectiveStreamPathSuffix));
+  }, [routeScope, agentId, cameraId, effectivePosterCacheKey, effectiveStreamPathSuffix]);
 
   // The connection effect intentionally owns one selected media target lifecycle.
   // Callback props are read at startup time so parent re-renders do not tear down active WHEP.
@@ -639,6 +703,7 @@ export default function WebRTCPlayer({
     const capture = async (): Promise<CapturedVideoFrame | null> => {
       const video = videoRef.current;
       if (
+        !activeRef.current ||
         !video ||
         video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         video.videoWidth <= 0 ||
@@ -677,7 +742,7 @@ export default function WebRTCPlayer({
   }, [effectiveStreamPathSuffix, onFrameCaptureReady]);
 
   const capturePoster = React.useCallback(() => {
-    if (!demandActive) {
+    if (!activeRef.current || !demandActive) {
       return;
     }
     const now = Date.now();
@@ -710,7 +775,9 @@ export default function WebRTCPlayer({
     }
   }, [demandActive, effectivePosterCacheKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    activeRef.current = true;
+    const playbackVideo = videoRef.current;
     let cancelled = false;
     const startupAbortController = new AbortController();
     const startupSignal = startupAbortController.signal;
@@ -742,7 +809,8 @@ export default function WebRTCPlayer({
     const sdPlayback =
       effectiveStreamPathSuffix === 'sd' || effectiveStreamPathSuffix === 'sd_h264';
     const demandRequest = async (method: string, body?: unknown) => {
-      const response = await fetch(
+      const response = await authenticatedFetch(
+        routeScope,
         `/web-api/live/sd-demand-leases${demandLeaseId ? `/${encodeURIComponent(demandLeaseId)}` : ''}`,
         {
           method,
@@ -834,6 +902,17 @@ export default function WebRTCPlayer({
       }
       pcRef.current = null;
       connectedRef.current = false;
+      cloudPeer?.close();
+      cloudPeer = undefined;
+      const video = playbackVideo;
+      const stream = video?.srcObject as MediaStream | null;
+      stream?.getTracks?.().forEach((track) => track.stop());
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+        video.removeAttribute('src');
+        video.load();
+      }
     }
 
     function stopFallbackTimer() {
@@ -844,6 +923,7 @@ export default function WebRTCPlayer({
     }
 
     function handleStartupError(error: unknown) {
+      if (cancelled) return;
       if (handoverInProgress) return;
       RECENT_VIEWER_ROUTES.forget(routeKey);
       if (connectorSelected) {
@@ -923,7 +1003,7 @@ export default function WebRTCPlayer({
     }
 
     const pollStats = async () => {
-      if (!pcRef.current) return;
+      if (cancelled || !pcRef.current) return;
       try {
         const peer = pcRef.current;
         const stats = await peer.getStats();
@@ -1067,7 +1147,8 @@ export default function WebRTCPlayer({
       cloudStarted = true;
       const startupSignal = cloudController.signal;
       const cloudSuffix = (await onCloudDemand?.(true)) ?? effectiveStreamPathSuffix;
-      if (cancelled || connectorSelected) {
+      if (cancelled) return;
+      if (connectorSelected) {
         await onCloudDemand?.(false);
         return;
       }
@@ -1076,7 +1157,8 @@ export default function WebRTCPlayer({
           throw new DOMException('Playback startup aborted', 'AbortError');
       }
       if (demandLeaseId) await demandRequest('PATCH', { cloudActive: true });
-      if (cancelled || connectorSelected) {
+      if (cancelled) return;
+      if (connectorSelected) {
         if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
         await onCloudDemand?.(false);
         return;
@@ -1113,6 +1195,7 @@ export default function WebRTCPlayer({
         if (whepUrl?.trim()) whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
         if (!whepUrls.length) {
           const advertisedWhep = await waitForAdvertisedWhepUrl(
+            routeScope,
             agentId,
             cameraId,
             cloudSuffix,
@@ -1129,6 +1212,7 @@ export default function WebRTCPlayer({
         if (whepUrl?.trim()) whepUrls = buildProxyWhepUrlsFromProvided(whepUrl);
         if (!whepUrls.length) {
           const advertisedWhep = await waitForAdvertisedWhepUrl(
+            routeScope,
             agentId,
             cameraId,
             cloudSuffix,
@@ -1143,6 +1227,7 @@ export default function WebRTCPlayer({
       if (cloudSuffix === DEFAULT_STREAM_PATH_SUFFIX) {
         setReason('waiting_for_hd_stream');
         const advertisedWhep = await waitForAdvertisedWhepUrl(
+          routeScope,
           agentId,
           cameraId,
           cloudSuffix,
@@ -1169,7 +1254,7 @@ export default function WebRTCPlayer({
       }
 
       const tokenAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
-      const streamToken = await fetchStreamToken(agentId, cameraId, tokenAttempt.signal).finally(
+      const streamToken = await fetchStreamToken(routeScope, agentId, cameraId, tokenAttempt.signal).finally(
         tokenAttempt.dispose,
       );
       throwIfStopped();
@@ -1258,7 +1343,7 @@ export default function WebRTCPlayer({
           try {
             const postAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
             try {
-              res = await fetch(whepUrl, {
+              res = await fetchMediaSession(routeScope, whepUrl, {
                 method: 'POST',
                 headers: {
                   'content-type': 'application/sdp',
@@ -1318,7 +1403,7 @@ export default function WebRTCPlayer({
           cloudPeer = undefined;
           cloudStarted = false;
           if (sessionUrlRef.current) {
-            void fetch(sessionUrlRef.current, {
+            void fetchMediaSession(routeScope, sessionUrlRef.current, {
               method: 'DELETE',
               headers: streamTokenRef.current
                 ? { 'x-veyviz-stream-token': streamTokenRef.current }
@@ -1385,6 +1470,7 @@ export default function WebRTCPlayer({
         if (!iceServers || cancelled || connectorController.signal.aborted)
           throw new Error('Connector credentials unavailable');
         const candidate = await openConnectorPeer({
+          expectedScope: routeScope,
           agentId,
           cameraId,
           iceServers,
@@ -1429,6 +1515,10 @@ export default function WebRTCPlayer({
             return;
           }
         }
+        if (cancelled || connectorController.signal.aborted) {
+          candidate.close();
+          return;
+        }
         handoverInProgress = true;
         const previous = pcRef.current;
         try {
@@ -1465,11 +1555,12 @@ export default function WebRTCPlayer({
         setObservedMode(observed);
         markFirstUsableFrame('connector_decoded_frame');
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (cancelled) return;
         previous?.close();
         if (cloudPeer !== previous) cloudPeer?.close();
         cloudPeer = undefined;
         if (sessionUrlRef.current) {
-          void fetch(sessionUrlRef.current, {
+          void fetchMediaSession(routeScope, sessionUrlRef.current, {
             method: 'DELETE',
             headers: streamTokenRef.current
               ? { 'x-veyviz-stream-token': streamTokenRef.current }
@@ -1478,7 +1569,9 @@ export default function WebRTCPlayer({
           sessionUrlRef.current = null;
         }
         if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
+        if (cancelled) return;
         await onCloudDemand?.(false);
+        if (cancelled) return;
         if (!statsPolling) {
           statsPolling = true;
           void pollStats();
@@ -1492,8 +1585,12 @@ export default function WebRTCPlayer({
     };
     void startRoutes().catch(handleStartupError);
 
-    return () => {
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
       cancelled = true;
+      activeRef.current = false;
       connectorController.abort();
       cloudController.abort();
       clearTimeout(cloudTimer);
@@ -1508,7 +1605,7 @@ export default function WebRTCPlayer({
       if (startupReconnectTimer) clearTimeout(startupReconnectTimer);
       cleanupPeer();
       if (sessionUrlRef.current) {
-        fetch(sessionUrlRef.current, {
+        fetchMediaSession(routeScope, sessionUrlRef.current, {
           method: 'DELETE',
           headers: streamTokenRef.current
             ? { 'x-veyviz-stream-token': streamTokenRef.current }
@@ -1519,6 +1616,17 @@ export default function WebRTCPlayer({
         sessionUrlRef.current = null;
       }
       streamTokenRef.current = null;
+    };
+    const reset = () => {
+      invalidateLiveNetwork();
+      stop();
+    };
+    window.addEventListener(LIVE_MEDIA_RESET_EVENT, reset);
+    window.addEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, reset);
+    return () => {
+      window.removeEventListener(LIVE_MEDIA_RESET_EVENT, reset);
+      window.removeEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, reset);
+      stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

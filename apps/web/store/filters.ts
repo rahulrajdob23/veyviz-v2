@@ -12,6 +12,9 @@ export type SiteOption = {
 type FiltersState = {
   siteId: SiteFilterValue;
   sites: SiteOption[];
+  authorityScope: string | null;
+  authorityReady: boolean;
+  setSiteAuthority: (scope: string | null, sites: SiteOption[], ready: boolean) => void;
   setSiteId: (siteId: SiteFilterValue) => void;
   setSiteOptions: (options: SiteOption[]) => void;
   resetSiteFilter: () => void;
@@ -52,9 +55,15 @@ export function buildGlobalSiteSearch(search: string, siteId: SiteFilterValue) {
 export const useFiltersStore = create<FiltersState>((set, get) => ({
   siteId: 'all',
   sites: [],
+  authorityScope: null,
+  authorityReady: false,
+  setSiteAuthority: (authorityScope, sites, authorityReady) => set({ authorityScope, sites, authorityReady }),
   setSiteId: (siteId) => set({ siteId }),
   setSiteOptions: (sites) => set({ sites }),
-  resetSiteFilter: () => set({ siteId: 'all', sites: [] }),
+  resetSiteFilter: () => {
+    siteChangeGuard = undefined;
+    set({ siteId: 'all', sites: [], authorityScope: null, authorityReady: false });
+  },
   requestSiteChange: (siteId) => {
     if (siteId === get().siteId) return true;
     if (siteChangeGuard && !siteChangeGuard(siteId)) return false;

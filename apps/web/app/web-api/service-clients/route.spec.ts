@@ -15,10 +15,11 @@ jest.mock('@/lib/server/upstream-policy', () => ({
   resolveCoreApiBase: jest.fn(() => 'https://api-gateway-core:3443'),
 }));
 
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { GET, POST } from './route';
 import { GET as GETPrincipalOptions } from './principal-options/route';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
+import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 
 describe('service-clients web-api routes', () => {
   const originalFetch = global.fetch;
@@ -100,6 +101,18 @@ describe('service-clients web-api routes', () => {
     expect(requireRequestAuth).not.toHaveBeenCalled();
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(200);
+  });
+
+  it('does not let a supplied bearer bypass a browser login mismatch', async () => {
+    global.fetch = jest.fn();
+    (requireRequestAuth as jest.Mock).mockResolvedValue(NextResponse.json({ error: 'Session changed' }, { status: 409 }));
+    const request = new NextRequest('https://hub.localtest.me/web-api/service-clients', {
+      headers: { authorization: 'Bearer different-token', [AUTHENTICATED_SCOPE_HEADER]: 'old-login' },
+    });
+    const response = await GET(request);
+    expect(requireRequestAuth).toHaveBeenCalledWith(request);
+    expect(response.status).toBe(409);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('converts upstream HTML responses into JSON 502 errors', async () => {

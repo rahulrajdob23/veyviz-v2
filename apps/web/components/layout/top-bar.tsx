@@ -80,9 +80,8 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
   const workspaceLabel = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, sessionTenant);
   const { label, iso } = useClock(locale === 'ar' ? 'ar-EG' : 'en-GB');
   const { sidebarOpen, setSidebarOpen, contextPanelOpen, setContextPanelOpen } = useShellStore();
-  const { siteId } = useGlobalSiteScope();
+  const { siteId, sites: siteOptions, invalidSite } = useGlobalSiteScope();
   const requestSiteChange = useFiltersStore((state) => state.requestSiteChange);
-  const siteOptions = useFiltersStore((state) => state.sites);
   const missingSites = siteOptions.filter((option) => !option.registered);
   const isSiteSelectDisabled = siteOptions.length === 0;
   const tokenPayload = decodeJwtPayload(undefined);
@@ -274,7 +273,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
         <div className="order-3 flex w-full min-w-0 items-center gap-3 md:order-none md:w-auto md:flex-1">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Select
-              value={siteId}
+              value={invalidSite ? '' : siteId}
               onValueChange={(value) => {
                 if (value === siteId || !requestSiteChange(value)) return;
                 const query = buildGlobalSiteSearch(searchParams?.toString() ?? '', value);
@@ -296,13 +295,10 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                 }
                 className="w-full md:w-[220px] [&>span]:truncate"
               >
-                <SelectValue placeholder={tTopBar('loadingSites')} />
+                <SelectValue placeholder={invalidSite ? tTopBar('siteUnavailable') : tTopBar('loadingSites')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{tTopBar('allSites')}</SelectItem>
-                {siteId !== 'all' && !siteOptions.some((site) => site.id === siteId) ? (
-                  <SelectItem value={siteId}>{siteId}</SelectItem>
-                ) : null}
                 {siteOptions.map((site) => (
                   <SelectItem value={site.id} key={site.id}>
                     {site.name}

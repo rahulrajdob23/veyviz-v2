@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { useSession } from 'next-auth/react';
-import { getKv, setKv } from '@/lib/pwa/indexed-db';
-import { buildPwaScope } from '@/lib/pwa/scope';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { deleteKv, getKv, setKv } from '@/lib/pwa/indexed-db';
 import type {
   AlertListItem,
   AlertTaxonomyEntry,
@@ -57,7 +57,7 @@ const OCCUPANCY_WS_URL = resolveWebSocketUrl(
 const CAMERA_REGISTRY_ENABLED = process.env.NEXT_PUBLIC_USE_CAMERA_REGISTRY !== 'off';
 const EMPTY_HISTORY: DashboardHistory = { mall: [], floors: {}, zones: {}, cameras: {} };
 const MEMORY_READ_CACHE = new Map<string, unknown>();
-const INFLIGHT_READS = new Map<string, Promise<unknown>>();
+const REQUEST_SCOPES = new WeakMap<AbortSignal, string>();
 
 type FetchError = Error & { status?: number };
 type DataLoaderOptions<T> = {
@@ -194,16 +194,9 @@ function shouldFallbackToLegacyCameraInventory(error: unknown): boolean {
   return status === 404 || status === 405 || status === 501;
 }
 
-function usePwaScope() {
-  const { data: session } = useSession();
-  return React.useMemo(
-    () => buildPwaScope(session?.tenant, session?.user?.email),
-    [session?.tenant, session?.user?.email],
-  );
-}
-
 async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, {
+  const scope = init?.signal ? REQUEST_SCOPES.get(init.signal) ?? null : null;
+  const response = await authenticatedFetch(scope, input, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -224,8 +217,8 @@ function useDataLoader<T>(
   request: (signal: AbortSignal) => Promise<T>,
   fallback: T,
   options?: DataLoaderOptions<T>,
-): FetchState<T> {
-  const scope = usePwaScope();
+): FetchState<T> & { updateData: (update: (previous: T) => T) => void } {
+  const scope = useAuthenticatedScope();
   const allowCachedFallbackRef = React.useRef(options?.allowCachedFallback);
   const offlineErrorRef = React.useRef(options?.offlineError);
   const staleErrorRef = React.useRef(options?.staleError);
@@ -237,13 +230,20 @@ function useDataLoader<T>(
   transformForCacheRef.current = options?.transformForCache;
 
   const cacheKey = React.useMemo(
-    () => (options?.cacheKey ? buildReadCacheKey(scope, options.cacheKey) : null),
+    () => (scope && options?.cacheKey ? buildReadCacheKey(scope, options.cacheKey) : null),
     [options?.cacheKey, scope],
   );
+  const requestLifetime = React.useRef({ request, revision: 0 });
+  if (requestLifetime.current.request !== request) {
+    requestLifetime.current = { request, revision: requestLifetime.current.revision + 1 };
+  }
+  const dataKey = JSON.stringify([scope, cacheKey, requestLifetime.current.revision]);
+  const currentDataKey = React.useRef(dataKey);
+  currentDataKey.current = dataKey;
   const initialCachedData = React.useMemo(() => readMemoryCache<T>(cacheKey), [cacheKey]);
-  const scopedFallbackRef = React.useRef({ key: cacheKey, data: fallback });
-  if (scopedFallbackRef.current.key !== cacheKey) {
-    scopedFallbackRef.current = { key: cacheKey, data: fallback };
+  const scopedFallbackRef = React.useRef({ key: dataKey, data: fallback });
+  if (scopedFallbackRef.current.key !== dataKey) {
+    scopedFallbackRef.current = { key: dataKey, data: fallback };
   }
   const refreshKey = options?.refreshKey;
   const [lastRead, setLastRead] = React.useState<{
@@ -253,7 +253,7 @@ function useDataLoader<T>(
   } | null>(null);
   const [refreshing, setRefreshing] = React.useState(true);
   const [state, setState] = React.useState<FetchState<T> & { dataKey: string | null }>({
-    dataKey: cacheKey,
+    dataKey,
     data: initialCachedData ?? fallback,
     loading: initialCachedData === null,
     error: null,
@@ -270,25 +270,37 @@ function useDataLoader<T>(
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    if (!scope) {
+      setState((prev) => ({ ...prev, dataKey, data: scopedFallbackRef.current.data,
+        error: null, loading: true }));
+      setLastRead(null);
+      return;
+    }
+    const current = () => !controller.signal.aborted && requestId === requestIdRef.current &&
+      currentDataKey.current === dataKey;
+    REQUEST_SCOPES.set(controller.signal, scope);
+    const prefix = buildReadCacheKey(scope, '');
+    for (const key of MEMORY_READ_CACHE.keys()) {
+      if (!key.startsWith(prefix)) MEMORY_READ_CACHE.delete(key);
+    }
     setRefreshing(true);
-    const inflightKey = refreshKey === undefined ? cacheKey : `${cacheKey}:${refreshKey}`;
     let cachedPayload: T | null = readMemoryCache<T>(cacheKey);
 
     if (cacheKey) {
       if (cachedPayload === null) {
         cachedPayload = await getKv<T>(cacheKey);
-        if (cachedPayload !== null) {
+        if (cachedPayload !== null && current()) {
           MEMORY_READ_CACHE.set(cacheKey, cachedPayload);
         }
       }
-      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+      if (!current()) {
         return;
       }
       if (cachedPayload !== null) {
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
-          dataKey: cacheKey,
+          dataKey,
           error: null,
           loading: false,
         }));
@@ -300,13 +312,15 @@ function useDataLoader<T>(
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
-          dataKey: cacheKey,
+          dataKey,
           error: offlineErrorRef.current ?? 'Offline. Showing the last synchronized data.',
           loading: false,
         }));
       } else {
         setState((prev) => ({
           ...prev,
+          dataKey,
+          data: scopedFallbackRef.current.data,
           error: offlineErrorRef.current ?? 'Offline and no cached data is available yet.',
           loading: false,
         }));
@@ -321,18 +335,8 @@ function useDataLoader<T>(
         loading: cachedPayload === null,
         error: null,
       }));
-      let pendingRequest: Promise<T>;
-      if (cacheKey) {
-        const existing = INFLIGHT_READS.get(inflightKey!) as Promise<T> | undefined;
-        pendingRequest = existing ?? request(new AbortController().signal);
-        if (!existing) {
-          INFLIGHT_READS.set(inflightKey!, pendingRequest);
-        }
-      } else {
-        pendingRequest = request(controller.signal);
-      }
-      const payload = await pendingRequest;
-      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+      const payload = await request(controller.signal);
+      if (!current()) {
         return;
       }
       if (cacheKey) {
@@ -341,13 +345,13 @@ function useDataLoader<T>(
           ? transformForCacheRef.current(payload)
           : payload;
         await setKv(cacheKey, cacheValue);
-        if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+        if (!current()) return;
         MEMORY_READ_CACHE.set(cacheKey, cacheValue);
       }
-      setState((prev) => ({ ...prev, data: payload, dataKey: cacheKey, error: null, loading: false }));
-      setLastRead({ key: cacheKey, revision: refreshKey, updatedAt: Date.now() });
+      setState((prev) => ({ ...prev, data: payload, dataKey, error: null, loading: false }));
+      setLastRead({ key: dataKey, revision: refreshKey, updatedAt: Date.now() });
     } catch (error) {
-      if (controller.signal.aborted || requestId !== requestIdRef.current) {
+      if (!current()) {
         return;
       }
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -355,13 +359,14 @@ function useDataLoader<T>(
         console.error('[Data Fetch]', error);
       }
       const canUseCachedFallback =
+        fetchErrorStatus(error) !== 401 && fetchErrorStatus(error) !== 403 &&
         cachedPayload !== null &&
         (allowCachedFallbackRef.current?.(error) ?? isRecoverableDataError(error));
       if (canUseCachedFallback) {
         setState((prev) => ({
           ...prev,
           data: cachedPayload as T,
-          dataKey: cacheKey,
+          dataKey,
           error:
             staleErrorRef.current ??
             'Showing the last synchronized data while the live API is unavailable.',
@@ -369,14 +374,17 @@ function useDataLoader<T>(
         }));
         return;
       }
-      setState((prev) => ({ ...prev, error: message, loading: false }));
-    } finally {
       if (cacheKey) {
-        INFLIGHT_READS.delete(inflightKey!);
+        MEMORY_READ_CACHE.delete(cacheKey);
+        void deleteKv(cacheKey).catch(() => undefined);
       }
-      if (!controller.signal.aborted && requestId === requestIdRef.current) setRefreshing(false);
+      setState((prev) => ({ ...prev, dataKey, data: scopedFallbackRef.current.data,
+        error: message, loading: false }));
+      setLastRead(null);
+    } finally {
+      if (current()) setRefreshing(false);
     }
-  }, [cacheKey, request, refreshKey]);
+  }, [cacheKey, dataKey, request, refreshKey, scope]);
 
   React.useEffect(() => {
     void fetchData();
@@ -386,22 +394,30 @@ function useDataLoader<T>(
     };
   }, [fetchData]);
 
+  const updateData = React.useCallback((update: (previous: T) => T) => {
+    if (!scope || currentDataKey.current !== dataKey) return;
+    setState((previous) => previous.dataKey === dataKey
+      ? { ...previous, data: update(previous.data), error: null, loading: false }
+      : previous);
+    setLastRead({ key: dataKey, revision: refreshKey, updatedAt: Date.now() });
+  }, [scope, dataKey, refreshKey]);
+
   return React.useMemo(
     () => ({
-      data: state.dataKey === cacheKey ? state.data : initialCachedData ?? scopedFallbackRef.current.data,
-      loading: state.loading,
-      error: state.error,
+      data: scope && state.dataKey === dataKey ? state.data : scopedFallbackRef.current.data,
+      loading: !scope || state.dataKey !== dataKey || state.loading,
+      error: scope && state.dataKey === dataKey ? state.error : null,
       refetch: fetchData,
-      updatedAt: lastRead?.key === cacheKey ? lastRead.updatedAt : null,
+      updateData,
+      updatedAt: scope && lastRead?.key === dataKey ? lastRead.updatedAt : null,
       stale:
         refreshing ||
         state.error !== null ||
         !lastRead ||
-        lastRead.key !== cacheKey ||
+        lastRead.key !== dataKey ||
         lastRead.revision !== refreshKey,
     }),
-    [state.data, state.dataKey, state.loading, state.error, fetchData, lastRead, cacheKey, refreshKey, refreshing,
-      initialCachedData],
+    [state.data, state.dataKey, state.loading, state.error, fetchData, updateData, lastRead, dataKey, refreshKey, refreshing, scope],
   );
 }
 
@@ -422,7 +438,7 @@ export function useCameras(options?: {
     params.set('siteId', selectedSiteId);
     return `?${params.toString()}`;
   }, [selectedSiteId]);
-  const request = React.useCallback(() => {
+  const request = React.useCallback((signal: AbortSignal) => {
     if (!enabled) {
       return Promise.resolve({
         items: [] as LiveCamera[],
@@ -430,6 +446,7 @@ export function useCameras(options?: {
     }
     return fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl(`/api/live/cameras${queryString}`), {
       cache: 'no-store',
+      signal,
     }).then((payload) => ({
       items: (payload.data ?? []).map(normalizeLiveCamera),
     }));
@@ -490,20 +507,21 @@ export type AlertsStatsFilter = {
 };
 
 export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean }) {
+  const scope = useAuthenticatedScope();
   const enabled = options?.enabled ?? true;
   const { requestSiteId } = useGlobalSiteScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canUseRealtimeAlerts = !accessLoading && hasDirectAccess(access, {
     any: ['ws.tickets.execute'],
   });
-  const connectionRevision = useAlertsStream((state) => state.connectionRevision);
+  const connectionRevision = useAlertsStream((state) => scope && state.scope === scope ? state.connectionRevision : 0);
   const connect = useAlertsStream((state) => state.connect);
   const disconnect = useAlertsStream((state) => state.disconnect);
   React.useEffect(() => {
-    if (!canUseRealtimeAlerts) return;
-    connect();
-    return disconnect;
-  }, [canUseRealtimeAlerts, connect, disconnect]);
+    if (!scope || !canUseRealtimeAlerts) return;
+    connect(scope);
+    return () => disconnect(scope);
+  }, [scope, canUseRealtimeAlerts, connect, disconnect]);
   const shouldIncludeAlertFilter = (value?: string) => {
     if (!value) return false;
     const normalized = value.trim().toLowerCase();
@@ -599,10 +617,11 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
     payload: { data: [], meta: { page: 1, limit, total: 0 } },
   };
 
-  const request = React.useCallback(async (): Promise<AlertsResult> => {
+  const request = React.useCallback(async (signal: AbortSignal): Promise<AlertsResult> => {
     if (!enabled) return { source: 'api', payload: { data: [], meta: { page: filterPage, limit, total: 0 } } };
     const payload = await fetchJson<ApiAlertResponse>(resolveApiUrl(`/api/alerts?${queryString}`), {
       cache: 'no-store',
+      signal,
     });
 
     return { source: 'api', payload };
@@ -701,9 +720,10 @@ export function useAlerts(filters?: AlertsFilter, options?: { enabled?: boolean 
 export function useAlertTaxonomy() {
   const fallback = { items: [] as AlertTaxonomyEntry[] };
 
-  const request = React.useCallback(async () => {
+  const request = React.useCallback(async (signal: AbortSignal) => {
     const payload = await fetchJson<unknown>(resolveApiUrl('/api/alerts/taxonomy'), {
       cache: 'no-store',
+      signal,
     });
 
     return {
@@ -769,10 +789,11 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
     filters?.includeBuckets,
   ]);
 
-  const request = React.useCallback(() => {
+  const request = React.useCallback((signal: AbortSignal) => {
     const suffix = queryString ? `?${queryString}` : '';
     return fetchJson<AlertsStatsResponse>(resolveApiUrl(`/api/alerts/stats${suffix}`), {
       cache: 'no-store',
+      signal,
     });
   }, [queryString]);
 
@@ -830,9 +851,10 @@ export function useRecordings(filters?: RecordingsFilter | string) {
     meta?: Record<string, unknown>;
     hasMedia?: boolean;
   };
-  const request = React.useCallback(() => {
+  const request = React.useCallback((signal: AbortSignal) => {
     return fetchJson<{ data?: RawRecording[] }>(resolveApiUrl(`/api/recordings${params}`), {
       cache: 'no-store',
+      signal,
     }).then((payload) => ({
       items: (payload.data ?? []).map((item) => ({
         id: item.id ?? item.recordingId ?? '',
@@ -878,7 +900,7 @@ export function useAgents(options?: { enabled?: boolean }) {
     capacity?: number;
   };
   const thresholdMs = Number(process.env.NEXT_PUBLIC_AGENT_ONLINE_THRESHOLD_MS || 60000);
-  const request = React.useCallback(async () => {
+  const request = React.useCallback(async (signal: AbortSignal) => {
     if (!enabled) {
       return { items: [] as InventoryAgent[] };
     }
@@ -887,6 +909,7 @@ export function useAgents(options?: { enabled?: boolean }) {
         resolveApiUrl('/api/agents?limit=200'),
         {
           cache: 'no-store',
+          signal,
         },
       );
       const now = Date.now();
@@ -949,10 +972,10 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     lnprConfig?: InventoryCamera['lnprConfig'];
     gateControlConfig?: InventoryCamera['gateControlConfig'];
   };
-  const fetchLegacy = React.useCallback(async () => {
+  const fetchLegacy = React.useCallback(async (signal: AbortSignal) => {
     const payload = await fetchJson<{ data?: RawCamera[] }>(
       resolveApiUrl('/api/cameras?limit=200'),
-      { cache: 'no-store' },
+      { cache: 'no-store', signal },
     );
 
     const rawCameras = normalizeArray<RawCamera>(payload);
@@ -980,9 +1003,10 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     return { items };
   }, []);
 
-  const fetchRegistry = React.useCallback(async () => {
+  const fetchRegistry = React.useCallback(async (signal: AbortSignal) => {
     const payload = await fetchJson<unknown>(resolveApiUrl('/api/cameras/registry'), {
       cache: 'no-store',
+      signal,
     });
 
     const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
@@ -994,9 +1018,10 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     return { items, registryComplete: true };
   }, []);
 
-  const applyLiveStatus = React.useCallback(async (items: InventoryCamera[]) => {
+  const applyLiveStatus = React.useCallback(async (items: InventoryCamera[], signal: AbortSignal) => {
     const payload = await fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl('/api/live/cameras'), {
       cache: 'no-store',
+      signal,
     });
     const statusByCamera = new Map<string, InventoryCamera['streamStatus']>();
     for (const liveCamera of payload.data ?? []) {
@@ -1013,17 +1038,17 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
     }));
   }, []);
 
-  const request = React.useCallback(async () => {
+  const request = React.useCallback(async (signal: AbortSignal) => {
     if (!enabled) {
       return { items: [] as InventoryCamera[] };
     }
     try {
       if (CAMERA_REGISTRY_ENABLED) {
         try {
-          const registry = await fetchRegistry();
+          const registry = await fetchRegistry(signal);
           if (!includeLiveStatus) return registry;
           try {
-            return { ...registry, items: await applyLiveStatus(registry.items) };
+            return { ...registry, items: await applyLiveStatus(registry.items, signal) };
           } catch {
             // The registry remains useful if the caller cannot read live status.
             return registry;
@@ -1040,7 +1065,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
           }
         }
       }
-      return await fetchLegacy();
+      return await fetchLegacy(signal);
     } catch (error) {
       const status = fetchErrorStatus(error);
       if (status === 401 || status === 403) return { items: [] as InventoryCamera[] };
@@ -1085,7 +1110,7 @@ export function useWatchlist(options?: { personId?: string | null }) {
     summary?: WatchlistSummary;
   };
 
-  const request = React.useCallback(async (): Promise<WatchlistPayload> => {
+  const request = React.useCallback(async (signal: AbortSignal): Promise<WatchlistPayload> => {
     const params = new URLSearchParams();
     if (options?.personId) params.set('personId', options.personId);
     if (requestSiteId) params.set('siteId', requestSiteId);
@@ -1093,6 +1118,7 @@ export function useWatchlist(options?: { personId?: string | null }) {
     const url = `/api/watchlist${query ? `?${query}` : ''}`;
     const payload = await fetchJson<ApiWatchlistResponse>(resolveApiUrl(url), {
       cache: 'no-store',
+      signal,
     });
 
     return {
@@ -1155,13 +1181,14 @@ export function useSites(options?: { enabled?: boolean }) {
       confirmedBy?: string;
     };
   };
-  const request = React.useCallback(async () => {
+  const request = React.useCallback(async (signal: AbortSignal) => {
     if (!enabled) {
       return { items: [] as SiteNodeWithReportingTime[] };
     }
     try {
       const payload = await fetchJson<{ data?: RawSite[] }>(resolveApiUrl('/api/sites'), {
         cache: 'no-store',
+        signal,
       });
       return {
         items: normalizeArray<RawSite>(payload).map(
@@ -1179,10 +1206,6 @@ export function useSites(options?: { enabled?: boolean }) {
         ),
       };
     } catch (error) {
-      const status = fetchErrorStatus(error);
-      if (status === 403) {
-        return { items: [] as SiteNodeWithReportingTime[] };
-      }
       throw error;
     }
   }, [enabled, locale]);
@@ -1206,10 +1229,10 @@ export function useZonesRegistry() {
   const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const enabled = !accessLoading && hasAccess(access, { any: ['topology.zones.read'] });
-  const request = React.useCallback(async () => {
+  const request = React.useCallback(async (signal: AbortSignal) => {
     if (!enabled) return { items: [] as ZoneRegistryItem[] };
     try {
-      const payload = await fetchJson<unknown>(resolveApiUrl('/api/zones'), { cache: 'no-store' });
+      const payload = await fetchJson<unknown>(resolveApiUrl('/api/zones'), { cache: 'no-store', signal });
       return {
         items: normalizeArray<ZoneRegistryItem>(payload).map((zone) => ({
           ...zone,
@@ -1240,77 +1263,36 @@ export function useDashboardSnapshot() {
   const canUseRealtimeDashboard = hasDirectAccess(access, {
     any: ['dashboard.events.read'],
   });
-  const scope = usePwaScope();
-  const cacheKey = React.useMemo(() => buildReadCacheKey(scope, 'dashboard-snapshot'), [scope]);
-  const request = React.useCallback(async (): Promise<MallOccupancySnapshot> => {
+  const scope = useAuthenticatedScope();
+  const scopeRef = React.useRef(scope);
+  scopeRef.current = scope;
+  const request = React.useCallback(async (signal: AbortSignal): Promise<MallOccupancySnapshot> => {
     const payload = await fetchJson<{ data?: MallOccupancySnapshot }>(
       resolveApiUrl('/api/dashboard/snapshot'),
-      { cache: 'no-store' },
+      { cache: 'no-store', signal },
     );
 
     return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback(), locale);
   }, [locale]);
 
   const fallback = React.useMemo(() => normalizeOccupancySnapshot(buildSnapshotFallback(), locale), [locale]);
-  const [snapshot, setSnapshot] = React.useState<MallOccupancySnapshot>(fallback);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const readCachedSnapshot = React.useCallback(async () => {
-    const cached = await getKv<MallOccupancySnapshot>(cacheKey);
-    return cached ? normalizeOccupancySnapshot(cached, locale) : cached;
-  }, [cacheKey, locale]);
-
+  const { data: snapshot, loading, error, refetch, updateData: setSnapshot } = useDataLoader(
+    request, fallback, { cacheKey: 'dashboard-snapshot' },
+  );
   const persistSnapshot = React.useCallback(
     async (nextSnapshot: MallOccupancySnapshot) => {
-      await setKv(cacheKey, nextSnapshot);
+      if (scope && scopeRef.current === scope) {
+        await setKv(buildReadCacheKey(scope, 'dashboard-snapshot'), nextSnapshot);
+      }
     },
-    [cacheKey],
+    [scope],
   );
-
-  const fetchSnapshot = React.useCallback(async () => {
-    const cachedSnapshot = await readCachedSnapshot();
-    if (cachedSnapshot) {
-      setSnapshot(cachedSnapshot);
-    }
-
-    if (typeof window !== 'undefined' && !window.navigator.onLine) {
-      if (cachedSnapshot) {
-        setError('Offline. Showing the last synchronized dashboard snapshot.');
-      } else {
-        setError('Offline and no cached dashboard snapshot is available yet.');
-      }
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const data = await request();
-      setSnapshot(data);
-      setError(null);
-      await persistSnapshot(data);
-    } catch (err) {
-      if (cachedSnapshot && isRecoverableDataError(err)) {
-        setSnapshot(cachedSnapshot);
-        setError('Showing the last synchronized dashboard snapshot while the API is unavailable.');
-      } else {
-        const message = err instanceof Error ? err.message : 'Failed to load snapshot';
-        setError(message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [persistSnapshot, readCachedSnapshot, request]);
-
-  React.useEffect(() => {
-    void fetchSnapshot();
-  }, [fetchSnapshot]);
 
   React.useEffect(() => {
     if (
       typeof window === 'undefined' ||
       !OCCUPANCY_WS_URL ||
+      !scope ||
       accessLoading ||
       !canUseRealtimeDashboard
     ) {
@@ -1350,20 +1332,20 @@ export function useDashboardSnapshot() {
 
     const connect = async () => {
       const attempt = ++connectAttempt;
-      if (disposed || attempt !== connectAttempt) return;
+      if (disposed || scopeRef.current !== scope || attempt !== connectAttempt) return;
 
       const wsUrl = new URL(OCCUPANCY_WS_URL, window.location.href);
       if (wsUrl.protocol === 'http:') wsUrl.protocol = 'ws:';
       if (wsUrl.protocol === 'https:') wsUrl.protocol = 'wss:';
 
-      const ticket = await fetchWsTicket('dashboard');
-      if (!ticket || disposed || attempt !== connectAttempt) {
+      const ticket = await fetchWsTicket('dashboard', undefined, scope);
+      if (!ticket || disposed || scopeRef.current !== scope || attempt !== connectAttempt) {
         return;
       }
 
       socket = new WebSocket(wsUrl.toString(), [`ticket.${ticket}`]);
       socket.onmessage = (event) => {
-        if (disposed || socket === null) {
+        if (disposed || scopeRef.current !== scope || socket === null) {
           return;
         }
         try {
@@ -1378,8 +1360,6 @@ export function useDashboardSnapshot() {
               void persistSnapshot(merged);
               return merged;
             });
-            setError(null);
-            setLoading(false);
           }
         } catch (err) {
           if (process.env.NODE_ENV !== 'production') {
@@ -1388,7 +1368,7 @@ export function useDashboardSnapshot() {
         }
       };
       socket.onclose = () => {
-        if (disposed) {
+        if (disposed || scopeRef.current !== scope) {
           return;
         }
         if (!retryTimer) {
@@ -1414,21 +1394,21 @@ export function useDashboardSnapshot() {
       socket?.close();
       socket = null;
     };
-  }, [accessLoading, canUseRealtimeDashboard, persistSnapshot, locale]);
+  }, [scope, accessLoading, canUseRealtimeDashboard, persistSnapshot, locale, setSnapshot]);
 
   return {
     snapshot,
     loading,
     error,
-    refetch: fetchSnapshot,
+    refetch,
   };
 }
 
 export function useDashboardHistory() {
-  const request = React.useCallback(async (): Promise<DashboardHistory> => {
+  const request = React.useCallback(async (signal: AbortSignal): Promise<DashboardHistory> => {
     const payload = await fetchJson<{ data?: DashboardHistory }>(
       resolveApiUrl('/api/dashboard/history'),
-      { cache: 'no-store' },
+      { cache: 'no-store', signal },
     );
     return payload.data ?? EMPTY_HISTORY;
   }, []);

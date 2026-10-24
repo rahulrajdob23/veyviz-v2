@@ -22,6 +22,9 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({
+  useAuthenticatedScope: () => 'playback-test:viewer:session',
+}));
 jest.mock('@/store/alertsStream', () => ({
   useAlertsStream: (select: (state: { countsByCamera: Record<string, number> }) => unknown) =>
     select({ countsByCamera: {} }),
@@ -178,6 +181,8 @@ describe('WebRTCPlayer route lifetime', () => {
     Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: randomUUID });
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
     Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
       configurable: true,
       value: (callback: () => void) => setTimeout(callback, 0),

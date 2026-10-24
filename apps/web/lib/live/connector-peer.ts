@@ -1,3 +1,5 @@
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+
 type Target = { agentId: string; cameraId: string; resourceId?: string; sessionId: string };
 
 /** Keep the old peer alive until the player confirms a frame from the new stream. */
@@ -58,6 +60,7 @@ export async function presentConnectorFrame(
 
 /** A separately buffered connector candidate; callers decide when to display it. */
 export async function openConnectorPeer(input: {
+  expectedScope: string;
   agentId: string;
   cameraId: string;
   iceServers: RTCIceServer[];
@@ -85,7 +88,7 @@ export async function openConnectorPeer(input: {
     const timer = setTimeout(abort, timeoutMs);
     try {
       if (signal.aborted) throw new Error('Cancelled');
-      const response = await fetch(path, {
+      const response = await authenticatedFetch(input.expectedScope, path, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },

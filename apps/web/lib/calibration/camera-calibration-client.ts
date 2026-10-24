@@ -11,6 +11,15 @@ import {
 } from '@veyviz/shared/dist/domain/camera-calibration';
 import type { CameraCalibrationReadinessState } from './camera-calibration-readiness';
 import type { DrawingRuntimeCapabilitiesV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+
+type ScopedCalibrationRequest = { scope: string | null; signal?: AbortSignal };
+
+function calibrationFetch(path: string, init: RequestInit, request?: ScopedCalibrationRequest) {
+  return request
+    ? authenticatedFetch(request.scope, path, { ...init, signal: request.signal })
+    : fetch(path, init);
+}
 
 export type CameraCalibrationState = {
   data?: {
@@ -71,34 +80,36 @@ function aiRuleCriteriaPath(registryId: string) {
   return `/web-api/topology/cameras/${encodeURIComponent(registryId)}/ai-rule-criteria`;
 }
 
-export async function getCameraCalibration(registryId: string) {
-  const response = await fetch(calibrationPath(registryId), {
+export async function getCameraCalibration(registryId: string, request?: ScopedCalibrationRequest) {
+  const response = await calibrationFetch(calibrationPath(registryId), {
     cache: 'no-store',
-  });
+  }, request);
   return readJson<CameraCalibrationState>(response);
 }
 
 export async function saveCameraCalibrationDraft(
   registryId: string,
   payload: CameraCalibrationDraftInput,
+  request?: ScopedCalibrationRequest,
 ) {
-  const response = await fetch(calibrationPath(registryId), {
+  const response = await calibrationFetch(calibrationPath(registryId), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  });
+  }, request);
   return readJson<{ data: CameraCalibrationModel }>(response);
 }
 
 export async function publishCameraCalibration(
   registryId: string,
   payload: CameraCalibrationPublishInput,
+  request?: ScopedCalibrationRequest,
 ) {
-  const response = await fetch(`${calibrationPath(registryId)}/publish`, {
+  const response = await calibrationFetch(`${calibrationPath(registryId)}/publish`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: payload ? JSON.stringify(payload) : undefined,
-  });
+  }, request);
   return readJson<{ data: CameraCalibrationModel }>(response);
 }
 
@@ -112,12 +123,13 @@ export async function deleteCameraCalibration(registryId: string) {
 export async function createCameraCalibrationFrame(
   registryId: string,
   payload: CameraCalibrationFrameCreateInput,
+  request?: ScopedCalibrationRequest,
 ) {
-  const response = await fetch(calibrationFramePath(registryId), {
+  const response = await calibrationFetch(calibrationFramePath(registryId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  });
+  }, request);
   return readJson<{ data: CameraCalibrationFrameRecord }>(response);
 }
 
@@ -129,26 +141,26 @@ export async function getCameraCalibrationFrame(registryId: string, frameId?: st
   return readJson<{ data: CameraCalibrationFrameRecord | null }>(response);
 }
 
-export async function getCameraCalibrationReadiness(registryId: string) {
-  const response = await fetch(calibrationReadinessPath(registryId), {
+export async function getCameraCalibrationReadiness(registryId: string, request?: ScopedCalibrationRequest) {
+  const response = await calibrationFetch(calibrationReadinessPath(registryId), {
     cache: 'no-store',
-  });
+  }, request);
   return readJson<CameraCalibrationReadinessState>(response);
 }
 
-export async function getAiRuleCriteria(registryId: string, calibrationVersion?: number) {
+export async function getAiRuleCriteria(registryId: string, calibrationVersion?: number, request?: ScopedCalibrationRequest) {
   const suffix = calibrationVersion ? `?calibrationVersion=${calibrationVersion}` : '';
-  const response = await fetch(`${aiRuleCriteriaPath(registryId)}${suffix}`, {
+  const response = await calibrationFetch(`${aiRuleCriteriaPath(registryId)}${suffix}`, {
     cache: 'no-store',
-  });
+  }, request);
   return readJson<{ data: Array<{ criteria: AiRuleCriteria; active: boolean }> }>(response);
 }
 
-export async function activateAiRuleCriteria(registryId: string, payload: Record<string, unknown>) {
-  const response = await fetch(aiRuleCriteriaPath(registryId), {
+export async function activateAiRuleCriteria(registryId: string, payload: Record<string, unknown>, request?: ScopedCalibrationRequest) {
+  const response = await calibrationFetch(aiRuleCriteriaPath(registryId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  });
+  }, request);
   return readJson<{ data: { criteria: AiRuleCriteria; active: boolean } }>(response);
 }

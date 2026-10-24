@@ -8,12 +8,13 @@ jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [r
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated' }) }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant/reader/session' }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: jest.fn() }) }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({
   access: { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['report.summary.read'] }, loading: false,
 }) }));
-jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: 'site-a', requestSiteId: 'site-a' }) }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: 'site-a', requestSiteId: 'site-a', ready: true }) }));
 let mockUnavailable = false;
 jest.mock('@/hooks/use-mock-data', () => ({ useSites: () => ({
   sites: [{ id: 'site-a', name: '  Renamed-site_01  ' }], loading: false, error: mockUnavailable ? 'Read failed' : null, stale: mockUnavailable,

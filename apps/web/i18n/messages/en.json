@@ -753,13 +753,20 @@
     },
     "auth": {
       "signingInTitle": "Signing you in...",
-      "signingInDescription": "Verifying your session and permissions."
+      "signingInDescription": "Verifying your session and permissions.",
+      "siteLoadingTitle": "Checking site access",
+      "siteErrorTitle": "Site access could not be verified",
+      "siteRetry": "Try again",
+      "siteLoadingDescription": "Waiting for your authorized sites. If this continues, refresh or sign in again.",
+      "siteUnavailableTitle": "This site is not available to your account",
+      "siteUnavailableDescription": "Choose an authorized site or All sites in the site selector to continue."
     },
     "topBar": {
       "toggleNavigation": "Toggle navigation",
       "navigationTitle": "Navigation",
       "navigationDescription": "Primary navigation panel for the application.",
       "loadingSites": "Loading sites...",
+      "siteUnavailable": "Choose an authorized site",
       "allSites": "All sites",
       "registerMe": "Register me",
       "sitesNeedRegistration": "{count} site(s) need registration",

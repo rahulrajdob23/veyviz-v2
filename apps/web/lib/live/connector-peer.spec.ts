@@ -73,10 +73,10 @@ describe('browser connector media session', () => {
       value: { randomUUID: () => 'session-uuid' },
       configurable: true,
     });
-    const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const calls: Array<{ path: string; body: Record<string, unknown>; scope?: string }> = [];
     global.fetch = jest.fn(async (path, init) => {
       const body = JSON.parse(String(init?.body));
-      calls.push({ path: String(path), body });
+      calls.push({ path: String(path), body, scope: (init?.headers as Record<string, string>)?.['x-veyviz-auth-scope'] });
       if (String(path).endsWith('connector-access'))
         return Response.json({
           data: {
@@ -88,6 +88,7 @@ describe('browser connector media session', () => {
       return Response.json({ ok: true });
     });
     const opened = openConnectorPeer({
+      expectedScope: 'tenant:viewer:session',
       agentId: 'box',
       cameraId: 'cam-05',
       iceServers: [{ urls: 'stun:turn.example' }],
@@ -106,6 +107,7 @@ describe('browser connector media session', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(calls.some((call) => call.body.action === 'close')).toBe(true);
     expect(candidate.peer.close).toHaveBeenCalledTimes(1);
+    expect(calls.every((call) => call.scope === 'tenant:viewer:session')).toBe(true);
   });
 
   function setup(options: {
@@ -114,6 +116,7 @@ describe('browser connector media session', () => {
     answerMs?: number;
     frames?: 'none' | 'frozen' | 'pending';
     ignoreAbort?: boolean;
+    cookieScope?: string;
   } = {}) {
     jest.useFakeTimers();
     let frames = 0;
@@ -150,10 +153,14 @@ describe('browser connector media session', () => {
     Object.defineProperty(global, 'crypto', {
       value: { randomUUID: () => `00000000-0000-4000-8000-${String(++session).padStart(12, '0')}` }, configurable: true,
     });
-    const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const calls: Array<{ path: string; body: Record<string, unknown>; scope?: string }> = [];
     global.fetch = jest.fn(async (path, init) => {
       const body = JSON.parse(String(init?.body));
-      calls.push({ path: String(path), body });
+      const scope = (init?.headers as Record<string, string>)?.['x-veyviz-auth-scope'];
+      calls.push({ path: String(path), body, scope });
+      if (options.cookieScope && scope !== options.cookieScope) {
+        return Response.json({ message: 'Authenticated lifetime changed' }, { status: 409 });
+      }
       const offer = String(path).endsWith('/offer');
       const delay = offer ? options.answerMs : String(path).endsWith('connector-access') ? options.authMs : 0;
       if (delay) await new Promise<void>((resolve, reject) => {
@@ -173,11 +180,21 @@ describe('browser connector media session', () => {
     });
     const controller = new AbortController();
     const open = (startupDeadline = 15000, signal = controller.signal) => openConnectorPeer({
+      expectedScope: 'tenant:viewer:session',
       agentId: 'box', cameraId: 'cam', iceServers: [{ urls: 'stun:turn.example' }],
       signal, startupDeadline, onFailure: jest.fn(),
     });
     return { calls, peers, controller, open, stream };
   }
+
+  it('rejects a different cookie lifetime before opening connector transport', async () => {
+    const fixture = setup({ cookieScope: 'tenant:other-viewer:new-session' });
+    await expect(fixture.open()).rejects.toThrow('Connector request failed');
+    expect(fixture.calls).toHaveLength(1);
+    expect(fixture.calls[0].path).toBe('/web-api/live/connector-access');
+    expect(fixture.calls[0].scope).toBe('tenant:viewer:session');
+    expect(fixture.peers[0].close).toHaveBeenCalledTimes(1);
+  });
 
   function video(previous = {} as MediaStream, play = jest.fn(async () => {})) {
     let frame: (() => void) | undefined;

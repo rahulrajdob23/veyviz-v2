@@ -1,3 +1,5 @@
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+
 export type WsTicketTarget = 'alerts' | 'sd' | 'dashboard' | 'analytics' | 'forensics' | 'lnpr';
 export type WsTicketOptions = {
   agentId?: string;
@@ -27,6 +29,7 @@ function retryAfterMs(res: Response) {
 export async function fetchWsTicket(
   target: WsTicketTarget = 'alerts',
   options?: WsTicketOptions,
+  expectedScope?: string | null,
 ): Promise<string | undefined> {
   try {
     const retryAfterUntil = retryAfterUntilByTarget.get(target) ?? 0;
@@ -34,7 +37,9 @@ export async function fetchWsTicket(
       return undefined;
     }
 
-    const res = await fetch('/web-api/ws-ticket', {
+    const request: typeof fetch = expectedScope === undefined ? fetch :
+      (input, init) => authenticatedFetch(expectedScope, input, init);
+    const res = await request('/web-api/ws-ticket', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

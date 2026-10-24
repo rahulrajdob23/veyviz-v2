@@ -10,6 +10,7 @@ import {
   type QueueRecord,
 } from '@/lib/pwa/indexed-db';
 import { PWA_QUEUE_EVENT } from '@/lib/pwa/events';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 const SNAPSHOT_PREFIX = 'report-recipients:snapshot:';
 const QUEUE_KIND = 'report-recipients-put';
@@ -130,8 +131,11 @@ export async function clearReportRecipientsScope(scope: string) {
   notifyQueueChanged(scope);
 }
 
-async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
-  const response = await fetch('/web-api/reports/recipients', {
+async function replayItem(entry: QueueRecord<ReportRecipientsPayload>, signal?: AbortSignal, isCurrent = () => true) {
+  const check = () => { if (signal?.aborted || !isCurrent()) throw new DOMException('Aborted', 'AbortError'); };
+  check();
+  const response = await authenticatedFetch(entry.scope, '/web-api/reports/recipients', {
+    signal,
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -141,6 +145,7 @@ async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
       ? { delivery: { email: { recipientSites: entry.payload.recipientSites } } } : {}) }),
   });
 
+  check();
   if (!response.ok) {
     const nextRecord: QueueRecord<ReportRecipientsPayload> = {
       ...entry,
@@ -152,6 +157,7 @@ async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
   }
 
   const payload = (await response.json()) as unknown;
+  check();
   const normalized = normalizeEmails(payload);
   await setReportRecipientsSnapshot(entry.scope, {
     emails: normalized,
@@ -161,11 +167,12 @@ async function replayItem(entry: QueueRecord<ReportRecipientsPayload>) {
     updatedAt: Date.now(),
     recipientSites: normalizeRecipientSites(payload),
   });
+  check();
   await removeQueueRecord(entry.id);
 }
 
-export async function flushReportRecipientsQueue(scope: string) {
-  if (typeof window === 'undefined' || !window.navigator.onLine) {
+export async function flushReportRecipientsQueue(scope: string, signal?: AbortSignal, isCurrent = () => true) {
+  if (!scope || signal?.aborted || !isCurrent() || typeof window === 'undefined' || !window.navigator.onLine) {
     return { failed: 0, flushed: 0 };
   }
 
@@ -174,10 +181,12 @@ export async function flushReportRecipientsQueue(scope: string) {
   let failed = 0;
 
   for (const entry of entries) {
+    if (signal?.aborted || !isCurrent()) break;
     try {
-      await replayItem(entry);
+      await replayItem(entry, signal, isCurrent);
       flushed += 1;
     } catch {
+      if (signal?.aborted || !isCurrent()) break;
       failed += 1;
       break;
     }

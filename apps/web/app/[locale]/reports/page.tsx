@@ -11,6 +11,8 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useSites } from '@/hooks/use-mock-data';
 import { Link } from '@/i18n/navigation';
@@ -96,10 +98,11 @@ const REPORT_EMAIL_RECIPIENT_STATUS_KEYS = {
 
 async function checkReportEmailRecipients(
   site: string,
+  scope: string | null,
   signal?: AbortSignal,
 ): Promise<Exclude<ReportEmailRecipientsState, 'checking'>> {
   try {
-    const response = await fetch('/web-api/reports/recipients', {
+    const response = await authenticatedFetch(scope, '/web-api/reports/recipients', {
       headers: { Accept: 'application/json' },
       signal,
     });
@@ -127,9 +130,10 @@ function ReportsInner() {
   const locale = useLocale();
   const { toast } = useToast();
   const { status } = useSession();
+  const authenticatedScope = useAuthenticatedScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canAccessReports = hasAccess(access, REPORTS_NAV_ACCESS);
-  const { siteId, requestSiteId } = useGlobalSiteScope();
+  const { siteId, requestSiteId, ready: siteReady } = useGlobalSiteScope();
   const { sites, loading: sitesLoading, error: sitesError, stale: sitesStale } = useSites({ enabled: status === 'authenticated' && !accessLoading && canAccessReports });
   const selectedSite = sites.find(row => row.id === requestSiteId);
   const canRunReport = hasAccess(access, REPORT_EXECUTE_ACCESS) && selectedSite?.status !== 'archived';
@@ -144,9 +148,11 @@ function ReportsInner() {
   const [windowMinutes, setWindowMinutes] = useState('60');
   const [timezone, setTimezone] = useState('');
   const site = requestSiteId ?? '';
-  const scopeRef = useRef(siteId);
-  scopeRef.current = siteId;
-  const previousSite = useRef(siteId);
+  const scope = useMemo(() => ({ authenticatedScope, siteId, requestSiteId, siteReady, controller: new AbortController() }),
+    [authenticatedScope, siteId, requestSiteId, siteReady]);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const [visibleScope, setVisibleScope] = useState(scope);
   const actionAbort = useRef<AbortController>();
   const [sendEmail, setSendEmail] = useState(false);
   const [emailRecipientsState, setEmailRecipientsState] =
@@ -169,10 +175,9 @@ function ReportsInner() {
   const [artifactStatuses, setArtifactStatuses] = useState<Record<string, 'checking' | 'available' | 'unavailable'>>({});
   const canReadHistory = canFetchProtectedFrontendData({status, accessLoading, access, matcher: REPORT_SUMMARY_ACCESS});
 
-  useEffect(() => {
-    if (previousSite.current === siteId) return;
-    previousSite.current = siteId;
-    actionAbort.current?.abort();
+  // Reset during render so a new login/site never commits the previous report or PDF link.
+  if (visibleScope !== scope) {
+    setVisibleScope(scope);
     setIdempotencyKey(crypto.randomUUID());
     setSendEmail(false);
     setLoading(null);
@@ -184,11 +189,21 @@ function ReportsInner() {
     setLastRunMode(null);
     setTrackDelivery(false);
     setHasDeliveryJobs(false);
+    setHistory(null);
+    setHistoryUnavailable(false);
+    setArtifactStatuses({});
+    setEmailRecipientsState('checking');
+    actionFocus.current = null;
     artifactAction.current = null;
     setRefreshingArtifact(null);
-  }, [siteId]);
-  useEffect(() => () => actionAbort.current?.abort(), []);
-
+  }
+  useEffect(() => {
+    if (scope.controller.signal.aborted) scope.controller = new AbortController();
+    return () => {
+      scope.controller.abort();
+      actionAbort.current?.abort();
+    };
+  }, [scope]);
   useEffect(() => {
     if (loading) return;
     const trigger = actionFocus.current;
@@ -220,41 +235,41 @@ function ReportsInner() {
     setHistory(null);
     setHistoryUnavailable(false);
     setArtifactStatuses({});
-    if (!canReadHistory) return;
+    if (!authenticatedScope || !siteReady || !canReadHistory) return;
     const controller = new AbortController();
     void (async () => {
       try {
         const historyUrl = `/web-api/reports/history?${new URLSearchParams({site: siteId})}`;
-        const response = await fetch(historyUrl, {signal: controller.signal, cache: 'no-store'});
+        const response = await authenticatedFetch(authenticatedScope, historyUrl, {signal: controller.signal, cache: 'no-store'});
         if (!response.ok) throw new Error();
         const result = reportArtifactHistoryResponseSchema.parse(await response.json());
-        if (!controller.signal.aborted) setHistory(result.data);
-      } catch { if (!controller.signal.aborted) setHistoryUnavailable(true); }
+        if (!controller.signal.aborted && scopeRef.current === scope) setHistory(result.data);
+      } catch { if (!controller.signal.aborted && scopeRef.current === scope) setHistoryUnavailable(true); }
     })();
     return () => controller.abort();
-  }, [canReadHistory, reportId, siteId, requestSiteId]);
+  }, [authenticatedScope, siteReady, canReadHistory, reportId, scope, siteId, requestSiteId]);
 
   async function refreshArtifact(artifact: ReportArtifactMetadata, trigger: HTMLButtonElement) {
-    if (!canReadHistory || refreshingArtifact || artifactAction.current) return;
+    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || scope.controller.signal.aborted || !canReadHistory || refreshingArtifact || artifactAction.current) return;
     const action = { trigger, focusMoved: false };
     artifactAction.current = action;
     setRefreshingArtifact(artifact.reportId);
     setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'checking'}));
     const requestedScope = scopeRef.current;
     try {
-      const response = await fetch(`/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact/refresh`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', cache: 'no-store',
+      const response = await authenticatedFetch(authenticatedScope, `/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact/refresh`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', cache: 'no-store', signal: scope.controller.signal,
       });
       if (!response.ok) throw new Error();
       const raw = await response.json();
       const {href, ...metadata} = raw;
       const checked = reportArtifactMetadataSchema.parse(metadata);
-      if (scopeRef.current !== requestedScope || artifactAction.current !== action) return;
+      if (scopeRef.current !== requestedScope || requestedScope.controller.signal.aborted || artifactAction.current !== action) return;
       if (checked.reportId !== artifact.reportId || checked.version !== artifact.version ||
         href !== `/web-api/reports/${encodeURIComponent(artifact.reportId)}/artifact`) throw new Error();
       setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'available'}));
-    } catch { if (scopeRef.current === requestedScope && artifactAction.current === action) setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'unavailable'})); }
-    finally { if (scopeRef.current === requestedScope && artifactAction.current === action) setRefreshingArtifact(null); }
+    } catch { if (scopeRef.current === requestedScope && !requestedScope.controller.signal.aborted && artifactAction.current === action) setArtifactStatuses(previous => ({...previous, [artifact.reportId]: 'unavailable'})); }
+    finally { if (scopeRef.current === requestedScope && !requestedScope.controller.signal.aborted && artifactAction.current === action) setRefreshingArtifact(null); }
   }
 
   useEffect(() => {
@@ -267,7 +282,7 @@ function ReportsInner() {
   }, []);
 
   useEffect(() => {
-    if (status === 'loading' || accessLoading) return;
+    if (!authenticatedScope || !siteReady || status === 'loading' || accessLoading) return;
     if (!canReadReportRecipients) {
       setEmailRecipientsState('unavailable');
       return;
@@ -276,11 +291,11 @@ function ReportsInner() {
     const controller = new AbortController();
     setEmailRecipientsState('checking');
     setSendEmail(false);
-    void checkReportEmailRecipients(site, controller.signal).then((state) => {
-      if (!controller.signal.aborted) setEmailRecipientsState(state);
+    void checkReportEmailRecipients(site, authenticatedScope, controller.signal).then((state) => {
+      if (!controller.signal.aborted && scopeRef.current === scope) setEmailRecipientsState(state);
     });
     return () => controller.abort();
-  }, [accessLoading, canReadReportRecipients, status, site]);
+  }, [authenticatedScope, siteReady, accessLoading, canReadReportRecipients, status, site, scope]);
 
   const payload = useMemo<ReportPayload>(() => {
     const minutes = Number(windowMinutes);
@@ -295,17 +310,17 @@ function ReportsInner() {
     };
   }, [idempotencyKey, sendEmail, site, windowMinutes, timezone]);
 
-  const loadDeliveries = async (currentReportId: string) => {
-    const requestedScope = scopeRef.current;
-    const deliveryResponse = await fetch(
+  const loadDeliveries = async (currentReportId: string, requestedScope = scope, signal = scope.controller.signal) => {
+    if (!authenticatedScope || !siteReady || scopeRef.current !== requestedScope || signal.aborted) return [];
+    const deliveryResponse = await authenticatedFetch(authenticatedScope,
       '/web-api/reports/' + encodeURIComponent(currentReportId) + '/deliveries',
-      { headers: { Accept: 'application/json' } },
+      { headers: { Accept: 'application/json' }, signal },
     );
     if (!deliveryResponse.ok) {
       throw ownError(t('progressCheckFailed'));
     }
     const deliveryPayload = (await deliveryResponse.json()) as { data?: DeliveryProof[] };
-    if (requestedScope !== scopeRef.current) return [];
+    if (signal.aborted || requestedScope !== scopeRef.current) return [];
     const rows = Array.isArray(deliveryPayload.data) ? deliveryPayload.data : [];
     setDeliveries(rows);
     const verdict = resolveReportDeliveryVerdict(rows);
@@ -313,8 +328,9 @@ function ReportsInner() {
     return rows;
   };
 
-  const refreshDeliveryStatus = async (currentReportId: string) => {
-    const requestedScope = scopeRef.current;
+  const refreshDeliveryStatus = async (currentReportId: string, signal = scope.controller.signal) => {
+    const requestedScope = scope;
+    if (!authenticatedScope || !siteReady || scopeRef.current !== requestedScope || signal.aborted) return;
     if (!canLoadSummary) {
       setDeliveries(null);
       setJobState('unknown');
@@ -322,9 +338,9 @@ function ReportsInner() {
     }
 
     try {
-      await loadDeliveries(currentReportId);
+      await loadDeliveries(currentReportId, requestedScope, signal);
     } catch (reason) {
-      if (scopeRef.current !== requestedScope) return;
+      if (signal.aborted || scopeRef.current !== requestedScope) return;
       setDeliveries(null);
       setJobState('unknown');
       setError(readableError(reason) ?? t('progressCheckFailed'));
@@ -337,14 +353,14 @@ function ReportsInner() {
     overrideIdempotencyKey?: string,
   ) => {
     const matcher = mode === 'run' ? REPORT_EXECUTE_ACCESS : REPORT_SUMMARY_ACCESS;
-    if (!canFetchProtectedFrontendData({ status, accessLoading, access, matcher })) {
+    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || !canFetchProtectedFrontendData({ status, accessLoading, access, matcher })) {
       return;
     }
     if (mode === 'run' && !canRunReport) return;
     actionAbort.current?.abort();
     const controller = new AbortController();
     actionAbort.current = controller;
-    const requestedScope = siteId;
+    const requestedScope = scope;
     const isCurrent = () => !controller.signal.aborted && scopeRef.current === requestedScope;
     actionFocus.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     setLoading(mode);
@@ -356,7 +372,7 @@ function ReportsInner() {
         catch { throw ownError(t('invalidTimezone')); }
       }
       if (mode === 'run' && sendEmail) {
-        const recipientState = await checkReportEmailRecipients(site);
+        const recipientState = await checkReportEmailRecipients(site, authenticatedScope, controller.signal);
         if (!isCurrent()) return;
         setEmailRecipientsState(recipientState);
         if (recipientState !== 'available') {
@@ -367,7 +383,7 @@ function ReportsInner() {
       }
       if (mode === 'run') { setTrackDelivery(false); setHasDeliveryJobs(false); setJobState('generating'); }
 
-      const res = await fetch(path, {
+      const res = await authenticatedFetch(authenticatedScope, path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -409,7 +425,7 @@ function ReportsInner() {
         setHasDeliveryJobs(Array.isArray(parsed.delivery?.email?.jobs) && parsed.delivery.email.jobs.length > 0);
         setTrackDelivery(outcome.poll);
         setJobState(outcome.state);
-        if (outcome.poll) await refreshDeliveryStatus(normalizedReportId);
+        if (outcome.poll) await refreshDeliveryStatus(normalizedReportId, controller.signal);
         if (!isCurrent()) return;
         toast({
           title: t('reportCreatedTitle'),
@@ -441,14 +457,16 @@ function ReportsInner() {
   };
 
   useEffect(() => {
-    if (!canLoadSummary || !reportId || !trackDelivery || lastRunMode !== 'run') return;
+    if (!authenticatedScope || !siteReady || !canLoadSummary || !reportId || !trackDelivery || lastRunMode !== 'run') return;
     const controller = new AbortController();
+    const isCurrent = () => !controller.signal.aborted && scopeRef.current === scope;
     void pollDashboardReportDelivery(reportId, {
       signal: controller.signal,
-      fetcher: (input, init) => fetch(input, init),
-      onRetrying: () => setJobState('retrying'),
-      onUnknown: () => setJobState('unknown'),
+      fetcher: (input, init) => isCurrent() ? authenticatedFetch(authenticatedScope, input, init) : Promise.reject(new DOMException('Aborted', 'AbortError')),
+      onRetrying: () => { if (isCurrent()) setJobState('retrying'); },
+      onUnknown: () => { if (isCurrent()) setJobState('unknown'); },
       onTestMode: () => {
+        if (!isCurrent()) return;
         setJobState('test_only');
         toast({
           title: t('reportTestCompleted'),
@@ -456,6 +474,7 @@ function ReportsInner() {
         });
       },
       onSubmitted: () => {
+        if (!isCurrent()) return;
         setJobState('submitted');
         toast({
           title: t('reportSubmitted'),
@@ -463,6 +482,7 @@ function ReportsInner() {
         });
       },
       onDelivered: () => {
+        if (!isCurrent()) return;
         setJobState('delivered');
         toast({
           title: t('reportDelivered'),
@@ -470,6 +490,7 @@ function ReportsInner() {
         });
       },
       onFailed: () => {
+        if (!isCurrent()) return;
         setJobState('failed');
         toast({
           title: t('reportSendFailed'),
@@ -477,23 +498,23 @@ function ReportsInner() {
         });
       },
     }).catch(() => {
-      if (!controller.signal.aborted) setJobState('unknown');
+      if (isCurrent()) setJobState('unknown');
     });
     return () => controller.abort();
-  }, [canLoadSummary, lastRunMode, reportId, trackDelivery, t, toast]);
+  }, [authenticatedScope, siteReady, canLoadSummary, lastRunMode, reportId, trackDelivery, t, toast, scope]);
 
   const retryReport = async () => {
-    if (!reportId) return;
-    const requestedScope = scopeRef.current;
+    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || scope.controller.signal.aborted || !reportId) return;
+    const requestedScope = scope;
     setError(null);
     setJobState('retrying');
     try {
-      const response = await fetch(
+      const response = await authenticatedFetch(authenticatedScope,
         '/web-api/reports/' + encodeURIComponent(reportId) + '/deliveries/retry',
-        { method: 'POST', headers: { Accept: 'application/json' } },
+        { method: 'POST', headers: { Accept: 'application/json' }, signal: scope.controller.signal },
       );
       const text = await response.text();
-      if (scopeRef.current !== requestedScope) return;
+      if (scopeRef.current !== requestedScope || requestedScope.controller.signal.aborted) return;
       if (text) JSON.parse(text);
       if (!response.ok) {
         throw ownError(t('retrySendFailed'));
@@ -504,13 +525,13 @@ function ReportsInner() {
       });
       await refreshDeliveryStatus(reportId);
     } catch (reason) {
-      if (scopeRef.current !== requestedScope) return;
+      if (scopeRef.current !== requestedScope || requestedScope.controller.signal.aborted) return;
       setJobState('failed');
       setError(readableError(reason) ?? t('retrySendFailed'));
     }
   };
 
-  if (status === 'loading' || accessLoading) {
+  if (status === 'loading' || accessLoading || (status === 'authenticated' && (!authenticatedScope || !siteReady))) {
     return (
       <div className="text-muted-foreground min-h-[40vh] px-6 py-16 text-sm">
         {t('loadingSummary')}

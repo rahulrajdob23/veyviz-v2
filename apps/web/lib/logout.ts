@@ -6,6 +6,7 @@ import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
 import { getBrowserLocale, localizePathname } from '@/lib/i18n';
 import { clearRememberedAlertsUrl } from '@/lib/alerts-url-state';
 import { clearTaxonomyDraft } from '@/lib/settings-taxonomy-draft';
+import { resetLiveMedia } from '@/lib/live/media-cache';
 
 const NEXTAUTH_COOKIE_NAMES = [
   'next-auth.state',
@@ -104,6 +105,8 @@ export async function performLogout({
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     return;
   }
+
+  resetLiveMedia();
 
   const redirectPath = localizePathname(
     normalizeInternalRedirectPath(redirectTo, '/login'),

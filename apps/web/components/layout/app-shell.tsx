@@ -21,6 +21,8 @@ import { BILLING_RECOVERY_ROUTE, isPayOnlyAccess, isPayOnlyExemptPath } from '@/
 import { useGlobalSiteOptionsSync } from '@/hooks/use-global-site-options';
 import { useShellStore } from '@/store/shell';
 import { sessionRecoveryLogin } from '@/lib/auth/session-recovery';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 
 // `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
 // and top bar around them would offer navigation to screens their subscription no longer buys.
@@ -44,11 +46,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const tShell = useTranslations('shell.auth');
   const { data: session, status } = useSession();
+  const identityScope = useAuthenticatedScope();
+  const { ready: siteReady, invalidSite } = useGlobalSiteScope();
   const legal = useLegalAcceptance();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const normalizedPathname = stripLocaleFromPathname(pathname);
   const authRoute = isAuthRoute(normalizedPathname);
-  const isAuthenticated = status === 'authenticated' && !session?.error;
+  const isAuthenticated = Boolean(identityScope);
   const routeContext = getRouteContext(normalizedPathname);
   // LEGAL-001: staff are not customers. See the legal gate below, and `isOperatorSession`.
   const operatorSession = isOperatorSession(session);
@@ -63,17 +67,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     !legal.loading &&
     !legal.error &&
     legal.status?.productAccessAllowed !== false;
-  const globalSiteOptionsResetKey = [
-    session?.tenant ?? '',
-    session?.user?.email ?? '',
-    session?.user?.name ?? '',
-    session?.authMode ?? '',
-  ].join(':');
+  const globalSiteOptionsResetKey = identityScope ?? '';
   const [expanded, setExpanded] = React.useState(false);
   const setSidebarOpen = useShellStore((state) => state.setSidebarOpen);
   const hoverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useGlobalSiteOptionsSync({
+  const siteAuthority = useGlobalSiteOptionsSync({
     enabled: globalSiteOptionsEnabled,
     resetKey: globalSiteOptionsResetKey,
   });
@@ -254,7 +253,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             sidebarNavContent={<SidebarNav onNavigate={() => setSidebarOpen(false)} />}
           />
           <main className="flex-1 overflow-y-auto overflow-x-hidden">
-            <div className="app-page-padding safe-px">{children}</div>
+            <div className="app-page-padding safe-px">
+              {!siteReady ? (
+                <div role="status" className="px-6 py-12 text-center">
+                  <h1 className="text-lg font-semibold">
+                    {invalidSite ? tShell('siteUnavailableTitle') : siteAuthority.error
+                      ? tShell('siteErrorTitle') : tShell('siteLoadingTitle')}
+                  </h1>
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    {invalidSite ? tShell('siteUnavailableDescription') : tShell('siteLoadingDescription')}
+                  </p>
+                  {siteAuthority.error ? <button type="button" className="mt-4 rounded border px-4 py-2"
+                    onClick={siteAuthority.refetch}>{tShell('siteRetry')}</button> : null}
+                </div>
+              ) : children}
+            </div>
           </main>
         </div>
 

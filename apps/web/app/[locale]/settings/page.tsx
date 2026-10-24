@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/select';
 import { useReportRecipientsOffline } from '@/hooks/use-report-recipients-offline';
 import { toast } from '@/hooks/use-toast';
-import { buildPwaScope } from '@/lib/pwa/scope';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { PwaInstallEntry } from '@/components/pwa/pwa-install-entry';
 import { useAgents, useInventoryCameras, useSites } from '@/hooks/use-mock-data';
 import {
@@ -274,6 +274,7 @@ function AuthorizedSettingsPage({
 }) {
   const tPage = useTranslations('settings.page');
   const menuConfig = useMenuConfig();
+  const authenticatedScope = useAuthenticatedScope();
   const [loading, setLoading] = useState(true);
   const [recipients, setRecipients] = useState<NotificationRecipient[]>([]);
   // A failed routing read must never leave an editable list on screen: every save below is a
@@ -435,7 +436,7 @@ function AuthorizedSettingsPage({
           <NotificationSettings recipients={recipients} onChange={persistRecipients} disabled={routingSaving || routingLoadFailed} />
         ) : null}
         <ReportEmailSettings
-          scope={buildPwaScope(session?.tenant, session?.user?.email)}
+          scope={authenticatedScope ?? ''}
           canConfigure={canConfigureReportRecipients}
         />
         <AlertTypesManager recipients={recipients} canManageAlertTypes={canManageAlertTypes} />
@@ -995,6 +996,7 @@ function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfig
     ];
     try {
       const result = await saveRecipients(emails, assignments);
+      if (result === 'cancelled') return;
       toast({ title: result === 'queued' ? t('changeQueuedTitle') : t('updatedTitle') });
     } catch {
       toast({
@@ -1018,6 +1020,7 @@ function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfig
     setNewEmail('');
     try {
       const result = await saveRecipients(next);
+      if (result === 'cancelled') return;
       toast({
         title: result === 'queued' ? t('changeQueuedTitle') : t('updatedTitle'),
         description: result === 'queued' ? t('changeQueuedDescription') : undefined,
@@ -1037,6 +1040,7 @@ function ReportEmailSettings({ scope, canConfigure }: { scope: string; canConfig
     const next = emails.filter((entry) => entry !== email);
     try {
       const result = await saveRecipients(next);
+      if (result === 'cancelled') return;
       toast({
         title: result === 'queued' ? t('removalQueuedTitle') : t('updatedTitle'),
         description: result === 'queued' ? t('removalQueuedDescription') : undefined,

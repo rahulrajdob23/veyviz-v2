@@ -80,17 +80,18 @@ import { AlertReplayBadge } from '@/components/alerts/alert-replay-badge';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { IncidentEventHistory } from '@/components/alerts/incident-event-history';
 import { IncidentSummaryDetails } from '@/components/alerts/incident-summary-details';
-import { useAlertsStream } from '@/store/alertsStream';
+import { EMPTY_ALERT_ROWS, useAlertsStream } from '@/store/alertsStream';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { normalizeId } from '@/lib/normalize-id';
 import { alertsCameraMembershipId, buildAlertsCameraMetadataMap, resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
 import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
   clearLinkedAlertSearch,
-  clearPreviousTenantAlertsUrl,
+  clearPreviousAlertsScope,
   readRememberedAlertsUrl,
   rememberAlertsUrl,
   resolveAlertsSearch,
-  resolveAlertsTenant,
 } from '@/lib/alerts-url-state';
 import {
   sortAlertsForTable,
@@ -897,7 +898,7 @@ export default function AlertsPage() {
   };
 
   const { data: session } = useSession();
-  const tenantId = resolveAlertsTenant(session?.tenant);
+  const scope = useAuthenticatedScope();
   const sites = useFiltersStore((state) => state.sites);
   const siteOptions = useMemo(() => sites.filter((site) => site.registered), [sites]);
 
@@ -919,7 +920,7 @@ export default function AlertsPage() {
 
   const locationSearchRef = useRef(currentSearch);
   const pendingLocationSearchRef = useRef<string | null>(null);
-  const currentTenantRef = useRef<string | null>(null);
+  const currentScopeRef = useRef<string | null>(null);
   const skipUrlWriteRef = useRef(false);
   const resetUrlRef = useRef(false);
   const exitLinkedAlertRef = useRef(false);
@@ -938,8 +939,8 @@ export default function AlertsPage() {
     setPage(1);
     setLimit(50);
     setSortState({ key: 'time', direction: 'desc' });
-    if (tenantId) rememberAlertsUrl(tenantId, '');
-  }, [tenantId]);
+    if (scope) rememberAlertsUrl(scope, '');
+  }, [scope]);
   const localFiltersState = useAlertFilters(
     initialCameraId ?? undefined,
     searchParams ?? undefined,
@@ -970,15 +971,18 @@ export default function AlertsPage() {
   );
 
   useEffect(() => {
-    if (!tenantId) return;
-    const previousTenant = currentTenantRef.current;
-    const tenantChanged = Boolean(previousTenant && previousTenant !== tenantId);
-    clearPreviousTenantAlertsUrl(tenantId);
-    currentTenantRef.current = tenantId;
+    if (!scope) {
+      setUrlReady(false);
+      return;
+    }
+    const previousScope = currentScopeRef.current;
+    const storedScopeChanged = clearPreviousAlertsScope(scope);
+    const scopeChanged = Boolean(previousScope && previousScope !== scope) || storedScopeChanged;
+    currentScopeRef.current = scope;
 
-    if (previousTenant !== tenantId) {
-      const sourceSearch = tenantChanged ? '' : currentSearch;
-      const rememberedSearch = readRememberedAlertsUrl(tenantId);
+    if (previousScope !== scope) {
+      const sourceSearch = scopeChanged ? '' : currentSearch;
+      const rememberedSearch = readRememberedAlertsUrl(scope);
       const resolvedParams = new URLSearchParams(resolveAlertsSearch(sourceSearch, rememberedSearch));
       resolvedParams.set('siteId', globalSiteId);
       const resolvedSearch = resolvedParams.toString();
@@ -992,7 +996,7 @@ export default function AlertsPage() {
       locationSearchRef.current = currentSearch;
       skipUrlWriteRef.current = true;
       applyLocationSearch(currentSearch);
-      rememberAlertsUrl(tenantId, currentSearch);
+      rememberAlertsUrl(scope, currentSearch);
       setUrlReady(true);
       return;
     }
@@ -1009,7 +1013,7 @@ export default function AlertsPage() {
       locationSearchRef.current = currentSearch;
       skipUrlWriteRef.current = true;
       applyLocationSearch(currentSearch);
-      rememberAlertsUrl(tenantId, currentSearch);
+      rememberAlertsUrl(scope, currentSearch);
       setUrlReady(true);
       return;
     }
@@ -1018,13 +1022,13 @@ export default function AlertsPage() {
       locationSearchRef.current = currentSearch;
       skipUrlWriteRef.current = true;
       applyLocationSearch(currentSearch);
-      rememberAlertsUrl(tenantId, currentSearch);
+      rememberAlertsUrl(scope, currentSearch);
       setUrlReady(true);
     }
-  }, [applyLocationSearch, currentSearch, pathname, router, tenantId, globalSiteId]);
+  }, [applyLocationSearch, currentSearch, pathname, router, scope, globalSiteId]);
 
   useEffect(() => {
-    if (!urlReady || !tenantId) return;
+    if (!urlReady || !scope || currentScopeRef.current !== scope) return;
     if (pendingLocationSearchRef.current !== null) return;
     if (skipUrlWriteRef.current) {
       skipUrlWriteRef.current = false;
@@ -1067,7 +1071,7 @@ export default function AlertsPage() {
     setFilterParam('sortDirection', sortState.direction, 'desc');
 
     const nextSearch = params.toString();
-    rememberAlertsUrl(tenantId, nextSearch);
+    rememberAlertsUrl(scope, nextSearch);
     if (nextSearch === currentSearch) return;
 
     pendingLocationSearchRef.current = nextSearch;
@@ -1086,7 +1090,7 @@ export default function AlertsPage() {
     pathname,
     router,
     sortState,
-    tenantId,
+    scope,
     urlReady,
     globalSiteId,
   ]);
@@ -1110,9 +1114,9 @@ export default function AlertsPage() {
     registryComplete,
   } = useInventoryCameras();
   const cameraScope = resolveAlertsCameraScope(filtersState.filters.cameraId, inventoryCameras, {
-    tenantId: session?.tenant?.trim() || null,
+    tenantId: scope ? session?.tenant?.trim() || null : null,
     siteId: globalSiteId,
-    ready: urlReady && registryComplete && !inventoryCamerasLoading && !inventoryCamerasError && inventoryCamerasStale !== true,
+    ready: Boolean(scope) && currentScopeRef.current === scope && urlReady && registryComplete && !inventoryCamerasLoading && !inventoryCamerasError && inventoryCamerasStale !== true,
   });
   const cameraMembershipFilters = {
     ...filtersState.filters,
@@ -1142,11 +1146,13 @@ export default function AlertsPage() {
   );
 
   const { alerts, loading, error, total, updatedAt, stale } = useAlerts(queryFilters, {
-    enabled: linkedAlertId ? urlReady && Boolean(session?.tenant?.trim()) : cameraScope.available,
+    enabled: Boolean(scope) && currentScopeRef.current === scope && (linkedAlertId ? urlReady : cameraScope.available),
   });
   const { taxonomy, taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
-  const liveRows = useAlertsStream((state) => state.rows);
-  const connected = useAlertsStream((state) => state.connected);
+  const liveRows = useAlertsStream((state) =>
+    scope && state.scope === scope ? state.rows : EMPTY_ALERT_ROWS,
+  );
+  const connected = useAlertsStream((state) => Boolean(scope && state.scope === scope && state.connected));
 
   const alertTypeMessages = useMemo(() => {
     if (!isMessageRecord(messages)) {
@@ -1715,10 +1721,15 @@ export default function AlertsPage() {
   const totalSize = rowVirtualizer.getTotalSize();
 
   const [selectedAlert, setSelectedAlert] = useState<DisplayAlert | null>(null);
-  const selectedAlertTenantRef = useRef<string | null>(null);
+  const selectedAlertScopeRef = useRef<string | null>(null);
   const alertTriggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    setSelectedAlert(null);
+    selectedAlertScopeRef.current = null;
+    alertTriggerRef.current = null;
+  }, [scope]);
   const selectAlert = (alert: DisplayAlert, trigger: HTMLButtonElement) => {
-    selectedAlertTenantRef.current = tenantId;
+    selectedAlertScopeRef.current = scope;
     alertTriggerRef.current = trigger;
     setSelectedAlert(alert);
   };
@@ -1728,7 +1739,7 @@ export default function AlertsPage() {
     if (!linkedAlertId) return;
     const nextSearch = clearLinkedAlertSearch(currentSearch);
     pendingLocationSearchRef.current = nextSearch;
-    if (tenantId) rememberAlertsUrl(tenantId, nextSearch);
+    if (scope) rememberAlertsUrl(scope, nextSearch);
     router.replace((nextSearch ? `${pathname}?${nextSearch}` : pathname) as Route, { scroll: false });
   };
   useEffect(() => {
@@ -1737,14 +1748,15 @@ export default function AlertsPage() {
       openedLinkedAlertRef.current = '';
       return;
     }
-    const selectionKey = JSON.stringify([tenantId, alertId]);
+    if (!scope) return;
+    const selectionKey = JSON.stringify([scope, alertId]);
     if (openedLinkedAlertRef.current === selectionKey) return;
     const linkedAlert = combinedAlerts.find((alert) => alert.id.trim() === alertId);
     if (!linkedAlert) return;
     openedLinkedAlertRef.current = selectionKey;
-    selectedAlertTenantRef.current = tenantId;
+    selectedAlertScopeRef.current = scope;
     setSelectedAlert(linkedAlert);
-  }, [combinedAlerts, linkedAlertId, tenantId]);
+  }, [combinedAlerts, linkedAlertId, scope]);
 
   const matchingAlertsTotal = Math.max((total ?? 0) + liveOnlyCount, filteredAlerts.length);
   const visibleStart = filteredAlerts.length > 0 ? (page - 1) * limit + 1 : 0;
@@ -2267,8 +2279,9 @@ export default function AlertsPage() {
         </div>
 
         <AlertSheet
+          key={scope ?? 'unresolved'}
           alert={
-            selectedAlert && selectedAlertTenantRef.current === tenantId
+            scope && selectedAlert && selectedAlertScopeRef.current === scope
               ? (combinedAlerts.find((alert) =>
                   queryFilters.view !== 'events' &&
                   !queryFilters.alertId &&
@@ -2302,6 +2315,9 @@ function AlertSheet({
   const t = useTranslations('alerts');
   const severityLabel = useSeverityLabel();
   const warningCopy = useAlertWarningCopy();
+  const scope = useAuthenticatedScope();
+  const currentScopeRef = useRef(scope);
+  currentScopeRef.current = scope;
   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
   const [mediaFailed, setMediaFailed] = useState(false);
   const [mediaLoading, setMediaLoading] = useState(true);
@@ -2357,13 +2373,16 @@ function AlertSheet({
     setMediaDialog(null);
     setDeliveries(null);
     setDeliveriesFailed(false);
-    if (!deliveryEventId) {
+    if (!scope || !deliveryEventId) {
       return;
     }
     let cancelled = false;
+    const controller = new AbortController();
     setDeliveriesLoading(true);
-    fetch(`/web-api/alerts/${encodeURIComponent(deliveryEventId)}/deliveries`, {
+    authenticatedFetch(scope, `/web-api/alerts/${encodeURIComponent(deliveryEventId)}/deliveries`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal,
     })
       .then(async (response) => {
         // A failed load must not render as "no delivery configured" - this
@@ -2373,7 +2392,7 @@ function AlertSheet({
         return (await response.json()) as { data?: DeliveryProof[] };
       })
       .then((payload) => {
-        if (cancelled) return;
+        if (cancelled || currentScopeRef.current !== scope) return;
         // A 200 whose body is not the expected shape is still an unknown answer,
         // not an empty one.
         if (Array.isArray(payload.data)) {
@@ -2384,18 +2403,19 @@ function AlertSheet({
         }
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && currentScopeRef.current === scope) {
           setDeliveries(null);
           setDeliveriesFailed(true);
         }
       })
       .finally(() => {
-        if (!cancelled) setDeliveriesLoading(false);
+        if (!cancelled && currentScopeRef.current === scope) setDeliveriesLoading(false);
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [deliveryEventId]);
+  }, [scope, deliveryEventId]);
 
   return (
     <>

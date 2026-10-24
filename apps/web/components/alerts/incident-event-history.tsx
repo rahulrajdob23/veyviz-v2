@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { useAlertsStream } from '@/store/alertsStream';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 type SourceEvent = {
   id?: string;
@@ -21,23 +23,29 @@ export function IncidentEventHistory({
   detectionCount?: number;
 }) {
   const t = useTranslations('dashboard.alertSheet');
-  const [events, setEvents] = useState<SourceEvent[] | null>(null);
+  const scope = useAuthenticatedScope();
+  const currentScopeRef = useRef(scope);
+  currentScopeRef.current = scope;
+  const [result, setResult] = useState<{ scope: string; incidentId: string; events: SourceEvent[] } | null>(null);
+  const events = scope && result?.scope === scope && result.incidentId === incidentId ? result.events : null;
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const [retry, setRetry] = useState(0);
-  const connectionRevision = useAlertsStream((state) => state.connectionRevision);
+  const connectionRevision = useAlertsStream((state) =>
+    scope && state.scope === scope ? state.connectionRevision : 0,
+  );
 
   useEffect(() => {
-    setEvents(null);
-  }, [incidentId]);
+    setResult(null);
+  }, [scope, incidentId]);
 
   useEffect(() => {
-    if (!incidentId || !open) return;
+    if (!scope || !incidentId || !open) return;
     const controller = new AbortController();
     setFailed(false);
     setLoading(true);
-    fetch(`/web-api/alerts/incidents/${encodeURIComponent(incidentId)}`, {
+    authenticatedFetch(scope, `/web-api/alerts/incidents/${encodeURIComponent(incidentId)}`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
       signal: controller.signal,
@@ -47,20 +55,20 @@ export function IncidentEventHistory({
         return (await response.json()) as { sourceEvents?: SourceEvent[] };
       })
       .then((result) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || currentScopeRef.current !== scope) return;
         if (!Array.isArray(result.sourceEvents)) throw new Error('invalid_source_events');
-        setEvents(result.sourceEvents);
+        setResult({ scope, incidentId, events: result.sourceEvents });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted && currentScopeRef.current === scope) setFailed(true);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && currentScopeRef.current === scope) setLoading(false);
       });
     return () => controller.abort();
-  }, [incidentId, detectionCount, connectionRevision, open, retry]);
+  }, [scope, incidentId, detectionCount, connectionRevision, open, retry]);
 
-  if (!incidentId) return null;
+  if (!scope || !incidentId) return null;
 
   return (
     <details

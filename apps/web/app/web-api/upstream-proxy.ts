@@ -3,6 +3,7 @@ import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest, hasForbiddenQueryParams } from '@/app/web-api/request-guards';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { requestId } from '@/app/web-api/_shared';
+import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 
 const HTML_CONTENT_TYPE = 'text/html';
 
@@ -20,7 +21,7 @@ function extractBearerToken(req: NextRequest): string | null {
  */
 async function resolveAccessToken(req: NextRequest): Promise<string | NextResponse> {
   const bearerToken = extractBearerToken(req);
-  if (bearerToken) return bearerToken;
+  if (bearerToken && !req.headers.has(AUTHENTICATED_SCOPE_HEADER)) return bearerToken;
 
   const auth = await requireRequestAuth(req);
   if (auth instanceof NextResponse) return auth;

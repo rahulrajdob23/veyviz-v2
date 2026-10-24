@@ -107,7 +107,8 @@ import {
 import { downloadTextFile } from '@/lib/download-file';
 import { isRtlLocale } from '@/lib/i18n';
 import { normalizeId } from '@/lib/normalize-id';
-import { useAlertsStream } from '@/store/alertsStream';
+import { EMPTY_ALERT_ROWS, useAlertsStream } from '@/store/alertsStream';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { cn } from '@/lib/utils';
 
 const DEFAULT_LIMIT = 20;
@@ -844,7 +845,10 @@ export default function LnprPage() {
     locale,
   }), [cameras, agents, zones, sessionStatus, session?.tenant, camerasLoading, camerasStale, camerasError, agentsLoading, agentsStale, agentsError, zonesLoading, zonesStale, zonesError, locale]);
   const { taxonomyByKey, isTaxonomyTrusted } = useAlertTaxonomy();
-  const liveAlertRows = useAlertsStream((state) => state.rows);
+  const realtimeScope = useAuthenticatedScope();
+  const liveAlertRows = useAlertsStream((state) =>
+    realtimeScope && state.scope === realtimeScope ? state.rows : EMPTY_ALERT_ROWS,
+  );
   const connectAlertsStream = useAlertsStream((state) => state.connect);
   const disconnectAlertsStream = useAlertsStream((state) => state.disconnect);
   const { toast } = useToast();
@@ -984,9 +988,10 @@ export default function LnprPage() {
   }, [liveCameraId, liveViewOpen]);
 
   React.useEffect(() => {
-    connectAlertsStream();
-    return () => disconnectAlertsStream();
-  }, [connectAlertsStream, disconnectAlertsStream]);
+    if (!realtimeScope) return;
+    connectAlertsStream(realtimeScope);
+    return () => disconnectAlertsStream(realtimeScope);
+  }, [realtimeScope, connectAlertsStream, disconnectAlertsStream]);
 
   const selectedCamera = React.useMemo(
     () =>

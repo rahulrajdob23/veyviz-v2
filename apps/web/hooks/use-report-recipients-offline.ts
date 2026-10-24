@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import {
   flushReportRecipientsQueue,
   getReportRecipientsQueueCount,
@@ -40,11 +41,15 @@ type UseReportRecipientsOfflineResult = {
   loading: boolean;
   pendingSync: boolean;
   queueCount: number;
-  saveRecipients: (next: string[], assignments?: ReportRecipientSites[]) => Promise<'saved' | 'queued'>;
+  saveRecipients: (next: string[], assignments?: ReportRecipientSites[]) => Promise<'saved' | 'queued' | 'cancelled'>;
   saving: boolean;
 };
 
 export function useReportRecipientsOffline(scope: string): UseReportRecipientsOfflineResult {
+  const lifetime = React.useMemo(() => ({ scope, controller: new AbortController() }), [scope]);
+  const lifetimeRef = React.useRef(lifetime);
+  lifetimeRef.current = lifetime;
+  const isCurrent = React.useCallback(() => Boolean(scope) && lifetimeRef.current === lifetime && !lifetime.controller.signal.aborted, [scope, lifetime]);
   const [emails, setEmails] = React.useState<string[]>([]);
   const [recipientSites, setRecipientSites] = React.useState<ReportRecipientSites[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -53,17 +58,31 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
   const [pendingSync, setPendingSync] = React.useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = React.useState<number | null>(null);
   const [apiError, setApiError] = React.useState<LoadError | null>(null);
+  const [visibleLifetime, setVisibleLifetime] = React.useState(lifetime);
+  if (visibleLifetime !== lifetime) {
+    setVisibleLifetime(lifetime);
+    setEmails([]); setRecipientSites([]); setLoading(true); setSaving(false);
+    setQueueCount(0); setPendingSync(false); setLastUpdatedAt(null); setApiError(null);
+  }
+  React.useEffect(() => {
+    if (lifetime.controller.signal.aborted) lifetime.controller = new AbortController();
+    return () => lifetime.controller.abort();
+  }, [lifetime]);
 
   const refreshQueueCount = React.useCallback(async () => {
+    if (!isCurrent()) return;
     const count = await getReportRecipientsQueueCount(scope);
+    if (!isCurrent()) return;
     setQueueCount(count);
     setPendingSync(count > 0);
-  }, [scope]);
+  }, [scope, isCurrent]);
 
   const loadRecipients = React.useCallback(async () => {
+    if (!isCurrent()) return;
     setLoading(true);
 
     const snapshot = await getReportRecipientsSnapshot(scope);
+    if (!isCurrent()) return;
     if (snapshot) {
       setEmails(snapshot.emails);
       setRecipientSites(snapshot.recipientSites ?? []);
@@ -84,12 +103,14 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
             },
       );
       await refreshQueueCount();
+      if (!isCurrent()) return;
       setLoading(false);
       return;
     }
 
     try {
-      const response = await fetch('/web-api/reports/recipients', {
+      const response = await authenticatedFetch(scope, '/web-api/reports/recipients', {
+        signal: lifetime.controller.signal,
         cache: 'no-store',
         headers: { 'x-pwa-source': 'live' },
       });
@@ -100,6 +121,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       }
 
       const payload = (await response.json()) as unknown;
+      if (!isCurrent()) return;
       const normalized = normalizeEmails(payload);
       const assignments = normalizeRecipientSites(payload);
       setEmails(normalized);
@@ -117,6 +139,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       });
       await refreshQueueCount();
     } catch (error) {
+      if (!isCurrent()) return;
       const status =
         error &&
         typeof error === 'object' &&
@@ -125,6 +148,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
           : undefined;
 
       if (status === 403) {
+        setEmails([]); setRecipientSites([]); setLastUpdatedAt(null);
         setApiError({
           kind: 'access',
           message: 'Access denied (missing report.recipients.read permission).',
@@ -142,12 +166,13 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       }
       await refreshQueueCount();
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [refreshQueueCount, scope]);
+  }, [refreshQueueCount, scope, isCurrent, lifetime]);
 
   const saveRecipients = React.useCallback(
     async (next: string[], assignments?: ReportRecipientSites[]) => {
+      if (!isCurrent()) return 'cancelled';
       const previous = emails;
       const previousAssignments = recipientSites;
       const normalized = normalizeEmails(next);
@@ -159,6 +184,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       try {
         if (typeof window !== 'undefined' && !window.navigator.onLine) {
           await queueReportRecipientsUpdate(scope, normalized, assignments);
+          if (!isCurrent()) return 'cancelled';
           setPendingSync(true);
           setLastUpdatedAt(Date.now());
           setApiError({
@@ -166,10 +192,12 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
             message: 'Offline. The change is queued and will sync after reconnect.',
           });
           await refreshQueueCount();
+          if (!isCurrent()) return 'cancelled';
           return 'queued';
         }
 
-        const response = await fetch('/web-api/reports/recipients', {
+        const response = await authenticatedFetch(scope, '/web-api/reports/recipients', {
+          signal: lifetime.controller.signal,
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -186,6 +214,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
         }
 
         const payload = (await response.json()) as unknown;
+        if (!isCurrent()) return 'cancelled';
         const confirmed = normalizeEmails(payload);
         const nextEmails = confirmed;
         const confirmedAssignments = normalizeRecipientSites(payload);
@@ -203,10 +232,13 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
           recipientSites: confirmedAssignments,
         });
         await refreshQueueCount();
+        if (!isCurrent()) return 'cancelled';
         return 'saved';
       } catch (error) {
+        if (!isCurrent()) return 'cancelled';
         if (isTransientError(error)) {
           await queueReportRecipientsUpdate(scope, normalized, assignments);
+          if (!isCurrent()) return 'cancelled';
           setPendingSync(true);
           setLastUpdatedAt(Date.now());
           setApiError({
@@ -214,6 +246,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
             message: 'The API is unavailable. The change was queued for replay.',
           });
           await refreshQueueCount();
+          if (!isCurrent()) return 'cancelled';
           return 'queued';
         }
 
@@ -221,10 +254,10 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
         setRecipientSites(previousAssignments);
         throw error;
       } finally {
-        setSaving(false);
+        if (isCurrent()) setSaving(false);
       }
     },
-    [emails, recipientSites, refreshQueueCount, scope],
+    [emails, recipientSites, refreshQueueCount, scope, isCurrent, lifetime],
   );
 
   React.useEffect(() => {
@@ -239,8 +272,9 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       }
     };
     const handleOnline = () => {
-      void flushReportRecipientsQueue(scope).then(() => {
-        void loadRecipients();
+      if (!isCurrent()) return;
+      void flushReportRecipientsQueue(scope, lifetime.controller.signal, isCurrent).then(() => {
+        if (isCurrent()) void loadRecipients();
       });
     };
 
@@ -251,7 +285,7 @@ export function useReportRecipientsOffline(scope: string): UseReportRecipientsOf
       window.removeEventListener(PWA_QUEUE_EVENT, handleQueueChanged as EventListener);
       window.removeEventListener('online', handleOnline);
     };
-  }, [loadRecipients, refreshQueueCount, scope]);
+  }, [loadRecipients, refreshQueueCount, scope, isCurrent, lifetime]);
 
   return {
     apiError,

@@ -15,6 +15,7 @@ import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { useRouter } from 'next/navigation';
 import { useAlertsStream } from '@/store/alertsStream';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { normalizeId } from '@/lib/normalize-id';
 import { useStreamViewportDemand } from '@/hooks/use-stream-viewport-demand';
 import { useLocale, useTranslations } from 'next-intl';
@@ -87,7 +88,10 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     // Use the external cameraId (if present) to match alert stream keys.
     const primaryId = camera.cameraId ?? camera.id;
     const camKey = normalizeId(primaryId) || primaryId;
-    const newAlerts = useAlertsStream((state) => state.countsByCamera[camKey] ?? 0);
+    const scope = useAuthenticatedScope();
+    const newAlerts = useAlertsStream((state) =>
+      scope && state.scope === scope ? (state.countsByCamera[camKey] ?? 0) : 0,
+    );
     const healthState =
       camera.healthState ??
       (camera.status === 'offline'

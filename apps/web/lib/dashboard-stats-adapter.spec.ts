@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 let mockState: unknown;
-let mockRef: { current: unknown } | undefined;
+let mockRefs: { current: unknown }[] = [];
+let mockRefIndex = 0;
+let mockScope: string | null = 'tenant:actor:session-a';
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 let mockEffect: (() => void | (() => void)) | undefined;
 let mockCleanup: (() => void) | undefined;
 
@@ -15,7 +18,10 @@ jest.mock('react', () => ({
       },
     ];
   },
-  useRef: (initial: unknown) => (mockRef ??= { current: initial }),
+  useRef: (initial: unknown) => {
+    const index = mockRefIndex++ % 2;
+    return mockRefs[index] ??= { current: initial };
+  },
   useEffect: (effect: () => void | (() => void)) => {
     mockEffect = effect;
   },
@@ -140,7 +146,8 @@ async function flush() {
 
 async function mount(siteId: string, section: 'areas' | 'site-estimate-history' = 'areas') {
   mockState = undefined;
-  mockRef = undefined;
+  mockRefs = [];
+  mockRefIndex = 0;
   mockEffect = undefined;
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const state = useDashboardStatsStream(
@@ -163,6 +170,7 @@ describe('dashboard stats adapter and stream', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     SocketMock.instances = [];
+    mockScope = 'tenant:actor:session-a';
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -442,6 +450,58 @@ describe('dashboard stats adapter and stream', () => {
     expect(stateB).toMatchObject({ siteId: 'site-b', data: null });
     expect(mockState).toMatchObject({ siteId: 'site-b', data: null });
     if (typeof cleanupB === 'function') cleanupB();
+  });
+
+  it.each(['tenant-b:actor:session-a', 'tenant:other-actor:session-a', 'tenant:actor:session-b', null])(
+    'hides old data synchronously and rejects pre-cleanup frames after identity changes to %s', async (nextScope) => {
+      const a = await mount('demo-lobby');
+      mockState = { scope: mockScope, siteId: 'demo-lobby', status: 'live', data: { areas: [area], points: [] } };
+      mockScope = nextScope;
+      const next = useDashboardStatsStream('demo-lobby');
+      expect(next).toMatchObject({ data: null, scope: nextScope });
+      const beforeFrame = mockState;
+      a.socket.emit(streamFrame(a.socket, 'error', 0, { code: 'denied' }));
+      expect(mockState).toBe(beforeFrame);
+      if (typeof a.cleanup === 'function') a.cleanup();
+      const cleanup = (mockEffect as unknown as () => void | (() => void))();
+      await flush();
+      expect(mockState).toMatchObject({ data: null, scope: nextScope });
+      if (nextScope === null) expect(SocketMock.instances).toHaveLength(1);
+      if (typeof cleanup === 'function') cleanup();
+    },
+  );
+
+  it('rejects a delayed ticket before opening a socket after an identity switch', async () => {
+    let resolveTicket!: (value: unknown) => void;
+    global.fetch = jest.fn(() => new Promise((resolve) => { resolveTicket = resolve; })) as unknown as typeof fetch;
+    mockState = undefined;
+    mockRefs = [];
+    mockRefIndex = 0;
+    useDashboardStatsStream('demo-lobby');
+    const cleanup = (mockEffect as unknown as () => void | (() => void))();
+    mockScope = 'tenant:actor:session-b';
+    useDashboardStatsStream('demo-lobby');
+    resolveTicket({ ok: true, status: 200, json: async () => ({ ticket: 'old-ticket' }) });
+    await flush();
+    expect(SocketMock.instances).toHaveLength(0);
+    if (typeof cleanup === 'function') cleanup();
+  });
+
+  it('sends the captured scope and stops if the cookie session no longer matches it', async () => {
+    global.fetch = jest.fn(async (_input: unknown, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get('x-veyviz-auth-scope')).toBe(mockScope);
+      return { ok: false, status: 401 };
+    }) as unknown as typeof fetch;
+    mockState = undefined;
+    mockRefs = [];
+    mockRefIndex = 0;
+    useDashboardStatsStream('demo-lobby');
+    const cleanup = (mockEffect as unknown as () => void | (() => void))();
+    await flush();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(SocketMock.instances).toHaveLength(0);
+    expect(mockState).toMatchObject({ status: 'unavailable', data: null, scope: mockScope });
+    if (typeof cleanup === 'function') cleanup();
   });
 
   it('stops on a denied subscription and marks websocket loss as reconnecting', async () => {

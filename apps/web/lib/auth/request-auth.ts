@@ -13,6 +13,7 @@ import {
 import { refreshStoredAuthSession } from '@/lib/auth/keycloak';
 import { readNextAuthToken } from '@/lib/auth/nextauth-token';
 import { isLocalE2EAuthEnabled } from '@/lib/auth/local-e2e-auth';
+import { authenticatedScope, AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 import {
   consumeWebRateLimit,
   nextRequestRateLimitIdentifiers,
@@ -164,6 +165,15 @@ export async function requireRequestAuth(
     : [];
   const authMode = normalizedString(token.authMode) || undefined;
   const sessionHandle = sessionHandleFromToken(token);
+  const expectedScope = req.headers?.get(AUTHENTICATED_SCOPE_HEADER);
+  if (expectedScope !== null && expectedScope !== undefined && expectedScope !== authenticatedScope(
+    { tenant, subject, sessionHandle }, 'authenticated',
+  )) {
+    return NextResponse.json<AuthErrorResponse>(
+      { error: 'Session changed', message: 'Refresh your authenticated session before retrying.' },
+      { status: 409, headers: { [AUTHENTICATED_SCOPE_HEADER]: 'changed', 'Cache-Control': 'no-store' } },
+    );
+  }
 
   if (sessionHandle) {
     let stored = await readAuthSession(sessionHandle);

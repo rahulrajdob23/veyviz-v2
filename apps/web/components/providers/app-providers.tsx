@@ -12,6 +12,7 @@ import { PwaProvider } from '@/components/providers/pwa-provider';
 import { LocaleProvider } from '@/components/providers/locale-provider';
 import { EffectiveAccessProvider } from '@/components/providers/effective-access-provider';
 import { LegalAcceptanceProvider } from '@/components/providers/legal-acceptance-provider';
+import { AuthenticatedLifetime } from '@/components/providers/authenticated-lifetime';
 
 let workerPromise: Promise<void> | null = null;
 
@@ -44,7 +45,6 @@ async function enableMocking() {
 
   return workerPromise;
 }
-
 export function AppProviders({
   children,
   menuConfig,
@@ -62,6 +62,7 @@ export function AppProviders({
   return (
     <MenuConfigProvider value={menuConfig}>
       <SessionProvider>
+        <AuthenticatedLifetime>
         <LocaleProvider>
           <LegalAcceptanceProvider>
             <EffectiveAccessProvider>
@@ -77,6 +78,7 @@ export function AppProviders({
             </EffectiveAccessProvider>
           </LegalAcceptanceProvider>
         </LocaleProvider>
+        </AuthenticatedLifetime>
       </SessionProvider>
     </MenuConfigProvider>
   );

@@ -92,7 +92,8 @@ import {
   queuePolygonsReplace,
   setPolygonsSnapshot,
 } from '@/lib/pwa/polygons';
-import { buildPwaScope } from '@/lib/pwa/scope';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import {
   canReplaceCameraZones,
   zonesReadFrom,
@@ -1247,10 +1248,15 @@ export default function VideoCanvasOverlay() {
   const calibrationGeometryActiveRef = useRef(false);
   const captureFrameRef = useRef<(() => Promise<CapturedVideoFrame | null>) | null>(null);
   const { toast } = useToast();
-  const scope = useMemo(
-    () => buildPwaScope(session?.tenant, session?.user?.email),
-    [session?.tenant, session?.user?.email],
-  );
+  const scope = useAuthenticatedScope() ?? '';
+  const pwaLifetime = useMemo(() => ({ scope, controller: new AbortController() }), [scope]);
+  const pwaLifetimeRef = useRef(pwaLifetime);
+  pwaLifetimeRef.current = pwaLifetime;
+  const pwaCurrent = useCallback(() => Boolean(scope) && pwaLifetimeRef.current === pwaLifetime && !pwaLifetime.controller.signal.aborted, [scope, pwaLifetime]);
+  useEffect(() => {
+    if (pwaLifetime.controller.signal.aborted) pwaLifetime.controller = new AbortController();
+    return () => pwaLifetime.controller.abort();
+  }, [pwaLifetime]);
   const recoveryOwner = { user: session?.subject?.trim() ?? '', tenant: session?.tenant?.trim() ?? '' };
   const [recoveryAvailable, setRecoveryAvailable] = useState(false);
   const [recoveryCameraId, setRecoveryCameraId] = useState('');
@@ -1482,7 +1488,7 @@ export default function VideoCanvasOverlay() {
     criteria: 0,
     publish: 0,
   });
-  const requestCamera = `${sourceType}:${calibrationRegistryId ?? ''}`;
+  const requestCamera = JSON.stringify([scope, sourceType, calibrationRegistryId ?? '']);
   if (requestContextRef.current.camera !== requestCamera) {
     requestContextRef.current.camera = requestCamera;
     requestContextRef.current.epoch += 1;
@@ -1494,11 +1500,12 @@ export default function VideoCanvasOverlay() {
     const editGeneration = editGenerationRef.current;
     return {
       current: () =>
+        pwaCurrent() &&
         requestContextRef.current.epoch === epoch &&
         requestContextRef.current[operation] === requestId,
       unchanged: () => editGenerationRef.current === editGeneration,
     };
-  }, []);
+  }, [pwaCurrent]);
   const displayCalibration = calibrationPublished ?? calibrationDraft;
   const calibrationVersion = calibrationPublished?.calibrationVersion;
   const publishedShapesById = useMemo(
@@ -2263,14 +2270,15 @@ export default function VideoCanvasOverlay() {
 
   const refreshQueuedState = useCallback(
     async (cameraKey?: string) => {
+      if (!pwaCurrent()) return;
       if (!cameraKey) {
         setQueueCount(0);
         return;
       }
       const count = await getPolygonsQueueCount(scope, cameraKey);
-      setQueueCount(count);
+      if (pwaCurrent()) setQueueCount(count);
     },
-    [scope],
+    [scope, pwaCurrent],
   );
 
   useEffect(() => {
@@ -2317,7 +2325,7 @@ export default function VideoCanvasOverlay() {
   }, [selectedCameraId]);
 
   useEffect(() => {
-    if (!selectedCameraId || sourceType !== 'camera') {
+    if (!scope || !selectedCameraId || sourceType !== 'camera') {
       setRois([]);
       setRoisReadForCamera(ZONES_NOT_READ);
       void refreshQueuedState();
@@ -2333,6 +2341,7 @@ export default function VideoCanvasOverlay() {
 
     const loadRois = async () => {
       const snapshot = await getPolygonsSnapshot(scope, cameraKey);
+      if (!pwaCurrent()) return;
       if (!cancelled && snapshot && !calibrationGeometryActiveRef.current) {
         setRois(snapshot.rois);
       }
@@ -2349,8 +2358,9 @@ export default function VideoCanvasOverlay() {
       }
 
       try {
-        const response = await fetch(`/web-api/polygons?cameraId=${encodeURIComponent(cameraKey)}`);
+        const response = await authenticatedFetch(scope, `/web-api/polygons?cameraId=${encodeURIComponent(cameraKey)}`, { signal: pwaLifetime.controller.signal });
         const payload = (await response.json()) as { data?: unknown; items?: unknown };
+        if (!pwaCurrent()) return;
         if (!response.ok) {
           const error = new Error(`Status ${response.status}`) as Error & { status?: number };
           error.status = response.status;
@@ -2374,6 +2384,7 @@ export default function VideoCanvasOverlay() {
           updatedAt: Date.now(),
         });
       } catch (error) {
+        if (!pwaCurrent()) return;
         if (!cancelled && !snapshot && !calibrationGeometryActiveRef.current) {
           setRois([]);
         }
@@ -2399,10 +2410,12 @@ export default function VideoCanvasOverlay() {
     return () => {
       cancelled = true;
     };
-  }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType]);
+  }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType, pwaCurrent, pwaLifetime]);
 
   // Clear the previous camera's facts before the new selection can paint.
   useLayoutEffect(() => {
+    setQueueCount(0);
+    setSaving(false);
     setSavingCalibrationDraft(false);
     calibrationReadReadyRef.current = '';
     setPublishingCalibration(false);
@@ -2422,7 +2435,7 @@ export default function VideoCanvasOverlay() {
     setCalibrationReadiness(null);
     queueCriteriaDraftsRef.current.clear();
     previousSelectedRoiIdRef.current = null;
-    if (!calibrationRegistryId || sourceType !== 'camera') {
+    if (!scope || !calibrationRegistryId || sourceType !== 'camera') {
       setPublicationPending(false);
       setCalibrationError(null);
       setLoadingCalibrationReadiness(false);
@@ -2436,9 +2449,9 @@ export default function VideoCanvasOverlay() {
 
     try { setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId))); }
     catch { setPublicationPending(true); }
-    getCameraCalibration(calibrationRegistryId)
+    getCameraCalibration(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal })
       .then((payload) => {
-        if (cancelled) return;
+        if (cancelled || !pwaCurrent()) return;
         calibrationReadReadyRef.current = calibrationRegistryId;
         const draft = payload.data?.draft ?? null;
         const runtime = DrawingRuntimeCapabilitiesV2Schema.safeParse(
@@ -2462,7 +2475,7 @@ export default function VideoCanvasOverlay() {
         }
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (cancelled || !pwaCurrent()) return;
         const message = drawingRequestErrorMessage('load', UI_TEXT);
         setCalibrationDraft(null);
         setCalibrationPublished(null);
@@ -2473,13 +2486,13 @@ export default function VideoCanvasOverlay() {
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingCalibration(false);
+        if (!cancelled && pwaCurrent()) setLoadingCalibration(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [calibrationRegistryId, sourceType, scope, UI_TEXT]);
+  }, [calibrationRegistryId, sourceType, scope, UI_TEXT, pwaCurrent, pwaLifetime]);
 
   useEffect(() => {
     if (!calibrationDirty) return;
@@ -2516,7 +2529,7 @@ export default function VideoCanvasOverlay() {
   }, [UI_TEXT.unsavedChangesConfirm, calibrationDirty]);
 
   useEffect(() => {
-    if (!calibrationRegistryId || sourceType !== 'camera') {
+    if (!scope || !calibrationRegistryId || sourceType !== 'camera') {
       setCalibrationReadiness(null);
       setLoadingCalibrationReadiness(false);
       return;
@@ -2527,16 +2540,17 @@ export default function VideoCanvasOverlay() {
     setLoadingCalibrationReadiness(true);
 
     const refreshReadiness = async () => {
+      if (!pwaCurrent()) return;
       try {
-        const payload = await getCameraCalibrationReadiness(calibrationRegistryId);
-        if (!cancelled) setCalibrationReadiness(payload);
+        const payload = await getCameraCalibrationReadiness(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal });
+        if (!cancelled && pwaCurrent()) setCalibrationReadiness(payload);
       } catch (error) {
-        if (!cancelled) setCalibrationReadiness(null);
-        if (!cancelled && process.env.NODE_ENV === 'development') {
+        if (!cancelled && pwaCurrent()) setCalibrationReadiness(null);
+        if (!cancelled && pwaCurrent() && process.env.NODE_ENV === 'development') {
           console.warn('[Calibration readiness] load failed', error);
         }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && pwaCurrent()) {
           setLoadingCalibrationReadiness(false);
           timer = window.setTimeout(refreshReadiness, 5_000);
         }
@@ -2548,7 +2562,7 @@ export default function VideoCanvasOverlay() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [calibrationRegistryId, sourceType, calibrationPublished?.calibrationVersion]);
+  }, [calibrationRegistryId, sourceType, calibrationPublished?.calibrationVersion, scope, pwaCurrent, pwaLifetime]);
 
   useEffect(() => {
     if (!calibrationRegistryId || sourceType !== 'camera') {
@@ -2585,7 +2599,7 @@ export default function VideoCanvasOverlay() {
   }, [calibrationRegistryId, sourceType, calibrationPublished?.calibrationVersion]);
 
   useEffect(() => {
-    if (!calibrationRegistryId || sourceType !== 'camera' || !calibrationVersion) {
+    if (!scope || !calibrationRegistryId || sourceType !== 'camera' || !calibrationVersion) {
       setActiveCriteria([]);
       setLoadingCriteria(false);
       return;
@@ -2595,9 +2609,9 @@ export default function VideoCanvasOverlay() {
     setLoadingCriteria(true);
     const editGeneration = editGenerationRef.current;
 
-    getAiRuleCriteria(calibrationRegistryId, calibrationVersion)
+    getAiRuleCriteria(calibrationRegistryId, calibrationVersion, { scope, signal: pwaLifetime.controller.signal })
       .then((payload) => {
-        if (cancelled || editGenerationRef.current !== editGeneration) return;
+        if (cancelled || !pwaCurrent() || editGenerationRef.current !== editGeneration) return;
         setActiveCriteria(
           (payload.data ?? [])
             .filter((entry) => entry.active !== false && entry.criteria)
@@ -2605,28 +2619,29 @@ export default function VideoCanvasOverlay() {
         );
       })
       .catch((error) => {
-        if (!cancelled && editGenerationRef.current === editGeneration) setActiveCriteria([]);
+        if (!cancelled && pwaCurrent() && editGenerationRef.current === editGeneration) setActiveCriteria([]);
         if (process.env.NODE_ENV === 'development') {
           console.warn('[AI rule criteria] load failed', error);
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingCriteria(false);
+        if (!cancelled && pwaCurrent()) setLoadingCriteria(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [calibrationRegistryId, calibrationVersion, sourceType]);
+  }, [calibrationRegistryId, calibrationVersion, sourceType, scope, pwaCurrent, pwaLifetime]);
 
   useEffect(() => {
-    if (sourceType !== 'camera' || !selectedCameraId) {
+    if (!scope || sourceType !== 'camera' || !selectedCameraId) {
       return;
     }
 
     const cameraKey = resolveCameraKey(selectedCameraId);
     const handleOnline = () => {
-      void flushPolygonsQueue(scope, cameraKey).then(() => refreshQueuedState(cameraKey));
+      if (!pwaCurrent()) return;
+      void flushPolygonsQueue(scope, cameraKey, pwaLifetime.controller.signal, pwaCurrent).then(() => refreshQueuedState(cameraKey));
     };
     const handleQueueChanged = (event: Event) => {
       const detail = (event as CustomEvent<{ scope?: string }>).detail;
@@ -2641,7 +2656,7 @@ export default function VideoCanvasOverlay() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener(PWA_QUEUE_EVENT, handleQueueChanged as EventListener);
     };
-  }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType]);
+  }, [refreshQueuedState, resolveCameraKey, scope, selectedCameraId, sourceType, pwaCurrent, pwaLifetime]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -3295,7 +3310,7 @@ export default function VideoCanvasOverlay() {
 
   const persistRois = useCallback(
     async (nextRois: ROI[]) => {
-      if (!hasSource || sourceType !== 'camera') return 'blocked' as const;
+      if (!pwaCurrent() || !hasSource || sourceType !== 'camera') return 'blocked' as const;
       const cameraKey = resolveCameraKey(selectedCameraId);
       if (!cameraKey) {
         toast({
@@ -3319,7 +3334,9 @@ export default function VideoCanvasOverlay() {
       try {
         if (typeof window !== 'undefined' && !window.navigator.onLine) {
           await queuePolygonsReplace(scope, cameraKey, nextRois);
+          if (!pwaCurrent()) return 'blocked' as const;
           await refreshQueuedState(cameraKey);
+          if (!pwaCurrent()) return 'blocked' as const;
           toast({
             title: UI_TEXT.saveQueued,
             description: UI_TEXT.zonesSyncAfterReconnect,
@@ -3327,7 +3344,8 @@ export default function VideoCanvasOverlay() {
           return 'queued' as const;
         }
 
-        const response = await fetch('/web-api/polygons', {
+        const response = await authenticatedFetch(scope, '/web-api/polygons', {
+          signal: pwaLifetime.controller.signal,
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -3356,6 +3374,7 @@ export default function VideoCanvasOverlay() {
         }
 
         const payload = (await response.json()) as { saved?: number };
+        if (!pwaCurrent()) return 'blocked' as const;
         await setPolygonsSnapshot(scope, cameraKey, {
           cameraId: cameraKey,
           pending: false,
@@ -3365,6 +3384,7 @@ export default function VideoCanvasOverlay() {
           updatedAt: Date.now(),
         });
         await refreshQueuedState(cameraKey);
+        if (!pwaCurrent()) return 'blocked' as const;
         toast({
           title: UI_TEXT.saved,
           description: formatCanvasText(UI_TEXT.zonesSavedDescription, {
@@ -3373,9 +3393,12 @@ export default function VideoCanvasOverlay() {
         });
         return 'saved' as const;
       } catch (error) {
+        if (!pwaCurrent()) return 'blocked' as const;
         if (isRecoverableSaveError(error)) {
           await queuePolygonsReplace(scope, cameraKey, nextRois);
+          if (!pwaCurrent()) return 'blocked' as const;
           await refreshQueuedState(cameraKey);
+          if (!pwaCurrent()) return 'blocked' as const;
           toast({
             title: UI_TEXT.saveQueued,
             description: UI_TEXT.zonesReplayAfterReconnect,
@@ -3391,7 +3414,7 @@ export default function VideoCanvasOverlay() {
         });
         return 'failed' as const;
       } finally {
-        setSaving(false);
+        if (pwaCurrent()) setSaving(false);
       }
     },
     [
@@ -3401,6 +3424,8 @@ export default function VideoCanvasOverlay() {
       resolveCameraKey,
       roisReadForCamera,
       scope,
+      pwaCurrent,
+      pwaLifetime,
       selectedCameraId,
       sourceType,
       toast,
@@ -3477,6 +3502,7 @@ export default function VideoCanvasOverlay() {
       const payload = await createCameraCalibrationFrame(
         calibrationRegistryId,
         buildCalibrationFrameCreateInput(captured),
+        { scope, signal: pwaLifetime.controller.signal },
       );
       const frame = frameRecordToCalibrationFrame(payload.data);
       if (!request.current() || !request.unchanged()) return null;
@@ -3529,7 +3555,7 @@ export default function VideoCanvasOverlay() {
       try {
         const draft = await buildCalibrationDraftWithCurrentFrame();
         if (!draft || !request.current() || !request.unchanged()) return null;
-        const payload = await saveCameraCalibrationDraft(calibrationRegistryId, draft);
+        const payload = await saveCameraCalibrationDraft(calibrationRegistryId, draft, { scope, signal: pwaLifetime.controller.signal });
         if (!request.current()) return null;
         setCalibrationDraft(payload.data);
         if (request.unchanged()) {
@@ -3698,7 +3724,7 @@ export default function VideoCanvasOverlay() {
     const request = beginRequest('criteria');
     setSavingCriteria(true);
     try {
-      const response = await activateAiRuleCriteria(calibrationRegistryId, payload);
+      const response = await activateAiRuleCriteria(calibrationRegistryId, payload, { scope, signal: pwaLifetime.controller.signal });
       if (!request.current() || !request.unchanged()) return;
       setActiveCriteria((previous) => [
         ...previous.filter((criteria) => criteria.ruleId !== response.data.criteria.ruleId),
@@ -3736,6 +3762,7 @@ export default function VideoCanvasOverlay() {
   ]);
 
   const handlePublishCalibration = useCallback(async () => {
+    if (!pwaCurrent()) return;
     if (sourceType !== 'camera' || !calibrationRegistryId) {
       toast({
         title: UI_TEXT.noCamera,
@@ -3763,7 +3790,10 @@ export default function VideoCanvasOverlay() {
       if (pending) {
         // Resolve the unknown outcome before saving a newer draft or creating another identity.
         attemptedPublishRequestId = pending.publishRequestId;
-        recovered = await retryUncertainDrawingPublication(pending, input => publishCameraCalibration(calibrationRegistryId, input), () => clearPendingCameraPublication(scope, calibrationRegistryId));
+        recovered = await retryUncertainDrawingPublication(pending, input => {
+          if (!request.current()) throw new DOMException('Aborted', 'AbortError');
+          return publishCameraCalibration(calibrationRegistryId, input, { scope, signal: pwaLifetime.controller.signal });
+        }, () => { if (request.current()) clearPendingCameraPublication(scope, calibrationRegistryId); });
         if (!request.current()) return;
         setPublicationPending(false);
       }
@@ -3784,9 +3814,9 @@ export default function VideoCanvasOverlay() {
       const payload =
         recovered && pending?.expectedDraftUpdatedAt === draft.audit.updatedAt
           ? recovered
-          : await publishCameraCalibration(calibrationRegistryId, publication);
-      clearPendingCameraPublication(scope, calibrationRegistryId);
+          : await publishCameraCalibration(calibrationRegistryId, publication, { scope, signal: pwaLifetime.controller.signal });
       if (!request.current()) return;
+      clearPendingCameraPublication(scope, calibrationRegistryId);
       setPublicationPending(false);
       setCalibrationPublished(payload.data);
       if (request.unchanged()) {
@@ -3810,6 +3840,7 @@ export default function VideoCanvasOverlay() {
         }),
       });
     } catch (error) {
+      if (!request.current()) return;
       const status = (error as { status?: number }).status;
       if (
         attemptedPublishRequestId &&
@@ -3835,6 +3866,7 @@ export default function VideoCanvasOverlay() {
     }
   }, [
     scope,
+    pwaCurrent,
     UI_TEXT,
     beginRequest,
     calibrationDirty,

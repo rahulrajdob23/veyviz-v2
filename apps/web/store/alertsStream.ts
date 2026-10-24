@@ -38,24 +38,39 @@ export type AlertRow = {
 };
 
 type State = {
+  scope: string | null;
   connected: boolean;
   connectionRevision: number;
   rows: AlertRow[];
   countsByCamera: Record<string, number>;
-  connect: () => void;
-  disconnect: () => void;
+  connect: (scope: string) => void;
+  disconnect: (scope: string) => void;
   clear: () => void;
 };
 
 const WS_URL = resolveWebSocketUrl(process.env.NEXT_PUBLIC_ALERTS_WS, '/ws/alerts');
+export const EMPTY_ALERT_ROWS: AlertRow[] = [];
 
-export const useAlertsStream = create<State>((set) => {
+export const useAlertsStream = create<State>((set, get) => {
   let ws: WebSocket | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let connectInFlight = false;
   let connectGeneration = 0;
   let manuallyClosed = false;
   let subscriberCount = 0;
+
+  const reset = (scope: string | null) => {
+    manuallyClosed = true;
+    connectGeneration += 1;
+    connectInFlight = false;
+    subscriberCount = 0;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    const oldSocket = ws;
+    ws = null;
+    oldSocket?.close();
+    set({ scope, connected: false, connectionRevision: 0, rows: [], countsByCamera: {} });
+  };
 
   const ensureConnected = () => {
     if (typeof window === 'undefined') {
@@ -65,29 +80,35 @@ export const useAlertsStream = create<State>((set) => {
     connectInFlight = true;
     manuallyClosed = false;
     const generation = ++connectGeneration;
+    const scope = get().scope;
+    const isCurrent = () => generation === connectGeneration && scope === get().scope && !manuallyClosed;
 
     // Do not send bearer tokens in the WebSocket handshake.
     // Instead, request a short-lived ticket from the server and use that as the subprotocol.
     void (async () => {
-      const ticket = await fetchWsTicket('alerts');
-      if (generation !== connectGeneration || manuallyClosed) {
+      const ticket = await fetchWsTicket('alerts', undefined, scope);
+      if (!isCurrent()) return;
+      if (!ticket) {
         connectInFlight = false;
+        set({ connected: false, rows: [], countsByCamera: {} });
         return;
       }
-      if (!ticket) {
+
+      try {
+        ws = new WebSocket(WS_URL, [`ticket.${ticket}`]);
+      } catch {
         connectInFlight = false;
         set({ connected: false });
         return;
       }
-
-      ws = new WebSocket(WS_URL, [`ticket.${ticket}`]);
+      const activeSocket = ws;
       connectInFlight = false;
       ws.onopen = () => {
-        if (generation !== connectGeneration) return;
+        if (!isCurrent() || ws !== activeSocket) return;
         set((state) => ({ connected: true, connectionRevision: state.connectionRevision + 1 }));
       };
       ws.onclose = () => {
-        if (generation !== connectGeneration) {
+        if (!isCurrent() || ws !== activeSocket) {
           return;
         }
         set({ connected: false });
@@ -103,6 +124,7 @@ export const useAlertsStream = create<State>((set) => {
         }, 5000);
       };
       ws.onmessage = (ev) => {
+        if (!isCurrent() || ws !== activeSocket) return;
         try {
           const msg = JSON.parse(ev.data);
           if (msg?.kind === 'alert' && typeof msg.cameraId === 'string') {
@@ -232,31 +254,26 @@ export const useAlertsStream = create<State>((set) => {
     })();
   };
 
-  const connect = () => {
+  const connect = (scope: string) => {
+    if (!scope) return;
+    if (get().scope !== scope) reset(scope);
     subscriberCount += 1;
     ensureConnected();
   };
 
-  const disconnect = () => {
+  const disconnect = (scope: string) => {
+    if (get().scope !== scope) return;
     subscriberCount = Math.max(0, subscriberCount - 1);
     if (subscriberCount > 0) {
       return;
     }
-    manuallyClosed = true;
-    connectGeneration += 1;
-    connectInFlight = false;
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-    ws?.close();
-    ws = null;
-    set({ connected: false });
+    reset(null);
   };
 
   const clear = () => set({ rows: [], countsByCamera: {} });
 
   return {
+    scope: null,
     connected: false,
     connectionRevision: 0,
     rows: [],

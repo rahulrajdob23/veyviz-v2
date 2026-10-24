@@ -44,6 +44,7 @@ import { refreshStoredAuthSession } from './keycloak';
 import { readNextAuthToken } from './nextauth-token';
 import { requireRequestAuth } from './request-auth';
 import { consumeWebRateLimit } from '@/lib/server/rate-limit';
+import { authenticatedScope, AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 
 const readNextAuthTokenMock = readNextAuthToken as jest.Mock;
 const readAuthSessionMock = readAuthSession as jest.Mock;
@@ -104,6 +105,26 @@ describe('requireRequestAuth', () => {
     expect(acquireRefreshLockMock).not.toHaveBeenCalled();
     expect(touchAuthSessionMock).toHaveBeenCalledWith('session-handle', stored);
     expect(refreshStoredAuthSessionMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['foreign tenant', { tenant: 'other' }],
+    ['another user', { subject: 'other' }],
+    ['another login', { sessionHandle: 'other' }],
+  ] as const)('rejects a captured %s before reading credentials or forwarding data', async (_label, changed) => {
+    const expected = authenticatedScope({ tenant: 'demo', subject: 'user-1', sessionHandle: 'session-handle', ...changed }, 'authenticated');
+    const response = await requireRequestAuth({ headers: new Headers({ [AUTHENTICATED_SCOPE_HEADER]: expected! }) } as never);
+    expect(response).toMatchObject({ status: 409 });
+    expect((response as Response).headers.get(AUTHENTICATED_SCOPE_HEADER)).toBe('changed');
+    expect(readAuthSessionMock).not.toHaveBeenCalled();
+    expect(touchAuthSessionMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts an exact browser lifetime without changing legacy machine admission', async () => {
+    readAuthSessionMock.mockResolvedValue(buildStoredSession());
+    const expected = authenticatedScope({ tenant: 'demo', subject: 'user-1', sessionHandle: 'session-handle' }, 'authenticated');
+    const response = await requireRequestAuth({ headers: new Headers({ [AUTHENTICATED_SCOPE_HEADER]: expected! }) } as never);
+    expect(response).toMatchObject({ subject: 'user-1', tenant: 'demo', accessToken: 'access-token' });
   });
 
   it('returns a 429 Retry-After response before auth when the BFF limit is exhausted', async () => {

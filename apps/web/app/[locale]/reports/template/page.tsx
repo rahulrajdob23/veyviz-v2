@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useSites } from '@/hooks/use-mock-data';
 import { Link } from '@/i18n/navigation';
@@ -113,6 +115,7 @@ function TemplateInner() {
   const tFacts = useTranslations('reports.page');
   const tScope = useTranslations('analytics.page.incidentPeriod');
   const { status } = useSession();
+  const authenticatedScope = useAuthenticatedScope();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canPreviewTemplate = hasAccess(access, REPORT_TEMPLATE_ACCESS);
   const canFetchTemplatePreview = canFetchProtectedFrontendData({
@@ -122,12 +125,14 @@ function TemplateInner() {
     matcher: REPORT_TEMPLATE_ACCESS,
   });
   const params = useSearchParams();
-  const { siteId, requestSiteId } = useGlobalSiteScope();
+  const { siteId, requestSiteId, ready: siteReady } = useGlobalSiteScope();
   const { sites } = useSites({ enabled: canFetchTemplatePreview });
   const selectedSite = sites.find(row => row.id === requestSiteId);
-  const scopeRef = useRef(siteId);
-  scopeRef.current = siteId;
-  const previousSite = useRef(siteId);
+  const scope = useMemo(() => ({ authenticatedScope, siteId, requestSiteId, siteReady }),
+    [authenticatedScope, siteId, requestSiteId, siteReady]);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const [visibleScope, setVisibleScope] = useState(scope);
   const previewAbort = useRef<AbortController>();
   const headless = useMemo(
     () => params?.get('headless') === '1' || params?.get('embed') === '1',
@@ -148,8 +153,21 @@ function TemplateInner() {
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState<string>();
 
+  // Clear HTML/facts before commit, including when the next login has the same site.
+  if (visibleScope !== scope) {
+    setVisibleScope(scope);
+    initialKey.current = undefined;
+    pendingPreview.current = undefined;
+    setPreviewKey(undefined);
+    setData(null);
+    setHtml('');
+    setError(null);
+    setLoading(false);
+    setLastRefreshedAt(null);
+  }
+
   const loadPreview = async (nextFilters = filters) => {
-    if (!canFetchTemplatePreview) {
+    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || !canFetchTemplatePreview) {
       return;
     }
     setLoading(true);
@@ -157,8 +175,7 @@ function TemplateInner() {
     previewAbort.current?.abort();
     const controller = new AbortController();
     previewAbort.current = controller;
-    const requestedSite = siteId;
-    const isCurrent = () => !controller.signal.aborted && scopeRef.current === requestedSite;
+    const isCurrent = () => !controller.signal.aborted && scopeRef.current === scope;
     try {
       const request = buildDashboardReportTemplateRequest({
         windowMinutes: nextFilters.windowMinutes,
@@ -180,7 +197,7 @@ function TemplateInner() {
         dataUrl.searchParams.set('site', request.site);
       }
 
-      const dataRes = await fetch(dataUrl.toString(), {
+      const dataRes = await authenticatedFetch(authenticatedScope, dataUrl.toString(), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
@@ -212,6 +229,10 @@ function TemplateInner() {
       setLastRefreshedAt(new Date().toLocaleString());
     } catch (err) {
       if (!isCurrent()) return;
+      setData(null);
+      setHtml('');
+      setPreviewKey(undefined);
+      setLastRefreshedAt(null);
       const reason = err instanceof RangeError ? 'invalidTimezone' : err instanceof Error ? err.message : '';
       setError(
         reason === 'reportUnavailable' || reason === 'previewUnavailable' || reason === 'invalidTimezone'
@@ -224,22 +245,13 @@ function TemplateInner() {
   };
 
   useEffect(() => {
-    if (previousSite.current !== siteId) {
-      previousSite.current = siteId;
-      initialKey.current = undefined;
-      pendingPreview.current = undefined;
-      setPreviewKey(undefined);
-      setData(null);
-      setHtml('');
-      setLastRefreshedAt(null);
-    }
-    if (!canFetchTemplatePreview) {
+    if (!authenticatedScope || !siteReady || !canFetchTemplatePreview) {
       return;
     }
     void loadPreview();
     return () => previewAbort.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canFetchTemplatePreview, siteId]);
+  }, [authenticatedScope, siteReady, canFetchTemplatePreview, scope]);
 
   const summary = buildSummary(data, locale);
   const operatorFacts = data?.operatorFacts;
@@ -265,10 +277,11 @@ function TemplateInner() {
   };
 
   const handlePrint = () => {
+    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || visibleScope !== scope) return;
     iframeRef.current?.contentWindow?.print();
   };
 
-  if (status === 'loading' || accessLoading) {
+  if (status === 'loading' || accessLoading || (status === 'authenticated' && (!authenticatedScope || !siteReady))) {
     return <div className="text-muted-foreground p-8 text-sm">{t('loading')}</div>;
   }
 

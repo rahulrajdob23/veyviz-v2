@@ -1,5 +1,5 @@
-const LAST_URL_PREFIX = 'veyviz:alerts:last-url:';
-const ACTIVE_TENANT_KEY = 'veyviz:alerts:active-tenant';
+const LAST_URL_PREFIX = 'veyviz:alerts:last-url:v2:';
+const ACTIVE_SCOPE_KEY = 'veyviz:alerts:active-scope';
 
 const SCOPE_PARAMS = [
   'alertId',
@@ -18,25 +18,8 @@ const SCOPE_PARAMS = [
   'zoneId',
 ];
 
-function tenantKey(tenant: string) {
-  return `${LAST_URL_PREFIX}${encodeURIComponent(tenant.trim().toLowerCase())}`;
-}
-
-export function resolveAlertsTenant(sessionTenant?: string | null) {
-  const authenticatedTenant = sessionTenant?.trim();
-  if (authenticatedTenant) return authenticatedTenant;
-  if (typeof document === 'undefined') return null;
-  const cookie = document.cookie
-    .split(';')
-    .map((item) => item.trim())
-    .find((item) => item.startsWith('vv_tenant='))
-    ?.slice('vv_tenant='.length);
-  if (!cookie) return null;
-  try {
-    return decodeURIComponent(cookie) || null;
-  } catch {
-    return null;
-  }
+function scopeKey(scope: string) {
+  return `${LAST_URL_PREFIX}${encodeURIComponent(scope)}`;
 }
 
 export function hasExplicitAlertsScope(params: URLSearchParams) {
@@ -66,42 +49,49 @@ export function resolveAlertsSearch(currentSearch: string, rememberedSearch?: st
   return resolved.toString();
 }
 
-export function readRememberedAlertsUrl(tenant: string) {
+export function readRememberedAlertsUrl(scope: string | null) {
+  if (!scope) return null;
   try {
-    return localStorage.getItem(tenantKey(tenant));
+    return localStorage.getItem(scopeKey(scope));
   } catch {
     return null;
   }
 }
 
-export function rememberAlertsUrl(tenant: string, search: string) {
+export function rememberAlertsUrl(scope: string | null, search: string) {
+  if (!scope) return;
   try {
-    if (search) localStorage.setItem(tenantKey(tenant), search);
-    else localStorage.removeItem(tenantKey(tenant));
+    if (search) localStorage.setItem(scopeKey(scope), search);
+    else localStorage.removeItem(scopeKey(scope));
   } catch {
     // URL state still works when browser storage is unavailable.
   }
 }
 
-export function clearRememberedAlertsUrl(tenant: string) {
+export function clearRememberedAlertsUrl(legacyTenant?: string) {
   try {
-    localStorage.removeItem(tenantKey(tenant));
-    if (sessionStorage.getItem(ACTIVE_TENANT_KEY) === tenant) {
-      sessionStorage.removeItem(ACTIVE_TENANT_KEY);
+    const activeScope = sessionStorage.getItem(ACTIVE_SCOPE_KEY);
+    if (activeScope) localStorage.removeItem(scopeKey(activeScope));
+    sessionStorage.removeItem(ACTIVE_SCOPE_KEY);
+    if (legacyTenant) {
+      localStorage.removeItem(`veyviz:alerts:last-url:${encodeURIComponent(legacyTenant.trim().toLowerCase())}`);
     }
+    sessionStorage.removeItem('veyviz:alerts:active-tenant');
   } catch {
     // Logout remains best-effort when browser storage is unavailable.
   }
 }
 
-export function clearPreviousTenantAlertsUrl(tenant: string) {
+export function clearPreviousAlertsScope(scope: string) {
   try {
-    const previousTenant = sessionStorage.getItem(ACTIVE_TENANT_KEY);
-    if (previousTenant && previousTenant !== tenant) {
-      localStorage.removeItem(tenantKey(previousTenant));
+    const previousScope = sessionStorage.getItem(ACTIVE_SCOPE_KEY);
+    if (previousScope && previousScope !== scope) {
+      localStorage.removeItem(scopeKey(previousScope));
     }
-    sessionStorage.setItem(ACTIVE_TENANT_KEY, tenant);
+    sessionStorage.setItem(ACTIVE_SCOPE_KEY, scope);
+    return Boolean(previousScope && previousScope !== scope);
   } catch {
-    // Tenant isolation still follows the authenticated URL scope.
+    // Storage is optional; the authenticated scope still gates reads.
+    return false;
   }
 }

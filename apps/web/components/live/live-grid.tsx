@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
 import { prepareLiveNetwork, invalidateLiveNetwork } from '@/components/webrtc/WebRTCPlayer';
-import { useSession } from 'next-auth/react';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import PTZPad from '@/components/PTZPad';
 import { Button } from '@/components/ui/button';
@@ -63,9 +63,7 @@ export function LiveGrid() {
       camera.streamCapabilities,
     ]),
   );
-  const { data: session } = useSession();
-  const networkScope =
-    session?.tenant && session?.sessionHandle ? `${session.tenant}:${session.sessionHandle}` : '';
+  const networkScope = useAuthenticatedScope();
   useEffect(() => {
     const prepare = () => {
       invalidateLiveNetwork();

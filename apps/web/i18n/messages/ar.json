@@ -668,13 +668,20 @@
     },
     "auth": {
       "signingInTitle": "جارٍ تسجيل دخولك...",
-      "signingInDescription": "يتم التحقق من جلستك وصلاحياتك."
+      "signingInDescription": "يتم التحقق من جلستك وصلاحياتك.",
+      "siteLoadingTitle": "جارٍ التحقق من صلاحية الوصول إلى المواقع",
+      "siteErrorTitle": "تعذر التحقق من صلاحية الوصول إلى المواقع",
+      "siteRetry": "حاول مرة أخرى",
+      "siteLoadingDescription": "بانتظار مواقعك المصرح بها. إذا استمر الانتظار، حدّث الصفحة أو سجّل الدخول مجددًا.",
+      "siteUnavailableTitle": "هذا الموقع غير متاح لحسابك",
+      "siteUnavailableDescription": "اختر موقعًا مصرحًا به أو كل المواقع من قائمة المواقع للمتابعة."
     },
     "topBar": {
       "toggleNavigation": "تبديل التنقل",
       "navigationTitle": "التنقل",
       "navigationDescription": "لوحة التنقل الرئيسية للتطبيق.",
       "loadingSites": "جارٍ تحميل المواقع...",
+      "siteUnavailable": "اختر موقعًا مصرحًا به",
       "allSites": "كل المواقع",
       "registerMe": "سجّلني",
       "sitesNeedRegistration": "{count} موقع بحاجة إلى تسجيل",

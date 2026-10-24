@@ -9,6 +9,7 @@ import {
   type QueueRecord,
 } from '@/lib/pwa/indexed-db';
 import { PWA_QUEUE_EVENT } from '@/lib/pwa/events';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 const SNAPSHOT_PREFIX = 'polygons:snapshot:';
 const QUEUE_KIND = 'polygons-put';
@@ -328,8 +329,11 @@ export async function queuePolygonsReplace(scope: string, cameraId: string, rois
   notifyQueueChanged(scope);
 }
 
-async function replayItem(entry: QueueRecord<PolygonQueuePayload>) {
-  const response = await fetch('/web-api/polygons', {
+async function replayItem(entry: QueueRecord<PolygonQueuePayload>, signal?: AbortSignal, isCurrent = () => true) {
+  const check = () => { if (signal?.aborted || !isCurrent()) throw new DOMException('Aborted', 'AbortError'); };
+  check();
+  const response = await authenticatedFetch(entry.scope, '/web-api/polygons', {
+    signal,
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -341,6 +345,7 @@ async function replayItem(entry: QueueRecord<PolygonQueuePayload>) {
     }),
   });
 
+  check();
   if (!response.ok) {
     await putQueueRecord({
       ...entry,
@@ -358,11 +363,12 @@ async function replayItem(entry: QueueRecord<PolygonQueuePayload>) {
     source: 'server',
     updatedAt: Date.now(),
   });
+  check();
   await removeQueueRecord(entry.id);
 }
 
-export async function flushPolygonsQueue(scope: string, cameraId?: string) {
-  if (typeof window === 'undefined' || !window.navigator.onLine) {
+export async function flushPolygonsQueue(scope: string, cameraId?: string, signal?: AbortSignal, isCurrent = () => true) {
+  if (!scope || signal?.aborted || !isCurrent() || typeof window === 'undefined' || !window.navigator.onLine) {
     return { failed: 0, flushed: 0 };
   }
 
@@ -371,10 +377,12 @@ export async function flushPolygonsQueue(scope: string, cameraId?: string) {
   let failed = 0;
 
   for (const entry of entries) {
+    if (signal?.aborted || !isCurrent()) break;
     try {
-      await replayItem(entry);
+      await replayItem(entry, signal, isCurrent);
       flushed += 1;
     } catch {
+      if (signal?.aborted || !isCurrent()) break;
       failed += 1;
       break;
     }

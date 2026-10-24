@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import { createServiceWorkerUpdateCoordinator } from '@/lib/pwa/service-worker-update';
-import { useSession } from 'next-auth/react';
-import { buildPwaScope } from '@/lib/pwa/scope';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import {
   PWA_QUEUE_EVENT,
   flushReportRecipientsQueue,
@@ -21,6 +20,7 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 type PwaContextValue = {
+  scope: string | null;
   canInstall: boolean;
   installApp: () => Promise<boolean>;
   isInstalled: boolean;
@@ -34,6 +34,7 @@ type PwaContextValue = {
 };
 
 const PwaContext = React.createContext<PwaContextValue>({
+  scope: null,
   canInstall: false,
   installApp: async () => false,
   isInstalled: false,
@@ -82,44 +83,57 @@ function isPwaRegistrationEnabled() {
 }
 
 export function PwaProvider({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
-  const scope = React.useMemo(
-    () => buildPwaScope(session?.tenant, session?.user?.email),
-    [session?.tenant, session?.user?.email],
-  );
+  const scope = useAuthenticatedScope();
+  const lifetime = React.useMemo(() => ({ scope, controller: new AbortController() }), [scope]);
+  const lifetimeRef = React.useRef(lifetime);
+  lifetimeRef.current = lifetime;
   const [isOnline, setIsOnline] = React.useState(true);
   const [isInstalled, setIsInstalled] = React.useState(false);
   const [browserInstallSupported, setBrowserInstallSupported] = React.useState(false);
   const [queueCount, setQueueCount] = React.useState(0);
   const [syncing, setSyncing] = React.useState(false);
+  const [visibleLifetime, setVisibleLifetime] = React.useState(lifetime);
+  if (visibleLifetime !== lifetime) {
+    setVisibleLifetime(lifetime);
+    setQueueCount(0);
+    setSyncing(false);
+  }
   const [updateAvailable, setUpdateAvailable] = React.useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
     React.useState<BeforeInstallPromptEvent | null>(null);
   const registrationRef = React.useRef<ServiceWorkerRegistration | null>(null);
   const updateCoordinatorRef = React.useRef(createServiceWorkerUpdateCoordinator());
 
+  React.useEffect(() => {
+    if (lifetime.controller.signal.aborted) lifetime.controller = new AbortController();
+    return () => lifetime.controller.abort();
+  }, [lifetime]);
+
   const refreshQueueState = React.useCallback(async () => {
+    if (!scope || lifetimeRef.current !== lifetime || lifetime.controller.signal.aborted) return;
     const [reportRecipientsQueueCount, polygonsQueueCount] = await Promise.all([
       getReportRecipientsQueueCount(scope),
       getPolygonsQueueCount(scope),
     ]);
-    setQueueCount(reportRecipientsQueueCount + polygonsQueueCount);
-  }, [scope]);
+    if (lifetimeRef.current === lifetime && !lifetime.controller.signal.aborted) setQueueCount(reportRecipientsQueueCount + polygonsQueueCount);
+  }, [scope, lifetime]);
 
   const flushQueue = React.useCallback(async () => {
-    if (!scope || typeof window === 'undefined' || !window.navigator.onLine) {
+    const isCurrent = () => lifetimeRef.current === lifetime && !lifetime.controller.signal.aborted;
+    if (!scope || !isCurrent() || typeof window === 'undefined' || !window.navigator.onLine) {
       await refreshQueueState();
       return;
     }
 
     setSyncing(true);
     try {
-      await Promise.all([flushReportRecipientsQueue(scope), flushPolygonsQueue(scope)]);
+      await Promise.all([flushReportRecipientsQueue(scope, lifetime.controller.signal, isCurrent), flushPolygonsQueue(scope, undefined, lifetime.controller.signal, isCurrent)]);
     } finally {
+      if (!isCurrent()) return;
       setSyncing(false);
       await refreshQueueState();
     }
-  }, [refreshQueueState, scope]);
+  }, [refreshQueueState, scope, lifetime]);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -237,6 +251,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   return (
     <PwaContext.Provider
       value={{
+        scope,
         canInstall: Boolean(deferredInstallPrompt) && !isInstalled,
         installApp,
         isInstalled,

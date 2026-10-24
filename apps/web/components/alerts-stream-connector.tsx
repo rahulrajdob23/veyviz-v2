@@ -4,20 +4,22 @@ import { useEffect } from 'react';
 import { useAlertsStream } from '@/store/alertsStream';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { hasDirectAccess } from '@/lib/access-control';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 
 export default function AlertsStreamConnector() {
+  const scope = useAuthenticatedScope();
   const { access, loading } = useEffectiveAccess();
   const canUseRealtime = hasDirectAccess(access, { any: ['ws.tickets.execute'] });
   const connect = useAlertsStream((state) => state.connect);
   const disconnect = useAlertsStream((state) => state.disconnect);
 
   useEffect(() => {
-    if (loading || !canUseRealtime) return;
-    connect();
+    if (!scope || loading || !canUseRealtime) return;
+    connect(scope);
     return () => {
-      disconnect();
+      disconnect(scope);
     };
-  }, [loading, canUseRealtime, connect, disconnect]);
+  }, [scope, loading, canUseRealtime, connect, disconnect]);
 
   return null;
 }
