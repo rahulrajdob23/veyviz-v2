@@ -2,23 +2,25 @@
 
 import * as React from 'react';
 import { useSession } from 'next-auth/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { AUTHENTICATED_SCOPE_CHANGED_EVENT } from '@/lib/authenticated-scope';
 import { installAuthenticatedFetch } from '@/lib/authenticated-fetch-adapter';
 
 export function AuthenticatedLifetime({ children }: { children: React.ReactNode }) {
   const scope = useAuthenticatedScope();
+  const locale = useLocale();
+  const installationKey = JSON.stringify([scope, locale]);
   const { update } = useSession();
   const t = useTranslations('shell.auth');
   const [blocked, setBlocked] = React.useState(false);
   const [installedScope, setInstalledScope] = React.useState<string | null>();
   const synchronizing = React.useRef(false);
   React.useLayoutEffect(() => {
-    const remove = installAuthenticatedFetch(scope);
-    setInstalledScope(scope);
+    const remove = installAuthenticatedFetch(scope, locale);
+    setInstalledScope(installationKey);
     return remove;
-  }, [scope]);
+  }, [scope, locale]);
   React.useEffect(() => {
     const synchronize = () => {
       if (synchronizing.current) return;
@@ -30,7 +32,7 @@ export function AuthenticatedLifetime({ children }: { children: React.ReactNode 
     window.addEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, synchronize);
     return () => window.removeEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, synchronize);
   }, [update]);
-  if (blocked || installedScope !== scope) {
+  if (blocked || installedScope !== installationKey) {
     return <div role="status" className="p-8">{t('signingInDescription')}</div>;
   }
   // Remount providers and page-local state before a new login can render old results.

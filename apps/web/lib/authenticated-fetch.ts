@@ -1,6 +1,6 @@
 import { AUTHENTICATED_SCOPE_HEADER, AUTHENTICATED_SCOPE_CHANGED_EVENT } from './authenticated-scope';
 
-function requestHeaders(input: RequestInfo | URL, init?: RequestInit) {
+export function getRequestHeaders(input: RequestInfo | URL, init?: RequestInit) {
   const headers: Record<string, string> = {};
   const copy = (source?: HeadersInit) => {
     if (Array.isArray(source)) {
@@ -23,7 +23,7 @@ function requestUrl(input: RequestInfo | URL) {
 }
 
 export function getAuthenticatedRequestScope(input: RequestInfo | URL, init?: RequestInit) {
-  return requestHeaders(input, init)[AUTHENTICATED_SCOPE_HEADER];
+  return getRequestHeaders(input, init)[AUTHENTICATED_SCOPE_HEADER];
 }
 
 export function isCookieSessionApiRequest(input: RequestInfo | URL) {
@@ -45,7 +45,7 @@ export async function authenticatedFetch(
   if (url.origin !== origin || !/^\/(web-api|api)\//.test(url.pathname)) {
     throw new Error('Authenticated requests must use the same-origin Hub API.');
   }
-  const headers = requestHeaders(input, init);
+  const headers = getRequestHeaders(input, init);
   headers[AUTHENTICATED_SCOPE_HEADER] = scope;
   const response = await fetcher(input, { ...init, headers });
   if (response.status === 409 && response.headers?.get(AUTHENTICATED_SCOPE_HEADER) === 'changed' &&

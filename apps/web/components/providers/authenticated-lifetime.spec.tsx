@@ -7,12 +7,12 @@ import { AUTHENTICATED_SCOPE_CHANGED_EVENT } from '@/lib/authenticated-scope';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 let mockScope: string | null = 'tenant-a/user-a/session-a';
-const mockInstall = jest.fn((_scope: string | null) => jest.fn());
+const mockInstall = jest.fn((_scope: string | null, _locale?: string) => jest.fn());
 const mockUpdate = jest.fn();
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
-jest.mock('@/lib/authenticated-fetch-adapter', () => ({ installAuthenticatedFetch: (scope: string | null) => mockInstall(scope) }));
+jest.mock('@/lib/authenticated-fetch-adapter', () => ({ installAuthenticatedFetch: (scope: string | null, locale?: string) => mockInstall(scope, locale) }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ update: mockUpdate }) }));
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 
 it('installs request binding before child effects and discards local state for every new login', async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -21,7 +21,7 @@ it('installs request binding before child effects and discards local state for e
   let mounted = 0;
   const Child = () => {
     const [value] = React.useState(() => ++mounted);
-    React.useEffect(() => { expect(mockInstall).toHaveBeenLastCalledWith(mockScope); }, []);
+    React.useEffect(() => { expect(mockInstall).toHaveBeenLastCalledWith(mockScope, 'en'); }, []);
     return <div>{value}</div>;
   };
   try {
