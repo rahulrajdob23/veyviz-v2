@@ -5,6 +5,7 @@ export async function presentConnectorFrame(
   video: HTMLVideoElement,
   stream: MediaStream,
   signal: AbortSignal,
+  startupDeadline = performance.now() + 1000,
 ) {
   if (!video.requestVideoFrameCallback) throw new Error('Displayed-frame confirmation unavailable');
   const previous = video.srcObject;
@@ -13,20 +14,40 @@ export async function presentConnectorFrame(
   let abort: (() => void) | undefined;
   try {
     if (signal.aborted) throw new Error('Cancelled');
+    if (performance.now() >= startupDeadline) throw new Error('Displayed frame unavailable');
     video.srcObject = stream;
-    await video.play();
-    if (signal.aborted) throw new Error('Cancelled');
     await new Promise<void>((resolve, reject) => {
+      let playing = false;
+      let displayed = false;
       abort = () => reject(new Error('Cancelled'));
       signal.addEventListener('abort', abort, { once: true });
-      timeout = setTimeout(() => reject(new Error('Displayed frame unavailable')), 1000);
-      frameId = video.requestVideoFrameCallback(() =>
-        video.srcObject === stream ? resolve() : reject(new Error('Stream replaced')),
+      timeout = setTimeout(
+        () => reject(new Error('Displayed frame unavailable')),
+        Math.min(1000, Math.max(0, startupDeadline - performance.now())),
+      );
+      frameId = video.requestVideoFrameCallback(() => {
+        if (signal.aborted) return reject(new Error('Cancelled'));
+        if (performance.now() >= startupDeadline)
+          return reject(new Error('Displayed frame unavailable'));
+        if (video.srcObject !== stream) return reject(new Error('Stream replaced'));
+        displayed = true;
+        if (playing) resolve();
+      });
+      void video.play().then(
+        () => {
+          playing = true;
+          if (displayed) resolve();
+        },
+        reject,
       );
     });
+    if (signal.aborted) throw new Error('Cancelled');
+    if (performance.now() >= startupDeadline) throw new Error('Displayed frame unavailable');
   } catch (error) {
-    video.srcObject = previous;
-    void video.play().catch(() => undefined);
+    if (video.srcObject === stream) {
+      video.srcObject = previous;
+      void video.play().catch(() => undefined);
+    }
     throw error;
   } finally {
     if (frameId !== undefined) video.cancelVideoFrameCallback(frameId);
@@ -41,6 +62,7 @@ export async function openConnectorPeer(input: {
   cameraId: string;
   iceServers: RTCIceServer[];
   signal: AbortSignal;
+  startupDeadline: number;
   onFailure: () => void;
 }) {
   const peer = new RTCPeerConnection({ iceServers: input.iceServers });
@@ -56,13 +78,11 @@ export async function openConnectorPeer(input: {
     cameraId: input.cameraId,
     sessionId: crypto.randomUUID(),
   };
-  const post = async (path: string, body: unknown, signal = input.signal) => {
+  const post = async (path: string, body: unknown, signal = input.signal, timeoutMs = 3000) => {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener('abort', abort, { once: true });
-    // The route attempt has a separate ten-second deadline; a slow answer must not
-    // end it while the relay is already playing and a direct handover is possible.
-    const timer = setTimeout(abort, path.endsWith('/offer') ? 8000 : 3000);
+    const timer = setTimeout(abort, timeoutMs);
     try {
       if (signal.aborted) throw new Error('Cancelled');
       const response = await fetch(path, {
@@ -109,6 +129,7 @@ export async function openConnectorPeer(input: {
   };
   input.signal.addEventListener('abort', close, { once: true });
   peer.ontrack = (event) => {
+    if (closed) return;
     stream = event.streams[0];
     preview.srcObject = stream ?? null;
     void preview.play().catch(() => undefined);
@@ -119,21 +140,39 @@ export async function openConnectorPeer(input: {
       input.onFailure();
     }
   };
-  try {
+  const start = async () => {
+    if (input.signal.aborted || performance.now() >= input.startupDeadline)
+      throw new Error('Cancelled');
     peer.addTransceiver('video', { direction: 'recvonly' });
-    await peer.setLocalDescription(await peer.createOffer());
-    const gatheringDeadline = Date.now() + 1500;
-    while (!closed && peer.iceGatheringState !== 'complete' && Date.now() < gatheringDeadline)
+    const offer = await peer.createOffer();
+    if (closed) throw new Error('Cancelled');
+    await peer.setLocalDescription(offer);
+    const gatheringDeadline = Math.min(input.startupDeadline, performance.now() + 1500);
+    while (!closed && peer.iceGatheringState !== 'complete' && performance.now() < gatheringDeadline)
       await new Promise((resolve) => setTimeout(resolve, 25));
     if (closed) throw new Error('Cancelled');
     const signedTicket = await ticket();
+    if (closed) throw new Error('Cancelled');
+    // Reserve BFF/browser transport margins and the displayed-frame confirmation.
+    const offerTimeoutMs = Math.min(
+      10000,
+      Math.floor(input.startupDeadline - performance.now() - 2500),
+    );
+    if (offerTimeoutMs <= 0) throw new Error('Connector startup timed out');
     opened = true;
-    const answer = await post('/web-api/live/connector-transport/offer', {
-      ...target,
-      ticket: signedTicket,
-      sdp: peer.localDescription?.sdp,
-      meta: { iceServers: input.iceServers },
-    });
+    const answer = await post(
+      '/web-api/live/connector-transport/offer',
+      {
+        ...target,
+        ticket: signedTicket,
+        sdp: peer.localDescription?.sdp,
+        meta: { iceServers: input.iceServers },
+        offerTimeoutMs,
+      },
+      input.signal,
+      offerTimeoutMs + 1500,
+    );
+    if (closed) throw new Error('Cancelled');
     if (typeof answer.answer?.sdp !== 'string') throw new Error('Connector answer unavailable');
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.answer.sdp });
     let firstDecoded: number | undefined;
@@ -143,11 +182,13 @@ export async function openConnectorPeer(input: {
         if (entry.type === 'inbound-rtp' && entry.kind === 'video')
           frames = Math.max(frames, entry.framesDecoded ?? 0);
       });
+      if (closed) throw new Error('Cancelled');
       firstDecoded ??= frames;
       if (stream && frames > 0 && frames - firstDecoded >= 2) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    if (closed || !stream) throw new Error('Connector frames unavailable');
+    if (closed || !stream || performance.now() >= input.startupDeadline)
+      throw new Error('Connector frames unavailable');
     const renew = async () => {
       if (closed) return;
       try {
@@ -164,8 +205,24 @@ export async function openConnectorPeer(input: {
     };
     renewTimer = setTimeout(() => void renew(), 10000);
     return { peer, stream, close };
+  };
+  let startupTimer: ReturnType<typeof setTimeout> | undefined;
+  let abortStartup: (() => void) | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    abortStartup = () => reject(new Error('Cancelled'));
+    input.signal.addEventListener('abort', abortStartup, { once: true });
+    startupTimer = setTimeout(
+      () => reject(new Error('Connector startup timed out')),
+      Math.max(0, input.startupDeadline - performance.now()),
+    );
+  });
+  try {
+    return await Promise.race([cancelled, start()]);
   } catch (error) {
     close();
     throw error;
+  } finally {
+    clearTimeout(startupTimer);
+    if (abortStartup) input.signal.removeEventListener('abort', abortStartup);
   }
 }

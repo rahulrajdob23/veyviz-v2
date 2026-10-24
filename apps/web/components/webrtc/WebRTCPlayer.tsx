@@ -728,6 +728,7 @@ export default function WebRTCPlayer({
     const routeKey = routeScope ? `${routeScope}:${agentId}:${cameraId}` : '';
     let connectorSelected = false;
     let handoverInProgress = false;
+    let displayPendingCloudTrack: (() => void) | undefined;
     let connectorHandle: Awaited<ReturnType<typeof openConnectorPeer>> | undefined;
     let cloudPeer: RTCPeerConnection | undefined;
     let cloudStarted = false;
@@ -791,7 +792,7 @@ export default function WebRTCPlayer({
       firstFrameAttemptRef.current?.key !== attemptKey ||
       firstFrameAttemptRef.current.complete
     ) {
-      firstFrameAttemptRef.current = { key: attemptKey, startedAt: Date.now(), complete: false };
+      firstFrameAttemptRef.current = { key: attemptKey, startedAt: performance.now(), complete: false };
     }
     setStartupSlow(false);
     const firstFrameAttempt = firstFrameAttemptRef.current;
@@ -806,10 +807,12 @@ export default function WebRTCPlayer({
                 targetMs: STREAM_FIRST_FRAME_TARGET_MS,
               });
             },
-            Math.max(0, firstFrameAttempt.startedAt + STREAM_FIRST_FRAME_TARGET_MS - Date.now()),
+            Math.max(0, firstFrameAttempt.startedAt + STREAM_FIRST_FRAME_TARGET_MS - performance.now()),
           )
         : undefined;
     const whepStartupDelayMs = effectiveStreamPathSuffix === 'sd_h264' ? 0 : WHEP_START_DELAY_MS;
+    const connectorStartupDeadline =
+      (firstFrameAttempt?.startedAt ?? performance.now()) + STREAM_START_DEADLINE_MS;
     if (streamIdentityRef.current !== streamIdentity) {
       streamIdentityRef.current = streamIdentity;
       sdAutoRetryCountRef.current = 0;
@@ -907,7 +910,7 @@ export default function WebRTCPlayer({
       setStartupSlow(false);
       if (firstFrameAttempt && !firstFrameAttempt.complete) {
         firstFrameAttempt.complete = true;
-        const elapsedMs = Date.now() - firstFrameAttempt.startedAt;
+        const elapsedMs = performance.now() - firstFrameAttempt.startedAt;
         console.info('Veyviz first video frame', {
           elapsedMs,
           targetMet: elapsedMs <= STREAM_FIRST_FRAME_TARGET_MS,
@@ -1194,23 +1197,27 @@ export default function WebRTCPlayer({
             videoRef.current &&
             stream &&
             !connectorSelected &&
-            !handoverInProgress &&
             !cancelled
           ) {
-            videoRef.current.srcObject = stream;
-            videoRef.current.play().catch(() => {
-              /* ignore autoplay errors */
-            });
-            // The displayed frame is authoritative when WebRTC stats lag behind playback.
-            videoRef.current.requestVideoFrameCallback?.(() => {
-              if (
-                videoRef.current?.srcObject === stream &&
-                cloudPeer === pc &&
-                !connectorSelected
-              ) {
-                markFirstUsableFrame('cloud_decoded_frame');
-              }
-            });
+            const display = () => {
+              if (cancelled || connectorSelected || cloudPeer !== pc || !videoRef.current) return;
+              videoRef.current.srcObject = stream;
+              videoRef.current.play().catch(() => {
+                /* ignore autoplay errors */
+              });
+              // The displayed frame is authoritative when WebRTC stats lag behind playback.
+              videoRef.current.requestVideoFrameCallback?.(() => {
+                if (
+                  videoRef.current?.srcObject === stream &&
+                  cloudPeer === pc &&
+                  !connectorSelected
+                ) {
+                  markFirstUsableFrame('cloud_decoded_frame');
+                }
+              });
+            };
+            if (handoverInProgress) displayPendingCloudTrack = display;
+            else display();
           }
         };
 
@@ -1341,6 +1348,11 @@ export default function WebRTCPlayer({
     };
     const startRoutes = async () => {
       if (sdPlayback && agentId) {
+        connectorTimer = setTimeout(() => {
+          if (!connectorSelected) connectorController.abort();
+        }, Math.max(0, connectorStartupDeadline - performance.now()));
+      }
+      if (sdPlayback && agentId) {
         const id = crypto.randomUUID();
         const lease = await demandRequest('POST', {
           agentId,
@@ -1365,23 +1377,19 @@ export default function WebRTCPlayer({
       else
         cloudTimer = setTimeout(
           startCloud,
-          Math.max(0, (firstFrameAttempt?.startedAt ?? Date.now()) + 1500 - Date.now()),
+          Math.max(0, (firstFrameAttempt?.startedAt ?? performance.now()) + 1500 - performance.now()),
         );
-      connectorTimer = setTimeout(
-        () => {
-          if (!connectorSelected) connectorController.abort();
-        },
-        Math.max(0, (firstFrameAttempt?.startedAt ?? Date.now()) + 10000 - Date.now()),
-      );
       try {
         const credentials = await fetchMediaCredentials(connectorController.signal, routeScope);
         const iceServers = parseIceServers(credentials?.iceServers);
-        if (!iceServers || cancelled) throw new Error('Connector credentials unavailable');
+        if (!iceServers || cancelled || connectorController.signal.aborted)
+          throw new Error('Connector credentials unavailable');
         const candidate = await openConnectorPeer({
           agentId,
           cameraId,
           iceServers,
           signal: connectorController.signal,
+          startupDeadline: connectorStartupDeadline,
           onFailure: () => {
             if (connectorSelected && !cancelled) {
               cleanupPeer();
@@ -1422,25 +1430,33 @@ export default function WebRTCPlayer({
           }
         }
         handoverInProgress = true;
-        clearTimeout(cloudTimer);
-        cloudController.abort();
         const previous = pcRef.current;
         try {
-          await presentConnectorFrame(video, candidate.stream, connectorController.signal);
+          await presentConnectorFrame(
+            video,
+            candidate.stream,
+            connectorController.signal,
+            connectorStartupDeadline,
+          );
         } catch {
           candidate.close();
           handoverInProgress = false;
+          displayPendingCloudTrack?.();
+          displayPendingCloudTrack = undefined;
           setHandoverPoster(null);
           if (!connectedRef.current && !cancelled) scheduleStartupReconnect();
           return;
         }
-        if (cancelled) {
+        if (cancelled || connectorController.signal.aborted) {
           candidate.close();
           setHandoverPoster(null);
           return;
         }
         connectorHandle = candidate;
         connectorSelected = true;
+        displayPendingCloudTrack = undefined;
+        clearTimeout(cloudTimer);
+        cloudController.abort();
         handoverInProgress = false;
         mediaOrigin = 'connector';
         clearTimeout(connectorTimer);
@@ -1450,6 +1466,8 @@ export default function WebRTCPlayer({
         markFirstUsableFrame('connector_decoded_frame');
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         previous?.close();
+        if (cloudPeer !== previous) cloudPeer?.close();
+        cloudPeer = undefined;
         if (sessionUrlRef.current) {
           void fetch(sessionUrlRef.current, {
             method: 'DELETE',

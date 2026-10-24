@@ -1,4 +1,7 @@
-/** @jest-environment jsdom */
+/**
+ * @jest-environment jsdom
+ * @jest-environment-options {"url":"https://staging.veyviz.com"}
+ */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useSession } from 'next-auth/react';
@@ -13,6 +16,17 @@ jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 jest.mock('next-auth/react', () => ({ useSession: jest.fn() }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: jest.fn() }));
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: jest.fn() }));
+jest.mock('./SDPreviewCanvas', () => {
+  // The actual component captures its configured WebSocket base when imported.
+  const originalBase = process.env.NEXT_PUBLIC_SD_WS_BASE;
+  process.env.NEXT_PUBLIC_SD_WS_BASE = '';
+  try {
+    return jest.requireActual('./SDPreviewCanvas');
+  } finally {
+    if (originalBase === undefined) delete process.env.NEXT_PUBLIC_SD_WS_BASE;
+    else process.env.NEXT_PUBLIC_SD_WS_BASE = originalBase;
+  }
+});
 jest.mock('@/components/webrtc/ConnectionModeBadge', () => ({ __esModule: true, default: () => null }));
 let mockPlaybackState: ((state: 'connected' | 'connecting') => void) | undefined;
 jest.mock('@/components/webrtc/WebRTCPlayer', () => ({
@@ -36,7 +50,7 @@ describe('SD preview exact camera admission', () => {
   let capture: (() => Promise<{ imageBase64: string } | null>) | null;
   const captureReady = (callback: typeof capture) => { capture = callback; };
   const close = jest.fn();
-  const socket = jest.fn(() => ({ close }));
+  const socket = jest.fn((_url: string, _protocols?: string | string[]) => ({ close }));
   const ticket = jest.mocked(fetchWsTicket);
   const admissionFetch = jest.fn();
   const response = (allowed: boolean, cameraId = 'camera-1', principalId = 'fixture') => ({
@@ -83,6 +97,26 @@ describe('SD preview exact camera admission', () => {
     await render(); expect(ticket).toHaveBeenCalledWith('sd', { agentId: 'agent-1', cameraId: 'camera-1' });
     expect(admissionFetch).toHaveBeenCalledWith('/web-api/iam/me?cameraId=camera-1', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }));
     await advance(1500); expect(ticket).toHaveBeenCalledTimes(2); expect(admissionFetch).toHaveBeenCalledTimes(2);
+  });
+  it('connects an admitted blank-base preview to staging with its scope in the URL and ticket only in the subprotocol', async () => {
+    ticket.mockResolvedValue('fixture-ticket');
+    await act(async () => {
+      root.render(React.createElement(SDPreviewCanvas, {
+        cameraId: 'camera-1', agentId: 'agent-1', fallbackSurface: 'camera_detail',
+        fallbackPriority: 'focused', fallbackTargetFps: 2,
+      }));
+    });
+    expect(socket).toHaveBeenCalledTimes(1);
+    const [url, protocols] = socket.mock.calls[0];
+    const parsed = new URL(url);
+    expect(parsed.origin).toBe('wss://staging.veyviz.com');
+    expect(parsed.pathname).toBe('/ws/sd');
+    expect(Object.fromEntries(parsed.searchParams)).toEqual({
+      cameraId: 'camera-1', agentId: 'agent-1', surface: 'camera_detail', priority: 'focused', targetFps: '2',
+    });
+    expect(url).not.toContain('fixture-ticket');
+    expect(protocols).toEqual(['ticket.fixture-ticket']);
+    expect(ticket).toHaveBeenCalledWith('sd', { agentId: 'agent-1', cameraId: 'camera-1' });
   });
   it.each(['denied', 'unavailable'])('limits a %s backup-preview warning to that connection without requesting tickets', async failure => {
     if (failure === 'denied') admissionFetch.mockResolvedValue(response(false));

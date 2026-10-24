@@ -2,10 +2,7 @@ export function resolveWebSocketUrl(
   raw: string | undefined,
   fallback: string,
 ): string {
-  const candidate = (raw ?? fallback).trim();
-  if (!candidate) {
-    return fallback;
-  }
+  const candidate = raw?.trim() || fallback.trim();
 
   if (typeof window === 'undefined') {
     return candidate;

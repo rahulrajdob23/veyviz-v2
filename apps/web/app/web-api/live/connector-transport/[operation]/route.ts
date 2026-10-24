@@ -6,6 +6,7 @@ import { resolveAllowlistedUpstreamBase } from '@/lib/server/upstream-policy';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest, context: { params: Promise<{ operation: string }> }) {
+  const startedAt = performance.now();
   const blocked = await guardMutationRequest(req);
   if (blocked) return blocked;
   const accessToken = await requireAccessToken(req);
@@ -37,6 +38,22 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
   ) {
     return NextResponse.json({ error: 'Invalid operation' }, { status: 400 });
   }
+  if (
+    operation === 'offer' &&
+    body.offerTimeoutMs !== undefined &&
+    (typeof body.offerTimeoutMs !== 'number' ||
+      !Number.isInteger(body.offerTimeoutMs) ||
+      body.offerTimeoutMs <= 0)
+  ) {
+    return NextResponse.json({ error: 'Invalid offer timeout' }, { status: 400 });
+  }
+  const offerTimeoutMs = Math.min(10000, (body.offerTimeoutMs as number | undefined) ?? 10000);
+  const elapsedMs = Math.ceil(performance.now() - startedAt);
+  if (operation === 'offer' && elapsedMs >= offerTimeoutMs)
+    return NextResponse.json(
+      { error: 'Connector signaling timed out', classification: 'offer_timeout' },
+      { status: 504 },
+    );
   const upstream = resolveAllowlistedUpstreamBase({
     label: 'connector signaling',
     envValues: [process.env.SIGNALING_INTERNAL_BASE_URL],
@@ -46,6 +63,10 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
     allowedProtocols: ['http:', 'https:'],
     allowedPathPrefixes: [''],
   });
+  const upstreamSignal = AbortSignal.any([
+    req.signal,
+    AbortSignal.timeout(operation === 'offer' ? Math.min(10750, offerTimeoutMs + 750 - elapsedMs) : 3000),
+  ]);
   try {
     const response = await fetch(
       `${upstream}/signaling/${operation === 'offer' ? 'offer' : 'peer-session'}`,
@@ -58,15 +79,30 @@ export async function POST(req: NextRequest, context: { params: Promise<{ operat
           resourceId: body.resourceId,
           sessionId: body.sessionId,
           ticket: body.ticket,
-          ...(operation === 'offer' ? { sdp: body.sdp, meta: body.meta } : { action: body.action }),
+          ...(operation === 'offer'
+            ? { sdp: body.sdp, meta: body.meta }
+            : { action: body.action }),
         }),
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.timeout(operation === 'offer' ? 7500 : 3000),
+        signal: upstreamSignal,
       },
     );
     return proxyJsonResponse(response);
   } catch {
-    return NextResponse.json({ error: 'Connector signaling unavailable' }, { status: 502 });
+    if (req.signal.aborted)
+      return NextResponse.json(
+        { error: 'Connector signaling cancelled', classification: 'cancelled' },
+        { status: 499 },
+      );
+    if (upstreamSignal.aborted)
+      return NextResponse.json(
+        { error: 'Connector signaling timed out', classification: 'offer_timeout' },
+        { status: 504 },
+      );
+    return NextResponse.json(
+      { error: 'Connector signaling unavailable', classification: 'signaling_unavailable' },
+      { status: 502 },
+    );
   }
 }

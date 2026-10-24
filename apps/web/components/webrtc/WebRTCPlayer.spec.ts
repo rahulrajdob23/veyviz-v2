@@ -20,6 +20,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
 jest.mock('@/store/alertsStream', () => ({
   useAlertsStream: (select: (state: { countsByCamera: Record<string, number> }) => unknown) =>
     select({ countsByCamera: {} }),
@@ -141,4 +142,157 @@ describe('CameraCard HD fallback', () => {
       expect(onHdPlaybackFailure).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe('WebRTCPlayer route lifetime', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const originalFetch = global.fetch;
+  const originalPeer = global.RTCPeerConnection;
+  const originalFrame = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'requestVideoFrameCallback');
+  const peers: Array<{ close: jest.Mock }> = [];
+  let cloudTrackDelayMs = 0;
+  let latestCloudStream: object | undefined;
+  const response = (payload: unknown, text = '') => ({
+    ok: true, status: 200, json: async () => payload, text: async () => text,
+    headers: { get: () => null },
+  }) as Response;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    peers.length = 0;
+    cloudTrackDelayMs = 0;
+    latestCloudStream = undefined;
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
+      configurable: true,
+      value: (callback: () => void) => setTimeout(callback, 0),
+    });
+    class Peer {
+      iceGatheringState = 'complete';
+      localDescription = { sdp: 'v=0\r\n' };
+      ontrack?: (event: { streams: unknown[] }) => void;
+      addTransceiver() {}
+      createOffer = async () => this.localDescription;
+      setLocalDescription = async () => {};
+      setRemoteDescription = async () => {
+        if (cloudTrackDelayMs) await new Promise((resolve) => setTimeout(resolve, cloudTrackDelayMs));
+        latestCloudStream = {};
+        this.ontrack?.({ streams: [latestCloudStream] });
+      };
+      getStats = async () => new Map([['v', {
+        type: 'inbound-rtp', kind: 'video', framesDecoded: performance.now() + 1, framesPerSecond: 25,
+      }]]);
+      close = jest.fn();
+      constructor() { peers.push(this); }
+    }
+    global.RTCPeerConnection = Peer as unknown as typeof RTCPeerConnection;
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    global.fetch = originalFetch;
+    global.RTCPeerConnection = originalPeer;
+    if (originalFrame) Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', originalFrame);
+    else Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback');
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('keeps HD demand alive at 15s and displays the cloud stream when it appears at 20s', async () => {
+    const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
+    const onFallback = jest.fn();
+    const onConnected = jest.fn();
+    const onCloudDemand = jest.fn(async () => {});
+    global.fetch = jest.fn(async (path) => {
+      if (String(path).endsWith('/credentials')) return response({ iceServers: [{ urls: 'stun:turn.example' }] });
+      if (String(path).endsWith('/cameras')) {
+        await new Promise((resolve) => setTimeout(resolve, 20000));
+        return response({ data: [{ agentId: 'hd-agent', cameraId: 'hd-camera', streams: { hd: '/hd/whep' } }] });
+      }
+      if (String(path).includes('/stream-token')) return response({ token: 'stream-token' });
+      return response({}, 'v=0\r\n');
+    });
+    await act(async () => root.render(React.createElement(Player, {
+      agentId: 'hd-agent', cameraId: 'hd-camera', streamPathSuffix: 'hd_hevc',
+      onFallback, onConnected, onCloudDemand,
+    })));
+    const element = container.querySelector('video');
+    await act(async () => jest.advanceTimersByTimeAsync(15000));
+    expect(onFallback).toHaveBeenCalledWith({ reason: 'timeout' });
+    expect(onCloudDemand.mock.calls).toEqual([[true]]);
+    expect(container.querySelector('video')).toBe(element);
+    await act(async () => jest.advanceTimersByTimeAsync(5010));
+    expect(onConnected).toHaveBeenCalledWith(true, expect.objectContaining({ firstUsableFrame: true }));
+    expect(container.querySelector('video')).toBe(element);
+    expect(peers[0].close).not.toHaveBeenCalled();
+    expect(onCloudDemand.mock.calls).toEqual([[true]]);
+  });
+
+  it.each([0, 800])('keeps the cloud stream after failed connector presentation with its track delayed %sms', async (trackDelayMs) => {
+    cloudTrackDelayMs = trackDelayMs;
+    const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
+    const connector = jest.requireActual('@/lib/live/connector-peer') as typeof import('@/lib/live/connector-peer');
+    const closeCandidate = jest.fn();
+    const cloudStream = {};
+    const candidateStats = new Map([
+      ['pair', { id: 'pair', type: 'candidate-pair', selected: true, state: 'succeeded', localCandidateId: 'local', remoteCandidateId: 'remote' }],
+      ['local', { id: 'local', type: 'local-candidate', candidateType: 'host' }],
+      ['remote', { id: 'remote', type: 'remote-candidate', candidateType: 'host' }],
+    ]);
+    const open = jest.spyOn(connector, 'openConnectorPeer').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return { peer: { getStats: async () => candidateStats } as unknown as RTCPeerConnection, stream: cloudStream as MediaStream, close: closeCandidate };
+    });
+    jest.spyOn(connector, 'presentConnectorFrame').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      throw new Error('Displayed frame unavailable');
+    });
+    global.fetch = jest.fn(async (path) => {
+      if (String(path).endsWith('/credentials')) return response({ iceServers: [{ urls: 'stun:turn.example' }] });
+      if (String(path).includes('/sd-demand-leases')) return response({ leaseId: 'lease' });
+      if (String(path).includes('/stream-token')) return response({ token: 'stream-token' });
+      return response({}, 'v=0\r\n');
+    });
+    await act(async () => root.render(React.createElement(Player, {
+      agentId: 'sd-agent', cameraId: 'sd-camera', streamPathSuffix: 'sd', whepUrl: '/sd/whep',
+    })));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ startupDeadline: 15000 }));
+    expect(closeCandidate).toHaveBeenCalledTimes(1);
+    expect(peers[0].close).not.toHaveBeenCalled();
+    expect(container.querySelector('video')?.srcObject).toBe(latestCloudStream);
+  });
+
+  it('closes a cloud peer created during successful connector presentation', async () => {
+    const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
+    const connector = jest.requireActual('@/lib/live/connector-peer') as typeof import('@/lib/live/connector-peer');
+    const candidateStream = {} as MediaStream;
+    const candidatePeer = { getStats: async () => new Map(), close: jest.fn() };
+    jest.spyOn(connector, 'openConnectorPeer').mockResolvedValue({
+      peer: candidatePeer as unknown as RTCPeerConnection, stream: candidateStream, close: jest.fn(),
+    });
+    jest.spyOn(connector, 'presentConnectorFrame').mockImplementation(async (video) => {
+      video.srcObject = candidateStream;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    });
+    global.fetch = jest.fn(async (path) => {
+      if (String(path).endsWith('/credentials')) return response({ iceServers: [{ urls: 'stun:turn.example' }] });
+      if (String(path).includes('/sd-demand-leases')) return response({ leaseId: 'lease' });
+      if (String(path).includes('/stream-token')) return response({ token: 'stream-token' });
+      return response({}, 'v=0\r\n');
+    });
+    await act(async () => root.render(React.createElement(Player, {
+      agentId: 'sd-agent-race', cameraId: 'sd-camera-race', streamPathSuffix: 'sd', whepUrl: '/sd/whep',
+    })));
+    await act(async () => jest.advanceTimersByTimeAsync(2100));
+    expect(peers).toHaveLength(1);
+    expect(peers[0].close).toHaveBeenCalledTimes(1);
+    expect(candidatePeer.close).not.toHaveBeenCalled();
+    expect(container.querySelector('video')?.srcObject).toBe(candidateStream);
+  });
 });
