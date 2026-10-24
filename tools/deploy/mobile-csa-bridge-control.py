@@ -78,6 +78,15 @@ SETUP_BUNDLE_EFFECT = 'setup-bundle-image-only'
 JPEG_PREVIEW_KIND = 'qualified-jpeg-preview-repair-cloud-submission-v1'
 JPEG_PREVIEW_EFFECT = 'jpeg-preview-repair'
 JPEG_PREVIEW_SERVICES = ['runtime-config-controller', 'api-gateway', 'cloud-processor']
+JPEG_IMAGE_SOURCE = '4585582394485b2ec0800df0f26c89cb20f26fd6'
+JPEG_IMAGE_TREE = '77eca196f68c719bcfe7af1f78fdc8cbbc396539'
+JPEG_CONTROL_BASE_BLOBS = {
+    'tools/deploy/mobile-csa-bridge-control.py': 'ebbaa1d4126a070411de6d38ab9aebd41fb6370f',
+    'tools/deploy/mobile-csa-bridge-control.test.py': '7eebe6483da4f9205bb8c2fa8e069300c241da15',
+    'tools/deploy/operator-label-image-update/prepare.py': '99841eddd232cb9a3d85d26b26e6693bbeacbda9',
+    'tools/deploy/reports-image-update.cjs': '44466e12bf890505b15c20c386224e8743f2ded7',
+    'tools/deploy/reports-image-update.test.cjs': '6abedb4debb8384da546aeb083d01e3cc060956f',
+}
 JPEG_PREVIEW_SLOTS = [
     {'part': 'manifest', 'kind': 'Deployment', 'name': 'runtime-config-controller', 'container': 'runtime-config-controller', 'service': 'runtime-config-controller'},
     *[{'part': 'manifest', 'kind': 'Deployment', 'name': n, 'container': n, 'service': 'api-gateway'} for n in ['api-gateway-alerts', 'api-gateway-core']],
@@ -238,7 +247,31 @@ for parent in parents:
 print(json.dumps({'jobFixtureFiles':len(files),'readOwnerUid':65532,'bytesUnchanged':True}))
 FIXTURE_PERMISSIONS
 """
-    source = """const fs=require('node:fs');let observed=fs.readFileSync('.git/HEAD','utf8').trim();if(observed.startsWith('ref: ')){const ref=observed.slice(5);if(!/^refs\\/[A-Za-z0-9_./-]+$/.test(ref)||ref.includes('..'))throw Error('Unsafe source ref');observed=fs.existsSync('.git/'+ref)?fs.readFileSync('.git/'+ref,'utf8').trim():fs.readFileSync('.git/packed-refs','utf8').split('\\n').find(l=>l.endsWith(' '+ref))?.split(' ')[0];}if(observed!==__REVISION__)throw Error('Exact source required');fs.mkdirSync('/workspace/jpeg-checks',{recursive:true});""".replace('__REVISION__', json.dumps(revision))
+    repo = Path(__file__).resolve().parents[2]
+    replacements = {}
+    for name in JPEG_CONTROL_BASE_BLOBS:
+        raw = (repo / name).read_bytes()
+        replacements[name] = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+    source = r"""const fs=require('node:fs'),cp=require('node:child_process'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const expected=__REVISION__,parent=__PARENT__,rootTree=__TREE__,oldBlobs=__OLD__,newBlobs=__NEW__;
+const git=(args,env=process.env)=>cp.execFileSync('git',args,{encoding:'utf8',env}).trim();
+if(git(['rev-parse','HEAD'])!==expected)throw Error('Exact check-source HEAD required');
+const parents=[...git(['cat-file','-p','HEAD']).matchAll(/^parent ([a-f0-9]{40})$/gm)].map(m=>m[1]);
+if(parents.length!==1||parents[0]!==parent)throw Error('Check source must be direct child of fixed image source');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'jpeg-git-index-')),env={...process.env,GIT_INDEX_FILE:path.join(tmp,'index')};
+try{
+ git(['read-tree','HEAD'],env);
+ for(const [name,blob]of Object.entries(newBlobs)){
+  const entry=git(['ls-files','--stage','--',name],env);
+  if(entry!=='100644 '+blob+' 0\t'+name)throw Error('Reviewed control blob or mode changed: '+name);
+  const raw=fs.readFileSync(name),actual=crypto.createHash('sha1').update(Buffer.from('blob '+raw.length+'\0')).update(raw).digest('hex');
+  if(actual!==blob)throw Error('Checked control bytes changed: '+name);
+  git(['update-index','--cacheinfo','100644,'+oldBlobs[name]+','+name],env);
+ }
+ if(git(['write-tree','--missing-ok'],env)!==rootTree)throw Error('Non-control source tree differs from fixed image source');
+ fs.writeFileSync('/workspace/jpeg-checks/source-equivalence.actual.json',JSON.stringify({complete:true,checkSource:expected,imageSource:parent,normalizedTree:rootTree,reviewedControls:newBlobs}));
+}finally{fs.rmSync(tmp,{recursive:true,force:true});}
+""".replace('__REVISION__', json.dumps(revision)).replace('__PARENT__', json.dumps(JPEG_IMAGE_SOURCE)).replace('__TREE__', json.dumps(JPEG_IMAGE_TREE)).replace('__OLD__', json.dumps(JPEG_CONTROL_BASE_BLOBS, sort_keys=True)).replace('__NEW__', json.dumps(replacements, sort_keys=True))
     node = """set -eu
 node --check tools/deploy/reports-image-update.cjs
 node --check tools/deploy/reports-image-update.test.cjs
@@ -311,10 +344,11 @@ raise SystemExit(status)
             {'id': 'jpeg-node-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'bash', 'args': ['-ceu', node], 'env': ['CI=1', 'HUSKY=0', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1', 'NODE_OPTIONS=--max-old-space-size=4096', 'PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id], 'allowFailure': True},
             {'id': 'jpeg-python-checks', 'name': 'cgr.dev/chainguard/python@sha256:073219a510343c070f74fd1fd7100b9e599cf68eb1536be8ebd4c0b170ede589', 'entrypoint': 'python', 'args': ['-c', python], 'env': ['PROJECT_ID=veyviz-staging', 'BUILD_ID=' + build_id, 'PYTHONDONTWRITEBYTECODE=1'], 'allowFailure': True},
             {'id': 'retain-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[1], 'entrypoint': 'bash', 'args': ['-ceu', 'gcloud storage cp --recursive /workspace/jpeg-checks gs://veyviz-staging-release-evidence/customer-handover-20261024/jpeg-checks/' + build_id + '/ --project=veyviz-staging --quiet']},
-            {'id': 'require-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'node', 'args': ['-e', "const fs=require('fs');for(const file of ['node','python'])if(fs.readFileSync('/workspace/jpeg-checks/'+file+'.exit','utf8')!=='0'||JSON.parse(fs.readFileSync('/workspace/jpeg-checks/'+file+'.complete.json')).complete!==true)throw Error('Missing proof');"]}]
+            {'id': 'require-jpeg-checks', 'name': TOPOLOGY_CHECK_BUILDERS[0], 'entrypoint': 'node', 'args': ['-e', "const fs=require('fs');const eq=JSON.parse(fs.readFileSync('/workspace/jpeg-checks/source-equivalence.actual.json'));if(eq.complete!==true||eq.imageSource!=='4585582394485b2ec0800df0f26c89cb20f26fd6'||eq.normalizedTree!=='77eca196f68c719bcfe7af1f78fdc8cbbc396539')throw Error('Whole-source equivalence missing');for(const file of ['node','python'])if(fs.readFileSync('/workspace/jpeg-checks/'+file+'.exit','utf8')!=='0'||JSON.parse(fs.readFileSync('/workspace/jpeg-checks/'+file+'.complete.json')).complete!==true)throw Error('Missing proof');"]}]
 
 
 def validate_jpeg_checks(native, revision):
+    require(native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('revision') == revision and native.get('substitutions', {}).get('_SOURCE_REVISION') == revision, 'JPEG_NATIVE_CHECK_SOURCE_REQUIRED')
     expected = jpeg_check_recipe(revision, native['id'])
     steps = native.get('steps')
     require(type(steps) is list and len(steps) == len(expected), 'JPEG_CHECK_CLOSURE_REQUIRED')
@@ -1040,7 +1074,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     require(bundle or len(revisions) == 1, 'OPERATOR_IMAGE_SHARED_SOURCE_REQUIRED')
     revision = update['repair']['checkSourceRevision'] if jpeg else images[services[0]]['imageSourceRevision']
     if jpeg:
-        require(all(i['imageSourceRevision'] == revision for i in images.values()), 'JPEG_IMAGE_CHECK_SOURCE_MISMATCH')
+        require(all(i['imageSourceRevision'] == JPEG_IMAGE_SOURCE for i in images.values()), 'JPEG_FIXED_IMAGE_SOURCE_REQUIRED')
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
     def native_build(native, build_id, step_ids, product_checks=False, focused_web=False, focused_alerts=False, focused_topology=False, priority=False, expected_revision=None, jpeg_checks=False):

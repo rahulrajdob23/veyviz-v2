@@ -155,7 +155,7 @@ def main(config, output):
             native(build, ['verify-release-provenance', 'buildx', service], expected_revision=image['imageSourceRevision'])
             assert image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service]
             assert image['qualifiedBuildId'] == build['id'] and image['qualifiedBuildSha256'] == sha(provider_raws[service])
-            assert image['imageSourceRevision'] == source_revision and image['fromDigest'] != image['toDigest']
+            assert image['imageSourceRevision'] == control.JPEG_IMAGE_SOURCE and image['fromDigest'] != image['toDigest']
             results = build['results']['images']
             assert len(results) == 1 and results[0]['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and results[0]['digest'] == image['toDigest']
             native(check, config['checksStepIds'], expected_revision=source_revision, jpeg_checks=True)

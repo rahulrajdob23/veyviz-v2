@@ -2640,10 +2640,12 @@ class JpegPreviewBridgeTests(unittest.TestCase):
         for index, service in enumerate(control.JPEG_PREVIEW_SERVICES):
             build = copy.deepcopy(self.native)
             build['id'] = '12345678-1234-1234-1234-123456789ab' + str(index)
+            build['source']['connectedRepository']['revision'] = control.JPEG_IMAGE_SOURCE
+            build['substitutions']['_SOURCE_REVISION'] = control.JPEG_IMAGE_SOURCE
             build['steps'] = [{'id': s, 'status': 'SUCCESS'} for s in ['verify-release-provenance', 'buildx', service]]
             build['results']['images'] = [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + str(index + 1) * 64}]
             binding = self.member('qualified-build.' + service + '.original.json', build)
-            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': 'b' * 40, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': binding['sha256'], 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': [service], 'providerNative': binding}
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': control.JPEG_IMAGE_SOURCE, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': binding['sha256'], 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': [service], 'providerNative': binding}
         self.runtime.update(kind='jpeg-preview-repair-v1', baselineRevision=201, slots=copy.deepcopy(control.JPEG_PREVIEW_SLOTS), controllerUids={'Deployment/protected-' + str(i): 'uid-' + str(i) for i in range(35)}, repair={'enabled': True, 'egressCidr': '203.0.113.10/32', 'egressCidrBefore': None, 'checkSourceRevision': 'b' * 40, 'chart': {}, 'parts': {'manifest': [], 'hooks': []}, 'aclBefore': 'before', 'aclAfter': 'after', 'processorMessageBefore': 'optional absent', 'processorMessageAfter': 'processor ready'})
         self.admission['imageUpdate'].update(baselineRevision=201, images=images, checksStepIds=[s['id'] for s in self.proof['steps']], repair=copy.deepcopy(self.runtime['repair']))
         self.manifest['kind'] = 'qualified-jpeg-preview-repair-live-source-v1'
@@ -2715,6 +2717,30 @@ class JpegPreviewBridgeTests(unittest.TestCase):
         self.assertEqual(recipe[4]['id'], 'require-jpeg-checks')
         self.assertIn("+'.exit'", recipe[4]['args'][1])
 
+    def test_jpeg_whole_source_equivalence_pins_parent_tree_modes_and_exact_five_controls(self):
+        recipe = control.jpeg_check_recipe('b' * 40, self.proof['id'])
+        script = recipe[1]['args'][1]
+        self.assertEqual(control.JPEG_IMAGE_SOURCE, '4585582394485b2ec0800df0f26c89cb20f26fd6')
+        self.assertEqual(control.JPEG_IMAGE_TREE, '77eca196f68c719bcfe7af1f78fdc8cbbc396539')
+        self.assertEqual(len(control.JPEG_CONTROL_BASE_BLOBS), 5)
+        for name, blob in control.JPEG_CONTROL_BASE_BLOBS.items():
+            self.assertIn(name, script)
+            self.assertIn(blob, script)
+        for required in ['parents.length!==1', "['cat-file','-p','HEAD']", 'GIT_INDEX_FILE', "['read-tree','HEAD']", "'100644 '+blob", "['update-index','--cacheinfo'", "['write-tree','--missing-ok']", 'source-equivalence.actual.json']:
+            self.assertIn(required, script)
+        self.assertNotIn('git fetch', script)
+        self.assertIn('Whole-source equivalence missing', recipe[-1]['args'][1])
+        original = copy.deepcopy(self.proof)
+        for change in [lambda p: p['steps'][1]['args'].__setitem__(1, p['steps'][1]['args'][1].replace(control.JPEG_IMAGE_TREE, '0' * 40)), lambda p: p['steps'][1]['args'].__setitem__(1, p['steps'][1]['args'][1].replace('parents.length!==1', 'false')), lambda p: p['steps'][1]['args'].__setitem__(1, p['steps'][1]['args'][1].replace("'100644 '+blob", "'100755 '+blob"))]:
+            self.proof = copy.deepcopy(original)
+            change(self.proof)
+            self.seal_proof()
+            self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+            self.seal()
+            with self.assertRaisesRegex(ValueError, 'CHECK_RECIPE_CHANGED'):
+                self.submit()
+        self.assertEqual(self.posts, [])
+
     def test_jpeg_closed_image_scope_and_all_baseline_uids_required(self):
         original = copy.deepcopy(self.admission)
         for service in control.JPEG_PREVIEW_SERVICES:
@@ -2746,7 +2772,7 @@ class JpegPreviewBridgeTests(unittest.TestCase):
         for image in self.admission['imageUpdate']['images'].values():
             image['imageSourceRevision'] = 'c' * 40
         self.reseal_jpeg()
-        with self.assertRaisesRegex(ValueError, 'IMAGE_CHECK_SOURCE_MISMATCH'):
+        with self.assertRaisesRegex(ValueError, 'FIXED_IMAGE_SOURCE_REQUIRED'):
             self.submit()
         self.assertEqual(self.posts, [])
 
