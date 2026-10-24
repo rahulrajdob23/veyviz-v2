@@ -96,7 +96,7 @@ it.each(['en', 'ar'] as const)('renders count-only actors and the unsupported po
   expect(catalogue).not.toHaveProperty('S-lprPolicyHits');
   const html = renderEnterpriseReportHtml({ data, localeInput: { locale, timezone: 'UTC' } });
   expect(html).toContain('Immutable evaluated-policy history is not retained.');
-  expect(html).toContain(locale === 'ar' ? 'أحداث بهوية مشغل غير معروفة' : 'Unknown Actor Events');
+  expect(html).toContain(locale === 'ar' ? 'أحداث بهوية مشغل غير معروفة' : 'Decision events with unknown operator identity');
   expect(html).not.toContain('undefined');
 });
 
@@ -125,7 +125,7 @@ it.each(['en','ar'] as const)('renders partial policy matches by occurrence with
   expect(html).toContain('Retained recognition identities by source occurrence time');
   expect(html).toContain('First-processing observation times');
   expect(html).toContain('Partial retained observations, legacy records unknown.');
-  expect(html).toContain(locale==='ar'?'ملاحظات تطابق سياسة':'Policy Hit Events');
+  expect(html).toContain(locale==='ar'?'ملاحظات تطابق سياسة':'Policy match observations');
   expect(html).not.toContain('undefined');
 });
 
@@ -147,7 +147,7 @@ it.each(['en', 'ar'] as const)('renders retained tenant-wide profile sync events
   expect(sentence).toContain(locale === 'ar' ? 'لا توجد نسبة للموقع' : 'selected-site attribution is unavailable');
   expect(sentence).toContain(new Date(data.siteFacts!.scope.from).toISOString());
   const html = renderEnterpriseReportHtml({ data, localeInput: { locale, timezone: 'UTC' } });
-  expect(html).toContain(locale === 'ar' ? 'أحداث مزامنة الملفات المحتفظ بها' : 'Profile Change Events');
+  expect(html).toContain(locale === 'ar' ? 'أحداث مزامنة الملفات المحتفظ بها' : 'Retained profile synchronization events');
   data.siteFacts!.sources.watchlistProfileChanges = { ...data.siteFacts!.sources.watchlistProfileChanges, status: 'unavailable', metrics: undefined };
   expect(buildSummaryCatalogue(data)).not.toHaveProperty('S-watchlistProfileChanges');
 });

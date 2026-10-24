@@ -34,7 +34,7 @@ jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }
 jest.mock('next-auth/react', () => ({
   useSession: () => ({ status: 'authenticated', data: { tenant: 'registry-test', subject: 'reader', sessionHandle: 'registry-session', user: { email: 'reader@example.test' } } }),
 }));
-jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {} }));
+jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {}, deleteKv: async () => {} }));
 const mockFetchWsTicket = jest.fn<Promise<string | null>, unknown[]>(async () => null);
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: (...args: unknown[]) => mockFetchWsTicket(...args) }));
 jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));

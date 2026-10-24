@@ -20,7 +20,7 @@ describe('current report location authority', () => {
       : [
         {id: 'zone-a', tenantId: 'tenant-1', floorId: 'floor-a', name: 'Zone A'},
         {id: 'zone-b', tenantId: 'tenant-1', floorId: 'floor-b', name: 'Zone B'},
-        {id: 'unadmitted-zone', tenantId: 'tenant-1', floorId: 'floor-a', name: 'Other camera zone'},
+        {id: 'unadmitted-zone', tenantId: 'tenant-1', floorId: 'unadmitted-floor', name: 'Other camera zone'},
       ]);
     return service;
   };
@@ -41,6 +41,38 @@ describe('current report location authority', () => {
     expect([...names.floors]).toEqual([['floor-a', 'Floor A']]);
     expect([...names.zones]).toEqual([['zone-a', 'Zone A']]);
     expect(service.readSiteOwner.mock.calls[0][2].query.siteId).toBe('site-a');
+  });
+
+  it('names owner-confirmed historical zones without a current camera zone assignment', async () => {
+    const service = setup();
+    const scoped = authority();
+    delete (scoped.cameras.get('camera-a') as {zoneId?: string}).zoneId;
+    const original = service.readSiteOwner;
+    service.readSiteOwner = jest.fn(async (...args: unknown[]) => {
+      const reply = await original(...args);
+      return args[1] === 'zones.list'
+        ? [...reply, {id: 'historical-zone', tenantId: 'tenant-1', floorId: 'floor-a', name: 'Historical zone'}]
+        : reply;
+    });
+    const names = await service.readReportLocationNames('tenant-1', scoped);
+    expect([...names.zones]).toEqual([['zone-a', 'Zone A'], ['zone-b', 'Zone B'], ['historical-zone', 'Historical zone']]);
+    expect(names.zones.has('unadmitted-zone')).toBe(false);
+  });
+
+  it.each(['foreign zone tenant', 'duplicate zone'])('refuses %s owner names', async variant => {
+    const service = setup();
+    const original = service.readSiteOwner;
+    service.readSiteOwner = jest.fn(async (...args: unknown[]) => {
+      const reply = await original(...args);
+      if (args[1] === 'zones.list') {
+        if (variant === 'foreign zone tenant') reply[0].tenantId = 'foreign';
+        else reply.push({...reply[0]});
+      }
+      return reply;
+    });
+    const names = await service.readReportLocationNames('tenant-1', authority());
+    expect([...names.floors]).toEqual([]);
+    expect([...names.zones]).toEqual([]);
   });
 
   it.each(['foreign tenant', 'wrong physical site', 'wrong zone floor'])('refuses %s owner names', async variant => {

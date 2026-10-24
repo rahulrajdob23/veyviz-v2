@@ -67,7 +67,8 @@ function allSharedSpecifiersInRepo() {
   const out = execFileSync(
     'git',
     ['grep', '-hoE', '@veyviz/shared(/[A-Za-z0-9._/-]+)?', '--', 'apps', 'services', 'libs'],
-    { cwd: repoRoot, encoding: 'utf8' },
+    // Isolated Cloud checks discover consumers in the untouched source checkout.
+    { cwd: process.env.TEST_SOURCE_REPO_ROOT ?? repoRoot, encoding: 'utf8' },
   );
   const specifiers = new Set();
   for (const line of out.split('\n')) {

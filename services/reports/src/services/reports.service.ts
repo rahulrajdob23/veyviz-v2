@@ -1127,7 +1127,7 @@ export class ReportsService implements OnModuleDestroy {
         if ((row?.tenantId !== undefined && row.tenantId !== tenantId) || typeof row?.id !== 'string' || !row.id.trim() || row.id !== row.id.trim() || typeof row.floorId !== 'string' || zoneIds.has(row.id)) throw new Error('Invalid/duplicate zone');
         zoneIds.add(row.id);
         if (admittedZones.has(row.id) && admittedZones.get(row.id) !== row.floorId) throw new Error('Foreign report zone');
-        if (admittedZones.has(row.id) && verifiedFloors.has(row.floorId) && typeof row.name === 'string' && row.name.trim()) zones.set(row.id, row.name);
+        if (verifiedFloors.has(row.floorId) && typeof row.name === 'string' && row.name.trim()) zones.set(row.id, row.name);
       }
       return { floors, zones };
     } catch {
