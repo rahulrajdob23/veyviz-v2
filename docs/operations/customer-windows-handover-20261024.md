@@ -20,7 +20,7 @@ Presentation bounds hanging `play()`, preserves the previous stream, retains clo
 
 The historical runtime snapshot was captured at **2026-10-23T15:04:27.389Z**, with version/ACK zero. Current owner rows for all seven `lenovo-rameez-replay` cameras are version 3, enabled for SD/cloud SD, with publication records at **15:08:02–15:08:30Z**. Earlier version-2 publication records also exist. Canonical resource IDs map to source aliases such as `sm-parking`; current device ACLs include those source-alias policy topics. Demand and off-seeding flags remain false, matching the restored operating mode.
 
-These records establish saved policy and recorded publication, **not broker retained receipt or device application**. The later version-3 rows cannot be used as simultaneous evidence for the earlier snapshot. No policy, flag, customer permission, certificate or camera feed was changed to manufacture a result. Broker receipt and controlled integration require their own retained evidence; customer application remains unproved until equipment returns.
+A separate read-only broker query (Cloud Build 5be525bd-58d6-469d-8928-d1bbff625e54, global) confirms all seven exact source-alias topics retain version 3 with matching owner timestamps and enabled SD/cloud-SD. It uses the broker's official retained-store inspection; it sends no customer command. This establishes current broker receipt, **not device receipt or application**. The later version-3 rows cannot be used as simultaneous evidence for the earlier snapshot. No policy, flag, customer permission, certificate or camera feed was changed to manufacture a result. Current broker receipt is retained under artifacts/customer-windows-handover-20261024/broker-result/actual.json. Controlled policy application and customer acceptance remain unproved until a suitable authorized responder or customer equipment is available. The bridge publisher identity could not subscribe to policy topics; no permissions were expanded. The successful broker inspection avoids mistaking that expected identity boundary for customer delivery failure.
 
 ## C: preview URL
 
@@ -36,14 +36,41 @@ Image source is assembled on the exact deployed Web source parent `87794f8bb7226
 |---|---|
 | First Web image `29ca1b22-01f0-4dec-9bd9-4a2a2aafe190` | SUCCESS; image build is not acceptance |
 | First checks `0368ba51-09a3-4647-b4bb-33afc716892c`, `3ecf94b4-af48-4a0d-ba51-6060cbfda4d2` | FAILURE before tests: new test stub cast TS2352; originals preserved |
-| Corrected image source | `f0af2c0c2e5cd90c7a634355898c815bd4f97109`; application bytes unchanged from first image source |
-| Corrected original regressions `c72faf52-5ef8-4096-97d1-a673bb83e914` | Submitted, result pending |
-| Corrected focused mechanisms `17314957-168d-4b9b-a792-aa6659ab88ea` | Submitted, result pending |
-| Staging repair release | Not yet performed |
+| Final image source | 3aef1384ee4469196de1a9b9081a4f297a4eb2c5, based on deployed Web parent 87794f8bb72269acbe0d2213a3cfc150b89889d7 |
+| Second original regressions c72faf52-5ef8-4096-97d1-a673bb83e914 | FAILURE: pinned jsdom 20 lacks timeout/UUID APIs used by the four new cases; test-only scoped fixtures corrected, application code unchanged |
+| Final original regressions a5f230d7-9cfc-437c-aa61-cfae54d4450a | SUCCESS: 53/53 assertions, three suites, none skipped |
+| Focused mechanisms 17314957-168d-4b9b-a792-aa6659ab88ea | SUCCESS: 65/65 assertions, three suites, none skipped. These suite and application bytes match final image source; later change touched only the other suite fixture |
+| Final Web image 82d4967a-91b7-4cc3-87e8-15265a8a7f09 | SUCCESS: sha256:c8761b2af1d5959a57966eedbb855e76015366411a2e8aeceea314849126c434 |
+| Staging repair release d7f37377-9037-4068-80bd-dc7b23005c94 | SUCCESS: actual revision 201 deployed, one Web image dispatch, all protected image/controller/chart/settings checks passed |
 | Controlled one/seven-source integration and customer acceptance | Not yet established |
 
-All listed new builds are in asia-south1. A global submission was rejected before job creation because the connected repository is regional; the original successful baseline receipt independently identifies asia-south1. Do not infer build region from an old note. The native build receipt is authoritative.
+
+All connected-repository image/check builds are in asia-south1; storage-source release and read-only broker/metric jobs are global. A global submission was rejected before job creation because the connected repository is regional; the original successful baseline receipt independently identifies asia-south1. Do not infer build region from an old note. The native build receipt is authoritative.
 
 ## Completion and preservation gates
 
 Require all focused assertions and original regressions to pass before release. Reuse the established Web-only canonical Cloud Build/Helm route, actual baseline values/chart/manifest/hooks and unchanged settings. Preserve the existing HD image as rollback. Do not rerun Helm if only a post-check fails: inspect actual revision and exact differences first. Actual browser destination, advancing frames and HD-to-SD recovery are required after convergence. Customer-specific acceptance and any unavailable controlled variant remain explicitly open.
+
+## Actual staging verification (24 October)
+
+Revision 201 is verified by the native runtime proof and effect ledger. Web alone restarted; Signaling, MQTT bridge, runtime-config-controller, Gateway and other images remain bound to the actual revision-200 baseline. No DNS, secrets, customer permissions or connector files changed.
+
+The gated-community Admin signed in after the Web restart. At 04:05:11–04:05:19Z all five Pi Box SD videos were 960x576, readyState 4, unpaused and advancing. Gate HD was 2960x1664 and advanced from 5.101 to 35.566 seconds at 04:05:51–04:06:22Z while the other four SD videos continued. Fullscreen HD and its SD companion both played; closing fullscreen returned the grid to SD. Exact samples are retained in the postdeploy SD/HD/fullscreen JSON receipts. /api/healthz returned ok:true at 04:07:18Z. Actual LPR SDPreviewCanvas connected to wss://staging.veyviz.com/ws/sd with HTTP101, correct camera/agent/surface/priority/fps query, and no ticket in the URL. Temporary tab-only offer/WHEP blocking produced inspector-blocked failures, isolating preview from established WebRTC. No JPEG arrived and canvas remained0x0; normal networking and service-worker behavior were restored. This qualifies the URL repair, not fresh-image playback.
+
+Rollback baseline: Web sha256:3dd3877309449f37924dbf940039bfda6d8a50d3e876ba510d7080565c24319b, revision 200. A rollback must reuse the canonical narrow Web-only route with a fresh actual baseline; do not reset unrelated settings or reapply withdrawn policy changes.
+
+## Preview ingress boundary and remaining work
+
+Read-only Cloud Build 579043e8-88b7-482e-bb86-99305da85713 SUCCESS sampled the only ready MQTT bridge at 04:14:07 and 04:14:20Z during the actual preview connection. Both samples show one /ws/sd client, one fallback-demand client/camera, zero received MQTT frames, zero sent WebSocket frames and zero backpressure drops. Demand publications increased23→25. The bounded correlated log extraction returned no relevant failure events; that absence does not prove every upstream component healthy. Private originals and allowlisted results are retained under artifacts/customer-windows-handover-20261024/preview-inspection.actual.json and the corresponding release-evidence prefix.
+
+**Fresh JPEG acceptance remains open:** no JPEG reached the Hub bridge during the test. WebRTC working does not prove JPEG publication. These aggregate counters locate the unproved source/broker-to-bridge boundary; they do not identify whether the publisher, broker topic/ACL/subscription or another upstream leg is responsible. Do not attribute this to connector code without evidence, alter its bundle, flip global flags or make another speculative Web release.
+
+The first tab-scoped blocking attempt did not establish blocked requests and receives no fallback-test credit. After bounded Astra advice, a separate existing product LPR view with no surviving video peer established actual inspector blocking and an authenticated preview connection. No test-only public API or product fixture framework was added.
+
+Full automated auth-entry/protected-route matrices, controlled seven-source startup, applied policy ACK, unattended operation and offline customer playback were not completed by this repair. Actual Admin login/protected Live/LPR access, Cloud authorization/lifecycle regressions and five available real-camera SD plus Gate HD are the stated scope. Customer equipment remains offline. Existing source-only policy tests were located but not rerun or counted as current staging acceptance.
+
+## Review and preservation
+
+Native code/Ponytail and adversarial reviews completed with no remaining finding after the two presentation races were fixed; the adversarial test review was summary-only. Astra reviewed the deadline/release approach and both preview alternatives. External Claude review was unavailable due expired OAuth; no outside-review pass or reusable final full-tree review binding is claimed. Developer-experience inspection used actual browser login, Live, LPR and classified transport outcomes; no broad SDK/community audit or fabricated score is claimed.
+
+All application changes stay in the nine Web paths; documentation and current task state are the only additional tracked changes. The original master baseline already contains the peer-policy withdrawals; no peer-policy runtime or connector changes were added. Only the authoritative repository and retained mobile worktree exist. Useful code and image-source commits are pushed to their named branches; final result documentation is saved in the concluding evidence commit. Raw HAR, credentials, enrollment files, private Cloud output and CCTV screenshots stay outside Git.
