@@ -1090,11 +1090,11 @@ HELD_FIVE_SLOTS = [s.copy() for s in REPORT_OWNER_SUMMARY_SLOTS if s['service'] 
 HELD_FIVE_BUILD_STEPS = {service: ['verify-release-provenance', 'buildx', service] if service in ['api-gateway', 'topology-service'] else REPORT_OWNER_SUMMARY_BUILD_STEPS[service].copy() for service in HELD_FIVE_SERVICES}
 # Root-reviewed exact Cloud request recipes; native success and source joins remain mandatory.
 HELD_FIVE_CHECK_STEP_SHA256 = {
-    'web': '789942d3120634c96695b9cc0900e32e57a1b529011e7ebd1688811ac284c1ef',
-    'reports-service': '75f0ff37d738a57e2a397173a122513231c87de792b1b908d9043eac8afd5db1',
-    'api-gateway': '77c5bf158b9affd589eac5278c74688c02373028212708fbc2c108df854834a2',
-    'watchlist-service': 'ffc163a2855f250febebe0ce76907c6a530ae24825f2176b8d0fb7283ecc29d4',
-    'recordings-service': '2a8145a3d4fa744b0437b333842fd1760a412e7046cb73af4e832d901a5412be',
+    'web': '8b9d3d2b4d855dd35e2a535c79d00795ca8a4c41f41834368058c45ac9b1d817',
+    'reports-service': '6fc774d0c223e32941a69c9b877b5907a41184a20178de42fbb4e71000203964',
+    'api-gateway': 'fc8a9ad88cbecaa34cc61fdb0af14033a359b8548e78b799bb8ecc8538d349f2',
+    'watchlist-service': 'e0ead5e5e532ffc1639a339fc8f226dad1d5486e87320edc8049cbc4e31f1cb1',
+    'recordings-service': '768121aa72c25af29a97c31e7059e0cc039cb13166430a0ca2a3c0b8913b7d9b',
     'topology-service': '87d3a1a17b837332d69154f3d5e8453bae2ad5c5adec75958a8c94a5dc4f18e7',
 }
 
