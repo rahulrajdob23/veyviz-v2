@@ -191,7 +191,19 @@ export const ALERTS_WORKSPACE_MESSAGES = {
       "playIncident": "Play recorded clip for {title}",
       "typeExists": "An alert type with this key already exists. Select it from the catalogue.",
       "typeSaveFailed": "The alert type could not be saved ({status}).",
-      "typeValidation": "Enter a type key and name before saving."
+      "typeValidation": "Enter a type key and name before saving.",
+      "auditTitle": "Incident triage audit ledger",
+      "auditInvalid": "The incident link is invalid. Return to Alerts and open its audit ledger again.",
+      "auditDenied": "This audit is unavailable in your current authorised scope. Refresh your session before continuing.",
+      "auditUnavailable": "The audit could not be loaded. Refresh to try again; unavailable records are not an empty audit.",
+      "auditEmpty": "No projected transitions are available. A recent action may still be synchronising, or the incident may be unavailable in this scope.",
+      "auditProjected": "{count} projected transitions",
+      "auditPartial": "Showing {count} projected transitions. Additional records exist and are not shown.",
+      "auditLatest": "Latest projected status",
+      "auditVersion": "Incident triage version",
+      "auditTransition": "Immutable transition ID",
+      "auditTime": "Recorded time",
+      "auditNote": "Operator note"
     }
   },
   "ar": {
@@ -386,7 +398,19 @@ export const ALERTS_WORKSPACE_MESSAGES = {
       "playIncident": "تشغيل المقطع المسجّل للحادثة {title}",
       "typeExists": "يوجد نوع تنبيه بهذا المفتاح بالفعل. اختره من الدليل.",
       "typeSaveFailed": "تعذر حفظ نوع التنبيه ({status}).",
-      "typeValidation": "أدخل مفتاح النوع واسمه قبل الحفظ."
+      "typeValidation": "أدخل مفتاح النوع واسمه قبل الحفظ.",
+      "auditTitle": "سجل تدقيق مراجعة الحادث",
+      "auditInvalid": "رابط الحادث غير صالح. ارجع إلى التنبيهات وافتح سجل تدقيق الحادث مجدداً.",
+      "auditDenied": "هذا التدقيق غير متاح ضمن نطاقك المصرح به حالياً. حدّث جلستك قبل المتابعة.",
+      "auditUnavailable": "تعذر تحميل التدقيق. حدّث للمحاولة مجدداً؛ عدم توفر السجلات لا يعني أن التدقيق فارغ.",
+      "auditEmpty": "لا تتوفر انتقالات منسوخة إلى السجل. قد يكون إجراء حديث قيد المزامنة، أو قد لا يتوفر الحادث ضمن هذا النطاق.",
+      "auditProjected": "{count} انتقالات منسوخة إلى السجل",
+      "auditPartial": "يتم عرض {count} انتقالات منسوخة إلى السجل. توجد سجلات إضافية غير معروضة.",
+      "auditLatest": "أحدث حالة منسوخة إلى السجل",
+      "auditVersion": "إصدار مراجعة الحادث",
+      "auditTransition": "معرّف الانتقال الثابت",
+      "auditTime": "الوقت المسجّل",
+      "auditNote": "ملاحظة المشغّل"
     }
   }
 } as const;

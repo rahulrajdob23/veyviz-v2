@@ -10,6 +10,8 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 jest.mock('./workspace.module.css', () => ({ __esModule: true, default: new Proxy({}, { get: (_target, key) => String(key) }) }));
 jest.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'dark', setTheme: jest.fn() }) }));
 let mockLocale = 'en';
+let mockLedgerEnabled = false;
+let mockLedgerAllowed = false;
 jest.mock('next-intl', () => {
   const workspace = require('@/i18n/messages/alerts-workspace').ALERTS_WORKSPACE_MESSAGES;
   const dashboard = require('@/i18n/messages/dashboard').DASHBOARD_MESSAGES;
@@ -28,8 +30,8 @@ jest.mock('next-intl', () => {
     return cache.get(cacheKey);
   } };
 });
-jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, access: { roles: ['viewer'], permissions: ['alerts.alerts.read', 'alerts.alerts.write', 'camera.streams.read'] } }) }));
-jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { operationsLedger: false } }) }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, access: { roles: ['viewer'], permissions: ['alerts.alerts.read', 'alerts.alerts.write', 'camera.streams.read', ...(mockLedgerAllowed ? ['operations.ledger.read'] : [])] } }) }));
+jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { operationsLedger: mockLedgerEnabled } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant-a:user-a:session-a' }));
 jest.mock('@/hooks/use-mock-data', () => ({ useCameras: () => ({ cameras: [], loading: false }) }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn(async () => ({ ok: true, json: async () => ({ data: [] }) })) }));
@@ -53,6 +55,17 @@ function data(): ReturnType<typeof useAlertsWorkspace> {
 }
 
 describe('Alerts reference workspace interactions', () => {
+  beforeEach(() => { mockLocale = 'en'; mockLedgerEnabled = false; mockLedgerAllowed = false; });
+  it.each([[true, true], [false, true], [true, false]])('carries the exact incident to its audit only with menu %s and read access %s', async (enabled, allowed) => {
+    mockLedgerEnabled = enabled; mockLedgerAllowed = allowed;
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => root.render(<AlertsWorkspace data={data()} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()}
+      onReset={jest.fn()} taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]}
+      selected={{ ...incident, incidentId: 'incident/a?b' }} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />));
+    const link = Array.from(host.querySelectorAll('a')).find(anchor => anchor.textContent?.includes('View Full Audit Ledger'));
+    expect(link?.getAttribute('href')).toBe(enabled && allowed ? '/operations-ledger?incidentId=incident%2Fa%3Fb' : undefined);
+    await act(async () => root.unmount());
+  });
   it('keeps queue and evidence inspector, four dimensions, and resolved operator intent together', async () => {
     const host = document.createElement('div'); const root = createRoot(host);
     const onSelect = jest.fn(); const onFilters = jest.fn();

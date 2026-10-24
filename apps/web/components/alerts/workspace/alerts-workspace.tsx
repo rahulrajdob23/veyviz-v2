@@ -382,7 +382,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
               <button type="button" onClick={() => changeTopology('camera', selectedDetail.cameraId)}>{w('isolate', { camera: selectedDetail.cameraName || a('fallback.camera') })}</button>
             </div></section>
             <section className={styles.inspectorCard}><div className={styles.cardHeading}><h3>{w('episodeHeading')}</h3><button type="button" className={styles.auditButton} onClick={() => setAuditOpen(!auditOpen)}>{w(auditOpen ? 'hideHistory' : 'viewHistory')}</button></div>
-              {canOpenLedger && <Link href="/operations-ledger" className={styles.auditButton}>{w('fullLedger')}</Link>}
+              {canOpenLedger && selectedDetail.incidentId && <Link href={`/operations-ledger?incidentId=${encodeURIComponent(selectedDetail.incidentId)}`} className={styles.auditButton}>{w('fullLedger')}</Link>}
               <p>{w('episodeSummary', { count: selectedDetail.detectionCount ?? 1 })} {selectedDetail.incidentSummary || selectedTitle}</p>
               <div className={styles.episodeFacts}><div><span>{w('firstSeen')}</span><time>{selectedDetail.firstSeenAt ? new Date(selectedDetail.firstSeenAt).toLocaleTimeString(locale) : w('unavailable')}</time></div>
                 <div><span>{w('latestSeen')}</span><time>{ago(alertTime(selectedDetail))}</time></div><div><span>{w('groupedTriggers')}</span><b>{w('detections', { count: selectedDetail.detectionCount ?? 1 })}</b></div></div>
