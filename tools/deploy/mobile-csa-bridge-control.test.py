@@ -2974,6 +2974,114 @@ class ReportsOwnerSummaryImageBridgeTests(unittest.TestCase):
             control.validate(self.inputs, self.admission, self.repo, self.now+datetime.timedelta(minutes=15, seconds=1), self.run_command)
 
 
+class ArchiveOwnerClosureBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        ReportsOwnerSummaryImageBridgeTests.setUp(self)
+        self.owner_builds['runtime-config-controller'] = self.owner_builds.pop('web')
+        self.owner_checks['runtime-config-controller'] = self.owner_checks.pop('web')
+        images, checks, pins = {}, {}, {}
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            revision = control.ARCHIVE_OWNER_SOURCES[service]
+            build, check = self.owner_builds[service], self.owner_checks[service]
+            for native in [build, check]:
+                native['source']['connectedRepository']['revision'] = revision
+                native['substitutions']['_SOURCE_REVISION'] = revision
+            build['steps'] = [{'id': step, 'status': 'SUCCESS'} for step in control.ARCHIVE_OWNER_BUILD_STEPS[service]]
+            build['results']['images'][0]['name'] = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture'
+            check['steps'][0]['args'][1] = 'source=' + revision + '; build=' + check['id'] + '; status=$?'
+            pins[service] = control.report_owner_summary_check_steps_sha256(check['steps'], revision, check['id'])
+            provider = self.member('archive-build.' + service + '.original.json', build)
+            checks[service] = self.member('archive-checks.' + service + '.original.json', check)
+            images[service] = {'fromDigest': 'sha256:' + '0' * 64, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': revision, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': provider['sha256'], 'qualifiedStepIds': control.ARCHIVE_OWNER_BUILD_STEPS[service].copy(), 'qualifiedImageServices': [service], 'providerNative': provider}
+        patcher = patch.object(control, 'ARCHIVE_OWNER_CHECK_STEP_SHA256', pins)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.proof = copy.deepcopy(self.owner_checks['reports-service'])
+        self.admission['qualification']['buildId'] = self.proof['id']
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        self.runtime.update(archiveOwnerClosure=True, slots=copy.deepcopy(control.ARCHIVE_OWNER_SLOTS))
+        self.admission['imageUpdate'].update(archiveOwnerClosure=True, images=images, checksStepIds=[s['id'] for s in self.proof['steps']], checksNative=checks)
+        self.reseal_owner_summary()
+
+    def reseal_owner_summary(self):
+        ReportsOwnerSummaryImageBridgeTests.reseal_owner_summary(self)
+        if self.admission['imageUpdate'].get('archiveOwnerClosure') is True:
+            self.manifest['imageUpdate']['archiveOwnerClosure'] = True
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+
+    def test_archive_exact_five_sources_six_slots_and_shared_native_are_accepted(self):
+        shared = self.admission['imageUpdate']['checksNative']['reports-service']
+        for service in ['recordings-service', 'watchlist-service']:
+            self.admission['imageUpdate']['checksNative'][service] = shared
+        self.reseal_owner_summary()
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+
+    def test_archive_all_five_must_change_and_sources_are_fixed(self):
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            for key, value in [('toDigest', 'sha256:' + '0' * 64), ('imageSourceRevision', 'f' * 40)]:
+                self.setUp()
+                self.admission['imageUpdate']['images'][service][key] = value
+                self.reseal_owner_summary()
+                with self.assertRaises(ValueError):
+                    self.submit()
+                self.assertEqual(self.posts, [])
+
+    def test_archive_rejects_services_slots_markers_and_config_exceptions(self):
+        changes = [lambda u: u['images'].pop('lpr-service'), lambda u: u['images'].update(web=copy.deepcopy(u['images']['reports-service'])), lambda u: u['images'].update({'api-gateway': copy.deepcopy(u['images']['reports-service'])}), lambda u: u['images'].update({'alerts-service': copy.deepcopy(u['images']['reports-service'])}), lambda u: u.update(archiveOwnerClosure=False), lambda u: u.update(archiveOwnerClosure='true'), lambda u: u.update(networkPolicy={}), lambda u: u.update(recordingsRepair={}), lambda u: u['checksNative'].pop('watchlist-service'), lambda u: u['checksNative'].update({'runtime-config-controller': u['checksNative']['reports-service']})]
+        for change in changes:
+            self.setUp()
+            change(self.admission['imageUpdate'])
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+            self.assertEqual(self.posts, [])
+        for change in [lambda r: r.update(archiveOwnerClosure=False), lambda r: r['slots'].pop(), lambda r: r['slots'].append(copy.deepcopy(r['slots'][0])), lambda r: r['slots'][0].update(container='other'), lambda r: r['controllerUids'].pop('Deployment/controller-0')]:
+            self.setUp()
+            change(self.runtime)
+            self.reseal_owner_summary()
+            with self.assertRaises(ValueError):
+                self.submit()
+
+    def test_archive_rejects_resealed_native_recipe_or_proof_changes(self):
+        for service in control.ARCHIVE_OWNER_SERVICES:
+            for change in [lambda c: c.update(syntheticMerged=True), lambda c: c['steps'][0].update(status='FAILURE'), lambda c: c['steps'][-1].update(args=['-ceu', 'true']), lambda c: c['steps'][0].update(allowExitCodes=[0]), lambda c: c['substitutions'].update(_EXTRA='changed')]:
+                changed = copy.deepcopy(self.owner_checks[service])
+                change(changed)
+                with self.assertRaises(ValueError):
+                    control.validate_report_owner_summary_checks(changed, service, control.ARCHIVE_OWNER_SOURCES[service], archive_owner=True)
+        with self.assertRaises(ValueError):
+            control.validate_report_owner_summary_checks(self.proof, 'reports-service', control.ARCHIVE_OWNER_SOURCES['reports-service'], True, True)
+
+    def test_archive_marker_cannot_mix_with_another_admission_kind(self):
+        for kind in [control.HELD_FIVE_KIND, control.TOPOLOGY_IMAGE_KIND, control.WEB_IMAGE_KIND]:
+            self.setUp()
+            self.admission['kind'] = kind
+            with self.assertRaises(ValueError):
+                control.validate_operator_image_only(self.admission, self.admission['qualification'], self.proof, self.repo)
+
+    def test_archive_preparer_rejects_mixed_modes_and_wrong_image_inventory_before_commands(self):
+        spec = importlib.util.spec_from_file_location('archive_owner_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        configs = [{'archiveOwnerClosure': True}, {'archiveOwnerClosure': 'true', 'reportsOwnerSummaryOnly': True}, {'archiveOwnerClosure': True, 'heldFiveOnly': True}, {'archiveOwnerClosure': True, 'reportsOwnerSummaryOnly': True, 'imageInputs': {}}] + [{'archiveOwnerClosure': True, 'reportsOwnerSummaryOnly': True, key: True} for key in ['webOnly', 'topologyOnly', 'bundleOnly', 'jpegPreviewRepair']]
+        for config in configs:
+            with self.assertRaises(AssertionError), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No commands')) as command:
+                prepare.main(config, self.repo/'not-created')
+            command.assert_not_called()
+
+
 class HeldFiveImageBridgeTests(unittest.TestCase):
     seal_proof = BridgeControlTests.seal_proof
     seal = BridgeControlTests.seal
@@ -3157,6 +3265,127 @@ class HeldFiveImageBridgeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.submit()
             self.assertEqual(self.posts, [])
+
+
+class TopologyRecordingsRepairBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+
+    def setUp(self):
+        TopologyImageBridgeTests.setUp(self)
+        self.repair = {'kind': 'topology-recordings-dependency-repair-v1', 'configMapName': 'topology-service-config', 'tlsEnabled': 'true', 'dataBeforeSha256': 'a' * 64, 'dataAfterSha256': 'b' * 64, 'checksumAfter': 'sha256:' + control.digest(json.dumps({'RECORDINGS_SERVICE_HOST': 'recordings-service', 'RECORDINGS_SERVICE_PORT': '7001', 'RECORDINGS_SERVICE_TLS_ENABLED': 'true'}, sort_keys=True, separators=(',', ':')).encode()), 'templates': [{'name': name, 'beforeSha256': 'c' * 64, 'afterSha256': 'd' * 64} for name in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']]}
+        source = control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE
+        self.native['source']['connectedRepository']['revision'] = self.native['substitutions']['_SOURCE_REVISION'] = source
+        self.native['id'] = '12345678-1234-1234-1234-123456789abc'
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['source']['connectedRepository'] = {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': source}
+        self.proof['substitutions'] = {'_SOURCE_REVISION': source}
+        self.proof['options'] = {'logging': 'CLOUD_LOGGING_ONLY'}
+        self.proof['steps'] = [{'id': 'owned-step-' + str(i), 'name': 'node@sha256:' + '1' * 64, 'entrypoint': 'bash', 'args': ['-ceu', 'exact fixture ' + str(i)], 'allowFailure': i < 4, 'status': 'SUCCESS', 'exitCode': 0} for i in range(6)]
+        pin = control.report_owner_summary_check_steps_sha256(self.proof['steps'], source, self.proof['id'])
+        patcher = patch.object(control, 'TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256', pin)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['topology-service']
+        image.update(imageSourceRevision=source, qualifiedBuildId=self.native['id'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.runtime.update(recordingsRepair=copy.deepcopy(self.repair), images={'topology-service': {k: v for k, v in image.items() if k != 'providerNative'}}, controllerUids={'Deployment/controller-' + str(i): 'uid-' + str(i) for i in range(36)})
+        self.admission['imageUpdate'].update(recordingsRepair=copy.deepcopy(self.repair), checksStepIds=[s['id'] for s in self.proof['steps']])
+        self.reseal_repair()
+
+    def reseal_repair(self):
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': self.runtime['baselineRevision'], 'images': self.runtime['images'], 'recordingsRepair': self.admission['imageUpdate']['recordingsRepair']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    # Historical Topology tests retain their own fixture; this class covers only the opt-in.
+    def test_repair_exact_native_source_recipe_preview_submit_and_no_retry(self):
+        control.validate_topology_recordings_checks(self.proof, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_repair_descriptor_refuses_extra_keys_foreign_scope_and_non_derived_checksum(self):
+        changes = [lambda r: r.update(ignoreOtherConfig=True), lambda r: r.update(configMapName='other'), lambda r: r.update(tlsEnabled=True), lambda r: r.update(checksumAfter='sha256:' + '0' * 64), lambda r: r.update(dataAfterSha256=r['dataBeforeSha256']), lambda r: r['templates'].pop(), lambda r: r['templates'].__setitem__(1, copy.deepcopy(r['templates'][0]))]
+        for change in changes:
+            with self.subTest(change=change):
+                repair = copy.deepcopy(self.repair)
+                change(repair)
+                with self.assertRaises(ValueError):
+                    control.validate_topology_recordings_repair(repair)
+
+    def test_repair_native_proof_rejects_source_step_gate_cleanup_or_allowance_drift(self):
+        changes = [lambda n: n.update(status='FAILURE'), lambda n: n['source']['connectedRepository'].update(revision=control.TOPOLOGY_CHECK_SOURCE), lambda n: n['source']['connectedRepository'].update(repository='other'), lambda n: n['substitutions'].update(_EXTRA='1'), lambda n: n['steps'][1].update(status='FAILURE'), lambda n: n['steps'][1].update(exitCode=1), lambda n: n['steps'][1].update(allowExitCodes=[0]), lambda n: n['steps'][2].update(args=['-c', 'skip cleanup']), lambda n: n['steps'][-1].update(args=['-c', 'skip final gate']), lambda n: n['steps'][0].update(allowFailure=False), lambda n: n['steps'].pop(), lambda n: n.update(syntheticMerged=True)]
+        for change in changes:
+            native = copy.deepcopy(self.proof)
+            change(native)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                control.validate_topology_recordings_checks(native, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+        with patch.object(control, 'TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256', 'ROOT_REQUIRED'), self.assertRaises(ValueError):
+            control.validate_topology_recordings_checks(self.proof, control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE)
+
+    def test_repair_does_not_admit_old_image_or_mismatched_runtime_descriptor(self):
+        for target in ['old-source', 'runtime', 'controllers', 'manifest']:
+            admission = copy.deepcopy(self.admission)
+            if target == 'old-source':
+                admission['imageUpdate']['images']['topology-service']['imageSourceRevision'] = control.TOPOLOGY_IMAGE_SOURCE
+            elif target == 'runtime':
+                runtime = copy.deepcopy(self.runtime)
+                runtime['recordingsRepair']['tlsEnabled'] = 'false'
+                admission['imageUpdate']['runtimeInput'] = self.bind(self.repo / 'foreign-runtime.json', runtime)
+            elif target == 'controllers':
+                runtime = copy.deepcopy(self.runtime)
+                runtime['controllerUids'].pop(next(iter(runtime['controllerUids'])))
+                admission['imageUpdate']['runtimeInput'] = self.bind(self.repo / 'foreign-runtime.json', runtime)
+            else:
+                manifest = copy.deepcopy(self.manifest)
+                manifest['imageUpdate']['recordingsRepair']['dataAfterSha256'] = 'e' * 64
+                admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'foreign-manifest.json', manifest)
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                control.validate_operator_image_only(admission, admission['qualification'], self.proof, self.repo)
+
+    def test_repair_preparer_refuses_opt_in_in_any_other_mode_before_commands(self):
+        path = Path(__file__).with_name('operator-label-image-update') / 'prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_recordings_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        for config in [{'topologyRecordingsRepairPath': 'reviewed.json'}, {'webOnly': True, 'topologyRecordingsRepairPath': 'reviewed.json'}, {'topologyOnly': True, 'topologyRecordingsRepairPath': None}, {'topologyOnly': True, 'webOnly': True, 'topologyRecordingsRepairPath': 'reviewed.json'}]:
+            with self.subTest(config=config), patch.object(prepare.subprocess, 'check_output', side_effect=AssertionError('No Git command permitted for invalid mode')), self.assertRaises(AssertionError):
+                prepare.main(config, self.repo / 'never-created')
+
+    def test_repair_preparer_patches_only_bound_chart_members_at_exact_two_insertions(self):
+        path = Path(__file__).with_name('operator-label-image-update') / 'prepare.py'
+        spec = importlib.util.spec_from_file_location('topology_recordings_chart_prepare', path)
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        import base64
+        before = "apiVersion: v1\ndata:\n  REDIS_DURABLE_AUTHORITY: 'false'\nkind: ConfigMap\nmetadata:\n  name: topology-service-config\n---\nkind: Deployment\n        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n"
+        after = before.replace("  REDIS_DURABLE_AUTHORITY: 'false'\n", prepare.TOPOLOGY_RECORDINGS_TEMPLATE + "  REDIS_DURABLE_AUTHORITY: 'false'\n").replace("        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n", "        checksum.veyviz.com/configmap-topology-service-config: 'kept'\n" + prepare.TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE + '\n')
+        descriptor = copy.deepcopy(self.repair)
+        for template in descriptor['templates']:
+            template.update(beforeSha256=control.digest(before.encode()), afterSha256=control.digest(after.encode()))
+        chart = {'templates': [{'name': t['name'], 'data': base64.b64encode(before.encode()).decode()} for t in descriptor['templates']], 'files': [{'name': 'kept', 'data': 'a2VwdA=='}], 'values': {'settings': 'kept'}}
+        result = prepare.patch_topology_recordings_chart(chart, descriptor)
+        self.assertEqual(result['files'], chart['files'])
+        self.assertEqual(result['values'], chart['values'])
+        self.assertTrue(all(base64.b64decode(t['data']).decode() == after for t in result['templates']))
+        for changed in [before + 'foreign', before.replace("  REDIS_DURABLE_AUTHORITY: 'false'\n", "  RECORDINGS_SERVICE_PORT: '3000'\n  REDIS_DURABLE_AUTHORITY: 'false'\n"), before + prepare.TOPOLOGY_RECORDINGS_CHECKSUM_TEMPLATE]:
+            value = copy.deepcopy(chart)
+            value['templates'][0]['data'] = base64.b64encode(changed.encode()).decode()
+            with self.assertRaises(AssertionError):
+                prepare.patch_topology_recordings_chart(value, descriptor)
 
 
 if __name__ == '__main__':

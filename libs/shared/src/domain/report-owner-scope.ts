@@ -22,8 +22,8 @@ async function listReportCameras(request: Pick<Request, 'tenantId' | 'siteId'>, 
     const site = record(raw);
     const siteId = identifier(site.id);
     if (identifier(site.tenantId) !== request.tenantId || siteIds.has(siteId)) throw new Error('Foreign/duplicate site');
-    // The owner treats legacy sites without status as active; explicit invalid states still fail closed.
-    if (tenantWide && (siteId === 'all' || (site.status !== undefined && site.status !== 'active'))) throw new Error('Aggregate reports require active owner sites');
+    // Archived sites retain readable history; activity admission remains with each write owner.
+    if (tenantWide && (siteId === 'all' || (site.status !== undefined && site.status !== 'active' && site.status !== 'archived'))) throw new Error('Aggregate reports require valid owner sites');
     siteIds.add(siteId);
     if (siteId === request.siteId) siteFound = true;
   }

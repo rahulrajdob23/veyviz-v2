@@ -863,12 +863,6 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
   }
 
   async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {
-    const candidates = await this.db
-      .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
-      .find({ status: 'pending', nextAttemptAt: { $lte: new Date().toISOString() } })
-      .sort({ updatedAt: 1 })
-      .limit(Math.max(1, Math.min(100, limit)))
-      .toArray();
     const current = await this.db
       .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
       .find({})
@@ -876,10 +870,19 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const currentVersion = new Map(
       current.map((record) => [`${record.tenantId}:${record.cameraRecordId}`, record.version]),
     );
-    return candidates.filter(
-      (record) =>
-        currentVersion.get(`${record.tenantId}:${record.cameraRecordId}`) === record.version,
-    );
+    const due = this.db
+      .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
+      .find({ status: 'pending', nextAttemptAt: { $lte: new Date().toISOString() } })
+      .sort({ updatedAt: 1 });
+    const boundedLimit = Number.isFinite(limit) ? Math.max(1, Math.min(100, Math.trunc(limit))) : 25;
+    const candidates: CameraStreamPolicyRecord[] = [];
+    // Limit current work, not superseded rows; the cursor closes when iteration stops.
+    for await (const record of due) {
+      if (currentVersion.get(`${record.tenantId}:${record.cameraRecordId}`) !== record.version) continue;
+      candidates.push(record);
+      if (candidates.length >= boundedLimit) break;
+    }
+    return candidates;
   }
 
   async markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void> {

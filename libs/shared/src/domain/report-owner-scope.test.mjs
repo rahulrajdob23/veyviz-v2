@@ -18,8 +18,8 @@ test('tenant report inventory preserves real sites and canonical cameras; single
   await assert.rejects(listReportSiteCameras({tenantId: 'tenant-a', siteId: 'all'}, lookup(rows, sites)), /Site/);
   const legacySites = sites.map(({status, ...site}) => site);
   assert.deepEqual((await listReportTenantCameras('tenant-a', lookup(rows, legacySites))).siteIds, actual.siteIds);
-  for (const status of ['archived', null, '', 'unknown']) {
-    await assert.rejects(listReportTenantCameras('tenant-a', lookup(rows, [{...sites[0], status}, sites[1]])), /active/);
+  for (const status of [null, '', 'unknown', {}, 0]) {
+    await assert.rejects(listReportTenantCameras('tenant-a', lookup(rows, [{...sites[0], status}, sites[1]])), /valid owner/);
   }
   await assert.rejects(listReportTenantCameras('tenant-a', lookup([], sites)), /1 to 500/);
   await assert.rejects(listReportTenantCameras('tenant-a', lookup([{...camera, siteId: 'orphan'}], sites)), /Foreign/);
@@ -28,6 +28,21 @@ test('tenant report inventory preserves real sites and canonical cameras; single
   const unbounded = Array.from({length: 800}, (_, i) => ({...camera, id: `r-${i}`, cameraId: `l-${i}`}));
   await assert.rejects(listReportTenantCameras('tenant-a', lookup(unbounded, sites)), /truncated/);
 });
+test('archiving one authorized site preserves aggregate history without granting foreign or restricted cameras', async () => {
+  const sites = [
+    { id: 'site-a', tenantId: 'tenant-a', status: 'active' },
+    { id: 'site-b', tenantId: 'tenant-a', status: 'archived' },
+  ];
+  const archivedCamera = { ...camera, id: 'resource-b', cameraId: 'local-b', siteId: 'site-b' };
+  const rows = [camera, archivedCamera];
+  const input = { ...request, siteId: 'all', cameraIds: ['resource-a', 'resource-b'], allowedCameraIds: ['resource-a', 'resource-b'] };
+  const actual = await resolveReportOwnerScope(input, lookup(rows, sites));
+  assert.deepEqual(actual.siteCameraKeys.map(row => row.siteId), ['site-a', 'site-b']);
+  await assert.rejects(resolveReportOwnerScope({ ...input, allowedCameraIds: ['resource-a'] }, lookup(rows, sites)), /permission/);
+  await assert.rejects(resolveReportOwnerScope(input, lookup(rows, [sites[0], { ...sites[1], tenantId: 'tenant-b' }])), /Foreign/);
+  await assert.rejects(resolveReportOwnerScope(input, lookup([camera, { ...archivedCamera, tenantId: 'tenant-b' }], sites)), /Foreign/);
+});
+
 test('canonical aliases, authorization and empty-site validation', async () => {
   const result = await resolveReportOwnerScope(request, lookup());
   assert.deepEqual(result.scope.cameraIds, ['resource-a']);
