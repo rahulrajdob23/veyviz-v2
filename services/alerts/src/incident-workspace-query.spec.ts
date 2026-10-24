@@ -64,9 +64,10 @@ it('excludes only the selected facet dimension while retaining camera authorizat
 });
 
 it('makes Older C an exclusive unresolved critical view before the selected window', () => {
-  const filter = workspaceFilter({ ...query, olderCritical: true }, 'tenant-a', { from: 100, to: 200 });
+  const filter = workspaceFilter({ ...query, severity: 'high', olderCritical: true }, 'tenant-a', { from: 100, to: 200 });
   expect(filter).not.toHaveProperty('lastSeenAt');
   expect(filter.$and).toContainEqual({ severity: 'critical', triageStatus: { $ne: 'resolved' }, lastSeenAt: { $lt: 100 } });
+  expect(filter.$and).not.toContainEqual({ severity: 'high' });
 });
 
 it('keeps missing topology distinct from a real resource whose ID is unassigned', () => {

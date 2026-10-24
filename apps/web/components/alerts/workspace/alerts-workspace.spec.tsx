@@ -43,7 +43,8 @@ const incident: WorkspaceAlert = { id: 'event-a', incidentId: 'incident-a', came
   severity: 'critical', category: 'suspicious', type: 'intrusion', payloadShort: 'Perimeter intrusion', payload: {},
   detectionCount: 19, incidentStatus: 'active', triageStatus: 'resolved', triageVersion: 2 };
 function data(): ReturnType<typeof useAlertsWorkspace> {
-  return { owner: 'tenant-a:user-a:session-a:site-all', rows: [incident], loading: false, loadingMore: false, error: null, forbidden: false, refreshing: false,
+  return { owner: 'tenant-a:user-a:session-a:site-all', rows: [incident], facets: undefined, meta: undefined,
+    loading: false, loadingMore: false, error: null, forbidden: false, refreshing: false,
     previousFilters: false, connected: false, hasUpdates: false, refresh: jest.fn(), loadMore: jest.fn(),
     preferences: { revision: 0, savedViews: [], typePins: [], topologyPins: [], removedDefaultViewIds: [] },
     preferencesReady: true, preferencesError: null, savingPreferences: false, savePreferences: jest.fn(async () => true), reloadPreferences: jest.fn(),
@@ -67,9 +68,25 @@ describe('Alerts reference workspace interactions', () => {
     const row = host.querySelector('[data-testid="alert-row-event-a"]') as HTMLButtonElement;
     await act(async () => row.click()); expect(onSelect).toHaveBeenCalledWith(incident);
     const severity = host.querySelector('[aria-label="critical alerts"]') as HTMLButtonElement;
-    await act(async () => severity.click()); expect(onFilters).toHaveBeenCalledWith({ severity: 'critical' });
+    await act(async () => severity.click()); expect(onFilters).toHaveBeenCalledWith({ severity: 'critical', olderCritical: undefined });
     const resolve = Array.from(host.querySelectorAll('button')).find((button) => button.textContent === 'Resolve');
     expect(resolve?.disabled).toBe(true);
+    await act(async () => root.unmount());
+  });
+  it('switches Older C and normal criticality into mutually exclusive views', async () => {
+    const host = document.createElement('div'); const root = createRoot(host); const onFilters = jest.fn();
+    const render = (olderCritical: boolean) => <AlertsWorkspace data={data()}
+      filters={{ windowMs: 7_200_000, severity: 'high', olderCritical }} onFilters={onFilters}
+      onReset={jest.fn()} taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]}
+      selected={null} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    await act(async () => root.render(render(false)));
+    await act(async () => (host.querySelector('button.olderCritical') as HTMLButtonElement).click());
+    expect(onFilters).toHaveBeenLastCalledWith({ olderCritical: true, severity: undefined });
+    await act(async () => root.render(render(true)));
+    await act(async () => (host.querySelector('[aria-label="medium alerts"]') as HTMLButtonElement).click());
+    expect(onFilters).toHaveBeenLastCalledWith({ severity: 'medium', olderCritical: undefined });
+    await act(async () => (host.querySelector('.severityGrid button') as HTMLButtonElement).click());
+    expect(onFilters).toHaveBeenLastCalledWith({ severity: undefined, olderCritical: undefined });
     await act(async () => root.unmount());
   });
   it('does not display a successful empty count while facets are unavailable', async () => {

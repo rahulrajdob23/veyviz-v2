@@ -4,7 +4,7 @@ import { createConnection, type ClientSession, type Connection, type Model } fro
 import { of } from 'rxjs';
 import { AppService } from '../app.service';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
-import { AlertTypeEntity, AlertTypeSchema } from '../models/alert-type.model';
+import { AlertTypeEntity, AlertTypeSchema, type AlertTypeDocument } from '../models/alert-type.model';
 import { CameraEntity, CameraSchema } from '../models/camera.model';
 import { ZoneEntity, ZoneSchema } from '../models/zone.model';
 import { AgentEntity, AgentSchema } from '../models/agent.model';
@@ -60,22 +60,22 @@ function signal() {
     connection = await createConnection(uri!, { dbName }).asPromise();
     const hello = await connection.db!.admin().command({ hello: 1 });
     if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('AR-TRIAGE/PREFS requires a transactional fixture');
-    incidents = connection.model(AlertIncidentEntity.name, AlertIncidentSchema);
-    receipts = connection.model(AlertTriageReceiptEntity.name, AlertTriageReceiptSchema);
-    generations = connection.model(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
-    outbox = connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
-    preferences = connection.model(AlertPreferenceEntity.name, AlertPreferenceSchema);
-    preferenceReceipts = connection.model(AlertPreferenceReceiptEntity.name, AlertPreferenceReceiptSchema);
-    connection.model(AlertEntity.name, AlertSchema);
-    connection.model(AlertTypeEntity.name, AlertTypeSchema);
-    connection.model(TaxonomyOperationEntity.name, TaxonomyOperationSchema);
-    connection.model(CameraEntity.name, CameraSchema);
-    connection.model(ZoneEntity.name, ZoneSchema);
-    connection.model(AgentEntity.name, AgentSchema);
-    connection.model(AlertsIncidentJournalEntity.name, AlertsIncidentJournalSchema);
-    connection.model(AlertsIncidentJournalCursorEntity.name, AlertsIncidentJournalCursorSchema);
-    connection.model(AlertsIncidentChangeEntity.name, AlertsIncidentChangeSchema);
-    connection.model(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
+    incidents = connection.model<AlertIncidentEntity>(AlertIncidentEntity.name, AlertIncidentSchema);
+    receipts = connection.model<AlertTriageReceiptEntity>(AlertTriageReceiptEntity.name, AlertTriageReceiptSchema);
+    generations = connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
+    outbox = connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
+    preferences = connection.model<AlertPreferenceEntity>(AlertPreferenceEntity.name, AlertPreferenceSchema);
+    preferenceReceipts = connection.model<AlertPreferenceReceiptEntity>(AlertPreferenceReceiptEntity.name, AlertPreferenceReceiptSchema);
+    connection.model<AlertEntity>(AlertEntity.name, AlertSchema);
+    connection.model<AlertTypeEntity>(AlertTypeEntity.name, AlertTypeSchema);
+    connection.model<TaxonomyOperationEntity>(TaxonomyOperationEntity.name, TaxonomyOperationSchema);
+    connection.model<CameraEntity>(CameraEntity.name, CameraSchema);
+    connection.model<ZoneEntity>(ZoneEntity.name, ZoneSchema);
+    connection.model<AgentEntity>(AgentEntity.name, AgentSchema);
+    connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name, AlertsIncidentJournalSchema);
+    connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name, AlertsIncidentJournalCursorSchema);
+    connection.model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name, AlertsIncidentChangeSchema);
+    connection.model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
     await Promise.all(Object.values(connection.models).map(model => model.init()));
     workspace = new AlertsWorkspaceStore(generations, incidents, receipts, preferences, preferenceReceipts, outbox);
     triage = new AlertsTriageService(incidents, receipts, generations, outbox, workspace);
@@ -105,13 +105,14 @@ function signal() {
   it('keeps operator resolve through actual episode open/observe/close and starts the next episode unreviewed', async () => {
     const alerts = connection.model<AlertEntity>(AlertEntity.name);
     const agents = connection.model<AgentEntity>(AgentEntity.name);
-    const types = connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    const types = connection.model<AlertTypeDocument>(AlertTypeEntity.name);
     await agents.create({ id: 'floor-a', tenantId: 'tenant-a', name: 'Fixture floor', siteId: 'site-a', lastSeen: Date.now() });
     await types.create({ tenantId: 'tenant-a', key: 'workspace-intrusion', label: 'Fixture intrusion',
       category: 'suspicious', defaultSeverity: 'critical', enabled: true });
-    const journal = new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name), connection.model(AlertsIncidentJournalCursorEntity.name));
-    const changes = new AlertsIncidentChangesService(connection.model(AlertsIncidentChangeEntity.name),
-      connection.model(AlertsIncidentChangeCursorEntity.name), alerts);
+    const journal = new AlertsIncidentJournalService(connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name),
+      connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name));
+    const changes = new AlertsIncidentChangesService(connection.model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name),
+      connection.model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name), alerts);
     const topologySend = jest.fn((pattern: { cmd: string }, payload: { tenantId: string; internalToken: string }) => {
       expect(payload.tenantId).toBe('tenant-a');
       expect(payload.internalToken).toBe('synthetic-alerts-workspace-fixture');
@@ -126,8 +127,8 @@ function signal() {
     // Avoid starting network clients: their deployed configuration/transport remains a separate staging assertion.
     const owner = Object.assign(Object.create(AppService.prototype), {
       alertModel: alerts, incidentModel: incidents, triageGenerationModel: generations,
-      cameraModel: connection.model(CameraEntity.name), zoneModel: connection.model(ZoneEntity.name), agentModel: agents,
-      alertTypes: new AlertTypesService(types as never), incidentJournal: journal, incidentChanges: changes,
+      cameraModel: connection.model<CameraEntity>(CameraEntity.name), zoneModel: connection.model<ZoneEntity>(ZoneEntity.name), agentModel: agents,
+      alertTypes: new AlertTypesService(types), incidentJournal: journal, incidentChanges: changes,
       alertsOutbox: new AlertsOutboxStore(outbox), topologyClient: { send: topologySend },
       notifier: { notify }, storage: { isEnabled: () => false }, watchlistEvents: {}, redis: null,
       signedUrlCache: new Map(), logger: { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() },
@@ -266,10 +267,11 @@ function signal() {
     const foreignPreferences = await prefs.patch({ ...scope, tenantId: 'tenant-b' }, preferenceCommand);
     const alerts = connection.model<AlertEntity>(AlertEntity.name);
     const types = connection.model<AlertTypeEntity>(AlertTypeEntity.name);
-    const taxonomyOperations = new TaxonomyOperationService(connection.model(TaxonomyOperationEntity.name), types as never);
-    const changes = new AlertsIncidentChangesService(connection.model(AlertsIncidentChangeEntity.name),
-      connection.model(AlertsIncidentChangeCursorEntity.name), alerts);
-    const domain = new AlertsDomainService({} as never, new AlertTypesService(types as never, taxonomyOperations),
+    const typeDocuments = connection.model<AlertTypeDocument>(AlertTypeEntity.name);
+    const taxonomyOperations = new TaxonomyOperationService(connection.model<TaxonomyOperationEntity>(TaxonomyOperationEntity.name), typeDocuments);
+    const changes = new AlertsIncidentChangesService(connection.model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name),
+      connection.model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name), alerts);
+    const domain = new AlertsDomainService({} as never, new AlertTypesService(typeDocuments, taxonomyOperations),
       {} as never, {} as never, {} as never, undefined, new AlertsOutboxStore(outbox), alerts, types, changes, triage, prefs, workspace);
     const purge = { internalToken: 'synthetic-alerts-workspace-fixture', tenantId: 'tenant-a', purgeId: 'purge-fixture' };
     const incidentBefore = await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean();

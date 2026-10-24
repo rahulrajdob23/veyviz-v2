@@ -11,7 +11,7 @@ This is a new Alerts redesign assignment. These work IDs do not replace or award
 - Existing held-five chat retains its primary checkout and current release/effect ownership. No concurrent staging mutation by this task. Root must establish a free release window and reconcile the latest deployed baseline before submitting any rollout.
 - Current deployed version and actual actor/resources must be read back before release/acceptance; historical release209 is context, not a current measurement.
 - No local server, compiler, database, dependency bridge or product-test harness. Server checks in Cloud Build; visible journeys directly in staging browser.
-- No task Cloud job or staging effect has yet occurred.
+- First Cloud qualification87a3c2f4-1762-438c-b65c-8dee13d04698 onfa321350 finished FAILURE. Exact type errors corrected in source; Cloud rerun pending. Ledger42/Web93 assertions and all12Node files passed on that prior effective source, not full acceptance. Originals under artifacts/alerts-workspace-20261025/checks/results-87a3c2f4/results. No staging effects or runtime acceptance yet.
 
 ## Acceptance ledger
 
@@ -37,6 +37,7 @@ All rows start **PENDING**. Track source-fixed, Cloud-check-proven, deployed and
 - Preserve customer Ledger capability gate and discarded rule engine. New triage projection is separate from old required-topology event schema.
 - Window is server-established and shared by queue/facets/cursor until refresh. Five-second cache freshness is not a frozen live-data guarantee or cached authorization.
 - Tenant purge fences new triage and preference writes on a retained Alerts-local tenant generation record; Ledger retains its independent delivery fence. Only minimal tenant identity/counters/purge time remain. New incident triage fields are unset without deleting legacy incident authority; this does not establish complete legacy incident erasure. Actual concurrent-purge proof remains required.
+- Tenancy is a fifth affected image because it enforces the expanded owner cleanup receipt inventory. Qualify its existing driver with the submitted contracts; let updated Alerts/Ledger owners converge before the stricter driver. The older driver accepts surplus counts but does not enforce the new inventory. After durable workspace writes exist, a backend rollback must preserve cleanup-aware owners; a previous-image rollback alone cannot establish removal of the new data.
 
 ## Advance gates
 
@@ -49,3 +50,5 @@ All rows start **PENDING**. Track source-fixed, Cloud-check-proven, deployed and
 Budget checkpoint: reassess at the first integrated source/check slice. The36–84 elapsed-hour estimate is provisional, not a completion or spending guarantee. No fixed monetary/token allowance was supplied.
 
 Final source review found an unassigned-pin identity collision and a late-write tenant-purge race. Both source repairs are written; targeted backend review found no further introduced defect. The UI also clears caches, stale actions and floating media on the purge refusal. The prepared focused package contains40 Jest suites and12 Node files; no tests, staging rollout or original acceptance variants have passed yet.
+
+While that first source checkpoint qualifies, a bounded Older C repair is written: normal severity choices leave the older-only view, and the older Critical counter/view excludes the previously selected severity. This later repair and the Tenancy driver qualification are not covered by the running fa321350 checkpoint.

@@ -81,7 +81,7 @@ export function workspaceFilter(
     if (values.length) clauses.push({ [field]: values.length === 1 ? values[0] : { $in: values } });
   };
   for (const dimension of ['severity', 'category', 'type'] as const) {
-    if (exclude !== dimension && exclude !== 'all') add(dimension, query[dimension]);
+    if (exclude !== dimension && exclude !== 'all' && !(query.olderCritical && dimension === 'severity')) add(dimension, query[dimension]);
   }
   if (exclude !== 'topology' && exclude !== 'all') {
     for (const field of ['siteId', 'floorId', 'zoneId', 'cameraId'] as const) add(field, query[field]);

@@ -119,11 +119,18 @@ const volumeRows = Number(process.env.ALERTS_WORKSPACE_VOLUME_ROWS ?? 0);
     expect(facets.detectionCount).toBe(volumeRows * 2);
     expect(facets.dimensions.type).toHaveLength(500);
     expect(new Set([...first.data, ...next.data].map(row => row.incidentId)).size).toBe(100);
-    const plan = await incidents.find({ tenantId, cameraId: { $in: ['camera-a'] }, lastSeenAt: { $gte: 0, $lt: to } })
+    const plan: unknown = await incidents.collection.find({ tenantId, cameraId: { $in: ['camera-a'] }, lastSeenAt: { $gte: 0, $lt: to } })
       .sort({ lastSeenAt: -1, _id: -1 }).limit(51).explain('executionStats');
-    expect(plan.executionStats.totalDocsExamined).toBeLessThanOrEqual(100);
+    if (!plan || typeof plan !== 'object' || !('executionStats' in plan)) throw new Error('Mongo explain executionStats missing');
+    const stats = plan.executionStats;
+    if (!stats || typeof stats !== 'object'
+      || !('totalDocsExamined' in stats) || typeof stats.totalDocsExamined !== 'number'
+      || !('totalKeysExamined' in stats) || typeof stats.totalKeysExamined !== 'number') {
+      throw new Error('Mongo explain examined-document/key counters missing');
+    }
+    expect(stats.totalDocsExamined).toBeLessThanOrEqual(100);
     console.info(JSON.stringify({ assertion: 'alerts-workspace-volume', rows: volumeRows, elapsedMs: Date.now() - start,
-      totalDocsExamined: plan.executionStats.totalDocsExamined, totalKeysExamined: plan.executionStats.totalKeysExamined }));
+      totalDocsExamined: stats.totalDocsExamined, totalKeysExamined: stats.totalKeysExamined }));
   } finally {
     await incidents.deleteMany({ tenantId });
     await connection.close();

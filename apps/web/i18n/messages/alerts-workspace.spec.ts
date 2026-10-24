@@ -21,11 +21,17 @@ describe('Alerts workspace messages', () => {
     const onError = jest.fn();
     const messages = ALERTS_WORKSPACE_MESSAGES[locale];
     const t = createTranslator({ locale, messages, namespace: 'alertsWorkspace', onError });
+    // A dynamic message key requires the union of its statically inferred string arguments.
+    const parameters = { critical: '2', high: '2', medium: '2', low: '2', window: '2', label: '2',
+      count: '2', title: '2', camera: '2', kind: '2', type: '2', zone: '2', floor: '2', status: '2',
+      id: '2', hours: '2', minutes: '2' };
     for (const [key, value] of Object.entries(messages.alertsWorkspace)) {
-      const parameters = Object.fromEntries(
-        [...value.matchAll(/\{(\w+)\}/gu)].map(match => [match[1], 2]),
-      );
-      expect(t(key as keyof typeof messages.alertsWorkspace, parameters)).not.toBe(`alertsWorkspace.${key}`);
+      const placeholders = [...value.matchAll(/\{(\w+)\}/gu)];
+      for (const match of placeholders) expect(parameters).toHaveProperty(match[1]);
+      const rendered = t(key as keyof typeof messages.alertsWorkspace, parameters);
+      expect(rendered).not.toBe(`alertsWorkspace.${key}`);
+      expect(rendered).not.toMatch(/\{\w+\}/u);
+      if (placeholders.length) expect(rendered).toContain('2');
     }
     expect(onError).not.toHaveBeenCalled();
   });

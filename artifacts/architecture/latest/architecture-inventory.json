@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-03T03:43:21.461Z",
+  "generatedAt": "2026-10-24T20:46:40.917Z",
   "services": [
     {
       "id": "alerts",
@@ -275,6 +275,10 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.changes.snapshot.page.v2"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.incidents.changes.snapshot.v2"
     },
     {
@@ -283,7 +287,19 @@
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.facets.v1"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.history.daily.v1"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.incidents.journal.page.v1"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.incidents.lifecycle.v1"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -337,6 +353,14 @@
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
       "command": "alerts.outbox.health"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.preferences.get.v1"
+    },
+    {
+      "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
+      "command": "alerts.preferences.patch.v1"
     },
     {
       "file": "services/alerts/src/domains/alerts/alerts.controller.ts",
@@ -816,6 +840,18 @@
     },
     {
       "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.evidence-upload.complete"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.evidence-upload.lookup"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
+      "command": "forensics.evidence-upload.reserve"
+    },
+    {
+      "file": "services/forensics/src/domains/forensics/forensics.controller.ts",
       "command": "forensics.execution-config.current.get"
     },
     {
@@ -918,6 +954,14 @@
       "command": "integration.subscriptions.report-delivery-state"
     },
     {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "integration.subscriptions.topology-delivery.acquire"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "integration.subscriptions.topology-delivery.release"
+    },
+    {
       "file": "services/legal/src/legal-command.controller.ts",
       "command": "legal.acceptance.accept"
     },
@@ -1013,6 +1057,10 @@
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
       "command": "mobile.v1.alerts.acknowledge"
+    },
+    {
+      "file": "services/mobile-experience/src/mobile-experience.controller.ts",
+      "command": "mobile.v1.alerts.aggregate"
     },
     {
       "file": "services/mobile-experience/src/mobile-experience.controller.ts",
@@ -1165,6 +1213,14 @@
     {
       "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
       "command": "operations-ledger.tenant.purge"
+    },
+    {
+      "file": "services/operations-ledger/src/alerts-triage-projection.controller.ts",
+      "command": "operations.ledger.alert-triage.list.v1"
+    },
+    {
+      "file": "services/operations-ledger/src/alerts-triage-projection.controller.ts",
+      "command": "operations.ledger.alert-triage.project.v1"
     },
     {
       "file": "services/operations-ledger/src/operations-ledger-command.controller.ts",
@@ -1365,6 +1421,10 @@
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.signed_url"
+    },
+    {
+      "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
+      "command": "recordings.site.archive"
     },
     {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
@@ -1790,6 +1850,14 @@
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.incidents.detail"
     },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.incidents.facets.v1"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.incidents.lifecycle.v1"
+    },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.list" },
     {
       "file": "services/api-gateway/src/api/alerts/meta-webhook.controller.ts",
@@ -1802,6 +1870,14 @@
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "alerts.notification-deliveries.callback.ingest.v1"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.preferences.get.v1"
+    },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.preferences.patch.v1"
     },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.stats" },
     {
@@ -2170,6 +2246,10 @@
       "command": "iam.revocations.check"
     },
     {
+      "file": "services/api-gateway/src/api/iam/iam.service.ts",
+      "command": "iam.users.discover-tenants-by-email"
+    },
+    {
       "file": "services/api-gateway/src/api/live/live-state.service.ts",
       "command": "live_state.upsert"
     },
@@ -2209,6 +2289,10 @@
     {
       "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
       "command": "notification-routing.set"
+    },
+    {
+      "file": "services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts",
+      "command": "operations.ledger.alert-triage.list.v1"
     },
     {
       "file": "services/api-gateway/src/auth/permissions-resolver.service.ts",
@@ -2408,6 +2492,11 @@
       "file": "services/api-gateway/src/api/device/device.service.ts",
       "source": "gatewayClientSend",
       "reference": "cmd"
+    },
+    {
+      "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
+      "source": "gatewayClientSend",
+      "reference": "command"
     },
     {
       "file": "services/api-gateway/src/api/forensics/forensics.service.ts",
@@ -2635,6 +2724,11 @@
       "reference": "HEALTH_READY_COMMAND"
     },
     {
+      "file": "services/topology/src/domains/topology/topology.controller.ts",
+      "source": "messagePattern",
+      "reference": "DRAWING_PRESENTATION_LIST"
+    },
+    {
       "file": "services/topology/src/health/topology-health.controller.ts",
       "source": "messagePattern",
       "reference": "HEALTH_DEEP_COMMAND"
@@ -2703,7 +2797,32 @@
       "hasNetConnectHealthCheck": false
     },
     {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/validator-runtime-checksum-source-before/deploy__helm__veyviz-hub__templates__runtime-bundle-cost-cell.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/validator-runtime-checksum-source-before/deploy__helm__veyviz-hub__templates__runtime-bundle.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/validator-runtime-source-before/deploy__helm__veyviz-hub__templates__runtime-bundle-cost-cell.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/ai-sync/validator-runtime-source-before/deploy__helm__veyviz-hub__templates__runtime-bundle.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
       "file": "artifacts/workflow-recovery-20261001/execution/drawing/taxonomy-staging-render.yaml",
+      "hasTcpSocketProbe": true,
+      "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "artifacts/workflow-recovery-20261001/execution/native-device/customer-native-policy-before/deploy__helm__veyviz-hub__templates__runtime-bundle-cost-cell.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
     },

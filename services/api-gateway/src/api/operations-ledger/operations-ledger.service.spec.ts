@@ -84,6 +84,7 @@ describe('OperationsLedgerService', () => {
       : service.listEvents({ tenantId: 'tenant-a', query: {} });
     const error = await request.catch(value => value);
     expect(error).toBeInstanceOf(ConflictException);
+    if (!(error instanceof ConflictException)) throw error;
     expect(error.getResponse()).toMatchObject({ statusCode: 409, code: 'ALERT_TRIAGE_TRANSITION_CONFLICT' });
   });
 

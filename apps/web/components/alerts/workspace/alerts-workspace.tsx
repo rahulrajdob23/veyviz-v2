@@ -264,11 +264,11 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
       <div className={styles.facetGrid} aria-label="Multi-dimensional alert facets">
         <Panel title={<>1. {w('criticality')} <small>(C·H·M·L)</small></>} className={styles.criticalityPanel}
           after={<button type="button" className={cn(styles.olderCritical, filters.olderCritical && styles.olderSelected)} aria-pressed={Boolean(filters.olderCritical)}
-            title={w('olderCriticalHelp')} onClick={() => onFilters({ olderCritical: !filters.olderCritical || undefined })}>{w('olderCritical', { count: data.facets?.olderCriticalCount ?? '—' })}</button>}>
+            title={w('olderCriticalHelp')} onClick={() => onFilters(filters.olderCritical ? { olderCritical: undefined } : { olderCritical: true, severity: undefined })}>{w('olderCritical', { count: data.facets?.olderCriticalCount ?? '—' })}</button>}>
           <div className={styles.severityGrid}><button type="button" className={cn(styles.severityPill, !filters.severity && styles.selected)} aria-pressed={!filters.severity}
-            onClick={() => onFilters({ severity: undefined })}><span>{w('all')}</span><strong>{allCriticality?.count ?? '—'}</strong></button>
+            onClick={() => onFilters({ severity: undefined, olderCritical: undefined })}><span>{w('all')}</span><strong>{allCriticality?.count ?? '—'}</strong></button>
             {SEVERITIES.map((severity) => <button type="button" key={severity} className={cn(styles.severityPill, styles[severity], filters.severity === severity && styles.selected)}
-              aria-label={`${a(`severity.${severity}`).toLocaleLowerCase(locale)} ${d('alertsPanel.alerts').toLocaleLowerCase(locale)}`} aria-pressed={filters.severity === severity} onClick={() => onFilters({ severity: filters.severity === severity ? undefined : severity })}>
+              aria-label={`${a(`severity.${severity}`).toLocaleLowerCase(locale)} ${d('alertsPanel.alerts').toLocaleLowerCase(locale)}`} aria-pressed={filters.severity === severity} onClick={() => onFilters({ severity: filters.severity === severity ? undefined : severity, olderCritical: undefined })}>
               <span>{shortSeverity[severity]}<i /></span><strong>{bucketFor(facets?.severity, severity)?.count ?? '—'}</strong></button>)}
           </div>
         </Panel>
