@@ -213,22 +213,29 @@ export class AlertsService {
     ])];
     const jobs = new Map<string, Record<string, unknown>>();
     for (let start = 0; start < sourceIds.length; start += 500) {
+      const batchSourceIds = sourceIds.slice(start, start + 500);
+      const batchSources = new Set(batchSourceIds);
       const response = await firstValueFrom(this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
         withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list, {
           tenantId: requireTenant(tenantId), sourceDomain: 'alerts',
-          sourceIds: sourceIds.slice(start, start + 500),
+          sourceIds: batchSourceIds,
           channel: query.channel, provider: query.provider, status: query.status,
         }),
       ));
       if (!response || typeof response !== 'object' || !Array.isArray((response as { data?: unknown }).data)) {
         throw new ServiceUnavailableException('Incident deliveries are unavailable');
       }
-      const rows = sanitizeDeliveryProofResponse(response).data;
-      if (rows.length !== (response as { data: unknown[] }).data.length) {
+      const rawRows = (response as { data: unknown[] }).data;
+      if (rawRows.some(value => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return true;
+        const row = value as Record<string, unknown>;
+        return row.tenantId !== tenantId || row.sourceDomain !== 'alerts' ||
+          typeof row.sourceId !== 'string' || !batchSources.has(row.sourceId);
+      })) {
         throw new ServiceUnavailableException('Incident deliveries are unavailable');
       }
-      for (const row of rows) {
+      for (const row of sanitizeDeliveryProofResponse(response).data) {
         if (typeof row.id !== 'string') throw new ServiceUnavailableException('Incident deliveries are unavailable');
         jobs.set(row.id, row);
       }

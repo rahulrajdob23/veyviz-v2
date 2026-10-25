@@ -2,8 +2,6 @@ import { ConfigService } from '@nestjs/config';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createConnection } from 'mongoose';
 import { NotificationService } from '../notification.service';
 import { DeliveryOutboxService } from './delivery-outbox.service';
@@ -14,7 +12,7 @@ import type { AlertDeliveryProviderAdapter } from '../models/delivery-provider';
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 
 (uri ? it : it.skip)('AR-READ exact multi-source delivery history preserves tenant/domain isolation and legacy reads in Mongo', async () => {
-  const connection = await createConnection(uri!, { dbName: `alerts_delivery_read_${randomUUID().replaceAll('-', '')}` }).asPromise();
+  const connection = await createConnection(uri!, { dbName: `alerts_workspace_${randomUUID().replaceAll('-', '')}` }).asPromise();
   const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
   const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
   const outbox = new DeliveryOutboxService(jobs, attempts);
@@ -86,7 +84,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const address = server.address() as { port: number };
-  const dbName = `workflow_notification_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `alerts_workspace_${randomUUID().replaceAll('-', '')}`;
   const connection = await createConnection(uri!, { dbName }).asPromise();
   const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
   const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
@@ -118,13 +116,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       await new Promise(done => setTimeout(done, 25));
     await outbox.processDueJobs(new Date(new Date(afterFirst.retryAfter ?? Date.now()).getTime() + 60_000));
     row = await jobs.findOne({ tenantId: input.tenantId }).lean();
-    const evidence = { layer: 'actual NotificationService HTTP adapter + DeliveryOutboxService + real Mongo; loopback receiver only',
-      dbName, physicalRequests, jobs: await jobs.countDocuments({ tenantId: input.tenantId }),
-      attempts: await attempts.countDocuments({ tenantId: input.tenantId }),
-      firstStatus: afterFirst.status, firstAcceptance: afterFirst.providerAcceptanceState,
-      finalStatus: row?.status, finalAcceptance: row?.providerAcceptanceState };
-    writeFileSync(resolve(`../../artifacts/workflow-recovery-20261001/execution/baseline/notification-${scenario.replaceAll(' ', '-')}.json`), JSON.stringify(evidence, null, 2));
-    expect(evidence.jobs).toBe(1);
+    expect(await jobs.countDocuments({ tenantId: input.tenantId })).toBe(1);
     expect(physicalRequests).toBe(ambiguous ? 1 : 2);
     expect(row?.providerAcceptanceState).toBe(ambiguous ? 'indeterminate' : 'accepted');
     expect((await outbox.listForTenant({ tenantId: input.tenantId }))[0].state).toBe(ambiguous ? 'unknown' : 'submitted');
@@ -175,7 +167,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const address = server.address() as { port: number };
-  const connection = await createConnection(uri!, { dbName: `workflow_smtp_${randomUUID().replaceAll('-', '')}` }).asPromise();
+  const connection = await createConnection(uri!, { dbName: `alerts_workspace_${randomUUID().replaceAll('-', '')}` }).asPromise();
   const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
   const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
   await Promise.all([jobs.init(), attempts.init()]);

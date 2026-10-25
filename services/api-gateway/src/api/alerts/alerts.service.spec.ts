@@ -26,6 +26,9 @@ describe('AlertsService incident delivery history', () => {
     sourceEventIds: ['open-event', 'escalation-event', 'latest-event'],
     sourceEvents: [{ id: 'latest-event' }], notificationEventId: 'open-event',
   };
+  const proof = (id: string, sourceId: string, fields: Record<string, unknown> = {}) => ({
+    id, tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId, ...fields,
+  });
   function setup(detail: unknown = owner) {
     const send = jest.fn().mockReturnValue(of({ data: [] })).mockReturnValueOnce(of(detail));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
@@ -42,10 +45,10 @@ describe('AlertsService incident delivery history', () => {
   it('reads opener and escalations for a viewer while public incident diagnostics remain redacted', async () => {
     const { service, send, resolveAllowedCameraIds } = setup();
     send.mockReturnValueOnce(of({ data: [
-      { id: 'job-escalation', sourceId: 'escalation-event', createdAt: '2026-10-25T01:00:00Z' },
-      { id: 'job-open', sourceId: 'open-event', createdAt: '2026-10-25T00:00:00Z',
+      proof('job-escalation', 'escalation-event', { createdAt: '2026-10-25T01:00:00Z' }),
+      proof('job-open', 'open-event', { createdAt: '2026-10-25T00:00:00Z',
         recipientMasked: 'owner@example.com', payload: { token: 'private' },
-        failureReason: 'token=private owner@example.com', notificationEventId: 'open-event' },
+        failureReason: 'token=private owner@example.com', notificationEventId: 'open-event' }),
     ] }));
     const response = await service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user, '10.0.0.8');
     expect(response).toMatchObject({ data: [{ id: 'job-open' }, { id: 'job-escalation' }] });
@@ -69,9 +72,10 @@ describe('AlertsService incident delivery history', () => {
     const { service, send } = setup({ ...owner, sourceEventIds: [...sourceEventIds, 'event-0'],
       sourceEvents: [{ id: 'event-0' }, { id: 'Event-0' }], notificationEventId: 'opener' });
     send.mockReturnValueOnce(of({ data: [
-      { id: 'job-z', createdAt: 2 }, { id: 'job-b', createdAt: 1 },
+      proof('job-z', 'event-0', { createdAt: 2 }), proof('job-b', 'event-1', { createdAt: 1 }),
+      proof('job-b', 'event-1', { createdAt: 1 }),
     ] })).mockReturnValueOnce(of({ data: [
-      { id: 'job-b', createdAt: 1 }, { id: 'job-a', createdAt: 1 }, { id: 'job-opener', createdAt: 3 },
+      proof('job-a', 'opener', { createdAt: 1 }), proof('job-opener', 'opener', { createdAt: 3 }),
     ] }));
     await expect(service.listIncidentDeliveries('incident-1', 'tenant-a',
       { channel: 'whatsapp', provider: 'meta', status: 'sent' }, user)).resolves.toMatchObject({ data: [
@@ -91,7 +95,7 @@ describe('AlertsService incident delivery history', () => {
   it('keeps existing punctuation-prefixed source identities exact through owner union and delivery queries', async () => {
     const { service, send } = setup({ ...owner, sourceEventIds: ['_legacy', '.legacy'],
       sourceEvents: [{ id: ':legacy' }], notificationEventId: '-legacy' });
-    send.mockReturnValueOnce(of({ data: [{ id: 'job-legacy', sourceId: '_legacy' }] }));
+    send.mockReturnValueOnce(of({ data: [proof('job-legacy', '_legacy')] }));
     await expect(service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user))
       .resolves.toMatchObject({ data: [{ id: 'job-legacy' }] });
     expect(send.mock.calls[1][1]).toMatchObject({ sourceIds: ['_legacy', '.legacy', ':legacy', '-legacy'] });
@@ -147,16 +151,45 @@ describe('AlertsService incident delivery history', () => {
     const { service, send } = setup({ ...owner, sourceEventIds: Array.from({ length: 501 }, (_, i) => `event-${i}`),
       sourceEvents: [], notificationEventId: undefined });
     const failure = new Error('second batch unavailable');
-    send.mockReturnValueOnce(of({ data: [{ id: 'job-first' }] })).mockReturnValueOnce(throwError(() => failure));
+    send.mockReturnValueOnce(of({ data: [proof('job-first', 'event-0')] })).mockReturnValueOnce(throwError(() => failure));
     await expect(service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user)).rejects.toBe(failure);
     expect(send).toHaveBeenCalledTimes(3);
   });
 
-  it.each([undefined, {}, { data: null }, { data: [null] }, { data: [{ id: 'bad/id' }] }])
+  it.each([undefined, {}, { data: null }, { data: [null] }, { data: [proof('bad/id', 'open-event')] }])
   ('refuses an unavailable or malformed delivery batch (%p)', async response => {
     const { service, send } = setup();
     send.mockReturnValueOnce(of(response));
     await expect(service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user)).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it.each([
+    proof('unrelated-camera-job', 'other-camera-event'),
+    proof('foreign-tenant-job', 'open-event', { tenantId: 'tenant-b' }),
+    proof('foreign-domain-job', 'open-event', { sourceDomain: 'reports' }),
+    proof('missing-tenant-job', 'open-event', { tenantId: undefined }),
+    proof('missing-domain-job', 'open-event', { sourceDomain: undefined }),
+    proof('missing-source-job', 'open-event', { sourceId: undefined }),
+    proof('invalid-source-job', 'open-event', { sourceId: ['open-event'] }),
+    proof('case-mismatch-job', 'Open-event'),
+    [], 'not-a-proof',
+  ].map(row => [row]))('rejects every unscoped or foreign raw proof instead of partially exposing legacy tenant-wide responses (%p)', async row => {
+    const { service, send } = setup();
+    send.mockReturnValueOnce(of({ data: [proof('valid-job', 'open-event'), row] }));
+    await expect(service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a later batch returning an incident source from another batch instead of exposing earlier jobs', async () => {
+    const { service, send } = setup({ ...owner, sourceEventIds: Array.from({ length: 501 }, (_, i) => `event-${i}`),
+      sourceEvents: [], notificationEventId: undefined });
+    send.mockReturnValueOnce(of({ data: [proof('valid-first', 'event-0')] }))
+      .mockReturnValueOnce(of({ data: [proof('valid-second', 'event-500'), proof('wrong-batch', 'event-0')] }));
+    await expect(service.listIncidentDeliveries('incident-1', 'tenant-a', {}, user))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send.mock.calls[2][1].sourceIds).toEqual(['event-500']);
   });
 });
 
