@@ -400,7 +400,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
 
     <Dialog open={Boolean(dialog)} onOpenChange={(open) => { if (!open) { setDialog(null); viewDraftId.current = null; } }}><DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
       <DialogHeader><DialogTitle>{w(dialog === 'save' ? 'saveTitle' : dialog === 'types' ? 'typeCatalogue' : dialog === 'taxonomy' ? 'taxonomyTitle' : 'allLocations')}</DialogTitle>
-        <DialogDescription>{w(dialog === 'save' ? 'saveHelp' : 'catalogueHelp')}</DialogDescription></DialogHeader>
+        <DialogDescription>{w(dialog === 'save' ? 'saveHelp' : dialog === 'taxonomy' ? 'taxonomyHelp' : 'catalogueHelp')}</DialogDescription></DialogHeader>
       {dialog === 'save' ? <form className={styles.dialogForm} onSubmit={(event) => { event.preventDefault(); void saveView(); }}><label htmlFor="alert-view-name">{w('viewName')}</label>
         <input id="alert-view-name" maxLength={80} autoFocus value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder={w('viewPlaceholder')} />
         <label htmlFor="alert-view-icon">{w('pinIcon')}</label><select id="alert-view-icon" value={viewIcon} onChange={(event) => setViewIcon(event.target.value)}>{['📌', '🔥', '⚙️', '🛡️', '📍', '🎥', '🚜', '🦺'].map((icon) => <option key={icon} value={icon}>{icon}</option>)}</select>
