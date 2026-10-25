@@ -51,6 +51,7 @@ function siteFactsSection(report: Report, i18n: I18n) {
     retained_search_rows: ['Retained Forensics search records', 'سجلات البحث الجنائي المحتفظ بها'],
     retained_live_state_observations: ['Retained camera status observations', 'ملاحظات حالة الكاميرات المحتفظ بها'],
     analytics_current_camera_status: ['Current camera status from the live dashboard source', 'حالة الكاميرات الحالية من مصدر لوحة العرض المباشر'],
+    gateway_current_camera_status: ['Current camera status including ready live streams', 'حالة الكاميرات الحالية بما يشمل البث المباشر الجاهز'],
   };
   const basisLabel = (basis?: string) => sourceBasis[basis ?? '']?.[ar ? 1 : 0]
     ?? (ar ? 'تفاصيل أساس المصدر غير متاحة' : 'Source basis details unavailable');

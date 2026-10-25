@@ -1,5 +1,11 @@
 # Notification readability and fresh Reports camera status — 25 October 2026
 
+## Fresh email confirmed; remaining camera-readiness correction
+
+The fresh Rameez run `RPT-rameezsupe-IDEM-c362af07421269f2c44369ea` generated at07:07:46.768Z and froze at07:08:21.609Z. Its original16-page PDF is1,080,392 bytes, generation1792912117972242, SHA256 `dc970f5fb44010836bf0f3f9376d15b4269af82cf2bcfd2f245ea67c225d68ff`. Native read-only341223c6-8614-4902-b0c4-d15a847bcf55/asia SUCCESS verified the saved scope, original PDF and terminal dispatch summary. One email was accepted around12:38IST. The human explicitly confirmed **“Received: PDF and contents, no storage link”**. This closes actual inbox attachment, contents and no-storage-link assertions; a reconstruction of the renderer is not substituted for received MIME evidence. Earlier failed4bfc82fe and2441ec50 remain failed originals.
+
+The fresh snapshot counted3 online,11 degraded,1 confirmed offline and0 unreported out of15. An authorized comparison found the dashboard additionally applies Signaling's existing read-only stream-readiness projection: camera `rameez-supermarket-ground-cam-01` has an offline Analytics heartbeat but an online live projection. Thus the first owner-read correction still did not use the dashboard's complete status path. Do not excuse this as physical health or alter old frozen reports. The follow-up source correction reuses that projection through an internally authenticated, tenant/site-scoped Gateway facade; only IDs/statuses are returned, no Signaling credential is added to Reports and no streaming demand is started. Source correction is not yet Cloud-qualified, deployed or accepted. WhatsApp remains human-confirmed working and unchanged.
+
 ## Confirmed incident
 
 The Rameez Supermarket dashboard report created at 04:45:09.035Z (10:15:09 Asia/Kolkata) was a new manual run, not an old PDF resend. Its frozen snapshot contained 15 configured cameras, zero online/offline observations and 15 unreported cameras. Reports read its own empty `live_states` collection in its service database, while Analytics owns the current camera observations used by the dashboard.

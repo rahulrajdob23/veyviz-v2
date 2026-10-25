@@ -97,6 +97,7 @@ const INTERNAL_BYPASS_PATHS = new Set([
   // Reports authenticates this exact HTTPS bridge with x-internal-token; the handler still
   // enforces InternalServiceGuard because this path is reachable through public ingress.
   '/api/internal/reports/forensics/site-summary',
+  '/api/internal/reports/camera-status',
   '/api/internal/live/ai-sessions/revoke',
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',

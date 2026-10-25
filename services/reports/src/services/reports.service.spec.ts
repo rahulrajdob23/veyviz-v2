@@ -167,13 +167,12 @@ it.each(['scope-directory', 'window-observations', 'analytics-observations'] as 
     let allStarted!: () => void;
     const started = new Promise<void>((resolve) => { allStarted = resolve; });
     if (stage === 'window-observations') {
-      const send = fixture.operatorFactsSend.getMockImplementation()!;
-      fixture.operatorFactsSend.mockImplementation((pattern, request) => {
-        if (pattern.cmd !== 'live.cameras') return send(pattern, request);
-        return from(new Promise<void>(resolve => {
+      const read = fixture.cameraStatusRead.getMockImplementation()!;
+      fixture.cameraStatusRead.mockImplementation((request) => {
+        return new Promise<void>(resolve => {
           release.push(resolve);
           if (release.length === expected) allStarted();
-        }).then(() => firstValueFrom(send(pattern, request))));
+        }).then(() => read(request));
       });
     }
     for (const model of models) {
@@ -477,16 +476,56 @@ it('reads fresh owner camera status instead of the empty Reports copy and exclud
     { id: 'cam-b-1', site: 'site-b', status: 'offline' },
   ] });
   const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
-  expect(fixture.operatorFactsSend).toHaveBeenCalledWith({ cmd: 'live.cameras' },
-    expect.objectContaining({ tenantId: 'tenant-1', siteId: 'site-a' }));
+  expect(fixture.cameraStatusRead).toHaveBeenCalledWith({ tenantId: 'tenant-1', siteId: 'site-a' });
   expect(data.siteFacts?.sources.systemHealth).toMatchObject({
-    source: 'topology.cameras + analytics.live.cameras', status: 'available',
+    source: 'topology.cameras + gateway.live.camera-status', status: 'available',
     observedFrom: null, dataThrough: null,
     metrics: { configuredCameras: 1, onlineCameras: 1, confirmedOfflineCameras: 0, unreportedCameras: 0 },
   });
   expect(data.kpis.cameraHealth).toBe(100);
   expect(data.analytics.systemUptimePct).toBeUndefined();
   expect(data.analytics.offlineCameras).toEqual([]);
+});
+
+it('reads projected camera status through the authenticated fixed HTTPS bridge', async () => {
+  const fixture = createReportsServiceFixture({ liveStateDocs: [] });
+  fixture.cameraGatewayRead.mockRestore();
+  const previousBase = process.env.REPORTS_GATEWAY_BASE_URL;
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  process.env.REPORTS_GATEWAY_BASE_URL = 'https://staging.veyviz.com';
+  process.env.INTERNAL_SERVICE_TOKEN = 'fixture-report-token';
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({
+    tenantId: 'tenant-1', siteId: 'site-a', capturedAt: new Date(FIXED_NOW).toISOString(),
+    cameras: [{ id: 'cam-a-1', status: 'online' }],
+  }) } as Response);
+  try {
+    const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+    expect(data.kpis.cameraHealth).toBe(100);
+    expect(data.siteFacts?.sources.systemHealth).toMatchObject({
+      source: 'topology.cameras + gateway.live.camera-status', capturedAt: new Date(FIXED_NOW).toISOString(),
+      observedFrom: null, dataThrough: null, metrics: { onlineCameras: 1 },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(new URL('https://staging.veyviz.com/api/internal/reports/camera-status'),
+      expect.objectContaining({ redirect: 'error', headers: {
+        'content-type': 'application/json', 'x-internal-token': 'fixture-report-token',
+      }, body: JSON.stringify({ tenantId: 'tenant-1', siteId: 'site-a' }) }));
+  } finally {
+    fetchMock.mockRestore();
+    if (previousBase === undefined) delete process.env.REPORTS_GATEWAY_BASE_URL; else process.env.REPORTS_GATEWAY_BASE_URL = previousBase;
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  }
+});
+
+it.each([
+  { tenantId: 'foreign', siteId: 'site-a', cameras: [{ id: 'cam-a-1', status: 'online' }] },
+  { tenantId: 'tenant-1', siteId: 'foreign', cameras: [{ id: 'cam-a-1', status: 'online' }] },
+  { tenantId: 'tenant-1', siteId: 'site-a', cameras: [{ id: 'cam-a-1', status: 'online' }, { id: 'cam-a-1', status: 'offline' }] },
+])('refuses a projected response with foreign scope or duplicate identities', async reply => {
+  const fixture = createReportsServiceFixture();
+  fixture.cameraStatusRead.mockResolvedValue({ ...reply, capturedAt: new Date(FIXED_NOW).toISOString() });
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+  expect(data.siteFacts?.sources.systemHealth.status).toBe('unavailable');
+  expect(data.kpis.cameraHealth).toBeUndefined();
 });
 
 it.each([

@@ -24,7 +24,7 @@ export type SiteReportFacts = {
   sources: Record<string, SiteReportSource>;
 };
 export type SiteCameraHealthSnapshot = {
-  source?: 'analytics.live.cameras';
+  source?: 'analytics.live.cameras' | 'gateway.live.camera-status';
   capturedAt: string;
   observedFrom?: string | null;
   dataThrough?: string | null;
@@ -50,7 +50,7 @@ const reportScope = z.object({
 });
 const deliveryStateCounts = z.record(z.enum(CUSTOMER_DELIVERY_STATES), count);
 const cameraHealthSnapshot = z.object({
-  source: z.literal('analytics.live.cameras').optional(),
+  source: z.enum(['analytics.live.cameras', 'gateway.live.camera-status']).optional(),
   capturedAt: z.string().datetime(),
   observedFrom: z.string().datetime().nullable().optional(),
   dataThrough: z.string().datetime().nullable().optional(),
@@ -369,13 +369,13 @@ export async function readSiteReportFacts(
   sources.systemHealth = validCameraHealth
     ? {
         status: validCameraHealth.unreportedCameras > 0 ? 'partial' : 'available',
-        source: validCameraHealth.source === 'analytics.live.cameras'
-          ? 'topology.cameras + analytics.live.cameras' : 'topology.cameras + live_state.current_status',
+        source: validCameraHealth.source
+          ? `topology.cameras + ${validCameraHealth.source}` : 'topology.cameras + live_state.current_status',
         capturedAt: validCameraHealth.capturedAt,
         observedFrom: validCameraHealth.observedFrom ?? null,
         dataThrough: validCameraHealth.dataThrough ?? null,
-        basis: validCameraHealth.source === 'analytics.live.cameras' ? 'analytics_current_camera_status' : 'retained_live_state_observations',
-        timeBasis: `${validCameraHealth.source === 'analytics.live.cameras' ? 'Current owner camera status' : 'Retained camera status'} snapshot captured at ${validCameraHealth.capturedAt}; ${
+        basis: validCameraHealth.source === 'gateway.live.camera-status' ? 'gateway_current_camera_status' : validCameraHealth.source === 'analytics.live.cameras' ? 'analytics_current_camera_status' : 'retained_live_state_observations',
+        timeBasis: `${validCameraHealth.source ? 'Current owner camera status' : 'Retained camera status'} snapshot captured at ${validCameraHealth.capturedAt}; ${
           validCameraHealth.observedFrom && validCameraHealth.dataThrough
             ? `available dated source observations from ${validCameraHealth.observedFrom} through ${validCameraHealth.dataThrough}`
             : 'available dated source observation times are unavailable'

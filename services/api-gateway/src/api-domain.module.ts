@@ -20,6 +20,7 @@ import { SitesController } from './api/sites/sites.controller';
 import { SitesService } from './api/sites/sites.service';
 import { LiveController } from './api/live/live.controller';
 import { LiveControlClient } from './api/live/live-control.client';
+import { ReportCameraHealthInternalController } from './api/internal/report-camera-health.controller';
 import { LiveHdLeaseService } from './api/live/live-hd-lease.service';
 import { LiveSdTranscodeLeaseService } from './api/live/live-sd-transcode-lease.service';
 import { LiveService } from './api/live/live.service';
@@ -156,6 +157,7 @@ const CORE_BUNDLE: RouteBundle = {
     InternalAuditController,
     LiveTranscoderInternalController,
     LivePreviewInternalController,
+    ReportCameraHealthInternalController,
     AiSessionInternalController,
     InternalMediaProofController,
     RtspAuthInternalController,

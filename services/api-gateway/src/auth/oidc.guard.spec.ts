@@ -2,8 +2,15 @@ import { PATH_METADATA } from '@nestjs/common/constants';
 import { HealthController } from '../api/health/health.controller';
 import { InternalIamBootstrapController } from '../api/internal/iam-bootstrap.controller';
 import { ForensicsReportSummaryInternalController } from '../api/forensics/forensics-report-summary.internal.controller';
+import { REPORT_CAMERA_STATUS_PATH } from '@veyviz/contracts/dist/report-camera-status';
 
 describe('OidcGuard', () => {
+  it('bypasses a human session only for the exact internally guarded report camera-status route', async () => {
+    const guard = await createGuard();
+    await expect(guard.canActivate(createContext({ method: 'POST', url: REPORT_CAMERA_STATUS_PATH, headers: {} }) as never)).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ method: 'POST', url: REPORT_CAMERA_STATUS_PATH + '/extra', headers: {} }) as never))
+      .rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
   it('allows the exact signed Meta callback route without a human session, while protecting adjacent routes', async () => {
     const guard = await createGuard();
     await expect(
