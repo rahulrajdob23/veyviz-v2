@@ -266,6 +266,7 @@ export const reportAr = {
     attachmentIntro:
       'يرجى العثور على ملخص Veyviz الأسبوعي المؤتمت لتحليلات الفيديو والأمن مرفقًا بالنسبة إلى {siteName} عن فترة {reportDate}.',
     reviewPdf: 'يرجى مراجعة تقرير PDF المرفق.',
+    attachedPdf: 'تقرير PDF المرفق',
     automatedMessage: 'هذه رسالة آلية تم إنشاؤها بواسطة محرك Veyviz Edge Analytics v3.2.',
     privacy: 'البيانات مجهولة الهوية ومتوافقة مع لوائح الخصوصية المحلية.',
     subject: 'Veyviz Analytics - تقرير أسبوعي لعمليات المركز التجاري والأمن: {date}',

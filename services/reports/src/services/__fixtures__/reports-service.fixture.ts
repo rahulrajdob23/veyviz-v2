@@ -14,6 +14,7 @@ import {
 } from '../report-incident-facts';
 import type { ReportIncidentProjectionService } from '../report-incident-projection.service';
 import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
+import { REPORT_CAMERA_STATUS_PATH } from '@veyviz/contracts/dist/report-camera-status';
 
 type AnyDoc = Record<string, any>;
 
@@ -280,6 +281,8 @@ export type ReportsServiceFixtureOptions = {
   tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
   operatorFacts?: unknown | ((request: AnyDoc) => unknown);
   operatorFactsError?: Error;
+  cameraStates?: unknown;
+  cameraStatesError?: Error;
   enableOwnerReads?: boolean;
 };
 
@@ -767,7 +770,26 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
       cameras: new Map(selected.map((camera) => [camera.cameraId, {name: camera.name, agentId: camera.agentId, zoneId: camera.zoneId}])),
     };
   });
-  const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
+  const cameraStatusRead = jest.fn(async (request: AnyDoc) => {
+      if (options.cameraStatesError) throw options.cameraStatesError;
+      const latest = new Map<string, AnyDoc>();
+      for (const state of liveStateDocs.filter(row => row.tenantId === request.tenantId)) {
+        if (!latest.has(state.cameraId) || (state.updatedAt ?? 0) >= (latest.get(state.cameraId)?.updatedAt ?? 0)) latest.set(state.cameraId, state);
+      }
+      const rows = options.cameraStates ?? cameraDocs.filter(camera => camera.tenantId === request.tenantId &&
+        (request.siteId === 'all' || camera.siteId === request.siteId)).map(camera => {
+        const status = latest.get(camera.cameraId)?.status ?? 'unknown';
+        return { id: camera.cameraId, site: camera.siteId, status: status === 'degraded' ? 'error' : status };
+      });
+      return { tenantId: request.tenantId, siteId: request.siteId,
+        capturedAt: new Date(options.now ?? FIXED_NOW).toISOString(),
+        cameras: Array.isArray(rows) ? rows.filter(row => request.siteId === 'all' || row.site === request.siteId)
+          .map(row => ({ id: row.id, status: row.status })) : rows };
+  });
+  const gatewayRead = (service as any).readGatewayReport.bind(service);
+  const cameraGatewayRead = jest.spyOn(service as any, 'readGatewayReport').mockImplementation((path: any, request: any) =>
+    path === REPORT_CAMERA_STATUS_PATH ? cameraStatusRead(request) : gatewayRead(path, request));
+  const operatorFactsSend = jest.fn((_pattern: { cmd: string }, request: AnyDoc) => {
     if (options.operatorFactsError) {
       return throwError(() => options.operatorFactsError);
     }
@@ -850,6 +872,8 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     reportSummaryLlm,
     reportSnapshots,
     operatorFactsSend,
+    cameraStatusRead,
+    cameraGatewayRead,
     incidentFactsSend,
     incidentProjection,
     occupancy,

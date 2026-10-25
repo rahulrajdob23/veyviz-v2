@@ -4,6 +4,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
+import { REPORT_CAMERA_STATUS_PATH, ReportCameraStatusResponseSchema } from '@veyviz/contracts/dist/report-camera-status';
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { displayResourceName, isTestReplay, resolveAlertDisplayLabel, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { existsSync, readFileSync } from 'node:fs';
@@ -117,7 +118,7 @@ const SCHEDULED_TICK_RETENTION_MS = 7 * 24 * 60 * MINUTE_MS;
 const MONGO_DUPLICATE_KEY_CODE = 11000;
 const OPERATOR_FACT_READ_TIMEOUT_MS = 5_000;
 
-type LiveStateSnapshot = Pick<LiveStateEntity, 'cameraId' | 'status' | 'updatedAt'>;
+type LiveStateSnapshot = { cameraId: string; status: string; updatedAt?: number };
 type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras']>[number];
 type ReportLiveStateSummary = {
   observedFrom: string | null;
@@ -297,46 +298,29 @@ export class ReportsService implements OnModuleDestroy {
     for (const client of this.siteFactsClients.values()) void client.close();
   }
 
+  private async readGatewayReport(path: string, payload: unknown): Promise<unknown> {
+    const configuredBase = process.env.REPORTS_GATEWAY_BASE_URL?.trim();
+    if (!configuredBase) throw new Error('REPORTS_GATEWAY_BASE_URL is required for report owner reads.');
+    const base = new URL(configuredBase);
+    if (base.protocol !== 'https:' || base.username || base.password || base.pathname !== '/' || base.search || base.hash) {
+      throw new Error('REPORTS_GATEWAY_BASE_URL must be an HTTPS origin.');
+    }
+    const internalToken = this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']);
+    if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN is required for report owner reads.');
+    const response = await fetch(new URL(path, base), { method: 'POST', redirect: 'error',
+      signal: AbortSignal.timeout(OPERATOR_FACT_READ_TIMEOUT_MS),
+      headers: { 'content-type': 'application/json', 'x-internal-token': internalToken },
+      body: JSON.stringify(payload) });
+    if (!response.ok) throw new Error(`Report owner gateway returned HTTP ${response.status}.`);
+    return response.json();
+  }
+
   private readSiteOwner: ReportOwnerRead = async (owner, command, payload) => {
     if (owner === 'forensics') {
       if (command !== 'forensics.report.site-summary') {
         throw new Error(`Unsupported Forensics report command: ${command}`);
       }
-      const configuredBase = process.env.REPORTS_GATEWAY_BASE_URL?.trim();
-      if (!configuredBase) {
-        throw new Error('REPORTS_GATEWAY_BASE_URL is required for Forensics summaries.');
-      }
-      const base = new URL(configuredBase);
-      if (
-        base.protocol !== 'https:' ||
-        base.username ||
-        base.password ||
-        base.pathname !== '/' ||
-        base.search ||
-        base.hash
-      ) {
-        throw new Error('REPORTS_GATEWAY_BASE_URL must be an HTTPS origin.');
-      }
-      const internalToken = this.resolveSecretEnv(
-        ['INTERNAL_SERVICE_TOKEN'],
-        ['INTERNAL_SERVICE_TOKEN_FILE'],
-      );
-      if (!internalToken)
-        throw new Error('INTERNAL_SERVICE_TOKEN is required for Forensics reports.');
-      const response = await fetch(new URL('/api/internal/reports/forensics/site-summary', base), {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(OPERATOR_FACT_READ_TIMEOUT_MS),
-        headers: {
-          'content-type': 'application/json',
-          'x-internal-token': internalToken,
-        },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        throw new Error(`Forensics summary gateway returned HTTP ${response.status}.`);
-      }
-      return response.json();
+      return this.readGatewayReport('/api/internal/reports/forensics/site-summary', payload);
     }
 
     let client = owner === 'alerts' ? this.alertsFactsClient : this.siteFactsClients.get(owner);
@@ -611,6 +595,19 @@ export class ReportsService implements OnModuleDestroy {
         `Analytics owner facts are unavailable for this report: ${error instanceof Error ? error.message : 'unknown read failure'}`,
       );
       return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
+    }
+  }
+
+  private async readCameraStates(tenantId: string, siteId: string): Promise<{ states: LiveStateSnapshot[]; capturedAt: string } | null> {
+    try {
+      const response = ReportCameraStatusResponseSchema.parse(await this.readGatewayReport(REPORT_CAMERA_STATUS_PATH, { tenantId, siteId }));
+      if (response.tenantId !== tenantId || response.siteId !== siteId) throw new Error('Camera status scope mismatch');
+      return { capturedAt: response.capturedAt, states: response.cameras.map(camera => ({
+        cameraId: camera.id, status: camera.status === 'error' ? 'degraded' : camera.status,
+      })) };
+    } catch {
+      this.logger.warn('Current projected camera status is unavailable for this report');
+      return null;
     }
   }
 
@@ -1183,7 +1180,7 @@ export class ReportsService implements OnModuleDestroy {
     for (const state of states) {
       if (!configuredCameraIdSet.has(state.cameraId)) continue;
       const previous = latestStateByCamera.get(state.cameraId);
-      if (!previous || state.updatedAt >= previous.updatedAt) {
+      if (!previous || (state.updatedAt ?? 0) >= (previous.updatedAt ?? 0)) {
         latestStateByCamera.set(state.cameraId, state);
       }
     }
@@ -2012,11 +2009,7 @@ export class ReportsService implements OnModuleDestroy {
       .lean()
       .exec(),
 
-      this.liveStateModel
-      .find({ tenantId, cameraId: { $in: cameraIds } })
-      .select('cameraId status updatedAt')
-      .lean()
-      .exec(),
+      authoritative ? this.readCameraStates(tenantId, site) : Promise.resolve(null),
     ]));
     const scopedAlerts = authoritative ? alerts.filter(alert => authoritative!.aliases.has(alert.cameraId)) : [];
     const replayTypes = new Set(scopedAlerts.filter(alert => isTestReplay(alert)).map(alert => alert.type));
@@ -2038,12 +2031,13 @@ export class ReportsService implements OnModuleDestroy {
         message: withTestReplay(`${alertLabel} — ${cameraName}`, testReplay),
       };
     });
-    const liveStateSummary = this.summarizeLiveStates(liveStates.map(state=>({...state,
+    const liveStateSummary = this.summarizeLiveStates((liveStates?.states ?? []).map(state=>({...state,
       cameraId:authoritative?.aliases.get(state.cameraId) ?? state.cameraId})), scope.cameras);
     liveStateSummary.offlineCameras = liveStateSummary.offlineCameras.map(entry => ({...entry,
       location: displayResourceName(entry.location, 'camera', i18n.locale)}));
     const cameraHealth: SiteCameraHealthSnapshot = {
-      capturedAt: new Date().toISOString(),
+      source: 'gateway.live.camera-status',
+      capturedAt: liveStates?.capturedAt ?? new Date().toISOString(),
       observedFrom: liveStateSummary.observedFrom,
       dataThrough: liveStateSummary.dataThrough,
       configuredCameras: liveStateSummary.cameraTotal,
@@ -2055,7 +2049,7 @@ export class ReportsService implements OnModuleDestroy {
     const siteFacts = await this.timeFactStage('site-facts', () => readSiteReportFacts(
       { tenantId, siteId: site, cameraIds:authoritative ? [...authoritative.keys.keys()].sort() : cameraIds, from, to: now },
       authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
-      authoritative ? cameraHealth : undefined,
+      authoritative && liveStates !== null ? cameraHealth : undefined,
     ));
     if (site === 'all') siteFacts.scope.siteIds = authoritative!.siteIds;
 
@@ -2993,7 +2987,6 @@ export class ReportsService implements OnModuleDestroy {
     const emailContent = renderReportDeliveryEmail({
       report: data,
       reportIsStabilized: true,
-      link,
       context: executionContext ?? data.meta.runContext,
     });
 

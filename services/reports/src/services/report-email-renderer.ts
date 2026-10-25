@@ -19,6 +19,7 @@ export type RenderedReportEmail = {
 export type ReportDeliveryEmailInput = {
   report: CanonicalReportEmailData;
   reportIsStabilized?: boolean;
+  /** Legacy input; report messages contain the attached PDF, never storage locators. */
   link?: string | null;
   context?: ReportRunContext;
 };
@@ -134,7 +135,6 @@ export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): Rend
   const offlineRows = buildOfflineCameraRows(report, i18n);
   const anomalyRows = buildAnomalyRows(report, i18n);
   const summaryText = normalizeMultilineText(report.summary.text);
-  const safeLink = sanitizeUrl(input.link);
   const preheader = summaryText ?? intro;
 
   const html = renderEmailShell({
@@ -167,11 +167,9 @@ export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): Rend
       renderKeyValueSection(title.section.alertSummary, alertRows),
       renderKeyValueSection(title.section.edgeInfrastructureHealth, offlineRows),
       renderKeyValueSection(title.section.anomaliesAndNotableEvents, anomalyRows),
-      renderLinkSection({
-        href: safeLink,
+      renderAttachmentNotice({
         reviewText: title.email.reviewPdf,
-        linkNote: safeLink ? title.email.secureLinkAvailableNote : null,
-        buttonText: title.email.openSecureReport,
+        title: title.email.attachedPdf,
       }),
       renderFooterBlock({
         automatedMessage: title.email.automatedMessage,
@@ -200,8 +198,6 @@ export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): Rend
     anomalyHeading: title.section.anomaliesAndNotableEvents,
     anomalyRows,
     reviewText: title.email.reviewPdf,
-    linkNote: safeLink ? title.email.secureLinkAvailableNote : null,
-    safeLink,
     automatedMessage: title.email.automatedMessage,
     privacy: title.email.privacy,
     generatedFooter: title.labels.generatedFooter,
@@ -250,11 +246,9 @@ export function renderReportAttachmentEmail(
           buildRow(title.email.dateRangeLabel, normalizedDisplayValue(i18n.formatDate(sentAtIso))),
         ].filter((row): row is EmailRow => Boolean(row)),
       ),
-      renderLinkSection({
-        href: null,
+      renderAttachmentNotice({
         reviewText: title.email.reviewPdf,
-        linkNote: null,
-        buttonText: title.email.openSecureReport,
+        title: title.email.attachedPdf,
       }),
       renderFooterBlock({
         automatedMessage: title.email.automatedMessage,
@@ -536,8 +530,6 @@ function buildTextEmail(input: {
   anomalyHeading?: string;
   anomalyRows?: EmailRow[];
   reviewText: string;
-  linkNote?: string | null;
-  safeLink?: string | null;
   automatedMessage: string;
   privacy: string;
   generatedFooter: string;
@@ -578,12 +570,6 @@ function buildTextEmail(input: {
   );
 
   sections.push('', input.reviewText);
-  if (input.linkNote) {
-    sections.push(input.linkNote);
-  }
-  if (input.safeLink) {
-    sections.push(input.safeLink);
-  }
   sections.push('', input.automatedMessage, input.privacy, input.generatedFooter);
 
   return collapseBlankLines(sections.join('\n'));
@@ -779,11 +765,9 @@ function renderKeyValueSection(title: string, rows: EmailRow[]) {
   });
 }
 
-function renderLinkSection(input: {
-  href: string | null;
+function renderAttachmentNotice(input: {
   reviewText: string;
-  linkNote?: string | null;
-  buttonText: string;
+  title: string;
 }) {
   const body = [
     `<div style="font-size:14px;line-height:1.7;color:${EMAIL_COLORS.text};">${escapeHtml(
@@ -791,29 +775,8 @@ function renderLinkSection(input: {
     )}</div>`,
   ];
 
-  if (input.linkNote) {
-    body.push(
-      `<div style="margin-top:10px;font-size:13px;line-height:1.6;color:${EMAIL_COLORS.muted};">${escapeHtml(
-        input.linkNote,
-      )}</div>`,
-    );
-  }
-
-  if (input.href) {
-    body.push(
-      `<div style="margin-top:16px;"><a href="${escapeAttribute(
-        input.href,
-      )}" style="display:inline-block;padding:12px 18px;border-radius:999px;background:${EMAIL_COLORS.accent};color:${EMAIL_COLORS.accentDark};text-decoration:none;font-size:14px;font-weight:900;letter-spacing:.01em;">${escapeHtml(
-        input.buttonText,
-      )}</a></div>`,
-      `<div style="margin-top:12px;font-size:12px;line-height:1.6;color:${EMAIL_COLORS.muted};word-break:break-all;">${escapeHtml(
-        input.href,
-      )}</div>`,
-    );
-  }
-
   return renderPanelSection({
-    title: input.buttonText,
+    title: input.title,
     body: body.join(''),
   });
 }
@@ -1110,25 +1073,6 @@ function normalizeMultilineText(value: unknown) {
 
 function normalizedDisplayValue(value: string | null | undefined) {
   return normalizeDisplayText(value);
-}
-
-function sanitizeUrl(value: unknown) {
-  if (typeof value !== 'string') {
-    return null;
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:') {
-      return null;
-    }
-    return parsed.toString();
-  } catch {
-    return null;
-  }
 }
 
 function normalizeDisplayText(value: unknown) {
