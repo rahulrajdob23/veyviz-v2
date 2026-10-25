@@ -3388,5 +3388,85 @@ class TopologyRecordingsRepairBridgeTests(unittest.TestCase):
                 prepare.patch_topology_recordings_chart(value, descriptor)
 
 
+class TopologyArchiveGenerationRetryBridgeTests(unittest.TestCase):
+    seal_proof = BridgeControlTests.seal_proof
+    seal = BridgeControlTests.seal
+    run_command = BridgeControlTests.run_command
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    bind = OperatorImageBridgeTests.bind
+    member = OperatorImageBridgeTests.member
+    reseal_member = GatewayImageBridgeTests.reseal_member
+    reseal_repair = TopologyRecordingsRepairBridgeTests.reseal_repair
+
+    def setUp(self):
+        TopologyRecordingsRepairBridgeTests.setUp(self)
+        self.admission['imageUpdate'].pop('recordingsRepair')
+        self.runtime.pop('recordingsRepair')
+        source = control.TOPOLOGY_ARCHIVE_RETRY_SOURCE
+        self.native['source']['connectedRepository']['revision'] = self.native['substitutions']['_SOURCE_REVISION'] = source
+        self.native['id'] = control.TOPOLOGY_ARCHIVE_RETRY_IMAGE_BUILD
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.proof['source']['connectedRepository']['revision'] = self.proof['substitutions']['_SOURCE_REVISION'] = source
+        pin = control.report_owner_summary_check_steps_sha256(self.proof['steps'], source, self.proof['id'])
+        patcher = patch.object(control, 'TOPOLOGY_ARCHIVE_RETRY_CHECK_STEP_SHA256', pin)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        image = self.admission['imageUpdate']['images']['topology-service']
+        image.update(imageSourceRevision=source, qualifiedBuildId=self.native['id'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.reseal_retry()
+
+    def reseal_retry(self):
+        self.seal_proof()
+        self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+        image = self.admission['imageUpdate']['images']['topology-service']
+        self.runtime['images'] = {'topology-service': {k: v for k, v in image.items() if k != 'providerNative'}}
+        self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+        self.manifest['imageUpdate'] = {'baselineRevision': self.runtime['baselineRevision'], 'images': self.runtime['images']}
+        self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+        self.seal()
+
+    def test_exact_retry_image_and_six_step_proof_preview_submit_once(self):
+        self.inputs['execute'] = False
+        self.assertTrue(self.submit()['preview'])
+        self.assertEqual(self.posts, [])
+        self.inputs['execute'] = True
+        self.assertTrue(self.submit()['submitted'])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
+    def test_retry_refuses_another_native_image_build(self):
+        self.native['id'] = '12345678-1234-1234-1234-123456789abc'
+        provider = self.reseal_member('qualified-build.original.json', self.native)
+        self.admission['imageUpdate']['images']['topology-service'].update(qualifiedBuildId=self.native['id'], qualifiedBuildSha256=provider['sha256'], providerNative=provider)
+        self.reseal_retry()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_retry_refuses_foreign_check_source(self):
+        self.proof['source']['connectedRepository']['revision'] = control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE
+        self.proof['substitutions']['_SOURCE_REVISION'] = control.TOPOLOGY_RECORDINGS_IMAGE_SOURCE
+        self.reseal_retry()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_RECORDINGS_NATIVE_SOURCE_REQUIRED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_retry_refuses_changed_cleanup_recipe(self):
+        self.proof['steps'][2]['args'] = ['-c', 'skip cleanup']
+        self.reseal_retry()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_RECORDINGS_CHECK_RECIPE_CHANGED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+    def test_retry_does_not_authorize_config_or_chart_repair(self):
+        self.admission['imageUpdate']['recordingsRepair'] = copy.deepcopy(self.repair)
+        self.runtime['recordingsRepair'] = copy.deepcopy(self.repair)
+        self.reseal_repair()
+        with self.assertRaisesRegex(ValueError, 'TOPOLOGY_RECORDINGS_FIXED_NATIVE_IMAGE_REQUIRED'):
+            self.submit()
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main()

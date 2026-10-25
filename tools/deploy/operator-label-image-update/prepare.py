@@ -205,6 +205,9 @@ def main(config, output):
     revision = runtime['baselineRevision']
     assert type(revision) is int and revision == config['baselineRevision'] and revision > 0
     source_revision = runtime['repair']['checkSourceRevision'] if jpeg else runtime['images'][services[0]]['imageSourceRevision']
+    topology_retry = topology and not topology_recordings and source_revision == control.TOPOLOGY_ARCHIVE_RETRY_SOURCE
+    if topology_retry:
+        assert provider['id'] == control.TOPOLOGY_ARCHIVE_RETRY_IMAGE_BUILD
 
     def native(native, step_ids, product_checks=False, focused_web=False, focused_alerts=False, focused_topology=False, priority=False, expected_revision=None, jpeg_checks=False):
         expected_revision = expected_revision or source_revision
@@ -267,7 +270,7 @@ def main(config, output):
             assert '@' not in results[0]['name'] or results[0]['name'].endswith('@' + image['toDigest'])
     else:
         native(provider, steps)
-        if topology_recordings:
+        if topology_recordings or topology_retry:
             assert config['checksStepIds'] == [s['id'] for s in checks['steps']]
             control.validate_topology_recordings_checks(checks, source_revision)
         else:
@@ -276,7 +279,7 @@ def main(config, output):
         if iam or gateway and control.priority_checks_selected(checks):
             control.validate_priority_checks(checks, 'gateway-iam')
         elif topology:
-            if not topology_recordings:
+            if not topology_recordings and not topology_retry:
                 control.validate_topology_checks(checks)
         elif alerts:
             control.validate_alerts_checks(checks)

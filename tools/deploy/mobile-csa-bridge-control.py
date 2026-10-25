@@ -114,6 +114,9 @@ TOPOLOGY_CHECK_SOURCE = '99dcac38cbe3e40fb9c034781f103f15ce3448f0'
 TOPOLOGY_RECORDINGS_IMAGE_SOURCE = 'c372bc0bee639e6c302da2860683837aa07fdbd6'
 # Freeze only this new repair recipe after Root prepares its exact Cloud request.
 TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256 = 'a3e4e5412c61fcbdc7352af0897c2de1c5dd18d36bc34bd52a482135d6829e1a'
+TOPOLOGY_ARCHIVE_RETRY_SOURCE = '25af5a9074240c3cc72afc4be0d0e2d08e4b9acc'
+TOPOLOGY_ARCHIVE_RETRY_IMAGE_BUILD = 'f1d1e160-92dc-4fb2-be20-aa48a0c6d6fe'
+TOPOLOGY_ARCHIVE_RETRY_CHECK_STEP_SHA256 = '7cfc7955f5a4cb50be3d4e68fd1501a3242f6ddb5d899a938dcdb6bb33ff269b'
 TOPOLOGY_CHECK_FIXTURE = 'services/iam/src/domain/iam.authorization.hierarchy.spec.ts'
 TOPOLOGY_CHECK_OLD_BLOB = '83deaafc8c148125f1a965d3e223ba9994e2eafe'
 TOPOLOGY_CHECK_REVIEWED_BLOB = '6641259c3516dedbc264cf68ce50fc549209dc23'
@@ -1208,14 +1211,17 @@ def validate_topology_recordings_repair(repair):
 
 
 def validate_topology_recordings_checks(native, source_revision):
-    require(is_hash(TOPOLOGY_RECORDINGS_IMAGE_SOURCE, 40) and source_revision == TOPOLOGY_RECORDINGS_IMAGE_SOURCE and is_hash(TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256), 'TOPOLOGY_RECORDINGS_FROZEN_SOURCE_AND_RECIPE_REQUIRED')
+    require(is_hash(source_revision, 40), 'TOPOLOGY_RECORDINGS_FROZEN_SOURCE_AND_RECIPE_REQUIRED')
+    recipe = {TOPOLOGY_RECORDINGS_IMAGE_SOURCE: TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256,
+              TOPOLOGY_ARCHIVE_RETRY_SOURCE: TOPOLOGY_ARCHIVE_RETRY_CHECK_STEP_SHA256}.get(source_revision)
+    require(is_hash(source_revision, 40) and is_hash(recipe), 'TOPOLOGY_RECORDINGS_FROZEN_SOURCE_AND_RECIPE_REQUIRED')
     require(native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')), 'TOPOLOGY_RECORDINGS_NATIVE_SUCCESS_REQUIRED')
     repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
     require(native.get('source', {}).get('connectedRepository') == {'repository': repository, 'revision': source_revision} and not any(key in native for key in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'TOPOLOGY_RECORDINGS_NATIVE_SOURCE_REQUIRED')
     validate_report_owner_summary_check_options(native, source_revision, True)
     steps = native.get('steps')
     require(type(steps) is list and len(steps) == 6 and len({s.get('id') for s in steps}) == len(steps) and all(s.get('status') == 'SUCCESS' and s.get('exitCode', 0) == 0 and not s.get('allowExitCodes') and type(s.get('allowFailure', False)) is bool for s in steps), 'TOPOLOGY_RECORDINGS_ALL_CHECK_STEPS_REQUIRED')
-    require(report_owner_summary_check_steps_sha256(steps, source_revision, native['id']) == TOPOLOGY_RECORDINGS_CHECK_STEP_SHA256, 'TOPOLOGY_RECORDINGS_CHECK_RECIPE_CHANGED')
+    require(report_owner_summary_check_steps_sha256(steps, source_revision, native['id']) == recipe, 'TOPOLOGY_RECORDINGS_CHECK_RECIPE_CHANGED')
 
 
 def validate_operator_image_only(admission, qualification, checks, repo):
@@ -1246,6 +1252,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         validate_held_five_network_policy(update.get('networkPolicy'))
     images = update.get('images')
     require(type(images) is dict and set(images) == set(services), 'OPERATOR_IMAGE_CLOSED_SERVICES_REQUIRED')
+    topology_retry = topology and not topology_recordings and type(images['topology-service']) is dict and images['topology-service'].get('imageSourceRevision') == TOPOLOGY_ARCHIVE_RETRY_SOURCE
     fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices providerNative'.split())
     for service, image in images.items():
         require(type(image) is dict and set(image) == fields and all(isinstance(image.get(k), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image.get('imageSourceRevision'), 40) and is_hash(image.get('qualifiedBuildSha256')) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', image.get('qualifiedBuildId', '')), 'OPERATOR_IMAGE_DESCRIPTOR_REFUSED')
@@ -1261,7 +1268,13 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             fixed = SETUP_BUNDLE_IMAGES[service]
             require(image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx', service] and image['qualifiedImageServices'] == [service] and image['imageSourceRevision'] == fixed['source'] and image['qualifiedBuildId'] == fixed['buildId'] and image['toDigest'] == fixed['digest'], 'SETUP_BUNDLE_FIXED_NATIVE_IMAGE_REQUIRED')
         elif topology:
-            require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and (is_hash(TOPOLOGY_RECORDINGS_IMAGE_SOURCE, 40) and image['imageSourceRevision'] == TOPOLOGY_RECORDINGS_IMAGE_SOURCE if topology_recordings else image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID), 'TOPOLOGY_RECORDINGS_FIXED_NATIVE_IMAGE_REQUIRED' if topology_recordings else 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
+            if topology_recordings:
+                fixed_image = is_hash(TOPOLOGY_RECORDINGS_IMAGE_SOURCE, 40) and image['imageSourceRevision'] == TOPOLOGY_RECORDINGS_IMAGE_SOURCE
+            elif topology_retry:
+                fixed_image = image['qualifiedBuildId'] == TOPOLOGY_ARCHIVE_RETRY_IMAGE_BUILD
+            else:
+                fixed_image = image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID
+            require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and fixed_image, 'TOPOLOGY_RECORDINGS_FIXED_NATIVE_IMAGE_REQUIRED' if topology_recordings else 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
         else:
             require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     if jpeg:
@@ -1289,8 +1302,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             check = fresh_json(fresh_bytes(update['checksNative'][service]))
             validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five, archive_owner)
     else:
-        require(update['checksStepIds'] == ([s.get('id') for s in checks.get('steps', [])] if topology_recordings else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
-        if topology_recordings:
+        require(update['checksStepIds'] == ([s.get('id') for s in checks.get('steps', [])] if topology_recordings or topology_retry else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
+        if topology_recordings or topology_retry:
             require(checks.get('id') == qualification['buildId'] and update['checksStepIds'] == [s.get('id') for s in checks.get('steps', [])], 'TOPOLOGY_RECORDINGS_CHECKS_NATIVE_JOIN_REQUIRED')
             validate_topology_recordings_checks(checks, revision)
         else:
@@ -1307,7 +1320,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         elif iam or gateway and priority_checks_selected(checks):
             validate_priority_checks(checks, 'gateway-iam')
         elif topology:
-            if not topology_recordings:
+            if not topology_recordings and not topology_retry:
                 validate_topology_checks(checks)
         elif alerts:
             validate_alerts_checks(checks)
