@@ -35,6 +35,16 @@ Rollout used the canonical staging script and Helm rollback-on-failure; all prev
 
 Codex with Ponytail handled implementation, with bounded Sol6.1 worker/review assignments. Astra MEDIUM supplied consequential alternatives and evaluation advice only. Jev's actual OpenRouter call returned an expired-key401; no Jev approval or completion credit is claimed. Tool/index availability gaps and exact-search fallbacks were reported at startup.
 
+## Post216 continuation
+
+Web-only canonical build `d875aa3f-8be8-4859-848a-b54b8926b228` succeeded at source `065115de66c764c66f1d766b2521a4b4be4dbc43`, after actual capsule qualification `8ffbef8c-6354-438c-bf59-d8213e188cf6` passed173Python and773current CJS cases. Actual staging revision216 runs Web digest `9c81e1a864c5d048de1d9bf5de29271bc784abe6362d73a1f4681bc8b46a28bb`. One Helm upgrade changed only Web; the current Topology digest and other images were preserved. Original receipts and independent review are under `release/visual-fix-current215/`. Runtime captures prove a ready Web pod; they do not contain endpoint objects or live ServiceAccount/NetworkPolicy captures.
+
+Real browser checks at1707 and1024 now prove independent queue/inspector scrolling with fixed facets and document scroll0. At760, all four facets remain reachable through their own scroll region and Queue/Inspector switching works. The1024 Category pills still clip CHML badges because their28px cap hides62px of wrapped content. The next source change removes only that cap; deployment and visible-badge readback remain pending.
+
+The newly supplied Rameez viewer can read incidents and the prior resolved replay history/snapshot; Ack/Resolve are disabled and catalogue configuration is absent. A permitted-camera query returned6incidents, while foreign-camera and protected Ledger reads returned403. A temporary viewer saved view survived reload and was removed. These do not prove direct mutation API denials or the full authenticated route matrix. The original unmodified successful cursor later expired naturally and returned409 `CURSOR_RESET_REQUIRED`. Originals are under `ui/`.
+
+Post216 runtime smoke `f726c1c9-d05e-4678-b5bb-3b7d3920e515` succeeded. Public-entry `ef89e28a-8f61-4e03-ab0e-7ea374ccfa9e` failed before tests: its nested source-check retained older source/tree literals despite updated outer substitutions. Keep that failure; correct the complete binding before another execution. No auth-entry or matrix pass is claimed from it. The previous account switch was another chat's shared-browser sign-in; no cross-tenant incident rows were observed. The later All-C reset was confirmed as a human click. All original families remain pending.
+
 ## Acceptance ledger
 
 All rows remain **PENDING** until all their original runtime variants are proved. Track source-fixed, Cloud-check-proven, deployed and actual-user-proven separately. No build/smoke/sample awards a row. Preserve failed evidence before any changed retry.
