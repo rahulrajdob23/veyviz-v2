@@ -747,3 +747,9 @@ Cloud job667c9b00-1e43-436d-85b2-420a6ec3c5ae/global actualWORKING (start14:49:4
 
 
 - Operator-label final server release: Cloud4abd76c2 SUCCESS actual Helm189/Weba25c1946; five other label digests remain757. All35 controllers/settings/no-send proved. Current runtime smoke68f7a49d queued. 24 source+Cloud /21 fully server-deployed /0 runtime-closed. Coordinator handed back APK30 effects; exact30 lacks labels, protected4Live files equal757. Sole mobile_label_delivery worker owns native31/phone, Root owns server/provider work. Browser session/debugger recovery requested; controlled-delivery read-only preflightf03 failed without sends, diagnostic8b retains cause. Evidence docs/operations/operator-label-fixes-20261020/RESULTS.md.
+
+# Alerts WhatsApp v3 — completed sender rollout, 25 October 2026
+
+- Root received the Alerts Helm window at revision 224; canonical Cloud c6edac32 succeeded at 225. Only Alerts changed to c73a12ee; preserved full deployed Alerts lineage via pushed source 573e227e. Authoritative master carries the two sender files. Details: docs/operations/whatsapp-v3-sender-20261025.md.
+- New Meta payloads use veyviz_alerts_v3/en_US, IMAGE and five fields Event/Camera/Area/Site/Time. Existing queued v2 stays frozen. Cloud: 125 passed plus 10 profile tests; deployed no-send proof 4c409f71 and runtime/security smoke 1cc29127 succeeded. No WhatsApp/media message was sent or outbox row created; handset arrival remains unproven and needs fresh user authorization.
+- Dynamic CTA remains blocked externally: corrected same-sample request faa1bfc1 received Meta 100/2388124, active template editable once in 24 hours. Live v3 remains APPROVED Utility with Static https://staging.veyviz.com/en/alerts URL. Do not send a suffix to that Static definition, retry edits during the limit, or activate Dynamic mapping before approval. No Reports, recipient, peer-policy or connector-bundle changes.
