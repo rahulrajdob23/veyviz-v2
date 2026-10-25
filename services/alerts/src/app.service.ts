@@ -2906,7 +2906,7 @@ export class AppService {
 
     if (context) {
       const membership = await measure('detectionTimeMs', () => this.workspaceDetectionIncidentIds(query, tenantId, context.window));
-      filter = workspaceFilter(query, tenantId, context.window, searchPredicate, undefined, now, membership);
+      filter = workspaceFilter(query, tenantId, context.window, this.incidentQuietPeriodMs, searchPredicate, undefined, now, membership);
     }
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
@@ -3159,7 +3159,7 @@ export class AppService {
     }
     const membership = await this.workspaceDetectionIncidentIds(query, tenantId, context.window);
     const match = (exclude?: 'severity' | 'category' | 'type' | 'topology' | 'all') =>
-      workspaceFilter(query, tenantId, context.window, search, exclude, startedAt, membership);
+      workspaceFilter(query, tenantId, context.window, this.incidentQuietPeriodMs, search, exclude, startedAt, membership);
     const totals: PipelineStage.FacetPipelineStage[] = [
       { $match: match() }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
     ];
@@ -3178,7 +3178,7 @@ export class AppService {
         floor: AlertFacetBucket[]; zone: AlertFacetBucket[]; camera: AlertFacetBucket[] }>([
         { $match: match('all') }, { $facet: facets },
       ]).exec(),
-      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, search, undefined, startedAt)).exec(),
+      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, this.incidentQuietPeriodMs, search, undefined, startedAt)).exec(),
     ]);
     const grouped = rows[0];
     const response: AlertFacetsResponse = {

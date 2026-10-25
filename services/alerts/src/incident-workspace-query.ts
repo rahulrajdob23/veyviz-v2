@@ -71,6 +71,7 @@ export function workspaceContext(query: IncidentWorkspaceQuery, tenantId: string
 
 export function workspaceFilter(
   query: IncidentWorkspaceQuery, tenantId: string, window: WorkspaceContext['window'],
+  quietPeriodMs: number,
   searchPredicate?: Record<string, unknown>, exclude?: Dimension, now = Date.now(),
   eventIncidentIds?: string[],
 ): FilterQuery<AlertIncidentEntity> {
@@ -99,8 +100,8 @@ export function workspaceFilter(
     filter.id = { $in: eventIncidentIds };
   } else filter.lastSeenAt = { $gte: window.from, $lt: window.to };
   const statuses = filterValues(query.status);
-  if (statuses.length === 1 && statuses[0] === 'active') clauses.push({ status: 'active', $or: [{ lifecycle: 'rule_episode' }, { lastSeenAt: { $gte: now - 120_000 } }] });
-  if (statuses.length === 1 && statuses[0] === 'closed') clauses.push({ $or: [{ status: 'closed' }, { status: 'active', lifecycle: { $ne: 'rule_episode' }, lastSeenAt: { $lt: now - 120_000 } }] });
+  if (statuses.length === 1 && statuses[0] === 'active') clauses.push({ status: 'active', $or: [{ lifecycle: 'rule_episode' }, { lastSeenAt: { $gte: now - quietPeriodMs } }] });
+  if (statuses.length === 1 && statuses[0] === 'closed') clauses.push({ $or: [{ status: 'closed' }, { status: 'active', lifecycle: { $ne: 'rule_episode' }, lastSeenAt: { $lt: now - quietPeriodMs } }] });
   add('alertTags', query.tag);
   if (searchPredicate) clauses.push(searchPredicate);
   if (clauses.length) filter.$and = clauses;

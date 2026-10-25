@@ -15,7 +15,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   const start = Date.parse('2026-10-25T08:00:00Z');
   const tenantId = `quiet-${randomUUID()}`;
   const service = Object.assign(Object.create(AppService.prototype), {
-    incidentModel: incidents, storeAlertIncidentLink: jest.fn(),
+    incidentModel: incidents, alertModel: connection.model(AlertEntity.name, AlertSchema), storeAlertIncidentLink: jest.fn(),
   }) as any;
   const link = (offset: number) => {
     clock.mockReturnValue(start + offset);
@@ -34,6 +34,19 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       .toEqual([{ cameraId: 'camera-a', count: 1 }]);
     clock.mockReturnValue(start + 5000);
     await service.closeStaleIncidents(tenantId, Date.now());
+    expect((await incidents.findOne({ tenantId, id: first.id }).lean())?.status).toBe('active');
+    const queue = { pagination: 'cursor', page: 1, limit: 25, projection: 'summary',
+      cameraIds: ['camera-a'], from: start - 1, to: start + 10_000 };
+    expect((await service.listIncidents({ ...queue, status: 'active' }, tenantId)).meta.total).toBe(1);
+    expect((await service.incidentFacets({ ...queue, status: 'active' }, tenantId)).total).toBe(1);
+    clock.mockReturnValue(start + 5001);
+    expect((await service.listIncidents({ ...queue, status: 'active' }, tenantId)).meta.total).toBe(0);
+    expect((await service.incidentFacets({ ...queue, status: 'active' }, tenantId)).total).toBe(0);
+    const closed = await service.listIncidents({ ...queue, status: 'closed' }, tenantId);
+    expect(closed).toMatchObject({ data: [{ incidentId: first.id, status: 'closed', triageStatus: 'acknowledged' }], meta: { total: 1 } });
+    expect((await service.incidentFacets({ ...queue, status: 'closed' }, tenantId)).total).toBe(1);
+    await incidents.updateOne({ tenantId, id: first.id }, { $set: { severity: 'critical' } });
+    expect((await service.incidentFacets({ ...queue, from: start + 4000, status: 'closed' }, tenantId)).olderCriticalCount).toBe(1);
     expect((await incidents.findOne({ tenantId, id: first.id }).lean())?.status).toBe('active');
     const later = await link(5001);
     expect(later.id).not.toBe(first.id);
