@@ -117,7 +117,7 @@ const SCHEDULED_TICK_RETENTION_MS = 7 * 24 * 60 * MINUTE_MS;
 const MONGO_DUPLICATE_KEY_CODE = 11000;
 const OPERATOR_FACT_READ_TIMEOUT_MS = 5_000;
 
-type LiveStateSnapshot = Pick<LiveStateEntity, 'cameraId' | 'status' | 'updatedAt'>;
+type LiveStateSnapshot = { cameraId: string; status: string; updatedAt?: number };
 type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras']>[number];
 type ReportLiveStateSummary = {
   observedFrom: string | null;
@@ -611,6 +611,34 @@ export class ReportsService implements OnModuleDestroy {
         `Analytics owner facts are unavailable for this report: ${error instanceof Error ? error.message : 'unknown read failure'}`,
       );
       return normalizeReportOperatorFacts(undefined, { tenantId, siteId });
+    }
+  }
+
+  private async readCameraStates(tenantId: string, siteId: string): Promise<LiveStateSnapshot[] | null> {
+    try {
+      const internalToken = this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']);
+      if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN is required');
+      const response: unknown = await firstValueFrom(this.analyticsOwnerClient()
+        .send({ cmd: 'live.cameras' }, { internalToken, tenantId, ...(siteId === 'all' ? {} : { siteId }) })
+        .pipe(timeout(OPERATOR_FACT_READ_TIMEOUT_MS)));
+      if (!Array.isArray(response)) throw new Error('Invalid camera status response');
+      const states: LiveStateSnapshot[] = [];
+      const seen = new Set<string>();
+      for (const row of response) {
+        const camera = this.toReportRecord(row);
+        if (!camera || typeof camera.id !== 'string' || typeof camera.site !== 'string' ||
+          !['online', 'offline', 'error', 'unknown'].includes(String(camera.status)) || seen.has(camera.id)) {
+          throw new Error('Invalid camera status row');
+        }
+        seen.add(camera.id);
+        if (siteId !== 'all' && camera.site !== siteId) continue;
+        // The owner applies heartbeat freshness. It does not expose a heartbeat timestamp here.
+        states.push({ cameraId: camera.id, status: camera.status === 'error' ? 'degraded' : String(camera.status) });
+      }
+      return states;
+    } catch {
+      this.logger.warn('Analytics current camera status is unavailable for this report');
+      return null;
     }
   }
 
@@ -1183,7 +1211,7 @@ export class ReportsService implements OnModuleDestroy {
     for (const state of states) {
       if (!configuredCameraIdSet.has(state.cameraId)) continue;
       const previous = latestStateByCamera.get(state.cameraId);
-      if (!previous || state.updatedAt >= previous.updatedAt) {
+      if (!previous || (state.updatedAt ?? 0) >= (previous.updatedAt ?? 0)) {
         latestStateByCamera.set(state.cameraId, state);
       }
     }
@@ -2012,11 +2040,7 @@ export class ReportsService implements OnModuleDestroy {
       .lean()
       .exec(),
 
-      this.liveStateModel
-      .find({ tenantId, cameraId: { $in: cameraIds } })
-      .select('cameraId status updatedAt')
-      .lean()
-      .exec(),
+      authoritative ? this.readCameraStates(tenantId, site) : Promise.resolve(null),
     ]));
     const scopedAlerts = authoritative ? alerts.filter(alert => authoritative!.aliases.has(alert.cameraId)) : [];
     const replayTypes = new Set(scopedAlerts.filter(alert => isTestReplay(alert)).map(alert => alert.type));
@@ -2038,11 +2062,12 @@ export class ReportsService implements OnModuleDestroy {
         message: withTestReplay(`${alertLabel} — ${cameraName}`, testReplay),
       };
     });
-    const liveStateSummary = this.summarizeLiveStates(liveStates.map(state=>({...state,
+    const liveStateSummary = this.summarizeLiveStates((liveStates ?? []).map(state=>({...state,
       cameraId:authoritative?.aliases.get(state.cameraId) ?? state.cameraId})), scope.cameras);
     liveStateSummary.offlineCameras = liveStateSummary.offlineCameras.map(entry => ({...entry,
       location: displayResourceName(entry.location, 'camera', i18n.locale)}));
     const cameraHealth: SiteCameraHealthSnapshot = {
+      source: 'analytics.live.cameras',
       capturedAt: new Date().toISOString(),
       observedFrom: liveStateSummary.observedFrom,
       dataThrough: liveStateSummary.dataThrough,
@@ -2055,7 +2080,7 @@ export class ReportsService implements OnModuleDestroy {
     const siteFacts = await this.timeFactStage('site-facts', () => readSiteReportFacts(
       { tenantId, siteId: site, cameraIds:authoritative ? [...authoritative.keys.keys()].sort() : cameraIds, from, to: now },
       authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
-      authoritative ? cameraHealth : undefined,
+      authoritative && liveStates !== null ? cameraHealth : undefined,
     ));
     if (site === 'all') siteFacts.scope.siteIds = authoritative!.siteIds;
 
@@ -2993,7 +3018,6 @@ export class ReportsService implements OnModuleDestroy {
     const emailContent = renderReportDeliveryEmail({
       report: data,
       reportIsStabilized: true,
-      link,
       context: executionContext ?? data.meta.runContext,
     });
 

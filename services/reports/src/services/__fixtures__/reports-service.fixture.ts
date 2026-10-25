@@ -280,6 +280,8 @@ export type ReportsServiceFixtureOptions = {
   tenantCatalog?: { refresh: () => Promise<void>; current: () => AnyDoc | undefined };
   operatorFacts?: unknown | ((request: AnyDoc) => unknown);
   operatorFactsError?: Error;
+  cameraStates?: unknown;
+  cameraStatesError?: Error;
   enableOwnerReads?: boolean;
 };
 
@@ -767,7 +769,20 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
       cameras: new Map(selected.map((camera) => [camera.cameraId, {name: camera.name, agentId: camera.agentId, zoneId: camera.zoneId}])),
     };
   });
-  const operatorFactsSend = jest.fn((_: unknown, request: AnyDoc) => {
+  const operatorFactsSend = jest.fn((pattern: { cmd: string }, request: AnyDoc) => {
+    if (pattern.cmd === 'live.cameras') {
+      if (options.cameraStatesError) return throwError(() => options.cameraStatesError);
+      if (options.cameraStates !== undefined) return of(options.cameraStates);
+      const latest = new Map<string, AnyDoc>();
+      for (const state of liveStateDocs.filter(row => row.tenantId === request.tenantId)) {
+        if (!latest.has(state.cameraId) || (state.updatedAt ?? 0) >= (latest.get(state.cameraId)?.updatedAt ?? 0)) latest.set(state.cameraId, state);
+      }
+      return of(cameraDocs.filter(camera => camera.tenantId === request.tenantId &&
+        (!request.siteId || camera.siteId === request.siteId)).map(camera => {
+        const status = latest.get(camera.cameraId)?.status ?? 'unknown';
+        return { id: camera.cameraId, site: camera.siteId, status: status === 'degraded' ? 'error' : status };
+      }));
+    }
     if (options.operatorFactsError) {
       return throwError(() => options.operatorFactsError);
     }

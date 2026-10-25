@@ -208,6 +208,19 @@ describe('report-email-renderer', () => {
     expect(rendered.text).not.toMatch(/Current Occupancy|Avg True Occupancy/);
   });
 
+  it.each(['en', 'ar'] as const)('excludes signed storage locators from %s report emails', locale => {
+    const report = createReportFixture();
+    report.meta.locale = locale;
+    if (report.meta.runContext) report.meta.runContext.locale = locale;
+    const link = 'https://storage.googleapis.com/private-reports/report.pdf?X-Goog-Signature=private-signature';
+    const rendered = renderReportDeliveryEmail({ report, link });
+    for (const body of [rendered.html, rendered.text]) {
+      expect(body).not.toContain('storage.googleapis.com');
+      expect(body).not.toContain('X-Goog-');
+      expect(body).not.toContain('private-signature');
+    }
+  });
+
   it('renders deterministic enterprise HTML and text from canonical report data', () => {
     const report = createReportFixture();
 
@@ -243,8 +256,9 @@ describe('report-email-renderer', () => {
     expect(rendered.html).toContain(
       'Mall &lt;North&gt; Operations, Security &amp; Infrastructure Report',
     );
-    expect(rendered.html).toContain('href="https://example.com/report?token=abc&amp;tenant=1"');
-    expect(rendered.html).toContain('Open secure report');
+    expect(rendered.html).not.toContain('https://example.com/report');
+    expect(rendered.html).not.toContain('Open secure report');
+    expect(rendered.html).toContain('Attached PDF report');
     expect(rendered.html).not.toContain('~45 min (est)');
 
     expect(rendered.text).toContain('Site: Mall <North>');
@@ -264,8 +278,8 @@ describe('report-email-renderer', () => {
     expect(rendered.text).toContain(
       'Restore heartbeat and connectivity for offline cameras, then confirm edge health.',
     );
-    expect(rendered.text).toContain('A secure browser link is also available below.');
-    expect(rendered.text).toContain('https://example.com/report?token=abc&tenant=1');
+    expect(rendered.text).not.toContain('A secure browser link is also available below.');
+    expect(rendered.text).not.toContain('https://example.com/report');
     expect(rendered.html).not.toContain('cam-&lt;1&gt;');
     expect(rendered.text).not.toContain('cam-<1>');
   });

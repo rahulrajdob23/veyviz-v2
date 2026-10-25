@@ -460,6 +460,38 @@ it('counts authoritative current cameras even when Reports legacy copies have no
   expect(data.siteFacts?.sources.systemHealth).toMatchObject({status:'partial',metrics:{configuredCameras:1,unreportedCameras:1,confirmedOfflineCameras:0}});
 });
 
+it('reads fresh owner camera status instead of the empty Reports copy and excludes foreign scope', async () => {
+  const fixture = createReportsServiceFixture({ liveStateDocs: [], cameraStates: [
+    { id: 'cam-a-1', site: 'site-a', status: 'online' },
+    { id: 'foreign-camera', site: 'site-a', status: 'offline' },
+    { id: 'cam-b-1', site: 'site-b', status: 'offline' },
+  ] });
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+  expect(fixture.operatorFactsSend).toHaveBeenCalledWith({ cmd: 'live.cameras' },
+    expect.objectContaining({ tenantId: 'tenant-1', siteId: 'site-a' }));
+  expect(data.siteFacts?.sources.systemHealth).toMatchObject({
+    source: 'topology.cameras + analytics.live.cameras', status: 'available',
+    observedFrom: null, dataThrough: null,
+    metrics: { configuredCameras: 1, onlineCameras: 1, confirmedOfflineCameras: 0, unreportedCameras: 0 },
+  });
+  expect(data.kpis.cameraHealth).toBe(100);
+  expect(data.analytics.systemUptimePct).toBeUndefined();
+  expect(data.analytics.offlineCameras).toEqual([]);
+});
+
+it.each([
+  { cameraStatesError: new Error('owner unavailable') },
+  { cameraStates: { items: [] } },
+  { cameraStates: [{ id: 'cam-a-1', site: 'site-a', status: 'made-up' }] },
+])('does not fall back to stale Reports camera data after an invalid owner read', async options => {
+  const fixture = createReportsServiceFixture({ ...options,
+    liveStateDocs: [{ tenantId: 'tenant-1', cameraId: 'cam-a-1', status: 'online', updatedAt: FIXED_NOW }],
+  });
+  const data = await fixture.service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
+  expect(data.siteFacts?.sources.systemHealth.status).toBe('unavailable');
+  expect(data.kpis.cameraHealth).toBeUndefined();
+});
+
 it('uses the owner grouped total rather than mirror detection rows and rejects wrong scope', async () => {
   const fixture = createReportsServiceFixture();
   const events = Array.from({ length: 21 }, (_, index) => ({
@@ -1346,7 +1378,7 @@ describe('ReportsService regression coverage', () => {
       expect.objectContaining({
         cameraId: 'cam-a-1',
         location: 'A Cam 1',
-        lastHeartbeat: '2026-03-25 11:55:00',
+        lastHeartbeat: 'Unknown',
       }),
     ]);
     expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
@@ -1408,8 +1440,8 @@ describe('ReportsService regression coverage', () => {
     ]);
     expect(systemHealth).toMatchObject({
       status: 'partial',
-      observedFrom: new Date(FIXED_NOW - 3 * 3600000).toISOString(),
-      dataThrough: new Date(FIXED_NOW - 3600000).toISOString(),
+      observedFrom: null,
+      dataThrough: null,
       metrics: {
         configuredCameras: 4,
         onlineCameras: 1,
@@ -1420,7 +1452,7 @@ describe('ReportsService regression coverage', () => {
     });
     expect(systemHealth?.timeBasis).toMatch(/captured at \d{4}-\d{2}-\d{2}T/);
     expect(systemHealth?.capturedAt).not.toBe(systemHealth?.dataThrough);
-    expect(systemHealth?.timeBasis).toContain('Retained camera status snapshot');
+    expect(systemHealth?.timeBasis).toContain('Current owner camera status snapshot');
     expect(systemHealth?.reason).toContain('historical uptime');
 
     const frozen = fixture.reportSnapshots.freeze.mock.calls[0][3];
