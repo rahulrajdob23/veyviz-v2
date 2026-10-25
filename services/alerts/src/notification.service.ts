@@ -1171,11 +1171,8 @@ export class NotificationService {
       } catch { return { ...snapshot, unavailableReason: 'Approved WhatsApp template configuration unavailable' }; }
     }
     if (view.i18n.locale !== 'en') return { ...snapshot, unavailableReason: 'Approved Arabic WhatsApp template unavailable' };
-    // Existing approved English templates remain usable while link/language variants await approval.
-    const order: TemplateParameter[] = provider === 'meta'
-      ? ['eventType', 'cameraName', 'location', 'siteName', 'timestamp']
-      : ['siteName', 'eventType', 'cameraName', 'location', 'timestamp'];
-    return { ...snapshot, template: { name: legacyName, version: provider === 'meta' ? 'v2' : 'legacy',
+    const order: TemplateParameter[] = ['siteName', 'eventType', 'cameraName', 'location', 'timestamp'];
+    return { ...snapshot, template: { name: legacyName, version: 'legacy',
       language: 'en', parameters: order.map((key) => values[key]),
     } };
   }
