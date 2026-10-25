@@ -8,7 +8,6 @@ import type { WorkspaceAlert } from './workspace-state';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('./workspace.module.css', () => ({ __esModule: true, default: new Proxy({}, { get: (_target, key) => String(key) }) }));
-jest.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'dark', setTheme: jest.fn() }) }));
 let mockLocale = 'en';
 let mockLedgerEnabled = false;
 let mockLedgerAllowed = false;
@@ -129,6 +128,28 @@ describe('Alerts reference workspace interactions', () => {
     const resolve = Array.from(floating.querySelectorAll('button')).find((button) => button.textContent === 'Resolve')!;
     await act(async () => resolve.click());
     expect(current.triage).toHaveBeenCalledWith(first, 'resolved');
+    await act(async () => root.unmount());
+  });
+  it('opens a newly selected incident at the inspector top without moving the queue', async () => {
+    const first = { ...incident };
+    const second = { ...first, id: 'event-b', incidentId: 'incident-b', payloadShort: 'Exit intrusion' };
+    const current = { ...data(), rows: [first, second], detail: null };
+    function Harness() { const [selected, setSelected] = React.useState<WorkspaceAlert>(first); return <AlertsWorkspace data={current}
+      filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()} taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()}
+      topology={[]} selected={selected} onSelect={setSelected} linked={false} onExitLinked={jest.fn()} />; }
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => root.render(<Harness />));
+    const queue = host.querySelector('.queueRows') as HTMLElement;
+    const inspector = host.querySelector('[data-testid="alerts-inspector"]') as HTMLElement;
+    queue.scrollTop = 812; inspector.scrollTop = 195;
+    expect(queue.scrollTop).toBe(812); expect(inspector.scrollTop).toBe(195);
+    await act(async () => (host.querySelector('[data-testid="alert-row-event-b"]') as HTMLButtonElement).click());
+    const visibleInspector = host.querySelector('[data-testid="alerts-inspector"]') as HTMLElement;
+    expect(visibleInspector.classList.contains('mobileHidden')).toBe(false);
+    expect(visibleInspector.querySelector('h2')?.textContent).toContain('Exit intrusion');
+    expect(visibleInspector.scrollTop).toBe(0);
+    expect(host.querySelector('.queueRows')).toBe(queue);
+    expect(queue.scrollTop).toBe(812);
     await act(async () => root.unmount());
   });
   it('starts the clicked thumbnail clip and keeps breadcrumb buttons independent from row inspection', async () => {

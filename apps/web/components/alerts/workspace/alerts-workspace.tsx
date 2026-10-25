@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useTheme } from 'next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import type { AlertFacetBucket, AlertSavedFilters } from '@veyviz/contracts';
 import type { AlertTaxonomyEntry, AlertTypeDefinition } from '@veyviz/shared';
-import { Search, Play, X, Sun, Moon, Pin, Radio, RefreshCw, ChevronRight, Maximize2, Minus, Camera, AlertTriangle } from 'lucide-react';
+import { Search, Play, X, Pin, Radio, RefreshCw, ChevronRight, Maximize2, Minus, Camera, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { hasAccess, LIVE_PTZ_ACCESS } from '@/lib/access-control';
@@ -86,7 +85,6 @@ function Panel({ title, after, children, className }: { title: ReactNode; after?
 export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, taxonomyTrusted, onTaxonomyChanged,
   taxonomyLoading = false, topology, selected, onSelect, scopeWarning, linked, onExitLinked }: Props) {
   const { access, loading: accessLoading } = useEffectiveAccess();
-  const { resolvedTheme, setTheme } = useTheme();
   const menuConfig = useMenuConfig();
   const locale = useLocale();
   const w = useTranslations('alertsWorkspace');
@@ -205,7 +203,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
   useEffect(() => { setPlayingClip(clipTarget.current === selected?.id); clipTarget.current = null; setClipFailed(false); setMediaRetry(0); setSnapshotOpen(false); setSnapshotFailed(false); setSnapshotLoading(true); setAuditOpen(false); }, [selected?.id]);
   useEffect(() => { if (!canLive) setLiveRow(null); }, [canLive]);
   useEffect(() => { setLiveRow(null); }, [data.owner]);
-  useEffect(() => { if (mobileTab === 'inspector' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width:1023px)').matches) inspectorRef.current?.focus(); }, [mobileTab]);
+  useEffect(() => { if (mobileTab === 'inspector' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width:1023px)').matches) inspectorRef.current?.focus({ preventScroll: true }); }, [mobileTab]);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setOmniOpen(false); if (!dialog && !snapshotOpen) setLiveRow(null); }
@@ -255,8 +253,6 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
         </div>
         <div className={styles.segmented}>{WINDOWS.map((window) => <button type="button" key={window.label} className={cn(filters.windowMs === window.value && !filters.from && styles.active)}
           aria-pressed={filters.windowMs === window.value && !filters.from} onClick={() => onFilters({ windowMs: window.value, from: undefined, to: undefined })}>{windowLabel(window.value)}</button>)}</div>
-        <button type="button" className={styles.themeButton} aria-label={w(resolvedTheme === 'dark' ? 'dayMode' : 'nightMode')} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
-          {resolvedTheme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}<span>{w(resolvedTheme === 'dark' ? 'dayMode' : 'nightMode')}</span></button>
       </div>
     </header>
 
@@ -308,7 +304,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
             className={cn(filters.triageStatus === status.value && styles.active)} aria-pressed={filters.triageStatus === status.value} title={status.value === 'new' ? w('unreviewedHelp') : undefined}
             onClick={() => onFilters({ triageStatus: status.value })}>{status.label}</button>)}</div>
           <div className={cn(styles.segmented, styles.mobileTabs)}>{(['queue', 'inspector'] as const).map((tab) => <button type="button" className={cn(mobileTab === tab && styles.active)} key={tab}
-            onClick={() => { setMobileTab(tab); if (tab === 'inspector') inspectorRef.current?.focus(); }}>{w(tab)}</button>)}</div>
+            onClick={() => { setMobileTab(tab); if (tab === 'inspector') inspectorRef.current?.focus({ preventScroll: true }); }}>{w(tab)}</button>)}</div>
         </div>
       </div>
     </div>
@@ -350,7 +346,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
           {data.meta?.hasMore && <div className={styles.loadMore}><button type="button" onClick={() => void data.loadMore()} disabled={data.loading || data.loadingMore}>{w(data.loadingMore ? 'loading' : 'loadMore')} <ChevronRight size={12} /></button></div>}
         </div>
       </section>
-      <section ref={inspectorRef} tabIndex={-1} className={cn(styles.inspector, mobileTab !== 'inspector' && styles.mobileHidden)} aria-label={w('inspectorLabel')} data-testid="alerts-inspector">
+      <section key={selected ? alertKey(selected) : 'empty'} ref={inspectorRef} tabIndex={-1} className={cn(styles.inspector, mobileTab !== 'inspector' && styles.mobileHidden)} aria-label={w('inspectorLabel')} data-testid="alerts-inspector">
         {!selectedDetail ? <div className={styles.emptyState}><Camera size={26} /><strong>{w('chooseIncident')}</strong><span>{w('splitHelp')}</span></div>
           : <div className={styles.inspectorContent}>
             <header className={styles.incidentHeader}><div className={styles.incidentIdentity}><span className={styles.incidentId}>{selectedDetail.incidentId || selectedDetail.id}</span><SeverityBadge severity={selectedDetail.severity} /><span className={styles.categoryBadge}>{selectedDetail.category ? d(selectedDetail.category === 'suspicious' ? 'common.categorySuspicious' : 'common.categoryOperational') : w('categoryUnavailable')}</span><StatusBadge row={selectedDetail} /></div>
