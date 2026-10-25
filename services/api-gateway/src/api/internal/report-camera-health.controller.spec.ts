@@ -15,7 +15,7 @@ function fixture() {
     { ...own, status: 'offline', rtspUrl: 'rtsp://private.example' },
     { ...other, status: 'online' }, { id: 'foreign', status: 'online' },
   ]) };
-  const control = { project: jest.fn(async (_identity: unknown, inventory: Record<string, unknown>[]) => inventory.map(row => ({ ...row, status: 'online' }))) };
+  const control = { project: jest.fn(async (_identity: unknown, inventory: Record<string, unknown>[]): Promise<Record<string, unknown>[]> => inventory.map(row => ({ ...row, status: 'online' }))) };
   return { cameras, live, control, controller: new ReportCameraHealthInternalController(cameras as never, live as never, control as never) };
 }
 
