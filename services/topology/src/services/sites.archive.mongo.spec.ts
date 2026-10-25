@@ -77,6 +77,33 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
 
+  it.each(['applied', 'failed', 'unpublished'] as const)('checks the persisted generation before repairing a %s withdrawal', async (previousState) => {
+    const f = await fixture();
+    try {
+      let nextGeneration = 966;
+      f.runtime.requestRefresh.mockImplementation(async () => ({ generation: nextGeneration++ }));
+      f.runtime.waitForAppliedGeneration.mockRejectedValueOnce(new Error('initial apply timeout'));
+      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: false, generation: 966 });
+      const camerasBefore = await f.cameras.find({}).lean().exec();
+      if (previousState === 'failed') f.runtime.waitForAppliedGeneration.mockRejectedValueOnce(new Error('previous apply failed'));
+      f.runtime.waitForAppliedGeneration.mockImplementation(async (_targets, generation) => ({ appliedGeneration: generation,
+        targetStates: { acl: { state: 'Applied' }, processor: { state: 'Applied' }, transcoder: { state: 'Applied' } } }));
+      f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
+      if (previousState === 'unpublished') f.runtime.confirmCameraWithdrawal.mockResolvedValueOnce(false);
+      const settled = await f.service.delete('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
+      const expectedGeneration = previousState === 'applied' ? 966 : 967;
+      expect(settled).toMatchObject({ archivedAt: pending.archivedAt, archivedBy: 'admin-a',
+        archiveRuntime: { state: 'applied', runtimeApplied: true, generation: expectedGeneration, recordings: { state: 'applied', uploadsExpireAt: 0 } } });
+      expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(previousState === 'applied' ? 1 : 2);
+      expect(f.runtime.waitForAppliedGeneration.mock.calls.map(([, generation]) => generation))
+        .toEqual(previousState === 'applied' ? [966, 966] : [966, 966, 967]);
+      expect(f.ai.upsert).toHaveBeenCalledTimes(previousState === 'applied' ? 1 : 2);
+      expect(await f.cameras.find({}).lean().exec()).toEqual(camerasBefore);
+      expect(await f.events.countDocuments()).toBe(2);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
   it('rolls back every retained row when an outbox append fails', async () => {
     const f = await fixture();
     try {

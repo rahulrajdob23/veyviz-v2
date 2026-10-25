@@ -319,11 +319,19 @@ export class SitesService implements OnModuleDestroy {
       try { recordings = await this.archiveRecordings(tenantId, trimmed); }
       catch { /* Runtime withdrawal still proceeds when the media owner is unavailable. */ }
     }
+    const targets = ['acl', 'processor', 'transcoder'] as const;
+    if (!runtimeApplied && this.runtimeConfig && generation !== undefined && Number.isSafeInteger(generation) && generation >= 0) {
+      // A retry must recognize completed withdrawal before requesting another generation.
+      try {
+        const receipt = await this.runtimeConfig.waitForAppliedGeneration([...targets], generation, 3000);
+        runtimeApplied = receipt.appliedGeneration >= generation && targets.every((target) => receipt.targetStates?.[target]?.state === 'Applied') &&
+          await this.runtimeConfig.confirmCameraWithdrawal(tenantId, result.cameras.map((camera) => camera.id));
+      } catch { /* An unconfirmed previous request still needs the existing repair path. */ }
+    }
     if (!runtimeApplied) {
       try {
         if (!this.aiRegistry || !this.runtimeConfig) throw new Error('Archive runtime authorities unavailable');
         for (const camera of result.cameras) await this.aiRegistry.upsert(camera);
-        const targets = ['acl', 'processor', 'transcoder'] as const;
         const requested = await this.runtimeConfig.requestRefresh([...targets], 'sites.archive', tenantId);
         generation = requested.generation;
         const receipt = await this.runtimeConfig.waitForAppliedGeneration([...targets], generation, 3000);
