@@ -255,7 +255,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
         </div>
         <div className={styles.segmented}>{WINDOWS.map((window) => <button type="button" key={window.label} className={cn(filters.windowMs === window.value && !filters.from && styles.active)}
           aria-pressed={filters.windowMs === window.value && !filters.from} onClick={() => onFilters({ windowMs: window.value, from: undefined, to: undefined })}>{windowLabel(window.value)}</button>)}</div>
-        <button type="button" className={styles.themeButton} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+        <button type="button" className={styles.themeButton} aria-label={w(resolvedTheme === 'dark' ? 'dayMode' : 'nightMode')} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
           {resolvedTheme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}<span>{w(resolvedTheme === 'dark' ? 'dayMode' : 'nightMode')}</span></button>
       </div>
     </header>
