@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AlertSearchTypeAliasesHttpSchema } from '@veyviz/contracts/dist/alert-search';
+import { AlertWorkspaceQueryFields } from '@veyviz/contracts/dist/alerts-workspace';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -94,12 +95,18 @@ export const AlertsListQuerySchema = withTimeRangeRefinement(
     view: z.enum(['events', 'incidents']).optional(),
     projection: z.literal('summary').optional(),
     timeBasis: z.enum(['last_seen', 'detection_event_time']).optional(),
-  }).merge(TimeRangeObjectSchema),
+  }).merge(TimeRangeObjectSchema).merge(AlertWorkspaceQueryFields),
 ).refine(query => !query.searchTypeAliases || Boolean(query.query?.trim()), {
   message: 'searchTypeAliases requires query', path: ['searchTypeAliases'],
 }).refine((query) => query.projection === undefined || query.view === 'incidents', {
   message: '`projection=summary` requires `view=incidents`',
   path: ['projection'],
+}).refine(query => Boolean(query.topologyKind) === Boolean(query.topologyId), {
+  message: 'Topology kind and id must be supplied together', path: ['topologyId'],
+}).refine(query => !query.topologyUnassigned || (Boolean(query.topologyKind) && query.topologyId === 'unassigned'), {
+  message: 'Unassigned topology requires an explicit kind and unassigned id', path: ['topologyUnassigned'],
+}).refine(query => !(query.pagination || query.cursor || query.triageStatus || query.topologyKind || query.olderCritical) || query.view === 'incidents', {
+  message: 'Workspace filters require view=incidents', path: ['view'],
 });
 
 export type AlertsListQuery = z.infer<typeof AlertsListQuerySchema>;

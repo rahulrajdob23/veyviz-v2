@@ -162,7 +162,13 @@ export class OperationsLedgerService {
       case 'operations.ledger.area_camera_mappings':
         return this.domain.listAreaCameraMappings(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.report_data':
-        return this.domain.getReportData(this.listScope(input, allowedCameraIds));
+        return this.domain.getReportData({
+          ...this.listScope(input, allowedCameraIds),
+          section: this.optionalString(input.section),
+          from: this.optionalString(input.from), to: this.optionalString(input.to),
+          cursor: this.optionalString(input.cursor),
+          limit: input.limit === undefined ? undefined : Number(input.limit),
+        });
       case 'operations.ledger.reports.create': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.createReport({

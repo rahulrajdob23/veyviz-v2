@@ -331,6 +331,35 @@ const operationEventsSchema = scopedEnvelopeSchema
   })
   .passthrough();
 
+export const OperationsLedgerAlertTriageListPayloadSchema = internalRpcEnvelopeSchema.extend({
+  incidentId: z.string().trim().min(1).max(200),
+  permissionId: z.literal('operations.ledger.read'),
+  allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
+  limit: z.number().int().min(1).max(200).optional(),
+}).strict();
+
+export const OperationsLedgerReportDataPayloadSchema = scopedEnvelopeSchema.extend({
+  siteId: optionalStringSchema,
+  areaId: optionalStringSchema,
+  section: z.literal('alerts_triage').optional(),
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  cursor: z.string().min(1).max(8192).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+}).superRefine((value, context) => {
+  if (value.section === 'alerts_triage') {
+    if (!Array.isArray(value.allowedCameraIds)) {
+      context.addIssue({ code: 'custom', path: ['allowedCameraIds'], message: 'Explicit camera scope is required for alert triage reports' });
+    }
+    if (!value.from || !value.to || Date.parse(value.from) > Date.parse(value.to)) {
+      context.addIssue({ code: 'custom', path: ['from'], message: 'A valid from/to window is required for alert triage reports' });
+    }
+    if (value.areaId) {
+      context.addIssue({ code: 'custom', path: ['areaId'], message: 'Operational areas cannot filter alert triage' });
+    }
+  }
+});
+
 const operationCalibrationPublishedSchema = internalRpcEnvelopeSchema.extend({
   registryId: nonEmptyStringSchema,
   cameraId: nonEmptyStringSchema,
@@ -343,12 +372,22 @@ const operationCalibrationPublishedSchema = internalRpcEnvelopeSchema.extend({
   actorId: optionalStringSchema,
 });
 
-const notificationDeliveryListSchema = internalRpcEnvelopeSchema.extend({
+const notificationDeliveryMutationSchema = internalRpcEnvelopeSchema.extend({
   sourceDomain: z.enum(['alerts', 'reports']),
   sourceId: nonEmptyStringSchema,
+  sourceIds: z.never().optional(),
   channel: optionalStringSchema,
   provider: optionalStringSchema,
   status: optionalStringSchema,
+});
+
+const notificationDeliveryListSchema = notificationDeliveryMutationSchema.extend({
+  sourceId: nonEmptyStringSchema.optional(),
+  sourceIds: z.array(z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/)).min(1).max(500).optional(),
+}).refine(value => (value.sourceId !== undefined) !== (value.sourceIds !== undefined), {
+  message: 'Exactly one delivery source selector is required',
+}).refine(value => value.sourceIds === undefined || value.sourceDomain === 'alerts', {
+  message: 'Multiple delivery sources are supported only by the Alerts owner',
 });
 
 const mediaIngestSchema = internalRpcEnvelopeSchema.extend({
@@ -619,6 +658,8 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     rebuild: 'lpr.visit_sessions.rebuild',
   },
   operationsLedger: {
+    alertTriageList: 'operations.ledger.alert-triage.list.v1',
+    reportData: 'operations.ledger.report_data',
     exceptionsDecision: 'operations.ledger.exceptions.decision',
     events: 'operations.ledger.events',
     eventsReview: 'operations.ledger.events.review',
@@ -834,6 +875,8 @@ const payloadSchemas = {
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision]: operationDecisionSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events]: operationEventsSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.alertTriageList]: OperationsLedgerAlertTriageListPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.reportData]: OperationsLedgerReportDataPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview]: operationDecisionSchema
     .omit({ exceptionId: true })
     .extend({
@@ -878,8 +921,8 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl]: alertMediaUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list]: notificationDeliveryListSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry]: notificationDeliveryListSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend]: notificationDeliveryListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry]: notificationDeliveryMutationSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend]: notificationDeliveryMutationSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.list]: recordingsListSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl]: recordingsRecordSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.get]: recordingsRecordSchema,

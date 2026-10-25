@@ -6,6 +6,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { of } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { AlertTypesService } from './alert-types.service';
+import { AlertTypeUpdateSchema } from '../dto/alert-types.dto';
 
 const mockedCreateInternalTcpClient =
   createInternalTcpClient as jest.MockedFunction<
@@ -16,6 +17,22 @@ describe('Alert types gateway contract', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+  });
+
+  it('validates and forwards display metadata through the existing tenant-scoped PATCH RPC', async () => {
+    const patch = AlertTypeUpdateSchema.parse({ shortName: '  Perimeter  ', iconKey: 'shield-alert' });
+    expect(patch).toEqual({ shortName: 'Perimeter', iconKey: 'shield-alert' });
+    expect(AlertTypeUpdateSchema.safeParse({ iconKey: '<svg />' }).success).toBe(false);
+    const persisted = { id: 'type-a', tenantId: 'tenant-a', key: 'intrusion', ...patch };
+    const close = jest.fn();
+    const send = jest.fn().mockReturnValue(of(persisted));
+    mockedCreateInternalTcpClient.mockReturnValue({ send, close } as never);
+    const service = new AlertTypesService();
+    await expect(service.update('type-a', patch, 'tenant-a')).resolves.toEqual(persisted);
+    expect(send).toHaveBeenCalledWith({ cmd: 'alert-types.update' }, expect.objectContaining({
+      id: 'type-a', tenantId: 'tenant-a', body: patch, internalToken: 'test-internal-token',
+    }));
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('forwards tenantId for list RPC reads', async () => {

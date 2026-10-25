@@ -11,7 +11,10 @@ import { TaxonomyOperationService } from './taxonomy-operation.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
-import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
+import {
+  AlertTypeDefinitionSchema,
+  DEFAULT_ALERT_TYPES,
+} from '@veyviz/shared/dist/domain/alert-type';
 // Same rule, one implementation: other services raising an alert resolve per-site configuration
 // through this exact function instead of guessing at whichever row came back first.
 import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
@@ -43,6 +46,11 @@ const ALERT_DEFAULTS_CATEGORIES = new Set<AlertTypeDefaultsCategory>([
   'operational',
   'suspicious',
 ]);
+
+const AlertTypePresentationSchema = AlertTypeDefinitionSchema.pick({
+  shortName: true,
+  iconKey: true,
+});
 
 @Injectable()
 export class AlertTypesService {
@@ -107,11 +115,13 @@ export class AlertTypesService {
     if (input.tenantId !== undefined && input.tenantId !== tenantId) {
       throw new BadRequestException('Alert type tenant does not match the authenticated tenant');
     }
+    const presentation = this.parsePresentation(input);
     if (input.key) {
       await this.assertTaxonomyMutationAllowed({ tenantId, key: input.key });
     }
     const doc = new this.model({
       ...input,
+      ...presentation,
       tenantId,
     });
     await doc.save();
@@ -123,7 +133,10 @@ export class AlertTypesService {
     patch: Partial<AlertTypeDefinition>,
     tenantId: string,
   ) {
-    const { tenantId: requestedTenantId, ...changes } = patch;
+    const { tenantId: requestedTenantId, ...changes } = {
+      ...patch,
+      ...this.parsePresentation(patch),
+    };
     if (requestedTenantId !== undefined && requestedTenantId !== tenantId) {
       throw new BadRequestException('Alert type tenant cannot be changed');
     }
@@ -152,6 +165,7 @@ export class AlertTypesService {
     idempotencyKey: string;
     policy: Partial<AlertTypeDefinition> & { key: string };
   }) {
+    const policy = { ...input.policy, ...this.parsePresentation(input.policy) };
     const owner = input.owner.trim();
     const idempotencyKey = input.idempotencyKey.trim();
     if (
@@ -166,12 +180,12 @@ export class AlertTypesService {
     }
 
     const existing = await this.model
-      .findOne({ tenantId: input.tenantId, key: input.policy.key })
+      .findOne({ tenantId: input.tenantId, key: policy.key })
       .lean()
       .exec();
     if (existing?.policyOwner && existing.policyOwner !== owner) {
       throw new BadRequestException(
-        `Alert type ${input.policy.key} is owned by ${existing.policyOwner}`,
+        `Alert type ${policy.key} is owned by ${existing.policyOwner}`,
       );
     }
     if (existing && (existing.policyRevision ?? 0) >= input.revision) {
@@ -179,11 +193,11 @@ export class AlertTypesService {
     }
 
     if (existing && (
-      input.policy.enabled === false || input.policy.scope !== undefined
+      policy.enabled === false || policy.scope !== undefined
     )) {
       if (!this.taxonomyOperations) throw new ServiceUnavailableException('Taxonomy mutation authority unavailable');
       const result = await this.taxonomyOperations.mutate(input.tenantId, existing, 'update', {
-        ...input.policy, tenantId: input.tenantId, policyOwner: owner,
+        ...policy, tenantId: input.tenantId, policyOwner: owner,
         policyRevision: input.revision, policyIdempotencyKey: idempotencyKey,
       });
       return this.serialize(result as unknown as AlertTypeEntity);
@@ -193,7 +207,7 @@ export class AlertTypesService {
       .findOneAndUpdate(
         {
           tenantId: input.tenantId,
-          key: input.policy.key,
+          key: policy.key,
           $or: [
             { policyRevision: { $exists: false } },
             { policyRevision: { $lt: input.revision } },
@@ -201,7 +215,7 @@ export class AlertTypesService {
         },
         {
           $set: {
-            ...input.policy,
+            ...policy,
             tenantId: input.tenantId,
             policyOwner: owner,
             policyRevision: input.revision,
@@ -217,12 +231,12 @@ export class AlertTypesService {
       return this.serialize(updated);
     }
     const current = await this.model
-      .findOne({ tenantId: input.tenantId, key: input.policy.key })
+      .findOne({ tenantId: input.tenantId, key: policy.key })
       .lean()
       .exec();
     if (!current) {
       throw new NotFoundException(
-        `Alert type ${input.policy.key} was not projected`,
+        `Alert type ${policy.key} was not projected`,
       );
     }
     return this.serialize(current);
@@ -320,6 +334,8 @@ export class AlertTypesService {
       key: rest.key,
       alertTypeKey: rest.alertTypeKey ?? undefined,
       label: rest.label,
+      ...(rest.shortName != null ? { shortName: rest.shortName } : {}),
+      ...(rest.iconKey != null ? { iconKey: rest.iconKey } : {}),
       category: this.resolveCategory(rest.key, rest.category),
       description: rest.description ?? undefined,
       thresholds: legacyDwellThresholds ? undefined : thresholds ?? undefined,
@@ -340,6 +356,14 @@ export class AlertTypesService {
       return { _id: new Types.ObjectId(id), tenantId };
     }
     return { tenantId, $or: [{ id }, { key: id }] };
+  }
+
+  private parsePresentation(input: Partial<AlertTypeDefinition>) {
+    const result = AlertTypePresentationSchema.safeParse(input);
+    if (!result.success) {
+      throw new BadRequestException(result.error.message);
+    }
+    return result.data;
   }
 
   private async assertTaxonomyMutationAllowed(query: Record<string, unknown>) {

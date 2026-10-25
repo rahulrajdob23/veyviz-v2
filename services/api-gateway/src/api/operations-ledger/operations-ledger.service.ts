@@ -1,5 +1,6 @@
 import {
   ForbiddenException,
+  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -16,11 +17,13 @@ import {
 } from '@veyviz/contracts';
 import type {
   OperationsLedgerAreaBody,
+  OperationsLedgerAlertTriageQuery,
   OperationsLedgerCameraCapabilityBody,
   OperationsLedgerContextBody,
   OperationsLedgerDecisionBody,
   OperationsLedgerListEventsQuery,
   OperationsLedgerReportBody,
+  OperationsLedgerReportDataQuery,
   OperationsLedgerReviewBody,
   OperationsLedgerRuleInstanceBody,
   OperationsLedgerScopeQuery,
@@ -28,6 +31,9 @@ import type {
 import { withInternalToken } from '../../common/internal-payload';
 import {
   OWNER_VALIDATION_MESSAGE_PATTERN,
+  extractRpcErrorCode,
+  extractRpcErrorMessage,
+  extractRpcStatusCode,
   throwRpcHttpException,
 } from '../../common/rpc-http-error';
 
@@ -81,6 +87,21 @@ export class OperationsLedgerService {
       ...input.query,
       allowedCameraIds,
     });
+  }
+
+  async listAlertTriage(input: ScopedInput & { query: OperationsLedgerAlertTriageQuery }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.ledger.read', true);
+    try {
+      return await firstValueFrom(this.analyticsClient.send<unknown>(
+        { cmd: 'operations.ledger.alert-triage.list.v1' },
+        parseApiGatewayCommandPayload(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.alertTriageList, withInternalToken({
+          tenantId, incidentId: input.query.incidentId, limit: input.query.limit,
+          permissionId: 'operations.ledger.read', allowedCameraIds,
+        })),
+      ));
+    } catch (error) {
+      this.throwOwnerError(error);
+    }
   }
 
   async listExceptions(
@@ -399,17 +420,23 @@ export class OperationsLedgerService {
 
   async reportData(
     input: ScopedInput & {
-      query: OperationsLedgerScopeQuery;
+      query: OperationsLedgerReportDataQuery;
     },
   ) {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.reports.run',
+      input.query.section === 'alerts_triage',
     );
-    return this.send('operations.ledger.report_data', {
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.reportData, {
       tenantId,
       siteId: input.query.siteId,
       areaId: input.query.areaId,
+      section: input.query.section,
+      from: input.query.from,
+      to: input.query.to,
+      cursor: input.query.cursor,
+      limit: input.query.limit,
       allowedCameraIds,
     });
   }
@@ -422,6 +449,7 @@ export class OperationsLedgerService {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.reports.run',
+      input.body.sections.includes('alerts_triage'),
     );
     return this.send('operations.ledger.reports.create', {
       tenantId,
@@ -454,13 +482,14 @@ export class OperationsLedgerService {
    * The preamble every route repeats: assert the tenant is present and the
    * module is enabled for it, then resolve the caller's camera scope.
    */
-  private async scope(input: ScopedInput, permissionId: string) {
+  private async scope(input: ScopedInput, permissionId: string, requireExplicitCameraIds = false) {
     const tenantId = this.requireTenant(input.tenantId);
     const allowedCameraIds = await this.resolveCameraScope({
       tenantId,
       permissionId,
       user: input.user,
       sourceIp: input.sourceIp,
+      ...(requireExplicitCameraIds ? { requireExplicitCameraIds: true } : {}),
     });
     return { tenantId, allowedCameraIds };
   }
@@ -483,12 +512,16 @@ export class OperationsLedgerService {
         ),
       );
     } catch (error) {
-      // Same translation the Legal owner route uses: shared so the two cannot
-      // drift, and so an owner 409 stops being reported as a 500.
-      throwRpcHttpException(error, {
-        badRequestMessagePattern: OWNER_VALIDATION_MESSAGE_PATTERN,
-      });
+      this.throwOwnerError(error);
     }
+  }
+
+  private throwOwnerError(error: unknown): never {
+    const code = extractRpcErrorCode(error);
+    if (extractRpcStatusCode(error) === 409 && code) {
+      throw new ConflictException({ statusCode: 409, code, message: extractRpcErrorMessage(error) ?? 'conflict' });
+    }
+    throwRpcHttpException(error, { badRequestMessagePattern: OWNER_VALIDATION_MESSAGE_PATTERN });
   }
 
   private requireTenant(tenantId: string) {
@@ -510,6 +543,7 @@ export class OperationsLedgerService {
   private resolveCameraScope(
     input: ScopedInput & {
       permissionId: string;
+      requireExplicitCameraIds?: boolean;
     },
   ) {
     return this.objectAuth.resolveAllowedCameraIds(input);

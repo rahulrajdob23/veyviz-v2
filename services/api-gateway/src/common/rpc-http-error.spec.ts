@@ -6,12 +6,20 @@ import {
 } from '@nestjs/common';
 import {
   extractRpcErrorCode,
+  extractRpcConflictState,
   extractRpcErrorMessage,
   extractRpcStatusCode,
   throwRpcHttpException,
 } from './rpc-http-error';
 
 describe('rpc http error translation', () => {
+  it('keeps only bounded conflict state through nested owner envelopes', () => {
+    expect(extractRpcConflictState({ error: { response: { currentVersion: 2, currentRevision: 4,
+      currentStatus: 'resolved', tenantId: 'private', actorId: 'private', raw: 'private' } } })).toEqual({
+      currentVersion: 2, currentRevision: 4, currentStatus: 'resolved',
+    });
+    expect(extractRpcConflictState({ currentVersion: -1, currentRevision: '4', currentStatus: '<script>' })).toEqual({});
+  });
   it('preserves owner evidence unavailable status', () => {
     expect(() => throwRpcHttpException({statusCode:410,message:'Evidence unavailable'})).toThrow(GoneException);
   });

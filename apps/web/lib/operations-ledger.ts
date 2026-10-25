@@ -1,3 +1,37 @@
+import { AlertTriageEventSchema, type AlertTriageEvent } from '@veyviz/contracts/dist/alerts-workspace';
+import { z } from 'zod';
+import { authenticatedFetch } from './authenticated-fetch';
+
+export class OperationsAlertTriageReadError extends Error {
+  constructor(public readonly status: number) { super(`Alert triage audit request failed: ${status}`); }
+}
+
+export function parseOperationsAuditIncidentId(value: unknown): string | null {
+  const parsed = AlertTriageEventSchema.shape.incidentId.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+const alertTriageAuditResponse = z.object({
+  items: z.array(AlertTriageEventSchema).max(200),
+  total: z.number().int().nonnegative(), latest: AlertTriageEventSchema.nullable(),
+  generatedAt: z.number().int().nonnegative(),
+});
+export type OperationsAlertTriageAudit = {
+  items: AlertTriageEvent[]; total: number; latest: AlertTriageEvent | null; generatedAt: number;
+};
+
+export async function readOperationsAlertTriage(scope: string, incidentId: string, signal?: AbortSignal): Promise<OperationsAlertTriageAudit> {
+  const id = parseOperationsAuditIncidentId(incidentId);
+  if (!id) throw new OperationsAlertTriageReadError(400);
+  const query = new URLSearchParams({ incidentId: id, limit: '200' });
+  const response = await authenticatedFetch(scope, `/web-api/operations-ledger/alert-triage?${query}`, { cache: 'no-store', signal });
+  if (!response.ok) throw new OperationsAlertTriageReadError(response.status);
+  const result = alertTriageAuditResponse.parse(await response.json());
+  if (result.total < result.items.length || result.items.some((item) => item.incidentId !== id) ||
+    (result.latest && result.latest.incidentId !== id)) throw new OperationsAlertTriageReadError(502);
+  return result;
+}
+
 export type OperationsEvidenceHealth = {
   status: 'strong' | 'warning' | 'weak';
   message: string;

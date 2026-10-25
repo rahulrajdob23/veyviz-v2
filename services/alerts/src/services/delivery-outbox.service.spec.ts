@@ -922,10 +922,72 @@ describe('DeliveryOutboxService durable worker', () => {
     });
 
     expect(result[0]).not.toHaveProperty('payload');
+    expect(jobModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceId: 'alert-1' });
     expect(result[0]).not.toHaveProperty('idempotencyKey');
     expect(result[0]).not.toHaveProperty('providerRequestKey');
     expect(result[0].failureReason).not.toContain('private-value');
     expect(result[0].failureReason).not.toContain('+15550001111');
+  });
+
+  it('queries all exact source IDs within the requested tenant/domain and preserves retained delivery states', async () => {
+    const { jobModel, service } = createHarness();
+    const rows = [
+      claimedJob({ _id: 'job-open', sourceId: 'open-event', status: 'sent', providerAcceptanceState: 'accepted' }),
+      claimedJob({ _id: 'job-next', sourceId: 'Event-2', status: 'retry_scheduled', channel: 'whatsapp', provider: 'meta' }),
+      claimedJob({ _id: 'foreign-tenant', tenantId: 'tenant-b', sourceId: 'open-event' }),
+      claimedJob({ _id: 'foreign-domain', sourceDomain: 'reports', sourceId: 'open-event' }),
+      claimedJob({ _id: 'foreign-source', sourceId: 'unrelated-event' }),
+    ];
+    jobModel.find.mockImplementation((filter?: ModelRecord) => execResult(rows.filter(row =>
+      row.tenantId === filter?.tenantId && row.sourceDomain === filter?.sourceDomain &&
+      (filter?.sourceId as { $in: string[] }).$in.includes(row.sourceId))));
+    const result = await service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+      sourceIds: ['open-event', 'Event-2', 'open-event'] });
+    expect(jobModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+      sourceId: { $in: ['open-event', 'Event-2'] } });
+    expect(result).toMatchObject([{ id: 'job-open', state: 'submitted' }, { id: 'job-next', state: 'retrying' }]);
+    expect(JSON.stringify(result)).not.toMatch(/foreign-|ops@example.com|storage-key|claim-token/);
+  });
+
+  it('retains every optional proof filter when using multiple sources', async () => {
+    const { jobModel, service } = createHarness();
+    await service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceIds: ['_legacy', '.legacy', ':legacy', '-legacy'],
+      deliveryJobId: 'job-1', channel: 'whatsapp', provider: 'meta', status: 'sent' });
+    expect(jobModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+      sourceId: { $in: ['_legacy', '.legacy', ':legacy', '-legacy'] }, _id: 'job-1', channel: 'whatsapp', provider: 'meta', status: 'sent' });
+  });
+
+  it('never widens an explicit empty source set into a tenant-wide query', async () => {
+    const { jobModel, service } = createHarness();
+    await expect(service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceIds: [] })).resolves.toEqual([]);
+    expect(jobModel.find).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { sourceIds: [''], sourceDomain: 'alerts' }, { sourceIds: ['bad/id'], sourceDomain: 'alerts' },
+    { sourceIds: ['x'.repeat(201)], sourceDomain: 'alerts' },
+    { sourceIds: ['event-1'], sourceDomain: 'reports' }, { sourceIds: ['event-1'] },
+    { sourceIds: ['event-1'], sourceId: 'event-2', sourceDomain: 'alerts' },
+    { sourceIds: 'event-1', sourceDomain: 'alerts' },
+    { sourceIds: Array.from({ length: 501 }, (_, i) => `event-${i}`), sourceDomain: 'alerts' },
+  ])('refuses invalid explicit source sets before querying (%p)', async selector => {
+    const { jobModel, service } = createHarness();
+    await expect(service.listForTenant({ tenantId: 'tenant-a', ...selector } as never)).rejects.toThrow('Invalid delivery source IDs');
+    expect(jobModel.find).not.toHaveBeenCalled();
+  });
+
+  it('propagates multi-source storage errors without returning an empty success', async () => {
+    const { jobModel, service } = createHarness();
+    const failure = new Error('owner read unavailable');
+    jobModel.find.mockReturnValueOnce({ exec: jest.fn().mockRejectedValue(failure) });
+    await expect(service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceIds: ['event-1'] }))
+      .rejects.toBe(failure);
+  });
+
+  it('preserves the established internal tenant-only reader when the new selector is omitted', async () => {
+    const { jobModel, service } = createHarness();
+    await service.listForTenant({ tenantId: 'tenant-a' });
+    expect(jobModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
   });
 
   it('aggregates retained alert delivery truth by channel without the report 100 alert cap', async () => {

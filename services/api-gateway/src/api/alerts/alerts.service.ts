@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { z } from 'zod';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { AlertCreateInput, AlertsListQuery } from '../../dto/common';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
@@ -29,6 +30,19 @@ import {
 } from '../../common/request-principal';
 import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/alert-diagnostics';
+import { extractRpcConflictState, extractRpcErrorCode, extractRpcErrorMessage, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
+import type { AlertPreferencesPatch, AlertTriageRequest } from '@veyviz/contracts/dist/alerts-workspace';
+import type { DeliveryQueryInput } from '../../dto/delivery-query.dto';
+
+const incidentIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
+const deliverySourceIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/);
+const incidentDeliverySourcesSchema = z.object({
+  id: incidentIdSchema,
+  tenantId: z.string(),
+  sourceEventIds: z.array(deliverySourceIdSchema),
+  sourceEvents: z.array(z.object({ id: deliverySourceIdSchema })),
+  notificationEventId: deliverySourceIdSchema.optional(),
+});
 
 export type NotificationRoutingRecipient = {
   id: string;
@@ -86,13 +100,14 @@ export class AlertsService {
     sourceIp?: string,
     requestId?: string,
   ) {
+    if (query.pagination === 'cursor') this.workspacePrincipal(tenantId, user);
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'alerts.alerts.read',
       user,
       sourceIp,
     );
-    if (allowedCameraIds && query.cameraId) {
+    if (query.pagination !== 'cursor' && allowedCameraIds && query.cameraId) {
       const normalizedRequestedCameraId = query.cameraId.trim();
       if (!allowedCameraIds.includes(normalizedRequestedCameraId)) {
         return {
@@ -113,7 +128,7 @@ export class AlertsService {
           ...(requestId ? { requestId } : {}),
           query: {
             ...query,
-            cameraIds: allowedCameraIds,
+            cameraIds: query.pagination === 'cursor' ? (allowedCameraIds ?? []) : allowedCameraIds,
           },
           locale: this.appI18n.currentLocale(),
         }),
@@ -154,13 +169,20 @@ export class AlertsService {
     user?: RequestUser,
     sourceIp?: string,
   ) {
+    const response = await this.readIncidentDetail(id, tenantId, user, sourceIp);
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  private async readIncidentDetail(
+    id: string, tenantId: string, user?: RequestUser, sourceIp?: string,
+  ) {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'alerts.alerts.read',
       user,
       sourceIp,
     );
-    const response = await firstValueFrom(
+    return firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: 'alerts.incidents.detail' },
         withInternalToken({
@@ -171,7 +193,117 @@ export class AlertsService {
         }),
       ),
     );
-    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  async listIncidentDeliveries(
+    id: string, tenantId: string, query: DeliveryQueryInput,
+    user?: RequestUser, sourceIp?: string,
+  ) {
+    this.workspacePrincipal(tenantId, user);
+    const owner = incidentDeliverySourcesSchema.safeParse(
+      await this.readIncidentDetail(id, tenantId, user, sourceIp),
+    );
+    if (!owner.success || owner.data.id !== id || owner.data.tenantId !== tenantId) {
+      throw new ServiceUnavailableException('Incident delivery sources are unavailable');
+    }
+    const sourceIds = [...new Set([
+      ...owner.data.sourceEventIds,
+      ...owner.data.sourceEvents.map(event => event.id),
+      ...(owner.data.notificationEventId ? [owner.data.notificationEventId] : []),
+    ])];
+    const jobs = new Map<string, Record<string, unknown>>();
+    for (let start = 0; start < sourceIds.length; start += 500) {
+      const batchSourceIds = sourceIds.slice(start, start + 500);
+      const batchSources = new Set(batchSourceIds);
+      const response = await firstValueFrom(this.alertsClient.send<unknown>(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
+        withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list, {
+          tenantId: requireTenant(tenantId), sourceDomain: 'alerts',
+          sourceIds: batchSourceIds,
+          channel: query.channel, provider: query.provider, status: query.status,
+        }),
+      ));
+      if (!response || typeof response !== 'object' || !Array.isArray((response as { data?: unknown }).data)) {
+        throw new ServiceUnavailableException('Incident deliveries are unavailable');
+      }
+      const rawRows = (response as { data: unknown[] }).data;
+      if (rawRows.some(value => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return true;
+        const row = value as Record<string, unknown>;
+        return row.tenantId !== tenantId || row.sourceDomain !== 'alerts' ||
+          typeof row.sourceId !== 'string' || !batchSources.has(row.sourceId);
+      })) {
+        throw new ServiceUnavailableException('Incident deliveries are unavailable');
+      }
+      for (const row of sanitizeDeliveryProofResponse(response).data) {
+        if (typeof row.id !== 'string') throw new ServiceUnavailableException('Incident deliveries are unavailable');
+        jobs.set(row.id, row);
+      }
+    }
+    const createdAt = (row: Record<string, unknown>) => {
+      const value = row.createdAt;
+      return value instanceof Date ? value.getTime() : typeof value === 'number' ? value :
+        typeof value === 'string' ? Date.parse(value) : 0;
+    };
+    const data = [...jobs.values()].sort((a, b) => createdAt(a) - createdAt(b) ||
+      (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
+    return redactAlertDiagnostics({ data }, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  async facets(query: AlertsListQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    this.workspacePrincipal(tenantId, user);
+    const cameraIds = await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.incidents.facets.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), permissionId: 'alerts.alerts.read',
+      query: { ...query, view: 'incidents', cameraIds: cameraIds ?? [] },
+    })));
+  }
+
+  async transitionIncident(id: string, body: AlertTriageRequest, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    const allowedCameraIds = await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.write', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.incidents.lifecycle.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), id, body, actorId, actorType: 'user',
+      permissionId: 'alerts.alerts.write', allowedCameraIds: allowedCameraIds ?? [],
+    })));
+  }
+
+  async preferences(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalId = this.workspacePrincipal(tenantId, user);
+    await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.preferences.get.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), principalId, permissionId: 'alerts.alerts.read',
+    })));
+  }
+
+  async updatePreferences(body: AlertPreferencesPatch, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalId = this.workspacePrincipal(tenantId, user);
+    await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.preferences.patch.v1' }, withInternalToken({
+      tenantId: requireTenant(tenantId), principalId, permissionId: 'alerts.alerts.read', body,
+    })));
+  }
+
+  private workspacePrincipal(tenantId: string, user?: RequestUser) {
+    if (!user?.sub?.trim() || (user.principalType && user.principalType !== 'user') ||
+        user.tenantId !== requireTenant(tenantId)) {
+      throw new UnauthorizedException('An authenticated tenant user is required');
+    }
+    return user.sub.trim();
+  }
+
+  private async workspaceRequest(request: Observable<unknown>) {
+    try {
+      return await firstValueFrom(request);
+    } catch (error) {
+      const statusCode = extractRpcStatusCode(error);
+      if (statusCode && statusCode >= 400 && statusCode <= 599) {
+        throw new HttpException({ statusCode, message: extractRpcErrorMessage(error) ?? 'Alerts request failed',
+          ...(extractRpcErrorCode(error) ? { code: extractRpcErrorCode(error) } : {}),
+          ...(statusCode === 409 ? extractRpcConflictState(error) : {}) }, statusCode);
+      }
+      throwRpcHttpException(error);
+    }
   }
 
   async acknowledge(
@@ -262,6 +394,9 @@ export class AlertsService {
       category: entry.category,
       enabled: entry.enabled ?? true,
       isDefault: entry.isDefault ?? false,
+      ...(entry.id ? { id: entry.id } : {}),
+      ...(entry.shortName ? { shortName: entry.shortName } : {}),
+      ...(entry.iconKey ? { iconKey: entry.iconKey } : {}),
     }));
   }
 

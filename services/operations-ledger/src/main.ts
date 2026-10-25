@@ -4,6 +4,8 @@ import type { INestApplication } from '@nestjs/common';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { OperationsLedgerModule } from './operations-ledger.module';
 import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
+import { readFileSync } from 'node:fs';
+import type { ConnectionOptions } from 'node:tls';
 
 const DEFAULT_OPERATIONS_LEDGER_HOST = '0.0.0.0';
 const DEFAULT_OPERATIONS_LEDGER_HTTP_PORT = 3000;
@@ -28,6 +30,18 @@ export function resolveOperationsLedgerTcpBinding(env: NodeJS.ProcessEnv = proce
   };
 }
 
+export function resolveOperationsLedgerTlsOptions(env: NodeJS.ProcessEnv = process.env): ConnectionOptions | undefined {
+  const flag = [env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED, env.OPERATIONS_LEDGER_TLS_ENABLED, env.INTERNAL_SERVICE_TLS_ENABLED]
+    .map(value => value?.trim().toLowerCase()).find(Boolean) ?? 'false';
+  if (['false', '0', 'off'].includes(flag)) return undefined;
+  const directory = env.INTERNAL_SERVICE_CERT_DIR?.trim() || '/run/internal-http-pki';
+  return {
+    cert: readFileSync(`${directory}/operations-ledger-service.crt`),
+    key: readFileSync(`${directory}/operations-ledger-service.key`),
+    minVersion: 'TLSv1.2',
+  };
+}
+
 export async function bootstrapOperationsLedgerService(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<INestApplication> {
@@ -41,6 +55,7 @@ export async function bootstrapOperationsLedgerService(
     options: {
       host: tcp.host,
       port: tcp.port,
+      tlsOptions: resolveOperationsLedgerTlsOptions(env),
     },
   });
   rpc.useGlobalFilters(new HttpRpcExceptionFilter());

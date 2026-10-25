@@ -15,10 +15,17 @@ export class OperationsLedgerObjectAuth {
     permissionId: string;
     user?: RequestUser;
     sourceIp?: string;
+    requireExplicitCameraIds?: boolean;
   }): Promise<string[] | undefined> {
     const principalIds = getPrincipalIds(input.user);
     if (!input.user || principalIds.length === 0) {
       return [];
+    }
+    if (input.requireExplicitCameraIds) {
+      return this.permissionsResolver.resolveAllowedCameraIds(
+        input.tenantId, input.user.principalType ?? 'user', principalIds,
+        input.permissionId, input.sourceIp?.trim() || undefined, input.user.jti,
+      );
     }
     const tokenPermissions = expandPermissionAliases(
       input.user.permissions ?? [],

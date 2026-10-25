@@ -40,6 +40,13 @@ import {
 import { sanitizeObjectKey } from '../../utils/storage';
 import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
 import { AlertsIncidentChangesService } from '../../services/alerts-incident-changes.service';
+import { AlertsTriageService } from '../../services/alerts-triage.service';
+import { AlertsPreferencesService } from '../../services/alerts-preferences.service';
+import { AlertsWorkspaceStore } from '../../services/alerts-workspace.store';
+import {
+  AlertWorkspaceQueryFields, AlertTriageRequestSchema, AlertPreferencesPatchSchema,
+  type AlertPreferencesPatch, type AlertTriageRequest,
+} from '@veyviz/contracts/dist/alerts-workspace';
 
 type ListAlertsMessage = InternalMessage & {
   requestId?: string;
@@ -66,6 +73,14 @@ type ListAlertsMessage = InternalMessage & {
     projection?: 'summary';
     timeBasis?: 'last_seen' | 'detection_event_time';
     siteId?: string;
+    pagination?: 'cursor';
+    cursor?: string;
+    triageStatus?: 'new' | 'acknowledged' | 'resolved';
+    topologyKind?: 'site' | 'floor' | 'zone' | 'camera';
+    topologyId?: string;
+    topologyUnassigned?: boolean;
+    olderCritical?: boolean;
+    windowMs?: number;
   };
 };
 
@@ -209,6 +224,9 @@ export class AlertsDomainService {
     private readonly alertTypeModel?: Model<AlertTypeEntity>,
     @Optional()
     private readonly incidentChanges?: AlertsIncidentChangesService,
+    @Optional() private readonly triage?: AlertsTriageService,
+    @Optional() private readonly preferences?: AlertsPreferencesService,
+    @Optional() private readonly workspace?: AlertsWorkspaceStore,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -255,6 +273,14 @@ export class AlertsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const query = payload.query;
+    const workspace = AlertWorkspaceQueryFields.safeParse(query ?? {});
+    if (!workspace.success) throw new BadRequestException('Invalid Alerts workspace query');
+    if ((query?.pagination || query?.cursor || query?.triageStatus || query?.topologyKind || query?.olderCritical) && query.view !== 'incidents') {
+      throw new BadRequestException('Workspace filters require the incidents view');
+    }
+    if (query?.pagination === 'cursor' && !Array.isArray(query.cameraIds)) {
+      throw new BadRequestException('Camera authority is required');
+    }
     if (
       query?.projection !== undefined &&
       (query.projection !== 'summary' || query.view !== 'incidents')
@@ -285,6 +311,7 @@ export class AlertsDomainService {
         view: query?.view,
         projection: query?.projection,
         timeBasis: query?.timeBasis,
+        ...workspace.data,
         siteId: query?.siteId,
         cameraIds: Array.isArray(query?.cameraIds)
           ? query.cameraIds
@@ -301,7 +328,51 @@ export class AlertsDomainService {
     const id = this.requireString(payload.id, 'id', 200);
     this.requirePermission(payload.permissionId, 'alerts.alerts.read');
     const allowedCameraIds = this.requireCameraScope(payload.allowedCameraIds);
-    return this.appService.getIncidentDetail(id, tenantId, allowedCameraIds);
+    const detail = await this.appService.getIncidentDetail(id, tenantId, allowedCameraIds);
+    if (!this.triage) return detail;
+    return { ...detail, triageHistory: await this.triage.history({ tenantId, incidentId: id, allowedCameraIds }) };
+  }
+
+  async incidentFacets(payload: ListAlertsMessage & { permissionId: string }) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.read');
+    const cameraIds = this.requireCameraScope(payload.query?.cameraIds!);
+    const workspace = AlertWorkspaceQueryFields.safeParse(payload.query);
+    if (!workspace.success) throw new BadRequestException('Invalid Alerts facet query');
+    return this.appService.incidentFacets({ ...payload.query, ...workspace.data, cameraIds }, tenantId);
+  }
+
+  transitionIncident(payload: InternalMessage & { id: string; actorId: string; actorType: string; permissionId: string; allowedCameraIds: string[]; body: AlertTriageRequest }) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.write');
+    if (payload.actorType !== 'user') throw new ForbiddenException('Incident triage requires a user');
+    const command = AlertTriageRequestSchema.safeParse(payload.body);
+    if (!command.success) throw new BadRequestException('Invalid incident triage command');
+    if (!this.triage) throw new ServiceUnavailableException('Incident triage is unavailable');
+    return this.triage.transition({ ...command.data, tenantId,
+      incidentId: this.requireString(payload.id, 'id', 200),
+      actorId: this.requireString(payload.actorId, 'actorId', 200),
+      allowedCameraIds: this.requireCameraScope(payload.allowedCameraIds) });
+  }
+
+  getPreferences(payload: InternalMessage & { principalId: string; permissionId: string }) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.read');
+    if (!this.preferences) throw new ServiceUnavailableException('Alerts preferences are unavailable');
+    return this.preferences.get({ tenantId, principalId: this.requireString(payload.principalId, 'principalId', 200) });
+  }
+
+  patchPreferences(payload: InternalMessage & { principalId: string; permissionId: string; body: AlertPreferencesPatch }) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    this.requirePermission(payload.permissionId, 'alerts.alerts.read');
+    const command = AlertPreferencesPatchSchema.safeParse(payload.body);
+    if (!command.success) throw new BadRequestException('Invalid Alerts preference command');
+    if (!this.preferences) throw new ServiceUnavailableException('Alerts preferences are unavailable');
+    return this.preferences.patch({ tenantId, principalId: this.requireString(payload.principalId, 'principalId', 200) }, command.data);
   }
 
   async incidentCameraCounts(payload: CameraIncidentCountsMessage) {
@@ -824,9 +895,10 @@ export class AlertsDomainService {
     payload: InternalMessage & {
       sourceDomain?: 'alerts' | 'reports';
       sourceId?: string;
+      sourceIds?: string[];
       deliveryJobId?: string;
       channel?: 'email' | 'whatsapp';
-      provider?: 'smtp' | 'twilio' | 'aisensy';
+      provider?: 'smtp' | 'twilio' | 'aisensy' | 'meta';
       status?:
         | 'queued'
         | 'sending'
@@ -838,11 +910,18 @@ export class AlertsDomainService {
   ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const sourceIds = z.array(z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/))
+      .min(1).max(500).optional().safeParse(payload.sourceIds);
+    if (!sourceIds.success || (payload.sourceIds !== undefined &&
+        (payload.sourceId !== undefined || (payload.sourceDomain !== undefined && payload.sourceDomain !== 'alerts')))) {
+      throw new BadRequestException('Invalid delivery source IDs');
+    }
     return {
       data: await this.deliveryOutbox.listForTenant({
         tenantId,
         sourceDomain: payload.sourceDomain ?? 'alerts',
         sourceId: payload.sourceId,
+        ...(sourceIds.data ? { sourceIds: sourceIds.data } : {}),
         deliveryJobId: payload.deliveryJobId,
         channel: payload.channel,
         provider: payload.provider,
@@ -1014,7 +1093,7 @@ export class AlertsDomainService {
   }
 
   /**
-   * `alerts.tenant.purge` — deletes tenant alerts, taxonomy rows and the owner change journal.
+   * `alerts.tenant.purge` — deletes tenant alerts, taxonomy, workspace state and workflow events.
    *
    * `alertTypes.tenantId` is OPTIONAL on the model: global (non-tenant) alert type rows carry no
    * `tenantId` at all. `deleteMany({tenantId})` on an exact string only ever matches documents whose
@@ -1029,14 +1108,19 @@ export class AlertsDomainService {
     if (!this.alertModel || !this.alertTypeModel) {
       return { ok: false, reason: 'alerts_purge_service_not_wired' };
     }
-    if (!this.incidentChanges && process.env.NODE_ENV === 'production') {
+    if (!this.incidentChanges) {
       return { ok: false, reason: 'alerts_purge_change_journal_not_wired' };
     }
-    const [alerts, alertTypes, taxonomyOperations] = await Promise.all([
+    if (!this.triage || !this.preferences || !this.alertsOutbox || !this.workspace) {
+      return { ok: false, reason: 'alerts_purge_workspace_owners_not_wired' };
+    }
+    const workspace = await this.workspace.purgeTenant(tenantId);
+    const [alerts, alertTypes, taxonomyOperations, , workflowOutbox] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
       this.alertTypes.purgeTaxonomyOperations(tenantId),
-      this.incidentChanges?.purgeTenant(tenantId) ?? Promise.resolve(undefined),
+      this.incidentChanges.purgeTenant(tenantId),
+      this.alertsOutbox.purgeTenant(tenantId),
     ]);
     return {
       ok: true,
@@ -1044,6 +1128,10 @@ export class AlertsDomainService {
         alerts: alerts.deletedCount ?? 0,
         alertTypes: alertTypes.deletedCount ?? 0,
         taxonomyOperations: taxonomyOperations.deletedCount ?? 0,
+        alertTriageReceipts: workspace.alertTriageReceipts,
+        alertPreferences: workspace.alertPreferences,
+        alertPreferenceReceipts: workspace.alertPreferenceReceipts,
+        alertsWorkflowOutbox: workspace.triageWorkflowOutboxDeleted + (workflowOutbox.deletedCount ?? 0),
       },
     };
   }

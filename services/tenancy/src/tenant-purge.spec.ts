@@ -880,6 +880,87 @@ function fullDeletedMap(count = 0): Record<string, number> {
   return Object.fromEntries(IAM_COLLECTIONS.map((collection) => [collection, count]));
 }
 
+const WORKSPACE_PURGE_CONTRACTS = [
+  {
+    command: 'alerts.tenant.purge',
+    collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
+      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
+    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
+  },
+  {
+    command: 'operations-ledger.tenant.purge',
+    collections: ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'],
+    added: ['alertTriageTransitions'],
+  },
+] as const;
+
+for (const contract of WORKSPACE_PURGE_CONTRACTS) {
+  test(`${contract.command} accepts its complete expanded receipt, including zeros and surplus counts`, () => {
+    const required = TENANT_PURGE_OWNED_COLLECTIONS[contract.command];
+    assert.deepEqual(required, contract.collections);
+    for (const count of [0, 3]) {
+      const deleted: Record<string, number> = Object.fromEntries(required.map((collection) => [collection, count]));
+      const receipt: TenantPurgeResult = { ok: true, deleted };
+      assert.deepEqual(readPurgeResult(receipt, contract.command), receipt);
+      const surplus: TenantPurgeResult = { ok: true, deleted: { ...deleted, futureOwnerCollection: 2 } };
+      assert.deepEqual(readPurgeResult(surplus, contract.command), surplus);
+    }
+  });
+
+  for (const missing of contract.added) {
+    test(`${contract.command} refuses a success receipt missing required ${missing}`, () => {
+      const deleted = Object.fromEntries(
+        TENANT_PURGE_OWNED_COLLECTIONS[contract.command].map((collection) => [collection, 0]),
+      );
+      delete deleted[missing];
+      assert.equal(readPurgeResult({ ok: true, deleted }, contract.command), undefined);
+    });
+  }
+
+  test(`${contract.command} with an older owner receipt fails terminally until an operator resumes after owner upgrade`, async () => {
+    const tenants = tenantCollection();
+    const operations = operationCollection();
+    seedTenant(tenants);
+    seedDeleteRequest(operations);
+    let upgraded = false;
+    const { port, sent } = recordingPort(async (command) => {
+      const required = TENANT_PURGE_OWNED_COLLECTIONS[command as keyof typeof TENANT_PURGE_OWNED_COLLECTIONS];
+      const deleted = Object.fromEntries(required.map((collection) => [collection, 0]));
+      if (!upgraded && command === contract.command) {
+        for (const collection of contract.added) delete deleted[collection];
+      }
+      // Same unreadable-reply disposition as RpcTenantPurgePort.purge, using the real reader.
+      return readPurgeResult({ ok: true, deleted }, command)
+        ?? { ok: false, reason: 'purge_reply_unreadable' };
+    });
+    const { engine } = buildEngine(tenants, operations, port);
+    const service = buildService(tenants, operations);
+    await openPurge(service);
+    stampPurgeCreatedAt(operations);
+
+    const failed = await engine.runOnce(driveAt());
+    assert.equal(failed.status, 'failed');
+    assert.equal(failed.failureCode, TENANCY_OPERATION_ERROR_CODES.purgeOwnerRefused);
+    assert.equal(failed.retryable, false);
+    assert.equal(failed.step, `purge-${contract.command.split('.')[0]}`);
+    assert.equal(purgeOperation(operations).state, TENANCY_OPERATION_STATES.failed);
+    assert.equal(purgeOperation(operations).nextAttemptAt, undefined);
+    assert.equal(tenants.documents[0].lifecycleState, 'PURGING');
+    assert.equal(stepStates(operations)['confirm-purge'], undefined);
+    const ownerIndex = TENANT_PURGE_COMMANDS.indexOf(contract.command);
+    assert.deepEqual(sent, TENANT_PURGE_COMMANDS.slice(0, ownerIndex + 1));
+
+    upgraded = true;
+    sent.length = 0;
+    assert.equal((await engine.runOnce(new Date(Date.now() + 600_000))).status, 'idle');
+    assert.deepEqual(sent, []);
+    await service.retryOperation(TENANT_ID, { actorId: APPROVER, reason: 'owner receipt contract upgraded' });
+    assert.equal((await engine.runOnce(driveAt())).status, 'completed');
+    assert.deepEqual(sent, TENANT_PURGE_COMMANDS.slice(ownerIndex));
+    assert.equal(tenants.documents[0].lifecycleState, 'DELETED');
+  });
+}
+
 // MUTATION PROOF: relax `readPurgeResult` to accept `{ok: true}` without a `deleted` map and this
 // goes red on the first assertion. That is the shape of a handler which reports success without
 // having enumerated anything, and crediting it is how a purge advances over a service that deleted

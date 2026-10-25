@@ -74,10 +74,10 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_alerts_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ALERTS_MONGO_URI_FILE', 'ALERTS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['alerts', 'alertTypes', 'taxonomyOperations'],
+    ownsCollectionsOrTables: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
     readsForeignDataThrough: ['topology inventory projection or API'],
     notes:
-      'Current code still imports topology-shaped models for compatibility; future phase must remove foreign model ownership.',
+      'Current code still imports topology-shaped models for compatibility. Workspace purge unsets only its five new triage fields on retained incident rows; modified rows are not counted as deleted documents. alert_triage_generations retains only tenantId, generation, concurrencyVersion and purgedAt to fence late writes. Future phase must remove foreign model ownership.',
   },
   {
     serviceId: 'analytics',
@@ -132,10 +132,12 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'contexts',
       'evidenceHealth',
       'ledgerReports',
+      'alertTriageTransitions',
     ],
     readsForeignDataThrough: ['analytics event API/projection', 'topology projection/API'],
     notes:
-      'Owner service now has Terraform/Helm-wired Mongo authority; analytics compatibility remains until migration and outbox are complete.',
+      'Owner service now has Terraform/Helm-wired Mongo authority; analytics compatibility remains until migration and outbox are complete. ' +
+      'The alert-triage tenant fence retains only tenant identity, purge time and concurrency version after deletion, so a late claimed event cannot recreate purged customer facts.',
   },
   {
     serviceId: 'topology',

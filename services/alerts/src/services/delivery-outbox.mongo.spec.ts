@@ -2,8 +2,6 @@ import { ConfigService } from '@nestjs/config';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createConnection } from 'mongoose';
 import { NotificationService } from '../notification.service';
 import { DeliveryOutboxService } from './delivery-outbox.service';
@@ -12,6 +10,57 @@ import { DeliveryAttemptEntity, DeliveryAttemptSchema } from '../models/delivery
 import type { AlertDeliveryProviderAdapter } from '../models/delivery-provider';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+
+(uri ? it : it.skip)('AR-READ exact multi-source delivery history preserves tenant/domain isolation and legacy reads in Mongo', async () => {
+  const connection = await createConnection(uri!, { dbName: `alerts_workspace_${randomUUID().replaceAll('-', '')}` }).asPromise();
+  const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
+  const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
+  const outbox = new DeliveryOutboxService(jobs, attempts);
+  try {
+    await Promise.all([jobs.init(), attempts.init()]);
+    const now = new Date();
+    const base = {
+      tenantId: 'reader-tenant', sourceDomain: 'alerts' as const, sourceId: 'open-event',
+      recipientHash: `sha256:${'a'.repeat(64)}`, recipientMasked: 'o***s@example.test',
+      recipientResolvedAt: now, recipientLabel: 'Synthetic reader fixture',
+      channel: 'email' as const, provider: 'smtp' as const, status: 'queued' as const,
+      attemptCount: 0, maxAttempts: 3, payload: { synthetic: true },
+      expiresAt: new Date(now.getTime() + 86_400_000),
+    };
+    const selected = await jobs.create((['queued', 'sending', 'sent', 'failed', 'retry_scheduled', 'retry_dead'] as const)
+      .flatMap(status => (['email', 'whatsapp'] as const).map(channel => ({
+        ...base, status, channel, provider: channel === 'email' ? 'smtp' as const : 'meta' as const,
+        sourceId: channel === 'email' ? 'open-event' : '_Event-2', idempotencyKey: randomUUID(),
+        ...(status === 'sent' ? { providerAcceptanceState: 'accepted', providerMessageId: `receipt-${channel}` } : {}),
+      }))));
+    await jobs.create([
+      { ...base, tenantId: 'other-tenant', idempotencyKey: randomUUID() },
+      { ...base, sourceDomain: 'reports', idempotencyKey: randomUUID() },
+      { ...base, sourceId: 'unrelated-event', idempotencyKey: randomUUID() },
+      { ...base, sourceId: '_event-2', idempotencyKey: randomUUID() },
+    ]);
+    const scope = { tenantId: 'reader-tenant', sourceDomain: 'alerts' as const };
+    const history = await outbox.listForTenant({ ...scope, sourceIds: ['open-event', '_Event-2', 'open-event'] });
+    expect(new Set(history.map(row => row.id))).toEqual(new Set(selected.map(row => String(row._id))));
+    expect(history).toHaveLength(12);
+    expect(new Set(history.map(row => row.status))).toEqual(new Set(['queued', 'sending', 'sent', 'failed', 'retry_scheduled', 'retry_dead']));
+    expect(new Set(history.map(row => row.channel))).toEqual(new Set(['email', 'whatsapp']));
+    expect(history.every(row => row.tenantId === 'reader-tenant' && row.sourceDomain === 'alerts')).toBe(true);
+    expect(JSON.stringify(history)).not.toContain('synthetic');
+    expect(await outbox.listForTenant({ ...scope, sourceIds: [] })).toEqual([]);
+    const filtered = await outbox.listForTenant({ ...scope, sourceIds: ['open-event', '_Event-2'],
+      status: 'sent', channel: 'whatsapp', provider: 'meta' });
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]).toMatchObject({ sourceId: '_Event-2', state: 'submitted' });
+    const single = await outbox.listForTenant({ ...scope, sourceId: 'open-event' });
+    expect(single).toHaveLength(6);
+    expect(single.every(row => row.sourceId === 'open-event')).toBe(true);
+    expect(await outbox.listForTenant({ tenantId: 'reader-tenant' })).toHaveLength(15);
+  } finally {
+    outbox.onModuleDestroy();
+    await connection.close();
+  }
+}, 20000);
 
 (uri ? it : it.skip).each([
   ['lost response', 0, true], ['malformed success', 200, true], ['missing receipt', 200, true],
@@ -35,7 +84,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const address = server.address() as { port: number };
-  const dbName = `workflow_notification_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `alerts_workspace_${randomUUID().replaceAll('-', '')}`;
   const connection = await createConnection(uri!, { dbName }).asPromise();
   const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
   const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
@@ -67,13 +116,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       await new Promise(done => setTimeout(done, 25));
     await outbox.processDueJobs(new Date(new Date(afterFirst.retryAfter ?? Date.now()).getTime() + 60_000));
     row = await jobs.findOne({ tenantId: input.tenantId }).lean();
-    const evidence = { layer: 'actual NotificationService HTTP adapter + DeliveryOutboxService + real Mongo; loopback receiver only',
-      dbName, physicalRequests, jobs: await jobs.countDocuments({ tenantId: input.tenantId }),
-      attempts: await attempts.countDocuments({ tenantId: input.tenantId }),
-      firstStatus: afterFirst.status, firstAcceptance: afterFirst.providerAcceptanceState,
-      finalStatus: row?.status, finalAcceptance: row?.providerAcceptanceState };
-    writeFileSync(resolve(`../../artifacts/workflow-recovery-20261001/execution/baseline/notification-${scenario.replaceAll(' ', '-')}.json`), JSON.stringify(evidence, null, 2));
-    expect(evidence.jobs).toBe(1);
+    expect(await jobs.countDocuments({ tenantId: input.tenantId })).toBe(1);
     expect(physicalRequests).toBe(ambiguous ? 1 : 2);
     expect(row?.providerAcceptanceState).toBe(ambiguous ? 'indeterminate' : 'accepted');
     expect((await outbox.listForTenant({ tenantId: input.tenantId }))[0].state).toBe(ambiguous ? 'unknown' : 'submitted');
@@ -124,7 +167,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const address = server.address() as { port: number };
-  const connection = await createConnection(uri!, { dbName: `workflow_smtp_${randomUUID().replaceAll('-', '')}` }).asPromise();
+  const connection = await createConnection(uri!, { dbName: `alerts_workspace_${randomUUID().replaceAll('-', '')}` }).asPromise();
   const jobs = connection.model(DeliveryJobEntity.name, DeliveryJobSchema);
   const attempts = connection.model(DeliveryAttemptEntity.name, DeliveryAttemptSchema);
   await Promise.all([jobs.init(), attempts.init()]);

@@ -28,8 +28,10 @@ export const INTERNAL_COMMANDS = [
   'alerts.incidents.changes.snapshot.page.v2',
   'alerts.incidents.changes.snapshot.v2',
   'alerts.incidents.detail',
+  'alerts.incidents.facets.v1',
   'alerts.incidents.history.daily.v1',
   'alerts.incidents.journal.page.v1',
+  'alerts.incidents.lifecycle.v1',
   'alerts.ingest',
   'alerts.list',
   'alerts.media_metadata',
@@ -44,6 +46,8 @@ export const INTERNAL_COMMANDS = [
   'alerts.notify',
   'alerts.outbox.failed',
   'alerts.outbox.health',
+  'alerts.preferences.get.v1',
+  'alerts.preferences.patch.v1',
   'alerts.rule-episode.close',
   'alerts.rule-episode.observe',
   'alerts.rule-episode.open',
@@ -287,6 +291,8 @@ export const INTERNAL_COMMANDS = [
   'notification-routing.get',
   'notification-routing.set',
   'operations-ledger.tenant.purge',
+  'operations.ledger.alert-triage.list.v1',
+  'operations.ledger.alert-triage.project.v1',
   'operations.ledger.analytics_events.publish',
   'operations.ledger.area_camera_mappings',
   'operations.ledger.areas',
@@ -577,6 +583,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.incidents.facets.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
     command: 'alerts.incidents.history.daily.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -585,6 +596,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'alerts.incidents.journal.page.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'alerts.incidents.lifecycle.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.ingest',
@@ -655,6 +671,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'alerts.outbox.health',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'alerts.preferences.get.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.preferences.patch.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.rule-episode.close',
@@ -1900,6 +1926,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'operations-ledger.tenant.purge',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.alert-triage.list.v1',
+    handlers: ['services/operations-ledger/src/alerts-triage-projection.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.alert-triage.project.v1',
+    handlers: ['services/operations-ledger/src/alerts-triage-projection.controller.ts'],
     gatewaySenders: [],
   },
   {

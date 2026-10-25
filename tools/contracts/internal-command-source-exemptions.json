@@ -159,6 +159,7 @@
     "notification-deliveries.resend": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "notification-deliveries.summary": "Reports reads this Alerts-owned summary in services/reports/src/services/report-site-facts.ts through the owner reader; no Gateway sender exists.",
     "operations-ledger.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "operations.ledger.alert-triage.project.v1": "Alerts durable outbox dispatcher is the caller in services/alerts/src/services/alerts-triage-projection-dispatcher.ts; Gateway must not expose projection writes.",
     "operations.ledger.analytics_events.publish": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "operations.ledger.area_camera_mappings": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "operations.ledger.areas": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",

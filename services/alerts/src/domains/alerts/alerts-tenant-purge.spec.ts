@@ -1,173 +1,118 @@
 import { ForbiddenException } from '@nestjs/common';
+import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AlertsDomainService } from './alerts.service';
+import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
 
 const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
-
-beforeEach(() => {
-  process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
-});
-
+beforeEach(() => { process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token'; });
 afterAll(() => {
-  process.env.INTERNAL_SERVICE_TOKEN = originalToken;
+  if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+  else process.env.INTERNAL_SERVICE_TOKEN = originalToken;
 });
 
-function execResult<T>(value: T) {
-  return { exec: jest.fn().mockResolvedValue(value) };
-}
-
-/**
- * `deleteMany` records the filter it was called with, so the scoping assertions below check the
- * FILTER a real tenant purge sends, not merely that some `deleteMany` happened.
- */
-function fakeModel(deletedCount: number) {
+function fakeModel(initial: Array<{ tenantId?: string; id: string }> = []) {
+  let rows = [...initial];
   return {
-    deleteMany: jest.fn().mockReturnValue(execResult({ deletedCount })),
+    rows: () => rows,
+    deleteMany: jest.fn((filter: { tenantId?: string }) => {
+      const matching = rows.filter(row => filter.tenantId === undefined || row.tenantId === filter.tenantId);
+      rows = rows.filter(row => !matching.includes(row));
+      return { exec: jest.fn().mockResolvedValue({ deletedCount: matching.length }) };
+    }),
   };
 }
 
-function buildService(
-  options: {
-    alertModel?: ReturnType<typeof fakeModel>;
-    alertTypeModel?: ReturnType<typeof fakeModel>;
-    incidentChanges?: { purgeTenant: jest.Mock };
-  } = {},
-) {
-  const alertModel = options.alertModel ?? fakeModel(0);
-  const alertTypeModel = options.alertTypeModel ?? fakeModel(0);
-  const service = new AlertsDomainService(
-    {} as any,
-    {} as any,
-    {} as any,
-    {} as any,
-    {} as any,
-    undefined,
-    undefined,
-    alertModel as any,
-    alertTypeModel as any,
-    options.incidentChanges as any,
-  );
-  return { service, alertModel, alertTypeModel };
+function buildService(initial: Array<{ tenantId?: string; id: string }> = []) {
+  const models = {
+    alerts: fakeModel(initial), alertTypes: fakeModel([...initial, { id: 'global-taxonomy' }]),
+    taxonomyOperations: fakeModel(initial), alertTriageReceipts: fakeModel(initial),
+    alertPreferences: fakeModel(initial), alertPreferenceReceipts: fakeModel(initial), alertsWorkflowOutbox: fakeModel(initial),
+  };
+  const outbox = new AlertsOutboxStore(models.alertsWorkflowOutbox as never);
+  const workspace = { purgeTenant: jest.fn(async (tenantId: string) => {
+    const receipts = await models.alertTriageReceipts.deleteMany({ tenantId }).exec();
+    const preferences = await models.alertPreferences.deleteMany({ tenantId }).exec();
+    const preferenceReceipts = await models.alertPreferenceReceipts.deleteMany({ tenantId }).exec();
+    const workflow = await models.alertsWorkflowOutbox.deleteMany({ tenantId }).exec();
+    return { alertTriageReceipts: receipts.deletedCount, alertPreferences: preferences.deletedCount,
+      alertPreferenceReceipts: preferenceReceipts.deletedCount, triageWorkflowOutboxDeleted: workflow.deletedCount,
+      alertIncidentTriageCleared: 0 };
+  }) };
+  const incidentChanges = { purgeTenant: jest.fn().mockResolvedValue({ events: 0, cursors: 0 }) };
+  const service = new AlertsDomainService({} as never, {
+    purgeTaxonomyOperations: (tenantId: string) => models.taxonomyOperations.deleteMany({ tenantId }).exec(),
+  } as never, {} as never, {} as never, {} as never, undefined, outbox,
+  models.alerts as never, models.alertTypes as never, incidentChanges as never, {} as never, {} as never, workspace as never);
+  return { service, models, incidentChanges, workspace };
 }
 
+const request = { internalToken: 'internal-test-token', tenantId: 'tenant-a', purgeId: 'purge-1' };
+
 describe('alerts.tenant.purge', () => {
-  it('refuses a call with no internal token', async () => {
-    const { service } = buildService();
-    await expect(
-      service.purgeTenant({ tenantId: 'tenant-a', purgeId: 'purge-1' } as any),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+  it('refuses a call without internal authorization before deleting anything', async () => {
+    const { service, models } = buildService();
+    await expect(service.purgeTenant({ tenantId: 'tenant-a', purgeId: 'purge-1' } as never)).rejects.toBeInstanceOf(ForbiddenException);
+    for (const model of Object.values(models)) expect(model.deleteMany).not.toHaveBeenCalled();
   });
 
-  it('refuses a call with no tenantId', async () => {
-    const { service } = buildService();
-    await expect(
-      service.purgeTenant({
-        internalToken: 'internal-test-token',
-        purgeId: 'purge-1',
-      } as any),
-    ).rejects.toThrow('tenantId is required');
+  it('refuses a missing tenant before deleting anything', async () => {
+    const { service, models } = buildService();
+    await expect(service.purgeTenant({ internalToken: 'internal-test-token', purgeId: 'purge-1' } as never)).rejects.toThrow('tenantId is required');
+    for (const model of Object.values(models)) expect(model.deleteMany).not.toHaveBeenCalled();
   });
 
-  // MUTATION PROOF: widen either filter to `{}` (or drop `tenantId` from it) and this goes RED —
-  // another tenant's rows would be counted as this tenant's purge. `alerts.deleteMany` and
-  // `alertTypes.deleteMany` are the whole invariant this handler exists to uphold.
-  it('scopes every delete to the requesting tenant only, never another tenant', async () => {
-    const { service, alertModel, alertTypeModel } = buildService({
-      alertModel: fakeModel(3),
-      alertTypeModel: fakeModel(1),
-    });
-
-    const result = await service.purgeTenant({
-      internalToken: 'internal-test-token',
-      tenantId: 'tenant-a',
-      purgeId: 'purge-1',
-    });
-
-    expect(alertModel.deleteMany).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-    });
-    expect(alertTypeModel.deleteMany).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-    });
-    // Never a filter that could also match tenant-b's rows.
-    expect(alertModel.deleteMany).not.toHaveBeenCalledWith({});
-    expect(alertModel.deleteMany).not.toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 'tenant-b' }),
-    );
-    expect(result).toEqual({
-      ok: true,
-      deleted: { alerts: 3, alertTypes: 1 },
-    });
-  });
-
-  // Coverage: the reply's `deleted` map must name exactly the collections
-  // `TENANT_PURGE_OWNED_COLLECTIONS['alerts.tenant.purge']` declares — `['alerts', 'alertTypes']` —
-  // or `readPurgeResult` on the tenancy driver refuses the whole reply as unreadable.
-  it('reports a count for every owned collection, never a subset', async () => {
-    const { service } = buildService();
-    const result = await service.purgeTenant({
-      internalToken: 'internal-test-token',
-      tenantId: 'tenant-a',
-      purgeId: 'purge-1',
-    });
+  it('deletes each tenant collection through its owner, retaining foreign tenant and global taxonomy rows', async () => {
+    const { service, models, incidentChanges } = buildService([
+      { tenantId: 'tenant-a', id: 'a-1' }, { tenantId: 'tenant-a', id: 'a-2' }, { tenantId: 'tenant-b', id: 'b-1' },
+    ]);
+    const result = await service.purgeTenant(request);
     expect(result.ok).toBe(true);
-    expect(result.ok && Object.keys(result.deleted).sort()).toEqual([
-      'alertTypes',
-      'alerts',
-    ]);
-  });
-
-  it('also clears the tenant change journal without changing the public purge result contract', async () => {
-    const incidentChanges = {
-      purgeTenant: jest.fn().mockResolvedValue({ events: 2, cursors: 1 }),
-    };
-    const { service } = buildService({ incidentChanges });
-    const result = await service.purgeTenant({
-      internalToken: 'internal-test-token',
-      tenantId: 'tenant-a',
-      purgeId: 'purge-1',
-    });
-
+    if (!result.ok) throw new Error('Purge failed');
+    expect(Object.keys(result.deleted).sort()).toEqual([...TENANT_PURGE_OWNED_COLLECTIONS['alerts.tenant.purge']].sort());
+    expect(result.deleted).toEqual(Object.fromEntries(Object.keys(models).map(key => [key, 2])));
+    for (const model of Object.values(models)) {
+      expect(model.deleteMany).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+      expect(model.rows()).toContainEqual({ tenantId: 'tenant-b', id: 'b-1' });
+      expect(model.rows().some(row => row.tenantId === 'tenant-a')).toBe(false);
+    }
+    expect(models.alertTypes.rows()).toContainEqual({ id: 'global-taxonomy' });
     expect(incidentChanges.purgeTenant).toHaveBeenCalledWith('tenant-a');
-    expect(result).toMatchObject({ deleted: { alerts: 0, alertTypes: 0 } });
-    if (!result.ok) throw new Error('tenant purge failed');
-    expect(Object.keys(result.deleted).sort()).toEqual([
-      'alertTypes',
-      'alerts',
-    ]);
   });
 
-  it('is idempotent: a second call against an already-purged tenant answers ok with zero counts', async () => {
-    const { service } = buildService({
-      alertModel: fakeModel(0),
-      alertTypeModel: fakeModel(0),
+  it('reports zero actual deletion counts when retried after the tenant rows are gone', async () => {
+    const { service, models } = buildService([{ tenantId: 'tenant-a', id: 'a-1' }]);
+    await service.purgeTenant(request);
+    expect(await service.purgeTenant(request)).toEqual({ ok: true,
+      deleted: Object.fromEntries(Object.keys(models).map(key => [key, 0])),
     });
-    const result = await service.purgeTenant({
-      internalToken: 'internal-test-token',
-      tenantId: 'tenant-a',
-      purgeId: 'purge-1',
-    });
-    expect(result).toEqual({
-      ok: true,
-      deleted: { alerts: 0, alertTypes: 0 },
-    });
+    expect(models.alertTypes.rows()).toEqual([{ id: 'global-taxonomy' }]);
   });
 
-  it('refuses rather than claims success when the models are not wired', async () => {
-    const service = new AlertsDomainService(
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-      {} as any,
-    );
-    const result = await service.purgeTenant({
-      internalToken: 'internal-test-token',
-      tenantId: 'tenant-a',
-      purgeId: 'purge-1',
-    });
-    expect(result).toEqual({
-      ok: false,
-      reason: 'alerts_purge_service_not_wired',
-    });
+  it.each(['triage', 'preferences', 'alertsOutbox', 'workspace'] as const)('requires %s before starting any tenant delete', async (provider) => {
+    const { service, models, incidentChanges } = buildService();
+    Object.assign(service, { [provider]: undefined });
+    expect(await service.purgeTenant(request)).toEqual({ ok: false, reason: 'alerts_purge_workspace_owners_not_wired' });
+    for (const model of Object.values(models)) expect(model.deleteMany).not.toHaveBeenCalled();
+    expect(incidentChanges.purgeTenant).not.toHaveBeenCalled();
+  });
+
+  it('requires the change journal before starting any tenant delete', async () => {
+    const { service, models } = buildService();
+    Object.assign(service, { incidentChanges: undefined });
+    expect(await service.purgeTenant(request)).toEqual({ ok: false, reason: 'alerts_purge_change_journal_not_wired' });
+    for (const model of Object.values(models)) expect(model.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('does not begin legacy cleanup when the fenced workspace purge fails', async () => {
+    const { service, models, incidentChanges, workspace } = buildService();
+    workspace.purgeTenant.mockRejectedValueOnce(new Error('workspace transaction failed'));
+    await expect(service.purgeTenant(request)).rejects.toThrow('workspace transaction failed');
+    for (const model of Object.values(models)) expect(model.deleteMany).not.toHaveBeenCalled();
+    expect(incidentChanges.purgeTenant).not.toHaveBeenCalled();
+  });
+
+  it('refuses rather than claims success when base models are not wired', async () => {
+    const service = new AlertsDomainService({} as never, {} as never, {} as never, {} as never, {} as never);
+    expect(await service.purgeTenant(request)).toEqual({ ok: false, reason: 'alerts_purge_service_not_wired' });
   });
 });

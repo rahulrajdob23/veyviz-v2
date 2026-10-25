@@ -722,6 +722,7 @@ data:
   ALERTS_NOTIFICATION_PROVIDER_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-notification-provider-mode") | quote }}
   ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
   ALERTS_PORT: '7001'
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
@@ -1736,6 +1737,7 @@ data:
   CONFIG_PROFILE: platform-core
   HOST: 0.0.0.0
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-bootstrap-enabled") | quote }}
   OPERATIONS_LEDGER_HOST: 0.0.0.0
   OPERATIONS_LEDGER_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-mongodb-database") | quote }}
@@ -7374,6 +7376,7 @@ spec:
         checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-alerts-service-config: sha256:2990dd83fad3ce674961b7ce07293be3b8c4ced1234d1ddc50ce9ff1d343dcc6
+        checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
         checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:1feb5466aad7477a13f831eba5eee08a813482e053ce94bb98163ebde157e63e
       labels:
         app.kubernetes.io/component: alerts
@@ -9651,6 +9654,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
+        checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
 {{- if .Values.operationsLedger.tenantConfigOverrides }}
         checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
 {{- end }}

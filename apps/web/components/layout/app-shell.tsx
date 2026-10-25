@@ -51,6 +51,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const legal = useLegalAcceptance();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const normalizedPathname = stripLocaleFromPathname(pathname);
+  // Alerts owns internal queue/inspector scrolling; its percentage heights need a bounded shell.
+  const viewportAlerts = normalizedPathname === '/alerts';
   const authRoute = isAuthRoute(normalizedPathname);
   const isAuthenticated = Boolean(identityScope);
   const routeContext = getRouteContext(normalizedPathname);
@@ -228,7 +230,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ContextPanelProvider>
-      <div className="bg-background text-foreground flex min-h-screen">
+      <div className={cn('bg-background text-foreground flex', viewportAlerts ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen')}>
         <aside
           onMouseEnter={handleSidebarEnter}
           onMouseLeave={handleSidebarLeave}
@@ -247,13 +249,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className={cn('flex min-w-0 flex-1 flex-col', viewportAlerts && 'min-h-0')}>
           <TopBar
             routeContext={routeContext}
             sidebarNavContent={<SidebarNav onNavigate={() => setSidebarOpen(false)} />}
           />
-          <main className="flex-1 overflow-y-auto overflow-x-hidden">
-            <div className="app-page-padding safe-px">
+          <main className={cn('flex-1 overflow-y-auto overflow-x-hidden', viewportAlerts && 'min-h-0')}>
+            <div className={cn('app-page-padding safe-px', viewportAlerts && 'h-full min-h-0')}>
               {!siteReady ? (
                 <div role="status" className="px-6 py-12 text-center">
                   <h1 className="text-lg font-semibold">

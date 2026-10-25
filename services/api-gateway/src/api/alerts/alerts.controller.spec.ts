@@ -4,6 +4,67 @@ import { DeliveryQuerySchema } from '../../dto/delivery-query.dto';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { AlertsListQuerySchema } from '../../dto/common';
+import { METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { RequestMethod } from '@nestjs/common';
+import { AlertPreferencesPatchSchema, AlertTriageRequestSchema } from '@veyviz/contracts/dist/alerts-workspace';
+
+describe('AlertsController workspace routes', () => {
+  it('retains all workspace query fields through the HTTP DTO', () => {
+    expect(AlertsListQuerySchema.parse({
+      view: 'incidents', projection: 'summary', pagination: 'cursor', cursor: 'opaque-next',
+      triageStatus: 'acknowledged', topologyKind: 'zone', topologyId: 'zone-1',
+      olderCritical: 'false', windowMs: '7200000', category: 'suspicious',
+      type: 'intrusion', severity: 'critical', cameraId: 'camera-1',
+      siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1', query: 'gate',
+      from: '1000', to: '2000', limit: '25',
+    })).toEqual({
+      page: 1, limit: 25, view: 'incidents', projection: 'summary', pagination: 'cursor', cursor: 'opaque-next',
+      triageStatus: 'acknowledged', topologyKind: 'zone', topologyId: 'zone-1',
+      olderCritical: false, windowMs: 7200000, category: 'suspicious',
+      type: 'intrusion', severity: 'critical', cameraId: 'camera-1',
+      siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1', query: 'gate', from: 1000, to: 2000,
+    });
+    for (const invalid of [
+      { view: 'incidents', topologyKind: 'site' },
+      { view: 'events', pagination: 'cursor' },
+      { view: 'incidents', triageStatus: 'active' },
+      { view: 'incidents', olderCritical: 'not-a-boolean' },
+    ]) expect(AlertsListQuerySchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it.each([
+    ['facets', 'facets', RequestMethod.GET, 'alerts.alerts.read'],
+    ['preferences', 'preferences', RequestMethod.GET, 'alerts.alerts.read'],
+    ['updatePreferences', 'preferences', RequestMethod.PATCH, 'alerts.alerts.read'],
+    ['transitionIncident', 'incidents/:incidentId/lifecycle', RequestMethod.PATCH, 'alerts.alerts.write'],
+    ['incidentDeliveries', 'incidents/:incidentId/deliveries', RequestMethod.GET, 'alerts.alerts.read'],
+  ] as const)('pins %s route, method and authorization metadata', (handler, path, method, permission) => {
+    const route = AlertsController.prototype[handler];
+    expect(Reflect.getMetadata(PATH_METADATA, route)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA, route)).toBe(method);
+    expect(Reflect.getMetadata(ROLES_KEY, route)).toEqual(['admin', 'viewer']);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toEqual([permission]);
+  });
+
+  it('forwards facet, lifecycle and preferences calls with the authenticated tenant and principal', () => {
+    const service = { facets: jest.fn(), transitionIncident: jest.fn(), preferences: jest.fn(), updatePreferences: jest.fn() };
+    const controller = new AlertsController(service as never);
+    const user = { sub: 'operator-1', tenantId: 'tenant-a' };
+    const request = { user, socket: { remoteAddress: '10.0.0.8' } } as never;
+    const query = AlertsListQuerySchema.parse({ view: 'incidents', pagination: 'cursor', triageStatus: 'new' });
+    const triage = AlertTriageRequestSchema.parse({ targetStatus: 'resolved', expectedVersion: 3, idempotencyKey: 'triage-1' });
+    const preferences = AlertPreferencesPatchSchema.parse({ expectedRevision: 5, idempotencyKey: 'prefs-1',
+      operations: [{ op: 'pinType', type: 'intrusion' }] });
+    controller.facets(query, 'tenant-a', request);
+    controller.transitionIncident('incident-1', triage, 'tenant-a', request);
+    controller.preferences('tenant-a', request);
+    controller.updatePreferences(preferences, 'tenant-a', request);
+    expect(service.facets).toHaveBeenCalledWith(query, 'tenant-a', user, '10.0.0.8');
+    expect(service.transitionIncident).toHaveBeenCalledWith('incident-1', triage, 'tenant-a', user, '10.0.0.8');
+    expect(service.preferences).toHaveBeenCalledWith('tenant-a', user, '10.0.0.8');
+    expect(service.updatePreferences).toHaveBeenCalledWith(preferences, 'tenant-a', user, '10.0.0.8');
+  });
+});
 
 describe('AlertsController incident list projection', () => {
   it('preserves the active incident filter and exact drilldown window', () => {
@@ -56,6 +117,26 @@ describe('AlertsController incident list projection', () => {
 });
 
 describe('AlertsController taxonomy route', () => {
+  it('validates the incident delivery route ID before invoking the owner', () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, AlertsController, 'incidentDeliveries');
+    const param = Object.values(args).find((value: any) => value.data === 'incidentId') as any;
+    expect(param.pipes[0].transform('incident-1', { type: 'param' })).toBe('incident-1');
+    for (const id of ['', 'bad/id', ' padded ', 'x'.repeat(201)]) {
+      expect(() => param.pipes[0].transform(id, { type: 'param' })).toThrow();
+    }
+  });
+
+  it('forwards incident delivery reads with only validated filters and the authenticated tenant/user', async () => {
+    const listIncidentDeliveries = jest.fn().mockResolvedValue({ data: [] });
+    const controller = new AlertsController({ listIncidentDeliveries } as never);
+    const user = { sub: 'viewer-1', tenantId: 'tenant-a' };
+    const query = DeliveryQuerySchema.parse({ channel: 'whatsapp', provider: 'meta', status: 'sent' });
+    await expect(controller.incidentDeliveries('incident-1', query, 'tenant-a',
+      { user, ip: '127.0.0.8' } as never)).resolves.toEqual({ data: [] });
+    expect(listIncidentDeliveries).toHaveBeenCalledWith('incident-1', 'tenant-a', query, user, '127.0.0.8');
+    expect(() => DeliveryQuerySchema.parse({ sourceIds: ['forged'] })).toThrow();
+  });
+
   it('accepts Meta as a provider filter for delivery history', () => {
     expect(DeliveryQuerySchema.parse({ provider: 'meta' })).toEqual({
       provider: 'meta',

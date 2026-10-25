@@ -59,8 +59,12 @@ import {
 } from './operations-retention-policy.model';
 import { OperationsReportEntity, OperationsReportSchema } from './operations-report.model';
 import { OperationsRuleEntity, OperationsRuleSchema } from './operations-rule.model';
+import { OperationsAlertTriageTransitionEntity, OperationsAlertTriageTransitionSchema } from './operations-alert-triage-transition.model';
+import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from './operations-alert-triage-tenant-fence.model';
 
 export const OPERATIONS_LEDGER_MODEL_DEFINITIONS = [
+  { name: OperationsAlertTriageTransitionEntity.name, schema: OperationsAlertTriageTransitionSchema },
+  { name: OperationsAlertTriageTenantFenceEntity.name, schema: OperationsAlertTriageTenantFenceSchema },
   { name: OperationsLedgerSettingsEntity.name, schema: OperationsLedgerSettingsSchema },
   { name: OperationsIngestionCheckpointEntity.name, schema: OperationsIngestionCheckpointSchema },
   { name: OperationsDeadLetterEntity.name, schema: OperationsDeadLetterSchema },

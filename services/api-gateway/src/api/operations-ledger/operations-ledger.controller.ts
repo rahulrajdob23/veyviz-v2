@@ -19,6 +19,8 @@ import { OperationsLedgerService } from './operations-ledger.service';
 import {
   OperationsLedgerAreaBody,
   OperationsLedgerAreaBodySchema,
+  OperationsLedgerAlertTriageQuery,
+  OperationsLedgerAlertTriageQuerySchema,
   OperationsLedgerCameraCapabilityBody,
   OperationsLedgerCameraCapabilityBodySchema,
   OperationsLedgerContextBody,
@@ -29,6 +31,8 @@ import {
   OperationsLedgerListEventsQuerySchema,
   OperationsLedgerReportBody,
   OperationsLedgerReportBodySchema,
+  OperationsLedgerReportDataQuery,
+  OperationsLedgerReportDataQuerySchema,
   OperationsLedgerReviewBody,
   OperationsLedgerReviewBodySchema,
   OperationsLedgerRuleInstanceBody,
@@ -41,6 +45,18 @@ import {
 @Controller('api/operations-ledger')
 export class OperationsLedgerController {
   constructor(private readonly operationsLedger: OperationsLedgerService) {}
+
+  @Get('alert-triage')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger.read')
+  alertTriage(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerAlertTriageQuerySchema))
+    query: OperationsLedgerAlertTriageQuery,
+  ) {
+    return this.operationsLedger.listAlertTriage({ tenantId, query, user: req.user, sourceIp: this.sourceIp(req) });
+  }
 
   @Get('events')
   @Roles('admin', 'viewer')
@@ -370,8 +386,8 @@ export class OperationsLedgerController {
   reportData(
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
-    @Query(new ZodValidationPipe(OperationsLedgerScopeQuerySchema))
-    query: OperationsLedgerScopeQuery,
+    @Query(new ZodValidationPipe(OperationsLedgerReportDataQuerySchema))
+    query: OperationsLedgerReportDataQuery,
   ) {
     return this.operationsLedger.reportData({
       tenantId,

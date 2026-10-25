@@ -1,0 +1,158 @@
+import {
+  BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { createHash, randomUUID } from 'node:crypto';
+import type { ClientSession, Model } from 'mongoose';
+import {
+  ALERT_TRIAGE_EVENT, AlertTriageEventSchema, AlertTriageRequestSchema, type AlertTriageRequest, type AlertTriageReceipt,
+} from '@veyviz/contracts/dist/alerts-workspace';
+import { AlertIncidentEntity } from '../models/alert-incident.model';
+import { AlertTriageGenerationEntity, AlertTriageReceiptEntity } from '../models/alert-triage.model';
+import { ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxEntity } from '../workflow/alerts-outbox.store';
+import { normalizeId } from '../utils/normalize';
+import { AlertsWorkspaceStore } from './alerts-workspace.store';
+
+export type AlertTriageScope = {
+  tenantId: string;
+  actorId: string;
+  allowedCameraIds: string[];
+};
+type Incident = AlertIncidentEntity & {
+  triageStatus?: 'new' | 'acknowledged' | 'resolved';
+  triageVersion?: number;
+};
+
+@Injectable()
+export class AlertsTriageService {
+  constructor(
+    @InjectModel(AlertIncidentEntity.name) private readonly incidents: Model<AlertIncidentEntity>,
+    @InjectModel(AlertTriageReceiptEntity.name) private readonly receipts: Model<AlertTriageReceiptEntity>,
+    @InjectModel(AlertTriageGenerationEntity.name) private readonly generations: Model<AlertTriageGenerationEntity>,
+    @InjectModel(ALERTS_OUTBOX_MODEL) private readonly outbox: Model<AlertsWorkflowOutboxEntity>,
+    private readonly workspace: AlertsWorkspaceStore,
+  ) {}
+
+  async transition(input: AlertTriageScope & AlertTriageRequest & { incidentId: string }): Promise<AlertTriageReceipt> {
+    const tenantId = required(input.tenantId, 'tenantId');
+    const actorId = required(input.actorId, 'actorId');
+    const incidentId = required(input.incidentId, 'incidentId');
+    const parsed = AlertTriageRequestSchema.safeParse({
+      targetStatus: input.targetStatus, expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey, ...(input.note === undefined ? {} : { note: input.note }),
+    });
+    if (!parsed.success) throw new BadRequestException('Invalid incident triage command');
+    const command = parsed.data;
+    const commandHash = createHash('sha256').update(JSON.stringify({
+      tenantId, actorId, incidentId, ...command,
+    })).digest('hex');
+    await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds);
+    const connection = this.incidents.db;
+    if (!connection || [this.receipts, this.generations, this.outbox].some((model) => model.db !== connection)) {
+      throw new ServiceUnavailableException('Incident triage requires one transactional owner connection');
+    }
+    return this.workspace.transaction(tenantId, async session => {
+        const incident = await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds, session);
+        const prior = await this.receipts.findOne({ tenantId, idempotencyKey: command.idempotencyKey })
+          .session(session).lean().exec();
+        if (prior) {
+          return matchingReceipt(prior, commandHash);
+        }
+        const version = incident.triageVersion ?? 0;
+        if (version !== command.expectedVersion) throw versionConflict(version);
+        const previousTriageStatus = incident.triageStatus ?? 'new';
+        if (previousTriageStatus === 'resolved' || previousTriageStatus === command.targetStatus) {
+          throw new ConflictException({ code: 'INVALID_TRANSITION', currentStatus: previousTriageStatus });
+        }
+        const occurredAt = Date.now();
+        const triageVersion = version + 1;
+        const transitionId = randomUUID();
+        const updated = await this.incidents.updateOne({
+          tenantId, id: incidentId,
+          ...(version === 0 ? { $or: [{ triageVersion: 0 }, { triageVersion: { $exists: false } }] }
+            : { triageVersion: version }),
+        }, { $set: {
+          triageStatus: command.targetStatus, triageVersion, triageUpdatedAt: occurredAt,
+          triageUpdatedBy: actorId, lastTriageTransitionId: transitionId,
+        } }, { session }).exec();
+        if (updated.modifiedCount !== 1) throw versionConflict(version);
+        const generation = await this.generations.findOneAndUpdate({ tenantId }, {
+          $inc: { generation: 1 },
+        }, { upsert: true, new: true, session, setDefaultsOnInsert: true }).lean().exec();
+        if (!generation) throw new ServiceUnavailableException('Triage generation was not allocated');
+        const receipt: AlertTriageReceipt = {
+          incidentId, triageStatus: command.targetStatus, triageVersion, transitionId,
+          updatedAt: occurredAt, updatedBy: actorId, generation: generation.generation, projectionStatus: 'pending',
+        };
+        const event = AlertTriageEventSchema.parse({
+          tenantId, transitionId, incidentId, triageStatus: command.targetStatus, previousTriageStatus,
+          triageVersion, occurredAt, actorId, cameraId: incident.cameraId,
+          ...(incident.siteId ? { siteId: incident.siteId } : {}),
+          ...(incident.floorId ? { floorId: incident.floorId } : {}),
+          ...(incident.zoneId ? { zoneId: incident.zoneId } : {}),
+          ...(incident.ruleId ? { ruleId: incident.ruleId } : {}),
+          ...(command.note ? { note: command.note } : {}),
+        });
+        await this.receipts.create([{
+          tenantId, incidentId, idempotencyKey: command.idempotencyKey, commandHash,
+          transitionId, triageVersion, receipt, event,
+        }], { session });
+        await this.outbox.create([{
+          tenantId, eventType: ALERT_TRIAGE_EVENT, aggregateId: incidentId,
+          idempotencyKey: transitionId, payload: event, status: 'pending', attemptCount: 0,
+          nextAttemptAt: new Date(occurredAt),
+        }], { session });
+        return receipt;
+    });
+  }
+
+  async history(input: { tenantId: string; incidentId: string; allowedCameraIds: string[] }) {
+    const tenantId = required(input.tenantId, 'tenantId');
+    const incidentId = required(input.incidentId, 'incidentId');
+    await this.workspace.generation(tenantId);
+    await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds);
+    const rows = await this.receipts.find({ tenantId, incidentId }).sort({ triageVersion: 1 }).lean().exec();
+    if (!rows.length) { await this.workspace.generation(tenantId); return []; }
+    const published = await this.outbox.find({
+      tenantId, eventType: ALERT_TRIAGE_EVENT, aggregateId: incidentId, status: 'published',
+      'payload.tenantId': tenantId, 'payload.incidentId': incidentId,
+      $or: rows.map((row) => ({ idempotencyKey: row.transitionId, 'payload.transitionId': row.transitionId })),
+    }).select({ idempotencyKey: 1 }).lean().exec();
+    const projected = new Set(published.map((row) => row.idempotencyKey));
+    await this.workspace.generation(tenantId);
+    return rows.map((row) => ({ ...row.receipt, ...row.event,
+      projectionStatus: projected.has(row.transitionId) ? 'projected' as const : 'pending' as const,
+    }));
+  }
+
+  async getGeneration(tenantIdValue: string): Promise<number> {
+    const tenantId = required(tenantIdValue, 'tenantId');
+    return this.workspace.generation(tenantId);
+  }
+
+  private async authorizedIncident(tenantId: string, incidentId: string, allowedCameraIds: string[], session?: ClientSession): Promise<Incident> {
+    if (!Array.isArray(allowedCameraIds)) throw new BadRequestException('Camera authority is required');
+    const query = this.incidents.findOne({ tenantId, id: incidentId });
+    const incident = await (session ? query.session(session) : query).lean().exec();
+    if (!incident || !allowedCameraIds.some((camera) => normalizeId(camera) === normalizeId(incident.cameraId))) {
+      throw new NotFoundException('Incident not found');
+    }
+    return incident;
+  }
+}
+
+function required(value: unknown, field: string) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 200) {
+    throw new BadRequestException(`${field} is required`);
+  }
+  return value.trim();
+}
+
+function matchingReceipt(prior: AlertTriageReceiptEntity, commandHash: string) {
+  if (prior.commandHash !== commandHash) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_REUSED' });
+  return prior.receipt;
+}
+
+function versionConflict(currentVersion: number) {
+  return new ConflictException({ code: 'TRIAGE_VERSION_CONFLICT', currentVersion });
+}
