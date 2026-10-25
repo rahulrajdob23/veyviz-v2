@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { AlertsWorkspace } from './alerts-workspace';
 import type { useAlertsWorkspace } from './use-alerts-workspace';
 import type { WorkspaceAlert } from './workspace-state';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -49,12 +50,61 @@ function data(): ReturnType<typeof useAlertsWorkspace> {
     previousFilters: false, connected: false, hasUpdates: false, refresh: jest.fn(), loadMore: jest.fn(),
     preferences: { revision: 0, savedViews: [], typePins: [], topologyPins: [], removedDefaultViewIds: [] },
     preferencesReady: true, preferencesError: null, savingPreferences: false, savePreferences: jest.fn(async () => true), reloadPreferences: jest.fn(),
-    detail: { triageStatus: 'resolved', triageVersion: 2 }, detailLoading: false, detailError: null, retryDetail: jest.fn(),
+    detail: { triageStatus: 'resolved', triageVersion: 2 }, detailLoading: false, detailError: null, detailRevision: 0, retryDetail: jest.fn(),
     triage: jest.fn(), mutation: null, mutationError: null };
 }
 
 describe('Alerts reference workspace interactions', () => {
-  beforeEach(() => { mockLocale = 'en'; mockLedgerEnabled = false; mockLedgerAllowed = false; });
+  it('loads incident deliveries without diagnostic anchors and reloads an empty result on refresh', async () => {
+    const fetch = jest.mocked(authenticatedFetch); let sent = false;
+    fetch.mockImplementation(async () => ({ ok: true, json: async () => ({ data: sent ? [{ id: 'delivery-opener', channel: 'whatsapp', status: 'sent' }] : [] }) } as Response));
+    const host = document.createElement('div'); const root = createRoot(host); const current = data();
+    const render = () => <AlertsWorkspace data={current} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    await act(async () => root.render(render()));
+    expect(fetch).toHaveBeenLastCalledWith(expect.any(String), '/web-api/alerts/incidents/incident-a/deliveries', expect.objectContaining({ cache: 'no-store' }));
+    expect(host.textContent).toContain('No delivery records.');
+    sent = true; current.detailRevision += 1;
+    await act(async () => root.render(render()));
+    expect(host.textContent).toContain('WhatsApp'); expect(host.textContent).toContain('Submitted to messaging service');
+    await act(async () => root.unmount());
+  });
+  it('keeps exact-event delivery lookup for a linked raw alert', async () => {
+    const fetch = jest.mocked(authenticatedFetch);
+    fetch.mockResolvedValue({ ok: true, json: async () => ({ data: [] }) } as Response);
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => root.render(<AlertsWorkspace data={data()} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={{ ...incident, incidentId: undefined }} onSelect={jest.fn()} linked onExitLinked={jest.fn()} />));
+    expect(fetch).toHaveBeenLastCalledWith(expect.any(String), '/web-api/alerts/event-a/deliveries', expect.any(Object));
+    await act(async () => root.unmount());
+  });
+  it('refuses a late delivery result after the authorised owner changes', async () => {
+    const fetch = jest.mocked(authenticatedFetch); let release!: (value: Response) => void;
+    fetch.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }))
+      .mockResolvedValue({ ok: true, json: async () => ({ data: [] }) } as Response);
+    const host = document.createElement('div'); const root = createRoot(host);
+    const render = (owner: string) => <AlertsWorkspace data={{ ...data(), owner }} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    await act(async () => root.render(render('authority-a')));
+    await act(async () => root.render(render('authority-b')));
+    await act(async () => release({ ok: true, json: async () => ({ data: [{ id: 'private-old', recipient: { label: 'Previous tenant recipient' }, status: 'sent' }] }) } as Response));
+    expect(host.textContent).not.toContain('Previous tenant recipient');
+    await act(async () => root.unmount());
+  });
+  it('offers a retry for a successful empty delivery read', async () => {
+    const fetch = jest.mocked(authenticatedFetch);
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: [] }) } as Response)
+      .mockResolvedValue({ ok: true, json: async () => ({ data: [{ id: 'later', channel: 'whatsapp', status: 'sent' }] }) } as Response);
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => root.render(<AlertsWorkspace data={data()} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />));
+    const delivery = Array.from(host.querySelectorAll('details')).find((node) => node.querySelector('summary')?.textContent === 'Delivery')!;
+    await act(async () => (delivery.querySelector('button') as HTMLButtonElement).click());
+    expect(delivery.textContent).toContain('Submitted to messaging service');
+    await act(async () => root.unmount());
+  });
+
+  beforeEach(() => { mockLocale = 'en'; mockLedgerEnabled = false; mockLedgerAllowed = false; jest.mocked(authenticatedFetch).mockReset().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) } as Response); });
   it.each([[true, true], [false, true], [true, false]])('carries the exact incident to its audit only with menu %s and read access %s', async (enabled, allowed) => {
     mockLedgerEnabled = enabled; mockLedgerAllowed = allowed;
     const host = document.createElement('div'); const root = createRoot(host);

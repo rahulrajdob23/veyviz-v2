@@ -76,6 +76,7 @@ export type ListDeliveryJobsInput = {
   tenantId: string;
   sourceDomain?: DeliverySourceDomain;
   sourceId?: string;
+  sourceIds?: string[];
   deliveryJobId?: string;
   status?: DeliveryJobStatus;
   channel?: DeliveryChannel;
@@ -245,10 +246,19 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
   async listForTenant(input: ListDeliveryJobsInput) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
+    if (input.sourceIds !== undefined) {
+      if (!Array.isArray(input.sourceIds) || input.sourceIds.length > 500 ||
+          input.sourceId !== undefined || input.sourceDomain !== 'alerts' ||
+          input.sourceIds.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_.:-]{1,200}$/.test(id))) {
+        throw new BadRequestException('Invalid delivery source IDs');
+      }
+      if (input.sourceIds.length === 0) return [];
+    }
     const query: Record<string, unknown> = { tenantId };
     if (input.deliveryJobId?.trim()) query._id = input.deliveryJobId.trim();
     if (input.sourceDomain) query.sourceDomain = input.sourceDomain;
     if (input.sourceId?.trim()) query.sourceId = input.sourceId.trim();
+    if (input.sourceIds) query.sourceId = { $in: [...new Set(input.sourceIds)] };
     if (input.status) query.status = input.status;
     if (input.channel) query.channel = input.channel;
     if (input.provider) query.provider = input.provider;

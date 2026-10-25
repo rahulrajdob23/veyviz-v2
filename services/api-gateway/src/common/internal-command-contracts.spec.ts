@@ -16,6 +16,32 @@ import { OperationsLedgerController } from '../api/operations-ledger/operations-
 import { ReportsController } from '../api/reports/reports.controller';
 
 describe('API Gateway internal command contracts', () => {
+  it('keeps old single-source delivery contracts while admitting bounded exact Alerts source sets only for reads', () => {
+    const commands = API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries;
+    const envelope = { tenantId: 'tenant-a', internalToken: 'test-token', sourceDomain: 'alerts' };
+    for (const command of [commands.list, commands.retry, commands.resend]) {
+      const single = { ...envelope, sourceId: 'legacy-source' };
+      expect(parseApiGatewayCommandPayload(command, single)).toEqual(single);
+    }
+    const report = { ...envelope, sourceDomain: 'reports', sourceId: 'report-1' };
+    expect(parseApiGatewayCommandPayload(commands.list, report)).toEqual(report);
+    for (const sourceIds of [['Event-1', 'event-1', '_legacy', '.legacy', ':legacy', '-legacy'], Array.from({ length: 500 }, (_, i) => `event-${i}`)]) {
+      const multiple = { ...envelope, sourceIds };
+      expect(parseApiGatewayCommandPayload(commands.list, multiple)).toEqual(multiple);
+    }
+    for (const selector of [
+      {}, { sourceIds: [] }, { sourceIds: [''] }, { sourceIds: ['bad/id'] }, { sourceIds: [' padded '] },
+      { sourceIds: ['x'.repeat(201)] }, { sourceIds: 'event-1' },
+      { sourceIds: Array.from({ length: 501 }, (_, i) => `event-${i}`) },
+      { sourceId: 'event-1', sourceIds: ['event-2'] },
+      { sourceDomain: 'reports', sourceIds: ['report-1'] },
+    ]) expect(() => parseApiGatewayCommandPayload(commands.list, { ...envelope, ...selector })).toThrow();
+    for (const command of [commands.retry, commands.resend]) {
+      expect(() => parseApiGatewayCommandPayload(command, { ...envelope, sourceIds: ['event-1'] })).toThrow();
+      expect(() => parseApiGatewayCommandPayload(command, { ...envelope, sourceId: 'event-1', sourceIds: ['event-2'] })).toThrow();
+    }
+  });
+
   it('keeps critical gateway commands named and covered by the generated catalog', () => {
     expect(CRITICAL_API_GATEWAY_COMMANDS).toEqual(
       expect.arrayContaining([

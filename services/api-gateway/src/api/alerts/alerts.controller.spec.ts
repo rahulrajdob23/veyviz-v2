@@ -4,7 +4,7 @@ import { DeliveryQuerySchema } from '../../dto/delivery-query.dto';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { AlertsListQuerySchema } from '../../dto/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import { AlertPreferencesPatchSchema, AlertTriageRequestSchema } from '@veyviz/contracts/dist/alerts-workspace';
 
@@ -37,6 +37,7 @@ describe('AlertsController workspace routes', () => {
     ['preferences', 'preferences', RequestMethod.GET, 'alerts.alerts.read'],
     ['updatePreferences', 'preferences', RequestMethod.PATCH, 'alerts.alerts.read'],
     ['transitionIncident', 'incidents/:incidentId/lifecycle', RequestMethod.PATCH, 'alerts.alerts.write'],
+    ['incidentDeliveries', 'incidents/:incidentId/deliveries', RequestMethod.GET, 'alerts.alerts.read'],
   ] as const)('pins %s route, method and authorization metadata', (handler, path, method, permission) => {
     const route = AlertsController.prototype[handler];
     expect(Reflect.getMetadata(PATH_METADATA, route)).toBe(path);
@@ -116,6 +117,26 @@ describe('AlertsController incident list projection', () => {
 });
 
 describe('AlertsController taxonomy route', () => {
+  it('validates the incident delivery route ID before invoking the owner', () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, AlertsController, 'incidentDeliveries');
+    const param = Object.values(args).find((value: any) => value.data === 'incidentId') as any;
+    expect(param.pipes[0].transform('incident-1', { type: 'param' })).toBe('incident-1');
+    for (const id of ['', 'bad/id', ' padded ', 'x'.repeat(201)]) {
+      expect(() => param.pipes[0].transform(id, { type: 'param' })).toThrow();
+    }
+  });
+
+  it('forwards incident delivery reads with only validated filters and the authenticated tenant/user', async () => {
+    const listIncidentDeliveries = jest.fn().mockResolvedValue({ data: [] });
+    const controller = new AlertsController({ listIncidentDeliveries } as never);
+    const user = { sub: 'viewer-1', tenantId: 'tenant-a' };
+    const query = DeliveryQuerySchema.parse({ channel: 'whatsapp', provider: 'meta', status: 'sent' });
+    await expect(controller.incidentDeliveries('incident-1', query, 'tenant-a',
+      { user, ip: '127.0.0.8' } as never)).resolves.toEqual({ data: [] });
+    expect(listIncidentDeliveries).toHaveBeenCalledWith('incident-1', 'tenant-a', query, user, '127.0.0.8');
+    expect(() => DeliveryQuerySchema.parse({ sourceIds: ['forged'] })).toThrow();
+  });
+
   it('accepts Meta as a provider filter for delivery history', () => {
     expect(DeliveryQuerySchema.parse({ provider: 'meta' })).toEqual({
       provider: 'meta',

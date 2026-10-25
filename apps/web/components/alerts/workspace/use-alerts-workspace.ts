@@ -79,6 +79,8 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
   const [mutation, setMutation] = useState<{ owner: string; id: string; target: 'acknowledged' | 'resolved' } | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const mutationKeys = useRef(new Map<string, { expectedVersion: number; idempotencyKey: string }>());
+  const preferenceWriteOwner = useRef('');
+  const preferenceWriteRevision = useRef(0);
   const preferenceAttempt = useRef<{ owner: string; serialized: string; request: AlertPreferencesPatch } | null>(null);
   const streams = useAlertsStream();
   const canRealtime = canRead && !accessLoading && hasDirectAccess(access, { any: ['ws.tickets.execute'] });
@@ -95,13 +97,13 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
   useEffect(() => {
     setError(null); setMutationError(null); setPreferencesError(null);
     setMutation(null); setSavingPreferences(false);
-    mutationKeys.current.clear(); preferenceAttempt.current = null;
+    mutationKeys.current.clear(); preferenceAttempt.current = null; preferenceWriteOwner.current = '';
   }, [owner]);
   const deny = useCallback((failure: unknown, requestOwner: string) => {
     if (failure instanceof WorkspaceRequestError && [401, 403, 410].includes(failure.status)) {
       revokedOwner.current = requestOwner;
       setForbiddenOwner(requestOwner); setState(null); setDetailState(null); setPreferenceState(null);
-      setMutation(null); setSavingPreferences(false); mutationKeys.current.clear(); preferenceAttempt.current = null;
+      setMutation(null); setSavingPreferences(false); mutationKeys.current.clear(); preferenceAttempt.current = null; preferenceWriteOwner.current = '';
       establishedWindow.current = null; moreRequest.current?.abort();
     }
   }, []);
@@ -178,26 +180,26 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
 
   useEffect(() => {
     if (!canRead || !scope) return;
-    const controller = new AbortController(); const requestOwner = owner;
+    const controller = new AbortController(); const requestOwner = owner; const writeRevision = preferenceWriteRevision.current;
     void readJson<AlertWorkspacePreferences>(scope, '/web-api/alerts/preferences', { signal: controller.signal })
-      .then((value) => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) { setPreferenceState({ owner: requestOwner, value }); setPreferencesError(null); } })
-      .catch((failure) => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) { deny(failure, requestOwner); setPreferencesError(failureMessage(failure, 'viewsUnavailable')); } });
+      .then((value) => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) { setPreferenceState((previous) => previous?.owner === requestOwner && previous.value.revision > value.revision ? previous : { owner: requestOwner, value }); if (writeRevision === preferenceWriteRevision.current) setPreferencesError(null); } })
+      .catch((failure) => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) { deny(failure, requestOwner); if (writeRevision === preferenceWriteRevision.current) setPreferencesError(failureMessage(failure, 'viewsUnavailable')); } });
     return () => controller.abort();
   }, [canRead, owner, scope, preferencesRevision, deny, w, isCurrentOwner, failureMessage]);
   const savePreferences = useCallback(async (operations: AlertPreferencesPatch['operations']) => {
-    if (!scope || !canRead || !isCurrentOwner(owner) || savingPreferences || !preferenceState || preferenceState.owner !== owner) return false;
+    if (!scope || !canRead || !isCurrentOwner(owner) || preferenceWriteOwner.current === owner || savingPreferences || !preferenceState || preferenceState.owner !== owner) return false;
     const requestOwner = owner; const serialized = JSON.stringify(operations);
     const previousAttempt = preferenceAttempt.current;
     const request = previousAttempt?.owner === owner && previousAttempt.serialized === serialized ? previousAttempt.request
       : { expectedRevision: preferences.revision, idempotencyKey: crypto.randomUUID(), operations };
     preferenceAttempt.current = { owner, serialized, request };
-    setSavingPreferences(true); setPreferencesError(null);
+    preferenceWriteOwner.current = requestOwner; preferenceWriteRevision.current += 1; setSavingPreferences(true); setPreferencesError(null);
     try {
       const value = await readJson<AlertWorkspacePreferences>(scope, '/web-api/alerts/preferences', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
       });
       if (!isCurrentOwner(requestOwner)) return false;
-      setPreferenceState({ owner: requestOwner, value }); preferenceAttempt.current = null; return true;
+      setPreferenceState((previous) => previous?.owner === requestOwner && previous.value.revision > value.revision ? previous : { owner: requestOwner, value }); preferenceAttempt.current = null; return true;
     } catch (failure) {
       if (isCurrentOwner(requestOwner)) {
         deny(failure, requestOwner);
@@ -205,7 +207,7 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
         if (failure instanceof WorkspaceRequestError && failure.status === 409) preferenceAttempt.current = null;
       }
       return false;
-    } finally { if (isCurrentOwner(requestOwner)) setSavingPreferences(false); }
+    } finally { if (preferenceWriteOwner.current === requestOwner) { preferenceWriteOwner.current = ''; preferenceWriteRevision.current += 1; } if (isCurrentOwner(requestOwner)) setSavingPreferences(false); }
   }, [scope, owner, canRead, isCurrentOwner, savingPreferences, preferenceState, preferences.revision, deny, failureMessage]);
 
   useEffect(() => {
@@ -269,7 +271,7 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
     connected: streams.scope === scope && streams.connected, hasUpdates,
     preferences, preferencesReady: canRead && preferenceState?.owner === owner, preferencesError, savingPreferences, savePreferences,
     reloadPreferences: () => { preferenceAttempt.current = null; setPreferencesRevision((value) => value + 1); },
-    detail, detailLoading, detailError, retryDetail: () => setDetailRevision((value) => value + 1),
+    detail, detailLoading, detailError, detailRevision, retryDetail: () => setDetailRevision((value) => value + 1),
     triage, mutation: canRead && mutation?.owner === owner ? mutation : null, mutationError,
   };
 }

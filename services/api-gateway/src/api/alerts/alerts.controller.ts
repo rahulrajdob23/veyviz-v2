@@ -178,6 +178,21 @@ export class AlertsController {
     );
   }
 
+  @Get('incidents/:incidentId/deliveries')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.alerts.read')
+  incidentDeliveries(
+    @Param('incidentId', new ZodValidationPipe(z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)))
+    incidentId: string,
+    @Query(new ZodValidationPipe(DeliveryQuerySchema)) query: DeliveryQueryInput,
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.alertsService.listIncidentDeliveries(
+      incidentId, tenantId, query, req.user, req.ip ?? req.socket?.remoteAddress,
+    );
+  }
+
   @Get(':alertId/deliveries')
   @Roles('admin', 'viewer')
   @RequirePermission('alerts.alerts.read')

@@ -392,7 +392,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
             <IncidentSummaryDetails summary={undefined} ruleName={selectedDetail.presentation?.ruleName} drawingAreaName={selectedDetail.presentation?.drawingAreaName}
               drawingAreaReferenced={selectedDetail.presentation?.drawingAreaReferenced} payload={selectedDetail.payload} />
             <IncidentLinks row={selectedDetail} filters={filters} />
-            <IncidentDeliveries key={selectedDetail.notificationEventId || selectedDetail.id} eventId={selectedDetail.notificationEventId || selectedDetail.id} />
+            <IncidentDeliveries key={JSON.stringify([data.owner, selectedDetail.incidentId ?? selectedDetail.id])} owner={data.owner} incidentId={selectedDetail.incidentId} eventId={selectedDetail.id} revision={data.detailRevision} />
             {selectedDetail.watchlistPersonId && <Link href={`/watchlist?personId=${encodeURIComponent(selectedDetail.watchlistPersonId)}`} className={styles.textButton}>{w('viewWatchlist')}</Link>}
           </div>}
       </section>
@@ -426,23 +426,25 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
   </div>;
 }
 
-function IncidentDeliveries({ eventId }: { eventId: string }) {
+function IncidentDeliveries({ owner, incidentId, eventId, revision }: { owner: string; incidentId?: string; eventId: string; revision: number }) {
   const w = useTranslations('alertsWorkspace');
   const scope = useAuthenticatedScope();
-  const [result, setResult] = useState<{ scope: string; rows: DeliveryProof[] } | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<{ key: string; rows: DeliveryProof[] } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const url = incidentId ? `/web-api/alerts/incidents/${encodeURIComponent(incidentId)}/deliveries` : `/web-api/alerts/${encodeURIComponent(eventId)}/deliveries`;
+  const requestKey = JSON.stringify([scope, owner, url, revision, retry]);
   useEffect(() => {
-    if (!scope) return; const controller = new AbortController(); setFailed(false);
-    void authenticatedFetch(scope, `/web-api/alerts/${encodeURIComponent(eventId)}/deliveries`, { signal: controller.signal, cache: 'no-store' })
+    if (!scope || !owner) return; const controller = new AbortController();
+    void authenticatedFetch(scope, url, { signal: controller.signal, cache: 'no-store' })
       .then(async (response) => { if (!response.ok) throw new Error('Delivery read failed'); return response.json() as Promise<{ data?: DeliveryProof[] }>; })
-      .then((value) => { if (!controller.signal.aborted) { if (!Array.isArray(value.data)) throw new Error('Invalid delivery response'); setResult({ scope, rows: value.data }); } })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .then((value) => { if (!controller.signal.aborted) { if (!Array.isArray(value.data)) throw new Error('Invalid delivery response'); setResult({ key: requestKey, rows: value.data }); } })
+      .catch(() => { if (!controller.signal.aborted) setFailed(requestKey); });
     return () => controller.abort();
-  }, [scope, eventId, retry]);
-  const rows = result?.scope === scope ? result.rows : null;
-  return <details className={styles.inspectorCard}><summary>{w('delivery')}</summary><div className={styles.deliveryContent}>{failed ? <p role="alert">{w('deliveryUnavailable')} <button type="button" onClick={() => setRetry((value) => value + 1)}>{w('retry')}</button></p>
-    : !rows ? <p>{w('loadingDelivery')}</p> : rows.length ? rows.map((row, index) => <p key={row.id || index}>{customerRecipientLabel(row)} · {formatCustomerDeliveryTruth(row)}</p>) : <p>{w('noDeliveries')}</p>}</div></details>;
+  }, [scope, owner, url, requestKey]);
+  const rows = result?.key === requestKey ? result.rows : null;
+  return <details className={styles.inspectorCard}><summary>{w('delivery')}</summary><div className={styles.deliveryContent}>{failed === requestKey ? <p role="alert">{w('deliveryUnavailable')} <button type="button" onClick={() => setRetry((value) => value + 1)}>{w('retry')}</button></p>
+    : !rows ? <p>{w('loadingDelivery')}</p> : rows.length ? rows.map((row, index) => <p key={row.id || index}>{customerRecipientLabel(row)} · {formatCustomerDeliveryTruth(row)}</p>) : <p>{w('noDeliveries')} <button type="button" onClick={() => setRetry((value) => value + 1)}>{w('retry')}</button></p>}</div></details>;
 }
 
 function IncidentLinks({ row, filters }: { row: WorkspaceAlert; filters: WorkspaceFilters }) {

@@ -372,12 +372,22 @@ const operationCalibrationPublishedSchema = internalRpcEnvelopeSchema.extend({
   actorId: optionalStringSchema,
 });
 
-const notificationDeliveryListSchema = internalRpcEnvelopeSchema.extend({
+const notificationDeliveryMutationSchema = internalRpcEnvelopeSchema.extend({
   sourceDomain: z.enum(['alerts', 'reports']),
   sourceId: nonEmptyStringSchema,
+  sourceIds: z.never().optional(),
   channel: optionalStringSchema,
   provider: optionalStringSchema,
   status: optionalStringSchema,
+});
+
+const notificationDeliveryListSchema = notificationDeliveryMutationSchema.extend({
+  sourceId: nonEmptyStringSchema.optional(),
+  sourceIds: z.array(z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/)).min(1).max(500).optional(),
+}).refine(value => (value.sourceId !== undefined) !== (value.sourceIds !== undefined), {
+  message: 'Exactly one delivery source selector is required',
+}).refine(value => value.sourceIds === undefined || value.sourceDomain === 'alerts', {
+  message: 'Multiple delivery sources are supported only by the Alerts owner',
 });
 
 const mediaIngestSchema = internalRpcEnvelopeSchema.extend({
@@ -911,8 +921,8 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl]: alertMediaUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list]: notificationDeliveryListSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry]: notificationDeliveryListSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend]: notificationDeliveryListSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry]: notificationDeliveryMutationSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.resend]: notificationDeliveryMutationSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.list]: recordingsListSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl]: recordingsRecordSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.get]: recordingsRecordSchema,

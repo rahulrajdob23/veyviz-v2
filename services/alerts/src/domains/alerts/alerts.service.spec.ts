@@ -321,6 +321,41 @@ describe('AlertsDomainService media ingest', () => {
     });
   });
 
+  it('passes exact list-only source IDs with tenant/domain scope and filters', async () => {
+    const deliveryOutbox = { listForTenant: jest.fn().mockResolvedValue([{ id: 'job-1' }]) };
+    const service = new AlertsDomainService({} as never, {} as never, {} as never, {} as never, deliveryOutbox as never);
+    await expect(service.listNotificationDeliveries({ tenantId: 'tenant-a', internalToken: 'internal-test-token',
+      sourceIds: ['open-event', 'Event-2', '_legacy', '.legacy', ':legacy', '-legacy'], channel: 'whatsapp', provider: 'meta', status: 'sent' }))
+      .resolves.toEqual({ data: [{ id: 'job-1' }] });
+    expect(deliveryOutbox.listForTenant).toHaveBeenCalledWith({ tenantId: 'tenant-a', sourceDomain: 'alerts',
+      sourceId: undefined, sourceIds: ['open-event', 'Event-2', '_legacy', '.legacy', ':legacy', '-legacy'], deliveryJobId: undefined,
+      channel: 'whatsapp', provider: 'meta', status: 'sent' });
+  });
+
+  it.each([
+    { sourceIds: [] }, { sourceIds: [''] }, { sourceIds: ['bad/id'] },
+    { sourceIds: [' padded '] }, { sourceIds: ['x'.repeat(201)] }, { sourceIds: 'event-1' },
+    { sourceIds: Array.from({ length: 501 }, (_, i) => `event-${i}`) },
+    { sourceIds: ['event-1'], sourceId: 'event-2' },
+    { sourceIds: ['event-1'], sourceDomain: 'reports' },
+  ])('refuses invalid multi-source delivery selectors before storage (%p)', async selector => {
+    const deliveryOutbox = { listForTenant: jest.fn() };
+    const service = new AlertsDomainService({} as never, {} as never, {} as never, {} as never, deliveryOutbox as never);
+    await expect(service.listNotificationDeliveries({ tenantId: 'tenant-a', internalToken: 'internal-test-token',
+      ...selector } as never)).rejects.toThrow('Invalid delivery source IDs');
+    expect(deliveryOutbox.listForTenant).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { tenantId: 'tenant-a', internalToken: 'wrong-token' },
+    { tenantId: '', internalToken: 'internal-test-token' },
+  ])('requires internal authentication and a tenant for multi-source reads (%p)', async envelope => {
+    const deliveryOutbox = { listForTenant: jest.fn() };
+    const service = new AlertsDomainService({} as never, {} as never, {} as never, {} as never, deliveryOutbox as never);
+    await expect(service.listNotificationDeliveries({ ...envelope, sourceIds: ['event-1'] })).rejects.toThrow();
+    expect(deliveryOutbox.listForTenant).not.toHaveBeenCalled();
+  });
+
   it('requeues retryable notification deliveries inside the authenticated tenant', async () => {
     const deliveryOutbox = {
       retryForTenant: jest.fn().mockResolvedValue({ modifiedCount: 1 }),

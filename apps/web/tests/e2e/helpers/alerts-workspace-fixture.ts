@@ -46,6 +46,7 @@ export async function mockWorkspaceApis(page: Page) {
   });
   await page.route('**/web-api/alerts/incidents/incident-entrance', (route) => route.fulfill(json({ ...workspaceIncident, id: 'incident-entrance', status: 'active', triageHistory: [], sourceEvents: [1, 2, 3].map((index) => ({ id: `source-${index}`, ts: workspaceEventTime + index, summary: `Owned detection ${index}` })) })));
   await page.route('**/web-api/alerts/event-entrance/deliveries*', (route) => route.fulfill(json({ data: [{ id: 'delivery-1', channel: 'whatsapp', status: 'sent', recipientMasked: '+91***6977' }] })));
+  await page.route('**/web-api/alerts/incidents/incident-entrance/deliveries*', (route) => route.fulfill(json({ data: [{ id: 'delivery-1', channel: 'whatsapp', status: 'sent', recipientMasked: '+91***6977' }] })));
   await page.route('**/web-api/alerts/stats*', (route) => route.fulfill(json({ total: 1, byFloor: [], from: workspaceEventTime - 7_200_000, to: workspaceEventTime + 1000 })));
   return { requests, json };
 }

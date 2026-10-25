@@ -1,4 +1,5 @@
-import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { z } from 'zod';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -31,6 +32,17 @@ import type { ProviderCallbackEnvelope } from '../../common/provider-callback-tr
 import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/alert-diagnostics';
 import { extractRpcConflictState, extractRpcErrorCode, extractRpcErrorMessage, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
 import type { AlertPreferencesPatch, AlertTriageRequest } from '@veyviz/contracts/dist/alerts-workspace';
+import type { DeliveryQueryInput } from '../../dto/delivery-query.dto';
+
+const incidentIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
+const deliverySourceIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/);
+const incidentDeliverySourcesSchema = z.object({
+  id: incidentIdSchema,
+  tenantId: z.string(),
+  sourceEventIds: z.array(deliverySourceIdSchema),
+  sourceEvents: z.array(z.object({ id: deliverySourceIdSchema })),
+  notificationEventId: deliverySourceIdSchema.optional(),
+});
 
 export type NotificationRoutingRecipient = {
   id: string;
@@ -157,13 +169,20 @@ export class AlertsService {
     user?: RequestUser,
     sourceIp?: string,
   ) {
+    const response = await this.readIncidentDetail(id, tenantId, user, sourceIp);
+    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  private async readIncidentDetail(
+    id: string, tenantId: string, user?: RequestUser, sourceIp?: string,
+  ) {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'alerts.alerts.read',
       user,
       sourceIp,
     );
-    const response = await firstValueFrom(
+    return firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: 'alerts.incidents.detail' },
         withInternalToken({
@@ -174,7 +193,54 @@ export class AlertsService {
         }),
       ),
     );
-    return redactAlertDiagnostics(response, canViewAlertDiagnostics(user, tenantId));
+  }
+
+  async listIncidentDeliveries(
+    id: string, tenantId: string, query: DeliveryQueryInput,
+    user?: RequestUser, sourceIp?: string,
+  ) {
+    this.workspacePrincipal(tenantId, user);
+    const owner = incidentDeliverySourcesSchema.safeParse(
+      await this.readIncidentDetail(id, tenantId, user, sourceIp),
+    );
+    if (!owner.success || owner.data.id !== id || owner.data.tenantId !== tenantId) {
+      throw new ServiceUnavailableException('Incident delivery sources are unavailable');
+    }
+    const sourceIds = [...new Set([
+      ...owner.data.sourceEventIds,
+      ...owner.data.sourceEvents.map(event => event.id),
+      ...(owner.data.notificationEventId ? [owner.data.notificationEventId] : []),
+    ])];
+    const jobs = new Map<string, Record<string, unknown>>();
+    for (let start = 0; start < sourceIds.length; start += 500) {
+      const response = await firstValueFrom(this.alertsClient.send<unknown>(
+        { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
+        withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list, {
+          tenantId: requireTenant(tenantId), sourceDomain: 'alerts',
+          sourceIds: sourceIds.slice(start, start + 500),
+          channel: query.channel, provider: query.provider, status: query.status,
+        }),
+      ));
+      if (!response || typeof response !== 'object' || !Array.isArray((response as { data?: unknown }).data)) {
+        throw new ServiceUnavailableException('Incident deliveries are unavailable');
+      }
+      const rows = sanitizeDeliveryProofResponse(response).data;
+      if (rows.length !== (response as { data: unknown[] }).data.length) {
+        throw new ServiceUnavailableException('Incident deliveries are unavailable');
+      }
+      for (const row of rows) {
+        if (typeof row.id !== 'string') throw new ServiceUnavailableException('Incident deliveries are unavailable');
+        jobs.set(row.id, row);
+      }
+    }
+    const createdAt = (row: Record<string, unknown>) => {
+      const value = row.createdAt;
+      return value instanceof Date ? value.getTime() : typeof value === 'number' ? value :
+        typeof value === 'string' ? Date.parse(value) : 0;
+    };
+    const data = [...jobs.values()].sort((a, b) => createdAt(a) - createdAt(b) ||
+      (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
+    return redactAlertDiagnostics({ data }, canViewAlertDiagnostics(user, tenantId));
   }
 
   async facets(query: AlertsListQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {

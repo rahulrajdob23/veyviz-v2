@@ -47,6 +47,101 @@ function Probe() { current = useAlertsWorkspace(mockFilters, true, mockSelected 
 const settle = async () => { for (let index = 0; index < 12; index++) await Promise.resolve(); };
 
 describe('Alerts workspace ownership while mutations are pending', () => {
+  it.each(['late-read', 'late-write'] as const)('keeps the newest saved pin revision after a %s response', async (order) => {
+    mockScope = 'owner-a'; mockSelected = undefined; mockFilters = { windowMs: 7_200_000 };
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `test-${Math.random()}` });
+    let reads = 0; let release!: (value: Response) => void;
+    const held = new Promise<Response>((resolve) => { release = resolve; });
+    fetchMock.mockImplementation(async (_scope, input, init) => {
+      const url = String(input);
+      if (url.endsWith('/preferences')) {
+        if (init?.method === 'PATCH') return order === 'late-write' ? held : response({ ...preferences, revision: 2, typePins: ['saved-pin'] });
+        reads += 1;
+        if (reads > 1) return order === 'late-read' ? held : response({ ...preferences, revision: 3, typePins: ['saved-pin', 'newer-pin'] });
+        return response({ ...preferences, revision: 1 });
+      }
+      if (url.includes('/facets?')) return response({ window: { from: 1, to: 200 }, generatedAt: 200, total: 1, detectionCount: 1, olderCriticalCount: 0, dimensions: { severity: [], category: [], type: [], topology: [] } });
+      if (url.includes('/incidents/')) return response(row('owner-a'));
+      return response({ data: [row('owner-a')], meta: { page: 1, limit: 50, total: 1, window: { from: 1, to: 200 }, generatedAt: 200, nextCursor: null, hasMore: false } });
+    });
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(<Probe />); await settle(); });
+    if (order === 'late-read') {
+      await act(async () => { current.reloadPreferences(); await settle(); });
+      await act(async () => { await current.savePreferences([{ op: 'pinType', type: 'saved-pin' }]); });
+      expect(current.preferences.revision).toBe(2);
+      await act(async () => { release(response({ ...preferences, revision: 1 })); await settle(); });
+      expect(current.preferences.revision).toBe(2); expect(current.preferences.typePins).toEqual(['saved-pin']);
+    } else {
+      await act(async () => { void current.savePreferences([{ op: 'pinType', type: 'saved-pin' }]); await settle(); });
+      await act(async () => { current.reloadPreferences(); await settle(); });
+      expect(current.preferences.revision).toBe(3);
+      await act(async () => { release(response({ ...preferences, revision: 2, typePins: ['saved-pin'] })); await settle(); });
+      expect(current.preferences.revision).toBe(3); expect(current.preferences.typePins).toEqual(['saved-pin', 'newer-pin']);
+    }
+    const revision = current.detailRevision;
+    await act(async () => { current.refresh(); await settle(); });
+    expect(current.detailRevision).toBeGreaterThan(revision);
+    await act(async () => root.unmount());
+  });
+  it.each(['before', 'during'] as const)('keeps a failed save visible when a read started %s the write finishes later', async (readOrder) => {
+    mockScope = 'owner-a'; mockSelected = undefined; mockFilters = { windowMs: 7_200_000 };
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `test-${Math.random()}` });
+    let reads = 0; let release!: (value: Response) => void;
+    const held = new Promise<Response>((resolve) => { release = resolve; });
+    let releaseWrite!: (value: Response) => void; const heldWrite = new Promise<Response>((resolve) => { releaseWrite = resolve; });
+    fetchMock.mockImplementation(async (_scope, input, init) => {
+      const url = String(input);
+      if (url.endsWith('/preferences')) {
+        if (init?.method === 'PATCH') return heldWrite;
+        return ++reads === 2 ? held : response(preferences);
+      }
+      if (url.includes('/facets?')) return response({ window: { from: 1, to: 200 }, generatedAt: 200, total: 1, detectionCount: 1, olderCriticalCount: 0, dimensions: { severity: [], category: [], type: [], topology: [] } });
+      if (url.includes('/incidents/')) return response(row('owner-a'));
+      return response({ data: [row('owner-a')], meta: { page: 1, limit: 50, total: 1, window: { from: 1, to: 200 }, generatedAt: 200, nextCursor: null, hasMore: false } });
+    });
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(<Probe />); await settle(); });
+    let save!: Promise<boolean>;
+    if (readOrder === 'before') await act(async () => { current.reloadPreferences(); await settle(); });
+    await act(async () => { save = current.savePreferences([{ op: 'pinType', type: 'saved-pin' }]); await settle(); });
+    if (readOrder === 'during') await act(async () => { current.reloadPreferences(); await settle(); });
+    await act(async () => { releaseWrite({ ok: false, status: 503 } as Response); expect(await save).toBe(false); await settle(); });
+    expect(current.preferencesError).toContain('503');
+    await act(async () => { release(response(preferences)); await settle(); });
+    expect(current.preferencesError).toContain('503');
+    await act(async () => { current.reloadPreferences(); await settle(); });
+    expect(current.preferencesError).toBeNull();
+    await act(async () => root.unmount());
+  });
+  it('serializes same-tick pin saves and reuses the exact command after an unavailable response', async () => {
+    mockScope = 'owner-a'; mockSelected = undefined; mockFilters = { windowMs: 7_200_000 };
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `test-${Math.random()}` });
+    const commands: unknown[] = []; let release!: (value: Response) => void;
+    const held = new Promise<Response>((resolve) => { release = resolve; });
+    fetchMock.mockImplementation(async (_scope, input, init) => {
+      const url = String(input);
+      if (url.endsWith('/preferences')) {
+        if (init?.method === 'PATCH') { commands.push(JSON.parse(String(init.body))); return commands.length === 1 ? held : response({ ...preferences, revision: 1, typePins: ['saved-pin'] }); }
+        return response(preferences);
+      }
+      if (url.includes('/facets?')) return response({ window: { from: 1, to: 200 }, generatedAt: 200, total: 1, detectionCount: 1, olderCriticalCount: 0, dimensions: { severity: [], category: [], type: [], topology: [] } });
+      if (url.includes('/incidents/')) return response(row('owner-a'));
+      return response({ data: [row('owner-a')], meta: { page: 1, limit: 50, total: 1, window: { from: 1, to: 200 }, generatedAt: 200, nextCursor: null, hasMore: false } });
+    });
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(<Probe />); await settle(); });
+    let first!: Promise<boolean>; let second!: Promise<boolean>;
+    await act(async () => { first = current.savePreferences([{ op: 'pinType', type: 'saved-pin' }]); second = current.savePreferences([{ op: 'pinType', type: 'saved-pin' }]); await settle(); });
+    expect(commands).toHaveLength(1); expect(await second).toBe(false);
+    await act(async () => { release({ ok: false, status: 503 } as Response); await first; await settle(); });
+    expect(current.preferencesError).toContain('503');
+    await act(async () => { expect(await current.savePreferences([{ op: 'pinType', type: 'saved-pin' }])).toBe(true); });
+    expect(commands).toHaveLength(2); expect(commands[1]).toEqual(commands[0]);
+    expect(current.preferences.typePins).toEqual(['saved-pin']);
+    await act(async () => root.unmount());
+  });
+
   it.each(['refresh', 'triage', 'preferences'] as const)('revokes loaded workspace data and stale actions after purge during %s', async (source) => {
     mockScope = 'owner-a'; mockSelected = undefined; mockFilters = { windowMs: 7_200_000 };
     Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `test-${Math.random()}` });

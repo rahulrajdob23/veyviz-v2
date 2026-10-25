@@ -895,9 +895,10 @@ export class AlertsDomainService {
     payload: InternalMessage & {
       sourceDomain?: 'alerts' | 'reports';
       sourceId?: string;
+      sourceIds?: string[];
       deliveryJobId?: string;
       channel?: 'email' | 'whatsapp';
-      provider?: 'smtp' | 'twilio' | 'aisensy';
+      provider?: 'smtp' | 'twilio' | 'aisensy' | 'meta';
       status?:
         | 'queued'
         | 'sending'
@@ -909,11 +910,18 @@ export class AlertsDomainService {
   ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const sourceIds = z.array(z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/))
+      .min(1).max(500).optional().safeParse(payload.sourceIds);
+    if (!sourceIds.success || (payload.sourceIds !== undefined &&
+        (payload.sourceId !== undefined || (payload.sourceDomain !== undefined && payload.sourceDomain !== 'alerts')))) {
+      throw new BadRequestException('Invalid delivery source IDs');
+    }
     return {
       data: await this.deliveryOutbox.listForTenant({
         tenantId,
         sourceDomain: payload.sourceDomain ?? 'alerts',
         sourceId: payload.sourceId,
+        ...(sourceIds.data ? { sourceIds: sourceIds.data } : {}),
         deliveryJobId: payload.deliveryJobId,
         channel: payload.channel,
         provider: payload.provider,
