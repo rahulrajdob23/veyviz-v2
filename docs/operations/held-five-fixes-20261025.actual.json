@@ -1,0 +1,73 @@
+{
+  "scope": "Five held fixes; Topology215 archive retry closeout; no whole133/family certification",
+  "target": "veyviz-staging",
+  "revision": 215,
+  "sourceBeforeEvidenceCommit": "b83aa35caa9c96e0ac5dc50b40760842bcb71a6d",
+  "sourceFixCommit": "a62e45d50",
+  "isolatedImageSource": "25af5a9074240c3cc72afc4be0d0e2d08e4b9acc",
+  "imageDigest": "sha256:f665d48845c3a356b0e4a368d6d0aa6c7d5d37a970c9073bd9544a040010cce3",
+  "changedServices": [
+    "topology-service"
+  ],
+  "helmUpgrades": 1,
+  "deployBuild": "4e6f2a75-5005-472b-812f-84d8f2c1a42d",
+  "preservationComparisonBuild": "ac7e6227-6a0c-4e08-a232-bfc3200a840b",
+  "runtimeSmokePassed": 5,
+  "controllerUidsPreserved": 36,
+  "liveSecurityObjectsAndSettingsPreserved": true,
+  "siteAppliedReadBuild": "49aea845-4d10-4034-b745-e839c25f1da1",
+  "denialBuild": "aaa89483-4433-41d7-8dae-97048f0f1581",
+  "archiveState": {
+    "state": "applied",
+    "runtimeApplied": true,
+    "generation": 966,
+    "recordings": {
+      "state": "applied",
+      "uploadsExpireAt": 1792867728201
+    }
+  },
+  "denials": {
+    "upload": 403,
+    "ingest": 403,
+    "foreignHistory": 404,
+    "wrongCameraHistory": 404
+  },
+  "historyMediaControlAndActorPreserved": true,
+  "denialAttemptSuccessfulWrites": 0,
+  "priorAmbiguous700SuccessfulWrites": null,
+  "priorAmbiguous700CauseEstablished": false,
+  "nativeProofScopesPreserved": true,
+  "pendingBeforeExpiryProved": false,
+  "deviceAcknowledgementProved": false,
+  "newReservationOrFixtureCreated": false,
+  "remaining": [
+    "Fresh unexpired-upload pending\u2192applied variant needs two supported human Archive confirmations approximately five minutes apart; not started."
+  ],
+  "ownedChromePromptResolvedAndTabClosed": true,
+  "alertsBrowserUntouchedDuring215": true,
+  "otherThreadImplementationTasksAssigned": false,
+  "onlyNecessarySharedReleaseHandoffPermitted": true,
+  "peerPolicyRevertAncestor": "f78a9b5ff3f033c4798398957313a2d393efaad8",
+  "removedPeerPolicyModulesAbsent": true,
+  "hdFixAncestor": "dc5a3b7a5",
+  "connectorBundleAccessedOrModified": false,
+  "reproduciblePrivateRequestPins": [
+    {
+      "uri": "gs://veyviz-staging-release-evidence/held-five-release-20261024/private/archive-generation-retry/final-reproducible-packets/78dfdeb68567abbfd1b3d0ee3c361ad8e4ee838d0c5b6a4d74e0538bed3131d7/read49.request.json#1792893823931480",
+      "generation": "1792893823931480",
+      "size": 27752,
+      "sha256": "78dfdeb68567abbfd1b3d0ee3c361ad8e4ee838d0c5b6a4d74e0538bed3131d7"
+    },
+    {
+      "uri": "gs://veyviz-staging-release-evidence/held-five-release-20261024/private/archive-generation-retry/final-reproducible-packets/77d064583f13b2046fd564aff08ba9f3f86ad0f85f01049d58764b3117eda069/denials215.request.json#1792893824394197",
+      "generation": "1792893824394197",
+      "size": 34166,
+      "sha256": "77d064583f13b2046fd564aff08ba9f3f86ad0f85f01049d58764b3117eda069"
+    }
+  ],
+  "qualifiedReceiptSha256": {
+    "preservation": "c434bd30ba26de2c04727b6472b5fb7bed4bc22ebfe02e8a3d007cc792b360ad",
+    "siteRead": "14105e3319599e854530bf60517577f362d6401ae9b76de51c5ae9e0abeba4e5",
+    "denials": "1d376e599aa5fced3f0b0344bcc4738f5ac967de463ce35ab1d6b6178b184402"
+  }
+}
