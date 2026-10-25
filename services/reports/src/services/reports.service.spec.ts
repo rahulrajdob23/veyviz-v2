@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ClientProxyFactory } from '@nestjs/microservices';
 import nodemailer from 'nodemailer';
-import { of } from 'rxjs';
+import { firstValueFrom, from, of } from 'rxjs';
 import type { ReportOperatorFacts } from './report-metrics';
 import { renderReportDeliveryEmail } from './report-email-renderer';
 import {
@@ -160,12 +160,22 @@ it.each(['scope-directory', 'window-observations', 'analytics-observations'] as 
     const models = stage === 'scope-directory'
       ? [fixture.agents.model, fixture.cameras.model]
       : stage === 'window-observations'
-        ? [fixture.occupancy.model, fixture.alerts.model, fixture.liveStates.model]
+        ? [fixture.occupancy.model, fixture.alerts.model]
         : [fixture.perimeters.model, fixture.perimeterEvents.model];
     const expected = stage === 'scope-directory' ? 2 : 4;
     const release: Array<() => void> = [];
     let allStarted!: () => void;
     const started = new Promise<void>((resolve) => { allStarted = resolve; });
+    if (stage === 'window-observations') {
+      const send = fixture.operatorFactsSend.getMockImplementation()!;
+      fixture.operatorFactsSend.mockImplementation((pattern, request) => {
+        if (pattern.cmd !== 'live.cameras') return send(pattern, request);
+        return from(new Promise<void>(resolve => {
+          release.push(resolve);
+          if (release.length === expected) allStarted();
+        }).then(() => firstValueFrom(send(pattern, request))));
+      });
+    }
     for (const model of models) {
       const original = model.find.getMockImplementation()!;
       model.find.mockImplementation((query = {}) => {
