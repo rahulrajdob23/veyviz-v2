@@ -34,7 +34,15 @@ This consolidation introduces no new application behavior requiring another roll
 
 All **6,589** ignored Alerts evidence files, **1,307,309,033 bytes**, were copied to the same relative location under authoritative `artifacts/alerts-workspace-20261025/`. Every source/destination SHA-256 matched, including a second verification before attempted retirement. Dirty Alerts context was preserved at `artifacts/consolidation-20261025/alerts-worktree-context.original.md`, SHA-256 `bb1ed20e357bcfb181cf65f18d2c0eaf435d3055c30197292784dcf1d4f05c8e`. The manifest is `artifacts/consolidation-20261025/alerts-evidence-custody.actual.json`. Private runtime evidence remains ignored locally and/or in its original immutable Cloud retention; it is not bulk committed to Git.
 
-Native force-removal of the stale Alerts checkout was rejected before execution by automatic safety review: “blocked by policy.” No shell bypass was attempted. Its owning chat used Codex's recoverable archive operation, which accepted the request as **queued**. The directory and Git registration still existed on the subsequent check: retirement is not yet confirmed and no space saving is claimed. Do not repeat force-removal or delete it manually while the archive is queued.
+Cleanup of the three approved paths is **complete**. After native removal was rejected and recoverable archiving was unconfirmed, the human manually deleted these exact folders:
+
+```text
+C:\Users\rahul\.codex\worktrees\alerts-workspace
+E:\vw\v41-drawing-measurement-capabilities-gate-20260912
+E:\vw\v41-drawing-release-20260912
+```
+
+Root independently verified all three paths absent, inspected `git worktree prune --dry-run --verbose`, then ran `git worktree prune --verbose`. The orphan Alerts registration was removed; `git worktree list --porcelain` now contains exactly the authoritative repository and the retained mobile worktree. This confirms manual deletion and metadata cleanup, not successful execution of the previously queued recoverable archive. No additional source, staging, provider or connector changes were needed.
 
 Keep the authoritative repository and mobile worktree. Other discovered `E:/vw` recovery bundles, old v1 Git worktrees and residual source directories have not been proved redundant and were left intact. This avoids deleting unique history or recovery material merely because a folder is old.
 
