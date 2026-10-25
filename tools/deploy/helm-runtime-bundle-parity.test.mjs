@@ -9,21 +9,6 @@ import yaml from 'js-yaml';
 import { filterRuntimeDocuments, renderBundle, materializeMeasurementV2Runtime } from './render-helm-runtime-bundle.mjs';
 import { createHash } from 'node:crypto';
 
-test('Alerts quiet period binds the scoped runtime value in both maintained/generated profiles', () => {
-  const envLine = '  ALERTS_INCIDENT_QUIET_PERIOD_MS: {{ .Values.alertsRuntime.incidentQuietPeriodMs | quote }}';
-  const document = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'alerts-service-config' },
-    data: { ATTACH_IMAGE: '<alerts-attach-image>' } };
-  for (const profile of ['default', 'cost-cell']) {
-    assert.equal(renderBundle([document], { profile }).split(envLine).length - 1, 1);
-    const file = profile === 'default' ? 'runtime-bundle.yaml' : 'runtime-bundle-cost-cell.yaml';
-    const maintained = fs.readFileSync('deploy/helm/veyviz-hub/templates/' + file, 'utf8');
-    assert.equal(maintained.split(envLine).length - 1, 1);
-    assert.ok(maintained.includes('checksum.veyviz.com/alerts-runtime:'));
-  }
-  assert.equal(yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8')).alertsRuntime.incidentQuietPeriodMs, 120000);
-  assert.equal(yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', 'utf8')).alertsRuntime.incidentQuietPeriodMs, 2000);
-});
-
 test('Measurement V2 scoped current render changes only the two owner maps and checksums without Git', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-measurement-scope-'));
   try {

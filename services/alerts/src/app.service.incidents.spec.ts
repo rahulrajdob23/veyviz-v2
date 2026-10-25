@@ -1,57 +1,5 @@
 import { AppService } from './app.service';
 
-describe('AppService configurable ordinary incident quiet period', () => {
-  const original = process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS;
-  beforeEach(() => { delete process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS; });
-  afterEach(() => {
-    if (original === undefined) delete process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS;
-    else process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = original;
-    jest.restoreAllMocks();
-  });
-  it('defaults to 120000 and validates/caches exactly one value per service', () => {
-    expect((Object.create(AppService.prototype) as any).incidentQuietPeriodMs).toBe(120_000);
-    process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = '2000';
-    const service = Object.create(AppService.prototype) as any;
-    expect(service.incidentQuietPeriodMs).toBe(2000);
-    process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = '3000';
-    expect(service.incidentQuietPeriodMs).toBe(2000);
-  });
-  it.each(['', '0', '-1', '1.5', ' 2000 ', 'invalid', 'Infinity', '9007199254740992'])
-  ('rejects invalid configured milliseconds %p', value => {
-    process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = value;
-    expect(() => (Object.create(AppService.prototype) as any).incidentQuietPeriodMs)
-      .toThrow('ALERTS_INCIDENT_QUIET_PERIOD_MS must be a positive safe integer');
-  });
-  it.each([[1000, 'active'], [2000, 'active'], [2001, 'closed']])
-  ('treats ordinary silence of %pms as %s without changing operator triage', (gap, status) => {
-    process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = '2000';
-    const service = Object.create(AppService.prototype) as any;
-    for (const triageStatus of ['new', 'acknowledged', 'resolved']) {
-      const row = { status: 'active', triageStatus, lastSeenAt: 10_000 - Number(gap) };
-      expect(service.incidentStatusAt(row, 10_000)).toBe(status);
-      expect(row.triageStatus).toBe(triageStatus);
-    }
-    expect(service.incidentStatusAt({ status: 'active', lifecycle: 'rule_episode', lastSeenAt: 0 }, 10_000)).toBe('active');
-    expect(service.incidentStatusAt({ status: 'closed', lifecycle: 'rule_episode', lastSeenAt: 10_000 }, 10_000)).toBe('closed');
-  });
-  it('expires only ordinary activity and uses the same inclusive threshold for camera counts', async () => {
-    process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = '2000';
-    jest.spyOn(Date, 'now').mockReturnValue(10_000);
-    const updateMany = jest.fn(() => ({ exec: async () => ({}) }));
-    const find = jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }));
-    const service = Object.assign(Object.create(AppService.prototype), { incidentModel: { updateMany, find } }) as any;
-    await service.closeStaleIncidents('tenant-a', 10_000);
-    expect(updateMany).toHaveBeenCalledWith({ tenantId: 'tenant-a', status: 'active',
-      lifecycle: { $ne: 'rule_episode' }, lastSeenAt: { $lt: 8000 } },
-      { $set: { status: 'closed', closedAt: 10_000 } });
-    const counts = await service.incidentCountsByCamera('tenant-a', [{ cameraId: 'camera-a', dayStart: 0 }]);
-    expect(counts.quietPeriodMs).toBe(2000);
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ $or: [
-      { lifecycle: 'rule_episode' }, { lastSeenAt: { $gte: 8000 } },
-    ] }));
-  });
-});
-
 describe('AppService incidentCountsByCamera', () => {
   afterEach(() => jest.restoreAllMocks());
 

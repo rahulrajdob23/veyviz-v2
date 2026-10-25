@@ -194,14 +194,7 @@ type AlertIncidentsQuery = IncidentWorkspaceQuery & {
   timeBasis?: 'last_seen' | 'detection_event_time';
 };
 
-const incidentQuietPeriodFromEnvironment = () => {
-  const value = process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS;
-  if (value === undefined) return 120_000;
-  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
-    throw new Error('ALERTS_INCIDENT_QUIET_PERIOD_MS must be a positive safe integer in milliseconds');
-  }
-  return Number(value);
-};
+const INCIDENT_QUIET_PERIOD_MS = 120_000;
 
 export type IncidentAnalyticsQuery = {
   tenantId: string;
@@ -566,10 +559,6 @@ const resolveAlertsRedisUrl = () =>
 
 @Injectable()
 export class AppService {
-  private configuredIncidentQuietPeriodMs?: number;
-  private get incidentQuietPeriodMs() {
-    return this.configuredIncidentQuietPeriodMs ??= incidentQuietPeriodFromEnvironment();
-  }
   private readonly logger = new Logger(AppService.name);
   private readonly redisUrl = resolveAlertsRedisUrl();
   private readonly alertEventChannel =
@@ -607,7 +596,6 @@ export class AppService {
     @InjectModel(AlertTriageGenerationEntity.name)
     private readonly triageGenerationModel?: Model<AlertTriageGenerationEntity>,
   ) {
-    void this.incidentQuietPeriodMs;
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
@@ -1739,8 +1727,8 @@ export class AppService {
           tenantId: alert.tenantId,
           activeMatchKey: identity.activeMatchKey,
           lastSeenAt: {
-            $gte: eventTs - this.incidentQuietPeriodMs,
-            $lte: eventTs + this.incidentQuietPeriodMs,
+            $gte: eventTs - INCIDENT_QUIET_PERIOD_MS,
+            $lte: eventTs + INCIDENT_QUIET_PERIOD_MS,
           },
         };
 
@@ -1821,7 +1809,7 @@ export class AppService {
       const isActive = options.canonical
         ? true
         : {
-            $gte: [nextLastSeenAt, now - this.incidentQuietPeriodMs],
+            $gte: [nextLastSeenAt, now - INCIDENT_QUIET_PERIOD_MS],
           };
       const shouldNotify = !options.suppressNotifications
         ? {
@@ -1923,7 +1911,7 @@ export class AppService {
                   $cond: [
                     isActive,
                     '$$REMOVE',
-                    { $add: [nextLastSeenAt, this.incidentQuietPeriodMs] },
+                    { $add: [nextLastSeenAt, INCIDENT_QUIET_PERIOD_MS] },
                   ],
                 },
                 latestEventId: {
@@ -2026,7 +2014,7 @@ export class AppService {
       throw new NotFoundException('Canonical rule episode is not known');
     }
     const active =
-      Boolean(options.canonical) || eventTs >= now - this.incidentQuietPeriodMs;
+      Boolean(options.canonical) || eventTs >= now - INCIDENT_QUIET_PERIOD_MS;
     const incident = new model({
       id: randomUUID(),
       tenantId: alert.tenantId,
@@ -2078,7 +2066,7 @@ export class AppService {
       ...(active && !options.suppressNotifications
         ? { lastNotificationEventId: alertId }
         : {}),
-      ...(!active ? { closedAt: eventTs + this.incidentQuietPeriodMs } : {}),
+      ...(!active ? { closedAt: eventTs + INCIDENT_QUIET_PERIOD_MS } : {}),
     });
     try {
       await incident.save(session ? { session } : undefined);
@@ -2240,7 +2228,7 @@ export class AppService {
       tenantId,
       status: 'active',
       lifecycle: { $ne: 'rule_episode' },
-      lastSeenAt: { $lt: now - this.incidentQuietPeriodMs },
+      lastSeenAt: { $lt: now - INCIDENT_QUIET_PERIOD_MS },
     };
     const update = { $set: { status: 'closed', closedAt: now } };
     const query = session
@@ -2775,7 +2763,7 @@ export class AppService {
   ): AlertIncidentEntity['status'] {
     return incident.status === 'active' &&
       incident.lifecycle !== 'rule_episode' &&
-      incident.lastSeenAt < now - this.incidentQuietPeriodMs
+      incident.lastSeenAt < now - INCIDENT_QUIET_PERIOD_MS
       ? 'closed'
       : incident.status;
   }
@@ -2846,7 +2834,7 @@ export class AppService {
         (value) => value === 'active' || value === 'closed',
       );
       if (valid.length === 1) {
-        const quietBefore = now - this.incidentQuietPeriodMs;
+        const quietBefore = now - INCIDENT_QUIET_PERIOD_MS;
         filter.$and = [
           valid[0] === 'active'
             ? {
@@ -2906,7 +2894,7 @@ export class AppService {
 
     if (context) {
       const membership = await measure('detectionTimeMs', () => this.workspaceDetectionIncidentIds(query, tenantId, context.window));
-      filter = workspaceFilter(query, tenantId, context.window, this.incidentQuietPeriodMs, searchPredicate, undefined, now, membership);
+      filter = workspaceFilter(query, tenantId, context.window, searchPredicate, undefined, now, membership);
     }
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
@@ -3159,7 +3147,7 @@ export class AppService {
     }
     const membership = await this.workspaceDetectionIncidentIds(query, tenantId, context.window);
     const match = (exclude?: 'severity' | 'category' | 'type' | 'topology' | 'all') =>
-      workspaceFilter(query, tenantId, context.window, this.incidentQuietPeriodMs, search, exclude, startedAt, membership);
+      workspaceFilter(query, tenantId, context.window, search, exclude, startedAt, membership);
     const totals: PipelineStage.FacetPipelineStage[] = [
       { $match: match() }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
     ];
@@ -3178,7 +3166,7 @@ export class AppService {
         floor: AlertFacetBucket[]; zone: AlertFacetBucket[]; camera: AlertFacetBucket[] }>([
         { $match: match('all') }, { $facet: facets },
       ]).exec(),
-      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, this.incidentQuietPeriodMs, search, undefined, startedAt)).exec(),
+      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, search, undefined, startedAt)).exec(),
     ]);
     const grouped = rows[0];
     const response: AlertFacetsResponse = {
@@ -3404,7 +3392,7 @@ export class AppService {
     const model = this.incidentModel;
     const asOf = Date.now();
     if (!model || !cameraDays.length) {
-      return { counts: [], asOf, quietPeriodMs: this.incidentQuietPeriodMs };
+      return { counts: [], asOf, quietPeriodMs: INCIDENT_QUIET_PERIOD_MS };
     }
     const dayStartByCamera = new Map(
       cameraDays.map(({ cameraId, dayStart }) => [cameraId, dayStart]),
@@ -3416,7 +3404,7 @@ export class AppService {
         status: 'active',
         $or: [
           { lifecycle: 'rule_episode' },
-          { lastSeenAt: { $gte: asOf - this.incidentQuietPeriodMs } },
+          { lastSeenAt: { $gte: asOf - INCIDENT_QUIET_PERIOD_MS } },
         ],
       })
       .select({ cameraId: 1, lastSeenAt: 1 })
@@ -3440,7 +3428,7 @@ export class AppService {
         count,
       })),
       asOf,
-      quietPeriodMs: this.incidentQuietPeriodMs,
+      quietPeriodMs: INCIDENT_QUIET_PERIOD_MS,
     };
   }
 
@@ -3777,7 +3765,7 @@ export class AppService {
                       {
                         $gte: [
                           '$incident.lastSeenAt',
-                          now - this.incidentQuietPeriodMs,
+                          now - INCIDENT_QUIET_PERIOD_MS,
                         ],
                       },
                     ],

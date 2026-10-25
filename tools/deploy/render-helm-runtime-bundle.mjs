@@ -2139,12 +2139,6 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         noRefs: true,
         sortKeys: false,
       });
-      if (document.kind === 'ConfigMap' && document.metadata?.name === 'alerts-service-config') {
-        const marker = /^  ATTACH_IMAGE:.*$/m;
-        if (!marker.test(dumped)) throw new Error('Alerts runtime attach-image marker missing');
-        dumped = dumped.replace(marker, line =>
-          `${line}\n  ALERTS_INCIDENT_QUIET_PERIOD_MS: {{ .Values.alertsRuntime.incidentQuietPeriodMs | quote }}`);
-      }
       if (
         profile === 'cost-cell' &&
         document.kind === 'NetworkPolicy' &&
