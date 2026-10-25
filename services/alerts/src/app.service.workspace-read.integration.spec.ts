@@ -5,6 +5,57 @@ import { AlertEntity, AlertSchema } from './models/alert.model';
 import { AlertIncidentEntity, AlertIncidentSchema } from './models/alert-incident.model';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+
+(uri ? it : it.skip)('groups ordinary detections by the inclusive rolling 2s gap without resolving operator triage', async () => {
+  const previous = process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS;
+  process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = '2000';
+  const connection = await createConnection(uri!, { dbName: `alerts_quiet_${randomUUID().replaceAll('-', '')}` }).asPromise();
+  const incidents = connection.model(AlertIncidentEntity.name, AlertIncidentSchema);
+  const clock = jest.spyOn(Date, 'now');
+  const start = Date.parse('2026-10-25T08:00:00Z');
+  const tenantId = `quiet-${randomUUID()}`;
+  const service = Object.assign(Object.create(AppService.prototype), {
+    incidentModel: incidents, storeAlertIncidentLink: jest.fn(),
+  }) as any;
+  const link = (offset: number) => {
+    clock.mockReturnValue(start + offset);
+    return service.linkAlertToIncident({ tenantId, siteId: 'site-a', cameraId: 'camera-a',
+      type: 'intrusion', severity: 'low', ts: start + offset }, `event-${offset}`, {});
+  };
+  try {
+    await incidents.init();
+    const first = await link(0);
+    await incidents.updateOne({ tenantId, id: first.id }, { $set: { triageStatus: 'acknowledged', triageVersion: 1 } });
+    expect((await link(1000)).id).toBe(first.id);
+    const boundary = await link(3000);
+    expect(boundary).toMatchObject({ id: first.id, firstSeenAt: start, lastSeenAt: start + 3000, detectionCount: 3, status: 'active' });
+    expect(await incidents.findOne({ tenantId, id: first.id }).lean()).toMatchObject({ triageStatus: 'acknowledged', triageVersion: 1 });
+    expect((await service.incidentCountsByCamera(tenantId, [{ cameraId: 'camera-a', dayStart: start }])).counts)
+      .toEqual([{ cameraId: 'camera-a', count: 1 }]);
+    clock.mockReturnValue(start + 5000);
+    await service.closeStaleIncidents(tenantId, Date.now());
+    expect((await incidents.findOne({ tenantId, id: first.id }).lean())?.status).toBe('active');
+    const later = await link(5001);
+    expect(later.id).not.toBe(first.id);
+    expect(later).toMatchObject({ status: 'active', detectionCount: 1 });
+    expect(await incidents.findOne({ tenantId, id: first.id }).lean())
+      .toMatchObject({ status: 'closed', triageStatus: 'acknowledged', triageVersion: 1, detectionCount: 3 });
+    await incidents.updateOne({ tenantId, id: later.id }, { $set: { triageStatus: 'resolved', triageVersion: 2 } });
+    clock.mockReturnValue(start + 7002);
+    expect((await service.incidentCountsByCamera(tenantId, [{ cameraId: 'camera-a', dayStart: start }])).counts)
+      .toEqual([{ cameraId: 'camera-a', count: 0 }]);
+    await service.closeStaleIncidents(tenantId, Date.now());
+    expect(await incidents.findOne({ tenantId, id: later.id }).lean())
+      .toMatchObject({ status: 'closed', triageStatus: 'resolved', triageVersion: 2 });
+    expect(await incidents.countDocuments({ tenantId })).toBe(2);
+  } finally {
+    clock.mockRestore();
+    if (previous === undefined) delete process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS;
+    else process.env.ALERTS_INCIDENT_QUIET_PERIOD_MS = previous;
+    await connection.close();
+  }
+}, 30_000);
+
 // Executed only by the Cloud Build qualification job with its supplied MongoDB URI.
 (uri ? it : it.skip)('proves persisted facet intersections, cursor ties, triage and tenant/camera isolation', async () => {
   const connection = await createConnection(uri!, { dbName: 'veyviz_alerts_workspace_test' }).asPromise();

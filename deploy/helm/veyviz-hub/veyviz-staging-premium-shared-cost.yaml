@@ -1339,6 +1339,7 @@ workloadIdentity:
 
 # Scoped to alerts-service; does not alter the shared runtimePlaceholders checksum.
 alertsRuntime:
+  incidentQuietPeriodMs: 2000
   whatsappProvider: meta
   attachImage: 'true'
 

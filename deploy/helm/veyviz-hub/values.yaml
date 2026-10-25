@@ -34,6 +34,7 @@ runtimeFeatures:
   tenancyNativeCredential: true
 
 alertsRuntime:
+  incidentQuietPeriodMs: 120000
   whatsappProvider: ''
   attachImage: 'true'
 

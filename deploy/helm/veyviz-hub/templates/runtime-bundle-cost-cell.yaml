@@ -728,6 +728,7 @@ data:
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
   ALERTS_WHATSAPP_PROVIDER: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) .Values.alertsRuntime.whatsappProvider | quote }}
   ATTACH_IMAGE: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image")) .Values.alertsRuntime.attachImage | quote }}
+  ALERTS_INCIDENT_QUIET_PERIOD_MS: {{ .Values.alertsRuntime.incidentQuietPeriodMs | quote }}
   CONFIG_PROFILE: alerts
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
