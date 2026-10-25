@@ -73,11 +73,16 @@ type DeliveryPresentation = {
   drawingAreaName?: string;
   zoneName?: string;
   floorName?: string;
-  template?: { name: string; version: string; language: OperatorLocale; parameters: string[]; urlButtonIndex?: string };
+  template?: { name: string; version: string; language: string; parameters: string[]; urlButtonIndex?: string; urlButtonSuffix?: string; urlButtonUrl?: string };
   unavailableReason?: string;
 };
 
 const META_GRAPH_API_VERSION = 'v26.0';
+const META_DEFAULT_TEMPLATE = {
+  approved: true, name: 'veyviz_alerts_v3', version: 'v3', language: 'en_US',
+  bodyParameters: ['eventType', 'cameraName', 'location', 'siteName', 'timestamp'],
+  urlButtonIndex: '0', urlButtonUrl: 'https://staging.veyviz.com/en/alerts',
+};
 
 type AisensyConfig = {
   apiBaseUrl: string;
@@ -954,7 +959,7 @@ export class NotificationService {
                 },
                 ...(payload.presentation?.template?.urlButtonIndex !== undefined && payload.presentation.alertUrl ? [{
                   type: 'button', sub_type: 'url', index: payload.presentation.template.urlButtonIndex,
-                  parameters: [{ type: 'text', text: payload.presentation.alertUrl }],
+                  parameters: [{ type: 'text', text: payload.presentation.template.urlButtonSuffix ?? payload.presentation.alertUrl }],
                 }] : []),
               ],
             },
@@ -1099,7 +1104,7 @@ export class NotificationService {
     view: AlertViewModel,
     destination: string,
   ): MetaWhatsappPayload {
-    const presentation = this.whatsappPresentation(view, 'meta', 'veyviz_critical_alert_v2');
+    const presentation = this.whatsappPresentation(view, 'meta', META_DEFAULT_TEMPLATE.name);
     return {
       destination,
       eventType: withTestReplay(view.typeLabel, view.testReplay),
@@ -1127,22 +1132,41 @@ export class NotificationService {
     };
     const configKey = provider === 'meta' ? 'ALERTS_WHATSAPP_APPROVED_TEMPLATES' : 'ALERTS_AISENSY_APPROVED_TEMPLATES';
     const configured = this.config.get<string>(configKey)?.trim();
-    if (configured) {
+    if (configured || provider === 'meta') {
       try {
-        const mapping = JSON.parse(configured) as Record<string, unknown>;
+        if (!configured && view.i18n.locale !== 'en') return { ...snapshot, unavailableReason: 'Approved Arabic WhatsApp template unavailable' };
+        const mapping = configured ? JSON.parse(configured) as Record<string, unknown> : { en: META_DEFAULT_TEMPLATE };
         const template = mapping[view.i18n.locale] as Record<string, unknown> | undefined;
         const order = template?.bodyParameters;
         const buttonIndex = template?.urlButtonIndex;
+        const language = template?.language ?? view.i18n.locale;
+        const buttonUrl = template?.urlButtonUrl;
         if (template?.approved !== true || typeof template.name !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(template.name) ||
             typeof template.version !== 'string' || !template.version.trim() || !Array.isArray(order) || !order.length ||
+            typeof language !== 'string' || !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(language) ||
             !order.every((key): key is TemplateParameter => typeof key === 'string' && Object.prototype.hasOwnProperty.call(values, key)) ||
             !order.includes('eventType') || (!order.includes('alertUrl') && buttonIndex === undefined) || !snapshot.alertUrl ||
-            (buttonIndex !== undefined && (provider !== 'meta' || typeof buttonIndex !== 'string' || !/^\d$/.test(buttonIndex)))) {
+            (buttonIndex !== undefined && (provider !== 'meta' || typeof buttonIndex !== 'string' || !/^\d$/.test(buttonIndex))) ||
+            (buttonUrl !== undefined && (typeof buttonUrl !== 'string' || buttonIndex === undefined))) {
           return { ...snapshot, unavailableReason: 'Approved WhatsApp language and alert-link template unavailable' };
         }
-        return { ...snapshot, template: { name: template.name, version: template.version.trim(), language: view.i18n.locale,
+        let urlButtonSuffix: string | undefined;
+        if (typeof buttonUrl === 'string') {
+          const dynamic = buttonUrl.endsWith('{{1}}');
+          const base = dynamic ? buttonUrl.slice(0, -5) : buttonUrl;
+          const approvedUrl = new URL(base), targetUrl = new URL(snapshot.alertUrl);
+          if (approvedUrl.protocol !== 'https:' || approvedUrl.username || approvedUrl.password || approvedUrl.hash ||
+              approvedUrl.origin !== targetUrl.origin || /[{}\r\n]/.test(base) ||
+              (dynamic && (!snapshot.alertUrl.startsWith(base) || snapshot.alertUrl.length === base.length))) {
+            return { ...snapshot, unavailableReason: 'Approved WhatsApp URL button does not match the alert link' };
+          }
+          if (dynamic) urlButtonSuffix = snapshot.alertUrl.slice(base.length);
+        }
+        return { ...snapshot, template: { name: template.name, version: template.version.trim(), language,
           parameters: order.map((key) => values[key as TemplateParameter]),
-          ...(typeof buttonIndex === 'string' ? { urlButtonIndex: buttonIndex } : {}),
+          ...(typeof buttonUrl === 'string' ? { urlButtonUrl: buttonUrl } : {}),
+          ...(typeof buttonIndex === 'string' && (buttonUrl === undefined || urlButtonSuffix !== undefined) ? { urlButtonIndex: buttonIndex } : {}),
+          ...(urlButtonSuffix !== undefined ? { urlButtonSuffix } : {}),
         } };
       } catch { return { ...snapshot, unavailableReason: 'Approved WhatsApp template configuration unavailable' }; }
     }
