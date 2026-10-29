@@ -17,7 +17,7 @@ COPY apps/web/package.json apps/web/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/shared/package.json libs/shared/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  pnpm install --frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/web...
+  ONNXRUNTIME_NODE_INSTALL=skip pnpm install --frozen-lockfile --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/web...
 
 FROM deps AS builder
 WORKDIR /app
