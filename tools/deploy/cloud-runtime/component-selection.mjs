@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {homeNativeOrigins} from '../home-component-reuse.mjs';
 import {DASHBOARD_ACTIVATION_KIND, assertDashboardActivationDescriptor, dashboardRuntimeValues} from '../dashboard-runtime-activation.mjs';
 import {CURRENT_APPLICATION_KIND, CURRENT_APPLICATION_KEYS, assertCurrentApplicationDescriptor} from '../current-application-image-reuse.mjs';
+import {assertRetainedBaselineDescriptor} from '../retained-baseline-origins.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -29,6 +30,7 @@ const json=ref=>JSON.parse(readHistoricalPin(ref));
 const pin=file=>({path:resolveHistoricalPath(file),sha256:sha(fs.readFileSync(resolveHistoricalPath(file)))});
 const assertPin=ref=>assert(ref&&typeof ref.path==='string'&&/^[a-f0-9]{64}$/.test(ref.sha256??''),'Exact component input pin required');
 export const SAME_CAPTURE_FIELDS=Object.freeze({
+  dashboardConfig:['retainedBaselineOrigins.baseline','dashboardRuntimeActivation.baseline'],
   currentApplication5:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection'],
   home3:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','component.baselineObservation','component.independentClosure','component.unchangedHookExecution'],
   initial3:['currentImageInventory','currentWorkloadSnapshot'],
@@ -41,18 +43,21 @@ export const SAME_CAPTURE_FIELDS=Object.freeze({
 const sameCaptureMode=template=>{
   if(!template.sameCaptureBinding)return false;
   assert(template.sameCaptureBinding.kind==='bounded-same-capture-component-data-binding-v1'&&template.sameCaptureBinding.rootReviewed===true,'Explicit root-approved same-capture data contract required');
-  equal(template.sameCaptureBinding.fields,SAME_CAPTURE_FIELDS[template.lane],'Same-capture binding fields cannot expand');
+  const fields=[...SAME_CAPTURE_FIELDS[template.lane]];
+  if(template.lane!=='dashboardConfig'&&template.selectedImages?.retainedBaselineOrigins)fields.push('retainedBaselineOrigins.baseline');
+  equal(template.sameCaptureBinding.fields,fields,'Same-capture binding fields cannot expand');
   return true;
 };
 
 export function assertComponentTemplate(template,input,{now=Date.now(),sourceControl}={}) {
   assert(template?.kind==='root-reviewed-cloud-component-selection-v1'&&template.rootReviewed===true,'Root-reviewed typed component template required');
   const lane=COMPONENT_LANES[template.lane];assert(lane,'Unknown Cloud component lane');
-  const derived=sameCaptureMode(template),deriveBuild=derived&&template.lane!=='initial3';
+  const derived=sameCaptureMode(template),deriveBuild=derived&&!['initial3','dashboardConfig'].includes(template.lane);
   assert(/^[a-f0-9]{40}$/.test(input.executorCommit??'')&&template.executorCommit===input.executorCommit,'Component executor changed');
   assert(template.hardDeadlineUtc===input.hardDeadlineUtc&&Date.parse(template.hardDeadlineUtc)>now,'Component original deadline changed or elapsed');
   equal(template.lease,input.lease,'Component immutable lease changed');
   const selection=template.selectedImages;
+  assertRetainedBaselineDescriptor(selection, readHistoricalPin, {deferPrivateBaseline:derived});
   const operations=selection?.operationsBootstrapAddition;
   const selectionKind=template.lane==='gateway1'&&operations?'gateway-binary-operations-runtime-follow-up':lane.kind;
   assert(selection?.schema===1&&selection.rootReviewed===true&&selection.kind===selectionKind,'Exact component selection kind required');
@@ -65,7 +70,7 @@ export function assertComponentTemplate(template,input,{now=Date.now(),sourceCon
   assert(selection[lane.descriptor]?.rootReviewed===true,'Reviewed existing typed component authority required');
   if (template.lane === 'currentApplication5') assertCurrentApplicationDescriptor(selection);
   if (template.lane === 'dashboardConfig') {
-    assert(!derived, 'Dashboard activation retains pinned origins; no same-capture image selection');
+    assert(!derived || selection.retainedBaselineOrigins, 'Dashboard capture binding requires exact retained-baseline authority');
     assertDashboardActivationDescriptor(selection, {now});
   }
   if(selection[lane.descriptor].operationBudget)equal(selection[lane.descriptor].operationBudget,input.lease,'Typed component lease changed');
@@ -93,7 +98,9 @@ export function currentNativeInventory(live,qualified,nativeMap,readPin=readHist
     const nativeRef=nativeMap.get(record.originBuildId);assert(nativeRef,'Current native origin pin missing');
     const native=JSON.parse(readPin(nativeRef));assert(native.status==='SUCCESS'&&native.id===record.originBuildId&&native.projectId==='veyviz-staging','Actual current native origin refused');
     const matches=(native.results?.images??[]).filter(row=>row.name.split(':')[0]===image.repository&&row.digest===image.digest);assert(matches.length===1,'Current image absent or duplicated in native origin');
-    return [key,{...image,originBuildId:native.id,...(record.classification==='first-party'?{sourceRevision:native.source?.connectedRepository?.revision,releaseConfigDigest:native.substitutions?._RELEASE_CONFIG_DIGEST}:{})}];
+    return [key,{...image,originBuildId:native.id,...(record.classification==='first-party'
+      ? record.historicalProvenance ? {sourceRevision:record.sourceRevision,releaseConfigDigest:record.releaseConfigDigest,historicalProvenance:record.historicalProvenance}
+        : {sourceRevision:native.source?.connectedRepository?.revision,releaseConfigDigest:native.substitutions?._RELEASE_CONFIG_DIGEST}:{})}];
   }));
 }
 
@@ -105,8 +112,18 @@ export async function bindSameCaptureComponent({template,input,captureBundle,che
   assert(captureBundle.kind==='cloud-native-custody-capture-bundle-v1'&&captureBundle.executorCommit===input.executorCommit,'Same-job capture source changed');
   const hub=capture.captures.find(row=>row.release==='veyviz-staging');assert(hub,'Current Hub capture missing');
   const live=JSON.parse(readPin(hub.pins.values));
+  if(selection.retainedBaselineOrigins){
+    assert(hub.revision===selection.retainedBaselineOrigins.baseline.revision,'Fresh retained baseline revision changed');
+    selection.retainedBaselineOrigins.baseline={revision:hub.revision,values:hub.pins.values,manifest:hub.pins.manifest,hooks:hub.pins.hooks};
+    if(selection.dashboardRuntimeActivation)selection.dashboardRuntimeActivation.baseline=structuredClone(selection.retainedBaselineOrigins.baseline);
+    assertRetainedBaselineDescriptor(selection,readPin);
+  }
+  if(lane==='dashboardConfig')return {selection,runtimeInputs:structuredClone(template.runtimeInputs),originSets:structuredClone(template.originSets)};
   const nativeMap=new Map(template.originSets.flatMap(set=>set.nativeBuilds).map(ref=>[JSON.parse(readPin(ref)).id,ref]));
-  const qualified=checker.unsignedNativeOrigins({originSets:template.originSets});
+  const qualified=checker.unsignedNativeOrigins({originSets:template.originSets,
+    ...(selection.retainedBaselineOrigins ? {retainedBaselineOrigins:selection.retainedBaselineOrigins,
+      currentApplicationImageReuse:template.selectedImages.currentApplicationImageReuse,
+      dashboardRuntimeActivation:template.selectedImages.dashboardRuntimeActivation} : {})});
   const inventory={revision:hub.revision,images:currentNativeInventory(live,qualified,nativeMap,readPin)};
   const inventoryPin=write('current-image-inventory.actual.json',inventory);
   const workloadList=JSON.parse(readPin(capture.native.workloads));assert(Array.isArray(workloadList.items),'Actual complete workload list required');
@@ -296,7 +313,7 @@ export async function prepareComponentCloudRuntime(input,captureBundle,rootOut) 
     ? dashboardRuntimeValues(cloneFreshRuntime(live),selection.dashboardRuntimeActivation,readHistoricalPin) : cloneFreshRuntime(live));
   const originalRun=input.issuanceInputs.originalRun,original=json(originalRun);
   const iteration={schema:1,kind:'unsigned-staging-runtime-iteration-v1',rootReviewed:false,attempt:lease.attempt,expiresAt:lease.hardDeadlineUtc,runId:original.runId,project:'veyviz-staging',originalSourceCommit:original.source.commit,originalConfigDigest:original.config.digest,originalRun,executorCommit:input.executorCommit,reviewedSourceIntegration:structuredClone(selection.reviewedSourceIntegration),runtimeStageAdmission:stage,runtimeInputs:structuredClone(binding.runtimeInputs),originSets:structuredClone(binding.originSets),dependencyScanning:'deferred-until-all-133',imageSigning:'deferred-until-all-133'};
-  for(const name of [...descriptorNames,'operationsBootstrapAddition','reportsSeccompProvisioning'])if(Object.hasOwn(selection,name))iteration[name]=structuredClone(selection[name]);
+  for(const name of [...descriptorNames,'operationsBootstrapAddition','reportsSeccompProvisioning','retainedBaselineOrigins'])if(Object.hasOwn(selection,name))iteration[name]=structuredClone(selection[name]);
   checker.unsignedNativeOrigins(iteration);
   selection.unsignedIteration=write(rootOut+'/unsigned-iteration.actual.json',iteration);
   const packet={schema:1,kind:'focused-runtime-custody-draft-awaiting-native-render',preparedOnly:true,rootReviewed:false,runId:original.runId,project:'veyviz-staging',region:'asia-south1',cluster:'veyviz-staging-gke-asia-south1',namespace:'veyviz-staging',release:'veyviz-staging',preserveAdminRuntime:true,runtimeValues,chart:{path:repo+'/deploy/helm/veyviz-hub',files:checker.chartFiles(repo+'/deploy/helm/veyviz-hub')},originalRun,originalSourceCommit:original.source.commit,originalConfigDigest:original.config.digest,hub:{...hub,candidateResourcesSha256:'0'.repeat(64)},tailscale:tail,turnReconcileNonce:live.machineIngress.turnTcpProxy.reconcileNonce,mongoRolloutNonce:live.mongodb.auth.rolloutNonce,selectedImages:selection};
@@ -335,6 +352,7 @@ export async function assertComponentPrepared(preparation,packet,iteration) {
   equal(iteration.runtimeInputs,binding.runtimeInputs,'Prepared component runtime inputs changed');
   equal(iteration.originSets,binding.originSets,'Prepared maintained native origins changed');
   equal(iteration.reviewedSourceIntegration,packet.selectedImages.reviewedSourceIntegration,'Iteration maintenance source review changed');
+  equal(iteration.retainedBaselineOrigins,packet.selectedImages.retainedBaselineOrigins,'Iteration retained baseline authority changed');
   for(const name of descriptorNames)equal(iteration[name],packet.selectedImages[name],'Iteration typed component authority changed');
   if (packet.selectedImages.dashboardRuntimeActivation) {
     const live=json(packet.hub.values);

@@ -1,4 +1,5 @@
 import { assertReportsSeccompResourceCopies } from './reports-seccomp-resource-admission.mjs';
+import {assertRetainedBaselineDescriptor, assertRetainedBaselinePacket, qualifyRetainedOrigin} from './retained-baseline-origins.mjs';
 import {DASHBOARD_ACTIVATION_KIND, DASHBOARD_WORKLOADS, assertDashboardActivationDescriptor, assertDashboardActivationPacket,
   assertDashboardOperationBudget, dashboardRuntimeValues, assertDashboardResourceCopies} from './dashboard-runtime-activation.mjs';
 import {CURRENT_APPLICATION_KIND, CURRENT_APPLICATION_KEYS, CURRENT_APPLICATION_WORKLOADS, assertCurrentApplicationDescriptor,
@@ -1725,6 +1726,7 @@ export function checkSelectedCustody(packet) {
 }
 
 export function unsignedNativeOrigins(iteration) {
+  const retainedDescriptor = assertRetainedBaselineDescriptor(iteration, readPin);
   assert(
     Array.isArray(iteration.originSets) && iteration.originSets.length > 0,
     'Pinned native origin sets required',
@@ -1765,6 +1767,13 @@ export function unsignedNativeOrigins(iteration) {
         actual?.length === 1 && actual[0].digest === record.imageRef.slice(split + 1),
         'Native origin digest mismatch',
       );
+      const retained = record.classification === 'first-party' ? qualifyRetainedOrigin(iteration, record, native, readPin, retainedDescriptor) : null;
+      if (retained) {
+        const prior = qualified.get(record.imageRef);
+        if (prior) requireEqual(canonical(prior), canonical(retained), 'Conflicting retained native origin');
+        qualified.set(record.imageRef, retained);
+        continue;
+      }
       const source = native.substitutions?._SOURCE_REVISION;
       assert(/^[a-f0-9]{40}$/.test(source), 'Actual native source revision required');
       if (record.classification === 'mirrored-support') {
@@ -1946,6 +1955,7 @@ export function assertUnsignedIteration(packet, iteration) {
   requireEqual(iteration.ordinaryComponentReuse, packet.selectedImages.ordinaryComponentReuse, 'Unsigned ordinary image scope changed');
   requireEqual(iteration.dashboardRuntimeActivation, packet.selectedImages.dashboardRuntimeActivation, 'Unsigned Dashboard configuration authority changed');
   requireEqual(iteration.currentApplicationImageReuse, packet.selectedImages.currentApplicationImageReuse, 'Unsigned current application image authority changed');
+  assertRetainedBaselinePacket(packet, iteration, readPin, resourceHash);
   requireEqual(iteration.reviewedSourceIntegration, packet.selectedImages.reviewedSourceIntegration, 'Unsigned ordinary source review changed');
   assertOrdinaryOperationBudget(packet.selectedImages, {iteration});
   assertDashboardOperationBudget(packet.selectedImages, {iteration});

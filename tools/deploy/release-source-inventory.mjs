@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 // Source-only custody: runtime effect authority remains in each typed component resolver.
-export const RELEASE_APPLICATION_SOURCE = '6a78294b775e8fa891b6b9fe0d625a788acbf04f';
+export const RELEASE_APPLICATION_SOURCE = '5d2d6d48629fece7b465a2b8458f86c935b5d3c0';
 export const releaseIntegrationControlFiles = Object.freeze([
   "cloudbuild.staging-runtime-controls.yaml",
   "cloudbuild.staging-runtime.yaml",
@@ -42,6 +42,7 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "tools/deploy/dashboard-runtime-scoping.test.mjs",
   "tools/deploy/gateway-component-reuse.mjs",
   "tools/deploy/gateway-component-reuse.test.mjs",
+  "tools/deploy/generate-image-signing-manifest.mjs",
   "tools/deploy/helm-runtime-bundle-parity.test.mjs",
   "tools/deploy/helm-runtime-chart.test.mjs",
   "tools/deploy/home-component-reuse.mjs",
@@ -65,6 +66,8 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "tools/deploy/reports-seccomp-custody.test.mjs",
   "tools/deploy/reports-seccomp-resource-admission.mjs",
   "tools/deploy/reports-seccomp-resource-admission.test.mjs",
+  "tools/deploy/retained-baseline-origins.mjs",
+  "tools/deploy/retained-baseline-origins.test.mjs",
   "tools/deploy/topology-analytics-component-reuse.mjs",
   "tools/deploy/topology-analytics-component-reuse.test.mjs",
 ]);

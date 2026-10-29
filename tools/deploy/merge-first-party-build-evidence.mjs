@@ -111,7 +111,10 @@ function collectReused(reuse, expectedRegistry) {
       issues.push(`reuse image ${key} is outside the release registry`);
       continue;
     }
-    if (!SOURCE_REVISION.test(String(entry?.from ?? ''))) {
+    const historical = entry.historicalProvenance;
+    const archived = historical?.kind === 'qualified-source-archive-v1' && historical.nativeBuild && historical.qualification &&
+      /^gs:\/\/.+#\d+$/.test(historical.sourceGenerationUri ?? '') && /^[a-f0-9]{64}$/.test(historical.sourceArchiveSha256 ?? '');
+    if (!SOURCE_REVISION.test(String(entry?.from ?? '')) && !(archived && entry.from === null)) {
       issues.push(`reuse image ${key} carries no source revision`);
       continue;
     }
@@ -119,8 +122,9 @@ function collectReused(reuse, expectedRegistry) {
       entry: { name: `${entry.repository}:reused`, digest: entry.digest },
       origin: {
         buildId: String(entry.originBuildId ?? ''),
-        sourceRevision: String(entry.from),
-        releaseConfigDigest: String(entry.releaseConfigDigest ?? ''),
+        sourceRevision: archived ? null : String(entry.from),
+        releaseConfigDigest: archived ? null : String(entry.releaseConfigDigest ?? ''),
+        ...(historical ? {historicalProvenance: historical} : {}),
       },
     });
   }

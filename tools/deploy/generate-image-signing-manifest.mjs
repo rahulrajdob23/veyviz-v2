@@ -34,8 +34,12 @@ export function buildImageSigningManifest({ firstPartyBuild, externalBuild, exte
       imageRef: `${repository(entry.name)}@${entry.digest}`,
       classification: 'first-party',
       originBuildId: firstPartyBuild.imageOrigins?.[key]?.buildId ?? firstPartyBuild.id ?? '',
-      sourceRevision: firstPartyBuild.imageOrigins?.[key]?.sourceRevision ?? '',
-      releaseConfigDigest: firstPartyBuild.imageOrigins?.[key]?.releaseConfigDigest ?? '',
+      sourceRevision: firstPartyBuild.imageOrigins?.[key]?.historicalProvenance?.kind === 'qualified-source-archive-v1'
+        ? null : firstPartyBuild.imageOrigins?.[key]?.sourceRevision ?? '',
+      releaseConfigDigest: firstPartyBuild.imageOrigins?.[key]?.historicalProvenance?.kind === 'qualified-source-archive-v1'
+        ? null : firstPartyBuild.imageOrigins?.[key]?.releaseConfigDigest ?? '',
+      ...(firstPartyBuild.imageOrigins?.[key]?.historicalProvenance
+        ? {historicalProvenance: firstPartyBuild.imageOrigins[key].historicalProvenance} : {}),
       mirroredSource: 'NONE',
     });
   }
