@@ -88,15 +88,15 @@ def patch_topology_recordings_chart(original, repair):
 
 
 def prepare_scoped_runtime(config, output):
-    dashboard, current5 = config.get('dashboardRuntimeOnly', False), config.get('currentApplicationFiveOnly', False)
-    assert type(dashboard) is bool and type(current5) is bool and dashboard != current5
+    dashboard, current5, analytics = config.get('dashboardRuntimeOnly', False), config.get('currentApplicationFiveOnly', False), config.get('analyticsOnly', False)
+    assert all(type(flag) is bool for flag in [dashboard, current5, analytics]) and sum([dashboard, current5, analytics]) == 1
     assert not any(config.get(key, False) for key in ['alertsWorkspace', 'heldFiveOnly', 'reportsOwnerSummaryOnly', 'archiveOwnerClosure', 'bundleOnly', 'jpegPreviewRepair', 'iamOnly', 'gatewayOnly', 'webOnly', 'alertsOnly', 'topologyOnly'])
     assert config['rootReviewed'] is True and config['runtimeEffectsAuthorized'] is True and all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
     repo = Path(config['repo']).resolve()
     spec = importlib.util.spec_from_file_location('scoped_mobile_control', repo / CONTROL)
     control = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(control)
-    kind = control.DASHBOARD_RUNTIME_KIND if dashboard else control.CURRENT_APPLICATION_FIVE_KIND
+    kind = control.DASHBOARD_RUNTIME_KIND if dashboard else control.ANALYTICS_ONLY_KIND if analytics else control.CURRENT_APPLICATION_FIVE_KIND
     runtime_kind, effect, profile, flag = control.SCOPED_RUNTIME_PROFILES[kind]
     head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
     assert head == config['expectedExecutorRevision'] and re.fullmatch('[a-f0-9]{40}', head)
@@ -136,17 +136,18 @@ def prepare_scoped_runtime(config, output):
     public_key = Path(config['retentionPublicKeyPath']).read_bytes()
     assert public_key.startswith(b'-----BEGIN PUBLIC KEY-----') and b'PRIVATE KEY' not in public_key
     images, provider_raw = {}, None
-    if current5:
+    services = control.ANALYTICS_ONLY_SERVICES if analytics else control.CURRENT_APPLICATION_FIVE_SERVICES
+    if current5 or analytics:
         provider_raw = Path(config['providerPath']).read_bytes()
         provider = json.loads(provider_raw)
-        anchor = re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        anchor = control.ANALYTICS_ONLY_SOURCE if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
         image_steps = [s['id'] for s in provider['steps']]
-        for service in control.CURRENT_APPLICATION_FIVE_SERVICES:
+        for service in services:
             matches = [i for i in provider['results']['images'] if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
             assert len(matches) == 1
-            images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': anchor, 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': image_steps, 'qualifiedImageServices': control.CURRENT_APPLICATION_FIVE_SERVICES.copy()}
-        control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images)
-    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
+            images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': anchor, 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': image_steps, 'qualifiedImageServices': services.copy()}
+        control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images, analytics_only=analytics)
+    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.ANALYTICS_ONLY_SLOTS if analytics else control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
     if dashboard:
         rows = []
         for name in control.SCOPED_TEMPLATE_NAMES:
@@ -161,7 +162,7 @@ def prepare_scoped_runtime(config, output):
                 after = text.replace(control.SCOPED_INDEX_EXPRESSION, control.SCOPED_INDEX_RETAINED_EXPRESSION, 1).encode()
             rows.append({'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'sourceSha256': sha(committed), 'data': base64.b64encode(after).decode()})
         runtime['configuration'] = {'kind': 'closed-dashboard-runtime-configuration-v1', 'tenantId': 'gated-community', 'siteId': 'aluva-ekm', 'settings': {'streamEnabled': '1', 'trialScope': 'gated-community:aluva-ekm', 'exactCrossingEnabled': 'true'}, 'config': read(config['exactConfigPath']), 'templates': rows}
-    else:
+    elif current5:
         name = 'templates/keycloak-prod-bootstrap.yaml'
         before = base64.b64decode(templates[name]['data'], validate=True)
         text = before.decode()
@@ -187,8 +188,8 @@ def prepare_scoped_runtime(config, output):
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
-    if current5:
-        for service in control.CURRENT_APPLICATION_FIVE_SERVICES:
+    if current5 or analytics:
+        for service in services:
             files['qualified-build.' + service + '.original.json'] = provider_raw
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
     capsule = encoded({'kind': 'qualified-scoped-runtime-capsule-members-v1', 'executorRevision': head, 'files': members})
@@ -218,7 +219,7 @@ def prepare_scoped_runtime(config, output):
     request_raw = encoded(request)
     suffix = '.actual.json' if source_generation != 'ROOT_REQUIRED' else '.ROOT_REQUIRED.json'
     immutable(output / ('cloud-request' + suffix), request_raw)
-    plain_update = {'profile': profile, 'baselineRevision': runtime['baselineRevision'], 'images': runtime['images'], **({'configuration': runtime['configuration']} if dashboard else {'hookImageRetention': runtime['hookImageRetention']})}
+    plain_update = {'profile': profile, 'baselineRevision': runtime['baselineRevision'], 'images': runtime['images'], **({'configuration': runtime['configuration']} if dashboard else {} if analytics else {'hookImageRetention': runtime['hookImageRetention']})}
     manifest = {'kind': 'qualified-' + profile + '-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': plain_update, 'runtimeGuard': {'path': 'guard-scoped-runtime.py', 'sha256': sha(guard)}, 'controlFiles': members, 'requestStepSha256': [sha(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     manifest_raw = encoded(manifest)
     manifest_path = output / ('source-manifest' + suffix)
@@ -239,7 +240,7 @@ def prepare_scoped_runtime(config, output):
 
 
 def main(config, output):
-    if config.get('dashboardRuntimeOnly', False) or config.get('currentApplicationFiveOnly', False):
+    if config.get('dashboardRuntimeOnly', False) or config.get('currentApplicationFiveOnly', False) or config.get('analyticsOnly', False):
         return prepare_scoped_runtime(config, output)
     workspace = config.get('alertsWorkspace')
     workspace_mode = workspace is not None

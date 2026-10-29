@@ -74,9 +74,16 @@ DASHBOARD_RUNTIME_KIND = 'qualified-dashboard-runtime-configuration-cloud-submis
 DASHBOARD_RUNTIME_EFFECT = 'dashboard-runtime-configuration'
 CURRENT_APPLICATION_FIVE_KIND = 'qualified-current-application-five-image-only-cloud-submission-v1'
 CURRENT_APPLICATION_FIVE_EFFECT = 'current-application-five-image-only'
+ANALYTICS_ONLY_KIND = 'qualified-analytics-only-image-cloud-submission-v1'
+ANALYTICS_ONLY_EFFECT = 'analytics-only-image'
+ANALYTICS_ONLY_SOURCE = 'ff33954c458a78d04dc4323ae9eca51f2718a0b7'
+ANALYTICS_ONLY_PROVENANCE_SHA256 = '2b9dc23078c407bd2b83efdd735be9d0d3f8de7213d016c4e91ab9d41be31a72'
+ANALYTICS_ONLY_SERVICES = ['analytics-service']
+ANALYTICS_ONLY_SLOTS = [{'part': 'manifest', 'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service', 'service': 'analytics-service'}]
 SCOPED_RUNTIME_PROFILES = {
     DASHBOARD_RUNTIME_KIND: ('dashboard-runtime-configuration-update-v1', DASHBOARD_RUNTIME_EFFECT, 'dashboard-runtime', 'DASHBOARD_RUNTIME_CONFIG_ONLY'),
     CURRENT_APPLICATION_FIVE_KIND: ('current-application-five-image-update-v1', CURRENT_APPLICATION_FIVE_EFFECT, 'current-application-five', 'CURRENT_APPLICATION_FIVE_IMAGE_ONLY'),
+    ANALYTICS_ONLY_KIND: ('analytics-only-image-update-v1', ANALYTICS_ONLY_EFFECT, 'analytics-only', 'ANALYTICS_IMAGE_ONLY'),
 }
 CURRENT_APPLICATION_FIVE_SERVICES = ['topology-service', 'analytics-service', 'api-gateway', 'web', 'reports-service']
 CURRENT_APPLICATION_FIVE_SLOTS = [
@@ -1372,7 +1379,7 @@ finally:
 '''.replace('@PROFILE_FLAG@', matches[0][3]).replace('@PROFILE@', profile)).encode()
 
 
-def validate_scoped_native(native, build_id, step_ids, source_revision, images=None):
+def validate_scoped_native(native, build_id, step_ids, source_revision, images=None, analytics_only=False):
     require(type(native) is dict and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', build_id or '') and native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS', 'SCOPED_ACTUAL_NATIVE_REQUIRED')
     require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt', 'evidenceType', 'imageOrigins', 'sourceControlOnly']), 'SCOPED_SYNTHETIC_NATIVE_REFUSED')
     connected = native.get('source', {}).get('connectedRepository', {})
@@ -1383,7 +1390,12 @@ def validate_scoped_native(native, build_id, step_ids, source_revision, images=N
     substitutions = native.get('substitutions') or {}
     require('_SOURCE_REVISION' not in substitutions or substitutions['_SOURCE_REVISION'] == source_revision, 'SCOPED_NATIVE_SUBSTITUTION_CHANGED')
     if images is not None:
-        require(substitutions.get('_SOURCE_REVISION') == source_revision and all(s.get('allowFailure', False) is False for s in steps), 'SCOPED_IMAGE_SOURCE_OR_FAILURE_ALLOWANCE_CHANGED')
+        if analytics_only:
+            require(source_revision == ANALYTICS_ONLY_SOURCE and set(images) == set(ANALYTICS_ONLY_SERVICES) and step_ids == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_EXACT_NATIVE_RECIPE_REQUIRED')
+            first = steps[0]
+            args = first.get('args', [])
+            require(first.get('name') == 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee' and first.get('entrypoint') == 'bash' and len(args) == 2 and args[0] == '-ceu' and isinstance(args[1], str) and digest(args[1].encode()) == ANALYTICS_ONLY_PROVENANCE_SHA256, 'ANALYTICS_ONLY_EXACT_SOURCE_PROOF_REQUIRED')
+        require((analytics_only or substitutions.get('_SOURCE_REVISION') == source_revision) and all(s.get('allowFailure', False) is False for s in steps), 'SCOPED_IMAGE_SOURCE_OR_FAILURE_ALLOWANCE_CHANGED')
         rows = native.get('results', {}).get('images', [])
         expected = {'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key: image['toDigest'] for key, image in images.items()}
         require(len(rows) == len(expected) and {row.get('name', '').split('@')[0].split(':')[0]: row.get('digest') for row in rows} == expected, 'SCOPED_EXACT_NATIVE_IMAGES_REQUIRED')
@@ -1437,8 +1449,10 @@ def validate_scoped_configuration(configuration, repo):
 def validate_scoped_runtime(runtime, profile, repo):
     fields = set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized qualification retention'.split())
     dashboard = profile == 'dashboard-runtime'
-    require(type(runtime) is dict and set(runtime) == fields | ({'configuration'} if dashboard else {'hookImageRetention'}), 'SCOPED_RUNTIME_FIELDS_REFUSED')
-    require(runtime['kind'] == ('dashboard-runtime-configuration-update-v1' if dashboard else 'current-application-five-image-update-v1') and type(runtime['baselineRevision']) is int and runtime['baselineRevision'] > 0, 'SCOPED_RUNTIME_KIND_OR_BASELINE_REFUSED')
+    analytics = profile == 'analytics-only'
+    require(profile in ['dashboard-runtime', 'current-application-five', 'analytics-only'], 'SCOPED_PROFILE_REFUSED')
+    require(type(runtime) is dict and set(runtime) == fields | ({'configuration'} if dashboard else set() if analytics else {'hookImageRetention'}), 'SCOPED_RUNTIME_FIELDS_REFUSED')
+    require(runtime['kind'] == ('dashboard-runtime-configuration-update-v1' if dashboard else 'analytics-only-image-update-v1' if analytics else 'current-application-five-image-update-v1') and type(runtime['baselineRevision']) is int and runtime['baselineRevision'] >= (227 if analytics else 1), 'SCOPED_RUNTIME_KIND_OR_BASELINE_REFUSED')
     require(runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False, 'SCOPED_PROVIDER_OR_SEND_REFUSED')
     require(set(runtime['baseline']) == {'valuesSha256', 'manifestSha256', 'hooksSha256', 'chartSha256'} and all(is_hash(h) for h in runtime['baseline'].values()), 'SCOPED_BASELINE_HASHES_REQUIRED')
     lease = runtime['lease']
@@ -1456,10 +1470,15 @@ def validate_scoped_runtime(runtime, profile, repo):
         require(runtime['images'] == {} and runtime['slots'] == [], 'DASHBOARD_CANNOT_REPLACE_IMAGES')
         validate_scoped_configuration(runtime['configuration'], repo)
     else:
-        require(set(runtime['images']) == set(CURRENT_APPLICATION_FIVE_SERVICES) and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in CURRENT_APPLICATION_FIVE_SLOTS), 'CURRENT_FIVE_EXACT_IMAGES_AND_SEVEN_SLOTS_REQUIRED')
+        services, expected_slots = (ANALYTICS_ONLY_SERVICES, ANALYTICS_ONLY_SLOTS) if analytics else (CURRENT_APPLICATION_FIVE_SERVICES, CURRENT_APPLICATION_FIVE_SLOTS)
+        require(set(runtime['images']) == set(services) and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in expected_slots), 'ANALYTICS_ONLY_EXACT_IMAGE_AND_SLOT_REQUIRED' if analytics else 'CURRENT_FIVE_EXACT_IMAGES_AND_SEVEN_SLOTS_REQUIRED')
         fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
         for image in runtime['images'].values():
             require(type(image) is dict and set(image) == fields and all(re.fullmatch('sha256:[a-f0-9]{64}', image.get(k, '')) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['imageSourceRevision'], 40) and is_hash(image['qualifiedBuildSha256']), 'CURRENT_FIVE_IMAGE_BINDING_REFUSED')
+            if analytics:
+                require(image['imageSourceRevision'] == ANALYTICS_ONLY_SOURCE and image['qualifiedImageServices'] == ANALYTICS_ONLY_SERVICES and image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_SOURCE_AND_NATIVE_RECIPE_REQUIRED')
+        if analytics:
+            return runtime
         retention = runtime['hookImageRetention']
         require(type(retention) is dict and set(retention) == {'kind', 'template'} and retention['kind'] == 'retain-current-five-hook-images-v1', 'CURRENT_FIVE_HOOK_RETENTION_REQUIRED')
         row = retention['template']
@@ -1475,24 +1494,26 @@ def validate_scoped_mobile_profile(admission, qualification, checks, repo):
     require(set(admission) == common and set(qualification) == {'buildId', 'proofPath', 'proofSha256'} and admission['effectType'] == SCOPED_RUNTIME_PROFILES[admission['kind']][1] and admission['qualificationMethod'] is None, 'SCOPED_CLOSED_ADMISSION_REQUIRED')
     require(admission['buildServiceAccount'] == SCOPED_STAGING_ACCOUNT and all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'SCOPED_EXISTING_IDENTITY_AND_EFFECTS_REQUIRED')
     update = admission['imageUpdate']
-    require(type(update) is dict and set(update) == set('profile baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'configuration'} if profile == 'dashboard-runtime' else {'hookImageRetention'}) and update['profile'] == profile, 'SCOPED_UPDATE_FIELDS_REFUSED')
+    require(type(update) is dict and set(update) == set('profile baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'configuration'} if profile == 'dashboard-runtime' else set() if profile == 'analytics-only' else {'hookImageRetention'}) and update['profile'] == profile, 'SCOPED_UPDATE_FIELDS_REFUSED')
     runtime = validate_scoped_runtime(fresh_json(fresh_bytes(update['runtimeInput'])), profile, repo)
     require(runtime['baselineRevision'] == update['baselineRevision'] and runtime['lease']['issuedAt'] == admission['issuedAt'] and runtime['expiresAt'] == admission['completeNotAfter'], 'SCOPED_RUNTIME_LEASE_OR_BASELINE_CHANGED')
     require(runtime['qualification'] == {'buildId': qualification['buildId'], 'sha256': qualification['proofSha256'], 'sourceRevision': admission['executorSourceRevision'], 'stepIds': update['checksStepIds']}, 'SCOPED_QUALIFICATION_JOIN_CHANGED')
     validate_scoped_native(checks, qualification['buildId'], update['checksStepIds'], admission['executorSourceRevision'])
     images = update['images']
     require(type(images) is dict and set(images) == set(runtime['images']), 'SCOPED_IMAGE_INVENTORY_CHANGED')
-    if profile == 'current-application-five':
-        require(update['hookImageRetention'] == runtime['hookImageRetention'], 'CURRENT_FIVE_HOOK_RETENTION_BINDING_CHANGED')
-        anchor = re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+    if profile in ['current-application-five', 'analytics-only']:
+        if profile == 'current-application-five':
+            require(update['hookImageRetention'] == runtime['hookImageRetention'], 'CURRENT_FIVE_HOOK_RETENTION_BINDING_CHANGED')
+        anchor = ANALYTICS_ONLY_SOURCE if profile == 'analytics-only' else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        services = ANALYTICS_ONLY_SERVICES if profile == 'analytics-only' else CURRENT_APPLICATION_FIVE_SERVICES
         primary = None
         for service, image in images.items():
             require(set(image) == set(runtime['images'][service]) | {'providerNative'}, 'CURRENT_FIVE_PROVIDER_FIELDS_CHANGED')
-            require({k: v for k, v in image.items() if k != 'providerNative'} == runtime['images'][service] and image['imageSourceRevision'] == anchor and image['qualifiedImageServices'] == CURRENT_APPLICATION_FIVE_SERVICES, 'CURRENT_FIVE_RUNTIME_IMAGE_CHANGED')
+            require({k: v for k, v in image.items() if k != 'providerNative'} == runtime['images'][service] and image['imageSourceRevision'] == anchor and image['qualifiedImageServices'] == services, 'CURRENT_FIVE_RUNTIME_IMAGE_CHANGED')
             raw = fresh_bytes(image['providerNative'])
             require(digest(raw) == image['qualifiedBuildSha256'], 'CURRENT_FIVE_NATIVE_BYTES_CHANGED')
             native = fresh_json(raw)
-            validate_scoped_native(native, image['qualifiedBuildId'], image['qualifiedStepIds'], anchor, runtime['images'])
+            validate_scoped_native(native, image['qualifiedBuildId'], image['qualifiedStepIds'], anchor, runtime['images'], analytics_only=profile == 'analytics-only')
             if primary is None:
                 primary = raw
             require(raw == primary, 'CURRENT_FIVE_SINGLE_ACTUAL_NATIVE_REQUIRED')
@@ -1503,7 +1524,7 @@ def validate_scoped_mobile_profile(admission, qualification, checks, repo):
     expected = {'profile': profile, 'baselineRevision': update['baselineRevision'], 'images': runtime['images']}
     if profile == 'dashboard-runtime':
         expected['configuration'] = runtime['configuration']
-    else:
+    elif profile == 'current-application-five':
         expected['hookImageRetention'] = runtime['hookImageRetention']
     require(manifest['imageUpdate'] == expected, 'SCOPED_SOURCE_SCOPE_CHANGED')
     directory = Path(update['runtimeInput']['path']).resolve().parent
