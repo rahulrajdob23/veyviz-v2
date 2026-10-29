@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 // Source-only custody: runtime effect authority remains in each typed component resolver.
-export const RELEASE_APPLICATION_SOURCE = 'a62b651e99271d291988a9ba4d2e88ea1ffab867';
+export const RELEASE_APPLICATION_SOURCE = '0bfa732ec31a5dd2f81839ec14b99138011772f8';
 export const releaseIntegrationControlFiles = Object.freeze([
   "cloudbuild.staging-runtime-controls.yaml",
   "cloudbuild.staging-runtime.yaml",
@@ -35,12 +35,15 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "tools/deploy/cloud-runtime/prepare-cloud-runtime.mjs",
   "tools/deploy/cloud-runtime/render-cloud-runtime.mjs",
   "tools/deploy/cloud-runtime/review-cloud-runtime.mjs",
+  "tools/deploy/current-application-image-reuse.mjs",
+  "tools/deploy/current-application-image-reuse.test.mjs",
   "tools/deploy/dashboard-runtime-activation.mjs",
   "tools/deploy/dashboard-runtime-activation.test.mjs",
   "tools/deploy/dashboard-runtime-scoping.test.mjs",
   "tools/deploy/gateway-component-reuse.mjs",
   "tools/deploy/gateway-component-reuse.test.mjs",
   "tools/deploy/helm-runtime-bundle-parity.test.mjs",
+  "tools/deploy/helm-runtime-chart.test.mjs",
   "tools/deploy/home-component-reuse.mjs",
   "tools/deploy/home-component-reuse.test.mjs",
   "tools/deploy/identity-component-reuse.mjs",
@@ -48,6 +51,9 @@ export const releaseIntegrationControlFiles = Object.freeze([
   "tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1",
   "tools/deploy/invoke-veyviz-product-greenfield-deploy.test.mjs",
   "tools/deploy/merge-first-party-build-evidence.mjs",
+  "tools/deploy/narrow-runtime-operation-budget.json",
+  "tools/deploy/narrow-runtime-operation-budget.mjs",
+  "tools/deploy/narrow-runtime-operation-budget.test.mjs",
   "tools/deploy/ordinary-component-reuse.mjs",
   "tools/deploy/ordinary-component-reuse.test.mjs",
   "tools/deploy/release-source-inventory.mjs",

@@ -10,8 +10,9 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const fixture=()=>{
   const executorCommit=git(['rev-parse','HEAD']).toString().trim();
   const sourceControl={imageSourceCommit:'400a92a6420b3aa30bbd863b5aca9210836048e7',executorCommit,allowedFiles:[...releaseIntegrationControlFiles],fileHashes:Object.fromEntries(releaseIntegrationControlFiles.map(name=>[name,sha(git(['show',executorCommit+':'+name]))]))};
-  const anchor=git(['rev-parse','951a0fb46']).toString().trim();
-  return {sourceControl,reportsComponentReuse:{kind:'reports-application-component-reuse-v1',reportsSourceCommit:'09ec291c8c68ffe5c8ccf1eaa25f6dda3281fef6',maintenanceSourceAnchor:anchor},reviewedSourceIntegration:{kind:'audited-reports-application-maintenance-source-v1',rootReviewed:true,expiresAt:new Date(Date.now()+60000).toISOString(),sourceAnchor:anchor,executorCommit,sourceControl:structuredClone(sourceControl)}};
+  return {sourceControl,reviewedSourceIntegration:{kind:'audited-release-maintenance-source-v1',rootReviewed:true,
+    expiresAt:new Date(Date.now()+60000).toISOString(),sourceAnchor:RELEASE_APPLICATION_SOURCE,executorCommit,
+    sourceControl:structuredClone(sourceControl)}};
 };
 
 test('actual published Cloud checkout satisfies exact reviewed source-only inventory',()=>{

@@ -1,0 +1,9 @@
+{
+  "kind": "narrow-staging-runtime-operation-budget-v1",
+  "rootReviewed": true,
+  "helmTimeoutSeconds": 1800,
+  "rollbackTimeoutSeconds": 1800,
+  "readbackBudgetSeconds": 600,
+  "closureReserveSeconds": 90,
+  "maximumLeaseSeconds": 5400
+}

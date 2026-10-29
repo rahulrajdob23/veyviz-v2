@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {assertHeldReportsOperationBudget} from './topology-analytics-component-reuse.mjs';
+import {assertNarrowRuntimeOperationBudget} from './narrow-runtime-operation-budget.mjs';
 
 export const DASHBOARD_ACTIVATION_KIND = 'dashboard-retained-images-configuration-runtime-follow-up';
 export const DASHBOARD_WORKLOADS = ['analytics-service', 'api-gateway-alerts', 'api-gateway-core'];
-const descriptors = ['homeComponentReuse', 'identityComponentReuse', 'ordinaryComponentReuse', 'reportsSeccompProvisioning',
+const descriptors = ['currentApplicationImageReuse', 'homeComponentReuse', 'identityComponentReuse', 'ordinaryComponentReuse', 'reportsSeccompProvisioning',
   'topologyAnalyticsComponentReuse', 'gatewayComponentReuse', 'reportsContainmentHold', 'reportsComponentReuse',
   'operationsBootstrapAddition', 'bootstrapRetirement'];
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
@@ -42,11 +42,7 @@ export function assertDashboardActivationDescriptor(selection, {now = Date.now()
 }
 
 export function assertDashboardOperationBudget(selection, options = {}) {
-  const descriptor = selection.dashboardRuntimeActivation;
-  if (!descriptor) return null;
-  const iteration = options.iteration;
-  return assertHeldReportsOperationBudget({...selection, reportsContainmentHold: descriptor}, {...options,
-    iteration: iteration && {...iteration, reportsContainmentHold: iteration.dashboardRuntimeActivation}});
+  return selection.dashboardRuntimeActivation ? assertNarrowRuntimeOperationBudget(selection, options) : null;
 }
 
 export function dashboardRuntimeValues(live, descriptor, readPin) {

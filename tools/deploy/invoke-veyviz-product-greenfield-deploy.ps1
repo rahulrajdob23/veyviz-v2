@@ -2581,13 +2581,20 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $hold=$custody.selectedImages.PSObject.Properties['reportsContainmentHold']
   $identityBudget=$custody.selectedImages.PSObject.Properties['identityComponentReuse']
   $homeBudget=$custody.selectedImages.PSObject.Properties['homeComponentReuse']
-  if(@($homeBudget,$ordinaryBudget,$identityBudget,$hold|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
-  $budgetOwner=if($homeBudget){'homeComponentReuse'}elseif($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
-  if($homeBudget){$hold=$homeBudget}elseif($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
+  $dashboardBudget=$custody.selectedImages.PSObject.Properties['dashboardRuntimeActivation']
+  $applicationBudget=$custody.selectedImages.PSObject.Properties['currentApplicationImageReuse']
+  if(@($homeBudget,$ordinaryBudget,$identityBudget,$hold,$dashboardBudget,$applicationBudget|Where-Object {$null-ne$_}).Count-gt1){throw 'Competing typed operation budgets refused'}
+  $narrowBudget = ($null -ne $dashboardBudget) -or ($null -ne $applicationBudget)
+  $budgetOwner=if($dashboardBudget){'dashboardRuntimeActivation'}elseif($applicationBudget){'currentApplicationImageReuse'}elseif($homeBudget){'homeComponentReuse'}elseif($identityBudget){'identityComponentReuse'}elseif($ordinaryBudget){'ordinaryComponentReuse'}else{'reportsContainmentHold'}
+  if($dashboardBudget){$hold=$dashboardBudget}elseif($applicationBudget){$hold=$applicationBudget}elseif($homeBudget){$hold=$homeBudget}elseif($identityBudget){$hold=$identityBudget}elseif($ordinaryBudget){$hold=$ordinaryBudget}
   if(-not $hold){return '30m'}
   $budget=$hold.Value.operationBudget
   $budgetKind=if($identityBudget){'identity-runtime-operation-budget-v1'}else{'held-reports-initial-runtime-operation-budget-v2'}
   $expected=[ordered]@{kind=$budgetKind;rootReviewed=$true;helmTimeoutSeconds=600;rollbackTimeoutSeconds=600;readbackBudgetSeconds=600;closureReserveSeconds=90;maximumLeaseSeconds=3600}
+  if($narrowBudget){
+    $expected=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'narrow-runtime-operation-budget.json') -Raw|ConvertFrom-Json
+    if($OrdinaryRuntimeHelmTimeout-cne'30m'){throw 'Narrow application/configuration Runtime requires canonical thirty-minute Helm timeout'}
+  }
   $policy=[ordered]@{}
   foreach($property in $budget.PSObject.Properties){if($property.Name-notin@('attempt','executorCommit','issuedAtUtc','hardDeadlineUtc')){$policy[$property.Name]=$property.Value}}
   if((ConvertTo-SigningContinuationCanonicalJson $policy)-cne(ConvertTo-SigningContinuationCanonicalJson $expected)-or$DisableAtomicRollback){throw 'Held Reports exact upgrade rollback readback budget refused'}
@@ -2597,8 +2604,10 @@ function Assert-HeldReportsRuntimeOperationBudget {
   $iteration=[Text.Encoding]::UTF8.GetString($iterationBytes)|ConvertFrom-Json -DateKind String
   if($budget.attempt-cnotmatch'^stg133-20261010-[a-f0-9-]{36}$'-or$budget.attempt-cne$iteration.attempt-or$budget.executorCommit-cnotmatch'^[a-f0-9]{40}$'-or$budget.executorCommit-cne$iteration.executorCommit-or$budget.executorCommit-cne$custody.selectedImages.sourceControl.executorCommit-or(ConvertTo-SigningContinuationCanonicalJson $budget)-cne(ConvertTo-SigningContinuationCanonicalJson $iteration.PSObject.Properties[$budgetOwner].Value.operationBudget)){throw 'Held Reports operation lease attempt or executor changed'}
   $issued=[DateTimeOffset]::Parse($budget.issuedAtUtc);$deadline=[DateTimeOffset]::Parse($budget.hardDeadlineUtc);$now=[DateTimeOffset]::UtcNow
-  if($issued.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.issuedAtUtc-or$deadline.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.hardDeadlineUtc-or$issued-gt$now-or$deadline-le$now-or$deadline-le$issued-or($deadline-$issued).TotalSeconds-gt3600){throw 'Held Reports finite operation lease invalid expired future or overlong'}
-  if(($deadline-$now).TotalSeconds-lt1890){throw 'Held Reports actual remaining operation budget is too short'}
+  if($issued.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.issuedAtUtc-or$deadline.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')-cne$budget.hardDeadlineUtc-or$issued-gt$now-or$deadline-le$now-or$deadline-le$issued-or($deadline-$issued).TotalSeconds-gt$expected.maximumLeaseSeconds){throw 'Held Reports finite operation lease invalid expired future or overlong'}
+  $minimumReserve=$expected.helmTimeoutSeconds+$expected.rollbackTimeoutSeconds+$expected.readbackBudgetSeconds+$expected.closureReserveSeconds
+  if(($deadline-$now).TotalSeconds-lt$minimumReserve){if($narrowBudget){throw 'Narrow Runtime actual remaining upgrade rollback readback closure reserve is insufficient'};throw 'Held Reports actual remaining operation budget is too short'}
+  if($narrowBudget){return '30m'}
   return '10m'
 }
 $script:runtimeObserverStart = $null

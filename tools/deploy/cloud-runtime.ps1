@@ -55,7 +55,10 @@ if ($qualified.status -cne 'SUCCESS' -or $qualified.id -ceq $env:BUILD_ID -or $q
 $budget=$manifest.lease
 if ($budget.executorCommit -cne $source -or $budget.hardDeadlineUtc -cne $manifest.hardDeadlineUtc -or $manifest.repositoryRoot -cne $repo -or $manifest.rootReviewed -ne $true) { throw 'Cloud immutable lease bindings or root review changed.' }
 $deadline=[DateTimeOffset]::Parse($manifest.hardDeadlineUtc)
-if (($deadline-[DateTimeOffset]::UtcNow).TotalSeconds -lt 1890) { throw 'Original Cloud Runtime lease lacks its 1890-second effect and readback reserve.' }
+$minimumReserveOutput=& node ($repo+'/tools/deploy/narrow-runtime-operation-budget.mjs') --minimum-reserve $InputManifestPath
+if($LASTEXITCODE){throw 'Original Cloud Runtime typed operation lease refused.'}
+$minimumReserveSeconds=[int]$minimumReserveOutput
+if (($deadline-[DateTimeOffset]::UtcNow).TotalSeconds -lt $minimumReserveSeconds) { throw 'Original Cloud Runtime lease lacks its complete effect, rollback and readback reserve.' }
 $privateRoot='/run/veyviz-private';$private=Join-Path $privateRoot ('controller-'+$budget.attempt)
 if (Test-Path -LiteralPath $private) { throw 'Cloud Runtime controller attempt already consumed.' }
 [IO.Directory]::CreateDirectory($privateRoot)|Out-Null;[IO.File]::SetUnixFileMode($privateRoot,[IO.UnixFileMode]448)
@@ -143,7 +146,7 @@ $process=[Diagnostics.Process]::new();$process.StartInfo=$info
 $env:ROOT_RUNTIME_RESOURCE_STOP_PATH=Join-Path $private 'runtime-withdrawal.actual.json'
 $receiptPath=Join-Path $private 'runtime-controller.terminal.actual.json';$processStarted=$false
 try {
- if (($deadline-[DateTimeOffset]::UtcNow).TotalSeconds -lt 1890) { throw 'Cloud Runtime reserve expired during preparation.' }
+ if (($deadline-[DateTimeOffset]::UtcNow).TotalSeconds -lt $minimumReserveSeconds) { throw 'Cloud Runtime reserve expired during preparation.' }
  if (!$process.Start()) { throw 'Cloud canonical Runtime process start failed.' };$processStarted=$true
  $birth=$process.StartTime.ToUniversalTime().ToString('o');$stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
  while (!$process.HasExited) {if([DateTimeOffset]::UtcNow-ge$deadline){throw 'Cloud immutable Runtime deadline exceeded.'};Start-Sleep -Milliseconds 250}

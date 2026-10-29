@@ -14,6 +14,8 @@ import * as checker from '../assert-reviewed-runtime-custody.mjs';
 import * as gateway from '../gateway-component-reuse.mjs';
 import * as owner from '../topology-analytics-component-reuse.mjs';
 import * as identity from '../identity-component-reuse.mjs';
+import {CURRENT_APPLICATION_SLOTS} from '../current-application-image-reuse.mjs';
+import {RELEASE_APPLICATION_SOURCE} from '../release-source-inventory.mjs';
 
 const executorCommit='a'.repeat(40),now=1700000000000;
 const ref={path:'/run/veyviz-private/inputs/evidence.json',sha256:'b'.repeat(64)};
@@ -27,6 +29,10 @@ function fixture(lane='ordinary19',at=now){
     kind:'dashboard-runtime-activation-v1',mode:'retained-images',target:{tenantId:'gated-community',siteId:'aluva-ekm'},executorCommit,
     baseline:{revision:225,values:ref,manifest:ref,hooks:ref},settings:{streamEnabled:'1',trialScope:'gated-community:aluva-ekm',exactCrossingEnabled:'true'},
     exactConfig:ref,hookEffect:null});
+  if(lane==='currentApplication5')Object.assign(selectedImages.currentApplicationImageReuse,{
+    kind:'current-five-application-image-reuse-v1',sourceRevision:RELEASE_APPLICATION_SOURCE,slots:CURRENT_APPLICATION_SLOTS,nativeBuilds:[ref],mergeSelection:ref,
+    imageOrigins:Object.fromEntries(definition.keys.map(key=>[key,{imageRef:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+key+'@sha256:'+'b'.repeat(64),
+      buildId:'00000000-0000-0000-0000-000000000002',sourceRevision:RELEASE_APPLICATION_SOURCE,releaseConfigDigest:'sha256:'+'c'.repeat(64)}]))});
   const input={executorCommit,hardDeadlineUtc,lease};
   const template={kind:'root-reviewed-cloud-component-selection-v1',rootReviewed:true,lane,executorCommit,hardDeadlineUtc,lease,selectedImages,runtimeInputs,originSets:[{inputs:structuredClone(runtimeInputs),nativeBuilds:[ref]}]};
   return {input,template};

@@ -7,7 +7,7 @@ import test from 'node:test';
 import yaml from 'js-yaml';
 import {DASHBOARD_ACTIVATION_KIND, DASHBOARD_WORKLOADS, assertDashboardActivationDescriptor, assertDashboardOperationBudget,
   dashboardRuntimeValues, dashboardIndexHookScript, assertDashboardResourceCopies} from './dashboard-runtime-activation.mjs';
-import {HELD_OPERATION_BUDGET} from './topology-analytics-component-reuse.mjs';
+import {NARROW_RUNTIME_OPERATION_BUDGET} from './narrow-runtime-operation-budget.mjs';
 import {resources, resourceHash, assertSelectedResourceCopies, selectedWorkloadsFor} from './assert-reviewed-runtime-custody.mjs';
 import {assertComponentTemplate, assertComponentPrepared, verifyComponentIssued} from './cloud-runtime/component-selection.mjs';
 
@@ -25,8 +25,8 @@ function fixture() {
   };
   const readPin = pin => {const bytes = fs.readFileSync(pin.path); assert.equal(sha(bytes), pin.sha256, 'pinned bytes changed'); return bytes.toString();};
   const now = Date.now(), executorCommit = 'a'.repeat(40);
-  const lease = {...HELD_OPERATION_BUDGET, attempt: 'stg133-20261010-00000000-0000-4000-8000-000000000001', executorCommit,
-    issuedAtUtc: new Date(now - 1000).toISOString(), hardDeadlineUtc: new Date(now + 3500000).toISOString()};
+  const lease = {...NARROW_RUNTIME_OPERATION_BUDGET, attempt: 'stg133-20261010-00000000-0000-4000-8000-000000000001', executorCommit,
+    issuedAtUtc: new Date(now - 1000).toISOString(), hardDeadlineUtc: new Date(now + 5000000).toISOString()};
   const image = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/held@sha256:' + 'b'.repeat(64);
   const meta = name => ({name, namespace: 'veyviz-staging'});
   const config = {contractVersion: 2, assignments: [{tenantId: 'gated-community', sourceStream: 'tenant:gated-community:publisher:real:analytics:footfall'}]};
@@ -100,7 +100,7 @@ test('unknown fields, mixed authorities, replacement images, wrong target and ex
   await withFixture(f => {
     const iteration = {attempt: f.lease.attempt, executorCommit: f.lease.executorCommit, dashboardRuntimeActivation: f.descriptor};
     assertDashboardOperationBudget(f.selection, {iteration, atFirstEffect: true, now: f.now});
-    assert.throws(() => assertDashboardOperationBudget(f.selection, {iteration, now: f.now + 3600000}));
+    assert.throws(() => assertDashboardOperationBudget(f.selection, {iteration, now: f.now + 5400000}));
     assert.throws(() => assertDashboardOperationBudget(f.selection, {iteration: {...iteration, dashboardRuntimeActivation: undefined}, now: f.now}));
   });
 });

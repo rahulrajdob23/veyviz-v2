@@ -2131,7 +2131,10 @@ test('runtime-config controller receives profile-owned optional processor worklo
     (document) =>
       document.kind === 'Deployment' && document.metadata?.name === 'runtime-config-controller',
   );
-  const enabledProcessorDeployment = renderHelmChart({ cloudProcessorEnabled: true }).find(
+  const enabledProcessorDeployment = renderHelmChart({
+    cloudProcessorEnabled: true,
+    set: ['cloudProcessor.readTicketEgressCidr=192.0.2.10/32'],
+  }).find(
     (document) =>
       document.kind === 'Deployment' && document.metadata?.name === 'runtime-config-controller',
   );

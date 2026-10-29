@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {homeNativeOrigins} from '../home-component-reuse.mjs';
 import {DASHBOARD_ACTIVATION_KIND, assertDashboardActivationDescriptor, dashboardRuntimeValues} from '../dashboard-runtime-activation.mjs';
+import {CURRENT_APPLICATION_KIND, CURRENT_APPLICATION_KEYS, assertCurrentApplicationDescriptor} from '../current-application-image-reuse.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -10,6 +11,7 @@ import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.
 
 // This adapter transports existing typed authorities. Canonical resolvers still admit every effect.
 export const COMPONENT_LANES = Object.freeze({
+  currentApplication5:{keys:CURRENT_APPLICATION_KEYS,kind:CURRENT_APPLICATION_KIND,descriptor:'currentApplicationImageReuse'},
   dashboardConfig:{keys:[],kind:DASHBOARD_ACTIVATION_KIND,descriptor:'dashboardRuntimeActivation'},
   home3:{keys:['alerts-service','mobile-experience-service','api-gateway'],kind:'home-alerts-mobile-gateway-image-only-runtime-follow-up',descriptor:'homeComponentReuse'},
   ordinary19:{keys:['cloud-processor','device-identity-service','forensics-service','integration-dispatcher','keycloak','legal-service','live-transcoder','lpr-service','mobile-experience-service','mqtt-bridge','operations-ledger-service','policy-audit-service','recordings-service','redis-publisher-bridge','redis-publisher-lifecycle-service','runtime-config-controller','signaling','vernemq','web'],kind:'ordinary-application-image-only-runtime-follow-up',descriptor:'ordinaryComponentReuse'},
@@ -27,6 +29,7 @@ const json=ref=>JSON.parse(readHistoricalPin(ref));
 const pin=file=>({path:resolveHistoricalPath(file),sha256:sha(fs.readFileSync(resolveHistoricalPath(file)))});
 const assertPin=ref=>assert(ref&&typeof ref.path==='string'&&/^[a-f0-9]{64}$/.test(ref.sha256??''),'Exact component input pin required');
 export const SAME_CAPTURE_FIELDS=Object.freeze({
+  currentApplication5:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection'],
   home3:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','component.baselineObservation','component.independentClosure','component.unchangedHookExecution'],
   initial3:['currentImageInventory','currentWorkloadSnapshot'],
   ordinary19:['currentImageInventory','currentWorkloadSnapshot','selectedFirstPartyBuild','selectedOriginSet','component.mergeSelection','ordinary.hookBaselineAndImages','ordinary.nativeCandidateHash'],
@@ -60,6 +63,7 @@ export function assertComponentTemplate(template,input,{now=Date.now(),sourceCon
   assert(template.lane==='initial3'||!Object.hasOwn(selection,'bootstrapRetirement'),'Component adapter cannot add bootstrap retirement');
   assert(template.lane==='Reports1'||!Object.hasOwn(selection,'reportsSeccompProvisioning'),'Profile authority cannot cross component lanes');
   assert(selection[lane.descriptor]?.rootReviewed===true,'Reviewed existing typed component authority required');
+  if (template.lane === 'currentApplication5') assertCurrentApplicationDescriptor(selection);
   if (template.lane === 'dashboardConfig') {
     assert(!derived, 'Dashboard activation retains pinned origins; no same-capture image selection');
     assertDashboardActivationDescriptor(selection, {now});
@@ -205,12 +209,14 @@ export function deriveSpecialMerge({lane,selection,inventoryPin,snapshotPin,inve
 
 // Embed in existing cloud-runtime/component-selection.mjs; uses its assert/equal helpers.
 export function deriveOrdinaryReportsMerge({lane,selection,inventoryPin,snapshotPin,inventoryBytes,snapshotBytes,readPin,write,mergeSelectedFirstPartyBuildEvidence,mergeFirstPartyBuildEvidence,EXPECTED_IMAGES}) {
-  assert(lane==='ordinary19'||lane==='Reports1','Ordinary/Reports merger lane required');
-  const ordinary=lane==='ordinary19',component=selection[ordinary?'ordinaryComponentReuse':'reportsComponentReuse'];
+  assert(lane==='ordinary19'||lane==='Reports1'||lane==='currentApplication5','Reviewed multi-native/Reports merger lane required');
+  const ordinary=lane==='ordinary19',currentApplication=lane==='currentApplication5',multiNative=ordinary||currentApplication;
+  const component=selection[currentApplication?'currentApplicationImageReuse':ordinary?'ordinaryComponentReuse':'reportsComponentReuse'];
+  if(currentApplication)assertCurrentApplicationDescriptor(selection);
   assert(component?.rootReviewed===true&&selection.reviewedSourceIntegration?.rootReviewed===true,'Reviewed component and source integration required');
   const keys=selection.selectedKeys;
   equal(keys,COMPONENT_LANES[lane].keys,'Exact ordinary/Reports selected keys required');
-  const nativeBuildPins=ordinary?component.nativeBuilds:[component.reportsNative];
+  const nativeBuildPins=multiNative?component.nativeBuilds:[component.reportsNative];
   assert(Array.isArray(nativeBuildPins)&&nativeBuildPins.length>0,'Immutable actual native build pins required');
   const groups=[],seen=new Set(),buildIds=new Set();
   for(const nativeBuild of nativeBuildPins){
@@ -219,13 +225,13 @@ export function deriveOrdinaryReportsMerge({lane,selection,inventoryPin,snapshot
     assert(native.projectId==='veyviz-staging'&&!native.sourceControlOnly,'Actual staging native required');
     assert(native.source?.connectedRepository?.revision===native.substitutions?._SOURCE_REVISION,'Native connected source mismatch');
     assert(!buildIds.has(native.id),'Duplicate native build pin refused');buildIds.add(native.id);
-    const selectedKeys=ordinary?keys.filter(key=>component.imageOrigins?.[key]?.buildId===native.id):keys;
+    const selectedKeys=multiNative?keys.filter(key=>component.imageOrigins?.[key]?.buildId===native.id):keys;
     assert(selectedKeys.length>0,'Unrelated native build pin refused');
     for(const key of selectedKeys){
       assert(!seen.has(key),'Duplicate selected native origin refused');seen.add(key);
       const images=(native.results?.images??[]).filter(row=>String(row.name??row.tag).split('@')[0].split(':')[0].split('/').at(-1)===key);
       assert(images.length===1,'Exact selected native image required');
-      if(ordinary){const origin=component.imageOrigins[key];assert(images[0].name.split(':')[0]+'@'+images[0].digest===origin.imageRef&&native.substitutions._SOURCE_REVISION===origin.sourceRevision&&native.substitutions._RELEASE_CONFIG_DIGEST===origin.releaseConfigDigest,'Reviewed ordinary origin changed');}
+      if(multiNative){const origin=component.imageOrigins[key];assert(images[0].name.split(':')[0]+'@'+images[0].digest===origin.imageRef&&native.substitutions._SOURCE_REVISION===origin.sourceRevision&&native.substitutions._RELEASE_CONFIG_DIGEST===origin.releaseConfigDigest,'Reviewed multi-native origin changed');}
     }
     const mergeSelection={schemaVersion:1,rootReviewed:true,authorizedBy:'root',project:'veyviz-staging',nativeBuild,liveInventory:inventoryPin,liveSnapshot:snapshotPin,selectedKeys};
     const merged=mergeSelectedFirstPartyBuildEvidence({selection:mergeSelection,nativeBytes,inventoryBytes,snapshotBytes});
@@ -234,15 +240,15 @@ export function deriveOrdinaryReportsMerge({lane,selection,inventoryPin,snapshot
   }
   equal([...seen].sort(),[...keys].sort(),'Every selected key needs one immutable native origin');
   let evidence=groups[0].evidence,mergeSelection=groups[0].mergeSelection;
-  if(ordinary){
+  if(multiNative){
     const inventory=JSON.parse(inventoryBytes);
     const reuse=EXPECTED_IMAGES.filter(key=>!seen.has(key)).map(key=>({image:key,...inventory.images[key],from:inventory.images[key].sourceRevision}));
     const result=mergeFirstPartyBuildEvidence({narrowBuilds:groups.map(({native,selectedKeys})=>({...native,results:{...native.results,images:native.results.images.filter(row=>selectedKeys.includes(row.name.split(':')[0].split('/').at(-1)))}})),reuse,registry:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz'});
     assert(result.valid,result.issues?.join('\n')||'Maintained ordinary native merge refused');
     evidence=result.evidence;
-    mergeSelection={kind:'same-capture-ordinary-native-selection-set-v1',rootReviewed:true,selectedKeys:keys,liveInventory:inventoryPin,liveSnapshot:snapshotPin,selections:groups.map(group=>group.mergeSelection)};
+    mergeSelection={kind:currentApplication?'same-capture-current-application-native-selection-set-v1':'same-capture-ordinary-native-selection-set-v1',rootReviewed:true,selectedKeys:keys,liveInventory:inventoryPin,liveSnapshot:snapshotPin,selections:groups.map(group=>group.mergeSelection)};
   }
-  return {evidence,mergeSelectionPin:write(ordinary?'ordinary-merge-selection.actual.json':'reports-merge-selection.actual.json',mergeSelection),nativeBuildPins};
+  return {evidence,mergeSelectionPin:write(currentApplication?'current-application-merge-selection.actual.json':ordinary?'ordinary-merge-selection.actual.json':'reports-merge-selection.actual.json',mergeSelection),nativeBuildPins};
 }
 
 export function cloneFreshRuntime(live) {
