@@ -58,10 +58,12 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { buildRecordingDetailQueryString, buildRecordingPageQueryString, readRecordingDeepLink } from '@/lib/recordings-query';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 
 type FilterCameraMeta = {
   id: string;
   segmentCameraId: string;
+  alias?: string;
   name: string;
   siteId: string;
   siteName: string;
@@ -72,6 +74,10 @@ type FilterCameraMeta = {
   zoneName?: string;
   isFallback?: boolean;
 };
+
+function recordingCameraLookup(cameras: FilterCameraMeta[]) {
+  return buildAlertsCameraMetadataMap(cameras.map(camera => ({ cameraId: camera.segmentCameraId, alias: camera.alias, camera })));
+}
 
 type RecordingFilterState = {
   site: string;
@@ -102,11 +108,12 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   const query = searchParams?.toString() ?? '';
   const filters = useMemo<RecordingFilterState>(() => {
     const link = readRecordingDeepLink(new URLSearchParams(query));
-    const camera = cameras.find((entry) => entry.segmentCameraId === link.cameraId);
+    const lookup = recordingCameraLookup(cameras);
+    const camera = (lookup.get(link.cameraId ?? '') ?? lookup.get(normalizeId(link.cameraId)))?.camera;
     return {
       ...RECORDING_FILTER_DEFAULT,
       site,
-      cameraId: link.cameraId ?? 'all',
+      cameraId: camera?.segmentCameraId ?? link.cameraId ?? 'all',
       cameraKey: camera?.id ?? link.cameraId ?? 'all',
       floorId: link.floorId ? normalizeId(link.floorId) : 'all',
       zoneId: link.zoneId ? normalizeId(link.zoneId) : 'all',
@@ -434,8 +441,7 @@ export default function RecordingsPage() {
       status?: CameraStatus;
       streamStatus?: 'up' | 'down';
     }) => {
-      const segmentCameraId =
-        normalizeId(camera.cameraId ?? camera.id) ?? camera.cameraId ?? camera.id;
+      const segmentCameraId = camera.id?.trim() || camera.cameraId?.trim();
       if (!segmentCameraId) {
         return;
       }
@@ -464,6 +470,7 @@ export default function RecordingsPage() {
       entries.set(optionKey, {
         id: optionKey,
         segmentCameraId,
+        alias: camera.cameraId?.trim(),
         name: displayResourceName(camera.name, 'camera', locale),
         siteId,
         siteName,
@@ -498,15 +505,7 @@ export default function RecordingsPage() {
   }, [inventoryCameras, liveCameras, agentMap, zoneMap, sites, locale]);
 
   const recordingFilters = useRecordingFilters(filterCameras);
-  const registeredCameraIds = useMemo(
-    () =>
-      new Set(
-        filterCameras.map(
-          (camera) => normalizeId(camera.segmentCameraId) || camera.segmentCameraId,
-        ),
-      ),
-    [filterCameras],
-  );
+  const cameraLookup = useMemo(() => recordingCameraLookup(filterCameras), [filterCameras]);
   const { segments, loading, error, refetch } = useRecordings({
     siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
     cameraId: recordingFilters.filters.cameraId,
@@ -517,7 +516,13 @@ export default function RecordingsPage() {
       ? new Date(recordingFilters.filters.range.to).getTime()
       : undefined,
   });
-  const timelineItems = useTimelineData(filterCameras, segments, recordingFilters.filters);
+  const scopedSegments = useMemo(() => segments.flatMap(segment => {
+    const camera = (cameraLookup.get(segment.cameraId) ?? cameraLookup.get(normalizeId(segment.cameraId)))?.camera;
+    const segmentSite = 'siteId' in segment && typeof segment.siteId === 'string' ? normalizeId(segment.siteId) : '';
+    if (!camera || (segmentSite && segmentSite !== camera.siteId)) return [];
+    return [{ ...segment, cameraId: camera.segmentCameraId }];
+  }), [segments, cameraLookup]);
+  const timelineItems = useTimelineData(filterCameras, scopedSegments, recordingFilters.filters);
 
   const floorOptions = useMemo(() => {
     const entries = new Map<string, string>();
@@ -937,9 +942,7 @@ export default function RecordingsPage() {
           canSendToForensics={canSendToForensics}
           isUnregisteredCamera={
             activeSegment
-              ? !registeredCameraIds.has(
-                  normalizeId(activeSegment.cameraId) || activeSegment.cameraId,
-                )
+              ? !(cameraLookup.has(activeSegment.cameraId) || cameraLookup.has(normalizeId(activeSegment.cameraId)))
               : false
           }
           forensicsHref={activeForensicsHref}
@@ -1400,11 +1403,8 @@ function resolveForensicsHref(segment: RecordingSegment | null, cameras: FilterC
     return null;
   }
 
-  const cameraMatch = cameras.find(
-    (camera) =>
-      normalizeId(camera.segmentCameraId) === normalizeId(segment.cameraId) ||
-      normalizeId(camera.id) === normalizeId(segment.cameraId),
-  );
+  const lookup = recordingCameraLookup(cameras);
+  const cameraMatch = (lookup.get(segment.cameraId) ?? lookup.get(normalizeId(segment.cameraId)))?.camera;
 
   const params = new URLSearchParams();
   params.set('recordingId', segment.id);
