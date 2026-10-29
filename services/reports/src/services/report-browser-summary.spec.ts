@@ -21,11 +21,12 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   });
   function setup() {
     const fixture = createReportsServiceFixture({ summaryText: 'Existing server summary mechanism' });
-    const domain = new ReportsDomainService({} as never, fixture.service, {} as never);
+    const reportSettings = { getEmails: jest.fn(async (_tenantId: string) => ['ops@example.com']) };
+    const domain = new ReportsDomainService(reportSettings as never, fixture.service, {} as never);
     const prepare = () => domain.templateData({ ...request, browserSummary: { phase: 'prepare' } });
     const commit = (reportRunId: string, factIds: string[]) => domain.templateData({ ...request,
       browserSummary: { phase: 'commit', reportRunId, factIds } });
-    return { fixture, domain, prepare, commit };
+    return { fixture, domain, prepare, commit, reportSettings };
   }
   function browser(result: Awaited<ReturnType<ReportsDomainService['templateData']>>) {
     const summary = 'browserSummary' in result ? result.browserSummary : undefined;
@@ -91,7 +92,7 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   });
 
   it('passes the persisted selection to the existing PDF renderer and email path', async () => {
-    const { fixture, domain, prepare, commit } = setup();
+    const { fixture, domain, prepare, commit, reportSettings } = setup();
     const meta = browser(await prepare());
     const selected = await commit(meta.reportRunId, Object.keys(meta.catalogue).slice(0, 2).reverse());
     const seam = fixture.service as unknown as {
@@ -105,10 +106,12 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     jest.spyOn(seam, 'storePdf').mockResolvedValue('https://test.invalid/frozen.pdf');
     const send = jest.spyOn(seam, 'sendEmail').mockResolvedValue([]);
     await domain.run({ ...request, email: true, recipients: ['ops@example.com'] });
+    expect(reportSettings.getEmails).toHaveBeenCalledWith(request.tenantId);
     const frozen = expect.objectContaining({ summary: expect.objectContaining({ text: selected.data.summary.text }),
       meta: expect.objectContaining({ reportId: meta.reportRunId }) });
     expect(render.mock.calls[0][0]).toEqual(frozen);
     expect(send.mock.calls[0][0]).toEqual(frozen);
+    expect(send.mock.calls[0][4]).toEqual(['ops@example.com']);
     expect(fixture.reportSnapshots.saveSummary).toHaveBeenCalledTimes(1);
   });
 
