@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 // Source-only custody: runtime effect authority remains in each typed component resolver.
-export const RELEASE_APPLICATION_SOURCE = '0bfa732ec31a5dd2f81839ec14b99138011772f8';
+export const RELEASE_APPLICATION_SOURCE = '6a78294b775e8fa891b6b9fe0d625a788acbf04f';
 export const releaseIntegrationControlFiles = Object.freeze([
   "cloudbuild.staging-runtime-controls.yaml",
   "cloudbuild.staging-runtime.yaml",
