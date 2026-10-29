@@ -46,7 +46,8 @@ import {
 } from './report-metrics';
 import { StorageService } from './storage.service';
 import { ReportSettingsService, normalizeReportRecipientEmails, type ReportRecipientSites, type ReportSettingsValue } from './report-settings.service';
-import { ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
+import { boundedBrowserSummaryCatalogue, selectReportSummary, ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
+import type { ReportBrowserSummaryRequest } from '@veyviz/contracts/dist/report-browser-summary';
 import { ReportSnapshotsService } from './report-snapshots.service';
 import {
   deriveReportIncidentFacts,
@@ -1844,6 +1845,7 @@ export class ReportsService implements OnModuleDestroy {
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
     suppliedInventory?: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>>,
+    browserSummary?: ReportBrowserSummaryRequest,
   ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
@@ -1862,6 +1864,9 @@ export class ReportsService implements OnModuleDestroy {
       ...unnormalizedContext,
       timezone: normalizeReportTimezone(unnormalizedContext.timezone),
     };
+    if (browserSummary?.phase === 'commit' && browserSummary.reportRunId !== context.reportRunId) {
+      throw new NotFoundException('Prepared report is unavailable');
+    }
     const now = context.to ? Date.parse(context.to) : 0;
     const from = context.from ? Date.parse(context.from) : now - windowMs;
     const snapshotScope = JSON.stringify({
@@ -1877,11 +1882,20 @@ export class ReportsService implements OnModuleDestroy {
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
       : null;
     if (saved) {
+      if (browserSummary) {
+        const inventory = suppliedInventory ?? await this.resolveAuthoritativeCameras(site, tenantId);
+        authorizeReportArtifact(saved, tenantId, [...inventory.keys.keys()]);
+        if (inventory.siteStatus === 'archived' && saved.summary === undefined) {
+          throw new ForbiddenException('Archived sites cannot complete report generation');
+        }
+      }
       if (suppliedInventory?.siteStatus === 'archived' && saved.summary === undefined) {
         throw new ForbiddenException('Archived sites cannot complete report generation');
       }
-      return this.renderFrozenSnapshot(saved);
+      return this.renderFrozenSnapshot(saved, browserSummary);
     }
+    // A stale browser selection must never acquire the same IDs from a new facts snapshot.
+    if (browserSummary?.phase === 'commit') throw new NotFoundException('Prepared report is unavailable');
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
@@ -2283,7 +2297,23 @@ export class ReportsService implements OnModuleDestroy {
       summaryInput,
       summaryValidation: 'fact-id-v1',
     });
-    return this.renderFrozenSnapshot(frozen);
+    if (browserSummary) authorizeReportArtifact(frozen, tenantId, [...(authoritative?.keys.keys() ?? [])]);
+    return this.renderFrozenSnapshot(frozen, browserSummary);
+  }
+
+  async buildBrowserSummaryTemplateData(
+    windowMs: number, site: string, tenantId: string, localeInput: ReportLocaleInput,
+    context: ReportRunContext, browserSummary: ReportBrowserSummaryRequest,
+  ) {
+    const prepared = await this.buildTemplateData(windowMs, site, tenantId, localeInput, context, undefined, browserSummary);
+    const row = await this.reportSnapshots.readRun(tenantId, context.reportRunId!);
+    const data = row.summary === undefined ? prepared : await this.renderFrozenSnapshot(row, { phase: 'prepare' });
+    const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
+    return { data, html: this.renderTemplateHtml(data), browserSummary: {
+      reportRunId: row.reportRunId,
+      catalogue: row.snapshot.summaryValidation === 'fact-id-v1' ? boundedBrowserSummaryCatalogue(input?.catalogue) : {},
+      finalized: row.summary !== undefined,
+    } };
   }
 
   async artifactHistory(tenantId: string, allowedCameraIds: string[], site?: string) {
@@ -2316,17 +2346,20 @@ export class ReportsService implements OnModuleDestroy {
     } catch { throw new NotFoundException('Report artifact is unavailable'); }
   }
 
-  private async renderFrozenSnapshot(row: ReportRunEntity): Promise<TemplateDataWithOperatorFacts> {
+  private async renderFrozenSnapshot(row: ReportRunEntity, browserSummary?: ReportBrowserSummaryRequest): Promise<TemplateDataWithOperatorFacts> {
     const template = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
     const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
-    if (row.summary === undefined) {
+    if (row.summary === undefined && browserSummary?.phase !== 'prepare') {
+      const selected = browserSummary?.phase === 'commit' && input && row.snapshot.summaryValidation === 'fact-id-v1'
+        ? selectReportSummary({ ...input, catalogue: boundedBrowserSummaryCatalogue(input.catalogue) }, browserSummary.factIds)
+        : null;
       const summary = withTestReplay(
-        (input ? await this.reportSummaryLlm.generateSummary(input) : null) ??
+        selected ?? (input ? await this.reportSummaryLlm.generateSummary(input) : null) ??
         template.summary.text, isTestReplay(template.meta));
       const saved = await this.reportSnapshots.saveSummary(row.tenantId, row.reportRunId, summary);
       if (!saved) throw new Error('Report summary snapshot could not be read');
       template.summary.text = saved.summary ?? summary;
-    } else {
+    } else if (row.summary !== undefined) {
       template.summary.text = row.summary;
     }
     template.summary.text = withTestReplay(template.summary.text, isTestReplay(template.meta));

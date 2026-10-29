@@ -25,6 +25,8 @@ import {
 } from '@/lib/access-control';
 import { buildDashboardReportTemplateRequest, buildReportScopeLink } from '@/lib/report-run';
 import { formatReportReviewNumber } from '@/lib/report-review-values';
+import { populateBrowserReport, type BrowserReportStatus } from '@/lib/report-browser-summary';
+import { ReportBrowserControl } from '@/components/report-browser-control';
 
 export const dynamic = 'force-dynamic';
 
@@ -134,6 +136,9 @@ function TemplateInner() {
   scopeRef.current = scope;
   const [visibleScope, setVisibleScope] = useState(scope);
   const previewAbort = useRef<AbortController>();
+  const browserAbort = useRef<AbortController>();
+  const [browserEnabled, setBrowserEnabled] = useState(true);
+  const [browserStatus, setBrowserStatus] = useState<BrowserReportStatus>('idle');
   const headless = useMemo(
     () => params?.get('headless') === '1' || params?.get('embed') === '1',
     [params],
@@ -163,6 +168,7 @@ function TemplateInner() {
     setHtml('');
     setError(null);
     setLoading(false);
+    setBrowserStatus('idle');
     setLastRefreshedAt(null);
   }
 
@@ -197,15 +203,24 @@ function TemplateInner() {
         dataUrl.searchParams.set('site', request.site);
       }
 
-      const dataRes = await authenticatedFetch(authenticatedScope, dataUrl.toString(), {
+      const deviceController = new AbortController();
+      browserAbort.current = deviceController;
+      const browserPreview = browserEnabled && !headless ? await populateBrowserReport({
+        request: { ...request, idempotencyKey },
+        fetcher: (url, init) => authenticatedFetch(authenticatedScope, url, init),
+        signal: controller.signal, skipSignal: deviceController.signal,
+        onStatus: next => { if (isCurrent()) setBrowserStatus(next); },
+      }) : null;
+      if (!isCurrent()) return;
+      const dataRes = browserPreview ? null : await authenticatedFetch(authenticatedScope, dataUrl.toString(), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
           signal: controller.signal,
         });
 
-      const dataText = await dataRes.text();
-      const dataJson = dataText ? (JSON.parse(dataText) as TemplateDataResponse) : null;
+      const dataText = dataRes ? await dataRes.text() : '';
+      const dataJson = browserPreview ?? (dataText ? (JSON.parse(dataText) as TemplateDataResponse) : null);
       const payload =
         dataJson && (dataJson as ReportData).meta
           ? (dataJson as ReportData)
@@ -215,7 +230,7 @@ function TemplateInner() {
       const nextHtml = dataJson && 'html' in dataJson && typeof dataJson.html === 'string' ? dataJson.html : '';
       if (!isCurrent()) return;
 
-      if (!dataRes.ok || !payload) {
+      if ((!browserPreview && !dataRes?.ok) || !payload) {
         throw new Error('reportUnavailable');
       }
       if (!nextHtml) {
@@ -386,6 +401,8 @@ function TemplateInner() {
                     {t('print')}
                   </Button>
                 </div>
+                <ReportBrowserControl enabled={browserEnabled} onChange={setBrowserEnabled}
+                  status={browserStatus} onSkip={() => browserAbort.current?.abort()} />
               </div>
             </section>
 

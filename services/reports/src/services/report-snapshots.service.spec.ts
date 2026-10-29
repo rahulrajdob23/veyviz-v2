@@ -2,6 +2,26 @@ import { ReportSnapshotsService } from './report-snapshots.service';
 import { buildReportMetricAudit } from './report-metrics';
 import { mongo } from 'mongoose';
 
+it('keeps the first finalized summary under the atomic tenant/run conditional update', async () => {
+  const row = { tenantId: 'tenant-a', reportRunId: 'prepared-run' } as Record<string, unknown>;
+  const model = {
+    findOneAndUpdate: jest.fn((query: unknown, update: { $set: { summary: string } }) => ({ lean: () => ({ exec: async () => {
+      expect(query).toEqual({ tenantId: 'tenant-a', reportRunId: 'prepared-run', summary: { $exists: false } });
+      if (row.summary !== undefined) return null;
+      row.summary = update.$set.summary;
+      return { ...row };
+    } }) })),
+    findOne: jest.fn(() => ({ lean: () => ({ exec: async () => ({ ...row }) }) })),
+  };
+  const service = new ReportSnapshotsService(model as never);
+  const winners = await Promise.all([
+    service.saveSummary('tenant-a', 'prepared-run', 'First frozen checked summary'),
+    service.saveSummary('tenant-a', 'prepared-run', 'Different checked summary'),
+  ]);
+  expect(winners.map(winner => winner?.summary)).toEqual(['First frozen checked summary', 'First frozen checked summary']);
+  expect(row.summary).toBe('First frozen checked summary');
+});
+
 it('history reads only the latest bounded tenant artifacts in stable order', async () => {
   const exec = jest.fn().mockResolvedValue([]);
   const lean = jest.fn().mockReturnValue({exec});

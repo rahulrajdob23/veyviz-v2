@@ -81,6 +81,19 @@ describe('ReportsService original artifact access', () => {
 });
 
 describe('ReportsService delivery proofs', () => {
+  it('preserves browser prepare/commit and the same retry key through the existing template command', async () => {
+    const send = jest.fn().mockReturnValue(of({ data: {}, html: '<html></html>' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = new ReportsService({ currentLocale: () => 'en' } as never);
+    const selection = { phase: 'commit' as const, reportRunId: 'prepared-run', factIds: ['C-001', 'C-002'] };
+    for (const browserSummary of [{ phase: 'prepare' as const }, selection]) {
+      await service.templateData(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', browserSummary);
+      expect(send).toHaveBeenLastCalledWith({ cmd: 'reports.template_data' }, expect.objectContaining({
+        tenantId: 'tenant-a', idempotencyKey: 'browser-report-001', windowMs: 60_000, site: 'site-a',
+        timezone: 'UTC', locale: 'en', browserSummary,
+      }));
+    }
+  });
   it('preserves the preview key through the internal template contract for data and HTML', async () => {
     const send = jest.fn().mockReturnValue(of({ data: {}, html: '<html></html>' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);

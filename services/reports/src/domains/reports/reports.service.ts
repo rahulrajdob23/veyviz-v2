@@ -30,6 +30,7 @@ import {
 } from '@veyviz/shared/dist/domain/report-run-context';
 import { createReportsNatsTenantContextFromAuthenticatedTenant } from '../../events/reports-nats-publisher';
 import { reportArtifactReadRequestSchema, reportArtifactHistoryRequestSchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { reportBrowserSummaryRequestSchema, type ReportBrowserSummaryRequest } from '@veyviz/contracts/dist/report-browser-summary';
 
 type LocaleMessage = {
   locale?: string;
@@ -96,6 +97,7 @@ type ReportsRunMessage = InternalMessage & {
 } & LocaleMessage;
 
 type ReportsTemplateMessage = InternalMessage & {
+  browserSummary?: ReportBrowserSummaryRequest;
   idempotencyKey?: string;
   windowMs?: number;
   site?: string;
@@ -273,6 +275,12 @@ export class ReportsDomainService {
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    if (payload.browserSummary) {
+      const browserSummary = reportBrowserSummaryRequestSchema.parse(payload.browserSummary);
+      if (!payload.idempotencyKey?.trim() || payload.idempotencyKey.trim().length < 8 ||
+        payload.idempotencyKey.trim().length > 200) throw new BadRequestException('Browser summary requires a report retry key');
+      return this.reports.buildBrowserSummaryTemplateData(windowMs, site, tenantId, payload, context, browserSummary);
+    }
     const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context);
     return { data, html: this.reports.renderTemplateHtml(data) };
   }

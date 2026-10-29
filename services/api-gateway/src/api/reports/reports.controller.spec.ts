@@ -4,11 +4,35 @@ import {
   ReportRecipientsSchema,
   RunReportSchema,
   ReportPreviewSchema,
+  ReportTemplateDataSchema,
   ReportsController,
 } from './reports.controller';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { reportArtifactHistoryQuerySchema } from '@veyviz/contracts/dist/report-artifact-access';
+
+describe('REPORT-WEBGPU-001 template-data request boundary', () => {
+  const request = { windowMs: 60_000, site: 'site-a', timezone: 'UTC', idempotencyKey: 'browser-report-001',
+    browserSummary: { phase: 'commit' as const, reportRunId: 'prepared-run', factIds: ['C-001', 'C-002'] } };
+  it('forwards only the additive POST browser request under the existing permission', async () => {
+    const reports = { templateData: jest.fn().mockResolvedValue({}) };
+    const controller = new ReportsController(reports as never, {} as never);
+    await controller.templateData(ReportTemplateDataSchema.parse(request), 'tenant-a');
+    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', request.browserSummary);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateData)).toEqual(['report.template_data.read']);
+    expect(ReportPreviewSchema.safeParse(request).success).toBe(false);
+  });
+  it.each([
+    { ...request, idempotencyKey: undefined },
+    { ...request, browserSummary: { phase: 'commit', factIds: ['C-001', 'C-002'] } },
+    { ...request, browserSummary: { ...request.browserSummary, text: 'Invented facts' } },
+    { ...request, browserSummary: { ...request.browserSummary, metrics: { count: 99 } } },
+    { ...request, browserSummary: { phase: 'prepare', factIds: ['C-001'] } },
+    { ...request, browserSummary: { ...request.browserSummary, reportRunId: '../foreign' } },
+  ])('rejects unbound selection/prose/metrics at the HTTP boundary (%j)', input => {
+    expect(ReportTemplateDataSchema.safeParse(input).success).toBe(false);
+  });
+});
 
 describe('original report artifact routes', () => {
   it('requires summary permission for all three access doors and forwards current principal/IP', async () => {

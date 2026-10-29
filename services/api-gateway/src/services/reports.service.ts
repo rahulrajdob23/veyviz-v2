@@ -22,6 +22,7 @@ import type { RequestUser } from '../auth/types';
 import { REPORT_ARTIFACT_COMMANDS, reportArtifactReadRequestSchema, reportArtifactHistoryRequestSchema,
   reportArtifactReadResponseSchema, reportArtifactHistoryResponseSchema, MAX_REPORT_ARTIFACT_BYTES } from '@veyviz/contracts/dist/report-artifact-access';
 import type { ProviderCallbackEnvelope } from '../common/provider-callback-transport';
+import type { ReportBrowserSummaryRequest } from '@veyviz/contracts/dist/report-browser-summary';
 
 type InternalMessage = {
   internalToken?: string;
@@ -58,7 +59,7 @@ export type ReportWindowPayload = {
   windowMs?: number;
   site?: string;
 };
-type ReportPreviewPayload = ReportWindowPayload & { idempotencyKey?: string; timezone?: string };
+type ReportPreviewPayload = ReportWindowPayload & { idempotencyKey?: string; timezone?: string; browserSummary?: ReportBrowserSummaryRequest };
 
 type ReportsRunMessage = InternalMessage & {
   timezone?: string;
@@ -79,6 +80,7 @@ type ReportsSummaryMessage = InternalMessage & {
 };
 
 type ReportTemplateMessage = InternalMessage & {
+  browserSummary?: ReportBrowserSummaryRequest;
   timezone?: string;
   idempotencyKey?: string;
   tenantId: string;
@@ -240,6 +242,7 @@ export class ReportsService {
       site: input.site,
       idempotencyKey: input.idempotencyKey,
       timezone: input.timezone,
+      ...(input.browserSummary ? { browserSummary: input.browserSummary } : {}),
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
@@ -259,8 +262,9 @@ export class ReportsService {
     tenantId: string,
     idempotencyKey?: string,
     timezone?: string,
+    browserSummary?: ReportBrowserSummaryRequest,
   ) {
-    return this.buildTemplateData(tenantId, { windowMs, site, idempotencyKey, timezone });
+    return this.buildTemplateData(tenantId, { windowMs, site, idempotencyKey, timezone, browserSummary });
   }
 
   buildTemplateHtml(tenantId: string, input: ReportPreviewPayload) {

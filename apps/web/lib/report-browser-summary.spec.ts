@@ -1,0 +1,97 @@
+import { populateBrowserReport, selectBrowserReportFacts } from './report-browser-summary';
+import { createReportSummaryWorker } from './report-browser-worker-client';
+
+jest.mock('./report-browser-worker-client', () => ({ createReportSummaryWorker: jest.fn() }));
+const catalogue = { 'C-001': '3 cameras offline.', 'C-002': '12 incidents.' };
+const preview = { data: { meta: { reportId: 'report-a' }, summary: { text: 'frozen facts' } }, html: '<html>facts</html>' };
+const response = (data: unknown, ok = true) => ({ ok, json: async () => data }) as Response;
+const prepared = { ...preview, browserSummary: { reportRunId: 'report-a', catalogue, finalized: false } };
+const request = { site: 'site-a', windowMs: 60_000, idempotencyKey: 'run-key-123', timezone: 'Asia/Kolkata' };
+
+function setup() {
+  const controller = new AbortController();
+  return { request, fetcher: jest.fn().mockResolvedValueOnce(response(prepared)).mockResolvedValueOnce(response(preview)),
+    signal: controller.signal, controller, onStatus: jest.fn(), supported: () => true,
+    infer: jest.fn<Promise<string | null>, []>(async () => '{"factIds":["C-002","C-001"]}') };
+}
+
+it('does not prepare or download a model without WebGPU, including WASM-only browsers', async () => {
+  const input = setup(); input.supported = () => false;
+  expect(await populateBrowserReport(input)).toBeNull();
+  expect(input.fetcher).not.toHaveBeenCalled();
+  expect(input.infer).not.toHaveBeenCalled();
+  expect(input.onStatus).toHaveBeenLastCalledWith('fallback');
+});
+
+it('commits only IDs against the exact prepared run and keeps request scope unchanged', async () => {
+  const input = setup();
+  expect(await populateBrowserReport(input)).toEqual(preview);
+  expect(input.fetcher.mock.calls.map(([, init]) => JSON.parse(init.body))).toEqual([
+    { ...request, browserSummary: { phase: 'prepare' } },
+    { ...request, browserSummary: { phase: 'commit', reportRunId: 'report-a', factIds: ['C-002', 'C-001'] } },
+  ]);
+});
+
+it.each(['bad JSON', '{"factIds":["C-001","C-999"]}', null])('falls back without committing poor output: %s', async text => {
+  const input = setup(); input.infer = jest.fn(async () => text);
+  expect(await populateBrowserReport(input)).toBeNull();
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+});
+
+it('uses the persisted winner without re-running inference', async () => {
+  const input = setup(); input.fetcher.mockReset().mockResolvedValueOnce(response({
+    ...prepared, browserSummary: { ...prepared.browserSummary, finalized: true },
+  }));
+  expect(await populateBrowserReport(input)).toMatchObject(preview);
+  expect(input.infer).not.toHaveBeenCalled();
+});
+
+it('stops before committing after logout, site change or cancellation', async () => {
+  const input = setup();
+  input.infer = jest.fn(async () => { input.controller.abort(); return '{"factIds":["C-001","C-002"]}'; });
+  await expect(populateBrowserReport(input)).rejects.toMatchObject({ name: 'AbortError' });
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+});
+
+it('allows standard generation immediately when the user skips device AI', async () => {
+  const input = setup(); const skip = new AbortController();
+  input.infer = jest.fn(async () => { skip.abort(); return null; });
+  expect(await populateBrowserReport({ ...input, skipSignal: skip.signal })).toBeNull();
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+  expect(input.onStatus).toHaveBeenLastCalledWith('fallback');
+});
+
+it('falls back when the owner rejects the commit or returns a different report', async () => {
+  for (const commit of [response({}, false), response({ ...preview, data: { meta: { reportId: 'other' } } })]) {
+    const input = setup(); input.fetcher.mockReset().mockResolvedValueOnce(response(prepared)).mockResolvedValueOnce(commit);
+    expect(await populateBrowserReport(input)).toBeNull();
+  }
+});
+
+describe('GPU worker lifecycle', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const mockWorker = () => {
+    const worker = { terminate: jest.fn(), postMessage: jest.fn(), onmessage: null as null | ((event: unknown) => void),
+      onerror: null as null | (() => void), onmessageerror: null as null | (() => void) };
+    jest.mocked(createReportSummaryWorker).mockReturnValue(worker as unknown as Worker);
+    return worker;
+  };
+  it('terminates and falls back on GPU/device errors', async () => {
+    const worker = mockWorker(); const status = jest.fn();
+    const result = selectBrowserReportFacts(catalogue, new AbortController().signal, status);
+    await Promise.resolve(); await Promise.resolve();
+    worker.onerror?.();
+    expect(await result).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+  it('terminates stalled downloads and bounds inference time', async () => {
+    const worker = mockWorker();
+    const result = selectBrowserReportFacts(catalogue, new AbortController().signal, jest.fn());
+    await Promise.resolve(); await Promise.resolve();
+    worker.onmessage?.({ data: { type: 'selecting' } });
+    jest.advanceTimersByTime(45_000);
+    expect(await result).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+});

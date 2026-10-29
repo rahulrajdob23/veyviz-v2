@@ -51,6 +51,22 @@ export type GenerateSummaryInput = {
   context?: ReportRunContext;
 };
 
+export function boundedBrowserSummaryCatalogue(catalogue?: Record<string, string>): Record<string, string> {
+  const entries: Array<[string, string]> = [];
+  for (const entry of Object.entries(catalogue ?? {})) {
+    if (entries.length === 64 || JSON.stringify(Object.fromEntries([...entries, entry])).length > 32_000) break;
+    entries.push(entry);
+  }
+  return Object.fromEntries(entries);
+}
+
+export function selectReportSummary(input: GenerateSummaryInput, ids: unknown): string | null {
+  if (!input.catalogue || !Array.isArray(ids) || ids.length < 2 || ids.length > 4 ||
+    new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' ||
+      !Object.prototype.hasOwnProperty.call(input.catalogue!, id))) return null;
+  return [...ids.map(id => input.catalogue![id]), input.caveat ?? ''].filter(Boolean).join(' ');
+}
+
 type ChatCompletionResponse = {
   choices?: Array<{
     message?: {
@@ -137,9 +153,7 @@ export class ReportSummaryLlmService {
       if (!selection || typeof selection !== 'object' || Array.isArray(selection) ||
         Object.keys(selection).join(',') !== 'factIds') return null;
       const ids = (selection as {factIds?: unknown}).factIds;
-      if (!Array.isArray(ids) || ids.length < 2 || ids.length > 4 || new Set(ids).size !== ids.length ||
-        ids.some(id => typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(input.catalogue!, id))) return null;
-      return [...ids.map(id => input.catalogue![id]), input.caveat ?? ''].filter(Boolean).join(' ');
+      return selectReportSummary(input, ids);
     } catch (error) {
       this.logger.warn(`Report summary LLM request failed: ${(error as Error).message}`);
       return null;

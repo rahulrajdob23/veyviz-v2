@@ -1,6 +1,16 @@
 export const REPORTS_MESSAGES = {
   en: {
     reports: {
+      browser: {
+        enable: 'Use device AI when available',
+        description: 'LFM3 selects verified report facts on this device. First use downloads about 1.4 GB. Standard generation is used when device AI is unavailable.',
+        idle: 'Ready to generate a report.',
+        loading: 'Loading device AI. First download may take a few minutes.',
+        selecting: 'Selecting verified report facts on this device…',
+        ready: 'Report content is ready.',
+        fallback: 'Using standard report generation.',
+        skip: 'Use standard generation now',
+      },
       template: {
         unavailable: 'Unavailable',
         timezoneLabel: 'Report timezone (IANA)',
@@ -39,6 +49,16 @@ export const REPORTS_MESSAGES = {
   },
   ar: {
     reports: {
+      browser: {
+        enable: 'استخدام ذكاء الجهاز عند توفره',
+        description: 'يختار LFM3 حقائق التقرير الموثقة على هذا الجهاز. يتطلب الاستخدام الأول تنزيل نحو 1.4 غيغابايت. يُستخدم إنشاء التقارير المعتاد عند تعذر ذكاء الجهاز.',
+        idle: 'جاهز لإنشاء التقرير.',
+        loading: 'جارٍ تحميل ذكاء الجهاز. قد يستغرق التنزيل الأول بضع دقائق.',
+        selecting: 'جارٍ اختيار حقائق التقرير الموثقة على هذا الجهاز…',
+        ready: 'محتوى التقرير جاهز.',
+        fallback: 'يُستخدم إنشاء التقارير المعتاد.',
+        skip: 'استخدام الإنشاء المعتاد الآن',
+      },
       template: {
         unavailable: 'غير متاح',
         timezoneLabel: 'المنطقة الزمنية للتقرير (IANA)',

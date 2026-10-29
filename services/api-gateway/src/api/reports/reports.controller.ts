@@ -33,6 +33,7 @@ import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 import { reportArtifactIdSchema, reportArtifactHistoryQuerySchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { reportBrowserSummaryRequestSchema } from '@veyviz/contracts/dist/report-browser-summary';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -83,6 +84,12 @@ export const ReportPreviewSchema = ReportWindowSchema.extend({
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
 }).strict();
 type ReportPreviewInput = z.infer<typeof ReportPreviewSchema>;
+export const ReportTemplateDataSchema = ReportPreviewSchema.extend({
+  browserSummary: reportBrowserSummaryRequestSchema.optional(),
+}).refine(input => !input.browserSummary || Boolean(input.idempotencyKey), {
+  message: 'Browser summary requires a report retry key', path: ['idempotencyKey'],
+});
+type ReportTemplateDataInput = z.infer<typeof ReportTemplateDataSchema>;
 
 const ReportSettingsScheduleSchema = z
   .object({
@@ -352,10 +359,12 @@ export class ReportsController {
   @Post('/template-data')
   @RequirePermission('report.template_data.read')
   async templateData(
-    @Body(new ZodValidationPipe(ReportPreviewSchema)) body: ReportPreviewInput,
+    @Body(new ZodValidationPipe(ReportTemplateDataSchema)) body: ReportTemplateDataInput,
     @Tenant() tenantId: string,
   ) {
-    return this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
+    return body.browserSummary
+      ? this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone, body.browserSummary)
+      : this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
   }
 
   @Get('/template-data')

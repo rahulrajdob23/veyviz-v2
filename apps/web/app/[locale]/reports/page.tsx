@@ -30,6 +30,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { buildReportPageRequest, buildReportScopeLink, normalizeReportTimezoneInput } from '@/lib/report-run';
 import { recoverSavedReportRun } from '@/lib/report-run-recovery';
+import { populateBrowserReport, type BrowserReportStatus } from '@/lib/report-browser-summary';
+import { ReportBrowserControl } from '@/components/report-browser-control';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -156,6 +158,9 @@ function ReportsInner() {
   scopeRef.current = scope;
   const [visibleScope, setVisibleScope] = useState(scope);
   const actionAbort = useRef<AbortController>();
+  const browserAbort = useRef<AbortController>();
+  const [browserEnabled, setBrowserEnabled] = useState(true);
+  const [browserStatus, setBrowserStatus] = useState<BrowserReportStatus>('idle');
   const [sendEmail, setSendEmail] = useState(false);
   const [emailRecipientsState, setEmailRecipientsState] =
     useState<ReportEmailRecipientsState>('checking');
@@ -183,6 +188,7 @@ function ReportsInner() {
     setIdempotencyKey(crypto.randomUUID());
     setSendEmail(false);
     setLoading(null);
+    setBrowserStatus('idle');
     setError(null);
     setSummaryText(null);
     setReportId(null);
@@ -384,6 +390,24 @@ function ReportsInner() {
         }
       }
       if (mode === 'run') { setTrackDelivery(false); setHasDeliveryJobs(false); setJobState('generating'); }
+
+      if (browserEnabled && canOpenTemplate) {
+        const deviceController = new AbortController();
+        browserAbort.current = deviceController;
+        const preview = await populateBrowserReport({
+          request: { windowMs: payload.windowMs, site: payload.site,
+            timezone: normalizeReportTimezoneInput(timezone),
+            idempotencyKey: overrideIdempotencyKey ?? idempotencyKey },
+          fetcher: (url, init) => authenticatedFetch(authenticatedScope, url, init),
+          signal: controller.signal, skipSignal: deviceController.signal,
+          onStatus: next => { if (isCurrent()) setBrowserStatus(next); },
+        });
+        if (!isCurrent()) return;
+        if (mode === 'summary' && preview) {
+          setSummaryText(preview.data.summary.text);
+          return;
+        }
+      } else setBrowserStatus('fallback');
 
       let res: Response | undefined;
       try { res = await authenticatedFetch(authenticatedScope, path, {
@@ -646,6 +670,9 @@ function ReportsInner() {
         >
           {t(REPORT_EMAIL_RECIPIENT_STATUS_KEYS[emailRecipientsState])}
         </p>
+
+        {canOpenTemplate ? <ReportBrowserControl enabled={browserEnabled} onChange={setBrowserEnabled}
+          status={browserStatus} onSkip={() => browserAbort.current?.abort()} /> : null}
 
         <div className="flex flex-wrap gap-2">
           {canRunReport ? (

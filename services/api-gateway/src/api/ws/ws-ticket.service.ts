@@ -49,7 +49,7 @@ export class WsTicketService {
     }
 
     if (scope === 'dashboard-stats') {
-      if (!isDashboardStatsTenantEnabled(user.tenantId))
+      if ((user.principalType ?? 'user') !== 'user' || !isDashboardStatsTenantEnabled(user.tenantId))
         throw new ForbiddenException('dashboard stats access denied');
     }
 

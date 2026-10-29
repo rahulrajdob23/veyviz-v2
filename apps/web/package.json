@@ -19,6 +19,7 @@
     "test:e2e:smoke": "playwright test tests/e2e/smoke-auth.spec.ts tests/e2e/auth-entry.spec.ts tests/e2e/local-auth.spec.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@radix-ui/react-dialog": "^1.1.3",
     "@radix-ui/react-icons": "^1.3.0",
     "@radix-ui/react-label": "^2.1.0",

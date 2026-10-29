@@ -233,6 +233,14 @@ describe('WsTicketService scoped tickets', () => {
     expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
+  it('does not issue human Dashboard tickets to a service-client identity', async () => {
+    delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    const { service, permissionsResolver } = await createService(true);
+    await expect(service.issue({ ...makeUser(), principalType: 'client' } as never, 'dashboard-stats'))
+      .rejects.toThrow('dashboard stats access denied');
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
   it('issues dashboard stats tickets only for the configured tenant with global KPI permission', async () => {
     process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-a:site-1';
     const { service, permissionsResolver } = await createService(true);

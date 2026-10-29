@@ -9,6 +9,7 @@ import { AiRouteIdSchema } from './ai-wakeup-v1';
 import type { InternalCommandName } from './generated/internal-command-catalog';
 import { isInternalCommandName } from './generated/internal-command-catalog';
 import { internalRpcEnvelopeSchema } from './rpc-envelope';
+import { reportBrowserSummaryRequestSchema } from './report-browser-summary';
 import { alertMediaUploadRequestSchema, recordingMediaUploadRequestSchema } from './private-media';
 import {
   MobileNotificationSourceEventSchema,
@@ -111,6 +112,11 @@ const reportTimezoneSchema = z.string().trim().min(1).max(120).refine(value => {
 const reportPreviewSchema = reportWindowSchema.extend({
   timezone: reportTimezoneSchema,
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
+});
+const reportTemplateDataSchema = reportPreviewSchema.extend({
+  browserSummary: reportBrowserSummaryRequestSchema.optional(),
+}).refine(input => !input.browserSummary || Boolean(input.idempotencyKey), {
+  message: 'Browser summary requires a report retry key', path: ['idempotencyKey'],
 });
 
 const reportRunSchema = internalRpcEnvelopeSchema
@@ -908,7 +914,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.reports.run]: reportRunSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.sendAttachment]: reportAttachmentSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.summary]: reportWindowSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportPreviewSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.reports.templateData]: reportTemplateDataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportPreviewSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.upload]: reportUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
