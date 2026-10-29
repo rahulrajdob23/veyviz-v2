@@ -1337,7 +1337,7 @@ def scoped_runtime_guard(profile):
     matches = [row for row in SCOPED_RUNTIME_PROFILES.values() if row[2] == profile]
     require(len(matches) == 1, 'SCOPED_GUARD_PROFILE_REFUSED')
     return ('''import hashlib,json,os,pathlib,re,subprocess,sys,traceback
-root=pathlib.Path('/workspace');out=root/'scoped-runtime-control-private';out.mkdir(mode=0o700,exist_ok=True)
+root=pathlib.Path('/workspace');out=pathlib.Path('/run/veyviz-private/capture-scoped-runtime-control');out.mkdir(mode=0o700,parents=True,exist_ok=True)
 receipt={'kind':'scoped-runtime-control-outcome-v1','complete':False,'runtimeStarted':False,'providerRequests':0,'sendRequests':0,'productAcceptance':False};stage='CLOUD_ONLY';code=2
 def run(args,name):
  with (out/(name+'.stdout.private.txt')).open('wb') as stdout,(out/(name+'.stderr.private.txt')).open('wb') as stderr:

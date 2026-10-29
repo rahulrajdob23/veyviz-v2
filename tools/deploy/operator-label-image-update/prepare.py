@@ -178,7 +178,7 @@ def prepare_scoped_runtime(config, output):
     files['operator-label-image-update.REQUIRED.json'] = encoded(runtime)
     files['operator-checks.original.json'] = checks_raw
     files['retention-public.pem'] = public_key
-    for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs']:
+    for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs']:
         files[name] = helpers[name]
     for name in ['read-runtime.py', 'owner-read.cjs']:
         files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)

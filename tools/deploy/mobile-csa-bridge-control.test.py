@@ -3755,6 +3755,8 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
             self.assertIn('originals.sealed.json', guard)
             self.assertNotIn("'--recursive'", guard)
             self.assertIn('mobile-csa-bridge-control.test.py', guard)
+            self.assertIn("pathlib.Path('/run/veyviz-private/capture-scoped-runtime-control')", guard)
+            self.assertNotIn("out=root/'scoped-runtime-control-private'", guard)
         with self.assertRaises(ValueError):
             control.scoped_runtime_guard('operator')
 
@@ -3800,6 +3802,17 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
                 prepare.main(config, output)
             capsule = json.loads((output / 'source/capsule-manifest.json').read_bytes())
             self.assertEqual(capsule['kind'], 'qualified-scoped-runtime-capsule-members-v1')
+            for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
+                canonical = 'tools/deploy/' + name
+                runtime = 'reports-image-update-runtime/' + name
+                canonical_raw = (output / 'source' / canonical).read_bytes()
+                runtime_raw = (output / 'source' / runtime).read_bytes()
+                self.assertEqual(canonical_raw, (self.repo / canonical).read_bytes())
+                self.assertEqual(runtime_raw, canonical_raw)
+                for relative in [canonical, runtime]:
+                    member = next(row for row in capsule['files'] if row['path'] == relative)
+                    self.assertEqual(member['sha256'], control.digest(canonical_raw))
+                    self.assertEqual(member['bytes'], len(canonical_raw))
             self.assertFalse(any('baseline' in member['path'] for member in capsule['files']))
             with tarfile.open(output / 'source.tar.gz') as archive:
                 for member in archive.getmembers():
