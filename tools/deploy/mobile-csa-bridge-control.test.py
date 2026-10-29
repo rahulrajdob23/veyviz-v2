@@ -3661,6 +3661,8 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         self.public = b'-----BEGIN PUBLIC KEY-----\nfixture-public-key\n-----END PUBLIC KEY-----\n'
         for name in control.SCOPED_TEMPLATE_NAMES:
             raw = ('template ' + name).encode()
+            if name in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']:
+                raw = b'apiVersion: batch/v1\nkind: Job\nmetadata:\n  annotations:\n    helm.sh/hook: post-install,post-upgrade\n  name: forensics-migrate\nspec: {}\n'
             if name.endswith('mongodb-index-migrations.yaml'):
                 raw = ('{{ if ' + control.SCOPED_INDEX_EXPRESSION + ' }}\nindex\n{{ end }}\n').encode()
             target = self.repo / 'deploy/helm/veyviz-hub' / name
@@ -3742,6 +3744,20 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'INDEX_EXPRESSION'):
             control.validate_scoped_configuration(candidate, self.repo)
 
+    def test_configuration_retains_only_named_forensics_hook_and_rejects_other_bytes(self):
+        candidate = self.configuration()
+        rows = [row for row in candidate['templates'] if row['name'] in ['templates/runtime-bundle.yaml', 'templates/runtime-bundle-cost-cell.yaml']]
+        for row in rows:
+            raw = control.scoped_forensics_hook(base64.b64decode(row['data']), b'post-install')
+            row.update(data=base64.b64encode(raw).decode(), afterSha256=control.digest(raw))
+        control.validate_scoped_configuration(candidate, self.repo)
+        for changed_raw in [base64.b64decode(rows[0]['data']) + b'unapproved\n', base64.b64decode(rows[0]['data']).replace(b'post-install', b'pre-install'), base64.b64decode(rows[0]['data']) + b'  name: forensics-migrate\n']:
+            bad = copy.deepcopy(candidate)
+            row = next(row for row in bad['templates'] if row['name'] == rows[0]['name'])
+            row.update(data=base64.b64encode(changed_raw).decode(), afterSha256=control.digest(changed_raw))
+            with self.assertRaises(ValueError):
+                control.validate_scoped_configuration(bad, self.repo)
+
     def test_native_qualification_rejects_failed_skipped_relabelled_or_extra_images(self):
         original = self.native(self.source)
         control.validate_scoped_native(original, original['id'], ['source-proof', 'required-checks'], self.source)
@@ -3792,7 +3808,12 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         for name, raw in raw_files.items():
             (baseline / name).write_bytes(raw)
         (baseline / 'baseline-read.actual.json').write_bytes(prepare.encoded({'kind': 'actual-private-helm-baseline-read-v1', 'revision': 225, 'chartSha256': 'c' * 64, 'files': {name: {'sha256': control.digest(raw)} for name, raw in raw_files.items()}}))
-        template_rows = [{'name': name, 'data': base64.b64encode((self.repo / 'deploy/helm/veyviz-hub' / name).read_bytes()).decode()} for name in control.SCOPED_TEMPLATE_NAMES]
+        template_rows = []
+        for name in control.SCOPED_TEMPLATE_NAMES:
+            raw = (self.repo / 'deploy/helm/veyviz-hub' / name).read_bytes()
+            if name in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']:
+                raw = control.scoped_forensics_hook(raw, b'post-install')
+            template_rows.append({'name': name, 'data': base64.b64encode(raw).decode()})
         template_rows.append({'name': 'templates/keycloak-prod-bootstrap.yaml', 'data': base64.b64encode('\n'.join(control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS).encode()).decode()})
         (baseline / 'stored-release.before.private.json').write_bytes(prepare.encoded({'version': 225, 'name': 'veyviz-staging', 'namespace': 'veyviz-staging', 'chart': {'templates': template_rows}}))
         (baseline / 'runtime.before.private.json').write_bytes(prepare.encoded({'items': [{'kind': 'Deployment', 'metadata': {'name': 'analytics-service', 'uid': 'fixture-uid'}}]}))
@@ -3834,6 +3855,11 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
             self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
             self.assertEqual(request['timeout'], '4800s')
             self.assertEqual(admission['imageUpdate']['profile'], profile)
+            if dashboard:
+                for row in admission['imageUpdate']['configuration']['templates']:
+                    if row['name'] in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']:
+                        self.assertEqual(control.scoped_forensics_hook(base64.b64decode(row['data'])), b'post-install')
+                        self.assertNotEqual(row['sourceSha256'], row['afterSha256'])
             control.validate_scoped_mobile_profile(admission, admission['qualification'], checks, self.repo)
             control.validate_me_image_only_request(request, admission)
             bad = copy.deepcopy(admission)

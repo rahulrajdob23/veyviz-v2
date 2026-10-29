@@ -153,6 +153,8 @@ def prepare_scoped_runtime(config, output):
             before = base64.b64decode(templates[name]['data'], validate=True)
             committed = (repo / 'deploy/helm/veyviz-hub' / name).read_bytes()
             after = committed
+            if name in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']:
+                after = control.scoped_forensics_hook(committed, control.scoped_forensics_hook(before))
             if name == 'templates/mongodb-index-migrations.yaml':
                 text = before.decode()
                 assert text.count(control.SCOPED_INDEX_EXPRESSION) == 1 and control.SCOPED_INDEX_RETAINED_EXPRESSION not in text

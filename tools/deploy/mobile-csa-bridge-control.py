@@ -1389,6 +1389,24 @@ def validate_scoped_native(native, build_id, step_ids, source_revision, images=N
         require(len(rows) == len(expected) and {row.get('name', '').split('@')[0].split(':')[0]: row.get('digest') for row in rows} == expected, 'SCOPED_EXACT_NATIVE_IMAGES_REQUIRED')
 
 
+def scoped_forensics_hook(raw, retained_value=None):
+    names = list(re.finditer(rb'^  name: forensics-migrate\r?$', raw, re.M))
+    require(len(names) == 1, 'DASHBOARD_FORENSICS_NAMED_JOB_REQUIRED')
+    headers = list(re.finditer(rb'^apiVersion: batch/v1\r?$', raw[:names[0].start()], re.M))
+    require(headers, 'DASHBOARD_FORENSICS_JOB_HEADER_REQUIRED')
+    start = headers[-1].start()
+    prefix = raw[start:names[0].start()]
+    require(len(re.findall(rb'^kind: Job\r?$', prefix, re.M)) == 1, 'DASHBOARD_FORENSICS_JOB_KIND_REQUIRED')
+    hooks = list(re.finditer(rb'^    helm\.sh/hook: (post-install(?:,post-upgrade)?)\r?$', prefix, re.M))
+    require(len(hooks) == 1 and len(re.findall(rb'^    helm\.sh/hook:', prefix, re.M)) == 1, 'DASHBOARD_FORENSICS_EXACT_HOOK_REQUIRED')
+    value = hooks[0].group(1)
+    if retained_value is None:
+        return value
+    require(retained_value in [b'post-install', b'post-install,post-upgrade'], 'DASHBOARD_FORENSICS_HOOK_VALUE_REFUSED')
+    lower, upper = start + hooks[0].start(1), start + hooks[0].end(1)
+    return raw[:lower] + retained_value + raw[upper:]
+
+
 def validate_scoped_configuration(configuration, repo):
     require(type(configuration) is dict and set(configuration) == {'kind', 'tenantId', 'siteId', 'settings', 'config', 'templates'}, 'DASHBOARD_CONFIGURATION_FIELDS_REFUSED')
     require(configuration['kind'] == 'closed-dashboard-runtime-configuration-v1' and configuration['tenantId'] == 'gated-community' and configuration['siteId'] == 'aluva-ekm', 'DASHBOARD_CONFIGURATION_TARGET_REFUSED')
@@ -1409,6 +1427,9 @@ def validate_scoped_configuration(configuration, repo):
         if row['name'] == 'templates/mongodb-index-migrations.yaml':
             text = raw.decode()
             require(text.count(SCOPED_INDEX_RETAINED_EXPRESSION) == 1 and SCOPED_INDEX_EXPRESSION not in text and digest(text.replace(SCOPED_INDEX_RETAINED_EXPRESSION, SCOPED_INDEX_EXPRESSION, 1).encode()) == row['beforeSha256'], 'DASHBOARD_ONLY_RETAINED_INDEX_EXPRESSION_ALLOWED')
+        elif row['name'] in ['templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml']:
+            scoped_forensics_hook(raw)
+            require(digest(scoped_forensics_hook(raw, b'post-install,post-upgrade')) == row['sourceSha256'], 'DASHBOARD_ONLY_RETAINED_FORENSICS_HOOK_ALLOWED')
         else:
             require(row['afterSha256'] == row['sourceSha256'], 'DASHBOARD_ONLY_COMMITTED_CONSUMER_TEMPLATES_ALLOWED')
 
