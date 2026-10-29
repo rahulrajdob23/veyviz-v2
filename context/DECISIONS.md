@@ -7,6 +7,18 @@
 - `CLAUDE.md` and `GEMINI.md` stay thin wrappers that import `AGENTS.md`.
 - Changing task state lives in `context/`, not in `AGENTS.md`.
 
+## Dashboard RCA repair — human-authorized decisions (2026-10-29)
+
+- Repair the existing Gated Community / Aluva / Floor Entrance journey. Reuse its camera identity and existing Dashboard. The human subsequently authorized a genuine scoped service client publishing explicitly simulated continuous data from this machine.
+- Topology owns approved measurement configuration; Analytics owns measurements, crossing calculations and analytical reads; Recordings owns media metadata/playback; Gateway owns authorization/routing; Dashboard presents owner responses. Use compatible APIs/events, never cross-service database reads or duplicated counting logic.
+- A direct area reading remains a measured value. The existing separately evidenced whole-site estimate retains its stated meaning. Entry/exit totals do not depend on an opening count. Never invent a baseline, current value or zero, and preserve historical readings during interruptions.
+- Customer screens remain simple. Technical diagnoses stay restricted. Freshness and older-reading timestamps must remain truthful.
+- Begin Mongo qualification at2GiB RAM,0.5GB WiredTiger cache and existing50GB disk. Attribute memory use and qualify waste reductions before increasing memory; do not delete correctness/audit data to relieve load.
+- Broad staging restart refusal remains binding. One Root release owner controls effects through the existing canonical Cloud Build/Helm route; qualify full render/hooks/protected workload differences before any narrow rollout.
+- Initial execution window11:38:55–17:38:55UTC is capped.15-minute owner checks,30-minute Root reports and hourly critical-path reviews apply. No silent next-day continuation or expiry extension. Functional repair and24-hour stability qualification are separate; source/build/sample evidence does not close the original acceptance assertions.
+- Live changing owners, checkpoints, failures and next actions are in CURRENT_TASK.md and the linked implementation artifacts. These decisions do not award completion or authorize a new runtime lease.
+- Subsequent explicit human approval extends the execution cap to01:08IST30October (conservative hard stop19:38:00UTC29October), solely for narrow rollout and existing-page proof. All rollout scope, rollback reserve and qualification requirements remain intact; remaining RCA work is still open.
+
 ## OCCUPANCY-001 - A Drawn Area or Zone Carries Its Own Capacity, and Density Is Never Invented (2026-08-26)
 
 - **Decided by the Product Owner, answering VIP1 question Q2's tail with one word: "yes."** A drawn
