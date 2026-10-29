@@ -30,7 +30,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { buildReportPageRequest, buildReportScopeLink, normalizeReportTimezoneInput } from '@/lib/report-run';
 import { recoverSavedReportRun } from '@/lib/report-run-recovery';
-import { populateBrowserReport, type BrowserReportStatus } from '@/lib/report-browser-summary';
+import { populateBrowserReport, supportsBrowserReportAi, type BrowserReportStatus } from '@/lib/report-browser-summary';
 import { ReportBrowserControl } from '@/components/report-browser-control';
 import {
   REPORT_EXECUTE_ACCESS,
@@ -405,6 +405,26 @@ function ReportsInner() {
         if (!isCurrent()) return;
         if (mode === 'summary' && preview) {
           setSummaryText(preview.data.summary.text);
+          return;
+        }
+        if (mode === 'summary' && supportsBrowserReportAi()) {
+          // A device attempt may already have frozen this key; keep fallback and PDF on that run.
+          const query = new URLSearchParams({ idempotencyKey: overrideIdempotencyKey ?? idempotencyKey });
+          if (payload.windowMs !== undefined) query.set('windowMs', String(payload.windowMs));
+          if (payload.site) query.set('site', payload.site);
+          const reportTimezone = normalizeReportTimezoneInput(timezone);
+          if (reportTimezone) query.set('timezone', reportTimezone);
+          const response = await authenticatedFetch(authenticatedScope, `/web-api/reports/template-data?${query}`, {
+            signal: controller.signal, cache: 'no-store',
+          });
+          if (!isCurrent()) return;
+          if (!response.ok) throw ownError(t('summaryFailed'));
+          const fallback = await response.json() as { data?: { summary?: { text?: unknown } } };
+          if (!isCurrent()) return;
+          if (typeof fallback.data?.summary?.text !== 'string' || !fallback.data.summary.text.trim()) {
+            throw ownError(t('summaryFailed'));
+          }
+          setSummaryText(fallback.data.summary.text);
           return;
         }
       } else setBrowserStatus('fallback');

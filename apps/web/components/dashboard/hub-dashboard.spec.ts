@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildGlobalSiteHref, resolveGlobalSiteId } from '@/store/filters';
+import { parseWorkspaceFilters, workspaceSearch } from '../alerts/workspace/workspace-state';
 
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8').replace(
@@ -119,31 +120,31 @@ describe('HubDashboardExperience', () => {
       path.join(__dirname, '../../app/[locale]/alerts/page.tsx'),
       'utf8',
     );
-    const filterHook = alertsPage.slice(
-      alertsPage.indexOf('function useAlertFilters'),
-      alertsPage.indexOf('function filterAlerts'),
-    );
+    const incoming = new URLSearchParams({ severity: 'critical', category: 'operational',
+      cameraId: 'camera-a', siteId: 'site-a', from: '1000', to: '3000',
+      timeBasis: 'detection_event_time', alertId: 'event-a' });
+    const filters = parseWorkspaceFilters(incoming);
+    expect(filters).toMatchObject({ severity: 'critical', category: 'operational',
+      cameraId: 'camera-a', siteId: 'site-a', from: 1000, to: 3000,
+      timeBasis: 'detection_event_time', alertId: 'event-a' });
+    expect(parseWorkspaceFilters(new URLSearchParams(workspaceSearch(filters)))).toEqual(filters);
 
-    for (const key of ['severity', 'category', 'cameraId', 'siteId', 'from', 'to']) {
-      expect(filterHook).toContain(`params?.get('${key}')`);
-    }
-    for (const key of ['severity', 'category', 'cameraId']) {
-      expect(alertsPage).toContain(`setFilterParam('${key}'`);
-    }
-    expect(alertsPage).toContain('const { siteId: globalSiteId } = useGlobalSiteScope()');
-    expect(alertsPage).toContain("params.set('siteId', globalSiteId)");
-    expect(alertsPage).toContain("params.set('from'");
-    expect(alertsPage).toContain("params.set('to'");
-    expect(alertsPage).toContain('new URLSearchParams(currentSearch)');
+    expect(alertsPage).toContain('parseWorkspaceFilters(new URLSearchParams(search))');
+    expect(alertsPage).toContain('setFilters(parseWorkspaceFilters(initialParams))');
+    expect(alertsPage).toContain("siteId: site.siteId === 'all' ? undefined : site.siteId");
+    expect(alertsPage).toContain("if ('siteId' in patch) site.setSiteId(patch.siteId || 'all')");
+    expect(alertsPage).toContain("else next.siteId = site.siteId === 'all' ? undefined : site.siteId");
+    expect(alertsPage).toContain('const nextSearch = workspaceSearch(next)');
+    expect(alertsPage).toContain('router.push(target, { scroll: false })');
+    expect(alertsPage).toContain('const queryFilters = useMemo(() => ({ ...effectiveFilters,');
+    expect(alertsPage).toContain('useAlertsWorkspace(queryFilters, enabled, detailId)');
 
-    const requestFiltersStart = alertsPage.indexOf('const queryFilters: AlertsFilter');
-    const requestFilters = alertsPage.slice(
-      requestFiltersStart,
-      alertsPage.indexOf('const apiMembershipFilters =', requestFiltersStart),
+    const workspaceHook = readFileSync(
+      path.join(__dirname, '../alerts/workspace/use-alerts-workspace.ts'), 'utf8',
     );
-    expect(requestFilters).toContain('...filtersState.filters');
-    expect(requestFilters).toContain("view: searchParams?.get('alertId') ? 'events' : 'incidents'");
-    expect(requestFilters).toContain("searchParams?.get('timeBasis') === 'detection_event_time'");
+    expect(workspaceHook).toContain('const key = workspaceSearch(filters)');
+    expect(workspaceHook).toContain("filters.alertId ? { alertId: filters.alertId } : key");
+    expect(workspaceHook).toContain("params.set('view', 'events')");
   });
 
   it('uses the sole authorized site for All sites and asks for a site when All is ambiguous', () => {

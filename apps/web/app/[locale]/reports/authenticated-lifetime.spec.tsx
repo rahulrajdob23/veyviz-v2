@@ -15,6 +15,17 @@ let mockSite = 'site-a';
 let mockSiteReady = true;
 const mockToast = jest.fn();
 const mockRecoverSavedRun = jest.fn();
+let mockReportAiAvailable = false;
+const mockBrowserRequests: Record<string, unknown>[] = [];
+jest.mock('@/lib/report-browser-summary', () => {
+  const actual = jest.requireActual('@/lib/report-browser-summary');
+  return { ...actual, supportsBrowserReportAi: () => mockReportAiAvailable,
+    populateBrowserReport: (input: { request: Record<string, unknown> }) => {
+      if (!mockReportAiAvailable) return actual.populateBrowserReport(input);
+      mockBrowserRequests.push(input.request);
+      return Promise.resolve(null);
+    } };
+});
 jest.mock('@/lib/report-run-recovery', () => ({ recoverSavedReportRun: (...args: unknown[]) => mockRecoverSavedRun(...args) }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant-a' }, status: mockStatus }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
@@ -46,13 +57,14 @@ async function mount(Page: typeof ReportsPage) {
   mockStatus = 'authenticated'; mockScope = 'tenant-a/user-a/session-a'; mockSite = 'site-a'; mockSiteReady = true;
   mockToast.mockClear();
   mockRecoverSavedRun.mockReset().mockResolvedValue(null);
+  mockReportAiAvailable = false; mockBrowserRequests.length = 0;
   const originalFetch = globalThis.fetch;
   const uuidDescriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID');
   if (!globalThis.crypto.randomUUID) Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: randomUUID });
-  const requests: { url: string; signal?: AbortSignal | null; finish: (payload: unknown, ok?: boolean, status?: number, raw?: string) => void }[] = [];
+  const requests: { url: string; body?: string; signal?: AbortSignal | null; finish: (payload: unknown, ok?: boolean, status?: number, raw?: string) => void }[] = [];
   globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>(resolve => {
     // Deliberately ignore cancellation to exercise the captured-lifetime response guard.
-    requests.push({ url: String(input), signal: init?.signal, finish: (payload, ok = true, status = ok ? 200 : 403, raw) => resolve({
+    requests.push({ url: String(input), body: typeof init?.body === 'string' ? init.body : undefined, signal: init?.signal, finish: (payload, ok = true, status = ok ? 200 : 403, raw) => resolve({
       ok, status, json: async () => payload, text: async () => raw ?? JSON.stringify(payload),
     } as Response) });
   }));
@@ -83,6 +95,42 @@ const changes = [
   ['same-tenant user change', 'tenant-a/user-b/session-b'],
   ['same-account new session', 'tenant-a/user-a/session-b'],
 ] as const;
+
+it('keeps a failed device summary and subsequent PDF generation on the same frozen run key', async () => {
+  const ui = await mount(ReportsPage);
+  try {
+    mockReportAiAvailable = true;
+    await ui.click('loadSummary');
+    const fallback = ui.request('/template-data?');
+    const query = new URL(fallback.url, 'https://staging.veyviz.com').searchParams;
+    const preparedKey = mockBrowserRequests[0].idempotencyKey;
+    expect(query.get('idempotencyKey')).toBe(preparedKey);
+    expect(query.get('site')).toBe('site-a');
+    expect(query.get('windowMs')).toBe(String(mockBrowserRequests[0].windowMs));
+    expect(ui.requests.some(row => row.url.endsWith('/summary'))).toBe(false);
+    await ui.finish(fallback, preview('prepared-run'));
+    expect(ui.container.textContent).toContain(enterpriseReportFixture.summary.text);
+    await ui.click('run');
+    const run = ui.request('/run');
+    expect(JSON.parse(run.body!).idempotencyKey).toBe(preparedKey);
+    await ui.finish(run, { reportId: 'prepared-run', delivery: { email: { requested: false } } });
+    expect(ui.container.textContent).toContain('stateReady');
+  } finally { await ui.cleanup(); }
+});
+
+it('ignores a late frozen summary fallback after the authenticated scope changes', async () => {
+  const ui = await mount(ReportsPage);
+  try {
+    mockReportAiAvailable = true;
+    await ui.click('loadSummary');
+    const fallback = ui.request('/template-data?');
+    mockScope = 'tenant-b/user-a/session-b';
+    await ui.render();
+    expect(fallback.signal?.aborted).toBe(true);
+    await ui.finish(fallback, preview('old-prepared-run'));
+    expect(ui.container.textContent).not.toContain(enterpriseReportFixture.summary.text);
+  } finally { await ui.cleanup(); }
+});
 
 it('recovers a committed run after a plain-text 504 without another POST or a delivery claim', async () => {
   const ui = await mount(ReportsPage);
