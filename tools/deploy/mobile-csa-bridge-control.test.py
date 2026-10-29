@@ -3718,6 +3718,17 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
         self.assertEqual({s['part'] for s in control.CURRENT_APPLICATION_FIVE_SLOTS}, {'manifest'})
 
+    def test_extended_root_cap_accepts_finite_lease_and_rejects_one_second_later(self):
+        self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 29, 19, 38, 0, tzinfo=datetime.timezone.utc))
+        for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
+            runtime = self.runtime(dashboard)
+            runtime['lease']['issuedAt'] = '2026-10-29T18:09:00Z'
+            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-29T19:38:00Z'
+            self.assertIs(control.validate_scoped_runtime(runtime, profile, self.repo), runtime)
+            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-29T19:38:01Z'
+            with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
+                control.validate_scoped_runtime(runtime, profile, self.repo)
+
     def test_configuration_rejects_tenant_source_template_and_index_scope_changes(self):
         for mutate in [lambda c: c.update(tenantId='another-tenant'), lambda c: c['config']['assignments'][0].update(sourceStream='tenant:other:publisher:x'), lambda c: c['templates'].append(copy.deepcopy(c['templates'][0])), lambda c: c['templates'][0].update(sourceSha256='d' * 64), lambda c: c['settings'].update(streamEnabled='0')]:
             candidate = self.configuration()
