@@ -70,6 +70,29 @@ REPORTS_IMAGE_KIND = 'qualified-reports-image-only-cloud-submission-v1'
 REPORTS_IMAGE_EFFECT = 'qualified-reports-image-only'
 OPERATOR_IMAGE_KIND = 'qualified-operator-label-image-only-cloud-submission-v1'
 OPERATOR_IMAGE_EFFECT = 'operator-label-image-only'
+DASHBOARD_RUNTIME_KIND = 'qualified-dashboard-runtime-configuration-cloud-submission-v1'
+DASHBOARD_RUNTIME_EFFECT = 'dashboard-runtime-configuration'
+CURRENT_APPLICATION_FIVE_KIND = 'qualified-current-application-five-image-only-cloud-submission-v1'
+CURRENT_APPLICATION_FIVE_EFFECT = 'current-application-five-image-only'
+SCOPED_RUNTIME_PROFILES = {
+    DASHBOARD_RUNTIME_KIND: ('dashboard-runtime-configuration-update-v1', DASHBOARD_RUNTIME_EFFECT, 'dashboard-runtime', 'DASHBOARD_RUNTIME_CONFIG_ONLY'),
+    CURRENT_APPLICATION_FIVE_KIND: ('current-application-five-image-update-v1', CURRENT_APPLICATION_FIVE_EFFECT, 'current-application-five', 'CURRENT_APPLICATION_FIVE_IMAGE_ONLY'),
+}
+CURRENT_APPLICATION_FIVE_SERVICES = ['topology-service', 'analytics-service', 'api-gateway', 'web', 'reports-service']
+CURRENT_APPLICATION_FIVE_SLOTS = [
+    {'part': 'manifest', 'kind': 'Deployment', 'name': key, 'container': key, 'service': key}
+    for key in ['topology-service', 'analytics-service', 'web', 'reports-service']
+] + [
+    {'part': 'manifest', 'kind': 'Deployment', 'name': name, 'container': name, 'service': 'api-gateway'}
+    for name in ['api-gateway-core', 'api-gateway-alerts']
+] + [{'part': 'manifest', 'kind': 'Deployment', 'name': 'reports-service', 'container': 'reports-printer', 'service': 'reports-service'}]
+SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
+SCOPED_MINIMUM_RESERVE_SECONDS = 4290
+SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 29, 17, 38, 55, tzinfo=datetime.timezone.utc)
+SCOPED_TEMPLATE_NAMES = ['templates/_helpers.tpl', 'templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml', 'templates/mongodb-index-migrations.yaml']
+SCOPED_INDEX_EXPRESSION = '(include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled"))'
+SCOPED_INDEX_RETAINED_EXPRESSION = '(index (.Values.runtimePlaceholders | default dict) "analytics-exact-crossing-enabled")'
+SCOPED_GATEWAY_IMAGE_EXPRESSIONS = ['{{ include "veyviz-hub.image" (dict "root" ' + root + ' "name" "api-gateway" "default" "api-gateway:phase-1-scaffold") }}' for root in ['.', '$']]
 GATEWAY_IMAGE_KIND = 'qualified-gateway-image-only-cloud-submission-v1'
 GATEWAY_IMAGE_EFFECT = 'gateway-image-only'
 IAM_IMAGE_KIND = 'qualified-iam-image-only-cloud-submission-v1'
@@ -1310,6 +1333,178 @@ def validate_workspace_checks(native, source_revision):
     require(digest(json.dumps(normalized, sort_keys=True, separators=(',', ':')).encode()) == WORKSPACE_CHECK_RECIPE_SHA, 'WORKSPACE_EXACT_QUALIFICATION_RECIPE_CHANGED')
 
 
+def scoped_runtime_guard(profile):
+    matches = [row for row in SCOPED_RUNTIME_PROFILES.values() if row[2] == profile]
+    require(len(matches) == 1, 'SCOPED_GUARD_PROFILE_REFUSED')
+    return ('''import hashlib,json,os,pathlib,re,subprocess,sys,traceback
+root=pathlib.Path('/workspace');out=root/'scoped-runtime-control-private';out.mkdir(mode=0o700,exist_ok=True)
+receipt={'kind':'scoped-runtime-control-outcome-v1','complete':False,'runtimeStarted':False,'providerRequests':0,'sendRequests':0,'productAcceptance':False};stage='CLOUD_ONLY';code=2
+def run(args,name):
+ with (out/(name+'.stdout.private.txt')).open('wb') as stdout,(out/(name+'.stderr.private.txt')).open('wb') as stderr:
+  result=subprocess.run(args,stdout=stdout,stderr=stderr,check=False)
+ if result.returncode:raise RuntimeError(name+'_FAILED')
+try:
+ assert os.environ.get('PROJECT_ID')=='veyviz-staging' and re.fullmatch('[a-f0-9-]{36}',os.environ.get('BUILD_ID',''))
+ stage='SOURCE_MEMBERS';raw=(root/'capsule-manifest.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==os.environ['EXPECTED_CAPSULE_MANIFEST_SHA256']
+ manifest=json.loads(raw);assert manifest['kind']=='qualified-scoped-runtime-capsule-members-v1'
+ for row in manifest['files']:
+  p=root/row['path'];assert p.is_file() and not p.is_symlink();b=p.read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+ assert (root/'source-members-verified').read_text()==os.environ['EXPECTED_CAPSULE_MANIFEST_SHA256']
+ stage='TOOLCHAIN';assert (root/'toolchain-ready').read_text().strip()=='complete'
+ for p in ['/tools/bin/node','/tools/bin/helm','/tools/bin/kubectl','/tools/bin/gke-gcloud-auth-plugin','/tools/cloud-sdk/bin/gcloud']:assert pathlib.Path(p).is_file()
+ stage='FULL_CANONICAL_HELPER_TESTS';run(['python3',str(root/'tools/deploy/mobile-csa-bridge-control.test.py')],'helper-tests')
+ os.environ['@PROFILE_FLAG@']='1'
+ stage='FINITE_SCOPED_EFFECT';receipt['runtimeStarted']=True;run(['/tools/bin/node',str(root/'reports-image-update-runtime/reports-image-update.cjs')],'runtime')
+ receipt['complete']=True;code=0;stage='SCOPED_RUNTIME_POSTPROOF_COMPLETE'
+except Exception:
+ (out/'failure.private.txt').write_text(traceback.format_exc())
+finally:
+ receipt.update(stage=stage,exitCode=code);(out/'outcome.json').write_text(json.dumps(receipt)+'\\n')
+ try:
+  build=os.environ.get('BUILD_ID','');assert re.fullmatch('[a-f0-9-]{36}',build)
+  key=root/'retention-public.pem';request=root/'scoped-control-seal-request.json';sealed=root/'scoped-control-originals.sealed.json'
+  request.write_text(json.dumps({'roots':[str(out)],'publicKey':{'path':str(key),'sha256':hashlib.sha256(key.read_bytes()).hexdigest()},'buildId':build,'attempt':'stg133-20261010-'+build}))
+  run(['/tools/bin/node',str(root/'tools/deploy/cloud-runtime/seal-runtime-originals.mjs'),str(request),str(sealed)],'seal')
+  run(['gcloud','storage','cp',str(sealed),'gs://veyviz-staging-release-evidence/release-evidence/scoped-runtime-control/@PROFILE@/'+build+'/originals.sealed.json','--project=veyviz-staging','--quiet'],'retention')
+ except Exception:
+  code=2;receipt.update(complete=False,exitCode=2,retentionFailed=True);(out/'retention-failure.private.txt').write_text(traceback.format_exc());(out/'outcome.json').write_text(json.dumps(receipt)+'\\n')
+ print(json.dumps(receipt));sys.exit(code)
+'''.replace('@PROFILE_FLAG@', matches[0][3]).replace('@PROFILE@', profile)).encode()
+
+
+def validate_scoped_native(native, build_id, step_ids, source_revision, images=None):
+    require(type(native) is dict and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', build_id or '') and native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS', 'SCOPED_ACTUAL_NATIVE_REQUIRED')
+    require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt', 'evidenceType', 'imageOrigins', 'sourceControlOnly']), 'SCOPED_SYNTHETIC_NATIVE_REFUSED')
+    connected = native.get('source', {}).get('connectedRepository', {})
+    require(connected.get('repository') == 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2' and connected.get('revision') == source_revision, 'SCOPED_NATIVE_SOURCE_CHANGED')
+    require(type(step_ids) is list and step_ids and len(set(step_ids)) == len(step_ids) and all(isinstance(s, str) and s for s in step_ids), 'SCOPED_EXACT_NATIVE_STEPS_REQUIRED')
+    steps = native.get('steps', [])
+    require([s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and s.get('allowFailure', False) is False and ('exitCode' not in s or s['exitCode'] == 0) and not s.get('allowExitCodes') for s in steps), 'SCOPED_NATIVE_STEP_FAILED')
+    substitutions = native.get('substitutions') or {}
+    require('_SOURCE_REVISION' not in substitutions or substitutions['_SOURCE_REVISION'] == source_revision, 'SCOPED_NATIVE_SUBSTITUTION_CHANGED')
+    if images is not None:
+        require(substitutions.get('_SOURCE_REVISION') == source_revision and all(s.get('allowFailure', False) is False for s in steps), 'SCOPED_IMAGE_SOURCE_OR_FAILURE_ALLOWANCE_CHANGED')
+        rows = native.get('results', {}).get('images', [])
+        expected = {'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key: image['toDigest'] for key, image in images.items()}
+        require(len(rows) == len(expected) and {row.get('name', '').split('@')[0].split(':')[0]: row.get('digest') for row in rows} == expected, 'SCOPED_EXACT_NATIVE_IMAGES_REQUIRED')
+
+
+def validate_scoped_configuration(configuration, repo):
+    require(type(configuration) is dict and set(configuration) == {'kind', 'tenantId', 'siteId', 'settings', 'config', 'templates'}, 'DASHBOARD_CONFIGURATION_FIELDS_REFUSED')
+    require(configuration['kind'] == 'closed-dashboard-runtime-configuration-v1' and configuration['tenantId'] == 'gated-community' and configuration['siteId'] == 'aluva-ekm', 'DASHBOARD_CONFIGURATION_TARGET_REFUSED')
+    require(configuration['settings'] == {'streamEnabled': '1', 'trialScope': 'gated-community:aluva-ekm', 'exactCrossingEnabled': 'true'}, 'DASHBOARD_CONFIGURATION_SETTINGS_REFUSED')
+    config = configuration['config']
+    require(type(config) is dict and config.get('contractVersion') == 2 and type(config.get('assignments')) is list and len(config['assignments']) == 1, 'DASHBOARD_EXACT_ASSIGNMENT_REQUIRED')
+    assignment = config['assignments'][0]
+    require(assignment.get('tenantId') == 'gated-community' and assignment.get('canonicalCameraId') == 'kgf-studio-cam-05' and assignment.get('boundaryId') == assignment.get('itemKey') == 'gated-dashboard-demo-door' and isinstance(assignment.get('publisherGeneration'), str) and assignment['publisherGeneration'] and isinstance(assignment.get('sourceStream'), str) and assignment['sourceStream'].startswith('tenant:gated-community:publisher:'), 'DASHBOARD_SOURCE_ASSIGNMENT_REFUSED')
+    templates = configuration['templates']
+    require(type(templates) is list and sorted(t.get('name', '') for t in templates) == sorted(SCOPED_TEMPLATE_NAMES), 'DASHBOARD_CLOSED_TEMPLATE_SET_REQUIRED')
+    for row in templates:
+        require(type(row) is dict and set(row) == {'name', 'beforeSha256', 'afterSha256', 'sourceSha256', 'data'} and all(is_hash(row.get(k)) for k in ['beforeSha256', 'afterSha256', 'sourceSha256']), 'DASHBOARD_TEMPLATE_FIELDS_REFUSED')
+        try:
+            raw = base64.b64decode(row['data'], validate=True)
+        except Exception:
+            raise RuntimeError('DASHBOARD_TEMPLATE_BASE64_REFUSED')
+        require(digest(raw) == row['afterSha256'] and digest((repo / 'deploy/helm/veyviz-hub' / row['name']).read_bytes()) == row['sourceSha256'], 'DASHBOARD_COMMITTED_TEMPLATE_CHANGED')
+        if row['name'] == 'templates/mongodb-index-migrations.yaml':
+            text = raw.decode()
+            require(text.count(SCOPED_INDEX_RETAINED_EXPRESSION) == 1 and SCOPED_INDEX_EXPRESSION not in text and digest(text.replace(SCOPED_INDEX_RETAINED_EXPRESSION, SCOPED_INDEX_EXPRESSION, 1).encode()) == row['beforeSha256'], 'DASHBOARD_ONLY_RETAINED_INDEX_EXPRESSION_ALLOWED')
+        else:
+            require(row['afterSha256'] == row['sourceSha256'], 'DASHBOARD_ONLY_COMMITTED_CONSUMER_TEMPLATES_ALLOWED')
+
+
+def validate_scoped_runtime(runtime, profile, repo):
+    fields = set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized qualification retention'.split())
+    dashboard = profile == 'dashboard-runtime'
+    require(type(runtime) is dict and set(runtime) == fields | ({'configuration'} if dashboard else {'hookImageRetention'}), 'SCOPED_RUNTIME_FIELDS_REFUSED')
+    require(runtime['kind'] == ('dashboard-runtime-configuration-update-v1' if dashboard else 'current-application-five-image-update-v1') and type(runtime['baselineRevision']) is int and runtime['baselineRevision'] > 0, 'SCOPED_RUNTIME_KIND_OR_BASELINE_REFUSED')
+    require(runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False, 'SCOPED_PROVIDER_OR_SEND_REFUSED')
+    require(set(runtime['baseline']) == {'valuesSha256', 'manifestSha256', 'hooksSha256', 'chartSha256'} and all(is_hash(h) for h in runtime['baseline'].values()), 'SCOPED_BASELINE_HASHES_REQUIRED')
+    lease = runtime['lease']
+    require(type(lease) is dict and set(lease) == {'owner', 'leaseId', 'exclusive', 'issuedAt', 'expiresAt'} and lease['owner'] == 'Root' and lease['exclusive'] is True and isinstance(lease['leaseId'], str) and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._:-]{7,199}', lease['leaseId']), 'SCOPED_ROOT_EXCLUSIVE_LEASE_REQUIRED')
+    require(lease['expiresAt'] == runtime['expiresAt'], 'SCOPED_LEASE_EXPIRY_CHANGED')
+    issued, complete = [datetime.datetime.fromisoformat(lease[k].replace('Z', '+00:00')) for k in ['issuedAt', 'expiresAt']]
+    require(all(isinstance(lease[k], str) and lease[k].endswith('Z') for k in ['issuedAt', 'expiresAt']) and datetime.timedelta(0) < complete - issued <= datetime.timedelta(minutes=90), 'SCOPED_FINITE_LEASE_REQUIRED')
+    require(complete <= SCOPED_COMPLETE_NOT_AFTER, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED')
+    uids = runtime['controllerUids']
+    require(type(uids) is dict and uids and all(re.fullmatch('(Deployment|StatefulSet|DaemonSet)/[^/]+', k) and isinstance(v, str) and v for k, v in uids.items()), 'SCOPED_COMPLETE_CONTROLLER_IDENTITIES_REQUIRED')
+    require(type(runtime['retention']) is dict and set(runtime['retention']) == {'publicKeySha256'} and is_hash(runtime['retention']['publicKeySha256']), 'SCOPED_SEALED_RETENTION_KEY_REQUIRED')
+    q = runtime['qualification']
+    require(type(q) is dict and set(q) == {'buildId', 'sha256', 'sourceRevision', 'stepIds'} and is_hash(q['sha256']) and is_hash(q['sourceRevision'], 40), 'SCOPED_RUNTIME_QUALIFICATION_REQUIRED')
+    if dashboard:
+        require(runtime['images'] == {} and runtime['slots'] == [], 'DASHBOARD_CANNOT_REPLACE_IMAGES')
+        validate_scoped_configuration(runtime['configuration'], repo)
+    else:
+        require(set(runtime['images']) == set(CURRENT_APPLICATION_FIVE_SERVICES) and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in CURRENT_APPLICATION_FIVE_SLOTS), 'CURRENT_FIVE_EXACT_IMAGES_AND_SEVEN_SLOTS_REQUIRED')
+        fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
+        for image in runtime['images'].values():
+            require(type(image) is dict and set(image) == fields and all(re.fullmatch('sha256:[a-f0-9]{64}', image.get(k, '')) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['imageSourceRevision'], 40) and is_hash(image['qualifiedBuildSha256']), 'CURRENT_FIVE_IMAGE_BINDING_REFUSED')
+        retention = runtime['hookImageRetention']
+        require(type(retention) is dict and set(retention) == {'kind', 'template'} and retention['kind'] == 'retain-current-five-hook-images-v1', 'CURRENT_FIVE_HOOK_RETENTION_REQUIRED')
+        row = retention['template']
+        require(type(row) is dict and set(row) == {'name', 'beforeSha256', 'afterSha256', 'data'} and row['name'] == 'templates/keycloak-prod-bootstrap.yaml' and is_hash(row['beforeSha256']) and is_hash(row['afterSha256']), 'CURRENT_FIVE_HOOK_TEMPLATE_FIELDS_REFUSED')
+        raw = base64.b64decode(row['data'], validate=True)
+        require(digest(raw) == row['afterSha256'], 'CURRENT_FIVE_HOOK_AFTER_CHANGED')
+    return runtime
+
+
+def validate_scoped_mobile_profile(admission, qualification, checks, repo):
+    _, _, profile, _ = SCOPED_RUNTIME_PROFILES[admission['kind']]
+    common = set('kind effectType qualificationMethod project region canonicalEntryPoint cloudRequest executorSourceRevision expectedOperatorAccount rootReviewed runtimeEffectsAuthorized wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter qualification source sourceArchiveSha256 buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized imageUpdate'.split())
+    require(set(admission) == common and set(qualification) == {'buildId', 'proofPath', 'proofSha256'} and admission['effectType'] == SCOPED_RUNTIME_PROFILES[admission['kind']][1] and admission['qualificationMethod'] is None, 'SCOPED_CLOSED_ADMISSION_REQUIRED')
+    require(admission['buildServiceAccount'] == SCOPED_STAGING_ACCOUNT and all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'SCOPED_EXISTING_IDENTITY_AND_EFFECTS_REQUIRED')
+    update = admission['imageUpdate']
+    require(type(update) is dict and set(update) == set('profile baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'configuration'} if profile == 'dashboard-runtime' else {'hookImageRetention'}) and update['profile'] == profile, 'SCOPED_UPDATE_FIELDS_REFUSED')
+    runtime = validate_scoped_runtime(fresh_json(fresh_bytes(update['runtimeInput'])), profile, repo)
+    require(runtime['baselineRevision'] == update['baselineRevision'] and runtime['lease']['issuedAt'] == admission['issuedAt'] and runtime['expiresAt'] == admission['completeNotAfter'], 'SCOPED_RUNTIME_LEASE_OR_BASELINE_CHANGED')
+    require(runtime['qualification'] == {'buildId': qualification['buildId'], 'sha256': qualification['proofSha256'], 'sourceRevision': admission['executorSourceRevision'], 'stepIds': update['checksStepIds']}, 'SCOPED_QUALIFICATION_JOIN_CHANGED')
+    validate_scoped_native(checks, qualification['buildId'], update['checksStepIds'], admission['executorSourceRevision'])
+    images = update['images']
+    require(type(images) is dict and set(images) == set(runtime['images']), 'SCOPED_IMAGE_INVENTORY_CHANGED')
+    if profile == 'current-application-five':
+        require(update['hookImageRetention'] == runtime['hookImageRetention'], 'CURRENT_FIVE_HOOK_RETENTION_BINDING_CHANGED')
+        anchor = re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        primary = None
+        for service, image in images.items():
+            require(set(image) == set(runtime['images'][service]) | {'providerNative'}, 'CURRENT_FIVE_PROVIDER_FIELDS_CHANGED')
+            require({k: v for k, v in image.items() if k != 'providerNative'} == runtime['images'][service] and image['imageSourceRevision'] == anchor and image['qualifiedImageServices'] == CURRENT_APPLICATION_FIVE_SERVICES, 'CURRENT_FIVE_RUNTIME_IMAGE_CHANGED')
+            raw = fresh_bytes(image['providerNative'])
+            require(digest(raw) == image['qualifiedBuildSha256'], 'CURRENT_FIVE_NATIVE_BYTES_CHANGED')
+            native = fresh_json(raw)
+            validate_scoped_native(native, image['qualifiedBuildId'], image['qualifiedStepIds'], anchor, runtime['images'])
+            if primary is None:
+                primary = raw
+            require(raw == primary, 'CURRENT_FIVE_SINGLE_ACTUAL_NATIVE_REQUIRED')
+    else:
+        require(images == {} and update['configuration'] == runtime['configuration'], 'DASHBOARD_RETAINED_IMAGES_OR_CONFIGURATION_CHANGED')
+    manifest = fresh_json(fresh_bytes(update['sourceManifest']))
+    require(set(manifest) == set('kind liveSource liveSourceArchiveSha256 imageUpdate runtimeGuard controlFiles requestStepSha256 mandatoryImageOnlyFullRenderGuard providerEffectsAuthorized sendAuthorized'.split()) and manifest['kind'] == 'qualified-' + profile + '-live-source-v1' and manifest['liveSource'] == admission['source'] and manifest['liveSourceArchiveSha256'] == admission['sourceArchiveSha256'] and manifest['mandatoryImageOnlyFullRenderGuard'] is True and manifest['providerEffectsAuthorized'] is False and manifest['sendAuthorized'] is False, 'SCOPED_SOURCE_MANIFEST_REQUIRED')
+    expected = {'profile': profile, 'baselineRevision': update['baselineRevision'], 'images': runtime['images']}
+    if profile == 'dashboard-runtime':
+        expected['configuration'] = runtime['configuration']
+    else:
+        expected['hookImageRetention'] = runtime['hookImageRetention']
+    require(manifest['imageUpdate'] == expected, 'SCOPED_SOURCE_SCOPE_CHANGED')
+    directory = Path(update['runtimeInput']['path']).resolve().parent
+    members = manifest['controlFiles']
+    require(type(members) is list and members and len({m.get('path') for m in members}) == len(members), 'SCOPED_SOURCE_MEMBERS_REQUIRED')
+    forbidden = {'manifest.before.yaml', 'hooks.before.yaml', 'stored-release.before.private.json', 'runtime.before.private.json', 'chart.before.tar'}
+    for member in members:
+        require(type(member) is dict and set(member) == {'path', 'sha256', 'bytes'} and isinstance(member['path'], str) and not member['path'].startswith(('/', '\\')) and ':' not in member['path'] and '\\' not in member['path'] and '..' not in member['path'].split('/') and Path(member['path']).name not in forbidden and is_hash(member['sha256']) and type(member['bytes']) is int and member['bytes'] >= 0, 'SCOPED_PRIVATE_BASELINE_BODY_OR_MEMBER_REFUSED')
+        local = directory / member['path']
+        require(local.is_file() and not local.is_symlink() and digest(local.read_bytes()) == member['sha256'] and local.stat().st_size == member['bytes'], 'SCOPED_SOURCE_MEMBER_BYTES_CHANGED')
+    for relative, source in [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), (WRAPPER, WRAPPER), (DISPATCHER, DISPATCHER), ('tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/prepare.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs'), ('tools/deploy/cloud-runtime/seal-runtime-originals.mjs', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs')]:
+        require(any(m['path'] == relative and m['sha256'] == digest((repo / source).read_bytes()) for m in members), 'SCOPED_MANDATORY_COMMITTED_HELPER_REQUIRED')
+    key = directory / 'retention-public.pem'
+    require(digest(key.read_bytes()) == runtime['retention']['publicKeySha256'] and key.read_bytes().startswith(b'-----BEGIN PUBLIC KEY-----') and b'PRIVATE KEY' not in key.read_bytes(), 'SCOPED_PUBLIC_RETENTION_KEY_CHANGED')
+    require(any(m['path'] == 'retention-public.pem' and m['sha256'] == runtime['retention']['publicKeySha256'] for m in members), 'SCOPED_RETENTION_MEMBER_REQUIRED')
+    guard = fresh_bytes(update['runtimeGuard'])
+    require(guard == scoped_runtime_guard(profile), 'SCOPED_EXACT_RUNTIME_GUARD_REQUIRED')
+    require(manifest['runtimeGuard'] == {'path': Path(update['runtimeGuard']['path']).name, 'sha256': digest(guard)} and any(m['path'] == manifest['runtimeGuard']['path'] and m['sha256'] == digest(guard) for m in members), 'SCOPED_RUNTIME_GUARD_MEMBER_CHANGED')
+    hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
+    require(all(any(m['sha256'] == h for m in members) for h in hashes), 'SCOPED_NATIVE_MEMBERS_REQUIRED')
+
+
 def validate_operator_image_only(admission, qualification, checks, repo):
     workspace = admission.get('kind') == WORKSPACE_KIND
     held_five = admission.get('kind') == HELD_FIVE_KIND
@@ -1547,6 +1742,7 @@ def validate(inputs, admission, repo, now, run=command):
     metadata_repair = admission.get('kind') == METADATA_REPAIR_KIND and admission.get('effectType') == METADATA_REPAIR_EFFECT
     me_image = admission.get('kind') == ME_IMAGE_KIND and admission.get('effectType') == ME_IMAGE_EFFECT
     reports_image = admission.get('kind') == REPORTS_IMAGE_KIND and admission.get('effectType') == REPORTS_IMAGE_EFFECT
+    scoped_profile = admission.get('kind') in SCOPED_RUNTIME_PROFILES and admission.get('effectType') == SCOPED_RUNTIME_PROFILES[admission['kind']][1]
     operator_image = admission.get('kind') == OPERATOR_IMAGE_KIND and admission.get('effectType') == OPERATOR_IMAGE_EFFECT
     gateway_image = admission.get('kind') == GATEWAY_IMAGE_KIND and admission.get('effectType') == GATEWAY_IMAGE_EFFECT
     web_image = admission.get('kind') == WEB_IMAGE_KIND and admission.get('effectType') == WEB_IMAGE_EFFECT
@@ -1558,7 +1754,7 @@ def validate(inputs, admission, repo, now, run=command):
     owner_summary_image = workspace_image or (admission.get('kind') == HELD_FIVE_KIND and admission.get('effectType') == HELD_FIVE_EFFECT) or (admission.get('kind') == REPORT_OWNER_SUMMARY_KIND and admission.get('effectType') == REPORT_OWNER_SUMMARY_EFFECT)
     bundle_image = admission.get('kind') == SETUP_BUNDLE_KIND and admission.get('effectType') == SETUP_BUNDLE_EFFECT
     operator_image = operator_image or owner_summary_image or jpeg_image or bundle_image or iam_image or gateway_image or web_image or alerts_image or topology_image
-    require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image, 'BRIDGE_EFFECT_KIND_REFUSED')
+    require(bridge or correction or phase or metadata_repair or me_image or reports_image or operator_image or scoped_profile, 'BRIDGE_EFFECT_KIND_REFUSED')
     method = admission.get('qualificationMethod')
     require((not phase and not metadata_repair and method is None) or (correction and method == FRESH_CORRECTION) or (integrated and method == DIAGNOSTIC_CORRECTION) or (phase and method in [FCM_PHASE_METHOD, FCM_CONDITIONAL_METHOD, FCM_CURRENT179_METHOD, FCM_CURRENT_CLEANUP_METHOD, FCM_CURRENT_RECOVERY_METHOD]) or (metadata_repair and method == METADATA_REPAIR_METHOD), 'CORRECTION_QUALIFICATION_METHOD_REFUSED')
     require(not integrated or (method in [FRESH_CORRECTION, DIAGNOSTIC_CORRECTION] and admission.get('effectScope') in [INTEGRATED_SCOPE, GATE_SCOPE]), 'CORRECTION_INTEGRATED_METHOD_REQUIRED')
@@ -1578,13 +1774,16 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image else 60) and complete - now >= datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40), 'BRIDGE_FINITE_LEASE_REFUSED')
+    minimum_reserve = datetime.timedelta(seconds=SCOPED_MINIMUM_RESERVE_SECONDS) if scoped_profile else datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40)
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= SCOPED_COMPLETE_NOT_AFTER), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
     require(digest(proof_bytes) == qualification['proofSha256'], 'BRIDGE_QUALIFICATION_BYTES_CHANGED')
-    proof = fresh_json(proof_bytes) if me_image or reports_image or operator_image else json.loads(proof_bytes)
-    if operator_image:
+    proof = fresh_json(proof_bytes) if me_image or reports_image or operator_image or scoped_profile else json.loads(proof_bytes)
+    if scoped_profile:
+        validate_scoped_mobile_profile(admission, qualification, proof, repo)
+    elif operator_image:
         validate_operator_image_only(admission, qualification, proof, repo)
     elif reports_image:
         validate_reports_image_only(admission, qualification, proof)
@@ -1657,13 +1856,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == (workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == (workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
     if fresh_trial:
         validate_fresh_trial_request(request, admission)
-    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, WORKSPACE_KIND]:
+    if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, WORKSPACE_KIND, *SCOPED_RUNTIME_PROFILES]:
         validate_me_image_only_request(request, admission)
     if admission['kind'] == METADATA_REPAIR_KIND:
         require(not request.get('images') and not request.get('secrets') and not request.get('availableSecrets') and type(request.get('steps')) is list and len(request['steps']) > 0 and all(type(step) is dict and not step.get('secretEnv') for step in request['steps']), 'METADATA_REPAIR_BUILD_OR_SECRET_SCOPE_REFUSED')
@@ -1701,6 +1900,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-alerts-image-only-submission'
     if admission['kind'] == TOPOLOGY_IMAGE_KIND:
         stem = 'canonical-topology-image-only-submission'
+    if admission['kind'] in SCOPED_RUNTIME_PROFILES:
+        stem = 'canonical-' + SCOPED_RUNTIME_PROFILES[admission['kind']][2] + '-submission'
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')

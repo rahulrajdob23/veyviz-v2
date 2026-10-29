@@ -25,6 +25,8 @@ REPORT_OWNER_SUMMARY_PRIOR_MANIFEST_SHA = '250ad53f4de2f61a6bdbb74fc93a25db1dab5
 REPORT_OWNER_SUMMARY_PRIOR_REQUEST_SHA = '56785ebfc7215c84f0da31ef71e837c23252d5bdf7dbcdaf114f6f973b3cc44e'
 HELD_FIVE_PRIOR_MANIFEST_SHA = '68ea484c2c3fdfbbe1b3bef7a2b6ef02c512d0d8db88605842f8c42cb211d165'
 HELD_FIVE_PRIOR_REQUEST_SHA = '579779fe926460c611a40a5c205ffdca6962e34556933556ade8f3ffbba9fe45'
+SCOPED_PRIOR_MANIFEST_SHA = '59b02e9ed08c38a6a975bfd2933df9656d23a627610c28211d9b971249d17213'
+SCOPED_PRIOR_REQUEST_SHA = 'f5ede5fecf40df4827fa058cb447bc8d9151a8c189b421861d55a56ec3264f2c'
 REPOSITORY = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 
 
@@ -85,7 +87,158 @@ def patch_topology_recordings_chart(original, repair):
     return chart
 
 
+def prepare_scoped_runtime(config, output):
+    dashboard, current5 = config.get('dashboardRuntimeOnly', False), config.get('currentApplicationFiveOnly', False)
+    assert type(dashboard) is bool and type(current5) is bool and dashboard != current5
+    assert not any(config.get(key, False) for key in ['alertsWorkspace', 'heldFiveOnly', 'reportsOwnerSummaryOnly', 'archiveOwnerClosure', 'bundleOnly', 'jpegPreviewRepair', 'iamOnly', 'gatewayOnly', 'webOnly', 'alertsOnly', 'topologyOnly'])
+    assert config['rootReviewed'] is True and config['runtimeEffectsAuthorized'] is True and all(config.get(key, False) is False for key in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'])
+    repo = Path(config['repo']).resolve()
+    spec = importlib.util.spec_from_file_location('scoped_mobile_control', repo / CONTROL)
+    control = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(control)
+    kind = control.DASHBOARD_RUNTIME_KIND if dashboard else control.CURRENT_APPLICATION_FIVE_KIND
+    runtime_kind, effect, profile, flag = control.SCOPED_RUNTIME_PROFILES[kind]
+    head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
+    assert head == config['expectedExecutorRevision'] and re.fullmatch('[a-f0-9]{40}', head)
+    helper_names = [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/drawing-capability.cjs', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs']
+    helpers = {name: (repo / name).read_bytes() for name in helper_names}
+    for name, raw in helpers.items():
+        committed = subprocess.check_output(['git', '-C', str(repo), 'show', head + ':' + name])
+        assert committed == raw or name in [WRAPPER, DISPATCHER] and committed.replace(b'\r\n', b'\n') == raw.replace(b'\r\n', b'\n'), 'Executor controls must be committed.'
+    previous = Path(config['previousPreparedDirectory'])
+    prior_members_raw, prior_request_raw = (previous / 'source/capsule-manifest.json').read_bytes(), (previous / 'cloud-request.actual.json').read_bytes()
+    assert sha(prior_members_raw) == SCOPED_PRIOR_MANIFEST_SHA and sha(prior_request_raw) == SCOPED_PRIOR_REQUEST_SHA, 'Exact already-qualified225 recipe required.'
+    prior_members = {m['path']: m for m in json.loads(prior_members_raw)['files']}
+    def reuse(name):
+        raw = (previous / 'source' / name).read_bytes()
+        assert len(raw) == prior_members[name]['bytes'] and sha(raw) == prior_members[name]['sha256']
+        return raw
+    checks_raw = Path(config['checksPath']).read_bytes()
+    checks = json.loads(checks_raw)
+    check_steps = [s['id'] for s in checks['steps']]
+    assert config['checksStepIds'] == check_steps
+    control.validate_scoped_native(checks, checks['id'], check_steps, head)
+    baseline_directory = Path(config['baselineDirectory'])
+    baseline = read(baseline_directory / 'baseline-read.actual.json')
+    assert baseline['kind'] == 'actual-private-helm-baseline-read-v1' and baseline['revision'] == config['baselineRevision']
+    required = {'values.before.json', 'manifest.before.yaml', 'hooks.before.yaml', 'release-metadata.before.json', 'chart.before.tar'}
+    assert required <= set(baseline['files'])
+    for name, binding in baseline['files'].items():
+        assert not Path(name).is_absolute() and ':' not in name and '\\' not in name and '..' not in name.split('/')
+        assert sha((baseline_directory / name).read_bytes()) == binding['sha256']
+    values = read(baseline_directory / 'values.before.json')
+    release = read(config.get('storedReleasePath', str(baseline_directory / 'stored-release.before.private.json')))
+    assert release['version'] == config['baselineRevision'] and release['name'] == release['namespace'] == 'veyviz-staging'
+    templates = {t['name']: t for t in release['chart']['templates']}
+    snapshot = read(config.get('runtimeSnapshotPath', str(baseline_directory / 'runtime.before.private.json')))
+    uid_rows = [(o['kind'] + '/' + o['metadata']['name'], o['metadata']['uid']) for o in snapshot['items'] if o['kind'] in ['Deployment', 'StatefulSet', 'DaemonSet']]
+    assert uid_rows and len(dict(uid_rows)) == len(uid_rows)
+    public_key = Path(config['retentionPublicKeyPath']).read_bytes()
+    assert public_key.startswith(b'-----BEGIN PUBLIC KEY-----') and b'PRIVATE KEY' not in public_key
+    images, provider_raw = {}, None
+    if current5:
+        provider_raw = Path(config['providerPath']).read_bytes()
+        provider = json.loads(provider_raw)
+        anchor = re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        image_steps = [s['id'] for s in provider['steps']]
+        for service in control.CURRENT_APPLICATION_FIVE_SERVICES:
+            matches = [i for i in provider['results']['images'] if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
+            assert len(matches) == 1
+            images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': anchor, 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': image_steps, 'qualifiedImageServices': control.CURRENT_APPLICATION_FIVE_SERVICES.copy()}
+        control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images)
+    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
+    if dashboard:
+        rows = []
+        for name in control.SCOPED_TEMPLATE_NAMES:
+            before = base64.b64decode(templates[name]['data'], validate=True)
+            committed = (repo / 'deploy/helm/veyviz-hub' / name).read_bytes()
+            after = committed
+            if name == 'templates/mongodb-index-migrations.yaml':
+                text = before.decode()
+                assert text.count(control.SCOPED_INDEX_EXPRESSION) == 1 and control.SCOPED_INDEX_RETAINED_EXPRESSION not in text
+                after = text.replace(control.SCOPED_INDEX_EXPRESSION, control.SCOPED_INDEX_RETAINED_EXPRESSION, 1).encode()
+            rows.append({'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'sourceSha256': sha(committed), 'data': base64.b64encode(after).decode()})
+        runtime['configuration'] = {'kind': 'closed-dashboard-runtime-configuration-v1', 'tenantId': 'gated-community', 'siteId': 'aluva-ekm', 'settings': {'streamEnabled': '1', 'trialScope': 'gated-community:aluva-ekm', 'exactCrossingEnabled': 'true'}, 'config': read(config['exactConfigPath']), 'templates': rows}
+    else:
+        name = 'templates/keycloak-prod-bootstrap.yaml'
+        before = base64.b64decode(templates[name]['data'], validate=True)
+        text = before.decode()
+        for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS:
+            assert text.count(expression) == 1
+            text = text.replace(expression, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + images['api-gateway']['fromDigest'], 1)
+        after = text.encode()
+        runtime['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'data': base64.b64encode(after).decode()}}
+    control.validate_scoped_runtime(runtime, profile, repo)
+    issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= control.SCOPED_COMPLETE_NOT_AFTER
+    guard = control.scoped_runtime_guard(profile)
+    files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
+    files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')
+    files['guard-scoped-runtime.py'] = guard
+    files['operator-label-image-update.REQUIRED.json'] = encoded(runtime)
+    files['operator-checks.original.json'] = checks_raw
+    files['retention-public.pem'] = public_key
+    for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs']:
+        files[name] = helpers[name]
+    for name in ['read-runtime.py', 'owner-read.cjs']:
+        files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)
+    for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
+        files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
+    files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
+    if current5:
+        for service in control.CURRENT_APPLICATION_FIVE_SERVICES:
+            files['qualified-build.' + service + '.original.json'] = provider_raw
+    members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
+    capsule = encoded({'kind': 'qualified-scoped-runtime-capsule-members-v1', 'executorRevision': head, 'files': members})
+    files['capsule-manifest.json'] = capsule
+    stream = io.BytesIO()
+    with gzip.GzipFile(fileobj=stream, filename='', mode='wb', mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+            for name, raw in sorted(files.items()):
+                info = tarfile.TarInfo(name)
+                info.size, info.mode, info.mtime = len(raw), 0o600, 0
+                archive.addfile(info, io.BytesIO(raw))
+    archive_raw = stream.getvalue()
+    archive_sha = sha(archive_raw)
+    immutable(output / 'source.tar.gz', archive_raw)
+    for name, raw in files.items():
+        immutable(output / 'source' / name, raw)
+    source_generation, request_generation = config.get('sourceGeneration', 'ROOT_REQUIRED'), config.get('requestGeneration', 'ROOT_REQUIRED')
+    assert all(g == 'ROOT_REQUIRED' or re.fullmatch('[0-9]+', g) for g in [source_generation, request_generation])
+    source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + profile + '-' + archive_sha + '.tar.gz', 'generation': source_generation}}
+    request = json.loads(prior_request_raw)
+    assert request['serviceAccount'] == control.SCOPED_STAGING_ACCOUNT
+    request.update(source=source, timeout='4800s', tags=[profile])
+    request['steps'][0].update(id='verify-scoped-runtime-source', args=['/workspace/verify-source.py', sha(capsule), archive_sha])
+    environment = [e for e in request['steps'][2].get('env', []) if not e.startswith('EXPECTED_CAPSULE_MANIFEST_SHA256=')] + ['EXPECTED_CAPSULE_MANIFEST_SHA256=' + sha(capsule)]
+    request['steps'][3].update(id='guard-and-update-' + profile, args=['/workspace/guard-scoped-runtime.py'], env=environment)
+    assert request['steps'][3]['entrypoint'] == 'python3' and not request['steps'][3].get('allowFailure') and not request['steps'][3].get('allowExitCodes')
+    request_raw = encoded(request)
+    suffix = '.actual.json' if source_generation != 'ROOT_REQUIRED' else '.ROOT_REQUIRED.json'
+    immutable(output / ('cloud-request' + suffix), request_raw)
+    plain_update = {'profile': profile, 'baselineRevision': runtime['baselineRevision'], 'images': runtime['images'], **({'configuration': runtime['configuration']} if dashboard else {'hookImageRetention': runtime['hookImageRetention']})}
+    manifest = {'kind': 'qualified-' + profile + '-live-source-v1', 'liveSource': source, 'liveSourceArchiveSha256': archive_sha, 'imageUpdate': plain_update, 'runtimeGuard': {'path': 'guard-scoped-runtime.py', 'sha256': sha(guard)}, 'controlFiles': members, 'requestStepSha256': [sha(json.dumps(step, sort_keys=True, separators=(',', ':')).encode()) for step in request['steps']], 'mandatoryImageOnlyFullRenderGuard': True, 'providerEffectsAuthorized': False, 'sendAuthorized': False}
+    manifest_raw = encoded(manifest)
+    manifest_path = output / ('source-manifest' + suffix)
+    immutable(manifest_path, manifest_raw)
+    def binding(name):
+        return {'path': str((output / 'source' / name).resolve()), 'sha256': sha(files[name])}
+    update = copy.deepcopy(plain_update)
+    update['images'] = {service: {**image, 'providerNative': binding('qualified-build.' + service + '.original.json')} for service, image in runtime['images'].items()}
+    update.update(checksStepIds=check_steps, runtimeInput=binding('operator-label-image-update.REQUIRED.json'), runtimeGuard=binding('guard-scoped-runtime.py'), sourceManifest={'path': str(manifest_path.resolve()), 'sha256': sha(manifest_raw)})
+    request_uri = 'gs://veyviz-staging-release-evidence/release-evidence/operator-label-fixes-20261020/private/scoped-runtime-requests/' + sha(request_raw) + '.json'
+    admission = {'kind': kind, 'effectType': effect, 'qualificationMethod': None, 'project': 'veyviz-staging', 'region': 'global', 'canonicalEntryPoint': WRAPPER, 'cloudRequest': {'uri': request_uri, 'generation': request_generation, 'sha256': sha(request_raw)}, 'executorSourceRevision': head, 'expectedOperatorAccount': config['operatorAccount'], 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'wrapperSha256': sha(helpers[WRAPPER]), 'dispatcherSha256': sha(helpers[DISPATCHER]), 'controlSha256': sha(helpers[CONTROL]), 'issuedAt': config['issuedAt'], 'startNotAfter': config['startNotAfter'], 'completeNotAfter': config['completeNotAfter'], 'qualification': {'buildId': checks['id'], 'proofPath': str((output / 'source/operator-checks.original.json').resolve()), 'proofSha256': sha(checks_raw)}, 'source': source, 'sourceArchiveSha256': archive_sha, 'buildServiceAccount': control.SCOPED_STAGING_ACCOUNT, 'soleHelmEffectOwner': True, 'noParallelBootstrapOrManualWriter': True, 'noAutomaticRetry': True, 'providerEffectsAuthorized': False, 'phoneEffectsAuthorized': False, 'sendAuthorized': False, 'imageUpdate': update}
+    ready = source_generation != 'ROOT_REQUIRED' and request_generation != 'ROOT_REQUIRED'
+    phase = '.actual.json' if ready else '.ROOT_REQUIRED.json'
+    immutable(output / ('admission' + phase), encoded(admission))
+    receipt = {'kind': profile + '-preparation-v1', 'executorRevision': head, 'baselineRevision': runtime['baselineRevision'], 'source': source, 'sourceArchiveSha256': archive_sha, 'sourceManifestSha256': sha(manifest_raw), 'cloudRequestSha256': sha(request_raw), 'requestUri': request_uri, 'sourceGenerationBound': source_generation != 'ROOT_REQUIRED', 'requestGenerationBound': request_generation != 'ROOT_REQUIRED', 'ready': ready, 'images': sorted(images), 'capturedPrivateBaselineBodiesPackaged': 0, 'sealedRetentionRequired': True, 'runtimeEffectsExecutedLocally': 0, 'accepted': False}
+    immutable(output / ('preparation' + phase), encoded(receipt))
+    print(json.dumps(receipt))
+
+
 def main(config, output):
+    if config.get('dashboardRuntimeOnly', False) or config.get('currentApplicationFiveOnly', False):
+        return prepare_scoped_runtime(config, output)
     workspace = config.get('alertsWorkspace')
     workspace_mode = workspace is not None
     held_five = config.get('heldFiveOnly', False)

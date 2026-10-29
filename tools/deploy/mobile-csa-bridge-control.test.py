@@ -3643,5 +3643,189 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                                     control.submit(bound, repo, run=cloud, send=lambda *_: self.fail('wrong budget submitted'), now=lambda: now + datetime.timedelta(minutes=5))
 
 
+class ScopedRuntimeProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = Path(self.temp.name) / 'repo'
+        self.repo.mkdir()
+        self.source, self.application = 'a' * 40, 'b' * 40
+        self.now = datetime.datetime(2026, 10, 29, tzinfo=datetime.timezone.utc)
+        self.stamp = lambda minutes: (self.now + datetime.timedelta(minutes=minutes)).isoformat().replace('+00:00', 'Z')
+        self.helper_names = [control.CONTROL, control.WRAPPER, control.DISPATCHER, 'tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs', 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/drawing-capability.cjs', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs']
+        for name in self.helper_names:
+            target = self.repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(Path(control.__file__).read_bytes() if name == control.CONTROL else name.encode())
+        (self.repo / 'tools/deploy/release-source-inventory.mjs').write_text("export const RELEASE_APPLICATION_SOURCE = '" + self.application + "';\n")
+        self.public = b'-----BEGIN PUBLIC KEY-----\nfixture-public-key\n-----END PUBLIC KEY-----\n'
+        for name in control.SCOPED_TEMPLATE_NAMES:
+            raw = ('template ' + name).encode()
+            if name.endswith('mongodb-index-migrations.yaml'):
+                raw = ('{{ if ' + control.SCOPED_INDEX_EXPRESSION + ' }}\nindex\n{{ end }}\n').encode()
+            target = self.repo / 'deploy/helm/veyviz-hub' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+
+    def native(self, revision, images=None):
+        return {'id': '11111111-1111-4111-8111-111111111111' if images is None else '22222222-2222-4222-8222-222222222222', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': revision}}, 'substitutions': {'_SOURCE_REVISION': revision}, 'steps': [{'id': 'source-proof', 'status': 'SUCCESS', 'exitCode': 0}, {'id': 'required-checks', 'status': 'SUCCESS', 'exitCode': 0}], 'results': {'images': images or []}}
+
+    def configuration(self):
+        rows = []
+        for name in control.SCOPED_TEMPLATE_NAMES:
+            before = (self.repo / 'deploy/helm/veyviz-hub' / name).read_bytes()
+            after = before
+            if name.endswith('mongodb-index-migrations.yaml'):
+                after = before.decode().replace(control.SCOPED_INDEX_EXPRESSION, control.SCOPED_INDEX_RETAINED_EXPRESSION).encode()
+            rows.append({'name': name, 'beforeSha256': control.digest(before), 'afterSha256': control.digest(after), 'sourceSha256': control.digest(before), 'data': base64.b64encode(after).decode()})
+        return {'kind': 'closed-dashboard-runtime-configuration-v1', 'tenantId': 'gated-community', 'siteId': 'aluva-ekm', 'settings': {'streamEnabled': '1', 'trialScope': 'gated-community:aluva-ekm', 'exactCrossingEnabled': 'true'}, 'config': {'contractVersion': 2, 'assignments': [{'tenantId': 'gated-community', 'canonicalCameraId': 'kgf-studio-cam-05', 'boundaryId': 'gated-dashboard-demo-door', 'itemKey': 'gated-dashboard-demo-door', 'publisherGeneration': 'honest-generation', 'sourceStream': 'tenant:gated-community:publisher:approved:analytics:footfall'}]}, 'templates': rows}
+
+    def runtime(self, dashboard=True):
+        checks = self.native(self.source)
+        raw = json.dumps(checks).encode()
+        images = {}
+        if not dashboard:
+            build = self.native(self.application, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': 'sha256:' + '2' * 64} for service in control.CURRENT_APPLICATION_FIVE_SERVICES])
+            build_raw = json.dumps(build).encode()
+            images = {service: {'fromDigest': 'sha256:' + '1' * 64, 'toDigest': 'sha256:' + '2' * 64, 'imageSourceRevision': self.application, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': control.digest(build_raw), 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': control.CURRENT_APPLICATION_FIVE_SERVICES.copy()} for service in control.CURRENT_APPLICATION_FIVE_SERVICES}
+        result = {'kind': 'dashboard-runtime-configuration-update-v1' if dashboard else 'current-application-five-image-update-v1', 'baselineRevision': 225, 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': {'Deployment/analytics-service': 'fixture-uid'}, 'baseline': {key: 'c' * 64 for key in ['valuesSha256', 'manifestSha256', 'hooksSha256', 'chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': 'root-fixture-exclusive', 'exclusive': True, 'issuedAt': self.stamp(0), 'expiresAt': self.stamp(85)}, 'expiresAt': self.stamp(85), 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': control.digest(raw), 'sourceRevision': self.source, 'stepIds': [s['id'] for s in checks['steps']]}, 'retention': {'publicKeySha256': control.digest(self.public)}}
+        if dashboard:
+            result['configuration'] = self.configuration()
+        else:
+            before = '\n'.join(control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS).encode()
+            after = before.decode()
+            for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS:
+                after = after.replace(expression, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + images['api-gateway']['fromDigest'])
+            result['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': 'templates/keycloak-prod-bootstrap.yaml', 'beforeSha256': control.digest(before), 'afterSha256': control.digest(after.encode()), 'data': base64.b64encode(after.encode()).decode()}}
+        return result
+
+    def test_two_closed_runtime_profiles_and_current_five_slots(self):
+        for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
+            runtime = self.runtime(dashboard)
+            self.assertIs(control.validate_scoped_runtime(runtime, profile, self.repo), runtime)
+            bad = copy.deepcopy(runtime)
+            bad['unexpectedAuthority'] = True
+            with self.assertRaisesRegex(ValueError, 'FIELDS'):
+                control.validate_scoped_runtime(bad, profile, self.repo)
+            bad = copy.deepcopy(runtime)
+            bad['slots'].append({'part': 'hooks', 'kind': 'Job', 'name': 'unapproved', 'container': 'extra', 'service': 'api-gateway'})
+            with self.assertRaises(ValueError):
+                control.validate_scoped_runtime(bad, profile, self.repo)
+            bad = copy.deepcopy(runtime)
+            bad['lease']['expiresAt'] = bad['expiresAt'] = self.stamp(91)
+            with self.assertRaisesRegex(ValueError, 'LEASE'):
+                control.validate_scoped_runtime(bad, profile, self.repo)
+        self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
+        self.assertEqual({s['part'] for s in control.CURRENT_APPLICATION_FIVE_SLOTS}, {'manifest'})
+
+    def test_configuration_rejects_tenant_source_template_and_index_scope_changes(self):
+        for mutate in [lambda c: c.update(tenantId='another-tenant'), lambda c: c['config']['assignments'][0].update(sourceStream='tenant:other:publisher:x'), lambda c: c['templates'].append(copy.deepcopy(c['templates'][0])), lambda c: c['templates'][0].update(sourceSha256='d' * 64), lambda c: c['settings'].update(streamEnabled='0')]:
+            candidate = self.configuration()
+            mutate(candidate)
+            with self.assertRaises(ValueError):
+                control.validate_scoped_configuration(candidate, self.repo)
+        candidate = self.configuration()
+        row = next(r for r in candidate['templates'] if r['name'].endswith('mongodb-index-migrations.yaml'))
+        raw = base64.b64decode(row['data']) + b'\nextra-unapproved-hook\n'
+        row.update(data=base64.b64encode(raw).decode(), afterSha256=control.digest(raw))
+        with self.assertRaisesRegex(ValueError, 'INDEX_EXPRESSION'):
+            control.validate_scoped_configuration(candidate, self.repo)
+
+    def test_native_qualification_rejects_failed_skipped_relabelled_or_extra_images(self):
+        original = self.native(self.source)
+        control.validate_scoped_native(original, original['id'], ['source-proof', 'required-checks'], self.source)
+        for mutate in [lambda n: n.update(status='FAILURE'), lambda n: n.update(synthetic=True), lambda n: n['steps'][0].update(status='SKIPPED'), lambda n: n['steps'][0].update(allowFailure=True), lambda n: n['source']['connectedRepository'].update(revision='f' * 40), lambda n: n['substitutions'].update(_SOURCE_REVISION='f' * 40)]:
+            changed = copy.deepcopy(original)
+            mutate(changed)
+            with self.assertRaises(ValueError):
+                control.validate_scoped_native(changed, original['id'], ['source-proof', 'required-checks'], self.source)
+        runtime = self.runtime(False)
+        build = self.native(self.application, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key + ':fixture', 'digest': image['toDigest']} for key, image in runtime['images'].items()])
+        control.validate_scoped_native(build, build['id'], ['source-proof', 'required-checks'], self.application, runtime['images'])
+        build['results']['images'].append(build['results']['images'][0].copy())
+        with self.assertRaisesRegex(ValueError, 'EXACT_NATIVE_IMAGES'):
+            control.validate_scoped_native(build, build['id'], ['source-proof', 'required-checks'], self.application, runtime['images'])
+
+    def test_generated_guards_are_distinct_and_seal_capture_without_plaintext_upload(self):
+        guards = [control.scoped_runtime_guard(profile).decode() for profile in ['dashboard-runtime', 'current-application-five']]
+        self.assertNotEqual(guards[0], guards[1])
+        for guard, flag in zip(guards, ['DASHBOARD_RUNTIME_CONFIG_ONLY', 'CURRENT_APPLICATION_FIVE_IMAGE_ONLY']):
+            self.assertIn("os.environ['" + flag + "']='1'", guard)
+            self.assertIn('seal-runtime-originals.mjs', guard)
+            self.assertIn('originals.sealed.json', guard)
+            self.assertNotIn("'--recursive'", guard)
+            self.assertIn('mobile-csa-bridge-control.test.py', guard)
+        with self.assertRaises(ValueError):
+            control.scoped_runtime_guard('operator')
+
+    def test_preparer_two_profiles_exclude_private_baseline_bodies_and_bind_exact_source(self):
+        spec = importlib.util.spec_from_file_location('scoped_runtime_prepare', Path(__file__).parent / 'operator-label-image-update/prepare.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        previous = self.repo / 'previous'
+        old = {'verify-source.py': b"print('qualified-reports-image-source-members-verified-v1')\n", 'reports-image-update-runtime/read-runtime.py': b'read-only-owner\n', 'reports-image-update-runtime/owner-read.cjs': b'owner-read\n', 'source/tools/deploy/cloud-runtime/install-toolchain.sh': b'toolchain\n', 'prospective-gate-policy.actual.json': b'{}', 'baseline224/manifest.before.yaml': b'PRIVATE_BASELINE_MUST_NOT_REPACKAGE'}
+        for name, raw in old.items():
+            target = previous / 'source' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+        prior_members = prepare.encoded({'files': [{'path': name, 'sha256': control.digest(raw), 'bytes': len(raw)} for name, raw in old.items()]})
+        (previous / 'source/capsule-manifest.json').write_bytes(prior_members)
+        prior_request = prepare.encoded({'source': {'storageSource': {}}, 'serviceAccount': control.SCOPED_STAGING_ACCOUNT, 'timeout': '4800s', 'steps': [{'id': 'verify', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}, {'id': 'tooling', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': []}, {'id': 'setup', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': [], 'env': []}, {'id': 'guard', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}]})
+        (previous / 'cloud-request.actual.json').write_bytes(prior_request)
+        baseline = self.repo / 'baseline'
+        baseline.mkdir()
+        values = {'images': {key: {'repository': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key, 'digest': 'sha256:' + '1' * 64} for key in control.CURRENT_APPLICATION_FIVE_SERVICES}}
+        raw_files = {'values.before.json': prepare.encoded(values), 'manifest.before.yaml': b'PRIVATE_BASELINE_MUST_NOT_REPACKAGE', 'hooks.before.yaml': b'PRIVATE_HOOKS_MUST_NOT_REPACKAGE', 'release-metadata.before.json': prepare.encoded({'revision': 225}), 'chart.before.tar': b'PRIVATE_CHART_MUST_NOT_REPACKAGE'}
+        for name, raw in raw_files.items():
+            (baseline / name).write_bytes(raw)
+        (baseline / 'baseline-read.actual.json').write_bytes(prepare.encoded({'kind': 'actual-private-helm-baseline-read-v1', 'revision': 225, 'chartSha256': 'c' * 64, 'files': {name: {'sha256': control.digest(raw)} for name, raw in raw_files.items()}}))
+        template_rows = [{'name': name, 'data': base64.b64encode((self.repo / 'deploy/helm/veyviz-hub' / name).read_bytes()).decode()} for name in control.SCOPED_TEMPLATE_NAMES]
+        template_rows.append({'name': 'templates/keycloak-prod-bootstrap.yaml', 'data': base64.b64encode('\n'.join(control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS).encode()).decode()})
+        (baseline / 'stored-release.before.private.json').write_bytes(prepare.encoded({'version': 225, 'name': 'veyviz-staging', 'namespace': 'veyviz-staging', 'chart': {'templates': template_rows}}))
+        (baseline / 'runtime.before.private.json').write_bytes(prepare.encoded({'items': [{'kind': 'Deployment', 'metadata': {'name': 'analytics-service', 'uid': 'fixture-uid'}}]}))
+        checks = self.native(self.source)
+        (self.repo / 'checks.json').write_bytes(prepare.encoded(checks))
+        (self.repo / 'public.pem').write_bytes(self.public)
+        (self.repo / 'exact.json').write_bytes(prepare.encoded(self.configuration()['config']))
+        image_build = self.native(self.application, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key + ':fixture', 'digest': 'sha256:' + '2' * 64} for key in control.CURRENT_APPLICATION_FIVE_SERVICES])
+        (self.repo / 'images.json').write_bytes(prepare.encoded(image_build))
+        def git(args, **_):
+            if args[-2:] == ['rev-parse', 'HEAD']:
+                return self.source.encode()
+            return (self.repo / args[-1].split(':', 1)[1]).read_bytes()
+        for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
+            output = self.repo / ('prepared-' + profile)
+            config = {'repo': str(self.repo), 'expectedExecutorRevision': self.source, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'previousPreparedDirectory': str(previous), 'checksPath': str(self.repo / 'checks.json'), 'checksStepIds': [step['id'] for step in checks['steps']], 'baselineDirectory': str(baseline), 'baselineRevision': 225, 'retentionPublicKeyPath': str(self.repo / 'public.pem'), 'providerPath': str(self.repo / 'images.json'), 'exactConfigPath': str(self.repo / 'exact.json'), 'leaseId': 'root-fixture-exclusive', 'issuedAt': self.stamp(0), 'startNotAfter': self.stamp(20), 'completeNotAfter': self.stamp(85), 'operatorAccount': 'root@example.invalid', 'sourceGeneration': '1', 'requestGeneration': '1', 'dashboardRuntimeOnly': dashboard, 'currentApplicationFiveOnly': not dashboard}
+            with patch.object(prepare, 'SCOPED_PRIOR_MANIFEST_SHA', control.digest(prior_members)), patch.object(prepare, 'SCOPED_PRIOR_REQUEST_SHA', control.digest(prior_request)), patch.object(prepare.subprocess, 'check_output', side_effect=git), patch('sys.stdout', io.StringIO()):
+                prepare.main(config, output)
+            capsule = json.loads((output / 'source/capsule-manifest.json').read_bytes())
+            self.assertEqual(capsule['kind'], 'qualified-scoped-runtime-capsule-members-v1')
+            self.assertFalse(any('baseline' in member['path'] for member in capsule['files']))
+            with tarfile.open(output / 'source.tar.gz') as archive:
+                for member in archive.getmembers():
+                    if member.isfile():
+                        self.assertNotIn(b'PRIVATE_BASELINE_MUST_NOT_REPACKAGE', archive.extractfile(member).read())
+            admission = json.loads((output / 'admission.actual.json').read_bytes())
+            request = json.loads((output / 'cloud-request.actual.json').read_bytes())
+            self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
+            self.assertEqual(request['timeout'], '4800s')
+            self.assertEqual(admission['imageUpdate']['profile'], profile)
+            control.validate_scoped_mobile_profile(admission, admission['qualification'], checks, self.repo)
+            control.validate_me_image_only_request(request, admission)
+            bad = copy.deepcopy(admission)
+            bad['buildServiceAccount'] = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com'
+            with self.assertRaisesRegex(ValueError, 'EXISTING_IDENTITY'):
+                control.validate_scoped_mobile_profile(bad, bad['qualification'], checks, self.repo)
+            changed = copy.deepcopy(request)
+            changed['steps'][-1]['allowFailure'] = True
+            with self.assertRaises(ValueError):
+                control.validate_me_image_only_request(changed, admission)
+            arguments = {'uri': admission['cloudRequest']['uri'], 'generation': '1', 'sha256': admission['cloudRequest']['sha256'], 'sourceRevision': self.source, 'caller': 'root@example.invalid', 'execute': False}
+            control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(minutes=5), run=lambda _: self.source.encode())
+            control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=810), run=lambda _: self.source.encode())
+            with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+                control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=811), run=lambda _: self.source.encode())
+
+
 if __name__ == '__main__':
     unittest.main()
