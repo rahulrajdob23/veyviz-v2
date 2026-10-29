@@ -3,11 +3,32 @@ import {test} from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {assertRetainedBaselineDescriptor, assertRetainedBaselinePacket, qualifyRetainedOrigin, retainedOriginQualificationStats} from './retained-baseline-origins.mjs';
+import {assertRetainedBaselineDescriptor, assertRetainedBaselinePacket, qualifyRetainedOrigin, retainedOriginQualificationStats,
+  RETAINED_ARCHIVE_TRANSPORTS, authorizeRetainedArchiveTransport} from './retained-baseline-origins.mjs';
 import {mergeFirstPartyBuildEvidence} from './merge-first-party-build-evidence.mjs';
 import {buildImageSigningManifest} from './generate-image-signing-manifest.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+test('closed transport permits all seven original generation/hash tuples only in their reviewed private lane', () => {
+  assert.equal(RETAINED_ARCHIVE_TRANSPORTS.length, 7);
+  for (const [uri, sha256] of RETAINED_ARCHIVE_TRANSPORTS) {
+    const destination = '/run/veyviz-private/inputs/retained-archive.tar.gz';
+    const template = {kind: 'root-reviewed-cloud-component-selection-v1', rootReviewed: true, lane: 'dashboardConfig', selectedImages: {
+      kind: 'dashboard-retained-images-configuration-runtime-follow-up', rootReviewed: true, dashboardRuntimeActivation: {},
+      retainedBaselineOrigins: {kind: 'closed-retained-baseline-origins-v1', rootReviewed: true,
+        baselineQualification: {archive: {path: destination, sha256}}, entries: []}}};
+    assert(authorizeRetainedArchiveTransport({template, uri, sha256, destination}));
+    for (const change of [{uri: uri.replace(/#\d+$/, '#1')}, {sha256: '0'.repeat(64)},
+      {uri: uri.replace('gs://', 'gs://other-')}, {destination: '/run/veyviz-private/inputs/../escape'},
+      {destination: '/tmp/archive.tar.gz'}])
+      assert.throws(() => authorizeRetainedArchiveTransport({template, uri, sha256, destination, ...change}));
+    const oldLane = structuredClone(template); oldLane.lane = 'Reports1';
+    assert.throws(() => authorizeRetainedArchiveTransport({template: oldLane, uri, sha256, destination}));
+    const unreferenced = structuredClone(template); unreferenced.selectedImages.retainedBaselineOrigins.baselineQualification.archive.path += '.other';
+    assert.throws(() => authorizeRetainedArchiveTransport({template: unreferenced, uri, sha256, destination}));
+  }
+});
+
 function fixture() {
   const files = new Map(), write = (name, value) => {
     const bytes = Buffer.from(JSON.stringify(value)); files.set(name, bytes); return {path: name, sha256: hash(bytes)};

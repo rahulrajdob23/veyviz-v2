@@ -39,7 +39,13 @@ if($account-cne'veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.
 $boundaryRoot='/run/veyviz-private';[IO.Directory]::CreateDirectory($boundaryRoot)|Out-Null;[IO.File]::SetUnixFileMode($boundaryRoot,[IO.UnixFileMode]448)
 $assetRoot='/run/veyviz-private/inputs';[IO.Directory]::CreateDirectory($assetRoot)|Out-Null;[IO.File]::SetUnixFileMode($assetRoot,[IO.UnixFileMode]448)
 foreach($asset in $manifest.inputAssets) {
- if ($asset.path -cnotmatch '^/run/veyviz-private/inputs/[A-Za-z0-9._/-]+$' -or $asset.path.Contains('..') -or $asset.uri -cnotmatch '^gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+$' -or $asset.sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Cloud Runtime asset transport scope refused.' }
+ if ($asset.path -cnotmatch '^/run/veyviz-private/inputs/[A-Za-z0-9._/-]+$' -or $asset.path.Contains('..') -or $asset.sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Cloud Runtime asset transport scope refused.' }
+ if ($asset.uri -cnotmatch '^gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+$') {
+  $componentTemplate=$manifest.issuanceInputs.componentSelection
+  if ($componentTemplate.path -cnotmatch '^/run/veyviz-private/inputs/[A-Za-z0-9._/-]+$' -or $componentTemplate.path.Contains('..') -or $componentTemplate.sha256 -cnotmatch '^[a-f0-9]{64}$' -or -not(Test-Path -LiteralPath $componentTemplate.path)) { throw 'Retained transport requires its SHA-pinned component template to be staged first.' }
+  & node ($repo+'/tools/deploy/retained-baseline-origins.mjs') --authorize-transport $componentTemplate.path $componentTemplate.sha256 $asset.uri $asset.sha256 $asset.path | Out-Null
+  if($LASTEXITCODE){throw 'Closed retained archive transport refused.'}
+ }
  $parent=[IO.Path]::GetDirectoryName($asset.path);[IO.Directory]::CreateDirectory($parent)|Out-Null;[IO.File]::SetUnixFileMode($parent,[IO.UnixFileMode]448)
  if(Test-Path -LiteralPath $asset.path){throw 'Immutable Cloud asset already exists.'}
  & gcloud storage cp $asset.uri $asset.path --quiet

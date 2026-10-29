@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
@@ -20,6 +23,35 @@ const EXCEPTION_KEYS = ['alerts-service', 'analytics-service', 'api-gateway', 'c
   'forensics-service', 'iam-service', 'integration-dispatcher', 'lpr-service', 'mobile-experience-service', 'mqtt-bridge',
   'operations-ledger-service', 'recordings-service', 'reports-service', 'runtime-config-controller', 'tenancy-service',
   'topology-service', 'watchlist-service', 'web'];
+
+export const RETAINED_ARCHIVE_TRANSPORTS = Object.freeze([
+  ['gs://veyviz-staging_cloudbuild/source/alerts-image-only-5ff880eae385a7c2b7edab6abbd479c9d836d6ff33dfab22e52315d5f94ad007.tar.gz#1792930462986643', '5ff880eae385a7c2b7edab6abbd479c9d836d6ff33dfab22e52315d5f94ad007'],
+  ['gs://veyviz-staging_cloudbuild/source/1792137160.881051-1764777bb4d1435c9917ec75603e3970.tgz#1792137164592874', '2ade92e6efc5eb0064599d9efec93023e41e584f70057c3c17c1bc0a081f2d08'],
+  ['gs://veyviz-staging-release-evidence/release-evidence/n100-client-release-20261014/watchlist-wake/watchlist-wake-20261014204830/source.tar.gz#1792011000255490', 'b2583299ca5c55b9f7629ebe2bfbc0c82c9a1ad8fdf004ac513eec6c7a41dbe4'],
+  ['gs://veyviz-staging-release-evidence/release-evidence/n100-client-release-20261014/cloud/source/62e7e1620c0582eafa66eee7b383248efea33a131445d51f2b17b1dbc48d2b8a/source.tar.gz#1792004923882766', '62e7e1620c0582eafa66eee7b383248efea33a131445d51f2b17b1dbc48d2b8a'],
+  ['gs://veyviz-staging-release-evidence/release-evidence/stg133-20261011-r01/acceptance-orchestration-r01/original22-20261012-machine/c01-live-resume-20261013/mqtt-r03-qualification/d26d2b2f-4607-4570-b50e-0ae0169d9d10/results/mqtt-source50-exact25-r02.tar.gz#1791881541189699', 'ec9f51bdcf23813550df0575e1a4f0962c805a3ffe7343cfeb2a2a12f5c22db4'],
+  ['gs://veyviz-staging-release-evidence/release-evidence/acceptance-process-audit-20261013/execution/MQTT/transport/source/ec53a23747722ee652e612117600905a8d8b1b5ff8eaf15e210045783cbcf9e7/delta.tar.gz#1791949728854419', 'ec53a23747722ee652e612117600905a8d8b1b5ff8eaf15e210045783cbcf9e7'],
+  ['gs://veyviz-staging-release-evidence/release-evidence/n100-client-release-20261014/mqtt-watchlist-gate/source/cf57dbaf9c698c7e80885548d9b5626d74c4ec55f57794a777b3c5ddc9e0197c/source.tar.gz#1792012783238750', 'cf57dbaf9c698c7e80885548d9b5626d74c4ec55f57794a777b3c5ddc9e0197c'],
+].map(tuple => Object.freeze(tuple)));
+
+// Transport authority only: the full original-source and current-baseline guards still run after capture.
+export function authorizeRetainedArchiveTransport({template, uri, sha256, destination}) {
+  assert(/^\/run\/veyviz-private\/inputs\/[A-Za-z0-9._/-]+$/.test(destination ?? '') && !destination.includes('..'),
+    'Exact private retained transport destination required');
+  assert(RETAINED_ARCHIVE_TRANSPORTS.some(tuple => tuple[0] === uri && tuple[1] === sha256), 'Unreviewed retained archive URI/generation/hash');
+  assert(template?.kind === 'root-reviewed-cloud-component-selection-v1' && template.rootReviewed === true &&
+    ['dashboardConfig', 'currentApplication5'].includes(template.lane), 'Retained archive transport requires one reviewed current lane');
+  const selection = template.selectedImages, descriptor = selection?.retainedBaselineOrigins;
+  assert(selection?.rootReviewed === true && descriptor?.kind === 'closed-retained-baseline-origins-v1' && descriptor.rootReviewed === true &&
+    (template.lane === 'dashboardConfig'
+      ? selection.kind === 'dashboard-retained-images-configuration-runtime-follow-up' && selection.dashboardRuntimeActivation && !selection.currentApplicationImageReuse
+      : selection.kind === 'current-five-application-image-only-runtime-follow-up' && selection.currentApplicationImageReuse && !selection.dashboardRuntimeActivation),
+    'Closed retained descriptor/lane required before archive transport');
+  const pins = [descriptor.baselineQualification?.archive, ...(descriptor.entries ?? []).flatMap(entry =>
+    [entry.provenance?.archive, entry.provenance?.delta?.archive])].filter(Boolean);
+  assert(pins.some(pin => pin.path === destination && pin.sha256 === sha256), 'Archive is not referenced by reviewed retained evidence');
+  return true;
+}
 
 export function assertRetainedBaselineDescriptor(context, readPin, {deferPrivateBaseline = false} = {}) {
   const descriptor = context.retainedBaselineOrigins;
@@ -274,4 +306,17 @@ export function qualifyRetainedOrigin(context, record, native, readPin, descript
   assert(entry.provenance.kind === 'qualified-source-archive-v1', 'Unknown retained provenance type');
   const historicalProvenance = qualifyArchive(entry, native, readPin, descriptor.baselineQualification);
   return finish({...record, sourceRevision: null, releaseConfigDigest: null, historicalProvenance});
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    assert(process.argv.length === 8 && process.argv[2] === '--authorize-transport', 'Exact retained transport arguments required');
+    const [, , , templatePath, templateSha256, uri, sha256, destination] = process.argv;
+    assert(/^\/run\/veyviz-private\/inputs\/[A-Za-z0-9._/-]+$/.test(templatePath) && !templatePath.includes('..') &&
+      /^[a-f0-9]{64}$/.test(templateSha256), 'Private SHA-pinned local component template required');
+    const bytes = fs.readFileSync(templatePath);
+    assert(hash(bytes) === templateSha256, 'Local component template changed before transport');
+    authorizeRetainedArchiveTransport({template: JSON.parse(bytes), uri, sha256, destination});
+    process.stdout.write('{"authorized":true}\n');
+  } catch (error) { process.stderr.write(error.message + '\n'); process.exitCode = 1; }
 }
