@@ -272,6 +272,37 @@ export class ExactCrossingLedger {
     return this.receipt(existing);
   }
 
+  /** Verify the same immutable receipts/zero absences without one round trip per observation. */
+  async verifyObservationReceipts(access: CrossingWriterAccess, inputs: readonly unknown[]): Promise<boolean> {
+    if (!Array.isArray(inputs) || inputs.length > this.limits.maxAggregateEvents) fail('query_limit');
+    const expected = inputs.map((input) => this.prepareDocument(access, input, true));
+    for (let offset = 0; offset < expected.length; offset += 100) {
+      const batch = expected.slice(offset, offset + 100);
+      let rows: CrossingLedgerDocument[];
+      try {
+        rows = await this.collection.find(
+          { tenantId: access.tenantId, _id: { $in: batch.map((row) => row._id) } },
+          { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
+        ).limit(batch.length).toArray();
+      } catch {
+        throw new ExactCrossingError('persistence_unavailable', true);
+      }
+      const found = new Map(rows.map((row) => [row._id, row]));
+      for (const document of batch) {
+        const existing = found.get(document._id);
+        if (document.entryDelta.toString() === '0' && document.exitDelta.toString() === '0') {
+          if (existing) fail('content_conflict');
+        } else {
+          if (!existing) return false;
+          if (existing.contentDigest !== document.contentDigest ||
+              existing.canonicalContent !== document.canonicalContent) fail('content_conflict');
+          this.receipt(existing);
+        }
+      }
+    }
+    return true;
+  }
+
   private prepareDocument(
     access: CrossingWriterAccess,
     input: unknown,

@@ -75,6 +75,7 @@ function collectionDouble() {
           if (operator === '$gte') return (left as number) >= (right as number);
           if (operator === '$gt') return (left as number) > (right as number);
           if (operator === '$lt') return (left as number) < (right as number);
+          if (operator === '$in') return (bound as unknown[]).includes(value);
           throw new Error(`Unsupported test filter: ${operator}`);
         });
       }
@@ -153,6 +154,49 @@ function setup(limits = LIMITS) {
     ledger: new ExactCrossingLedger(store.collection, limits, () => new Date(NOW)),
   };
 }
+
+describe('bounded observation receipt verification', () => {
+  it('verifies positive receipts and zero absence in batches of100 with no per-row lookup', async () => {
+    const {ledger,fake}=setup();
+    const inputs=Array.from({length:251},(_,index)=>event({sourceEventId:`bulk-${index}`,entryDelta:index%3===0?0:1}));
+    for(const input of inputs)if(input.entryDelta)await ledger.accept(ACCESS,input);
+    fake.findOne.mockClear();fake.find.mockClear();
+    await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).resolves.toBe(true);
+    expect(fake.findOne).not.toHaveBeenCalled();expect(fake.find).toHaveBeenCalledTimes(3);
+    expect(fake.find.mock.calls.map(([filter])=>(filter._id as {$in:string[]}).$in.length)).toEqual([100,100,51]);
+    for(const [filter,options]of fake.find.mock.calls){
+      expect(filter.tenantId).toBe(ACCESS.tenantId);
+      expect(options).toMatchObject({readConcern:{level:'majority'},readPreference:'primary',maxTimeMS:LIMITS.queryTimeoutMs});
+    }
+  });
+
+  it('keeps missing, changed, zero-conflict and foreign receipts unqualified', async () => {
+    const {ledger,documents,fake}=setup(),positive=event();
+    await expect(ledger.verifyObservationReceipts(ACCESS,[positive])).resolves.toBe(false);
+    await ledger.accept(ACCESS,positive);
+    await expect(ledger.verifyObservationReceipts(ACCESS,[{...positive,entryDelta:2}])).rejects.toMatchObject({code:'content_conflict'});
+    const stored=[...documents.values()][0];stored.contentDigest='f'.repeat(64);
+    await expect(ledger.verifyObservationReceipts(ACCESS,[positive])).rejects.toMatchObject({code:'content_conflict'});
+    documents.clear();await ledger.accept(ACCESS,positive);
+    await expect(ledger.verifyObservationReceipts(ACCESS,[{...positive,entryDelta:0}])).rejects.toMatchObject({code:'content_conflict'});
+    const foreign=[...documents.values()][0];foreign.tenantId='foreign';
+    await expect(ledger.verifyObservationReceipts(ACCESS,[positive])).resolves.toBe(false);
+    for(const invalid of [{tenantId:'foreign'},{publisherId:'foreign'},{producerGeneration:'foreign'},{cameraId:'foreign'},{boundaryId:'foreign'}]){
+      fake.find.mockClear();
+      await expect(ledger.verifyObservationReceipts(ACCESS,[positive,{...positive,...invalid}])).rejects.toMatchObject({code:'forbidden'});
+      expect(fake.find).not.toHaveBeenCalled();
+    }
+  });
+
+  it('preserves bounded-input and unavailable-store failures', async () => {
+    const {ledger,fake}=setup({...LIMITS,maxAggregateEvents:1});
+    await expect(ledger.verifyObservationReceipts(ACCESS,[event(),event()])).rejects.toMatchObject({code:'query_limit'});
+    expect(fake.find).not.toHaveBeenCalled();
+    fake.find.mockImplementationOnce(()=>{throw new Error('private datastore failure');});
+    await expect(ledger.verifyObservationReceipts(ACCESS,[event()])).rejects.toMatchObject({code:'persistence_unavailable',retryable:true});
+    await expect(ledger.verifyObservationReceipts(ACCESS,[])).resolves.toBe(true);
+  });
+});
 
 describe('operator-first exact crossing ledger (collection-double unit tests)', () => {
   it('never writes a no-crossing marker, refuses changed accepted content and fails on unavailable majority lookup', async () => {

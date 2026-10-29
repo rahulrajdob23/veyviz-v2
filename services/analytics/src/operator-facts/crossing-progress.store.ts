@@ -212,6 +212,7 @@ export class MongoCrossingProgressStore {
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
     let through = -Infinity;
     let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
+    const observations: CrossingInput[] = [];
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index];
       if (
@@ -227,19 +228,18 @@ export class MongoCrossingProgressStore {
       through = instant(row.progress.completeThrough)!;
       const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
       if (digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) return null;
+      observations.push(event);
       if (event.entryDelta || event.exitDelta) {
-        if (!await this.ledger.readReceipt(access, event)) return null;
         const at = instant(event.observedAt)!;
         if (at >= from && at < to) {
           acceptedEvents++;
           entryCrossings += event.entryDelta;
           exitCrossings += event.exitDelta;
         }
-      } else {
-        await this.ledger.assertNoCrossing(access, event);
       }
     }
     if (through < to) return null;
+    if (!await this.ledger.verifyObservationReceipts(access, observations)) return null;
     const totals = await this.ledger.totals(
       { tenantId: access.tenantId, allowedAssignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }] },
       { tenantId: access.tenantId, assignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }], ...range },

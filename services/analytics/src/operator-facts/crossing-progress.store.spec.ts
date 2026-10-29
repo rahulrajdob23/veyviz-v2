@@ -48,10 +48,8 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
     }),
   } as unknown as mongo.Collection;
   let extra = 0, badReceipt = false;
-  const assertNoCrossing = jest.fn(async () => undefined);
   const ledger = {
-    readReceipt: async () => badReceipt ? null : ({ ledgerId: 'ok' }),
-    assertNoCrossing,
+    verifyObservationReceipts: jest.fn(async () => !badReceipt),
     totals: async (_reader: unknown, range: { fromInclusive: string; toExclusive: string }) => {
       const count = event(1).observedAt >= range.fromInclusive && event(1).observedAt < range.toExclusive ? 1 : 0;
       return { acceptedEvents: count + extra, entryCrossings: count + extra, exitCrossings: 0 };
@@ -68,7 +66,9 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(rows.size).toBe(2);
   expect(await store.read(access, range, 'site')).toMatchObject({ observationSequence: 2 });
   expect(await store.read(access, range, 'other-site')).toBeNull();
-  expect(assertNoCrossing).toHaveBeenCalled();
+  expect(ledger.verifyObservationReceipts).toHaveBeenCalledWith(access,expect.arrayContaining([
+    expect.objectContaining({entryDelta:0,exitDelta:0}),
+  ]));
   await expect(store.accept(access, { ...event(1), entryDelta: 2 }, input(1), session, 'site'))
     .rejects.toThrow('Conflicting crossing progress');
   extra = 1;
@@ -126,8 +126,7 @@ it('admits a later receipt provisionally and qualifies only after the missing se
     }),
   } as unknown as mongo.Collection;
   const ledger = {
-    readReceipt: async () => ({ ledgerId: 'ok' }),
-    assertNoCrossing: async () => undefined,
+    verifyObservationReceipts: async () => true,
     totals: async () => ({ acceptedEvents: 3, entryCrossings: 3, exitCrossings: 0 }),
   } as unknown as ExactCrossingLedger;
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);

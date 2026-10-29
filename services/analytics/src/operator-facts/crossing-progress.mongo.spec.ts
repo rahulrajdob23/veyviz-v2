@@ -69,6 +69,7 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     connection = await createConnection(uri!, {
       dbName: databaseName,
       serverSelectionTimeoutMS: 3000,
+      monitorCommands: true,
     }).asPromise();
     ledger = ExactCrossingLedger.fromConnection(connection, databaseName, limits);
     await ledger.ensureQueryIndex();
@@ -147,4 +148,49 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     });
     expect(await store.latest(access, siteId)).toBe(time(6));
   }, 30000);
+
+  it('verifies1800 durable observations in batch100 while preserving gaps, zero conflicts and receipt integrity', async () => {
+    const batchLimits={...limits,maxAggregateEvents:2000,maxRangeMs:86_400_000};
+    const batchAccess={...access,activeProducerGeneration:'bulk-1800'};
+    const batchLedger=ExactCrossingLedger.fromConnection(connection!,databaseName,batchLimits);
+    const batchStore=MongoCrossingProgressStore.fromConnection(connection!,databaseName,batchLedger,batchLimits);
+    const base=Date.parse('2026-09-26T10:00:00.000Z'),at=(sequence:number)=>new Date(base+sequence*1000).toISOString();
+    const crossing=(sequence:number):CrossingInput=>({...event(1,sequence%5===0?0:1,0),producerGeneration:batchAccess.activeProducerGeneration,sourceEventId:`bulk-observation-${sequence}`,observedAt:at(sequence)});
+    const lost={fromInclusive:at(900),toExclusive:at(901)};
+    for(let offset=1;offset<=1800;offset+=10){
+      const inputs=Array.from({length:10},(_,index)=>({access:batchAccess,event:crossing(offset+index)}));
+      await batchLedger.acceptBatch(inputs,async(session)=>{
+        for(let index=0;index<inputs.length;index++){
+          const sequence=offset+index;
+          await batchStore.accept(batchAccess,inputs[index].event,{observationSequence:sequence,progress:{processedFrom:at(0),completeThrough:at(sequence+1),unknownIntervals:sequence>=901?[lost]:[]}},session,siteId);
+        }
+      });
+    }
+    const finds:number[]=[],client=connection!.getClient();
+    const observe=(command:any)=>{if(command.command.find==='operator_first_exact_crossings')finds.push(command.command.filter?._id?.$in?.length??0);};
+    const single=jest.spyOn(batchLedger,'readReceipt'),zeroSingle=jest.spyOn(batchLedger,'assertNoCrossing');
+    client.on('commandStarted',observe);
+    const started=performance.now();
+    try{expect(await batchStore.latest(batchAccess,siteId)).toBe(at(1801));}finally{client.off('commandStarted',observe);}
+    const elapsedMs=performance.now()-started;
+    expect(finds).toHaveLength(18);expect(finds.every(count=>count===100)).toBe(true);
+    expect(single).not.toHaveBeenCalled();expect(zeroSingle).not.toHaveBeenCalled();expect(elapsedMs).toBeLessThan(5000);
+    const suffix={fromInclusive:at(901),toExclusive:at(1801)};
+    expect(await batchStore.read(batchAccess,suffix,siteId)).toMatchObject({observationSequence:1800});
+    expect(await batchStore.read(batchAccess,{fromInclusive:at(0),toExclusive:at(1801)},siteId)).toBeNull();
+    expect(await batchStore.read(batchAccess,suffix,'foreign-site')).toBeNull();
+    expect(await batchStore.latest({...batchAccess,tenantId:'foreign-tenant'},siteId)).toBeNull();
+    const collection=connection!.db!.collection('operator_first_exact_crossings');
+    const identity=(sequence:number)=>({tenantId:batchAccess.tenantId,publisherId:batchAccess.publisherId,producerGeneration:batchAccess.activeProducerGeneration,sourceEventId:crossing(sequence).sourceEventId});
+    await batchLedger.accept(batchAccess,{...crossing(1005),entryDelta:1});
+    await expect(batchStore.latest(batchAccess,siteId)).rejects.toMatchObject({code:'content_conflict'});
+    await collection.deleteOne(identity(1005));
+    const saved=await collection.findOne(identity(1001));expect(saved).not.toBeNull();
+    await collection.updateOne(identity(1001),{$set:{contentDigest:'f'.repeat(64)}});
+    await expect(batchStore.latest(batchAccess,siteId)).rejects.toMatchObject({code:'content_conflict'});
+    await collection.replaceOne(identity(1001),saved!);
+    await collection.deleteOne(identity(1001));
+    expect(await batchStore.latest(batchAccess,siteId)).toBeNull();
+    console.log(JSON.stringify({kind:'isolated-crossing-bulk-verification',observations:1800,receiptFinds:finds.length,maximumBatch:Math.max(...finds),elapsedMs:Math.round(elapsedMs),stagingDatabaseConnection:false}));
+  },120000);
 });
