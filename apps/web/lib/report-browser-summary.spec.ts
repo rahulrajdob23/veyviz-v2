@@ -32,6 +32,49 @@ it('commits only IDs against the exact prepared run and keeps request scope unch
   ]);
 });
 
+it('does not start standard generation after the preparation request times out', async () => {
+  const input = setup();
+  input.fetcher.mockReset().mockResolvedValueOnce({ ok: false, status: 504 } as Response);
+  const standardGeneration = jest.fn();
+  const workflow = populateBrowserReport(input).then(result => result ?? standardGeneration());
+  await expect(workflow).rejects.toThrow('prepare failed');
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+  expect(input.infer).not.toHaveBeenCalled();
+  expect(standardGeneration).not.toHaveBeenCalled();
+  expect(input.onStatus).not.toHaveBeenCalledWith('fallback');
+});
+
+it('does not start standard generation after a preparation network failure', async () => {
+  const input = setup(); const failure = new TypeError('Network unavailable');
+  input.fetcher.mockReset().mockRejectedValueOnce(failure);
+  const standardGeneration = jest.fn();
+  const workflow = populateBrowserReport(input).then(result => result ?? standardGeneration());
+  await expect(workflow).rejects.toBe(failure);
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+  expect(input.infer).not.toHaveBeenCalled();
+  expect(standardGeneration).not.toHaveBeenCalled();
+});
+
+it('keeps standard generation available when the user skips during preparation', async () => {
+  const input = setup(); const skip = new AbortController();
+  input.fetcher.mockReset().mockImplementationOnce(async () => {
+    skip.abort();
+    throw new DOMException('Aborted', 'AbortError');
+  });
+  expect(await populateBrowserReport({ ...input, skipSignal: skip.signal })).toBeNull();
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+  expect(input.infer).not.toHaveBeenCalled();
+  expect(input.onStatus).toHaveBeenLastCalledWith('fallback');
+});
+
+it('keeps standard generation after a device failure following successful preparation', async () => {
+  const input = setup();
+  input.infer = jest.fn<Promise<string | null>, []>(async () => { throw new Error('Device unavailable'); });
+  expect(await populateBrowserReport(input)).toBeNull();
+  expect(input.fetcher).toHaveBeenCalledTimes(1);
+  expect(input.onStatus).toHaveBeenLastCalledWith('fallback');
+});
+
 it.each(['bad JSON', '{"factIds":["C-001","C-999"]}', null])('falls back without committing poor output: %s', async text => {
   const input = setup(); input.infer = jest.fn(async () => text);
   expect(await populateBrowserReport(input)).toBeNull();

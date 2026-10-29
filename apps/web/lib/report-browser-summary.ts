@@ -78,9 +78,11 @@ export async function populateBrowserReport(input: {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', signal: deviceSignal,
     body: JSON.stringify({ ...request, browserSummary }),
   });
+  let preparationSucceeded = false;
   try {
     const prepared = await post({ phase: 'prepare' });
     if (!prepared.ok) throw new Error('prepare failed');
+    preparationSucceeded = true;
     const preview = await prepared.json() as BrowserReportPreview & { browserSummary?: {
       reportRunId?: string; catalogue?: unknown; finalized?: boolean;
     } };
@@ -102,8 +104,10 @@ export async function populateBrowserReport(input: {
       result.data.meta.reportId !== preview.data.meta.reportId) throw new Error('invalid committed report');
     onStatus('ready');
     return result;
-  } catch {
+  } catch (error) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    // A failed facts request cannot be repaired by silently starting another one.
+    if (!preparationSucceeded && !input.skipSignal?.aborted) throw error;
     onStatus('fallback');
     return null;
   } finally {
