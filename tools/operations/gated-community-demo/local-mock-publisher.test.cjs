@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,deliverPending,crossingAssignment,classifyFailure,validateMeasurementReply,addGap}=require('./local-mock-publisher.cjs');
+const {PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap}=require('./local-mock-publisher.cjs');
 const start='2026-10-29T12:00:00.000Z';
 const config=()=>({tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf-studio-cam-05',cameraId:'cam-05',agentId:'kgf-studio',zoneId:'kgf-studio-entrance',
   publisherId:'local-mock',publisherGeneration:'gen_mock',doorId:'gated-dashboard-demo-door',sourceStream:'tenant:gated-community:publisher:redis_mock:analytics:footfall',
@@ -90,5 +90,180 @@ test('accepted history with source handover or stale reason never counts as a li
     assert.throws(()=>validateMeasurementReply(frame,{data:{eventId:'event-1',result:'accepted',reason}}),{code:`measurement_${reason}`});
   }
   assert.throws(()=>validateMeasurementReply(frame,{data:{eventId:'other',result:'accepted'}}));
+  assert.throws(()=>validateMeasurementReply(frame,{data:{eventId:'other',result:'accepted',reason:'stale_replay'}}),{code:'measurement_owner_rejected'});
   assert.throws(()=>validateMeasurementReply(frame,{data:{eventId:'event-1',result:'conflict'}}));
+});
+
+test('legacy durable pending stale frame recovers without changing its crossing or source identity',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:2,exits:1});
+  delete s.measurementSequence; // Actual schemaVersion1 files predate the independent sequence.
+  const original=structuredClone(s.pending),crossings=[],frames=[];
+  addGap(s,s.pending.through,'2026-10-29T12:02:00.000Z');
+  await deliverPending(s,()=>{}, {
+    measurement:async frame=>{frames.push(structuredClone(frame));if(frame.eventId===original.frame.eventId)throw new PublisherError('measurement_stale_replay');},
+    crossing:async body=>crossings.push(structuredClone(body)),
+  },{config:c,projection:p,now:()=>Date.parse(start)+120000});
+  assert.equal(s.sequence,1);assert.equal(s.measurementSequence,2);assert.equal(s.balance,11);
+  assert.deepEqual(crossings,[original.footfall]);assert.deepEqual(s.recoveryHistory[0].frame,original.frame);
+  assert.equal(s.recoveryHistory[0].payloadHash,original.payloadHash);
+  assert.equal(frames[1].sequence,2);assert.equal(frames[1].sourceInstanceId,original.frame.sourceInstanceId);
+  assert.equal(frames[1].observations[0].occupancy,11);assert.equal(frames[1].occurredAt,'2026-10-29T12:01:59.999Z');
+  const next=prepareTick(c,p,s,Date.parse(start)+130000,{entries:0,exits:0});
+  assert.equal(next.sequence,2);assert.equal(next.frame.sequence,3);assert.equal(next.footfall.data[0].observationSequence,2);
+  assert.ok(next.footfall.data[0].progress.unknownIntervals.length>0);
+  validateState(c,p,s);
+});
+
+test('unknown replacement acknowledgment resumes same persisted gauge ID before original crossing delivery',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:3,exits:0});
+  let disk=structuredClone(s),firstReplacement=true;
+  const measurements=new Map(),crossings=new Map();
+  const transport={measurement:async frame=>{
+    if(frame.sequence===1)throw new PublisherError('measurement_stale_replay');
+    const prior=measurements.get(frame.eventId);if(prior)assert.deepEqual(prior,frame);else measurements.set(frame.eventId,structuredClone(frame));
+    if(firstReplacement){firstReplacement=false;throw new PublisherError('transport_interrupted',true);}
+  },crossing:async body=>crossings.set(body.data[0].sourceEventId,structuredClone(body))};
+  const options={config:c,projection:p,now:()=>Date.parse(start)+120000};
+  await assert.rejects(deliverPending(s,next=>{disk=structuredClone(next);},transport,options),{code:'transport_interrupted'});
+  assert.equal(disk.sequence,0);assert.equal(disk.pending.frameAcknowledged,false);
+  const replacement=structuredClone(disk.pending.recoveryFrames[0].frame);
+  await deliverPending(disk,()=>{},transport,options);
+  assert.equal(measurements.size,1);assert.deepEqual([...measurements.values()][0],replacement);
+  assert.equal(crossings.size,1);assert.equal(disk.sequence,1);assert.equal(disk.balance,13);
+});
+
+test('unknown original acceptance and unknown crossing ACK neither lose nor double-count a pending event',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:4,exits:2});
+  const original=structuredClone(s.pending),measurements=new Map(),crossings=new Map();let disk=structuredClone(s),first=true,crossingCalls=0;
+  const transport={measurement:async frame=>{
+    if(frame.sequence===1){measurements.set(frame.eventId,structuredClone(frame));if(first){first=false;throw new PublisherError('transport_interrupted',true);}throw new PublisherError('measurement_stale_replay');}
+    measurements.set(frame.eventId,structuredClone(frame));
+  },crossing:async body=>{crossingCalls++;const id=body.data[0].sourceEventId;const prior=crossings.get(id);if(prior)assert.deepEqual(prior,body);else crossings.set(id,structuredClone(body));if(crossingCalls===1)throw new PublisherError('transport_interrupted',true);}};
+  const options={config:c,projection:p,now:()=>Date.parse(start)+120000};
+  const persist=next=>{disk=structuredClone(next);};
+  await assert.rejects(deliverPending(s,persist,transport,options));
+  await assert.rejects(deliverPending(disk,persist,transport,options));
+  await deliverPending(disk,persist,transport,options);
+  assert.equal(measurements.size,2);assert.deepEqual(measurements.get(original.frame.eventId),original.frame);
+  assert.equal(crossings.size,1);assert.deepEqual([...crossings.values()][0],original.footfall);
+  assert.equal(disk.balance,12);assert.equal(disk.sequence,1);assert.equal(disk.measurementSequence,2);
+});
+
+test('stale replacement advances only measurement sequence and retains all immutable recovery frames',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:0});let now=Date.parse(start)+120000;
+  const seen=[],crossings=[];
+  await deliverPending(s,()=>{},{measurement:async frame=>{seen.push(frame.sequence);if(frame.sequence<3)throw new PublisherError('measurement_stale_replay');},crossing:async body=>crossings.push(body)},
+    {config:c,projection:p,now:()=>now+=10000});
+  assert.deepEqual(seen,[1,2,3]);assert.equal(s.sequence,1);assert.equal(s.measurementSequence,3);
+  assert.equal(crossings.length,1);assert.equal(crossings[0].data[0].observationSequence,1);
+  assert.equal(s.recoveryHistory[0].recoveryFrames.length,2);
+});
+
+test('recovery WAL is persisted before sends and corruption fails closed',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:1,exits:0});let disk=structuredClone(s),sentReplacement=false;
+  await assert.rejects(deliverPending(s,next=>{disk=structuredClone(next);if(next.pending?.recoveryFrames?.length)throw new Error('disk full');},
+    {measurement:async frame=>{if(frame.sequence===1)throw new PublisherError('measurement_stale_replay');sentReplacement=true;},crossing:async()=>{throw new Error('unexpected crossing');}},
+    {config:c,projection:p,now:()=>Date.parse(start)+120000}));
+  assert.equal(sentReplacement,false);assert.equal(disk.pending.recoveryFrames.length,1);
+  disk.pending.recoveryFrames[0].frame.observations[0].occupancy=999;
+  assert.throws(()=>validateState(c,p,disk),{code:'recovery_state_changed'});
+});
+
+test('configuration/auth rejections remain fatal and repeated stale outcomes are bounded',async()=>{
+  const c=config(),p=projection(),options={config:c,projection:p,now:()=>Date.now()};
+  for(const code of ['measurement_configuration_stale','measurement_source_handover_required','measurement_authorization_rejected']){
+    const s=initialState(c,p,Date.parse(start));prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:0});
+    await assert.rejects(deliverPending(s,()=>{},{measurement:async()=>{throw new PublisherError(code);},crossing:async()=>{throw new Error('unexpected crossing');}},options),{code});
+    assert.equal(s.pending.recoveryFrames,undefined);assert.equal(s.sequence,0);
+  }
+  const s=initialState(c,p,Date.parse(start));prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:0});let calls=0,now=Date.parse(start)+100000;
+  await assert.rejects(deliverPending(s,()=>{},{measurement:async()=>{calls++;throw new PublisherError('measurement_stale_replay');},crossing:async()=>{}},
+    {config:c,projection:p,now:()=>now+=10000}),{code:'recovery_review_required'});
+  assert.equal(calls,9);assert.equal(s.pending.recoveryFrames.length,8);assert.equal(s.sequence,0);
+});
+
+test('exhausted transient cycle waits and resumes identical pending payload until transport recovers',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  const original=structuredClone(prepareTick(c,p,s,Date.parse(start)+10000,{entries:2,exits:1}));
+  let now=Date.parse(start)+10000,calls=0;const sleeps=[],seen=[],logs=[],crossings=[];
+  const delivered=await deliverWithRetryCycles(s,()=>{},{measurement:async frame=>{seen.push(structuredClone(frame));if(++calls<=7)throw new PublisherError('measurement_temporarily_unavailable',true);},crossing:async body=>crossings.push(structuredClone(body))},
+    {config:c,projection:p,now:()=>now},{stopped:()=>false,now:()=>now,log:(kind)=>logs.push(kind),sleep:async ms=>{sleeps.push(ms);now+=ms;}});
+  assert.equal(calls,8);assert.ok(sleeps.includes(30000));assert.equal(logs.filter(kind=>kind==='local-mock-wait').length,1);
+  assert.ok(seen.every(frame=>JSON.stringify(frame)===JSON.stringify(original.frame)));
+  assert.deepEqual(crossings,[original.footfall]);assert.equal(delivered.sequence,1);assert.equal(s.sequence,1);assert.equal(s.balance,11);
+});
+
+test('continuous transient retry stops at fixed expiry without clearing or renumbering pending WAL',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  const original=structuredClone(prepareTick(c,p,s,Date.parse(start)+10000,{entries:1,exits:0}));
+  let now=Date.parse(start)+10000,calls=0;s.expiresAt=new Date(now+5000).toISOString();
+  const result=await deliverWithRetryCycles(s,()=>{},{measurement:async()=>{calls++;throw new PublisherError('transport_interrupted',true);},crossing:async()=>{throw new Error('unexpected crossing');}},
+    {config:c,projection:p,now:()=>now},{stopped:()=>false,now:()=>now,sleep:async ms=>{now+=ms;}});
+  assert.equal(result,null);assert.equal(now,Date.parse(s.expiresAt));assert.equal(calls,3);
+  assert.deepEqual(s.pending,original);assert.equal(s.sequence,0);
+});
+
+test('operator stop interrupts a transient cycle, while permanent rejection bypasses retry sleep',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  const original=structuredClone(prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:0}));
+  let stopped=false,calls=0;
+  const result=await deliverWithRetryCycles(s,()=>{},{measurement:async()=>{calls++;throw new PublisherError('transport_interrupted',true);},crossing:async()=>{}},
+    {config:c,projection:p},{stopped:()=>stopped,now:()=>Date.parse(start)+10000,sleep:async()=>{stopped=true;}});
+  assert.equal(result,null);assert.equal(calls,1);assert.deepEqual(s.pending,original);
+  let slept=false;
+  await assert.rejects(deliverWithRetryCycles(s,()=>{},{measurement:async()=>{throw new PublisherError('measurement_authorization_rejected');},crossing:async()=>{}},
+    {config:c,projection:p},{stopped:()=>false,now:()=>Date.parse(start)+10000,sleep:async()=>{slept=true;}}),{code:'measurement_authorization_rejected'});
+  assert.equal(slept,false);assert.deepEqual(s.pending,original);
+});
+
+test('Windows sharing retries preserve one exact temporary WAL until atomic replacement succeeds',()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:2,exits:1});
+  const committed='previous committed state',files=new Map([['state.json',committed]]),sleeps=[];let writes=0,renames=0;
+  const io={mkdirSync:()=>{},writeFileSync:(file,bytes)=>{writes++;files.set(file,bytes);},renameSync:(from,to)=>{
+    assert.equal(files.get('state.json'),committed);assert.equal(JSON.parse(files.get(from)).pending.payloadHash,s.pending.payloadHash);
+    if(++renames<=2)throw Object.assign(new Error('private path withheld'),{code:renames===1?'EPERM':'EBUSY'});
+    files.set(to,files.get(from));files.delete(from);
+  }};
+  writeState('state.json',s,{fs:io,platform:'win32',sleep:ms=>sleeps.push(ms)});
+  assert.equal(writes,1);assert.equal(renames,3);assert.deepEqual(sleeps,[25,50]);
+  assert.deepEqual(JSON.parse(files.get('state.json')),s);assert.equal(files.has('state.json.tmp'),false);
+});
+
+test('exhausted Windows rename retry keeps both committed state and prepared pending WAL for review',()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  prepareTick(c,p,s,Date.parse(start)+10000,{entries:1,exits:0});
+  const files=new Map([['state.json','prior']]),sleeps=[];let renames=0,writes=0;
+  const io={mkdirSync:()=>{},writeFileSync:(file,bytes)=>{writes++;files.set(file,bytes);},renameSync:()=>{renames++;throw Object.assign(new Error('secret:path'),{code:'EACCES'});}};
+  assert.throws(()=>writeState('state.json',s,{fs:io,platform:'win32',sleep:ms=>sleeps.push(ms)}),{code:'state_rename_eacces'});
+  assert.equal(renames,8);assert.equal(writes,1);assert.equal(sleeps.reduce((sum,ms)=>sum+ms,0),1125);
+  assert.equal(files.get('state.json'),'prior');assert.deepEqual(JSON.parse(files.get('state.json.tmp')),s);
+});
+
+test('disk and non-Windows permission errors remain fatal without retry or state deletion',()=>{
+  for(const [platform,code]of [['win32','ENOSPC'],['win32','EIO'],['win32','EROFS'],['linux','EPERM']]){
+    let renames=0,sleeps=0;
+    const io={mkdirSync:()=>{},writeFileSync:()=>{},renameSync:()=>{renames++;throw Object.assign(new Error('private-secret'),{code});}};
+    assert.throws(()=>writeState('state.json',{pending:{id:'stable'}},{fs:io,platform,sleep:()=>sleeps++}),{code:`state_rename_${code.toLowerCase()}`});
+    assert.equal(renames,1);assert.equal(sleeps,0);
+  }
+  let renamed=false;
+  const io={mkdirSync:()=>{},writeFileSync:()=>{throw Object.assign(new Error('private-password'),{code:'ENOSPC'});},renameSync:()=>{renamed=true;}};
+  assert.throws(()=>writeState('state.json',{}, {fs:io,platform:'win32'}),{code:'state_write_enospc'});
+  assert.equal(renamed,false);
+});
+
+test('only exact known uncoded ioredis transport messages are retryable; diagnostics expose no raw error',()=>{
+  for(const message of ['Command timed out','Connection is closed.']){
+    const classified=classifyFailure(new Error(message));assert.equal(classified.retryable,true);assert.equal(classified.code,'redis_transport_interrupted');
+  }
+  for(const message of ['Command timed out password=secret','Connection is closed. NOPERM','unrecognized private path','ERR invalid command']){
+    const classified=classifyFailure(new Error(message));assert.equal(classified.retryable,false);assert.ok(!classified.message.includes('secret'));assert.ok(!classified.message.includes('private'));
+  }
+  assert.equal(classifyFailure({code:'ERR_TLS_CERT_ALTNAME_INVALID',message:'TLS certificate mismatch'}).retryable,false);
 });

@@ -59,7 +59,7 @@ function identity(config) {
 }
 function initialState(config, projection, now = Date.now()) {
   if (Date.parse(config.startAt) > now) fail('baseline_in_future');
-  return {schemaVersion:1,identity:identity(config),projectionHash:sha(projection),sequence:0,balance:config.openingBalance,
+  return {schemaVersion:1,identity:identity(config),projectionHash:sha(projection),sequence:0,measurementSequence:0,balance:config.openingBalance,
     processedFrom:config.startAt,lastCompleteThrough:config.startAt,unknownIntervals:[],pending:null,
     expiresAt:new Date(Math.min(Date.parse(config.startAt) + 24 * 60 * 60 * 1000,config.expiresAt ? Date.parse(config.expiresAt) : Infinity)).toISOString()};
 }
@@ -68,9 +68,26 @@ function validateState(config, projection, state) {
       state.processedFrom !== config.startAt || !Number.isSafeInteger(state.sequence) || state.sequence < 0 ||
       !Number.isSafeInteger(state.balance) || state.balance < 0 || !instant(state.lastCompleteThrough) ||
       !instant(state.expiresAt) || !Array.isArray(state.unknownIntervals)) fail('durable_state_changed');
-  if (state.pending && (state.pending.sequence !== state.sequence + 1 || state.pending.frame?.sequence !== state.pending.sequence ||
-      state.pending.frame?.eventId !== `${sourceInstance(config)}:occupancy:${state.pending.sequence}` ||
+  if (state.measurementSequence !== undefined && (!Number.isSafeInteger(state.measurementSequence) || state.measurementSequence < state.sequence)) fail('measurement_sequence_invalid');
+  if (state.recoveryHistory !== undefined && (!Array.isArray(state.recoveryHistory) || state.recoveryHistory.length > 32)) fail('recovery_history_invalid');
+  if (state.pending && (state.pending.sequence !== state.sequence + 1 || !Number.isSafeInteger(state.pending.frame?.sequence) ||
+      state.pending.frame?.eventId !== `${sourceInstance(config)}:occupancy:${state.pending.frame?.sequence}` ||
+      state.pending.footfall?.data?.[0]?.observationSequence !== state.pending.sequence ||
+      state.pending.footfall?.data?.[0]?.sourceEventId !== `${sourceInstance(config)}:crossing:${state.pending.sequence}` ||
       state.pending.payloadHash !== sha([state.pending.frame,state.pending.footfall]))) fail('pending_state_changed');
+  if (state.pending?.recoveryFrames) {
+    if (!Array.isArray(state.pending.recoveryFrames) || state.pending.recoveryFrames.length > 8) fail('recovery_state_changed');
+    let prior=state.pending.frame.sequence;
+    for (const recovery of state.pending.recoveryFrames) {
+      if (!recovery.frame || recovery.payloadHash !== sha(recovery.frame) || recovery.frame.sequence <= prior ||
+          recovery.frame.eventId !== `${sourceInstance(config)}:occupancy:${recovery.frame.sequence}` ||
+          recovery.frame.sourceInstanceId !== state.pending.frame.sourceInstanceId ||
+          recovery.frame.observations?.[0]?.occupancy !== state.pending.value ||
+          recovery.frame.projectionSeq !== state.pending.frame.projectionSeq ||
+          !Number.isSafeInteger(state.measurementSequence) || state.measurementSequence < recovery.frame.sequence) fail('recovery_state_changed');
+      prior=recovery.frame.sequence;
+    }
+  }
   return state;
 }
 function sourceInstance(config) { return `simulated-${sha([config.publisherId,config.publisherGeneration]).slice(0,32)}`; }
@@ -88,6 +105,8 @@ function prepareTick(config, projection, state, now = Date.now(), draws) {
   if (now <= Date.parse(state.lastCompleteThrough)) fail('clock_not_advanced');
   const binding = validateProjection(config,projection);
   const sequence = state.sequence + 1;
+  const measurementSequence = (state.measurementSequence ?? state.sequence) + 1;
+  if (!Number.isSafeInteger(measurementSequence)) fail('measurement_sequence_invalid');
   const entries = draws?.entries ?? crypto.randomInt(0,5);
   const exits = draws?.exits ?? crypto.randomInt(0,Math.min(state.balance + entries,4) + 1);
   if (!Number.isSafeInteger(entries) || entries < 0 || !Number.isSafeInteger(exits) || exits < 0 || exits > state.balance + entries) fail('mock_sample_invalid');
@@ -96,8 +115,8 @@ function prepareTick(config, projection, state, now = Date.now(), draws) {
   const observedAt = new Date(now - 1).toISOString();
   if (now - Date.parse(state.lastCompleteThrough) > 30_000) addGap(state,state.lastCompleteThrough,observedAt);
   const eventId = `${sourceInstance(config)}:crossing:${sequence}`;
-  const frame = {schemaVersion:2,eventId:`${sourceInstance(config)}:occupancy:${sequence}`,sourceInstanceId:sourceInstance(config),
-    sequence,occurredAt:observedAt,emittedAt:through,tenantId:config.tenantId,registryId:config.registryId,
+  const frame = {schemaVersion:2,eventId:`${sourceInstance(config)}:occupancy:${measurementSequence}`,sourceInstanceId:sourceInstance(config),
+    sequence:measurementSequence,occurredAt:observedAt,emittedAt:through,tenantId:config.tenantId,registryId:config.registryId,
     calibrationVersion:projection.calibrationVersion,projectionSeq:projection.projectionSeq,ruleTargets:[],deliveryMode:'replay',
     observations:[{geometryId:binding.geometryId,measurementBindingId:binding.measurementBindingId,bindingRevisionId:binding.bindingRevisionId,
       bindingHash:binding.bindingHash,objectClass:'person',measurementKind:'occupancy',occupancy:value}]};
@@ -107,16 +126,82 @@ function prepareTick(config, projection, state, now = Date.now(), draws) {
       sourceEventId:eventId,observationSequence:sequence,progress:{processedFrom:state.processedFrom,completeThrough:through,
         unknownIntervals:structuredClone(state.unknownIntervals)}}]};
   state.pending = {sequence,value,entries,exits,through,frame,footfall,payloadHash:sha([frame,footfall]),frameAcknowledged:false,redisAcknowledged:false};
+  state.measurementSequence=measurementSequence;
   return state.pending;
 }
-async function deliverPending(state, persist, transports) {
+const staleMeasurement = error => ['measurement_stale_replay','measurement_replay_too_old'].includes(error?.code);
+function prepareRecoveryFrame(config,projection,state,now=Date.now()) {
+  validateState(config,projection,state);
+  const pending=state.pending;
+  if (!pending || pending.frameAcknowledged) fail('recovery_not_required');
+  if (now >= Date.parse(state.expiresAt)) fail('publisher_expired');
+  const frames=pending.recoveryFrames ?? [];
+  if (frames.length >= 8 || (state.recoveryHistory?.length ?? 0) >= 32) fail('recovery_review_required');
+  const previous=frames.at(-1)?.frame ?? pending.frame;
+  if (now <= Date.parse(previous.emittedAt)) fail('clock_not_advanced');
+  const sequence=Math.max(state.measurementSequence ?? state.sequence,previous.sequence)+1;
+  if (!Number.isSafeInteger(sequence)) fail('measurement_sequence_invalid');
+  const frame={...structuredClone(pending.frame),eventId:`${sourceInstance(config)}:occupancy:${sequence}`,sequence,
+    occurredAt:new Date(now-1).toISOString(),emittedAt:new Date(now).toISOString()};
+  // The original frame/crossing and their hash remain immutable. This is a new simulated
+  // gauge, not another crossing or an assertion that the unobserved interval was complete.
+  frames.push({frame,payloadHash:sha(frame)});
+  pending.recoveryFrames=frames;state.measurementSequence=sequence;
+  return frame;
+}
+async function deliverPending(state, persist, transports, recoveryOptions) {
   const pending = state.pending;
   if (!pending) fail('pending_event_missing');
-  if (!pending.frameAcknowledged) { await transports.measurement(pending.frame); pending.frameAcknowledged = true; persist(state); }
+  while (!pending.frameAcknowledged) {
+    const replacement=pending.recoveryFrames?.at(-1);
+    // A persisted terminal stale outcome must never be retried unchanged forever.
+    if (replacement?.rejectedAsStale || (!replacement && pending.originalFrameRejectedAsStale)) {
+      if (!recoveryOptions) fail('recovery_context_required');
+      prepareRecoveryFrame(recoveryOptions.config,recoveryOptions.projection,state,recoveryOptions.now?.() ?? Date.now());
+      persist(state);
+      continue;
+    }
+    const frame=replacement?.frame ?? pending.frame;
+    try { await transports.measurement(frame); }
+    catch (error) {
+      if (!staleMeasurement(error) || !recoveryOptions) throw error;
+      if (replacement) replacement.rejectedAsStale=error.code;
+      else pending.originalFrameRejectedAsStale=error.code;
+      persist(state);continue;
+    }
+    pending.frameAcknowledged=true;pending.acknowledgedFrameEventId=frame.eventId;
+    state.measurementSequence=Math.max(state.measurementSequence ?? state.sequence,frame.sequence);
+    persist(state);
+  }
   if (!pending.redisAcknowledged) { await transports.crossing(pending.footfall); pending.redisAcknowledged = true; persist(state); }
+  if (pending.recoveryFrames?.length) {
+    if ((state.recoveryHistory?.length ?? 0) >= 32) fail('recovery_review_required');
+    state.recoveryHistory ??= [];
+    state.recoveryHistory.push(structuredClone(pending));
+  }
   state.sequence = pending.sequence; state.balance = pending.value; state.lastCompleteThrough = pending.through; state.pending = null;
   persist(state);
   return pending;
+}
+async function deliverWithRetryCycles(state,persist,transports,recoveryOptions,control) {
+  let cycle=0;
+  while (!control.stopped() && control.now()<Date.parse(state.expiresAt)) {
+    cycle++;
+    for (let attempt=0;attempt<5;attempt++) {
+      if (control.stopped() || control.now()>=Date.parse(state.expiresAt)) return null;
+      try { return await deliverPending(state,persist,transports,recoveryOptions); }
+      catch(error) {
+        const safe=classifyFailure(error);
+        if (!safe.retryable) throw safe;
+        if (attempt===0 || attempt===4) control.log?.('local-mock-retry',{
+          sequence:state.pending.sequence,cycle,attempt:attempt+1,reason:safe.code,pendingRetained:true});
+        const delay=attempt===4?30000:Math.min(1000*2**attempt,10000);
+        if (attempt===4) control.log?.('local-mock-wait',{sequence:state.pending.sequence,cycle,delayMs:delay,pendingRetained:true});
+        await control.sleep(Math.max(0,Math.min(delay,Date.parse(state.expiresAt)-control.now())));
+      }
+    }
+  }
+  return null;
 }
 function crossingAssignment(config) {
   return {tenantId:config.tenantId,publisherId:config.publisherId,publisherGeneration:config.publisherGeneration,sourceStream:config.sourceStream,
@@ -130,24 +215,42 @@ function readDpapi(file) {
   try { return execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:10000}); }
   catch { return fail('protected_secret_unavailable'); }
 }
-function writeState(file,state) {
-  fs.mkdirSync(path.dirname(file),{recursive:true});
+function persistenceFailure(stage,error) {
+  const codes=['EACCES','EBUSY','EPERM','ENOSPC','EDQUOT','EROFS','ENOENT','EIO','EMFILE','ENFILE'];
+  return new PublisherError(`state_${stage}_${codes.includes(error?.code)?error.code.toLowerCase():'failed'}`);
+}
+function writeState(file,state,options={}) {
+  const io=options.fs ?? fs,platform=options.platform ?? process.platform;
+  const sleep=options.sleep ?? (milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds));
+  try { io.mkdirSync(path.dirname(file),{recursive:true}); }
+  catch(error) { throw persistenceFailure('directory',error); }
   const temporary = `${file}.tmp`;
-  fs.writeFileSync(temporary,JSON.stringify(state,null,2),{mode:0o600});
-  fs.renameSync(temporary,file);
+  try { io.writeFileSync(temporary,JSON.stringify(state,null,2),{mode:0o600}); }
+  catch(error) { throw persistenceFailure('write',error); }
+  // Windows readers/security scanners can temporarily deny replacement. Retain the
+  // exact prepared WAL and retry only rename; never delete the committed state first.
+  for(let attempt=0;attempt<8;attempt++) {
+    try { io.renameSync(temporary,file);return; }
+    catch(error) {
+      if(platform!=='win32' || !['EPERM','EACCES','EBUSY'].includes(error?.code) || attempt===7) throw persistenceFailure('rename',error);
+      sleep(Math.min(25*2**attempt,250));
+    }
+  }
 }
 function classifyFailure(error) {
   if (error instanceof PublisherError) return error;
   if (/WRONGPASS|NOAUTH|NOPERM/i.test(String(error?.message || ''))) return new PublisherError('publisher_authorization_rejected');
   if (['ETIMEDOUT','ECONNRESET','ECONNREFUSED','EPIPE','EAI_AGAIN','ENOTFOUND'].includes(error?.code)) return new PublisherError('transport_interrupted',true);
+  if (['Command timed out','Connection is closed.'].includes(error?.message)) return new PublisherError('redis_transport_interrupted',true);
   return new PublisherError('publisher_transport_failed');
 }
 function validateMeasurementReply(frame,reply) {
   const reasons=['schema_invalid','tenant_mismatch','calibration_unknown','clock_skew_too_large','replay_too_old','configuration_unavailable',
     'configuration_stale','execution_correlation_missing','binding_revision_mismatch','binding_unknown','binding_disabled',
     'capability_disabled','stale_replay','source_handover_required','unsupported_evidence'];
+  if (reply?.data?.eventId !== frame.eventId) fail('measurement_owner_rejected');
   if (reply?.data?.reason) fail(reasons.includes(reply.data.reason)?`measurement_${reply.data.reason}`:'measurement_owner_rejected');
-  if (reply?.data?.eventId !== frame.eventId || !['accepted','duplicate'].includes(reply?.data?.result)) fail('measurement_owner_rejected');
+  if (!['accepted','duplicate'].includes(reply?.data?.result)) fail('measurement_owner_rejected');
 }
 function measurementRequest(config, credentials, frame) {
   const body = Buffer.from(JSON.stringify(frame));
@@ -215,26 +318,20 @@ async function main() {
     while(!stopped && Date.now()<Date.parse(state.expiresAt)) {
       if(sha(JSON.parse(fs.readFileSync(config.projectionPath,'utf8')))!==state.projectionHash) fail('issued_configuration_changed');
       prepareTick(config,projection,state);writeState(config.statePath,state);
-      let delivered;
-      for(let attempt=0;attempt<5&&!delivered&&!stopped;attempt++) {
-        try {
-          delivered=await deliverPending(state,next=>writeState(config.statePath,next),{
+      const delivered=await deliverWithRetryCycles(state,next=>writeState(config.statePath,next),{
             measurement:frame=>measurementRequest(config,credentials,frame),
             crossing:async body=>{if(redis.status==='wait'||redis.status==='end')await redis.connect();await redis.xadd(config.sourceStream,'*','json',JSON.stringify(body));},
-          });
-        } catch(error) {
-          const safe=classifyFailure(error);
-          if(!safe.retryable || attempt===4) throw safe;
-          log('local-mock-retry',{sequence:state.pending.sequence,attempt:attempt+1,reason:safe.code,pendingRetained:true});
-          await new Promise(resolve=>setTimeout(resolve,Math.min(1000*2**attempt,10000)));
-        }
-      }
-      if(delivered) log('local-mock-tick',{sequence:delivered.sequence,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through});
-      const until=Math.min(Date.now()+10000,Date.parse(state.expiresAt));
+          },{config,projection},{stopped:()=>stopped,now:Date.now,log,sleep:async milliseconds=>{
+            const deadline=Math.min(Date.now()+milliseconds,Date.parse(state.expiresAt));
+            while(!stopped && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,Math.min(250,deadline-Date.now())));
+          }});
+      if(delivered) log('local-mock-tick',{sequence:delivered.sequence,measurementSequence:state.measurementSequence,
+        recoveredFrames:delivered.recoveryFrames?.length ?? 0,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through});
+      const until=Math.min(Date.parse(delivered?.through ?? state.lastCompleteThrough)+10000,Date.parse(state.expiresAt));
       while(!stopped && Date.now()<until) await new Promise(resolve=>setTimeout(resolve,Math.min(250,until-Date.now())));
     }
     log('local-mock-stopped',{sequence:state.sequence,reason:stopped?'operator_signal':'publisher_or_certificate_expired',pendingRetained:!!state.pending});
   } finally {redis.disconnect();release();}
 }
-module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,deliverPending,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
+module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
 if(require.main===module) main().catch(error=>{const safe=classifyFailure(error);console.error(JSON.stringify({kind:'local-mock-failed',reason:safe.code,requiresOperatorReview:true,physicalCameraMeasurements:false}));process.exitCode=1;});
