@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import RecordingsPage from './page';
 import { useFiltersStore } from '@/store/filters';
 import { readRecordingDeepLink } from '@/lib/recordings-query';
+import { authenticatedScope } from '@/lib/authenticated-scope';
 
 const nativeSizeDescriptor = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size');
 // The pinned jsdom 20 environment predates the target browser's size accessor.
@@ -26,6 +27,8 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 const mockTranslate = (key: string) => key;
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
 let mockSearch = '';
+const mockSession = { tenant: 'gated-community', subject: 'recording-reader', sessionHandle: 'recordings-fixture-session' };
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }));
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockSearch), usePathname: () => '/ar/recordings', useRouter: () => mockRouter }));
 jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate, useLocale: () => 'ar' }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
@@ -80,6 +83,12 @@ describe('Recordings filter and detail navigation', () => {
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? [] : [mockSegment], loading: false, error: null, refetch: jest.fn() }));
     originalFetch = globalThis.fetch;
     globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: mockSegment }) } as Response));
+    useFiltersStore.getState().resetSiteFilter();
+    useFiltersStore.getState().setSiteAuthority(authenticatedScope(mockSession, 'authenticated'), [
+      { id: 'site-a', name: 'Site A', registered: true },
+      { id: 'aluva-ekm', name: 'Aluva', registered: true },
+      { id: 'other-site', name: 'Other site', registered: true },
+    ], true);
     useFiltersStore.getState().setSiteId('stale-provider-site');
   });
   afterEach(async () => { await act(async () => { root.unmount(); }); container.remove(); globalThis.fetch = originalFetch; });

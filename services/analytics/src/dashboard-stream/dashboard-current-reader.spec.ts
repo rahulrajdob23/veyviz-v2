@@ -1,6 +1,8 @@
 import { DashboardHistoryReader } from './dashboard-history-reader';
 import { randomUUID } from 'node:crypto';
-import { createConnection, type Connection } from 'mongoose';
+import { createConnection, type Connection, mongo } from 'mongoose';
+import {MeasurementV2Service} from '../services/measurement-v2.service';
+import {MeasurementHistorySchema} from '../models/measurement-v2.model';
 
 describe('dashboard area history', () => {
   it('bounds a scoped indexed query and reports truncation', async () => {
@@ -25,7 +27,7 @@ describe('dashboard area history', () => {
     const cursor = {
       sort: jest.fn(),
       limit: jest.fn(),
-      toArray: jest.fn().mockResolvedValue(rows),
+      toArray: jest.fn().mockResolvedValue([...rows].reverse()),
     };
     cursor.sort.mockReturnValue(cursor);
     cursor.limit.mockReturnValue(cursor);
@@ -58,7 +60,17 @@ describe('dashboard area history', () => {
     );
     expect(cursor.limit).toHaveBeenCalledWith(2);
     expect(cursor.sort).toHaveBeenCalledWith({ ts: -1, _id: -1 });
-    expect(result).toMatchObject({ truncated: true, points: [{ changeId: 'a', count: 0 }] });
+    expect(result).toMatchObject({ truncated: true, points: [{ changeId: 'b', count: 2 }] });
+  });
+  it('uses the owner history reader and refuses missing-site, foreign-site and foreign-camera rows',async()=>{
+    const cursor={sort:jest.fn().mockReturnThis(),limit:jest.fn().mockReturnThis(),toArray:jest.fn().mockResolvedValue([])};
+    const id='000000000000000000000001';
+    const own={historyId:id,id:'measurement-v2:c:binding',registryId:'c',siteId:'s',measurementKind:'occupancy',objectClass:'person',occurredAt:1000,value:0,eventId:'zero'};
+    const measurements={readAnalyticsHistory:jest.fn(async function*(){yield* [own,{...own,siteId:undefined},{...own,siteId:'foreign'},{...own,registryId:'foreign'},{...own,objectClass:'vehicle'}];})};
+    const reader=new DashboardHistoryReader({db:{collection:()=>({find:()=>cursor})}} as never,measurements as never);
+    const result=await reader.read({tenantId:'t',siteId:'s',allowedCameraIds:['c'],from:'1970-01-01T00:00:00.000Z',to:'1970-01-01T01:00:00.000Z',limit:5});
+    expect(result.points).toEqual([expect.objectContaining({changeId:`measurement-v2:${id}`,perimeterId:own.id,cameraId:'c',siteId:'s',count:0,sourceEventId:'zero'})]);
+    expect(measurements.readAnalyticsHistory).toHaveBeenCalledWith('t',['c'],0,3599999,undefined,{siteId:'s',limit:6});
   });
 });
 
@@ -71,6 +83,7 @@ const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     connection = await createConnection(mongoUri!, {
       dbName: `dashboard_history_test_${randomUUID().replace(/-/g, '')}`,
     }).asPromise();
+    connection.model('MeasurementHistory',MeasurementHistorySchema);
   });
   afterAll(async () => {
     if (connection) {
@@ -166,5 +179,27 @@ const mongoUri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     expect(newest.points.at(-1)?.count).toBe(500);
     const older = await reader.read({ ...request, after: newest.nextCursor! });
     expect(older).toMatchObject({ truncated: false, nextCursor: null, points: [{ count: 0 }] });
+  });
+  it('pages committed canonical zero and legacy history without collisions or cross-site reassignment',async()=>{
+    const reader=new DashboardHistoryReader(connection,new MeasurementV2Service(connection));
+    await reader.onModuleInit();
+    const id=new mongo.ObjectId('000000000000000000000001');
+    const hash=`sha256:${'a'.repeat(64)}`;
+    const owned={_id:id,tenantId:'t',siteId:'canonical-site',registryId:'c',geometryId:'geometry',measurementKind:'occupancy',measurementBindingId:'binding',bindingRevisionId:'original-revision',bindingHash:hash,calibrationVersion:2,projectionSeq:3,eventId:'canonical-zero',occurredAt:123000,observation:{geometryId:'geometry',measurementKind:'occupancy',measurementBindingId:'binding',bindingRevisionId:'original-revision',bindingHash:hash,objectClass:'person',occupancy:0}};
+    await connection.db!.collection('measurement_history').insertMany([owned,
+      {...owned,_id:new mongo.ObjectId(),occurredAt:122000,eventId:'older',observation:{...owned.observation,occupancy:2}},
+      {...owned,_id:new mongo.ObjectId(),siteId:'foreign',eventId:'foreign-site',occurredAt:124000},
+      {...owned,_id:new mongo.ObjectId(),tenantId:'foreign',eventId:'foreign-tenant',occurredAt:124000},
+      {...owned,_id:new mongo.ObjectId(),siteId:undefined,eventId:'old-site-unknown',occurredAt:124000},
+    ]);
+    await connection.db!.collection('perimeter_events').insertOne({_id:id,tenantId:'t',siteId:'canonical-site',cameraId:'c',perimeterId:'legacy-area',aiRuleIntent:'count_zone',objectClass:'person',ts:123000,count:3});
+    const request={tenantId:'t',siteId:'canonical-site',allowedCameraIds:['c'],from:'1970-01-01T00:00:00.000Z',to:'1970-01-01T01:00:00.000Z',limit:1};
+    const first=await reader.read(request);
+    expect(first.points).toEqual([expect.objectContaining({changeId:`measurement-v2:${id}`,perimeterId:'measurement-v2:c:binding',count:0,calibrationVersion:2})]);
+    expect(first.truncated).toBe(true);
+    const second=await reader.read({...request,after:first.nextCursor!});
+    expect(second.points).toEqual([expect.objectContaining({changeId:id.toHexString(),count:3})]);
+    const third=await reader.read({...request,after:second.nextCursor!});
+    expect(third).toMatchObject({truncated:false,nextCursor:null,points:[{count:2}]});
   });
 });

@@ -23,7 +23,9 @@ export type MeasurementAnalyticsReading = {
 export type MeasurementAnalyticsHistoryReading = Pick<MeasurementAnalyticsReading,
   'id'|'registryId'|'geometryId'|'measurementBindingId'|'measurementKind'|'objectClass'|'bindingRevisionId'|'bindingHash'|'eventId'> & {
   value:number;occurredAt:number;observation:Record<string,unknown>;
+  historyId?:string;siteId?:string;calibrationVersion?:number;projectionSeq?:number;
 };
+export type MeasurementAnalyticsHistoryPage = {siteId:string;limit:number;after?:{occurredAt:number;id:string}};
 
 function analyticsValue(observation:Record<string,unknown>|undefined):number|null {
   const value=observation?.measurementKind==='occupancy'?observation.occupancy:
@@ -143,7 +145,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }
     return readings;
   }
-  async *readAnalyticsHistory(tenantId:string,registryIds:readonly string[],from:number,to:number,unitId?:string):AsyncGenerator<MeasurementAnalyticsHistoryReading> {
+  async *readAnalyticsHistory(tenantId:string,registryIds:readonly string[],from:number,to:number,unitId?:string,page?:MeasurementAnalyticsHistoryPage):AsyncGenerator<MeasurementAnalyticsHistoryReading> {
     if(!registryIds.length)return;
     const filter:Record<string,unknown>={tenantId,registryId:{$in:registryIds},occurredAt:{$gte:from,$lte:to}};
     if(unitId?.startsWith('measurement-v2:')){
@@ -155,15 +157,26 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         filter.registryId=registryId;filter.measurementBindingId=decodeURIComponent(parts[2]);
       }catch{return;}
     }else if(unitId)filter.measurementBindingId=unitId;
-    const cursor=this.model('MeasurementHistory').find(filter).sort({occurredAt:1}).lean().cursor();
+    if(page){
+      if(!page.siteId||page.siteId!==page.siteId.trim()||Buffer.byteLength(page.siteId)>256||!Number.isSafeInteger(page.limit)||page.limit<1||page.limit>501||
+        (page.after&&(!Number.isSafeInteger(page.after.occurredAt)||page.after.occurredAt<from||page.after.occurredAt>to||!/^[a-f0-9]{24}$/i.test(page.after.id))))throw new Error('Invalid analytics history page');
+      filter.siteId=page.siteId;filter.measurementKind='occupancy';filter['observation.objectClass']='person';
+      filter.$expr={$and:['geometryId','measurementKind','measurementBindingId','bindingRevisionId','bindingHash'].map(key=>({$eq:[`$${key}`,`$observation.${key}`]}))};
+      if(page.after)filter.$or=[{occurredAt:{$lt:page.after.occurredAt}},{occurredAt:page.after.occurredAt,_id:{$lt:new Types.ObjectId(page.after.id)}}];
+    }
+    let query=this.model('MeasurementHistory').find(filter).sort(page?{occurredAt:-1,_id:-1}:{occurredAt:1});
+    if(page)query=query.limit(page.limit).maxTimeMS(3000).readConcern('majority');
+    const cursor=query.lean().cursor();
     try{for await(const row of cursor){
       const value=analyticsValue(row.observation);
       const id=`measurement-v2:${encodeURIComponent(row.registryId)}:${encodeURIComponent(row.measurementBindingId)}`;
       if(row.tenantId!==tenantId||!registryIds.includes(row.registryId)||(unitId&&id!==unitId&&row.measurementBindingId!==unitId)||value===null||typeof row.occurredAt!=='number'||row.occurredAt<from||row.occurredAt>to||!row.bindingRevisionId||!row.bindingHash||row.observation?.geometryId!==row.geometryId||row.observation?.measurementKind!==row.measurementKind||row.observation?.measurementBindingId!==row.measurementBindingId||row.observation?.bindingRevisionId!==row.bindingRevisionId||row.observation?.bindingHash!==row.bindingHash)continue;
+      if(page&&(row.siteId!==page.siteId||row.measurementKind!=='occupancy'||row.observation.objectClass!=='person'||!Types.ObjectId.isValid(String(row._id))))continue;
       // History keeps its original revision/hash, never labels an old sample with today's projection.
       yield {id,registryId:row.registryId,geometryId:row.geometryId,measurementBindingId:row.measurementBindingId,
         measurementKind:row.measurementKind,objectClass:row.observation.objectClass,bindingRevisionId:row.bindingRevisionId,bindingHash:row.bindingHash,
-        value,occurredAt:row.occurredAt,observation:row.observation,eventId:row.eventId};
+        value,occurredAt:row.occurredAt,observation:row.observation,eventId:row.eventId,
+        ...(page?{historyId:String(row._id),siteId:row.siteId,calibrationVersion:row.calibrationVersion,projectionSeq:row.projectionSeq}:{})};
     }}finally{await cursor.close();}
   }
   private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string,body:unknown){
@@ -236,7 +249,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               if(binding.historyAnalyticsEnabled){
                 // The control-row write serializes sampling independently of current-state visibility.
                 const nearby=await this.model('MeasurementHistory').exists({...filter,occurredAt:{$gt:at-5000,$lt:at+5000}}).session(session);
-                if(!nearby)await this.model('MeasurementHistory').create([{...filter,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous}],{session});
+                if(!nearby)await this.model('MeasurementHistory').create([{...filter,siteId:p.siteId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous}],{session});
               }
             }
             for(const target of frame.ruleTargets!){

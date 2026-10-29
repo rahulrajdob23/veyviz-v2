@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { mongo, type Connection } from 'mongoose';
+import { MeasurementV2Service } from '../services/measurement-v2.service';
 
 export type AreaHistoryRequest = {
   tenantId: string;
@@ -23,6 +24,7 @@ type AreaHistoryRow = {
   calibrationVersion?: number;
   objectClass?: string;
   observationConflict?: boolean;
+  canonical?: boolean;
 };
 
 const HISTORY_INDEX = {
@@ -36,12 +38,15 @@ const HISTORY_INDEX = {
 
 @Injectable()
 export class DashboardHistoryReader implements OnModuleInit {
-  constructor(@InjectConnection() private readonly connection: Connection) {}
+  constructor(@InjectConnection() private readonly connection: Connection, @Optional() private readonly measurements?: MeasurementV2Service) {}
 
   async onModuleInit() {
     await this.connection.db!.collection('perimeter_events').createIndex(HISTORY_INDEX, {
       name: 'dashboard_area_history_v2',
     });
+    if (this.measurements) await this.connection.db!.collection('measurement_history').createIndex(
+      {tenantId:1,siteId:1,occurredAt:-1,_id:-1},{name:'measurement_history_site_page'},
+    );
   }
 
   async read(input: AreaHistoryRequest) {
@@ -52,13 +57,14 @@ export class DashboardHistoryReader implements OnModuleInit {
       Buffer.byteLength(value, 'utf8') <= 256;
     const from = Date.parse(input?.from);
     const to = Date.parse(input?.to);
-    let after: { ts: number; id: mongo.ObjectId } | undefined;
+    let after: { ts: number; id: mongo.ObjectId; source: 'legacy' | 'canonical' } | undefined;
     if (input?.after !== undefined) {
       try {
         const parsed = JSON.parse(Buffer.from(input.after, 'base64url').toString('utf8'));
         if (
           !Array.isArray(parsed) ||
-          parsed.length !== 2 ||
+          (parsed.length !== 2 && parsed.length !== 3) ||
+          (parsed.length === 3 && parsed[2] !== 'legacy' && parsed[2] !== 'canonical') ||
           !Number.isSafeInteger(parsed[0]) ||
           parsed[0] < from ||
           parsed[0] >= to ||
@@ -66,7 +72,7 @@ export class DashboardHistoryReader implements OnModuleInit {
           !/^[0-9a-f]{24}$/i.test(parsed[1])
         )
           throw new Error('bad cursor');
-        after = { ts: parsed[0], id: new mongo.ObjectId(parsed[1]) };
+        after = { ts: parsed[0], id: new mongo.ObjectId(parsed[1]), source: parsed[2] ?? 'legacy' };
       } catch {
         throw new BadRequestException('Invalid area history cursor');
       }
@@ -91,7 +97,7 @@ export class DashboardHistoryReader implements OnModuleInit {
     )
       throw new BadRequestException('Invalid area history request');
 
-    const rows = await this.connection
+    const legacyRows = await this.connection
       .db!.collection<AreaHistoryRow>('perimeter_events')
       .find(
         {
@@ -102,7 +108,7 @@ export class DashboardHistoryReader implements OnModuleInit {
           ...(input.allowedCameraIds ? { cameraId: { $in: input.allowedCameraIds } } : {}),
           ts: { $gte: from, $lt: to },
           ...(after
-            ? { $or: [{ ts: { $lt: after.ts } }, { ts: after.ts, _id: { $lt: after.id } }] }
+            ? { $or: [{ ts: { $lt: after.ts } }, { ts: after.ts, _id: { [after.source === 'canonical' ? '$lte' : '$lt']: after.id } }] }
             : {}),
         },
         { readConcern: { level: 'majority' }, maxTimeMS: 3000, hint: 'dashboard_area_history_v2' },
@@ -110,6 +116,20 @@ export class DashboardHistoryReader implements OnModuleInit {
       .sort({ ts: -1, _id: -1 })
       .limit(input.limit + 1)
       .toArray();
+    const canonicalRows: AreaHistoryRow[] = [];
+    if (this.measurements) {
+      const registryIds = input.allowedCameraIds ?? await this.connection.db!.collection('measurement_history').distinct('registryId',
+        {tenantId:input.tenantId,siteId:input.siteId},{maxTimeMS:3000});
+      if (registryIds.length > 256 || !registryIds.every(validId)) throw new BadRequestException('Invalid canonical history camera scope');
+      for await (const row of this.measurements.readAnalyticsHistory(input.tenantId,registryIds,from,to-1,undefined,{
+        siteId:input.siteId,limit:input.limit+1,...(after?{after:{occurredAt:after.ts,id:after.id.toHexString()}}:{}),
+      })) {
+        if (!row.historyId || row.siteId !== input.siteId || !registryIds.includes(row.registryId) || row.measurementKind !== 'occupancy' || row.objectClass !== 'person') continue;
+        canonicalRows.push({_id:new mongo.ObjectId(row.historyId),perimeterId:row.id,cameraId:row.registryId,siteId:row.siteId,
+          sourceEventId:row.eventId,count:row.value,ts:row.occurredAt,objectClass:row.objectClass,calibrationVersion:row.calibrationVersion,canonical:true});
+      }
+    }
+    const rows = [...legacyRows,...canonicalRows].sort((a,b)=>b.ts-a.ts || b._id.toString().localeCompare(a._id.toString()) || Number(Boolean(b.canonical))-Number(Boolean(a.canonical)));
     const sameInstant = new Map<string, number>();
     const conflicts = new Set<string>();
     for (const row of rows) {
@@ -124,10 +144,10 @@ export class DashboardHistoryReader implements OnModuleInit {
       truncated: rows.length > input.limit,
       nextCursor:
         rows.length > input.limit && tail
-          ? Buffer.from(JSON.stringify([tail.ts, tail._id.toString()])).toString('base64url')
+          ? Buffer.from(JSON.stringify([tail.ts, tail._id.toString(), tail.canonical ? 'canonical' : 'legacy'])).toString('base64url')
           : null,
       points: page.reverse().map((row) => ({
-        changeId: row._id.toString(),
+        changeId: `${row.canonical ? 'measurement-v2:' : ''}${row._id.toString()}`,
         perimeterId: row.perimeterId,
         cameraId: row.cameraId,
         siteId: row.siteId,

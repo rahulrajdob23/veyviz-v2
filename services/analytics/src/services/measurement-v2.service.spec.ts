@@ -177,6 +177,8 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
     const zero={...frame(`read-zero-${scope}`,2,0,0,6000,[]),projectionSeq:2};
     expect((await service.submit('tenant-a','publisher-a',positive)).data.result).toBe('accepted');
     expect((await service.submit('tenant-a','publisher-a',zero)).data.result).toBe('accepted');
+    const retained=await model('MeasurementHistory').findOne({tenantId:'tenant-a',registryId:scope,eventId:positive.eventId,measurementBindingId:'crowd'}).lean();
+    expect(retained).toMatchObject({siteId:config.siteId,calibrationVersion:config.calibrationVersion,projectionSeq:2,bindingRevisionId:'crowd-revision'});
     const cold=new MeasurementV2Service(connection);
     const current=await cold.readCurrentAnalytics('tenant-a',[scope]);
     expect(current.map(r=>[r.measurementBindingId,r.value])).toEqual([['queue',0],['crowd',0]]);

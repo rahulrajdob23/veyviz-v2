@@ -5,6 +5,7 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import Redis from 'ioredis';
 import { mongo, type Connection } from 'mongoose';
+import { CanonicalCameraMeasurementFrameV2Schema, MeasurementObservationV2Schema, type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 
 export const DASHBOARD_ANALYTICS_STREAM = 'dashboard:analytics:changes:v1';
 export const DASHBOARD_ANALYTICS_EPOCH = 'dashboard:analytics:epoch:v1';
@@ -49,6 +50,17 @@ type CountHistoryRow = {
   format?: string;
   boundarySetId?: string;
   recordedAt?: string;
+  registryId?: string;
+  geometryId?: string;
+  measurementBindingId?: string;
+  bindingRevisionId?: string;
+  bindingHash?: string;
+  measurementKind?: string;
+  occurredAt?: number;
+  eventId?: string;
+  observation?: Record<string, unknown>;
+  frame?: unknown;
+  outcome?: {result?:string;reason?:string};
 };
 
 @Injectable()
@@ -168,6 +180,8 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
                 'fullDocument.format': 'veyviz.crossing-progress.v1',
               },
               { 'ns.coll': 'occupancy_corrections' },
+              { 'ns.coll': 'measurement_history', 'fullDocument.measurementKind': 'occupancy', 'fullDocument.observation.objectClass': 'person' },
+              { 'ns.coll': 'measurement_inbox', 'fullDocument.outcome.result': 'accepted', 'fullDocument.outcome.reason': {$exists:false} },
             ],
           },
         },
@@ -229,7 +243,9 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           continue;
         }
         if (change.operationType !== 'insert') continue;
-        const row = change.fullDocument as CountHistoryRow | undefined;
+        let row = change.fullDocument as CountHistoryRow | undefined;
+        if (change.ns?.coll === 'measurement_history' || change.ns?.coll === 'measurement_inbox')
+          row = await this.canonicalArea(row, change.ns.coll);
         const correction = change.ns?.coll === 'occupancy_corrections';
         const siteEstimate = correction || change.ns?.coll === 'operator_first_crossing_progress';
         const scopedId = correction
@@ -315,5 +331,32 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
 
   private pause(ms = 1000) {
     return new Promise<void>((resolve) => setTimeout(resolve, ms));
+  }
+
+  private async canonicalArea(row: CountHistoryRow | undefined, collection: string): Promise<CountHistoryRow | undefined> {
+    if (!row?.tenantId) return undefined;
+    if (collection === 'measurement_inbox') {
+      if (row.outcome?.result !== 'accepted' || row.outcome.reason) return undefined;
+      const parsed = CanonicalCameraMeasurementFrameV2Schema.safeParse(row.frame);
+      if (!parsed.success || parsed.data.tenantId !== row.tenantId) return undefined;
+      const frame = parsed.data;
+      const configuration = await this.connection.db!.collection('measurement_config_projections').findOne({
+        tenantId: row.tenantId, registryId: frame.registryId, projectionSeq: frame.projectionSeq, calibrationVersion: frame.calibrationVersion,
+      }, {readConcern:{level:'majority'},maxTimeMS:3000});
+      const p = configuration?.projection as MeasurementConfigProjectionV2 | undefined;
+      if (!p || p.tenantId !== row.tenantId || p.registryId !== frame.registryId || !p.siteId || p.projectionSeq !== frame.projectionSeq || p.calibrationVersion !== frame.calibrationVersion) return undefined;
+      const observation = frame.observations.find(o => p.bindings.some(b => b.enabled && b.currentAnalyticsEnabled && b.intent === 'count_zone' &&
+        b.tenantId === p.tenantId && b.registryId === p.registryId && b.siteId === p.siteId && b.cameraId === p.cameraId && b.calibrationVersion === p.calibrationVersion &&
+        b.measurementKind === 'occupancy' && b.objectClass === 'person' && o.measurementKind === 'occupancy' && o.objectClass === 'person' &&
+        b.geometryId === o.geometryId && b.measurementBindingId === o.measurementBindingId && b.bindingRevisionId === o.bindingRevisionId && b.bindingHash === o.bindingHash));
+      if (!observation) return undefined;
+      return {...row,siteId:p.siteId,cameraId:p.registryId,perimeterId:`measurement-v2:${encodeURIComponent(p.registryId)}:${encodeURIComponent(observation.measurementBindingId!)}`,sourceEventId:frame.eventId,ts:Date.parse(frame.occurredAt)};
+    }
+    const parsed = MeasurementObservationV2Schema.safeParse(row.observation);
+    if (!row.siteId || !row.registryId || !row.measurementBindingId || !row.bindingRevisionId || !row.bindingHash || !row.eventId ||
+      !Number.isSafeInteger(row.occurredAt) || !parsed.success || parsed.data.measurementKind !== 'occupancy' || parsed.data.objectClass !== 'person' ||
+      row.measurementKind !== parsed.data.measurementKind || row.geometryId !== parsed.data.geometryId || row.measurementBindingId !== parsed.data.measurementBindingId ||
+      row.bindingRevisionId !== parsed.data.bindingRevisionId || row.bindingHash !== parsed.data.bindingHash) return undefined;
+    return {...row,cameraId:row.registryId,perimeterId:`measurement-v2:${encodeURIComponent(row.registryId)}:${encodeURIComponent(row.measurementBindingId)}`,sourceEventId:row.eventId,ts:row.occurredAt};
   }
 }

@@ -2,6 +2,7 @@ import {MeasurementV2Service} from './measurement-v2.service';
 import {MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 import type {MeasurementConfigProjectionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {Types} from 'mongoose';
 async function collect<T>(rows:AsyncIterable<T>){const result:T[]=[];for await(const row of rows)result.push(row);return result;}
 
 describe('Measurement V2 analytics reads',()=>{
@@ -65,5 +66,27 @@ describe('Measurement V2 analytics reads',()=>{
     process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
     expect((await service.readCurrentAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null)).toBe(true);
     expect(await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now()))).toHaveLength(2);
+  });
+  it('bounds dashboard history by immutable site and canonical camera while preserving the original revision and zero',async()=>{
+    const {service,p,history,models}=fixture();
+    const at=history[1].occurredAt,id=new Types.ObjectId();
+    const owned={...history[1],_id:id,siteId:p.siteId,calibrationVersion:1,projectionSeq:1};
+    const cursor={async *[Symbol.asyncIterator](){yield* [owned,{...owned,siteId:'foreign'},{...owned,tenantId:'tenant-b'},{...owned,siteId:undefined}];},close:jest.fn()};
+    const query={sort:jest.fn().mockReturnThis(),limit:jest.fn().mockReturnThis(),maxTimeMS:jest.fn().mockReturnThis(),readConcern:jest.fn().mockReturnThis(),lean:()=>({cursor:()=>cursor})};
+    models.MeasurementHistory.find.mockReturnValue(query);
+    p.bindings[1].bindingRevisionId='today-is-different';
+    const after={occurredAt:at+1,id:new Types.ObjectId().toHexString()};
+    const rows=await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,at+1000,undefined,{siteId:p.siteId,limit:2,after}));
+    expect(rows).toEqual([expect.objectContaining({value:0,historyId:id.toHexString(),siteId:p.siteId,calibrationVersion:1,projectionSeq:1,bindingRevisionId:owned.bindingRevisionId,bindingHash:owned.bindingHash})]);
+    expect(models.MeasurementHistory.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant-a',siteId:p.siteId,registryId:{$in:['resource-a']},measurementKind:'occupancy','observation.objectClass':'person',$or:[{occurredAt:{$lt:after.occurredAt}},{occurredAt:after.occurredAt,_id:new Types.ObjectId(after.id)}]}));
+    expect(query.sort).toHaveBeenCalledWith({occurredAt:-1,_id:-1});expect(query.limit).toHaveBeenCalledWith(2);expect(query.maxTimeMS).toHaveBeenCalledWith(3000);
+    expect(query.readConcern).toHaveBeenCalledWith('majority');
+    expect(cursor.close).toHaveBeenCalledTimes(1);
+  });
+  it('rejects malformed or unbounded dashboard history paging before reading a store',async()=>{
+    const {service,models}=fixture();
+    await expect(collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,1000,undefined,{siteId:'site-a',limit:502}))).rejects.toThrow('Invalid analytics history page');
+    await expect(collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,1000,undefined,{siteId:'site-a',limit:1,after:{occurredAt:500,id:'invalid'}}))).rejects.toThrow('Invalid analytics history page');
+    expect(models.MeasurementHistory.find).not.toHaveBeenCalled();
   });
 });

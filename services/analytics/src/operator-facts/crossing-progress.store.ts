@@ -81,16 +81,25 @@ export class MongoCrossingProgressStore {
   }
 
   async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
-    const [first] = await this.collection.find(this.scope(access), {
+    const rows = await this.collection.find(this.scope(access), {
       readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
-    }).sort({ _id: 1 }).limit(1).toArray();
-    const [last] = await this.collection.find(this.scope(access), {
-      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
-    }).sort({ _id: -1 }).limit(1).toArray();
-    if (!first || !last || first.progress.processedFrom === last.progress.completeThrough)
-      return null;
+    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+    const first = rows[0], last = rows[rows.length - 1];
+    let recoveredFrom = instant(first.progress.processedFrom);
+    const cutoff = instant(last.progress.completeThrough);
+    if (recoveredFrom === null || cutoff === null) return null;
+    for (const row of rows) {
+      for (const gap of row.progress.unknownIntervals) {
+        const end = instant(gap.toExclusive);
+        if (end === null) return null;
+        recoveredFrom = Math.max(recoveredFrom, end);
+      }
+    }
+    if (recoveredFrom >= cutoff) return null;
+    // A recent cutoff attests only the recovered suffix; requested totals still check their full range.
     const verified = await this.read(access, {
-      fromInclusive: first.progress.processedFrom,
+      fromInclusive: new Date(recoveredFrom).toISOString(),
       toExclusive: last.progress.completeThrough,
     }, siteId);
     return verified?.completeThrough ?? null;
@@ -186,7 +195,7 @@ export class MongoCrossingProgressStore {
     await this.collection.insertOne(row, { session, maxTimeMS: this.limits.queryTimeoutMs });
   }
 
-  /** Null means missing, gapped, unknown, over limit, or ledger receipts that cannot be verified. */
+  /** Null means the requested range is unknown, over limit, or its ledger receipts cannot be verified. */
   async read(
     access: CrossingWriterAccess,
     range: { fromInclusive: string; toExclusive: string },
@@ -208,7 +217,8 @@ export class MongoCrossingProgressStore {
       if (
         row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
         row.observationSequence !== index + 1 ||
-        row.progress.unknownIntervals.length ||
+        row.progress.unknownIntervals.some((gap) =>
+          instant(gap.fromInclusive)! < to && instant(gap.toExclusive)! > from) ||
         (index === 0 && instant(row.progress.processedFrom)! > from) ||
         (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
         instant(row.progress.completeThrough)! < through ||

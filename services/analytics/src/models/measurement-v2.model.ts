@@ -31,6 +31,7 @@ export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_stat
 // Approved pack14 amendment: explicit bindings/classes cannot overwrite or falsely refresh siblings.
 MeasurementCurrentStateSchema.index({tenantId:1,registryId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_current_explicit_binding'});
 export const MeasurementHistorySchema=ownerSchema('measurement_history',{
+  siteId:String,calibrationVersion:Number,projectionSeq:Number,
   eventId:requiredString,registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,
   measurementBindingId:requiredString,bindingRevisionId:requiredString,bindingHash:requiredString,
   publisherId:requiredString,sourceInstanceId:requiredString,sequence:{type:Number,required:true},occurredAt:{type:Number,required:true},
@@ -38,6 +39,7 @@ export const MeasurementHistorySchema=ownerSchema('measurement_history',{
 });
 MeasurementHistorySchema.index({tenantId:1,eventId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_history_event_binding'});
 MeasurementHistorySchema.index({tenantId:1,registryId:1,measurementBindingId:1,occurredAt:1});
+MeasurementHistorySchema.index({tenantId:1,siteId:1,occurredAt:-1,_id:-1},{name:'measurement_history_site_page'});
 MeasurementHistorySchema.index({retainedAt:1},{expireAfterSeconds:30*86_400,name:'measurement_history_retention'});
 export const RuleEpisodeSchema=ownerSchema('rule_episodes',{
   ruleId:requiredString,ruleRevisionId:requiredString,ruleHash:requiredString,registryId:requiredString,

@@ -47,12 +47,15 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
       }),
     }),
   } as unknown as mongo.Collection;
-  let extra = 0;
+  let extra = 0, badReceipt = false;
   const assertNoCrossing = jest.fn(async () => undefined);
   const ledger = {
-    readReceipt: async () => ({ ledgerId: 'ok' }),
+    readReceipt: async () => badReceipt ? null : ({ ledgerId: 'ok' }),
     assertNoCrossing,
-    totals: async () => ({ acceptedEvents: 1 + extra, entryCrossings: 1 + extra, exitCrossings: 0 }),
+    totals: async (_reader: unknown, range: { fromInclusive: string; toExclusive: string }) => {
+      const count = event(1).observedAt >= range.fromInclusive && event(1).observedAt < range.toExclusive ? 1 : 0;
+      return { acceptedEvents: count + extra, entryCrossings: count + extra, exitCrossings: 0 };
+    },
   } as unknown as ExactCrossingLedger;
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
   const session = {} as mongo.ClientSession;
@@ -81,6 +84,30 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session, 'site');
   expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }, 'site'))
     .toBeNull();
+  // A later gap cannot invalidate an earlier range whose exclusive end touches the gap.
+  expect(await store.read(access, range, 'site')).toMatchObject({ observationSequence: 3 });
+  expect(await store.latest(access, 'site')).toBeNull();
+  const recovered = input(4);
+  recovered.progress.unknownIntervals = unknown.progress.unknownIntervals;
+  await store.accept(access, { ...event(4), entryDelta: 0 }, recovered, session, 'site');
+  const suffix = { fromInclusive: '2026-09-25T10:00:04.000Z', toExclusive: '2026-09-25T10:00:05.000Z' };
+  // The cumulative gap remains saved, but does not overlap this new baseline's range.
+  expect(await store.read(access, suffix, 'site')).toMatchObject({ observationSequence: 4 });
+  expect(await store.latest(access, 'site')).toBe(suffix.toExclusive);
+  expect(await store.read(access, { ...range, toExclusive: suffix.toExclusive }, 'site')).toBeNull();
+  badReceipt = true;
+  expect(await store.read(access, suffix, 'site')).toBeNull();
+  expect(await store.latest(access, 'site')).toBeNull();
+  badReceipt = false;
+  extra = 1;
+  expect(await store.read(access, suffix, 'site')).toBeNull();
+  extra = 0;
+  const saved = [...rows.entries()].find(([, row]) => row.observationSequence === 2)!;
+  rows.delete(saved[0]);
+  expect(await store.latest(access, 'site')).toBeNull();
+  rows.set(saved[0], saved[1]);
+  saved[1].digest = 'tampered';
+  expect(await store.latest(access, 'site')).toBeNull();
 });
 
 it('admits a later receipt provisionally and qualifies only after the missing sequence arrives', async () => {
