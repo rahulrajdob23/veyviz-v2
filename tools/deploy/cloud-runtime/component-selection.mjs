@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {homeNativeOrigins} from '../home-component-reuse.mjs';
+import {DASHBOARD_ACTIVATION_KIND, assertDashboardActivationDescriptor, dashboardRuntimeValues} from '../dashboard-runtime-activation.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -9,6 +10,7 @@ import {readHistoricalPin,resolveHistoricalPath} from './resolve-historical-pin.
 
 // This adapter transports existing typed authorities. Canonical resolvers still admit every effect.
 export const COMPONENT_LANES = Object.freeze({
+  dashboardConfig:{keys:[],kind:DASHBOARD_ACTIVATION_KIND,descriptor:'dashboardRuntimeActivation'},
   home3:{keys:['alerts-service','mobile-experience-service','api-gateway'],kind:'home-alerts-mobile-gateway-image-only-runtime-follow-up',descriptor:'homeComponentReuse'},
   ordinary19:{keys:['cloud-processor','device-identity-service','forensics-service','integration-dispatcher','keycloak','legal-service','live-transcoder','lpr-service','mobile-experience-service','mqtt-bridge','operations-ledger-service','policy-audit-service','recordings-service','redis-publisher-bridge','redis-publisher-lifecycle-service','runtime-config-controller','signaling','vernemq','web'],kind:'ordinary-application-image-only-runtime-follow-up',descriptor:'ordinaryComponentReuse'},
   initial3:{keys:['alerts-service','watchlist-service','api-gateway'],kind:'alerts-watchlist-gateway-held-reports-runtime-selection',descriptor:'reportsContainmentHold'},
@@ -58,6 +60,10 @@ export function assertComponentTemplate(template,input,{now=Date.now(),sourceCon
   assert(template.lane==='initial3'||!Object.hasOwn(selection,'bootstrapRetirement'),'Component adapter cannot add bootstrap retirement');
   assert(template.lane==='Reports1'||!Object.hasOwn(selection,'reportsSeccompProvisioning'),'Profile authority cannot cross component lanes');
   assert(selection[lane.descriptor]?.rootReviewed===true,'Reviewed existing typed component authority required');
+  if (template.lane === 'dashboardConfig') {
+    assert(!derived, 'Dashboard activation retains pinned origins; no same-capture image selection');
+    assertDashboardActivationDescriptor(selection, {now});
+  }
   if(selection[lane.descriptor].operationBudget)equal(selection[lane.descriptor].operationBudget,input.lease,'Typed component lease changed');
   assert(selection.reviewedSourceIntegration?.rootReviewed===true,'Separate closed maintenance source review required');
   equal(selection[lane.descriptor].reviewedSourceIntegration,selection.reviewedSourceIntegration,'Nested component maintenance review changed');
@@ -280,7 +286,8 @@ export async function prepareComponentCloudRuntime(input,captureBundle,rootOut) 
   selection.rootReviewed=false;
   selection.baselineCopies={manifest:checker.resources(readHistoricalPin(hub.manifest).toString()).length,hooks:checker.resources(readHistoricalPin(hub.hooks).toString()).length,total:rows.length,identities:new Set(rows.map(([key])=>key)).size,resourcesSHA256:checker.resourceHash(before)};
   selection.preservation={kind:'exact-live-public-configuration',rootReviewed:true,baselineValues:hub.values,fields:checker.preservedPublicFields,values:write(privateOut+'/preserved-public-values.json',publicValues),keycloakResources:{configMapSHA256:keycloakHash('ConfigMap'),deploymentSHA256:keycloakHash('Deployment')}};
-  const runtimeValues=write(privateOut+'/component-complete-live-overlay.json',cloneFreshRuntime(live));
+  const runtimeValues=write(privateOut+'/component-complete-live-overlay.json',selection.dashboardRuntimeActivation
+    ? dashboardRuntimeValues(cloneFreshRuntime(live),selection.dashboardRuntimeActivation,readHistoricalPin) : cloneFreshRuntime(live));
   const originalRun=input.issuanceInputs.originalRun,original=json(originalRun);
   const iteration={schema:1,kind:'unsigned-staging-runtime-iteration-v1',rootReviewed:false,attempt:lease.attempt,expiresAt:lease.hardDeadlineUtc,runId:original.runId,project:'veyviz-staging',originalSourceCommit:original.source.commit,originalConfigDigest:original.config.digest,originalRun,executorCommit:input.executorCommit,reviewedSourceIntegration:structuredClone(selection.reviewedSourceIntegration),runtimeStageAdmission:stage,runtimeInputs:structuredClone(binding.runtimeInputs),originSets:structuredClone(binding.originSets),dependencyScanning:'deferred-until-all-133',imageSigning:'deferred-until-all-133'};
   for(const name of [...descriptorNames,'operationsBootstrapAddition','reportsSeccompProvisioning'])if(Object.hasOwn(selection,name))iteration[name]=structuredClone(selection[name]);
@@ -323,6 +330,11 @@ export async function assertComponentPrepared(preparation,packet,iteration) {
   equal(iteration.originSets,binding.originSets,'Prepared maintained native origins changed');
   equal(iteration.reviewedSourceIntegration,packet.selectedImages.reviewedSourceIntegration,'Iteration maintenance source review changed');
   for(const name of descriptorNames)equal(iteration[name],packet.selectedImages[name],'Iteration typed component authority changed');
+  if (packet.selectedImages.dashboardRuntimeActivation) {
+    const live=json(packet.hub.values);
+    equal(json(packet.runtimeValues),dashboardRuntimeValues(live,packet.selectedImages.dashboardRuntimeActivation,readHistoricalPin),
+      'Prepared Dashboard runtime values changed beyond closed configuration');
+  }
   equal(iteration.operationsBootstrapAddition,packet.selectedImages.operationsBootstrapAddition,'Iteration Operations authority changed');
 }
 

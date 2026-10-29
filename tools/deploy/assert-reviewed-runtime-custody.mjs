@@ -1,4 +1,6 @@
 import { assertReportsSeccompResourceCopies } from './reports-seccomp-resource-admission.mjs';
+import {DASHBOARD_ACTIVATION_KIND, DASHBOARD_WORKLOADS, assertDashboardActivationDescriptor, assertDashboardActivationPacket,
+  assertDashboardOperationBudget, dashboardRuntimeValues, assertDashboardResourceCopies} from './dashboard-runtime-activation.mjs';
 import { withReportsProfileControls, setReportsProfileValues, assertReportsProfileLive } from './reports-seccomp-custody.mjs';
 import assert from 'node:assert/strict';
 import { ORDINARY_KEYS, ORDINARY_SLOTS, ORDINARY_KIND, assertOrdinaryDescriptor, assertOrdinaryOrigin, assertOrdinaryResourceCopies, assertOrdinaryPods, assertOrdinaryHookImageAdmission, assertOrdinaryOperationBudget } from './ordinary-component-reuse.mjs';
@@ -232,7 +234,9 @@ function assertProtectedRuntimeFile(target) {
 const selectedKeys = ['alerts-service', 'watchlist-service'];
 import {HOME_KEYS,HOME_KIND,homeNativeOrigins,resolveHomeComponentBuild} from './home-component-reuse.mjs';
 const selectedKeysFor = (packet) =>
-  packet.selectedImages?.homeComponentReuse
+  packet.selectedImages?.dashboardRuntimeActivation
+    ? []
+    : packet.selectedImages?.homeComponentReuse
     ? HOME_KEYS
     : packet.selectedImages?.identityComponentReuse
     ? IDENTITY_KEYS
@@ -250,7 +254,9 @@ const selectedKeysFor = (packet) =>
           ? [...selectedKeys, 'reports-service', 'api-gateway']
           : selectedKeys;
 export const selectedWorkloadsFor = (packet) =>
-  packet.selectedImages?.ordinaryComponentReuse
+  packet.selectedImages?.dashboardRuntimeActivation
+    ? DASHBOARD_WORKLOADS
+    : packet.selectedImages?.ordinaryComponentReuse
     ? [...new Set(ORDINARY_SLOTS.filter(slot=>slot.kind!=='Job').map(slot=>slot.name))]
     : selectedKeysFor(packet).flatMap((key) =>
     key === 'api-gateway' ? ['api-gateway-alerts', 'api-gateway-core'] : [key],
@@ -1571,6 +1577,7 @@ export function assertGatewayHookRuns(packet, status) {
 
 export function checkSelectedCustody(packet) {
   const selection = packet.selectedImages;
+  const dashboard = selection?.dashboardRuntimeActivation;
   const ordinary = selection?.ordinaryComponentReuse;
   const identity = selection?.identityComponentReuse;
   const gateway = selection?.gatewayComponentReuse;
@@ -1580,7 +1587,7 @@ export function checkSelectedCustody(packet) {
   assert(
     selection?.schema === 1 &&
       selection.kind ===
-        (home ? HOME_KIND : identity
+        (dashboard ? DASHBOARD_ACTIVATION_KIND : home ? HOME_KIND : identity
           ? 'iam-tenancy-durable-native-runtime-follow-up'
           : ordinary
           ? ORDINARY_KIND
@@ -1613,6 +1620,7 @@ export function checkSelectedCustody(packet) {
   if (ordinary) {
     assertOrdinaryDescriptor(selection);
   }
+  if (dashboard) assertDashboardActivationDescriptor(selection);
   if(selection.reviewedSourceIntegration)assertReviewedReleaseSource(selection,gitReader(path.resolve(packet.chart.path,'../../..')));
   const component = selection.reportsComponentReuse;
   const build = home
@@ -1640,7 +1648,7 @@ export function checkSelectedCustody(packet) {
             gitReader(path.resolve(packet.chart.path, '../../..')),
           )
         : JSON.parse(readPin(selection.firstPartyBuild));
-  if (!home && !ordinary && !component && !gateway && !owner && !identity)
+  if (!dashboard && !home && !ordinary && !component && !gateway && !owner && !identity)
     assert(
       build.status === 'SUCCESS' &&
         build.projectId === 'veyviz-staging' &&
@@ -1689,6 +1697,7 @@ export function checkSelectedCustody(packet) {
     'Fresh live38 image values required',
   );
   reviewedBaselineCopies(packet);
+  if (dashboard) assertDashboardActivationPacket(packet, readPin, resourceHash);
   if (gateway) assertGatewayFollowupBaseline(packet);
   if (home) assertGatewayFollowupBaseline(packet, home);
   if (identity) assertGatewayFollowupBaseline(packet, identity);
@@ -1926,8 +1935,10 @@ export function assertUnsignedIteration(packet, iteration) {
     'Unsigned held Reports authority changed',
   );
   requireEqual(iteration.ordinaryComponentReuse, packet.selectedImages.ordinaryComponentReuse, 'Unsigned ordinary image scope changed');
+  requireEqual(iteration.dashboardRuntimeActivation, packet.selectedImages.dashboardRuntimeActivation, 'Unsigned Dashboard configuration authority changed');
   requireEqual(iteration.reviewedSourceIntegration, packet.selectedImages.reviewedSourceIntegration, 'Unsigned ordinary source review changed');
   assertOrdinaryOperationBudget(packet.selectedImages, {iteration});
+  assertDashboardOperationBudget(packet.selectedImages, {iteration});
   unsignedNativeOrigins(iteration);
 }
 
@@ -1983,6 +1994,11 @@ export function unsignedSelectedImageValues(packet, manifest, iteration) {
     'Complete live image key set changed',
   );
   const values = { ...selectedPreservationValues(packet), images: structuredClone(live.images) };
+  if (packet.selectedImages.dashboardRuntimeActivation) {
+    const candidate = dashboardRuntimeValues(live, packet.selectedImages.dashboardRuntimeActivation, readPin);
+    values.dashboardRuntime = candidate.dashboardRuntime;
+    values.analyticsExactCrossing = candidate.analyticsExactCrossing;
+  }
   if (packet.selectedImages.identityComponentReuse) {
     if (live.operationsLedger) values.operationsLedger = structuredClone(live.operationsLedger);
     if (live.measurementV2) values.measurementV2 = structuredClone(live.measurementV2);
@@ -2497,6 +2513,10 @@ function compareWholeCopies({
 }
 
 export function assertSelectedResourceCopies(options) {
+  if (options.packet.selectedImages.dashboardRuntimeActivation) {
+    reviewedBaselineCopies(options.packet, options.beforeText);
+    return assertDashboardResourceCopies({...options, resources, readPin, resourceHash});
+  }
   if(options.packet.selectedImages.ordinaryComponentReuse){
     reviewedBaselineCopies(options.packet,options.beforeText);
     return assertOrdinaryResourceCopies({...options,resources,readPin});
@@ -3383,6 +3403,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         assertHeldReportsOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
         if(packet.selectedImages.homeComponentReuse)assertHeldReportsOperationBudget({...packet.selectedImages,reportsContainmentHold:packet.selectedImages.homeComponentReuse},{atFirstEffect:true,iteration:{...iteration,reportsContainmentHold:iteration.homeComponentReuse}});
         assertIdentityOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
+        assertDashboardOperationBudget(packet.selectedImages, { atFirstEffect: true, iteration });
         if(packet.selectedImages.ordinaryComponentReuse){
           assertOrdinaryOperationBudget(packet.selectedImages,{atFirstEffect:true,iteration});
           const comparison=assertSelectedResourceCopies({packet,beforeText:hub.text,afterText:hubCandidate,...selected});

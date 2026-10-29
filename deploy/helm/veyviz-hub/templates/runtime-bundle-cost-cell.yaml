@@ -7548,6 +7548,9 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+{{- if .Values.dashboardRuntime }}
+        checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "analytics-service") }}'
+{{- end }}
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-analytics-service-config: sha256:590646f259356d121bc89a2eb3ccfb5132aa301ee83f7a7c6566fb6a69d2d1d4
 {{- if .Values.operationsLedger.tenantConfigOverrides }}
@@ -7708,6 +7711,9 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+{{- if .Values.dashboardRuntime }}
+        checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-alerts") }}'
+{{- end }}
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
@@ -7863,6 +7869,9 @@ spec:
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+{{- if .Values.dashboardRuntime }}
+        checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-core") }}'
+{{- end }}
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'

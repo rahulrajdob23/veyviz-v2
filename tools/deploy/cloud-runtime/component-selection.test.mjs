@@ -23,6 +23,10 @@ function fixture(lane='ordinary19',at=now){
   const definition=COMPONENT_LANES[lane],runtimeInputs={externalBuild:ref,externalEvidence:ref,firstPartyBuild:ref};
   const selectedImages={schema:1,kind:definition.kind,rootReviewed:true,selectedKeys:structuredClone(definition.keys),expiresAt:hardDeadlineUtc,sourceControl,firstPartyBuild:ref,reviewedSourceIntegration:{rootReviewed:true},[definition.descriptor]:{rootReviewed:true,sourceControl,operationBudget:lease}};
   selectedImages[definition.descriptor].reviewedSourceIntegration=selectedImages.reviewedSourceIntegration;
+  if(lane==='dashboardConfig')Object.assign(selectedImages.dashboardRuntimeActivation,{
+    kind:'dashboard-runtime-activation-v1',mode:'retained-images',target:{tenantId:'gated-community',siteId:'aluva-ekm'},executorCommit,
+    baseline:{revision:225,values:ref,manifest:ref,hooks:ref},settings:{streamEnabled:'1',trialScope:'gated-community:aluva-ekm',exactCrossingEnabled:'true'},
+    exactConfig:ref,hookEffect:null});
   const input={executorCommit,hardDeadlineUtc,lease};
   const template={kind:'root-reviewed-cloud-component-selection-v1',rootReviewed:true,lane,executorCommit,hardDeadlineUtc,lease,selectedImages,runtimeInputs,originSets:[{inputs:structuredClone(runtimeInputs),nativeBuilds:[ref]}]};
   return {input,template};
@@ -99,6 +103,8 @@ test('actual issueCloud dispatches each typed lane through all four canonical st
     const write=(name,value)=>{const file=path.join(fixtureDirectory,name),bytes=Buffer.from(JSON.stringify(value));fs.writeFileSync(file,bytes,{mode:0o600});return {path:file,sha256:createHash('sha256').update(bytes).digest('hex')};};
     try{
       const {input,template}=fixture(lane,Date.now());
+      if(lane==='dashboardConfig')template.selectedImages.dashboardRuntimeActivation.exactConfig=write('exact.json',
+        {contractVersion:2,assignments:[{tenantId:'gated-community',sourceStream:'tenant:gated-community:publisher:real:analytics:footfall'}]});
       if(variant==='gateway1+Operations'){template.selectedImages.kind='gateway-binary-operations-runtime-follow-up';const operations={kind:'gated-community-operations-bootstrap-addition-v1',rootReviewed:true,preimageReview:ref};template.selectedImages.operationsBootstrapAddition=operations;template.selectedImages.gatewayComponentReuse.operationsBootstrapAddition=operations;}
       const templatePin=write('template.json',template);
       input.rootReviewed=true;input.repositoryRoot='/workspace';input.issuanceInputs={componentSelection:templatePin,operationLease:write('lease.json',input.lease),tailTerminal:write('tail.json',{}),originalRun:write('run.json',{})};
@@ -109,6 +115,11 @@ test('actual issueCloud dispatches each typed lane through all four canonical st
         if(name==='native-render')fs.writeFileSync(path.join(output,'native-render-preparation-native-test.actual.json'),'{}',{mode:0o600});
         if(name==='issuance'){
           const packet={rootReviewed:true,selectedImages:structuredClone(template.selectedImages)};
+          if(lane==='dashboardConfig'){
+            packet.hub={values:write('live.json',{})};
+            packet.runtimeValues=write('runtime.json',{dashboardRuntime:template.selectedImages.dashboardRuntimeActivation.settings,
+              analyticsExactCrossing:{config:JSON.parse(fs.readFileSync(template.selectedImages.dashboardRuntimeActivation.exactConfig.path))}});
+          }
           const iteration={rootReviewed:true,attempt:input.lease.attempt,executorCommit,expiresAt:input.hardDeadlineUtc,reviewedSourceIntegration:template.selectedImages.reviewedSourceIntegration,runtimeInputs:template.runtimeInputs,originSets:template.originSets,[COMPONENT_LANES[lane].descriptor]:template.selectedImages[COMPONENT_LANES[lane].descriptor]};
           if(template.selectedImages.operationsBootstrapAddition)iteration.operationsBootstrapAddition=template.selectedImages.operationsBootstrapAddition;
           const issued={kind:'focused-runtime-custody-issuance-only',componentSelection:templatePin,componentLane:lane,executorCommit,attempt:input.lease.attempt,selectedImageKeys:COMPONENT_LANES[lane].keys,custody:write('custody.json',packet),iteration:write('iteration.json',iteration),runtimeWrites:0,familyClosures:0,accepted:false};
@@ -265,7 +276,7 @@ for(const [name,mutate]of[
 registerSpecialMergeCloudTests({test,assert,createHash,deriveSpecialMerge,mergeSelectedFirstPartyBuildEvidence,mergeFirstPartyBuildEvidence,EXPECTED_IMAGES,EXTERNAL_IMAGES,gateway,owner,identity});
 
 test('same-capture contract admits only the exact declared derived fields',()=>{
-  for(const lane of Object.keys(COMPONENT_LANES)){
+  for(const lane of Object.keys(COMPONENT_LANES).filter(lane=>lane!=='dashboardConfig')){
     const {template,input}=fixture(lane);
     template.sameCaptureBinding={kind:'bounded-same-capture-component-data-binding-v1',rootReviewed:true,fields:SAME_CAPTURE_FIELDS[lane]};
     if(lane!=='initial3')template.selectedImages.firstPartyBuild=template.runtimeInputs.firstPartyBuild=null;

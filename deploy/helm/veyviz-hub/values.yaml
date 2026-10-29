@@ -778,6 +778,8 @@ mongodb:
     limits:
       cpu: '1'
       memory: 2Gi
+  # Separate opt-in release: keep existing Mongo pod unchanged during Dashboard activation.
+  lightweightProbesEnabled: false
   readinessProbe:
     initialDelaySeconds: 10
     periodSeconds: 10
@@ -1302,6 +1304,10 @@ mediaProofPublisher:
 
 analyticsExactCrossing:
   config: {}
+
+# Owner-scoped overrides; do not edit shared runtimePlaceholders for Dashboard activation.
+# Empty preserves existing rendered workloads. Values are strings, matching process environment.
+dashboardRuntime: {}
 
 topologySyncMqttEnabled: false
 

@@ -60,12 +60,32 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- $root := .root -}}
 {{- $name := .name -}}
 {{- $values := $root.Values.runtimePlaceholders | default dict -}}
-{{- if hasKey $values $name -}}
+{{- $dashboard := $root.Values.dashboardRuntime | default dict -}}
+{{- if and (hasKey $root.Values "dashboardRuntime") (not (kindIs "map" $root.Values.dashboardRuntime)) -}}{{ fail "dashboardRuntime must be a map" }}{{- end -}}
+{{- $dashboardKeys := dict "dashboard-stats-stream-enabled" "streamEnabled" "dashboard-stats-trial-scope" "trialScope" "analytics-exact-crossing-enabled" "exactCrossingEnabled" -}}
+{{- range $key, $value := $dashboard -}}
+{{- if or (not (has $key (list "streamEnabled" "trialScope" "exactCrossingEnabled"))) (not (kindIs "string" $value)) -}}{{ fail "dashboardRuntime accepts only streamEnabled, trialScope and exactCrossingEnabled strings" }}{{- end -}}
+{{- if and (eq $key "streamEnabled") (not (has $value (list "0" "1"))) -}}{{ fail "dashboardRuntime.streamEnabled must be 0 or 1" }}{{- end -}}
+{{- if and (eq $key "exactCrossingEnabled") (not (has $value (list "false" "true"))) -}}{{ fail "dashboardRuntime.exactCrossingEnabled must be false or true" }}{{- end -}}
+{{- if and (eq $key "trialScope") (ne $value "") (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}:[a-z0-9][a-z0-9-]{0,127}$" $value)) -}}{{ fail "dashboardRuntime.trialScope must be empty or canonical tenant:site" }}{{- end -}}
+{{- end -}}
+{{- if and (hasKey $dashboardKeys $name) (hasKey $dashboard (index $dashboardKeys $name)) -}}
+{{- index $dashboard (index $dashboardKeys $name) -}}
+{{- else if hasKey $values $name -}}
 {{- index $values $name -}}
 {{- else if eq $name "secret-prefix" -}}
 {{- printf "veyviz-%s-%s" (include "veyviz-hub.runtimeValue" (dict "root" $root "name" "env")) (include "veyviz-hub.runtimeValue" (dict "root" $root "name" "cell-or-tier")) -}}
 {{- else -}}
 {{- printf "<%s>" $name -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.dashboardRuntimeChecksum" -}}
+{{- $stream := include "veyviz-hub.runtimeValue" (dict "root" .root "name" "dashboard-stats-stream-enabled") -}}
+{{- if eq .owner "analytics-service" -}}
+{{- toJson (dict "streamEnabled" $stream "exactCrossingEnabled" (include "veyviz-hub.runtimeValue" (dict "root" .root "name" "analytics-exact-crossing-enabled")) "exactCrossingConfig" .root.Values.analyticsExactCrossing.config) | sha256sum -}}
+{{- else -}}
+{{- toJson (dict "streamEnabled" $stream "trialScope" (include "veyviz-hub.runtimeValue" (dict "root" .root "name" "dashboard-stats-trial-scope"))) | sha256sum -}}
 {{- end -}}
 {{- end -}}
 

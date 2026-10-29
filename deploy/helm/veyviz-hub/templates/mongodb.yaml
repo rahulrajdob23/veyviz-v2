@@ -5,6 +5,8 @@
 {{- end -}}
 {{- $authManaged := ne $authPhase "disabled" -}}
 {{- $authEnforced := eq $authPhase "enforced" -}}
+{{- $lightweightProbes := .Values.mongodb.lightweightProbesEnabled | default false -}}
+{{- if not (kindIs "bool" $lightweightProbes) -}}{{ fail "mongodb.lightweightProbesEnabled must be boolean" }}{{- end -}}
 {{- if and $authEnforced (not .Values.mongodb.userReconcile.enabled) -}}
 {{- fail "mongodb.userReconcile.enabled must remain true when mongodb.auth.phase=enforced" -}}
 {{- end -}}
@@ -207,25 +209,42 @@ spec:
               command:
                 - /bin/sh
                 - -ec
-                {{- if $authEnforced }}
+                {{- if and $lightweightProbes $authEnforced }}
+                - {{ "mongosh \"$(cat /run/secrets/veyviz/ADMIN_URI)\" --quiet --eval \"quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)\"" | quote }}
+                {{- else if $lightweightProbes }}
+                - {{ "mongosh --quiet --eval \"quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)\"" | quote }}
+                {{- else if $authEnforced }}
                 - {{ "mongosh \"$(cat /run/secrets/veyviz/ADMIN_URI)\" --quiet --eval \"db.adminCommand('ping').ok\"" | quote }}
                 {{- else }}
                 - {{ "mongosh --quiet --eval \"db.adminCommand('ping').ok\"" | quote }}
                 {{- end }}
             initialDelaySeconds: {{ .Values.mongodb.readinessProbe.initialDelaySeconds | default 10 }}
-            periodSeconds: {{ .Values.mongodb.readinessProbe.periodSeconds | default 10 }}
-            timeoutSeconds: {{ .Values.mongodb.readinessProbe.timeoutSeconds | default 5 }}
+            periodSeconds: {{ ternary 30 (.Values.mongodb.readinessProbe.periodSeconds | default 10) $lightweightProbes }}
+            timeoutSeconds: {{ ternary 10 (.Values.mongodb.readinessProbe.timeoutSeconds | default 5) $lightweightProbes }}
             failureThreshold: {{ .Values.mongodb.readinessProbe.failureThreshold | default 3 }}
           livenessProbe:
+            {{- if $lightweightProbes }}
+            tcpSocket:
+              port: mongodb
+            {{- else }}
             exec:
               command:
                 - /bin/sh
                 - -ec
                 - {{ ternary "mongosh \"$(cat /run/secrets/veyviz/ADMIN_URI)\" --quiet --eval \"db.adminCommand('ping').ok\"" "mongosh --quiet --eval \"db.adminCommand('ping').ok\"" $authEnforced | quote }}
+            {{- end }}
             initialDelaySeconds: {{ .Values.mongodb.livenessProbe.initialDelaySeconds | default 30 }}
             periodSeconds: {{ .Values.mongodb.livenessProbe.periodSeconds | default 20 }}
-            timeoutSeconds: {{ .Values.mongodb.livenessProbe.timeoutSeconds | default 5 }}
+            timeoutSeconds: {{ ternary 5 (.Values.mongodb.livenessProbe.timeoutSeconds | default 5) $lightweightProbes }}
             failureThreshold: {{ .Values.mongodb.livenessProbe.failureThreshold | default 3 }}
+          {{- if $lightweightProbes }}
+          startupProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          {{- end }}
           resources:
             {{- toYaml .Values.mongodb.resources | nindent 12 }}
           securityContext:

@@ -2117,6 +2117,15 @@ export function materializeMeasurementV2Runtime(dumped, document) {
   return dumped;
 }
 
+export function materializeDashboardRuntime(dumped, document) {
+  const name = document?.metadata?.name;
+  if (document?.kind !== 'Deployment' || !['analytics-service', 'api-gateway-core', 'api-gateway-alerts'].includes(name)) return dumped;
+  const marker = /^        checksum\.veyviz\.com\/runtime-placeholders:.*$/m;
+  if (!marker.test(dumped)) throw new Error('Dashboard owner runtime checksum missing: ' + name);
+  return dumped.replace(marker, line => line + '\n{{- if .Values.dashboardRuntime }}\n' +
+    `        checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "${name}") }}'\n{{- end }}`);
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
@@ -2159,6 +2168,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         );
       }
       dumped = materializeMeasurementV2Runtime(dumped, document);
+      dumped = materializeDashboardRuntime(dumped, document);
       dumped = wrapTopologyIamTlsResources(dumped, document);
       dumped = wrapKeycloakCloudSqlProxy(dumped, document);
       dumped = materializeCriticalScheduling(dumped, document);
