@@ -192,6 +192,17 @@ describe('AiRuleCriteriaService', () => {
     return { service, criteriaModel, cameraModel, calibrationModel, outbox, taxonomy };
   }
 
+  it('does not invent executable criteria on first publication and reports the missing count criterion', async () => {
+    const published = { ...publishedCalibration, entranceLines: [], perimeterPolygons: [{ ...publishedCalibration.perimeterPolygons[0],
+      rule: { ruleId: 'count-first', intent: 'count_zone', objectClass: 'person', countBehavior: 'count_latest' } }] };
+    const f = makeService({ publishedRow: published, listRows: [] });
+    await f.service.rebindForPublishedCalibration('tenant-a', camera as never, published as never, undefined, null);
+    expect(f.criteriaModel.find).not.toHaveBeenCalled();
+    expect(f.criteriaModel.create).not.toHaveBeenCalled();
+    expect(f.outbox.appendAiRuleCriteriaUpsert).not.toHaveBeenCalled();
+    expect(await f.service.validateCriteriaForPublishedCalibration('tenant-a', camera.id, 12)).toEqual({ data: { valid: false, missingRules: ['count-first'] } });
+  });
+
   it('saves a verified Alert Type and readable rule name in the hashed criteria', async () => {
     const mappedCalibration = {
       ...publishedCalibration,

@@ -34,7 +34,7 @@ function unavailableSiteEstimate(facts: OperatorSiteFacts): OperatorFact {
   };
 }
 
-function Value({ fact, testId }: { fact: OperatorFact; testId: string }) {
+function Value({ fact, testId, delayed = false }: { fact: OperatorFact; testId: string; delayed?: boolean }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const value = factDisplayValue(fact);
@@ -42,11 +42,21 @@ function Value({ fact, testId }: { fact: OperatorFact; testId: string }) {
     <div>
       <div
         data-testid={testId}
-        data-status={fact.status}
+        data-status={delayed && value !== null ? 'stale' : fact.status}
         className="text-foreground text-3xl font-bold tabular-nums"
       >
         {value === null ? t('unavailable') : new Intl.NumberFormat(locale).format(value)}
       </div>
+      {delayed && value !== null && fact.observedAt ? (
+        <p className="text-muted-foreground mt-1 text-xs">
+          {t('lastRecorded', {
+            value: new Intl.DateTimeFormat(locale, {
+              dateStyle: 'medium', timeStyle: 'short',
+              ...(fact.timezone ? { timeZone: fact.timezone } : {}),
+            }).format(new Date(fact.observedAt)),
+          })}
+        </p>
+      ) : null}
       {fact.status === 'unavailable' ? (
         <p
           className="mt-1 text-xs text-amber-600 dark:text-amber-400"
@@ -63,12 +73,12 @@ function Value({ fact, testId }: { fact: OperatorFact; testId: string }) {
   );
 }
 
-function InlineValue({ fact, testId }: { fact: OperatorFact; testId: string }) {
+function InlineValue({ fact, testId, delayed = false }: { fact: OperatorFact; testId: string; delayed?: boolean }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const value = factDisplayValue(fact);
   return (
-    <span data-testid={testId} data-status={fact.status} className="font-semibold tabular-nums">
+    <span data-testid={testId} data-status={delayed && value !== null ? 'stale' : fact.status} className="font-semibold tabular-nums">
       {value === null ? t('unavailable') : new Intl.NumberFormat(locale).format(value)}
     </span>
   );
@@ -78,6 +88,7 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const isRtl = locale.toLowerCase().startsWith('ar');
+  const delayed = Boolean(error) || loading;
   const missingSiteEstimate =
     facts &&
     !facts.boundaries.some(({ mallOccupancyEstimate }) =>
@@ -137,12 +148,12 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
         >
           {t('selectSite')}
         </div>
-      ) : loading ? (
+      ) : loading && !facts ? (
         <div className="mt-4 grid gap-3 md:grid-cols-2" data-testid="operator-facts-loading">
           <div className="bg-muted/40 h-40 animate-pulse rounded-lg" />
           <div className="bg-muted/40 h-40 animate-pulse rounded-lg" />
         </div>
-      ) : error || !facts ? (
+      ) : !facts ? (
         <div
           className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-6 text-sm text-amber-700 dark:text-amber-300"
           data-testid="operator-facts-unavailable"
@@ -151,6 +162,11 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
         </div>
       ) : (
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {delayed ? (
+            <p className="text-muted-foreground text-sm lg:col-span-2" role="status">
+              {t('updatesDelayed')}
+            </p>
+          ) : null}
           {facts.areas.map((fact) => (
             <article
               key={`${fact.scope.id}:${fact.metric}`}
@@ -164,9 +180,9 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                     {fact.scope.label}
                   </div>
                   <p className="text-muted-foreground mt-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-                    {t('peopleHereNow')}
+                    {t(delayed || fact.quality.state === 'stale' ? 'lastReading' : 'peopleHereNow')}
                   </p>
-                  <Value fact={fact} testId={`area-fact-${fact.scope.id}-value`} />
+                  <Value fact={fact} testId={`area-fact-${fact.scope.id}-value`} delayed={delayed} />
                 </div>
                 <span className="border-border text-muted-foreground rounded-md border px-2 py-1 text-[10px] font-semibold uppercase">
                   {t('directAreaCount')}
@@ -208,6 +224,7 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                   <Value
                     fact={boundary.mallOccupancyEstimate}
                     testId={`boundary-fact-${boundary.boundarySetId}-estimate`}
+                    delayed={delayed}
                   />
                 </div>
                 <span className="border-border text-muted-foreground max-w-[13rem] rounded-md border px-2 py-1 text-right text-[10px] font-semibold uppercase rtl:text-left">
@@ -221,12 +238,14 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                     <InlineValue
                       fact={boundary.latestActivity.entries}
                       testId={`boundary-fact-${boundary.boundarySetId}-latest-entries`}
+                      delayed={delayed}
                     />
                     <span>{t('entered')}</span>
                     <span aria-hidden>·</span>
                     <InlineValue
                       fact={boundary.latestActivity.exits}
                       testId={`boundary-fact-${boundary.boundarySetId}-latest-exits`}
+                      delayed={delayed}
                     />
                     <span>{t('exited')}</span>
                   </dd>
@@ -237,12 +256,14 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
                     <InlineValue
                       fact={boundary.businessDayTotals.entries}
                       testId={`boundary-fact-${boundary.boundarySetId}-day-entries`}
+                      delayed={delayed}
                     />
                     <span>{t('entered')}</span>
                     <span aria-hidden>·</span>
                     <InlineValue
                       fact={boundary.businessDayTotals.exits}
                       testId={`boundary-fact-${boundary.boundarySetId}-day-exits`}
+                      delayed={delayed}
                     />
                     <span>{t('exited')}</span>
                   </dd>

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -15,7 +15,7 @@ import { z } from 'zod';
 import type { Request } from 'express';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
-import { resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-scope';
+import { isDashboardStatsTenantEnabled, resolveDashboardStatsTrialSite } from '../../ws/dashboard-stats-trial-scope';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -191,6 +191,7 @@ export class IamController {
       scopedPermissions,
       runtimeCapabilities: {
         dashboardStatsSiteId: resolveDashboardStatsTrialSite(tenantId),
+        dashboardStatsAllAuthorizedSites: isDashboardStatsTenantEnabled(tenantId) && !process.env.DASHBOARD_STATS_TRIAL_SCOPE,
         ...(sdTicket ? { sdTicket } : {}),
       },
     };

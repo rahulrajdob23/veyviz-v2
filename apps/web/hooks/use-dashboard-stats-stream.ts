@@ -138,10 +138,10 @@ export function useDashboardStatsStream(
         scope,
         siteId,
         status: 'reconnecting',
-        data: null,
-        historyIncomplete: false,
+        data: hideFallback ? null : current.data,
+        historyIncomplete: hideFallback ? false : current.historyIncomplete,
         hideFallback: current.hideFallback || hideFallback,
-        estimateExpired: false,
+        estimateExpired: hideFallback ? false : current.estimateExpired,
       }));
       socket?.close();
       socket = null;

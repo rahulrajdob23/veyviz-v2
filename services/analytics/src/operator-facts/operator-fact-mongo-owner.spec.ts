@@ -1,5 +1,6 @@
 import type { Connection } from 'mongoose';
-import { MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
+import { MongoDirectAreaFactOwner, MongoOperatorFactDataOwner } from './operator-fact-mongo-owner';
+import type { MeasurementAnalyticsReading } from '../services/measurement-v2.service';
 
 const limits = {
   maxIdentityBytes: 128,
@@ -51,6 +52,53 @@ function setup() {
 }
 
 describe('MongoOperatorFactDataOwner', () => {
+  function v2Setup() {
+    const s = setup();
+    const target = { tenantId: 'tenant-a', siteId: 'site-a', cameraId: 'food-camera',
+      areaId: 'geometry-a', calibrationId: 'geometry-a', calibrationVersion: 4,
+      effectiveFrom: '2026-09-06T01:30:00.000Z', measurementV2: {
+        measurementBindingId: 'crowd', bindingRevisionId: 'revision-a', bindingHash: 'sha256:binding-a', projectionSeq: 2,
+      } };
+    const row: MeasurementAnalyticsReading = { id: 'measurement-v2:food-camera:crowd',
+      registryId: target.cameraId, cameraId: 'source-camera', siteId: target.siteId,
+      geometryId: target.areaId, ...target.measurementV2, calibrationVersion: 4,
+      measurementKind: 'occupancy', objectClass: 'person', intent: 'count_zone',
+      enabled: true, currentAnalyticsEnabled: true, historyAnalyticsEnabled: true,
+      value: 0, occurredAt: Date.parse('2026-09-06T01:30:55.000Z') };
+    const readCurrentAnalytics = jest.fn().mockResolvedValue([row]);
+    const owner = MongoDirectAreaFactOwner.fromConnection(s.connection, 'veyviz_prod_analytics', 2000, { readCurrentAnalytics });
+    return { ...s, owner, row, target, readCurrentAnalytics };
+  }
+
+  it('reads the exact approved canonical binding and preserves zero without consulting legacy data', async () => {
+    const s = v2Setup();
+    await expect(s.owner.direct.read(s.target)).resolves.toMatchObject({ value: 0,
+      methodVersion: 'analytics.measurement-v2.direct-area.v1', observedAt: '2026-09-06T01:30:55.000Z' });
+    expect(s.readCurrentAnalytics).toHaveBeenCalledWith('tenant-a', ['food-camera']);
+    expect(s.perimeterFindOne).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { bindingHash: 'old' }, { bindingRevisionId: 'old' }, { projectionSeq: 1 },
+    { registryId: 'foreign' }, { siteId: 'foreign' }, { geometryId: 'other' },
+    { calibrationVersion: 3 }, { objectClass: 'vehicle' }, { measurementKind: 'queue_depth' },
+    { enabled: false }, { currentAnalyticsEnabled: false }, { value: null },
+    { occurredAt: Date.parse('2026-09-06T01:29:00.000Z') },
+  ])('never falls back to legacy for unavailable or mismatched V2 evidence %j', async patch => {
+    const s = v2Setup(); Object.assign(s.row, patch);
+    await expect(s.owner.direct.read(s.target)).resolves.toBeNull();
+    expect(s.perimeterFindOne).not.toHaveBeenCalled();
+  });
+
+  it('rejects ambiguous V2 evidence and shares only in-flight reads, never stale cached readings', async () => {
+    const s = v2Setup();
+    await Promise.all([s.owner.direct.read(s.target), s.owner.direct.read(s.target)]);
+    expect(s.readCurrentAnalytics).toHaveBeenCalledTimes(1);
+    s.readCurrentAnalytics.mockResolvedValue([s.row, { ...s.row }]);
+    await expect(s.owner.direct.read(s.target)).resolves.toBeNull();
+    expect(s.readCurrentAnalytics).toHaveBeenCalledTimes(2);
+  });
+
   it('resolves a derived geometry through its applied calibration instead of a legacy row id', async () => {
     const s = setup();
     await s.owner.direct.read({

@@ -14,6 +14,7 @@ import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS } from '../../common/mqtt-bridge-target-policy';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { LiveService } from '../live/live.service';
+import { isDashboardStatsTenantEnabled } from '../../ws/dashboard-stats-trial-scope';
 
 type SdTicketTarget = {
   agentId?: string;
@@ -48,16 +49,7 @@ export class WsTicketService {
     }
 
     if (scope === 'dashboard-stats') {
-      const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE?.trim();
-      const [trialTenantId, trialSiteId] = trialScope?.split(':') ?? [];
-      if (
-        !trialScope ||
-        trialScope !== process.env.DASHBOARD_STATS_TRIAL_SCOPE ||
-        !trialTenantId ||
-        !trialSiteId ||
-        trialScope.split(':').length !== 2 ||
-        trialTenantId !== user.tenantId
-      )
+      if (!isDashboardStatsTenantEnabled(user.tenantId))
         throw new ForbiddenException('dashboard stats access denied');
     }
 

@@ -429,6 +429,10 @@ export const CameraCalibrationPublishInputSchema = z
     expectedDraftUpdatedAt: z.string().datetime({ offset: true }),
     publishRequestId: z.string().trim().min(1).max(180),
     changeReason: z.string().trim().max(500).optional(),
+    legacyMigration: z.object({
+      expectedCalibrationVersion: z.number().int().positive(),
+      compatibilityHash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+    }).strict().optional(),
   })
   .strict();
 

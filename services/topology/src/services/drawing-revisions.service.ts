@@ -227,8 +227,70 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     return capabilities;
   }
 
-  /** The calibration owner supplies its existing transaction; never activate records
-   * through a sequence of separately committing public operations. */
+  /** Compatibility is reviewed against the current owner state, then rechecked at cutover. */
+  async readLegacyMigrationPreflight(
+    camera: CameraEntity,
+    draft: CameraCalibrationEntity,
+    previous: CameraCalibrationEntity,
+    session: ClientSession | null = null,
+  ) {
+    const issues: Array<{ code: string; geometryId?: string; ruleId?: string }> = [];
+    const set = this.parse(DrawingRuleSetDraftSchema, draft.drawingRuleSet, 'complete drawing rule set');
+    const criteria = await this.criteriaModel.find({
+      tenantId: camera.tenantId, registryId: camera.id,
+      calibrationVersion: previous.calibrationVersion, active: true,
+    }).limit(MEASUREMENT_V2_LIMITS.maxProjectionSetSize + 1).session(session).lean<AiRuleCriteriaEntity[]>().exec();
+    if (criteria.length > MEASUREMENT_V2_LIMITS.maxProjectionSetSize)
+      issues.push({ code: 'legacy_criteria_limit' });
+    const fields = ['tenantId', 'siteId', 'registryId', 'cameraId'] as const;
+    if (previous.status !== 'published' || previous.drawingRuleSet || !previous.calibrationVersion ||
+        fields.some(key => previous[key] !== draft[key]) || previous.tenantId !== camera.tenantId ||
+        previous.registryId !== camera.id || previous.siteId !== camera.siteId || previous.cameraId !== camera.cameraId)
+      issues.push({ code: 'legacy_scope_changed' });
+    for (const field of ['frame', 'entranceLines', 'perimeterPolygons', 'ignoreRegions', 'detectionGate'] as const)
+      if (this.hash(previous[field] ?? null) !== this.hash(draft[field] ?? null))
+        issues.push({ code: `legacy_${field}_changed` });
+    if (set.rules.length) issues.push({ code: 'legacy_alert_rules_require_review' });
+    const geometries = [...previous.entranceLines, ...previous.perimeterPolygons];
+    for (const geometry of geometries) {
+      const bindings = set.bindings.filter(binding => binding.geometryId === geometry.id);
+      const rule = geometry.rule;
+      if (!rule || rule.intent !== 'count_zone' || rule.objectClass !== 'person' || rule.alertTypeKey ||
+          !previous.perimeterPolygons.some(polygon => polygon.id === geometry.id)) {
+        issues.push({ code: 'legacy_measurement_not_compatible', geometryId: geometry.id });
+        continue;
+      }
+      if (bindings.length !== 1 || bindings[0].intent !== 'count_zone' || bindings[0].measurementKind !== 'occupancy' ||
+          bindings[0].objectClass !== 'person' || bindings[0].siteOccupancyContribution ||
+          bindings[0].enabled !== (geometry.enabled !== false))
+        issues.push({ code: 'legacy_binding_not_compatible', geometryId: geometry.id });
+    }
+    if (set.bindings.some(binding => !geometries.some(geometry => geometry.id === binding.geometryId)))
+      issues.push({ code: 'legacy_binding_scope_changed' });
+    for (const row of criteria) {
+      const binding = set.bindings.find(item => item.geometryId === row.geometryId);
+      if (row.tenantId !== camera.tenantId || row.registryId !== camera.id || row.siteId !== camera.siteId ||
+          row.cameraId !== camera.cameraId || row.enabled || row.criteria.enabled || row.intent !== 'count_zone' || row.criteria.intent !== 'count_zone' ||
+          row.criteria.alertTypeKey || row.criteria.objectClass !== 'person' || row.criteria.countBehavior !== 'count_latest' ||
+          row.criteria.schedule.mode !== 'always_active' || row.criteria.contributesToOccupancy || !binding ||
+          binding.currentAnalyticsEnabled !== row.criteria.contributesToAnalytics ||
+          binding.historyAnalyticsEnabled !== row.criteria.contributesToAnalytics)
+        issues.push({ code: 'legacy_criteria_require_review', geometryId: row.geometryId, ruleId: row.ruleId });
+    }
+    const compatibilityHash = this.hash({
+      previous: { id: previous.id, calibrationVersion: previous.calibrationVersion, frame: previous.frame,
+        entranceLines: previous.entranceLines, perimeterPolygons: previous.perimeterPolygons,
+        ignoreRegions: previous.ignoreRegions, detectionGate: previous.detectionGate },
+      draft: { frame: draft.frame, entranceLines: draft.entranceLines, perimeterPolygons: draft.perimeterPolygons,
+        ignoreRegions: draft.ignoreRegions, detectionGate: draft.detectionGate, drawingRuleSet: set },
+      criteria: criteria.map(row => ({ ruleId: row.ruleId, criteriaRevisionId: row.criteriaRevisionId,
+        criteriaHash: row.criteriaHash, enabled: row.enabled, criteria: row.criteria })).sort((a, b) => a.ruleId.localeCompare(b.ruleId)),
+    });
+    return { compatible: issues.length === 0, expectedCalibrationVersion: previous.calibrationVersion,
+      compatibilityHash, issues };
+  }
+
+  /** Publication, legacy deactivation and outbox handoff share the calibration owner's transaction. */
   async publishCalibrationRuleSet(
     session: ClientSession,
     camera: CameraEntity,
@@ -255,10 +317,16 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       previous &&
       !previous.drawingRuleSet &&
       (previous.entranceLines?.length ?? 0) + (previous.perimeterPolygons?.length ?? 0) > 0
-    )
-      throw new ConflictException(
-        'Legacy rule migration requires exact reviewed compatibility; existing legacy evaluation is preserved',
-      );
+    ) {
+      const preflight = await this.readLegacyMigrationPreflight(camera, published, previous, session);
+      const receipt = published.reviewedPublication?.legacyMigration;
+      if (!preflight.compatible || !receipt || receipt.expectedCalibrationVersion !== preflight.expectedCalibrationVersion ||
+          receipt.compatibilityHash !== preflight.compatibilityHash)
+        throw new ConflictException({
+          message: 'Legacy rule migration requires exact reviewed compatibility; existing legacy evaluation is preserved',
+          reason: 'legacy_migration_review_required', preflight,
+        });
+    }
     const scope = { tenantId: camera.tenantId, registryId: camera.id };
     const [bindingRows, ruleRows] = await Promise.all([
       this.bindingModel

@@ -50,6 +50,7 @@ export class CameraCalibrationEntity {
     publishRequestId: string;
     expectedDraftUpdatedAt: string;
     changeReason?: string;
+    legacyMigration?: { expectedCalibrationVersion: number; compatibilityHash: string };
   };
 
   @Prop({ type: Object })

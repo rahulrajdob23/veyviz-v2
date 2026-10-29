@@ -93,6 +93,7 @@ export const DASHBOARD_MESSAGES = {
         history: 'Recent area readings',
         noHistory: 'No recent observations are available.',
         incompleteHistory: 'Showing available recorded observations.',
+        updatesDelayed: 'Updates temporarily delayed',
         conflict: 'Conflicting observation',
       },
       systemAlerts: {
@@ -412,6 +413,7 @@ export const DASHBOARD_MESSAGES = {
         history: 'قراءات المنطقة الأخيرة',
         noHistory: 'لا تتوفر ملاحظات حديثة.',
         incompleteHistory: 'تظهر القراءات المسجلة المتاحة.',
+        updatesDelayed: 'التحديثات متأخرة مؤقتًا',
         conflict: 'ملاحظة متعارضة',
       },
       systemAlerts: {

@@ -66,6 +66,22 @@ describe('access-control matchers', () => {
     ).toBe(false);
   });
 
+  it('opens non-trial dashboard statistics only with the additive capability and history permission', () => {
+    const access = {
+      principalType: 'user' as const,
+      principalIds: ['fixture-user'], roles: [],
+      permissions: ['analytics.history.read'], scopedPermissions: [],
+      runtimeCapabilities: { dashboardStatsAllAuthorizedSites: true },
+    };
+    expect(canReadDashboardStatsForSite(access, 'site-a')).toBe(true);
+    expect(canReadDashboardStatsForSite(access, 'site-b')).toBe(true);
+    expect(canReadDashboardStatsForSite(access, null)).toBe(false);
+    expect(canReadDashboardStatsForSite({ ...access, permissions: [] }, 'site-a')).toBe(false);
+    expect(canReadDashboardStatsForSite({ ...access, runtimeCapabilities: {} }, 'site-a')).toBe(false);
+    expect(canReadDashboardStatsForSite({ ...access,
+      runtimeCapabilities: { dashboardStatsAllAuthorizedSites: false } }, 'site-a')).toBe(false);
+  });
+
   it('lets LPR settings users reach the settings workspace', () => {
     expect(
       hasAccess(

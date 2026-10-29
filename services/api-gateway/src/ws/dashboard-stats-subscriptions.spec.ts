@@ -4,6 +4,21 @@ import { WebSocket } from 'ws';
 import { DashboardStatsAuthorizer } from './dashboard-stats-authorizer';
 
 describe('dashboard stats scope', () => {
+  const originalEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
+  const originalTrial = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+  const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  beforeEach(() => {
+    process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+  });
+  afterEach(() => {
+    if (originalEnabled === undefined) delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
+    else process.env.DASHBOARD_STATS_STREAM_ENABLED = originalEnabled;
+    if (originalTrial === undefined) delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    else process.env.DASHBOARD_STATS_TRIAL_SCOPE = originalTrial;
+    if (originalInternalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
+  });
   const identity = {
     tenantId: 'tenant-a',
     sub: 'viewer-a',
@@ -12,6 +27,26 @@ describe('dashboard stats scope', () => {
     jti: 'session-jti-a',
     expiresAt: Date.now() + 60_000,
   };
+
+  it('authorizes each site through IAM and registry when no trial restriction exists', async () => {
+    delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    const permissions = {
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']),
+    };
+    const revocations = { isRevoked: jest.fn().mockResolvedValue(false) };
+    const authorizer = new DashboardStatsAuthorizer(permissions as never, revocations as never);
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology = {
+      send: jest.fn(() => of({ items: [{ id: 'camera-a', site: 'site-a' }, { id: 'camera-b', site: 'site-b' }] })),
+    };
+    expect((await authorizer.authorize(identity, 'site-a', ['areas']))?.camerasBySection.areas).toEqual(['camera-a']);
+    expect(await authorizer.authorize(identity, 'site-b', ['areas'])).toBeNull();
+    permissions.hasAnyScopedPermission.mockResolvedValue(false);
+    expect(await authorizer.authorize(identity, 'site-a', ['areas'])).toBeNull();
+    permissions.hasAnyScopedPermission.mockResolvedValue(true);
+    revocations.isRevoked.mockResolvedValue(true);
+    expect(await authorizer.authorize(identity, 'site-a', ['areas'])).toBeNull();
+  });
 
   it('denies another site and a missing section grant, and binds cursors to the approved scope', async () => {
     process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
@@ -551,7 +586,7 @@ describe('dashboard stats scope', () => {
     }
   });
 
-  it('rejects missing or mismatched trial scope before IAM or Topology reads', async () => {
+  it('rejects disabled streaming or mismatched trial scope before IAM or Topology reads', async () => {
     const previous = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
     const permissions = {
       hasAnyScopedPermission: jest.fn(),
@@ -567,9 +602,11 @@ describe('dashboard stats scope', () => {
       topology;
     try {
       delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      process.env.DASHBOARD_STATS_STREAM_ENABLED = '0';
       expect(
         await authorizer.authorize(identity, 'site-a', ['areas']),
       ).toBeNull();
+      process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
       process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-b:site-a';
       expect(
         await authorizer.authorize(identity, 'site-a', ['areas']),
@@ -600,12 +637,14 @@ describe('dashboard stats scope', () => {
     const previous = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
     try {
       delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      process.env.DASHBOARD_STATS_STREAM_ENABLED = '0';
       await expect(
         service.issue(
           { tenantId: 'tenant-a', sub: 'viewer-a' } as never,
           'dashboard-stats',
         ),
       ).rejects.toThrow('dashboard stats access denied');
+      process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
       process.env.DASHBOARD_STATS_TRIAL_SCOPE = 'tenant-b:site-a';
       await expect(
         service.issue(

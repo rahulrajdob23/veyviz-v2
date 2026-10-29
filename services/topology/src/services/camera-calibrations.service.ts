@@ -81,6 +81,12 @@ export class CameraCalibrationsService {
       data: {
         draft: draft ? toTopologySyncCameraCalibration(draft) : null,
         published: published ? toTopologySyncCameraCalibration(published) : null,
+        ...(published?.calibrationVersion && !published.drawingRuleSet
+          ? { legacyCriteriaReadiness: (await this.aiRuleCriteria.validateCriteriaForPublishedCalibration(tenantId, camera.id, published.calibrationVersion)).data }
+          : {}),
+        ...(draft?.drawingRuleSet && published && !published.drawingRuleSet && this.drawingRevisions
+          ? { legacyMigrationPreflight: await this.drawingRevisions.readLegacyMigrationPreflight(camera, draft, published) }
+          : {}),
         ...(this.drawingRevisions
           ? {
               canonicalRuntimeCapabilities:
@@ -223,7 +229,8 @@ export class CameraCalibrationsService {
           if (
             committed.reviewedPublication?.expectedDraftUpdatedAt !==
               reviewed.expectedDraftUpdatedAt ||
-            (committed.reviewedPublication?.changeReason ?? '') !== (reviewed.changeReason ?? '')
+            (committed.reviewedPublication?.changeReason ?? '') !== (reviewed.changeReason ?? '') ||
+            !isDeepStrictEqual(committed.reviewedPublication?.legacyMigration, reviewed.legacyMigration)
           ) {
             throw new ConflictException(
               'Publication request ID was used for a different reviewed draft',
@@ -304,6 +311,7 @@ export class CameraCalibrationsService {
             publishRequestId: reviewed.publishRequestId,
             expectedDraftUpdatedAt: reviewed.expectedDraftUpdatedAt,
             changeReason: reviewed.changeReason ?? '',
+            ...(reviewed.legacyMigration ? { legacyMigration: reviewed.legacyMigration } : {}),
           },
           createdAt: now,
           createdBy: actor.actorId,

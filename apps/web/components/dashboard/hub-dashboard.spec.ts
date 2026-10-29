@@ -157,6 +157,7 @@ describe('HubDashboardExperience', () => {
     const accessSource = readFileSync(path.join(__dirname, '../../lib/access-control.ts'), 'utf8');
     expect(accessSource).toContain("hasAccess(access, { any: ['analytics.history.read'] })");
     expect(accessSource).toContain('access?.runtimeCapabilities?.dashboardStatsSiteId === siteId');
+    expect(accessSource).toContain('access?.runtimeCapabilities?.dashboardStatsAllAuthorizedSites === true');
     expect(source).toContain('canReadSiteEstimateHistory ? operatorFactsSiteId : null');
     expect(source).toContain('siteSelectionRequired={siteSelectionRequired}');
     expect(source).toContain("t('occupancy.selectSiteTitle')");

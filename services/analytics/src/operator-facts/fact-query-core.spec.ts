@@ -208,6 +208,29 @@ async function evidenceOverride(
 }
 
 describe('pure operator fact query core', () => {
+  it('passes approved V2 binding identity to the Analytics reader without changing direct-area scope', async () => {
+    const s = setup();
+    const measurementV2 = { measurementBindingId: 'crowd', bindingRevisionId: 'revision-a',
+      bindingHash: 'sha256:binding-a', projectionSeq: 2 };
+    Object.assign(s.owner.areas[0], { measurementV2, calibrationVersion: 4, calibrationId: 'geometry-a' });
+    Object.assign(s.reading, { calibrationVersion: 4, calibrationId: 'geometry-a', value: 0 });
+    await expect(s.core.directArea(s.owner, directRequest)).resolves.toMatchObject({ status: 'available', value: 0 });
+    expect(s.direct).toHaveBeenCalledWith(expect.objectContaining({ ...directRequest, measurementV2 }));
+  });
+
+  it.each([null, { ...approval(), openingBaseline: null }])('keeps exact directional totals available without an opening count %j', async approved => {
+    const s = setup();
+    s.latestCrossing.mockImplementation(async range => ({ range,
+      observedAt: '2026-09-06T07:00:30.000Z', entryDelta: 3, exitDelta: 1,
+      methodVersion: 'operator-first.exact-crossing.v2' }));
+    const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), approved);
+    expect(result.entries).toMatchObject({ status: 'available', value: 3 });
+    expect(result.exits).toMatchObject({ status: 'available', value: 1 });
+    expect(result.latestEntries).toMatchObject({ status: 'available', value: 3 });
+    expect(result.mallEstimate).toMatchObject({ status: 'unavailable', value: null,
+      reason: approved ? 'opening_baseline_missing' : 'exterior_configuration_missing' });
+  });
+
   it('uses verified source cutoff for current site balance instead of wall clock', async () => {
     const cutoff = '2026-09-06T07:00:45.000Z';
     const s = setup(authority(), () => now, limits, [], cutoff);

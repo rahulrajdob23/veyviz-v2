@@ -300,6 +300,33 @@ describe('dashboard stats adapter and stream', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it.each([false, true])('retains recorded graph points during resync unless authorization changed=%s', async (authorizationChanged) => {
+    const { socket } = await mount('demo-lobby', 'site-estimate-history');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(streamFrame(socket, 'snapshot.part', 1, {
+      snapshotId: 'site-snap', parts: 1, index: 0, siteId: 'demo-lobby',
+      section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
+    }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'site-snap', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    const recorded = (mockState as { data: unknown }).data;
+    socket.emit(streamFrame(socket, 'resync_required', 4, {
+      reason: authorizationChanged ? 'authorization_changed' : 'stream_gap',
+    }));
+    expect(mockState).toMatchObject({ status: 'reconnecting',
+      data: authorizationChanged ? null : recorded,
+      hideFallback: authorizationChanged });
+    expect(socket.closed).toBe(true);
+    if (!authorizationChanged) {
+      jest.advanceTimersByTime(3000);
+      await flush();
+      const replacement = SocketMock.instances.at(-1)!;
+      replacement.open();
+      replacement.emit(streamFrame(replacement, 'error', 0, { code: 'denied' }));
+      expect(mockState).toMatchObject({ status: 'denied', data: null, hideFallback: true });
+    }
+  });
+
   it('expires a silent live estimate and restores it when a fresh WebSocket update arrives', async () => {
     jest.setSystemTime(new Date('2026-09-25T00:01:00.000Z'));
     const { socket } = await mount('demo-lobby', 'site-estimate-history');

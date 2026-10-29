@@ -526,7 +526,6 @@ function MallOccupancyCard({
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
   const locale = useLocale();
-  const analytics = useTranslations('analytics.page');
   const [rangeEnd, setRangeEnd] = useState(Date.now);
   useEffect(() => {
     // Advance the visible window locally, including while the source is stopped. No data polling.
@@ -549,7 +548,7 @@ function MallOccupancyCard({
             {t('occupancy.title')}
           </p>
           {reconnecting && (
-            <p className="text-muted-foreground text-xs">{analytics('reconnecting')}</p>
+            <p className="text-muted-foreground text-xs">{t('stream.updatesDelayed')}</p>
           )}
           {incomplete && (
             <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>

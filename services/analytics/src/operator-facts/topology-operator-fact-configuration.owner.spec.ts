@@ -30,6 +30,21 @@ const reply = {
 };
 
 describe('TopologyOperatorFactConfigurationOwner', () => {
+  const v2Area = { cameraId: 'resource-a', areaId: 'geometry-a', label: 'People',
+    calibrationVersion: 4, calibrationId: 'geometry-a', objectClass: 'person',
+    effectiveFrom: '2026-09-06T01:30:00.000Z', measurementV2: {
+      measurementBindingId: 'crowd', bindingRevisionId: 'revision-a', bindingHash: 'sha256:binding-a', projectionSeq: 2,
+    } };
+  it('accepts exact owner-issued V2 binding identity without changing legacy areas', () => {
+    const result = parseTopologyOperatorFactOwnerSnapshot({ ...reply,
+      authority: { ...reply.authority, areas: [v2Area] } }, target);
+    expect(result.authority.areas).toEqual([v2Area]);
+  });
+  it.each([{ projectionSeq: 0 }, { bindingRevisionId: '' }, { extra: 'untrusted' }])('rejects malformed V2 identity %j', patch => {
+    expect(() => parseTopologyOperatorFactOwnerSnapshot({ ...reply,
+      authority: { ...reply.authority, areas: [{ ...v2Area, measurementV2: { ...v2Area.measurementV2, ...patch } }] } }, target)).toThrow();
+  });
+
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
 

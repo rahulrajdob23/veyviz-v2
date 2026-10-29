@@ -10,6 +10,7 @@ import {
 } from '../operator-first/exact-crossing-ledger';
 import type { DirectAreaObservation, LatestCrossingObservation } from './fact-query-core';
 import type { OperatorFactDataOwner } from './operator-fact-site-reader';
+import { MeasurementV2Service, type MeasurementAnalyticsReading } from '../services/measurement-v2.service';
 import {
   MongoReportingDayCheckpointStore,
   type ReportingDayCheckpointPort,
@@ -31,16 +32,19 @@ type DirectAreaRow = {
 /** Reads the normal Analytics-owned named-area projection without activating exact crossings. */
 export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'direct'> {
   readonly direct = { read: this.readDirect.bind(this) };
+  private readonly pendingMeasurements = new Map<string, Promise<MeasurementAnalyticsReading[]>>();
 
   private constructor(
     private readonly database: mongo.Db,
     private readonly queryTimeoutMs: number,
+    private readonly measurements: Pick<MeasurementV2Service, 'readCurrentAnalytics'>,
   ) {}
 
   static fromConnection(
     connection: Connection,
     expectedDatabaseName: string,
     queryTimeoutMs: number,
+    measurements: Pick<MeasurementV2Service, 'readCurrentAnalytics'> = new MeasurementV2Service(connection),
   ): MongoDirectAreaFactOwner {
     if (!Number.isSafeInteger(queryTimeoutMs) || queryTimeoutMs <= 0)
       throw new ExactCrossingError('invalid_input');
@@ -51,19 +55,36 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
     ) {
       throw new ExactCrossingError('persistence_unavailable');
     }
-    return new MongoDirectAreaFactOwner(connection.db, queryTimeoutMs);
+    return new MongoDirectAreaFactOwner(connection.db, queryTimeoutMs, measurements);
   }
 
-  private async readDirect(target: {
-    tenantId: string;
-    siteId: string;
-    cameraId: string;
-    areaId: string;
-    calibrationVersion?: number;
-    calibrationId?: string;
-    effectiveFrom?: string;
-  }): Promise<DirectAreaObservation | null> {
+  private async readDirect(target: Parameters<OperatorFactDataOwner['direct']['read']>[0]): Promise<DirectAreaObservation | null> {
     try {
+      if (target.measurementV2) {
+        const binding = target.measurementV2;
+        const key = JSON.stringify([target.tenantId, target.cameraId]);
+        let pending = this.pendingMeasurements.get(key);
+        if (!pending) {
+          pending = this.measurements.readCurrentAnalytics(target.tenantId, [target.cameraId])
+            .finally(() => { this.pendingMeasurements.delete(key); });
+          this.pendingMeasurements.set(key, pending);
+        }
+        const readings = await pending;
+        const matches = readings.filter(reading => reading.registryId === target.cameraId &&
+          reading.siteId === target.siteId && reading.geometryId === target.areaId &&
+          reading.measurementBindingId === binding.measurementBindingId &&
+          reading.bindingRevisionId === binding.bindingRevisionId && reading.bindingHash === binding.bindingHash &&
+          reading.projectionSeq === binding.projectionSeq && reading.calibrationVersion === target.calibrationVersion &&
+          reading.objectClass === 'person' && reading.measurementKind === 'occupancy');
+        if (matches.length !== 1) return null;
+        const reading = matches[0];
+        if (!reading.enabled || !reading.currentAnalyticsEnabled || reading.value === null ||
+          !Number.isSafeInteger(reading.value) || reading.value < 0 ||
+          typeof reading.occurredAt !== 'number' || !Number.isFinite(reading.occurredAt) ||
+          (target.effectiveFrom && reading.occurredAt < Date.parse(target.effectiveFrom))) return null;
+        return { ...target, value: reading.value, observedAt: new Date(reading.occurredAt).toISOString(),
+          quality: 'good', methodVersion: 'analytics.measurement-v2.direct-area.v1' };
+      }
       const row = await this.database.collection<DirectAreaRow>('perimeters').findOne(
         {
           tenantId: target.tenantId,

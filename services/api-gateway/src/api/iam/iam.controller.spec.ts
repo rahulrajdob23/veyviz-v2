@@ -261,7 +261,14 @@ describe('IamController current access', () => {
       expect(result.permissions).toEqual([]);
       expect(result.runtimeCapabilities).toEqual({
         dashboardStatsSiteId: 'site-a',
+        dashboardStatsAllAuthorizedSites: false,
       });
+      delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+      const general = await controller.currentAccess('demo', {
+        id: 'req-general', headers: {}, user: requestUser({ sub: 'user-1', principalType: 'user', principalIds: ['user-1'] }),
+      } as never);
+      expect(general.runtimeCapabilities).toEqual({ dashboardStatsSiteId: null, dashboardStatsAllAuthorizedSites: true });
+      expect(general.permissions).toEqual([]);
     } finally {
       if (previousEnabled === undefined)
         delete process.env.DASHBOARD_STATS_STREAM_ENABLED;

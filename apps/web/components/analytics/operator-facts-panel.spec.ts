@@ -4,7 +4,7 @@ import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
-  useTranslations: () => (key: string) =>
+  useTranslations: () => (key: string, values?: { value?: string }) =>
     ({
       title: 'Verified people counts',
       description: 'Direct area readings',
@@ -12,6 +12,9 @@ jest.mock('next-intl', () => ({
       unavailable: 'Unavailable',
       safeFallback: 'No confirmed reading is available.',
       peopleHereNow: 'People here now',
+      lastReading: 'Last reading',
+      lastRecorded: `Last recorded ${values?.value ?? ''}`,
+      updatesDelayed: 'Updates temporarily delayed. Last recorded readings are shown.',
       directAreaCount: 'Direct area count',
       zeroAndUnavailable: 'Zero is a real reading.',
       observedAt: 'Observed',
@@ -93,5 +96,21 @@ describe('OperatorFactsPanel', () => {
     expect(html).toContain('data-testid="operator-facts-unavailable"');
     expect(html).toContain('No confirmed reading is available.');
     expect(html).not.toContain('>0<');
+  });
+
+  it.each([false, true])('retains earlier readings during a temporary refresh failure or loading=%s', (loading) => {
+    const html = renderToStaticMarkup(
+      OperatorFactsPanel({ siteId: 'demo-lobby', facts: demoLobby(), loading,
+        error: loading ? null : 'MongoServerSelectionError: private diagnostic' }),
+    );
+    expect(html).toContain('Updates temporarily delayed');
+    expect(html).toContain('Last recorded');
+    expect(html).toContain('Last reading');
+    expect(html).not.toContain('People here now');
+    expect(html).toContain('data-testid="area-fact-mock-count-area-value" data-status="stale"');
+    expect(html).toContain('>0<');
+    expect(html).not.toContain('MongoServerSelectionError');
+    expect(html).not.toContain('data-testid="operator-facts-loading"');
+    expect(html).not.toContain('data-testid="operator-facts-unavailable"');
   });
 });

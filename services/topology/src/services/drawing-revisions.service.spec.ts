@@ -157,6 +157,7 @@ function collectionModel(store: Store, key: keyof Store, nextId: () => number) {
       );
       return self;
     };
+    self.limit = (count: number) => { ordered = ordered.slice(0, count); return self; };
     for (const method of ['lean', 'session']) {
       self[method] = () => self;
     }
@@ -487,6 +488,69 @@ describe('DrawingRevisionsService', () => {
     process.env.MEASUREMENT_V2_INGEST_ENABLED = 'true';
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = allowlist;
   }
+
+  function migrationFixture() {
+    const h = build();
+    const camera = h.store.cameras[0];
+    const previous = h.store.calibrations[0];
+    (previous.perimeterPolygons as Row[])[0].enabled = true;
+    (previous.perimeterPolygons as Row[])[0].rule = { ruleId: 'legacy-count', intent: 'count_zone', objectClass: 'person', countBehavior: 'count_latest' };
+    const published = { ...clone(previous), id: 'reviewed-v13', calibrationVersion: 13,
+      drawingRuleSet: { schemaVersion: '2', bindings: [{ measurementBindingId: 'count-binding', geometryId: 'cal_poly_1', measurementKind: 'occupancy', intent: 'count_zone', objectClass: 'person', requiredCapabilities: [], currentAnalyticsEnabled: true, historyAnalyticsEnabled: true, siteOccupancyContribution: false, freshnessThresholdSeconds: 30, enabled: true }], rules: [] } };
+    const read = () => h.service.readLegacyMigrationPreflight(camera as never, published as never, previous as never);
+    const publish = () => (h.service as unknown as { outbox: { withTransaction: (label: string, operation: (session: unknown) => unknown) => Promise<unknown> } }).outbox.withTransaction('migration test', session => h.service.publishCalibrationRuleSet(session as never, camera as never, published as never, previous as never, { actorId: 'reviewer' }));
+    admitTenant(); process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'active';
+    return { ...h, camera, previous, published: published as Row, read, publish };
+  }
+
+  it('preserves default migration conflict and writes nothing before exact compatibility approval', async () => {
+    const f = migrationFixture(), before = clone(f.store);
+    const preflight = await f.read();
+    expect(preflight).toMatchObject({ compatible: true, expectedCalibrationVersion: 12, issues: [] });
+    await expect(f.publish()).rejects.toMatchObject({ status: 409, response: { reason: 'legacy_migration_review_required' } });
+    expect(f.store).toEqual(before);
+  });
+
+  it('compiles a reviewed compatible count-only migration and rolls back on handoff failure', async () => {
+    const f = migrationFixture();
+    const { compatibilityHash, expectedCalibrationVersion } = await f.read();
+    f.published.reviewedPublication = { publishRequestId: 'migration-1', expectedDraftUpdatedAt: '2026-01-01T00:00:00Z', legacyMigration: { compatibilityHash, expectedCalibrationVersion } };
+    const before = clone(f.store);
+    f.failNextCreate('projections');
+    await expect(f.publish()).rejects.toThrow('injected projections write fault');
+    expect(f.store).toEqual(before);
+    const projection = await f.publish() as { calibrationVersion: number; bindings: Row[]; rules: Row[] };
+    expect(projection).toMatchObject({ calibrationVersion: 13, bindings: [{ measurementBindingId: 'count-binding' }], rules: [] });
+    expect(f.store.calibrations[0]).toEqual(before.calibrations[0]);
+    expect(f.store.bindings.filter(row => row.active)).toHaveLength(1);
+  });
+
+  it('rejects stale approval after binding or legacy criteria changes', async () => {
+    const f = migrationFixture(), approved = await f.read();
+    f.published.reviewedPublication = { legacyMigration: { compatibilityHash: approved.compatibilityHash, expectedCalibrationVersion: approved.expectedCalibrationVersion } };
+    ((f.published.drawingRuleSet as Row).bindings as Row[])[0].freshnessThresholdSeconds = 60;
+    await expect(f.publish()).rejects.toMatchObject({ status: 409 });
+    expect(f.store.bindings).toEqual([]);
+    expect((await f.read()).compatibilityHash).not.toBe(approved.compatibilityHash);
+    f.store.criteria.push({ tenantId: TENANT, registryId: REGISTRY, siteId: f.camera.siteId, cameraId: f.camera.cameraId,
+      calibrationVersion: 12, active: true, enabled: true, intent: 'count_zone', geometryId: 'cal_poly_1', ruleId: 'legacy-count', criteriaRevisionId: 'new-criteria', criteriaHash: 'changed',
+      criteria: { intent: 'count_zone', enabled: true, objectClass: 'person', countBehavior: 'count_latest', contributesToAnalytics: true, contributesToOccupancy: false, schedule: { mode: 'always_active' } } });
+    expect(await f.read()).toMatchObject({ compatible: false, issues: [{ code: 'legacy_criteria_require_review' }] });
+  });
+
+  it.each(['line', 'geometry', 'site', 'mask'])('preserves legacy evaluation when %s needs explicit migration work', async change => {
+    const f = migrationFixture();
+    if (change === 'line') { const line = { id: 'door', enabled: true, points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }], rule: { ruleId: 'crossing', intent: 'entry_line', objectClass: 'person' } }; f.previous.entranceLines = [line]; f.published.entranceLines = [line]; }
+    if (change === 'geometry') ((f.published.perimeterPolygons as Row[])[0].points as Row[])[0].x = 0.2;
+    if (change === 'site') f.published.siteId = 'other';
+    if (change === 'mask') f.published.ignoreRegions = [{ id: 'new-mask' }];
+    const preflight = await f.read();
+    expect(preflight.compatible).toBe(false);
+    f.published.reviewedPublication = { legacyMigration: { compatibilityHash: preflight.compatibilityHash, expectedCalibrationVersion: preflight.expectedCalibrationVersion } };
+    const before = clone(f.store);
+    await expect(f.publish()).rejects.toMatchObject({ status: 409 });
+    expect(f.store).toEqual(before);
+  });
 
   // --- geometry is shared, and a rule edit cannot reach it -------------------
 

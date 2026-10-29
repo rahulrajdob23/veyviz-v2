@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BadRequestException, UnprocessableEntityException } from '@nestjs/common';
-import { CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
+import { CameraCalibrationDraftInputSchema, CameraCalibrationPublishInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
 import { CameraCalibrationsService } from './camera-calibrations.service';
 
 function query<T>(value: T) {
@@ -21,6 +21,13 @@ function transactionFixture(outbox: any) {
 }
 
 describe('CameraCalibrationsService', () => {
+  it('accepts only an explicit versioned compatibility receipt for reviewed legacy migration', () => {
+    const publication = { expectedDraftUpdatedAt: '2026-01-01T00:00:00Z', publishRequestId: 'migration',
+      legacyMigration: { expectedCalibrationVersion: 12, compatibilityHash: `sha256:${'a'.repeat(64)}` } };
+    expect(CameraCalibrationPublishInputSchema.parse(publication).legacyMigration).toEqual(publication.legacyMigration);
+    expect(CameraCalibrationPublishInputSchema.safeParse({ ...publication, legacyMigration: { ...publication.legacyMigration, force: true } }).success).toBe(false);
+    expect(CameraCalibrationPublishInputSchema.safeParse({ ...publication, legacyMigration: { ...publication.legacyMigration, compatibilityHash: 'unreviewed' } }).success).toBe(false);
+  });
   const reviewed = {
     expectedDraftUpdatedAt: '2026-04-15T10:00:00.000Z',
     publishRequestId: 'publication-1',
@@ -55,6 +62,24 @@ describe('CameraCalibrationsService', () => {
     perimeterPolygons: [],
     ignoreRegions: [],
   };
+
+  it('returns owner-reviewed migration preflight and missing legacy criteria without creating rules', async () => {
+    const stamp = new Date('2026-04-15T10:00:00Z');
+    const published = { ...draftInput, ...camera, registryId: camera.id, id: 'published-v1', status: 'published',
+      calibrationVersion: 1, createdAt: stamp, updatedAt: stamp, publishedAt: stamp };
+    const draft = { ...published, id: 'draft', status: 'draft', drawingRuleSet: { schemaVersion: '2', bindings: [], rules: [] } };
+    const model = { findOne: jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(published)) };
+    const preflight = { compatible: false, expectedCalibrationVersion: 1, compatibilityHash: `sha256:${'a'.repeat(64)}`, issues: [{ code: 'legacy_measurement_not_compatible', geometryId: 'line-main' }] };
+    const revisions = { readRuntimeCapabilities: jest.fn().mockResolvedValue(null), readLegacyMigrationPreflight: jest.fn().mockResolvedValue(preflight) };
+    const criteria = { validateCriteriaForPublishedCalibration: jest.fn().mockResolvedValue({ data: { valid: false, missingRules: ['count-first'] } }), activateRevision: jest.fn() };
+    const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any, {} as any,
+      {} as any, criteria as any, undefined, undefined, revisions as any);
+    const result = await service.getForCamera('tenant-a', camera.id);
+    expect(result.data).toMatchObject({ legacyMigrationPreflight: preflight, legacyCriteriaReadiness: { valid: false, missingRules: ['count-first'] } });
+    expect(revisions.readLegacyMigrationPreflight).toHaveBeenCalledWith(camera, draft, published);
+    expect(criteria.validateCriteriaForPublishedCalibration).toHaveBeenCalledWith('tenant-a', camera.id, 1);
+    expect(criteria.activateRevision).not.toHaveBeenCalled();
+  });
 
   it.each(['Mars/Olympus_Mons', 'Asia/Kolkataa'])('refuses canonical schedule %s before the draft CAS, revision, projection, or receipt writes', async (timezone) => {
     const draft = {

@@ -52,6 +52,7 @@ function area(value: unknown): AreaAssignment {
           'calibrationId',
           'objectClass',
           'effectiveFrom',
+          'measurementV2',
         ].includes(key),
     )
   ) {
@@ -65,6 +66,21 @@ function area(value: unknown): AreaAssignment {
     (value.objectClass !== undefined && value.objectClass !== 'person')
   )
     throw new Error('Topology operator-fact owner returned an invalid area version');
+  let measurementV2: AreaAssignment['measurementV2'];
+  if (value.measurementV2 !== undefined) {
+    const binding = value.measurementV2;
+    if (!record(binding) ||
+      !exactKeys(binding, ['measurementBindingId', 'bindingRevisionId', 'bindingHash', 'projectionSeq']) ||
+      !Number.isSafeInteger(binding.projectionSeq) || (binding.projectionSeq as number) <= 0 ||
+      !versioned || value.objectClass !== 'person')
+      throw new Error('Topology operator-fact owner returned an invalid V2 area binding');
+    measurementV2 = {
+      measurementBindingId: id(binding.measurementBindingId),
+      bindingRevisionId: id(binding.bindingRevisionId),
+      bindingHash: id(binding.bindingHash),
+      projectionSeq: binding.projectionSeq as number,
+    };
+  }
   return {
     cameraId: id(value.cameraId),
     areaId: id(value.areaId),
@@ -77,6 +93,7 @@ function area(value: unknown): AreaAssignment {
       : {}),
     ...(value.objectClass === 'person' ? { objectClass: 'person' as const } : {}),
     ...(value.effectiveFrom !== undefined ? { effectiveFrom: id(value.effectiveFrom) } : {}),
+    ...(measurementV2 ? { measurementV2 } : {}),
   };
 }
 

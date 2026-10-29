@@ -6,6 +6,7 @@ export type EffectiveAccessSummary = {
   permissions: string[];
   scopedPermissions?: string[];
   runtimeCapabilities?: {
+    dashboardStatsAllAuthorizedSites?: boolean;
     dashboardStatsSiteId?: string | null;
     sdTicket?: { cameraId: string; allowed: boolean };
   };
@@ -325,7 +326,8 @@ export function canReadDashboardStatsForSite(
   return Boolean(
     siteId &&
       hasAccess(access, { any: ['analytics.history.read'] }) &&
-      access?.runtimeCapabilities?.dashboardStatsSiteId === siteId,
+      (access?.runtimeCapabilities?.dashboardStatsSiteId === siteId ||
+        access?.runtimeCapabilities?.dashboardStatsAllAuthorizedSites === true),
   );
 }
 

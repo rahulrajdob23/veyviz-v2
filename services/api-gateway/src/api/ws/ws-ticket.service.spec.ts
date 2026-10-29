@@ -2,11 +2,13 @@ describe('WsTicketService scoped tickets', () => {
   const originalWsTicketSecret = process.env.WS_TICKET_SECRET;
   const originalDashboardStatsTrialScope =
     process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+  const originalDashboardStatsEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
   const originalMqttBridgeInternalBase = process.env.MQTT_BRIDGE_INTERNAL_BASE;
   const originalFetch = global.fetch;
 
   beforeEach(() => {
+    process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     jest.resetModules();
@@ -14,6 +16,8 @@ describe('WsTicketService scoped tickets', () => {
   });
 
   afterEach(() => {
+    if (originalDashboardStatsEnabled === undefined) delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
+    else process.env.DASHBOARD_STATS_STREAM_ENABLED = originalDashboardStatsEnabled;
     if (originalWsTicketSecret === undefined) {
       delete process.env.WS_TICKET_SECRET;
     } else {
@@ -192,13 +196,18 @@ describe('WsTicketService scoped tickets', () => {
     );
   });
 
-  it('refuses dashboard stats before IAM when no tenant trial scope is configured', async () => {
+  it('issues dashboard stats without trial scope only after normal permission checks', async () => {
     delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
     const { service, permissionsResolver } = await createService(true);
 
-    await expect(
-      service.issue(makeUser() as never, 'dashboard-stats', 10_000, '10.0.0.8'),
-    ).rejects.toMatchObject({ message: 'dashboard stats access denied' });
+    const result = await service.issue(makeUser() as never, 'dashboard-stats', 10_000, '10.0.0.8');
+    expect(typeof result.ticket).toBe('string');
+    expect(permissionsResolver.hasAnyScopedPermission).toHaveBeenCalled();
+    const denied = await createService(false);
+    await expect(denied.service.issue(makeUser() as never, 'dashboard-stats')).rejects.toThrow('dashboard stats access denied');
+    process.env.DASHBOARD_STATS_STREAM_ENABLED = '0';
+    permissionsResolver.hasAnyScopedPermission.mockClear();
+    await expect(service.issue(makeUser() as never, 'dashboard-stats')).rejects.toThrow('dashboard stats access denied');
     expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 

@@ -541,6 +541,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         receipts,
         agents,
         zones,
+        connection.model(MeasurementConfigProjectionOutboxEntity.name, MeasurementConfigProjectionOutboxSchema),
       );
       const created = await frameService.create(
         tenantId,

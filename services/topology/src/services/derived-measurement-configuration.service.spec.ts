@@ -1,7 +1,8 @@
-import { deriveMeasurementSources } from './derived-measurement-configuration.service';
+import { DerivedMeasurementConfigurationService, deriveMeasurementSources } from './derived-measurement-configuration.service';
 import type { CameraEntity } from '../models/camera.model';
 import type { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import type { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
+import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 
 function fixture(count: number) {
   const cameras = Array.from({ length: count }, (_, index) => ({ id: `camera-${index}`, cameraId: `source-${index}`, agentId: 'floor', siteId: 'site', tenantId: 'tenant' } as CameraEntity));
@@ -54,5 +55,72 @@ describe('applied measurement source projection', () => {
     f.records[0].entranceLines[0].measurementTarget = { floorId: 'floor' };
     f.records[0].entranceLines[0].isMallEntry = false;
     expect(deriveMeasurementSources(f.cameras, f.records, f.receipts).boundarySets).toEqual([]);
+  });
+});
+
+function canonicalFixture() {
+  const f = fixture(1), record = f.records[0];
+  const points = [{ x: 0.1, y: 0.1 }, { x: 0.8, y: 0.1 }, { x: 0.8, y: 0.8 }];
+  record.perimeterPolygons[0].points = points;
+  const scope = { tenantId: 'tenant', siteId: 'site', registryId: 'camera-0', cameraId: 'source-0', calibrationVersion: 3 };
+  const audit = { createdBy: 'admin', createdAt: '2026-01-01T00:00:00.000Z' };
+  const projection = MeasurementConfigProjectionV2Schema.parse({ ...scope, projectionSeq: 7, projectedAt: audit.createdAt,
+    geometries: [{ ...scope, ...audit, geometryId: 'area-0', geometryRevisionId: 'geometry-7', geometryHash: `sha256:${'a'.repeat(64)}`, geometryType: 'polygon', points }],
+    bindings: [{ ...scope, ...audit, updatedBy: 'admin', updatedAt: audit.createdAt, geometryId: 'area-0', measurementBindingId: 'binding-7', bindingRevisionId: 'revision-7', bindingHash: `sha256:${'b'.repeat(64)}`, measurementKind: 'occupancy', intent: 'count_zone', objectClass: 'person', requiredCapabilities: [], currentAnalyticsEnabled: true, historyAnalyticsEnabled: true, siteOccupancyContribution: false, freshnessThresholdSeconds: 30, enabled: true }],
+    rules: [], geometryRevisionIdByMeasurementBindingId: { 'binding-7': 'geometry-7' }, geometryRevisionIdByRuleId: {},
+  });
+  const issued = { ...scope, projectionSeq: projection.projectionSeq, projection };
+  const read = () => deriveMeasurementSources(f.cameras, f.records, f.receipts, undefined, [issued]);
+  return { ...f, projection, issued, read };
+}
+
+describe('canonical count source projection', () => {
+  it('reads one latest issued projection per applied calibration through its own bounded tenant-scoped owner query', async () => {
+    const f = canonicalFixture();
+    const query = (value: unknown) => ({ limit: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), option: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(value) });
+    const cameras = { find: jest.fn(() => query(f.cameras)) }, records = { find: jest.fn(() => query(f.records)) }, receipts = { find: jest.fn(() => query(f.receipts)) };
+    const locations = { find: jest.fn(() => query([])) }, aggregate = query([{ row: f.issued }]);
+    const projections = { aggregate: jest.fn((_pipeline: unknown[]) => aggregate) };
+    const service = new DerivedMeasurementConfigurationService(cameras as never, records as never, receipts as never, locations as never, locations as never, projections as never);
+    const result = await service.read('tenant', 'site');
+    expect(result.areas[0].measurementV2?.projectionSeq).toBe(7);
+    expect(projections.aggregate).toHaveBeenCalledTimes(1);
+    expect(projections.aggregate.mock.calls[0][0]).toEqual([
+      { $match: { tenantId: 'tenant', registryId: { $in: ['camera-0'] }, $or: [{ registryId: 'camera-0', calibrationVersion: 3 }] } },
+      { $sort: { registryId: 1, calibrationVersion: 1, projectionSeq: -1 } },
+      { $group: { _id: { registryId: '$registryId', calibrationVersion: '$calibrationVersion' }, row: { $first: '$$ROOT' } } },
+      { $limit: 4097 },
+    ]);
+    expect(aggregate.option).toHaveBeenCalledWith({ maxTimeMS: 2000 });
+  });
+
+  it('selects exact issued V2 occupancy identity while preserving independent legacy crossings', () => {
+    const f = canonicalFixture(), result = f.read();
+    expect(result.areas).toHaveLength(1);
+    expect(result.areas[0]).toMatchObject({ cameraId: 'camera-0', areaId: 'area-0', calibrationVersion: 3,
+      effectiveFrom: '2026-01-01T00:00:00.000Z', measurementV2: { measurementBindingId: 'binding-7', bindingRevisionId: 'revision-7', bindingHash: `sha256:${'b'.repeat(64)}`, projectionSeq: 7 } });
+    expect(result.boundarySets[0].assignments).toEqual([{ cameraId: 'camera-0', boundaryId: 'door' }]);
+  });
+
+  it.each(['tenant', 'site', 'camera', 'revision', 'geometry', 'disabled', 'withdrawn', 'ambiguous', 'sequence'])('never revives legacy area values when canonical %s is invalid', field => {
+    const f = canonicalFixture();
+    if (field === 'tenant') f.projection.tenantId = 'other';
+    if (field === 'site') f.projection.siteId = 'other';
+    if (field === 'camera') f.projection.cameraId = 'other';
+    if (field === 'revision') f.projection.geometryRevisionIdByMeasurementBindingId['binding-7'] = 'unknown';
+    if (field === 'geometry') f.projection.geometries[0].points[0].x = 0.2;
+    if (field === 'disabled') f.projection.bindings[0].enabled = false;
+    if (field === 'withdrawn') f.projection.bindings = [];
+    if (field === 'ambiguous') f.projection.bindings.push({ ...f.projection.bindings[0], measurementBindingId: 'second' });
+    if (field === 'sequence') f.issued.projectionSeq = 8;
+    expect(f.read().areas).toEqual([]);
+  });
+
+  it('requires an applied matching calibration and rejects duplicate issued authorities', () => {
+    const f = canonicalFixture();
+    f.receipts[0].appliedAt = undefined;
+    expect(f.read().areas).toEqual([]);
+    f.receipts[0].appliedAt = new Date('2026-01-01T00:00:00Z');
+    expect(deriveMeasurementSources(f.cameras, f.records, f.receipts, undefined, [f.issued, f.issued]).areas).toEqual([]);
   });
 });

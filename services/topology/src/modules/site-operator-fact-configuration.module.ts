@@ -13,6 +13,7 @@ import { CameraCalibrationEntity, CameraCalibrationSchema } from '../models/came
 import { CameraCalibrationReadinessEntity, CameraCalibrationReadinessSchema } from '../models/camera-calibration-readiness.model';
 import { AgentEntity, AgentSchema } from '../models/agent.model';
 import { ZoneEntity, ZoneSchema } from '../models/zone.model';
+import { MeasurementConfigProjectionOutboxEntity, MeasurementConfigProjectionOutboxSchema } from '../models/drawing-revisions.model';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ZoneEntity, ZoneSchema } from '../models/zone.model';
       { name: ZoneEntity.name, schema: ZoneSchema },
       { name: CameraCalibrationEntity.name, schema: CameraCalibrationSchema },
       { name: CameraCalibrationReadinessEntity.name, schema: CameraCalibrationReadinessSchema },
+      { name: MeasurementConfigProjectionOutboxEntity.name, schema: MeasurementConfigProjectionOutboxSchema },
       {
         name: SiteOperatorFactConfigurationEntity.name,
         schema: SiteOperatorFactConfigurationSchema,

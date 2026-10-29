@@ -1,6 +1,11 @@
-import {Injectable,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {Injectable,Logger,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection,ClientSession} from 'mongoose';
+import {Types} from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import Redis from 'ioredis';
+import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
 import {CanonicalCameraMeasurementFrameV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
@@ -29,6 +34,14 @@ function analyticsValue(observation:Record<string,unknown>|undefined):number|nul
 @Injectable()
 export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private timer?:ReturnType<typeof setInterval>;
+  private readonly logger=new Logger(MeasurementV2Service.name);
+  private sweepRedis?:Redis;
+  private scheduledSweep?:Promise<void>;
+  private sweepInFlight?:Promise<void>;
+  private sweepCursor?:unknown;
+  private lastSweepCompletedAt:number|null=null;
+  private lastSweepFailedAt:number|null=null;
+  private lastSweepWarningAt=0;
   constructor(@InjectConnection() private readonly connection:Connection){}
   private model(name:string){return this.connection.model<Record<string,any>>(name);}
   async onModuleInit(){
@@ -36,10 +49,52 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       const model=this.connection.models[name]??this.connection.model(name,schema);
       await model.createIndexes();
     }
-    this.timer=setInterval(()=>{void this.sweepEpisodes().catch(()=>{/* A failed sweep retries persisted state on the next tick. */});},1000);
+    const redisUrl=resolveSecretEnvValue({fileKeys:['REDIS_URL_FILE'],valueKeys:['REDIS_URL'],readFile:path=>readFileSync(path,'utf8')});
+    if(redisUrl){
+      const transportUrl=new URL(redisUrl);transportUrl.pathname='/0';
+      this.sweepRedis=new Redis(transportUrl.toString(),{lazyConnect:true,maxRetriesPerRequest:1,commandTimeout:5000});
+      this.sweepRedis.on('error',()=>this.sweepFailed());
+    }
+    this.timer=setInterval(()=>{
+      if(this.scheduledSweep)return;
+      this.scheduledSweep=this.runScheduledSweep().catch(()=>this.sweepFailed()).finally(()=>{this.scheduledSweep=undefined;});
+    },1000);
     this.timer.unref();
   }
-  onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
+  async onModuleDestroy(){if(this.timer)clearInterval(this.timer);await this.scheduledSweep;await this.sweepInFlight;this.sweepRedis?.disconnect();}
+  /** Internal diagnostics only; customer facts never include transport failure details. */
+  episodeSweepHealth(){return {configured:!!this.sweepRedis,lastCompletedAt:this.lastSweepCompletedAt,lastFailedAt:this.lastSweepFailedAt};}
+  private sweepFailed(){
+    this.lastSweepFailedAt=Date.now();
+    if(this.lastSweepFailedAt-this.lastSweepWarningAt>=60_000){
+      this.lastSweepWarningAt=this.lastSweepFailedAt;
+      this.logger.warn('measurement_episode_sweep_delayed: persisted episodes will retry; check internal Redis health');
+    }
+  }
+  private async runScheduledSweep(){
+    if(!this.sweepRedis){this.sweepFailed();return;}
+    const key='analytics:measurement-v2:episode-sweep-lease:v1',cursorKey='analytics:measurement-v2:episode-sweep-cursor:v1',token=randomUUID();
+    if(await this.sweepRedis.set(key,token,'PX',30_000,'NX')!=='OK')return;
+    const renew=async()=>Number(await this.sweepRedis!.eval(
+      "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE',KEYS[1],30000) end return 0",1,key,token))===1;
+    let leaseValid=true,renewing=false;
+    const heartbeat=setInterval(()=>{
+      if(renewing)return;renewing=true;
+      void renew().then(ok=>{leaseValid=leaseValid&&ok;}).catch(()=>{leaseValid=false;this.sweepFailed();}).finally(()=>{renewing=false;});
+    },10000);
+    heartbeat.unref();
+    try{
+      const cursor=await this.sweepRedis.get(cursorKey);
+      if(cursor&&!Types.ObjectId.isValid(cursor))throw new Error('Invalid episode sweep cursor');
+      this.sweepCursor=cursor?new Types.ObjectId(cursor):undefined;
+      await this.sweepEpisodes(Date.now(),async()=>{leaseValid=leaseValid&&await renew();return leaseValid;});
+      if(leaseValid){
+        const saved=await this.sweepRedis.eval("if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end if ARGV[2] == '' then redis.call('DEL',KEYS[2]) else redis.call('SET',KEYS[2],ARGV[2]) end return 1",2,key,cursorKey,token,this.sweepCursor?String(this.sweepCursor):'');
+        if(Number(saved)===1)this.lastSweepCompletedAt=Date.now();
+      }
+    }
+    finally{clearInterval(heartbeat);await this.sweepRedis.eval("if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",1,key,token);}
+  }
   capabilities(tenantId:string){
     const flags=readMeasurementV2Flags(process.env);
     return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active',supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
@@ -258,9 +313,16 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     if(at-clearSince>=rule.episodePolicy.clearDurationSeconds*1000){await this.closeEpisode(active,at,'condition_cleared',frame.eventId,session);return;}
     await episodes.updateOne({_id:active._id},{$set:{phase:'clearing',clearSince,lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{evidenceLostAt:1,evidenceLossDeadline:1}},{session});
   }
-  async sweepEpisodes(now=Date.now()){
-    const active=await this.model('RuleEpisode').find({active:true}).lean();
+  async sweepEpisodes(now=Date.now(),stillOwner:()=>Promise<boolean>=async()=>true){
+    if(this.sweepInFlight)return this.sweepInFlight;
+    this.sweepInFlight=this.sweepEpisodeBatch(now,stillOwner).finally(()=>{this.sweepInFlight=undefined;});
+    return this.sweepInFlight;
+  }
+  private async sweepEpisodeBatch(now:number,stillOwner:()=>Promise<boolean>){
+    const active=await this.model('RuleEpisode').find({active:true,...(this.sweepCursor?{_id:{$gt:this.sweepCursor}}:{})})
+      .select({_id:1}).sort({_id:1}).limit(100).lean();
     for(const episode of active){
+      if(!await stillOwner())return;
       const session=await this.connection.startSession();
       try{await session.withTransaction(async()=>{
         const current=await this.model('RuleEpisode').findOne({_id:episode._id,active:true}).session(session).lean();if(!current)return;
@@ -272,8 +334,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const lostAt=current.lastEvidenceAt+(thresholds.length?Math.min(...thresholds):0)*1000;
         if(now>lostAt&&current.phase!=='evidence_lost')await this.model('RuleEpisode').updateOne({_id:current._id,active:true},{$set:{phase:'evidence_lost',evidenceLostAt:lostAt,evidenceLossDeadline:lostAt+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
         // Grace expiry never closes. Only fresh sustained clearing, schedule/configuration end or owner resolution may close.
-      });}finally{await session.endSession();}
+      });this.sweepCursor=episode._id;}finally{await session.endSession();}
     }
+    if(active.length<100)this.sweepCursor=undefined;
   }
   async purgeTenant(tenantId:string){
     const result:Record<string,number>={};

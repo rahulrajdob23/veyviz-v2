@@ -4,6 +4,7 @@ import { RevocationsResolverService } from '../auth/revocations-resolver.service
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { withInternalToken } from '../common/internal-payload';
 import { firstValueFrom, timeout } from 'rxjs';
+import { isDashboardStatsSiteEnabled } from './dashboard-stats-trial-scope';
 
 export type StatsIdentity = {
   tenantId: string;
@@ -48,12 +49,7 @@ export class DashboardStatsAuthorizer {
     siteId: string,
     sections: StatsSection[],
   ): Promise<StatsScope | null> {
-    const trialScope = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
-    if (
-      !trialScope ||
-      trialScope.split(':').length !== 2 ||
-      trialScope !== `${identity.tenantId}:${siteId}`
-    )
+    if (!isDashboardStatsSiteEnabled(identity.tenantId, siteId))
       return null;
     if (
       !identity.tenantId ||

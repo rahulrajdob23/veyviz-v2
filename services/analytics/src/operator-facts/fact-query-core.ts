@@ -47,6 +47,12 @@ export type AreaAssignment = {
   calibrationId?: string;
   effectiveFrom?: string;
   objectClass?: 'person';
+  measurementV2?: {
+    measurementBindingId: string;
+    bindingRevisionId: string;
+    bindingHash: string;
+    projectionSeq: number;
+  };
 };
 export type BoundarySet = {
   id: string;
@@ -105,7 +111,7 @@ export type FactQueryPorts = {
   direct: {
     read(
       target: Target &
-        Pick<AreaAssignment, 'cameraId' | 'areaId' | 'calibrationVersion' | 'calibrationId' | 'effectiveFrom'>,
+        Pick<AreaAssignment, 'cameraId' | 'areaId' | 'calibrationVersion' | 'calibrationId' | 'effectiveFrom' | 'measurementV2'>,
     ): Promise<DirectAreaObservation | null>;
   };
   crossings: Pick<ExactCrossingLedger, 'totals'>;
@@ -210,6 +216,7 @@ export class FactQueryCore {
         siteId: owner.siteId,
         cameraId: area.cameraId,
         areaId: area.areaId,
+        ...(area.measurementV2 ? { measurementV2: { ...area.measurementV2 } } : {}),
         ...(area.calibrationVersion !== undefined
           ? {
               calibrationVersion: area.calibrationVersion,
@@ -1337,6 +1344,13 @@ export class FactQueryCore {
       this.id(a.areaId);
       this.id(a.label);
       if (a.effectiveFrom !== undefined) instant(a.effectiveFrom);
+      if (a.measurementV2) {
+        this.id(a.measurementV2.measurementBindingId);
+        this.id(a.measurementV2.bindingRevisionId);
+        this.id(a.measurementV2.bindingHash);
+        if (!Number.isSafeInteger(a.measurementV2.projectionSeq) || a.measurementV2.projectionSeq <= 0)
+          fail('invalid_input');
+      }
       if (a.calibrationVersion !== undefined || a.calibrationId !== undefined) {
         if (!Number.isSafeInteger(a.calibrationVersion) || a.calibrationVersion! <= 0)
           fail('invalid_input');
