@@ -78,7 +78,7 @@ describe('Measurement V2 analytics reads',()=>{
     const after={occurredAt:at+1,id:new Types.ObjectId().toHexString()};
     const rows=await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,at+1000,undefined,{siteId:p.siteId,limit:2,after}));
     expect(rows).toEqual([expect.objectContaining({value:0,historyId:id.toHexString(),siteId:p.siteId,calibrationVersion:1,projectionSeq:1,bindingRevisionId:owned.bindingRevisionId,bindingHash:owned.bindingHash})]);
-    expect(models.MeasurementHistory.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant-a',siteId:p.siteId,registryId:{$in:['resource-a']},measurementKind:'occupancy','observation.objectClass':'person',$or:[{occurredAt:{$lt:after.occurredAt}},{occurredAt:after.occurredAt,_id:new Types.ObjectId(after.id)}]}));
+    expect(models.MeasurementHistory.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant-a',siteId:p.siteId,registryId:{$in:['resource-a']},measurementKind:'occupancy','observation.objectClass':'person',$or:[{occurredAt:{$lt:after.occurredAt}},{occurredAt:after.occurredAt,_id:{$lt:new Types.ObjectId(after.id)}}]}));
     expect(query.sort).toHaveBeenCalledWith({occurredAt:-1,_id:-1});expect(query.limit).toHaveBeenCalledWith(2);expect(query.maxTimeMS).toHaveBeenCalledWith(3000);
     expect(query.readConcern).toHaveBeenCalledWith('majority');
     expect(cursor.close).toHaveBeenCalledTimes(1);
