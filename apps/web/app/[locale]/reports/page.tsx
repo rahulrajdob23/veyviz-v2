@@ -32,6 +32,8 @@ import { buildReportPageRequest, buildReportScopeLink, normalizeReportTimezoneIn
 import { recoverSavedReportRun } from '@/lib/report-run-recovery';
 import { populateBrowserReport, supportsBrowserReportAi, type BrowserReportStatus } from '@/lib/report-browser-summary';
 import { ReportBrowserControl } from '@/components/report-browser-control';
+import { compareReportModels, reportPdfBytes, type ReportModelComparison, type ReportComparisonVariant } from '@/lib/report-model-comparison';
+import { REPORT_MODELS } from '@/lib/report-model-assets';
 import {
   REPORT_EXECUTE_ACCESS,
   REPORT_SUMMARY_ACCESS,
@@ -48,6 +50,26 @@ type ReportPayload = {
   email?: boolean;
   idempotencyKey?: string;
 };
+
+function ReportComparisonDocument({ variant, label }: { variant: ReportComparisonVariant; label: string }) {
+  const [pdfUrl, setPdfUrl] = useState<string>();
+  useEffect(() => {
+    const url = URL.createObjectURL(new Blob([reportPdfBytes(variant.pdfBase64)], { type: 'application/pdf' }));
+    setPdfUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [variant]);
+  return <div className="space-y-2 rounded-md border p-3" data-testid={`report-comparison-${variant.kind}`}>
+    <h4 className="font-medium">{label}</h4>
+    <div className="flex flex-wrap gap-4">
+      <a className="underline" href={pdfUrl} download={variant.filename} aria-disabled={!pdfUrl}>{label} PDF ↓</a>
+      <a className="underline" href={pdfUrl} target="_blank" rel="noopener noreferrer" aria-disabled={!pdfUrl}>{label} PDF ↗</a>
+    </div>
+    <details><summary className="cursor-pointer">{label} HTML</summary>
+      <iframe title={`${label} HTML`} srcDoc={variant.html} sandbox="" className="h-[36rem] w-full bg-white" />
+    </details>
+    <p className="break-all font-mono text-xs text-muted-foreground" aria-label="PDF SHA-256">SHA-256: {variant.sha256}</p>
+  </div>;
+}
 
 /**
  * Only sentences this screen wrote itself are ever shown to a customer. Anything else that reaches
@@ -175,6 +197,11 @@ function ReportsInner() {
   const [trackDelivery, setTrackDelivery] = useState(false);
   const [hasDeliveryJobs, setHasDeliveryJobs] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const comparisonKey = useRef(idempotencyKey);
+  comparisonKey.current = idempotencyKey;
+  const comparisonAbort = useRef<AbortController>();
+  const [comparison, setComparison] = useState<{ key: string; running: boolean; results: ReportModelComparison[]; failed?: boolean }>();
+  const comparing = comparison?.key === idempotencyKey && comparison.running;
   const [history, setHistory] = useState<ReportArtifactMetadata[] | null>(null);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [refreshingArtifact, setRefreshingArtifact] = useState<string | null>(null);
@@ -212,6 +239,7 @@ function ReportsInner() {
       actionAbort.current?.abort();
     };
   }, [scope]);
+  useEffect(() => () => comparisonAbort.current?.abort(), [scope, idempotencyKey, canRunReport, canOpenTemplate]);
   useEffect(() => {
     if (loading) return;
     const trigger = actionFocus.current;
@@ -360,6 +388,7 @@ function ReportsInner() {
     mode: 'run' | 'summary',
     overrideIdempotencyKey?: string,
   ) => {
+    if (comparing) return;
     const matcher = mode === 'run' ? REPORT_EXECUTE_ACCESS : REPORT_SUMMARY_ACCESS;
     if (!authenticatedScope || !siteReady || scopeRef.current !== scope || !canFetchProtectedFrontendData({ status, accessLoading, access, matcher })) {
       return;
@@ -524,6 +553,36 @@ function ReportsInner() {
       }
     } finally {
       if (isCurrent()) setLoading(null);
+    }
+  };
+
+  const compareModels = async () => {
+    if (!authenticatedScope || !siteReady || !canRunReport || !canOpenTemplate || loading || comparing || scopeRef.current !== scope) return;
+    const requestedScope = scope;
+    const key = idempotencyKey;
+    comparisonAbort.current?.abort();
+    const controller = new AbortController();
+    comparisonAbort.current = controller;
+    browserAbort.current = controller;
+    const ownsResult = () => scopeRef.current === requestedScope && comparisonKey.current === key;
+    const current = () => ownsResult() && !controller.signal.aborted;
+    setComparison({ key, running: true, results: [] });
+    setError(null);
+    try {
+      await compareReportModels({
+        request: { windowMs: payload.windowMs, site: payload.site, timezone: normalizeReportTimezoneInput(timezone), idempotencyKey: key },
+        fetcher: (url, init) => authenticatedFetch(authenticatedScope, url, init), signal: controller.signal,
+        onStatus: next => { if (current()) setBrowserStatus(next); },
+        onResult: result => { if (current()) setComparison(previous => previous?.key === key
+          ? { ...previous, results: [...previous.results, result] } : previous); },
+      });
+    } catch {
+      if (current()) setComparison(previous => previous?.key === key ? { ...previous, failed: true } : previous);
+    } finally {
+      if (ownsResult()) {
+        setComparison(previous => previous?.key === key ? { ...previous, running: false } : previous);
+        setBrowserStatus('idle');
+      }
     }
   };
 
@@ -698,7 +757,7 @@ function ReportsInner() {
           {canRunReport ? (
             <Button
               type="button"
-              disabled={loading === 'run'}
+              disabled={loading === 'run' || comparing}
               onClick={() => void post('/web-api/reports/run', 'run')}
             >
               {loading === 'run' ? t('running') : t('run')}
@@ -708,7 +767,7 @@ function ReportsInner() {
             <Button
               type="button"
               variant="outline"
-              disabled={loading === 'summary'}
+              disabled={loading === 'summary' || comparing}
               onClick={() => void post('/web-api/reports/summary', 'summary')}
             >
               {loading === 'summary' ? t('loadingSummary') : t('loadSummary')}
@@ -719,6 +778,10 @@ function ReportsInner() {
               <Link href={buildReportScopeLink('/reports/template', payload)}>{t('openTemplate')}</Link>
             </Button>
           ) : null}
+          {canRunReport && canOpenTemplate ? <Button type="button" variant="outline" disabled={Boolean(loading) || comparing}
+            onClick={() => void compareModels()} data-testid="report-compare-models">
+            {locale === 'ar' ? (comparing ? 'جارٍ مقارنة النماذج…' : 'مقارنة نماذج التقرير') : (comparing ? 'Comparing report models…' : 'Compare report models')}
+          </Button> : null}
           {reportId && hasDeliveryJobs && canLoadSummary ? (
             <Button
               type="button"
@@ -748,6 +811,33 @@ function ReportsInner() {
           </Button>
         </div>
       </form>
+
+      {canRunReport && canOpenTemplate && comparison?.key === idempotencyKey ? <section className="space-y-4 rounded-xl border bg-card p-4" data-testid="report-model-comparison" aria-busy={comparison.running}>
+        <h2 className="font-semibold">{locale === 'ar' ? 'التقارير من نفس البيانات' : 'Reports from the same frozen data'}</h2>
+        <p className="text-sm text-muted-foreground">{locale === 'ar'
+          ? 'تقرأ النماذج نفس الحقائق. تُنشأ ملفات PDF الفعلية بنفس النطاق والفترة. لا تُرسل التقارير إلى مزود النموذج.'
+          : 'Both models read the same facts. Actual PDFs use the same site and time window. Report data stays on this device and your report service.'}</p>
+        {comparison.running ? <p role="status">{locale === 'ar' ? 'قد يستغرق تنزيل النموذج أول مرة عدة دقائق. يمكنك تخطيه أعلاه.' : 'The first model download can take several minutes. You can skip it above.'}</p> : null}
+        {comparison.failed ? <p role="status">{locale === 'ar' ? 'تعذرت المقارنة. استخدم معاينة التقرير لإنشاء التقرير المعتاد.' : 'Comparison is unavailable. Use Open preview to generate the standard report.'}</p> : null}
+        {comparison.results.map(result => <article key={result.modelId} className="space-y-3 rounded-lg border p-3" data-model={result.modelId}>
+          <h3 className="font-semibold">{REPORT_MODELS[result.modelId].label}</h3>
+          {result.outcome === 'unavailable' ? <p role="status">{locale === 'ar' ? 'لم يكتمل الاستدلال والتحقق من البيانات. لم يُنشأ تقرير بمساعدة هذا النموذج.' : 'Inference and evidence checks did not complete. No model-assisted report was created for this model.'}</p> : null}
+          {result.receipt ? <>
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              <div><dt>{locale === 'ar' ? 'الحقائق المقروءة' : 'Facts read'}</dt><dd>{result.receipt.processedFactIds.length} / {result.receipt.processedFactIds.length}</dd></div>
+              <div><dt>{locale === 'ar' ? 'الدفعات في كل تمريرة' : 'Batches in the warm pass'}</dt><dd>{result.receipt.batchCount}</dd></div>
+              <div><dt>{locale === 'ar' ? 'تحميل النموذج' : 'Model load'}</dt><dd>{(result.receipt.loadMs / 1000).toFixed(2)} s</dd></div>
+              <div><dt>{locale === 'ar' ? 'الاستدلال الأول' : 'First inference'}</dt><dd>{(result.receipt.inferenceMs / 1000).toFixed(2)} s</dd></div>
+              <div><dt>{locale === 'ar' ? 'الاستدلال بعد التحميل' : 'Warm inference'}</dt><dd>{((result.receipt.warmInferenceMs ?? 0) / 1000).toFixed(2)} s</dd></div>
+              <div><dt>{locale === 'ar' ? 'الحد الأقصى لسياق الإدخال' : 'Input context limit'}</dt><dd>{result.receipt.maxContextTokens} tokens</dd></div>
+            </dl>
+            <p className="text-xs text-muted-foreground">{locale === 'ar' ? 'اكتملت قراءة جميع الحقائق في كلتا التمريرتين. لا يقيس المتصفح ذروة ذاكرة GPU بدقة.' : 'Both inference passes accounted for every supplied fact. Peak GPU memory is not measured by this browser.'}</p>
+          </> : null}
+          <p className="break-all font-mono text-xs text-muted-foreground">{locale === 'ar' ? 'بصمة البيانات' : 'Snapshot'}: {result.snapshotHash}</p>
+          {result.variants?.map(variant => <ReportComparisonDocument key={variant.kind} variant={variant}
+            label={variant.kind === 'model' ? REPORT_MODELS[result.modelId].label : locale === 'ar' ? 'التقرير المعتاد' : 'Standard fallback'} />)}
+        </article>)}
+      </section> : null}
 
       {jobState ? (
         <section className="bg-card rounded-xl border p-4" aria-live="polite">

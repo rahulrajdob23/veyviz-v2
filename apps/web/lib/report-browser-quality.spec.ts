@@ -3,7 +3,8 @@ import { isReportFactCatalogue, parseReportFactSelection } from './report-browse
 const catalogue = { 'C-001': '3 cameras offline at capture time.', 'C-002': '12 detected incidents.',
   'C-003': 'Current occupancy unavailable.', 'C-004': 'Historical uptime unavailable.' };
 
-it('accepts only 2–4 distinct IDs from the authoritative catalogue', () => {
+it('accepts 1–16 distinct IDs from the authoritative catalogue', () => {
+  expect(parseReportFactSelection('{"factIds":["C-001"]}', catalogue)).toEqual(['C-001']);
   expect(parseReportFactSelection('{"factIds":["C-002","C-001"]}', catalogue)).toEqual(['C-002', 'C-001']);
   expect(parseReportFactSelection(JSON.stringify({ factIds: Object.keys(catalogue) }), catalogue)).toEqual(Object.keys(catalogue));
 });
@@ -17,7 +18,7 @@ it.each([
 });
 
 it.each([
-  '{"factIds":["C-001"]}', '{"factIds":["C-001","C-001"]}',
+  '{"factIds":[]}', '{"factIds":["C-001","C-001"]}',
   '{"factIds":["C-001","C-999"]}', '{"factIds":["C-001",2]}',
   '{"factIds":["C-001","C-002"],"text":"900 people"}',
   '900 people',

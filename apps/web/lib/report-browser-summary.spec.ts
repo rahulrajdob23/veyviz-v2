@@ -1,5 +1,10 @@
 import { populateBrowserReport, selectBrowserReportFacts } from './report-browser-summary';
 import { createReportSummaryWorker } from './report-browser-worker-client';
+import { MessageChannel as NodeMessageChannel } from 'node:worker_threads';
+
+beforeAll(() => {
+  if (typeof MessageChannel === 'undefined') Object.defineProperty(globalThis, 'MessageChannel', { configurable: true, value: NodeMessageChannel });
+});
 
 jest.mock('./report-browser-worker-client', () => ({ createReportSummaryWorker: jest.fn() }));
 const catalogue = { 'C-001': '3 cameras offline.', 'C-002': '12 incidents.' };
@@ -141,7 +146,7 @@ describe('GPU worker lifecycle', () => {
     const worker = mockWorker();
     const result = selectBrowserReportFacts(catalogue, new AbortController().signal, jest.fn());
     await Promise.resolve(); await Promise.resolve();
-    worker.onmessage?.({ data: { type: 'selecting' } });
+    worker.onmessage?.({ data: { type: 'selecting', sessionId: worker.postMessage.mock.calls[0][0].sessionId } });
     jest.advanceTimersByTime(45_000);
     expect(await result).toBeNull();
     expect(worker.terminate).toHaveBeenCalledTimes(1);
@@ -154,6 +159,30 @@ describe('GPU worker lifecycle', () => {
     expect(worker.terminate).not.toHaveBeenCalled();
     jest.advanceTimersByTime(600_000 - 318_360);
     expect(await result).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+  it('rejects incomplete coverage and ignores messages from another inference run', async () => {
+    const worker = mockWorker();
+    const receipt = jest.fn();
+    const result = selectBrowserReportFacts(catalogue, new AbortController().signal, jest.fn(), { onReceipt: receipt });
+    await Promise.resolve(); await Promise.resolve();
+    const sessionId = worker.postMessage.mock.calls[0][0].sessionId;
+    worker.onmessage?.({ data: { type: 'result', sessionId: 'other-run', text: '{"factIds":["C-001"]}' } });
+    expect(worker.terminate).not.toHaveBeenCalled();
+    worker.onmessage?.({ data: { type: 'result', sessionId, text: '{"factIds":["C-001"]}', receipt: {
+      modelId: 'lfm3', processedFactIds: ['C-001'], batchCount: 1, inputTokens: 100, maxContextTokens: 2048,
+      loadMs: 10, inferenceMs: 10, totalMs: 20, isolation: 'csp-native-fetch-blocked',
+    } } });
+    expect(await result).toBeNull();
+    expect(receipt).not.toHaveBeenCalled();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+  it('aborts the worker and revokes its asset channel without accepting late output', async () => {
+    const worker = mockWorker(); const controller = new AbortController();
+    const result = selectBrowserReportFacts(catalogue, controller.signal, jest.fn());
+    await Promise.resolve(); await Promise.resolve();
+    controller.abort();
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });
 });
