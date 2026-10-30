@@ -85,6 +85,9 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
+  const requestCoverage = { latest: coverage.latest, read: coverage.read, times: coverage.times };
+  const forRead = jest.fn().mockReturnValue(requestCoverage);
+  coverage.forRead = forRead;
   const config = {
     contractVersion: 2,
     limits: { maxPageSize: 10, maxAggregateEvents: 10, maxRangeMs: 60_000 },
@@ -106,6 +109,8 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     limit: 10,
   });
   expect(result.current).toEqual(current);
+  expect(forRead).toHaveBeenCalledTimes(1);
+  expect(currentReader.current).toHaveBeenCalledWith({ tenantId: 'tenant', siteId: 'site' }, requestCoverage);
   expect(result.points).toEqual([
     { observedAt: start, value: 10 },
     { observedAt: eventAt, value: 12 },
@@ -120,6 +125,7 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     to: '2026-09-25T10:00:20.000Z',
     limit: 3,
   });
+  expect(forRead).toHaveBeenCalledTimes(2);
   expect(sampled).toMatchObject({
     truncated: true,
     points: [

@@ -48,13 +48,18 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
     }),
   } as unknown as mongo.Collection;
   let extra = 0, badReceipt = false;
+  let appendOnVerify: (() => Promise<void>) | undefined;
   const ledger = {
-    verifyObservationReceipts: jest.fn(async () => !badReceipt),
+    verifyObservationReceipts: jest.fn(async () => {
+      await appendOnVerify?.();
+      return !badReceipt;
+    }),
     totals: async (_reader: unknown, range: { fromInclusive: string; toExclusive: string }) => {
       const count = event(1).observedAt >= range.fromInclusive && event(1).observedAt < range.toExclusive ? 1 : 0;
       return { acceptedEvents: count + extra, entryCrossings: count + extra, exitCrossings: 0 };
     },
   } as unknown as ExactCrossingLedger;
+  const scans = jest.spyOn(collection, 'find');
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
   const session = {} as mongo.ClientSession;
   const range = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:03.000Z' };
@@ -93,7 +98,9 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   const suffix = { fromInclusive: '2026-09-25T10:00:04.000Z', toExclusive: '2026-09-25T10:00:05.000Z' };
   // The cumulative gap remains saved, but does not overlap this new baseline's range.
   expect(await store.read(access, suffix, 'site')).toMatchObject({ observationSequence: 4 });
+  scans.mockClear();
   expect(await store.latest(access, 'site')).toBe(suffix.toExclusive);
+  expect(scans).toHaveBeenCalledTimes(1);
   expect(await store.read(access, { ...range, toExclusive: suffix.toExclusive }, 'site')).toBeNull();
   badReceipt = true;
   expect(await store.read(access, suffix, 'site')).toBeNull();
@@ -102,12 +109,59 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   extra = 1;
   expect(await store.read(access, suffix, 'site')).toBeNull();
   extra = 0;
+  appendOnVerify = async () => {
+    appendOnVerify = undefined;
+    await store.accept(access, { ...event(5), entryDelta: 0 }, {
+      ...input(5), progress: { ...input(5).progress, unknownIntervals: unknown.progress.unknownIntervals },
+    }, session, 'site');
+  };
+  // An append during verification cannot advance this read's already selected cutoff.
+  expect(await store.latest(access, 'site')).toBe(suffix.toExclusive);
+  expect(await store.latest(access, 'site')).toBe(input(5).progress.completeThrough);
+  const scoped = store.forRead();
+  scans.mockClear();
+  const verifyReceipts = jest.mocked(ledger.verifyObservationReceipts);
+  verifyReceipts.mockClear();
+  const [latest, covered, times] = await Promise.all([
+    scoped.latest(access, 'site'),
+    scoped.read(access, suffix, 'site'),
+    scoped.times(access, 'site', suffix),
+  ]);
+  expect(latest).toBe(input(5).progress.completeThrough);
+  expect(covered).toMatchObject({ observationSequence: 5 });
+  expect(times).toContain(suffix.toExclusive);
+  expect(scans).toHaveBeenCalledTimes(1);
+  expect(verifyReceipts).toHaveBeenCalledTimes(1);
+  expect(await scoped.read(access, { ...range, toExclusive: latest! }, 'site')).toBeNull();
+  expect(await scoped.latest({ ...access, tenantId: 'other-tenant' }, 'site')).toBeNull();
+  expect(await scoped.latest({ ...access, activeProducerGeneration: 'other-boot' }, 'site')).toBeNull();
+  expect(await scoped.latest(access, 'other-site')).toBeNull();
+  expect(scans).toHaveBeenCalledTimes(4);
+  extra = 1;
+  expect(await scoped.read(access, suffix, 'site')).toBeNull();
+  extra = 0;
+  await store.accept(access, { ...event(6), entryDelta: 0 }, {
+    ...input(6), progress: { ...input(6).progress, unknownIntervals: unknown.progress.unknownIntervals },
+  }, session, 'site');
+  expect(await scoped.latest(access, 'site')).toBe(input(5).progress.completeThrough);
+  expect(await store.forRead().latest(access, 'site')).toBe(input(6).progress.completeThrough);
+  const retry = store.forRead();
+  scans.mockImplementationOnce(() => ({
+    sort: () => ({ limit: () => ({ toArray: async () => {
+      throw new Error('temporary query failure');
+    } }) }),
+  }) as never);
+  await expect(retry.latest(access, 'site')).rejects.toThrow('temporary query failure');
+  verifyReceipts.mockRejectedValueOnce(new Error('temporary receipt failure'));
+  await expect(retry.latest(access, 'site')).rejects.toThrow('temporary receipt failure');
+  expect(await retry.latest(access, 'site')).toBe(input(6).progress.completeThrough);
   const saved = [...rows.entries()].find(([, row]) => row.observationSequence === 2)!;
   rows.delete(saved[0]);
   expect(await store.latest(access, 'site')).toBeNull();
   rows.set(saved[0], saved[1]);
   saved[1].digest = 'tampered';
   expect(await store.latest(access, 'site')).toBeNull();
+  expect(await store.forRead().latest(access, 'site')).toBeNull();
 });
 
 it('admits a later receipt provisionally and qualifies only after the missing sequence arrives', async () => {

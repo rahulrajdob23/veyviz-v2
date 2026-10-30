@@ -799,7 +799,8 @@ export class FactQueryCore {
         code === 'unsafe_total' ? 'crossing_total_out_of_range' : 'crossing_store_unavailable');
     }
     if (!latest) return missing('latest_crossing_missing');
-    if (!latest.range || latest.range.tenantId !== range.tenantId ||
+    if (!latest.range || !Array.isArray(latest.range.assignments) ||
+        latest.range.tenantId !== range.tenantId ||
         latest.range.fromInclusive !== range.fromInclusive ||
         latest.range.toExclusive !== range.toExclusive ||
         !samePairs(latest.range.assignments, range.assignments)) fail('scope_mismatch');

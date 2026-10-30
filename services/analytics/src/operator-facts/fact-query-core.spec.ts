@@ -319,6 +319,14 @@ describe('pure operator fact query core', () => {
       await expect(s.core.currentCrossings(s.owner,targetWithBoundary(),null)).rejects.toMatchObject({code:'scope_mismatch'});
     }
   });
+  it('preserves latest source authorization failures even when full-day coverage is missing', async () => {
+    const s = setup();
+    s.coverage.mockResolvedValue(null);
+    s.latestCrossing.mockRejectedValue({ code: 'forbidden' });
+    await expect(s.core.currentCrossings(s.owner, targetWithBoundary(), null))
+      .rejects.toMatchObject({ code: 'forbidden' });
+    expect(s.totals).not.toHaveBeenCalled();
+  });
   it('rejects stale calibration readings while allowing the applied version', async () => {
     const s = setup();
     Object.assign(s.owner.areas[0], { calibrationVersion: 4, calibrationId: 'geometry-a' });

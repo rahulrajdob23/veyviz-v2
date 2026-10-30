@@ -277,8 +277,9 @@ describe('Topology-backed operator-fact runtime', () => {
     expect(result.boundaries).toHaveLength(1);
     expect(result.boundaries[0]).toMatchObject({
       latestActivity: {
-        entries: { status: 'unavailable', value: null, reason: 'crossing_coverage_missing' },
-        exits: { status: 'unavailable', value: null, reason: 'crossing_coverage_missing' },
+        // Disabled exact storage is independently unavailable; missing daily coverage is not its cause.
+        entries: { status: 'unavailable', value: null, reason: 'crossing_store_unavailable' },
+        exits: { status: 'unavailable', value: null, reason: 'crossing_store_unavailable' },
       },
       businessDayTotals: {
         entries: { status: 'unavailable', value: null, reason: 'crossing_coverage_missing' },

@@ -9,8 +9,13 @@ type Request = CrossingRange & { siteId: string; timePolicyVersion: number };
 export class CrossingCoverageOwner {
   constructor(
     private readonly config: ExactCrossingAdapterConfig,
-    private readonly progress: Pick<MongoCrossingProgressStore, 'latest' | 'read' | 'times'>,
+    private readonly progress: Pick<MongoCrossingProgressStore, 'latest' | 'read' | 'times'> &
+      Partial<Pick<MongoCrossingProgressStore, 'forRead'>>,
   ) {}
+
+  forRead(): CrossingCoverageOwner {
+    return new CrossingCoverageOwner(this.config, this.progress.forRead?.() ?? this.progress);
+  }
 
   private accesses(request: Request): CrossingWriterAccess[] | null {
     if (this.config.contractVersion !== 2 || !request.assignments.length ||
