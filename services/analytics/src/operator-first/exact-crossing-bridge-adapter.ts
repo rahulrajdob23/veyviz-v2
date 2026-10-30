@@ -1,5 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
-import type { Connection, ClientSession } from 'mongoose';
+import type { Connection, ClientSession, Model } from 'mongoose';
 import {
   ExactCrossingObservationV1Schema,
   type ExactCrossingObservationV1,
@@ -681,7 +681,8 @@ export class ExactCrossingBridgeAdapter {
   private async fenceMachineConfiguration(
     tenantId: string, body: ExactCrossingObservationV1, session: ClientSession,
   ): Promise<string> {
-    const model = this.connection?.models[MeasurementConfigProjectionEntity.name];
+    const model: Model<MeasurementConfigProjectionEntity> | undefined =
+      this.connection?.models[MeasurementConfigProjectionEntity.name];
     if (!model) fail('configuration_unavailable');
     const row = await model.findOne({ tenantId, registryId: body.registryId }, null,
       { session, maxTimeMS: this.config.limits.queryTimeoutMs }).lean().exec();
