@@ -5,7 +5,7 @@ import type { ReportOperatorFacts } from './report-metrics';
 import type { ReportCameraHistory } from './report-camera-history';
 
 export type ReportCoverageStatus = 'available' | 'partial' | 'unavailable' | 'unsupported';
-type Report = ReportTemplateData & {
+type Report = Omit<ReportTemplateData, 'operatorFacts'> & {
   siteFacts?: SiteReportFacts;
   operatorFacts?: ReportOperatorFacts;
   cameraHistory?: ReportCameraHistory;
