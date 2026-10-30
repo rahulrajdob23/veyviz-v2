@@ -71,6 +71,8 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(rows.size).toBe(2);
   expect(await store.read(access, range, 'site')).toMatchObject({ observationSequence: 2 });
   expect(await store.read(access, range, 'other-site')).toBeNull();
+  expect(await store.recorded(access, range, 'other-site')).toBeNull();
+  expect((await store.recorded(access, range, 'site'))?.records).toHaveLength(2);
   expect(ledger.verifyObservationReceipts).toHaveBeenCalledWith(access,expect.arrayContaining([
     expect.objectContaining({entryDelta:0,exitDelta:0}),
   ]));
@@ -78,6 +80,7 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
     .rejects.toThrow('Conflicting crossing progress');
   extra = 1;
   expect(await store.read(access, range, 'site')).toBeNull();
+  expect(await store.recorded(access, range, 'site')).toBeNull();
   extra = 0;
   const unknown = input(3);
   await expect(store.accept(access, {
@@ -89,6 +92,10 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   await store.accept(access, { ...event(3), entryDelta: 0 }, unknown, session, 'site');
   expect(await store.read(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }, 'site'))
     .toBeNull();
+  const recorded = await store.recorded(access, { ...range, toExclusive: '2026-09-25T10:00:04.000Z' }, 'site');
+  expect(recorded).toMatchObject({ complete: false });
+  expect(recorded?.records.reduce((sum, row) => sum + row.entryDelta, 0)).toBe(1);
+  expect((await store.recorded(access, { fromInclusive: '2026-09-25T10:00:02.000Z', toExclusive: '2026-09-25T10:00:03.000Z' }, 'site'))?.records).toEqual([{ observedAt: '2026-09-25T10:00:02.000Z', entryDelta: 0, exitDelta: 0 }]);
   // A later gap cannot invalidate an earlier range whose exclusive end touches the gap.
   expect(await store.read(access, range, 'site')).toMatchObject({ observationSequence: 3 });
   expect(await store.latest(access, 'site')).toBeNull();

@@ -264,18 +264,31 @@ export class MongoCrossingProgressStore {
     return this.readRows(access, range, siteId, await this.snapshot(access, siteId));
   }
 
+  /** Counts only persisted, receipt-verified observations; gaps remain explicitly incomplete. */
+  async recorded(access: CrossingWriterAccess, range: { fromInclusive: string; toExclusive: string }, siteId: string) {
+    const snapshot = await this.snapshot(access, siteId);
+    const proof = await this.readRows(access, range, siteId, snapshot, false);
+    if (!proof) return null;
+    const from = instant(range.fromInclusive)!, to = instant(range.toExclusive)!;
+    const records = snapshot.rows.filter(row => instant(row.observedAt)! >= from && instant(row.observedAt)! < to)
+      .map(row => ({ observedAt: row.observedAt, entryDelta: row.entryDelta, exitDelta: row.exitDelta }));
+    return { ...proof, records, complete: instant(snapshot.rows[0].progress.processedFrom)! <= from &&
+      !this.gaps(snapshot)!.some(gap => gap.from < to && gap.to > from) };
+  }
+
   private async readRows(
     access: CrossingWriterAccess,
     range: { fromInclusive: string; toExclusive: string },
     siteId: string,
     snapshot: ProgressRead,
+    requireCompleteCoverage = true,
   ): Promise<{ completeThrough: string; observationSequence: number } | null> {
     const from = instant(range.fromInclusive), to = instant(range.toExclusive);
     if (from === null || to === null || from >= to) return null;
     const { rows } = snapshot;
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
     const gaps = this.gaps(snapshot);
-    if (!gaps || gaps.some(gap => gap.from < to && gap.to > from)) return null;
+    if (!gaps || (requireCompleteCoverage && gaps.some(gap => gap.from < to && gap.to > from))) return null;
     if (snapshot.integrity === false) return null;
     let through = -Infinity;
     let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
@@ -285,7 +298,7 @@ export class MongoCrossingProgressStore {
       if (
         row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
         row.observationSequence !== index + 1 ||
-        (index === 0 && instant(row.progress.processedFrom)! > from) ||
+        (requireCompleteCoverage && index === 0 && instant(row.progress.processedFrom)! > from) ||
         (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
         instant(row.progress.completeThrough)! < through ||
         instant(row.observedAt)! < through

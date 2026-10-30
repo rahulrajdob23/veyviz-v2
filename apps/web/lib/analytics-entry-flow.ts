@@ -8,7 +8,7 @@ export type EntryFlowApiRow = {
 export type EntryFlowTrendPoint = {
   label: string;
   _sortKey: number | string;
-  entries: number;
+  entries: number | null;
 };
 
 function formatBucketLabel(

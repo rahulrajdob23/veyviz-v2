@@ -191,6 +191,12 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     const suffix={fromInclusive:at(901),toExclusive:at(1801)};
     expect(await batchStore.read(batchAccess,suffix,siteId)).toMatchObject({observationSequence:1800});
     expect(await batchStore.read(batchAccess,{fromInclusive:at(0),toExclusive:at(1801)},siteId)).toBeNull();
+    const recorded=await batchStore.recorded(batchAccess,{fromInclusive:at(0),toExclusive:at(1801)},siteId);
+    expect(recorded).toMatchObject({complete:false,observationSequence:1800});
+    expect(recorded!.records).toHaveLength(1800);
+    expect(recorded!.records.reduce((sum,row)=>sum+row.entryDelta,0)).toBe(1440);
+    expect(recorded!.records.some(row=>row.entryDelta===0&&row.exitDelta===0)).toBe(true);
+    expect(await batchStore.recorded(batchAccess,suffix,'foreign-site')).toBeNull();
     expect(await batchStore.read(batchAccess,suffix,'foreign-site')).toBeNull();
     expect(await batchStore.latest({...batchAccess,tenantId:'foreign-tenant'},siteId)).toBeNull();
     const collection=connection!.db!.collection('operator_first_exact_crossings');

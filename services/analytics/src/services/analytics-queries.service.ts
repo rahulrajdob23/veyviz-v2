@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { RECORDED_CROSSING_ACTIVITY_READER, RecordedCrossingActivityReader } from '../operator-facts/recorded-crossing-activity';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage } from 'mongoose';
 import { randomUUID } from 'node:crypto';
@@ -235,6 +236,7 @@ export class AnalyticsQueriesService {
     private readonly analyticsService: AnalyticsService,
     @Optional() private readonly measurementConfiguration?: MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?: MeasurementV2Service,
+    @Optional() @Inject(RECORDED_CROSSING_ACTIVITY_READER) private readonly recordedCrossings?: RecordedCrossingActivityReader,
   ) {}
   async listPerimeters(
     tenantId: string,
@@ -736,6 +738,10 @@ export class AnalyticsQueriesService {
     siteId?: string,
   ) {
     allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
+    const recordedRead = siteId && !agentId && !perimeterId && this.recordedCrossings
+      ? this.recordedCrossings.read({ tenantId, siteId, allowedCameraIds }, range).catch(() => ({
+          responseVersion: 'analytics.recorded-crossings.v1' as const, status: 'unavailable' as const, tenantId, siteId, reason: 'recorded_activity_unavailable',
+        })) : null;
     const now = new Date();
     let startDate: Date;
     let groupExpr: Record<string, unknown>;
@@ -850,7 +856,7 @@ export class AnalyticsQueriesService {
     }
     data.sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0));
 
-    return { range, data, quality: legacySampledHistory() };
+    return { range, data, quality: legacySampledHistory(), ...(recordedRead ? { recordedActivity: await recordedRead } : {}) };
   }
 
   /**

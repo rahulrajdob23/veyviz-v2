@@ -1,3 +1,5 @@
+import { RECORDED_CROSSING_ACTIVITY_READER } from '../operator-facts/recorded-crossing-activity';
+import { buildRecordedCrossingActivityReader } from '../operator-facts/topology-operator-fact-runtime';
 import { Module } from '@nestjs/common';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -62,6 +64,12 @@ const OPERATOR_FACT_READER_PROVIDER = {
     buildTopologyBackedOperatorFactReader(owner, connection),
 };
 
+const RECORDED_CROSSING_ACTIVITY_PROVIDER = {
+  provide: RECORDED_CROSSING_ACTIVITY_READER,
+  inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
+  useFactory: (owner: TopologyOperatorFactConfigurationOwner, connection: Connection) => buildRecordedCrossingActivityReader(owner, connection),
+};
+
 const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
   provide: SITE_ESTIMATE_HISTORY_READER,
   inject: [TopologyOperatorFactConfigurationOwner, getConnectionToken()],
@@ -96,6 +104,7 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
     TopologyOperatorFactConfigurationOwner,
     OPERATOR_FACT_READER_PROVIDER,
     SITE_ESTIMATE_HISTORY_READER_PROVIDER,
+    RECORDED_CROSSING_ACTIVITY_PROVIDER,
   ],
   exports: [
     ...ANALYTICS_RUNTIME_PROVIDERS,
