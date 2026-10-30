@@ -1,4 +1,4 @@
-import { REPORT_MODEL_PINS, REPORT_RUNTIME_PINS } from './report-model-pins';
+import { REPORT_MODEL_PINS, REPORT_RUNTIME_PINS, type ReportAssetPin } from './report-model-pins';
 import { readVerifiedReportAsset } from './report-model-integrity';
 export type ReportModelId = 'lfm3' | 'qwen3.5-2b';
 
@@ -16,6 +16,32 @@ const COMMON_FILES = ['config.json', 'generation_config.json', 'tokenizer.json',
 
 export function isReportModelId(value: unknown): value is ReportModelId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(REPORT_MODELS, value);
+}
+
+// Transformers 4.3.2 tokenizer metadata discovery drops its revision option.
+export const reportModelRemotePathTemplate = (modelId: ReportModelId) => `{model}/resolve/${REPORT_MODELS[modelId].revision}/`;
+
+function reportModelAssetPin(url: string, modelId: ReportModelId): ReportAssetPin | undefined {
+  const model = REPORT_MODELS[modelId];
+  const modelBase = `https://huggingface.co/${model.repo}/resolve/${model.revision}/`;
+  return url.startsWith(REPORT_RUNTIME_BASE) ? REPORT_RUNTIME_PINS[url.slice(REPORT_RUNTIME_BASE.length)]
+    : REPORT_MODEL_PINS[modelId][url.slice(modelBase.length)];
+}
+
+/** Library-only metadata: no Range request leaves the worker, and no file body is invented. */
+export function reportModelMetadataResponse(raw: string | URL, init: RequestInit | undefined, modelId: ReportModelId): Response | null {
+  const url = reportModelAssetUrl(String(raw), modelId);
+  if (!url || init?.method !== 'GET' || (init.body !== undefined && init.body !== null) ||
+    (init.credentials !== undefined && init.credentials !== 'omit')) return null;
+  let headers: Headers;
+  try { headers = new Headers(init.headers); } catch { return null; }
+  if (Array.from(headers.keys()).length !== 1 || headers.get('Range') !== 'bytes=0-0') return null;
+  const pin = reportModelAssetPin(url, modelId);
+  if (!pin) return new Response(null, { status: 404 });
+  return new Response(null, { status: 200, headers: {
+    'Content-Length': String(pin.size), ETag: `"sha256:${pin.sha256}"`,
+    'X-Veyviz-Asset-Metadata': 'pinned-manifest',
+  } });
 }
 
 /** Exact public paths only: the broker never forwards worker-selected headers, queries or bodies. */
@@ -58,10 +84,7 @@ export function startReportModelAssetBroker(port: MessagePort, modelId: ReportMo
     active.add(requestId!);
     seen.add(requestId!);
     try {
-      const definition = REPORT_MODELS[modelId];
-      const modelBase = `https://huggingface.co/${definition.repo}/resolve/${definition.revision}/`;
-      const pin = url.startsWith(REPORT_RUNTIME_BASE) ? REPORT_RUNTIME_PINS[url.slice(REPORT_RUNTIME_BASE.length)]
-        : REPORT_MODEL_PINS[modelId][url.slice(modelBase.length)];
+      const pin = reportModelAssetPin(url, modelId);
       // The pinned tree has no optional tokenizer file at this allowlisted path.
       if (!pin) { port.postMessage({ type: 'asset-result', sessionId, requestId, status: 404 }); return; }
       let cache: Cache | undefined;

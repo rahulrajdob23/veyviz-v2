@@ -1,6 +1,7 @@
 import type { PreTrainedModel, PreTrainedTokenizer } from '@huggingface/transformers';
 import { isReportFactCatalogue } from '../lib/report-browser-quality';
-import { isReportModelId, REPORT_MODELS, REPORT_RUNTIME_VERSION, reportModelAssetUrl } from '../lib/report-model-assets';
+import { isReportModelId, REPORT_MODELS, REPORT_RUNTIME_VERSION, reportModelAssetUrl,
+  reportModelMetadataResponse, reportModelRemotePathTemplate } from '../lib/report-model-assets';
 import { selectAllReportBatches } from '../lib/report-model-batches';
 import type { ReportModelReceipt } from '../lib/report-model-receipt';
 import { reportModelBatchData, validReportModelContext } from '../lib/report-model-context';
@@ -54,8 +55,10 @@ worker.onmessage = async ({ data }) => {
     };
     port.start();
     const brokerFetch = (raw: string | URL, init?: RequestInit): Promise<Response> => {
+      const metadata = reportModelMetadataResponse(raw, init, modelId);
+      if (metadata) return Promise.resolve(metadata);
       const url = reportModelAssetUrl(String(raw), modelId);
-      if (!url || (init?.method && init.method !== 'GET') || init?.body ||
+      if (!url || (init?.method && init.method !== 'GET') || (init?.body !== undefined && init.body !== null) ||
         (init?.credentials && init.credentials !== 'omit') || Array.from(new Headers(init?.headers).keys()).length) {
         return Promise.reject(new Error('Only pinned public assets are allowed'));
       }
@@ -82,6 +85,7 @@ worker.onmessage = async ({ data }) => {
     Object.assign(wasmFlags, { numThreads: 1, proxy: false,
       wasmBinary: runtime.wasmBinary, wasmPaths: runtime.wasmPaths });
     const definition = REPORT_MODELS[modelId];
+    env.remotePathTemplate = reportModelRemotePathTemplate(modelId);
     tokenizer = await AutoTokenizer.from_pretrained(definition.repo, { revision: definition.revision });
     const config = await AutoConfig.from_pretrained(definition.repo, { revision: definition.revision });
     if (modelId === 'qwen3.5-2b' && (config as typeof config & { architectures?: string[] }).architectures?.[0] !== 'Qwen3_5ForConditionalGeneration') throw new Error('Unsupported Qwen export');
