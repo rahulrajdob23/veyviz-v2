@@ -3696,8 +3696,8 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = 'test "2ae40492c984c4cea91a12d55455413332bc98f7" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'2ae40492c984c4cea91a12d55455413332bc98f7\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'d632894b0518ba71ca750da17220ccab00bf8c75\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
-    ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT = 'test "807fec221e85cac04dbef38091a2f099ee411a8b" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'807fec221e85cac04dbef38091a2f099ee411a8b\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'2be66cc785bccbffce803b145a4db38ef4603bdb\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
+    ANALYTICS_PROVENANCE_SCRIPT = 'test "9fcc0af932fa1877a10c4b231b98676464dabab5" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'9fcc0af932fa1877a10c4b231b98676464dabab5\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'e339f73211ee5c3b17132e2bfffbad5747ded5dd\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
+    ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT = 'test "2ae40492c984c4cea91a12d55455413332bc98f7" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'2ae40492c984c4cea91a12d55455413332bc98f7\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'d632894b0518ba71ca750da17220ccab00bf8c75\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -3834,7 +3834,7 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
         self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
         self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
-        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (18, 19))
+        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (20, 4))
 
     def test_reports_closed_three_rejects_partial_extra_foreign_tuples_and_slots(self):
         mutations = [lambda r: r['images'].pop('web'),
@@ -3904,22 +3904,22 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
     def test_analytics_renewal_keeps_other_profile_caps_and_finite_lease(self):
-        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 18, 19, 58, tzinfo=datetime.timezone.utc))
+        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 20, 4, 0, tzinfo=datetime.timezone.utc))
         runtime = self.analytics_runtime()
-        runtime['lease']['issuedAt'] = '2026-10-30T16:50:58Z'
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:58Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T18:35:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T20:04:00Z'
         self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:59Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T20:04:01Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:58Z'
-        runtime['lease']['issuedAt'] = '2026-10-30T16:48:58Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T20:04:00Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T18:33:00Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_FINITE_LEASE_REQUIRED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             other = self.runtime(dashboard)
-            other['lease']['issuedAt'] = '2026-10-30T16:50:58Z'
-            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T18:19:58Z'
+            other['lease']['issuedAt'] = '2026-10-30T18:35:00Z'
+            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T20:04:00Z'
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(other, profile, self.repo)
 
