@@ -31,3 +31,44 @@ it('includes only the current batch facts while preserving the shared reporting 
     generatedAt: modelContextFixture.generatedAt, coverage: modelContextFixture.coverage,
     facts: { B: { sentence: facts.B, ...modelContextFixture.facts.B } } });
 });
+
+it('accepts actual owner coverage nulls and preserves long LPR/watchlist provenance in model batches', () => {
+  const ids = ['G-lprActors', 'G-lprPolicyHits', 'G-watchlistProfileChanges'];
+  const catalogue = Object.fromEntries(ids.map(id => [id, 'Verified owner fact']));
+  const provenance = 'Retained owner history is correlated to the selected report window; missing history is disclosed. '.repeat(3);
+  const context: ReportModelContext = { ...modelContextFixture,
+    facts: Object.fromEntries(ids.map(id => [id, { ...modelContextFixture.facts.A, timeBasis: provenance }])),
+    coverage: [
+      { id: 'incidents', status: 'unavailable', capturedAt: null, dataThrough: null, timeBasis: null },
+      { id: 'lpr', status: 'partial', capturedAt: null, timeBasis: 'x'.repeat(8_000) },
+    ],
+  };
+  expect(validReportModelContext(context, catalogue)).toBe(true);
+  expect(reportModelBatchData(catalogue, context)).toEqual({ scope: context.scope, timezone: context.timezone,
+    generatedAt: context.generatedAt, coverage: context.coverage,
+    facts: Object.fromEntries(ids.map(id => [id, { sentence: catalogue[id], ...context.facts[id] }])) });
+});
+
+it.each([null, 123, {}, '', 'x'.repeat(8_001)])('rejects invalid fact provenance without dropping that fact: %p', timeBasis => {
+  const context = { ...modelContextFixture, facts: { ...modelContextFixture.facts,
+    A: { ...modelContextFixture.facts.A, timeBasis } } };
+  expect(validReportModelContext(context, facts)).toBe(false);
+});
+
+it.each([
+  { capturedAt: 123 }, { capturedAt: 'not-a-date' }, { timeBasis: 123 }, { timeBasis: {} },
+  { timeBasis: '' }, { timeBasis: 'x'.repeat(8_001) }, { id: 'x'.repeat(129) },
+])('keeps coverage date/type/identifier/provenance bounds: %p', change => {
+  const context = { ...modelContextFixture, coverage: [{ ...modelContextFixture.coverage[0], ...change }] };
+  expect(validReportModelContext(context, facts)).toBe(false);
+});
+
+it('allows the exact fact provenance bound while retaining unit, source and generated-date limits', () => {
+  const context = { ...modelContextFixture, facts: { ...modelContextFixture.facts,
+    A: { ...modelContextFixture.facts.A, timeBasis: 'x'.repeat(8_000) } } };
+  expect(validReportModelContext(context, facts)).toBe(true);
+  for (const change of [{ unit: 'x'.repeat(65) }, { sourceId: 'x'.repeat(129) }]) {
+    expect(validReportModelContext({ ...context, facts: { ...context.facts, A: { ...context.facts.A, ...change } } }, facts)).toBe(false);
+  }
+  expect(validReportModelContext({ ...context, generatedAt: null }, facts)).toBe(false);
+});

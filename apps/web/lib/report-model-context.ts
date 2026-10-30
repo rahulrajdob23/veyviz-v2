@@ -3,7 +3,7 @@ export type ReportModelContext = {
   scope: { tenantId: string; siteId: string; siteIds?: string[]; cameraIds: string[]; from: number; to: number };
   timezone: string; generatedAt: string;
   facts: Record<string, { sourceId: string; unit: string; timeBasis: string; status: string; cameraId?: string }>;
-  coverage: { id: string; status: string; capturedAt?: string; dataThrough?: string | null; timeBasis?: string }[];
+  coverage: { id: string; status: string; capturedAt?: string | null; dataThrough?: string | null; timeBasis?: string | null }[];
 };
 
 const text = (value: unknown, limit = 128): value is string => typeof value === 'string' && value.length > 0 && value.length <= limit;
@@ -24,15 +24,15 @@ export function validReportModelContext(value: unknown, catalogue: Record<string
   const keys = Object.keys(catalogue);
   if (Object.keys(context.facts).length !== keys.length || !keys.every(id => {
     const fact = context.facts[id];
-    return onlyKeys(fact, ['sourceId', 'unit', 'timeBasis', 'status', 'cameraId']) && fact && text(fact.sourceId) && text(fact.unit, 64) && text(fact.timeBasis) &&
+    return onlyKeys(fact, ['sourceId', 'unit', 'timeBasis', 'status', 'cameraId']) && fact && text(fact.sourceId) && text(fact.unit, 64) && text(fact.timeBasis, 8_000) &&
       ['supported', 'partial', 'available'].includes(fact.status) && (fact.cameraId === undefined || text(fact.cameraId));
   })) return false;
   return Array.isArray(context.coverage) && context.coverage.length <= 64 && context.coverage.every(row =>
     onlyKeys(row, ['id', 'status', 'capturedAt', 'dataThrough', 'timeBasis']) && row &&
     text(row.id) && ['available', 'partial', 'unavailable', 'unsupported'].includes(row.status) &&
-    (row.capturedAt === undefined || date(row.capturedAt)) &&
+    (row.capturedAt === undefined || row.capturedAt === null || date(row.capturedAt)) &&
     (row.dataThrough === undefined || row.dataThrough === null || date(row.dataThrough)) &&
-    (row.timeBasis === undefined || text(row.timeBasis)));
+    (row.timeBasis === undefined || row.timeBasis === null || text(row.timeBasis, 8_000)));
 }
 
 /** Every batch carries its facts' provenance; all shared coverage is also budgeted. */
