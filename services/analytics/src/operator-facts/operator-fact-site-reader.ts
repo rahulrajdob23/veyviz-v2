@@ -30,7 +30,8 @@ export type OperatorFactOwnerSnapshot = {
  * The implementation must read Topology's saved site, named-area, boundary-set and approval
  * records. A request body is never an implementation of this port.
  */
-export type OperatorFactConfigurationOwner = Pick<FactQueryPorts, 'coverage'> & {
+export type OperatorFactConfigurationOwner = {
+  coverage: FactQueryPorts['coverage'] & { forRead?(): FactQueryPorts['coverage'] };
   read(request: OperatorFactCurrentRequest): Promise<OperatorFactOwnerSnapshot>;
 };
 
@@ -62,7 +63,10 @@ export class OperatorFactSiteReader {
     private readonly corrections?: MongoOccupancyCorrectionStore,
   ) {}
 
-  async current(input: OperatorFactCurrentRequest): Promise<OperatorSiteFactSnapshot> {
+  async current(
+    input: OperatorFactCurrentRequest,
+    coverage?: FactQueryPorts['coverage'],
+  ): Promise<OperatorSiteFactSnapshot> {
     const request = this.request(input);
     const ownerSnapshot = await this.configurationOwner.read(request);
     if (!ownerSnapshot || !sameTarget(ownerSnapshot, request)) {
@@ -117,7 +121,8 @@ export class OperatorFactSiteReader {
         crossings: this.dataOwner.crossings,
         latestCrossing: this.dataOwner.latestCrossing,
         checkpoints: this.dataOwner.checkpoints,
-        coverage: this.configurationOwner.coverage,
+        coverage: coverage ?? this.configurationOwner.coverage.forRead?.() ??
+          this.configurationOwner.coverage,
       },
       this.limits,
       this.clock,

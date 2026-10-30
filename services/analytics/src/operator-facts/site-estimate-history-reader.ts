@@ -67,7 +67,8 @@ export class SiteEstimateHistoryReader {
       siteId: input.siteId,
       ...(input.allowedCameraIds ? { allowedCameraIds: input.allowedCameraIds } : {}),
     };
-    const snapshot = await this.currentReader.current(request);
+    const coverage = this.coverage.forRead?.() ?? this.coverage;
+    const snapshot = await this.currentReader.current(request, coverage);
     const candidates = snapshot.boundaries.filter(
       (boundary) =>
         boundary.mallOccupancyEstimate.scope.kind === 'site' &&
@@ -143,7 +144,7 @@ export class SiteEstimateHistoryReader {
     let cutoff = current.observedAt;
     if (historical) {
       try {
-        cutoff = await this.coverage.latest({
+        cutoff = await coverage.latest({
           tenantId: input.tenantId,
           siteId: input.siteId,
           timePolicyVersion: current.timePolicyVersion!,
@@ -186,7 +187,7 @@ export class SiteEstimateHistoryReader {
     try {
       times =
         windowStart < cutoff
-          ? await this.coverage.times({
+          ? await coverage.times({
               ...range,
               siteId: input.siteId,
               timePolicyVersion: current.timePolicyVersion!,
@@ -221,7 +222,7 @@ export class SiteEstimateHistoryReader {
         };
         try {
           if (
-            !(await this.coverage.read({
+            !(await coverage.read({
               ...part,
               siteId: input.siteId,
               timePolicyVersion: current.timePolicyVersion!,

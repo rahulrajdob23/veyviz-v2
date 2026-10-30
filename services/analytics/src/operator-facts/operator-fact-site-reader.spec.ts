@@ -131,6 +131,25 @@ function setup(owner = authority(), clock = now) {
 }
 
 describe('OperatorFactSiteReader', () => {
+  it('creates coverage per current request and reuses an explicit history request reader', async () => {
+    const s = setup();
+    const firstRead = jest.fn(s.readCoverage.getMockImplementation()!);
+    const secondRead = jest.fn(s.readCoverage.getMockImplementation()!);
+    const forRead = jest.fn()
+      .mockReturnValueOnce({ read: firstRead })
+      .mockReturnValueOnce({ read: secondRead });
+    s.configurationOwner.coverage.forRead = forRead;
+    await s.reader.current(target);
+    expect(firstRead).toHaveBeenCalled();
+    expect(s.readCoverage).not.toHaveBeenCalled();
+    await s.reader.current(target);
+    expect(secondRead).toHaveBeenCalled();
+    const historyRead = jest.fn(s.readCoverage.getMockImplementation()!);
+    await s.reader.current(target, { read: historyRead });
+    expect(historyRead).toHaveBeenCalled();
+    expect(forRead).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a newer Topology opening baseline ahead of an older saved correction', async () => {
     const owner = authority();
     owner.boundarySets[0].configurationVersion = 'approved-v2';

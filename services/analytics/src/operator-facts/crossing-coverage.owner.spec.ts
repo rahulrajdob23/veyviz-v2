@@ -41,3 +41,25 @@ it('uses the slowest approved exterior assignment and refuses a missing member',
     { cameraId: 'camera-1', boundaryId: 'wrong' }, request.assignments[1],
   ] })).toBeNull();
 });
+
+it('creates independent request readers and keeps all operations on their selected backend', async () => {
+  const makeProgress = () => ({
+    latest: jest.fn().mockResolvedValue(request.toExclusive),
+    read: jest.fn().mockResolvedValue({ completeThrough: request.toExclusive, observationSequence: 2 }),
+    times: jest.fn().mockResolvedValue([request.toExclusive]),
+  });
+  const first = makeProgress(), second = makeProgress();
+  const forRead = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+  const owner = new CrossingCoverageOwner(config, { ...makeProgress(), forRead } as never);
+  const read = owner.forRead();
+  expect(await read.latest(request)).toBe(request.toExclusive);
+  expect(await read.read(request)).toMatchObject({ quality: 'good' });
+  expect(await read.times(request)).toEqual([request.toExclusive]);
+  expect(forRead).toHaveBeenCalledTimes(1);
+  expect(first.latest).toHaveBeenCalledTimes(2);
+  expect(first.read).toHaveBeenCalledTimes(2);
+  expect(first.times).toHaveBeenCalledTimes(2);
+  await owner.forRead().latest(request);
+  expect(forRead).toHaveBeenCalledTimes(2);
+  expect(second.latest).toHaveBeenCalledTimes(2);
+});

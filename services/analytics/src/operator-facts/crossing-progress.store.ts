@@ -25,6 +25,11 @@ type ProgressRow = CrossingInput & CrossingProgressInput & {
   digest: string;
   acceptedAt: Date;
 };
+type ProgressRead = {
+  rows: ProgressRow[];
+  integrity?: boolean;
+  receipts?: Promise<boolean>;
+};
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const instant = (value: unknown): number | null => {
@@ -40,7 +45,13 @@ export class MongoCrossingProgressStore {
     private readonly collection: mongo.Collection<ProgressRow>,
     private readonly ledger: ExactCrossingLedger,
     private readonly limits: CrossingLedgerLimits,
+    private readonly reads?: Map<string, Promise<ProgressRead>>,
   ) {}
+
+  /** The caller owns this reader for one request; no proof survives into another request. */
+  forRead(): MongoCrossingProgressStore {
+    return new MongoCrossingProgressStore(this.collection, this.ledger, this.limits, new Map());
+  }
 
   static fromConnection(
     connection: Connection,
@@ -80,10 +91,26 @@ export class MongoCrossingProgressStore {
     return { _id: { $gte: `${prefix}:`, $lt: `${prefix};` } };
   }
 
-  async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
-    const rows = await this.collection.find(this.scope(access), {
+  private async snapshot(access: CrossingWriterAccess, siteId: string): Promise<ProgressRead> {
+    const key = JSON.stringify([this.prefix(access), siteId, access.allowedContractVersions]);
+    const existing = this.reads?.get(key);
+    if (existing) return existing;
+    const read = this.collection.find(this.scope(access), {
       readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
-    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray()
+      .then((rows) => ({ rows }));
+    this.reads?.set(key, read);
+    try {
+      return await read;
+    } catch (error) {
+      if (this.reads?.get(key) === read) this.reads.delete(key);
+      throw error;
+    }
+  }
+
+  async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
+    const snapshot = await this.snapshot(access, siteId);
+    const { rows } = snapshot;
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
     const first = rows[0], last = rows[rows.length - 1];
     let recoveredFrom = instant(first.progress.processedFrom);
@@ -101,7 +128,7 @@ export class MongoCrossingProgressStore {
     const verified = await this.readRows(access, {
       fromInclusive: new Date(recoveredFrom).toISOString(),
       toExclusive: last.progress.completeThrough,
-    }, siteId, rows);
+    }, siteId, snapshot);
     return verified?.completeThrough ?? null;
   }
 
@@ -110,9 +137,7 @@ export class MongoCrossingProgressStore {
     siteId: string,
     range: { fromInclusive: string; toExclusive: string },
   ): Promise<string[]> {
-    const rows = await this.collection.find(this.scope(access), {
-      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
-    }).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    const { rows } = await this.snapshot(access, siteId);
     if (rows.length > this.limits.maxAggregateEvents) throw new Error('Crossing history limit');
     if (rows.some((row) => row.siteId !== siteId)) throw new Error('Crossing history scope');
     return rows.map((row) => row.progress.completeThrough)
@@ -205,22 +230,20 @@ export class MongoCrossingProgressStore {
     if (from === null || to === null || from >= to) return null;
     // ponytail: bounded generation scan; add a transactional contiguous checkpoint when
     // a generation exceeds maxAggregateEvents observations.
-    const rows = await this.collection.find(
-      this.scope(access),
-      { readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs },
-    ).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
-    return this.readRows(access, range, siteId, rows);
+    return this.readRows(access, range, siteId, await this.snapshot(access, siteId));
   }
 
   private async readRows(
     access: CrossingWriterAccess,
     range: { fromInclusive: string; toExclusive: string },
     siteId: string,
-    rows: readonly ProgressRow[],
+    snapshot: ProgressRead,
   ): Promise<{ completeThrough: string; observationSequence: number } | null> {
     const from = instant(range.fromInclusive), to = instant(range.toExclusive);
     if (from === null || to === null || from >= to) return null;
+    const { rows } = snapshot;
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+    if (snapshot.integrity === false) return null;
     let through = -Infinity;
     let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
     const observations: CrossingInput[] = [];
@@ -238,8 +261,12 @@ export class MongoCrossingProgressStore {
       ) return null;
       through = instant(row.progress.completeThrough)!;
       const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
-      if (digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) return null;
-      observations.push(event);
+      if (!snapshot.integrity &&
+        digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) {
+        snapshot.integrity = false;
+        return null;
+      }
+      if (!snapshot.receipts) observations.push(event);
       if (event.entryDelta || event.exitDelta) {
         const at = instant(event.observedAt)!;
         if (at >= from && at < to) {
@@ -250,7 +277,14 @@ export class MongoCrossingProgressStore {
       }
     }
     if (through < to) return null;
-    if (!await this.ledger.verifyObservationReceipts(access, observations)) return null;
+    snapshot.integrity = true;
+    const receipts = snapshot.receipts ??= this.ledger.verifyObservationReceipts(access, observations);
+    try {
+      if (!await receipts) return null;
+    } catch (error) {
+      if (snapshot.receipts === receipts) delete snapshot.receipts;
+      throw error;
+    }
     const totals = await this.ledger.totals(
       { tenantId: access.tenantId, allowedAssignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }] },
       { tenantId: access.tenantId, assignments: [{ cameraId: access.cameraId, boundaryId: access.boundaryId }], ...range },
