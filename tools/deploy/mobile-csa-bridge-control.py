@@ -103,6 +103,49 @@ SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
 ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 10, 45, 0, tzinfo=datetime.timezone.utc)
+REPORT_MODEL_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 9, 0, 0, tzinfo=datetime.timezone.utc)
+REPORT_MODEL_SERVICES = ['web', 'api-gateway', 'reports-service']
+REPORT_MODEL_SLOTS = [
+    {'part': 'manifest', 'kind': 'Deployment', 'name': name, 'container': container, 'service': service}
+    for name, container, service in [
+        ('web', 'web', 'web'), ('api-gateway-core', 'api-gateway-core', 'api-gateway'),
+        ('api-gateway-alerts', 'api-gateway-alerts', 'api-gateway'),
+        ('reports-service', 'reports-service', 'reports-service'),
+        ('reports-service', 'reports-printer', 'reports-service'),
+    ]
+]
+# Finite human-approved Reports execution; historical five-service and Analytics lanes stay unchanged.
+REPORT_MODEL_IMAGE_PINS = {
+    'web': {'sourceRevision': 'f3766bcae5b45228138b6f1dec91494b10385a1e', 'buildId': '03b612dd-0fb7-4e94-889b-0d317871fd89',
+            'nativeSha256': '0bcf2b341ba7fabf5572d7eb56f82888dd0f9dfa9196888f860354cca7f54c6c',
+            'digest': 'sha256:7cff0469c47cbbc9fd505c0fc78631d6ee897fe894ca2ae3a69d576ceca0d52c',
+            'stepIds': ['verify-release-provenance', 'buildx', 'web']},
+    'api-gateway': {'sourceRevision': 'f3766bcae5b45228138b6f1dec91494b10385a1e', 'buildId': 'ac6bf035-ee73-4d8a-a881-268f8870102b',
+                    'nativeSha256': '83c73cf46e79bcb80d766dcd699b21a2df42a706cb95b236ee5b348d2cd1501c',
+                    'digest': 'sha256:3e71a8b826b8f1e00a1554fa62a0b875288c2915887f363e4d7998734253fe4c',
+                    'stepIds': ['verify-release-provenance', 'buildx', 'api-gateway']},
+    'reports-service': {'sourceRevision': 'e2151d3703ae41522888d00ab20ef1ce8f16613c', 'buildId': 'f344ff55-7473-46ed-86ac-9feb1bc77712',
+                        'nativeSha256': '2e0e9bbf09603b259acea634c8ad004a6a3b48dc340ee78d38eab5447514689f',
+                        'digest': 'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',
+                        'stepIds': ['verify-release-provenance', 'reports-buildx', 'reports-service']},
+}
+
+
+def reports_model_images(images):
+    return type(images) is dict and set(images) == set(REPORT_MODEL_SERVICES)
+
+
+def reports_model_runtime(runtime):
+    return type(runtime) is dict and runtime.get('kind') == 'current-application-five-image-update-v1' and reports_model_images(runtime.get('images'))
+
+
+def reports_model_image_provenance(service, image):
+    require(service in REPORT_MODEL_IMAGE_PINS and type(image) is dict, 'REPORT_MODEL_CLOSED_IMAGE_REQUIRED')
+    pin = REPORT_MODEL_IMAGE_PINS[service]
+    require([image.get(k) for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256', 'toDigest', 'qualifiedStepIds', 'qualifiedImageServices']] ==
+            [pin['sourceRevision'], pin['buildId'], pin['nativeSha256'], pin['digest'], pin['stepIds'], [service]], 'REPORT_MODEL_EXACT_NATIVE_TUPLE_REQUIRED')
+    return pin
+
 SCOPED_TEMPLATE_NAMES = ['templates/_helpers.tpl', 'templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml', 'templates/mongodb-index-migrations.yaml']
 SCOPED_INDEX_EXPRESSION = '(include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled"))'
 SCOPED_INDEX_RETAINED_EXPRESSION = '(index (.Values.runtimePlaceholders | default dict) "analytics-exact-crossing-enabled")'
@@ -1465,6 +1508,7 @@ def validate_scoped_runtime(runtime, profile, repo):
     fields = set('kind baselineRevision images slots controllerUids baseline lease expiresAt providerEffectsAuthorized sendAuthorized qualification retention'.split())
     dashboard = profile == 'dashboard-runtime'
     analytics = profile == 'analytics-only'
+    reports_model = profile == 'current-application-five' and reports_model_runtime(runtime)
     require(profile in ['dashboard-runtime', 'current-application-five', 'analytics-only'], 'SCOPED_PROFILE_REFUSED')
     require(type(runtime) is dict and set(runtime) == fields | ({'configuration'} if dashboard else set() if analytics else {'hookImageRetention'}), 'SCOPED_RUNTIME_FIELDS_REFUSED')
     require(runtime['kind'] == ('dashboard-runtime-configuration-update-v1' if dashboard else 'analytics-only-image-update-v1' if analytics else 'current-application-five-image-update-v1') and type(runtime['baselineRevision']) is int and runtime['baselineRevision'] >= (227 if analytics else 1), 'SCOPED_RUNTIME_KIND_OR_BASELINE_REFUSED')
@@ -1475,7 +1519,7 @@ def validate_scoped_runtime(runtime, profile, repo):
     require(lease['expiresAt'] == runtime['expiresAt'], 'SCOPED_LEASE_EXPIRY_CHANGED')
     issued, complete = [datetime.datetime.fromisoformat(lease[k].replace('Z', '+00:00')) for k in ['issuedAt', 'expiresAt']]
     require(all(isinstance(lease[k], str) and lease[k].endswith('Z') for k in ['issuedAt', 'expiresAt']) and datetime.timedelta(0) < complete - issued <= datetime.timedelta(minutes=90), 'SCOPED_FINITE_LEASE_REQUIRED')
-    require(complete <= (ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else SCOPED_COMPLETE_NOT_AFTER), 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED')
+    require(complete <= (ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else SCOPED_COMPLETE_NOT_AFTER), 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED')
     uids = runtime['controllerUids']
     require(type(uids) is dict and uids and all(re.fullmatch('(Deployment|StatefulSet|DaemonSet)/[^/]+', k) and isinstance(v, str) and v for k, v in uids.items()), 'SCOPED_COMPLETE_CONTROLLER_IDENTITIES_REQUIRED')
     require(type(runtime['retention']) is dict and set(runtime['retention']) == {'publicKeySha256'} and is_hash(runtime['retention']['publicKeySha256']), 'SCOPED_SEALED_RETENTION_KEY_REQUIRED')
@@ -1485,14 +1529,16 @@ def validate_scoped_runtime(runtime, profile, repo):
         require(runtime['images'] == {} and runtime['slots'] == [], 'DASHBOARD_CANNOT_REPLACE_IMAGES')
         validate_scoped_configuration(runtime['configuration'], repo)
     else:
-        services, expected_slots = (ANALYTICS_ONLY_SERVICES, ANALYTICS_ONLY_SLOTS) if analytics else (CURRENT_APPLICATION_FIVE_SERVICES, CURRENT_APPLICATION_FIVE_SLOTS)
+        services, expected_slots = (ANALYTICS_ONLY_SERVICES, ANALYTICS_ONLY_SLOTS) if analytics else (REPORT_MODEL_SERVICES, REPORT_MODEL_SLOTS) if reports_model else (CURRENT_APPLICATION_FIVE_SERVICES, CURRENT_APPLICATION_FIVE_SLOTS)
         require(set(runtime['images']) == set(services) and sorted(json.dumps(s, sort_keys=True) for s in runtime['slots']) == sorted(json.dumps(s, sort_keys=True) for s in expected_slots), 'ANALYTICS_ONLY_EXACT_IMAGE_AND_SLOT_REQUIRED' if analytics else 'CURRENT_FIVE_EXACT_IMAGES_AND_SEVEN_SLOTS_REQUIRED')
         fields = set('fromDigest toDigest imageSourceRevision qualifiedBuildId qualifiedBuildSha256 qualifiedStepIds qualifiedImageServices'.split())
-        for image in runtime['images'].values():
+        for service, image in runtime['images'].items():
             require(type(image) is dict and set(image) == fields and all(re.fullmatch('sha256:[a-f0-9]{64}', image.get(k, '')) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['imageSourceRevision'], 40) and is_hash(image['qualifiedBuildSha256']), 'CURRENT_FIVE_IMAGE_BINDING_REFUSED')
             if analytics:
                 analytics_only_provenance(image)
                 require(image['qualifiedImageServices'] == ANALYTICS_ONLY_SERVICES and image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_SOURCE_AND_NATIVE_RECIPE_REQUIRED')
+            elif reports_model:
+                reports_model_image_provenance(service, image)
         if analytics:
             return runtime
         retention = runtime['hookImageRetention']
@@ -1520,19 +1566,23 @@ def validate_scoped_mobile_profile(admission, qualification, checks, repo):
     if profile in ['current-application-five', 'analytics-only']:
         if profile == 'current-application-five':
             require(update['hookImageRetention'] == runtime['hookImageRetention'], 'CURRENT_FIVE_HOOK_RETENTION_BINDING_CHANGED')
-        anchor = runtime['images']['analytics-service']['imageSourceRevision'] if profile == 'analytics-only' else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
-        services = ANALYTICS_ONLY_SERVICES if profile == 'analytics-only' else CURRENT_APPLICATION_FIVE_SERVICES
+        reports_model = profile == 'current-application-five' and reports_model_runtime(runtime)
+        anchor = None if reports_model else runtime['images']['analytics-service']['imageSourceRevision'] if profile == 'analytics-only' else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        services = REPORT_MODEL_SERVICES if reports_model else ANALYTICS_ONLY_SERVICES if profile == 'analytics-only' else CURRENT_APPLICATION_FIVE_SERVICES
         primary = None
         for service, image in images.items():
             require(set(image) == set(runtime['images'][service]) | {'providerNative'}, 'CURRENT_FIVE_PROVIDER_FIELDS_CHANGED')
-            require({k: v for k, v in image.items() if k != 'providerNative'} == runtime['images'][service] and image['imageSourceRevision'] == anchor and image['qualifiedImageServices'] == services, 'CURRENT_FIVE_RUNTIME_IMAGE_CHANGED')
+            image_anchor = REPORT_MODEL_IMAGE_PINS[service]['sourceRevision'] if reports_model else anchor
+            require({k: v for k, v in image.items() if k != 'providerNative'} == runtime['images'][service] and image['imageSourceRevision'] == image_anchor and image['qualifiedImageServices'] == ([service] if reports_model else services), 'CURRENT_FIVE_RUNTIME_IMAGE_CHANGED')
+            if reports_model:
+                reports_model_image_provenance(service, image)
             raw = fresh_bytes(image['providerNative'])
             require(digest(raw) == image['qualifiedBuildSha256'], 'CURRENT_FIVE_NATIVE_BYTES_CHANGED')
             native = fresh_json(raw)
-            validate_scoped_native(native, image['qualifiedBuildId'], image['qualifiedStepIds'], anchor, runtime['images'], analytics_only=profile == 'analytics-only')
+            validate_scoped_native(native, image['qualifiedBuildId'], image['qualifiedStepIds'], image_anchor, {service: runtime['images'][service]} if reports_model else runtime['images'], analytics_only=profile == 'analytics-only')
             if primary is None:
                 primary = raw
-            require(raw == primary, 'CURRENT_FIVE_SINGLE_ACTUAL_NATIVE_REQUIRED')
+            require(reports_model or raw == primary, 'CURRENT_FIVE_SINGLE_ACTUAL_NATIVE_REQUIRED')
     else:
         require(images == {} and update['configuration'] == runtime['configuration'], 'DASHBOARD_RETAINED_IMAGES_OR_CONFIGURATION_CHANGED')
     manifest = fresh_json(fresh_bytes(update['sourceManifest']))
@@ -1833,7 +1883,8 @@ def validate(inputs, admission, repo, now, run=command):
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
     minimum_reserve = datetime.timedelta(seconds=SCOPED_MINIMUM_RESERVE_SECONDS) if scoped_profile else datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40)
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= (ANALYTICS_ONLY_COMPLETE_NOT_AFTER if admission['kind'] == ANALYTICS_ONLY_KIND else SCOPED_COMPLETE_NOT_AFTER)), 'BRIDGE_FINITE_LEASE_REFUSED')
+    scoped_cap = ANALYTICS_ONLY_COMPLETE_NOT_AFTER if admission['kind'] == ANALYTICS_ONLY_KIND else REPORT_MODEL_COMPLETE_NOT_AFTER if admission['kind'] == CURRENT_APPLICATION_FIVE_KIND and reports_model_images(admission.get('imageUpdate', {}).get('images')) else SCOPED_COMPLETE_NOT_AFTER
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= scoped_cap), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()

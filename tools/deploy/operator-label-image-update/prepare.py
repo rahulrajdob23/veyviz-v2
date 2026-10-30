@@ -96,6 +96,9 @@ def prepare_scoped_runtime(config, output):
     spec = importlib.util.spec_from_file_location('scoped_mobile_control', repo / CONTROL)
     control = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(control)
+    reports_model = type(config.get('providerPath')) is dict
+    if reports_model:
+        assert current5 and set(config['providerPath']) == set(control.REPORT_MODEL_SERVICES), 'Exact Reports model image owners required.'
     kind = control.DASHBOARD_RUNTIME_KIND if dashboard else control.ANALYTICS_ONLY_KIND if analytics else control.CURRENT_APPLICATION_FIVE_KIND
     runtime_kind, effect, profile, flag = control.SCOPED_RUNTIME_PROFILES[kind]
     head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
@@ -135,9 +138,23 @@ def prepare_scoped_runtime(config, output):
     assert uid_rows and len(dict(uid_rows)) == len(uid_rows)
     public_key = Path(config['retentionPublicKeyPath']).read_bytes()
     assert public_key.startswith(b'-----BEGIN PUBLIC KEY-----') and b'PRIVATE KEY' not in public_key
-    images, provider_raw = {}, None
-    services = control.ANALYTICS_ONLY_SERVICES if analytics else control.CURRENT_APPLICATION_FIVE_SERVICES
-    if current5 or analytics:
+    images, provider_raw, provider_raws = {}, None, {}
+    services = control.REPORT_MODEL_SERVICES if reports_model else control.ANALYTICS_ONLY_SERVICES if analytics else control.CURRENT_APPLICATION_FIVE_SERVICES
+    if reports_model:
+        for service in services:
+            provider_path = config['providerPath'][service]
+            assert isinstance(provider_path, str) and provider_path, 'Original provider SDK path required.'
+            provider_raws[service] = Path(provider_path).read_bytes()
+            provider = json.loads(provider_raws[service])
+            pin = control.REPORT_MODEL_IMAGE_PINS[service]
+            assert sha(provider_raws[service]) == pin['nativeSha256'] and provider['id'] == pin['buildId'], 'Exact original Reports image SDK bytes required.'
+            assert provider['source']['connectedRepository']['revision'] == pin['sourceRevision'] and [step['id'] for step in provider['steps']] == pin['stepIds'], 'Reports image source or recipe changed.'
+            matches = [image for image in provider['results']['images'] if image['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
+            assert len(matches) == 1 and matches[0]['digest'] == pin['digest'], 'Exact Reports image digest required.'
+            images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': pin['sourceRevision'], 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raws[service]), 'qualifiedStepIds': pin['stepIds'].copy(), 'qualifiedImageServices': [service]}
+            control.reports_model_image_provenance(service, images[service])
+            control.validate_scoped_native(provider, pin['buildId'], pin['stepIds'], pin['sourceRevision'], {service: images[service]})
+    elif current5 or analytics:
         provider_raw = Path(config['providerPath']).read_bytes()
         provider = json.loads(provider_raw)
         anchor = (control.ANALYTICS_ROLLBACK_SOURCE if provider['id'] == control.ANALYTICS_ROLLBACK_BUILD_ID else control.ANALYTICS_ONLY_SOURCE) if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
@@ -147,7 +164,7 @@ def prepare_scoped_runtime(config, output):
             assert len(matches) == 1
             images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': anchor, 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': image_steps, 'qualifiedImageServices': services.copy()}
         control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images, analytics_only=analytics)
-    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.ANALYTICS_ONLY_SLOTS if analytics else control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
+    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.REPORT_MODEL_SLOTS if reports_model else control.ANALYTICS_ONLY_SLOTS if analytics else control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
     if dashboard:
         rows = []
         for name in control.SCOPED_TEMPLATE_NAMES:
@@ -171,9 +188,11 @@ def prepare_scoped_runtime(config, output):
             text = text.replace(expression, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + images['api-gateway']['fromDigest'], 1)
         after = text.encode()
         runtime['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'data': base64.b64encode(after).decode()}}
+    if reports_model:
+        assert control.reports_model_runtime(runtime), 'Exact Reports model runtime required.'
     control.validate_scoped_runtime(runtime, profile, repo)
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
     guard = control.scoped_runtime_guard(profile)
     files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
     files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')
@@ -190,7 +209,7 @@ def prepare_scoped_runtime(config, output):
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     if current5 or analytics:
         for service in services:
-            files['qualified-build.' + service + '.original.json'] = provider_raw
+            files['qualified-build.' + service + '.original.json'] = provider_raws[service] if reports_model else provider_raw
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
     capsule = encoded({'kind': 'qualified-scoped-runtime-capsule-members-v1', 'executorRevision': head, 'files': members})
     files['capsule-manifest.json'] = capsule

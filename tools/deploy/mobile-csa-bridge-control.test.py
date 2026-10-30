@@ -3767,6 +3767,69 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             result['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': 'templates/keycloak-prod-bootstrap.yaml', 'beforeSha256': control.digest(before), 'afterSha256': control.digest(after.encode()), 'data': base64.b64encode(after.encode()).decode()}}
         return result
 
+    def reports_runtime(self):
+        runtime = self.runtime(False)
+        runtime['baselineRevision'] = 229
+        runtime['lease']['issuedAt'] = '2026-10-30T07:20:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T08:45:00Z'
+        runtime['images'] = {service: {
+            'fromDigest': 'sha256:' + '1' * 64, 'toDigest': pin['digest'],
+            'imageSourceRevision': pin['sourceRevision'], 'qualifiedBuildId': pin['buildId'],
+            'qualifiedBuildSha256': pin['nativeSha256'], 'qualifiedStepIds': pin['stepIds'].copy(),
+            'qualifiedImageServices': [service],
+        } for service, pin in control.REPORT_MODEL_IMAGE_PINS.items()}
+        runtime['slots'] = copy.deepcopy(control.REPORT_MODEL_SLOTS)
+        return runtime
+
+    def test_reports_closed_three_uses_independent_exact_native_tuples_and_five_slots(self):
+        runtime = self.reports_runtime()
+        self.assertTrue(control.reports_model_runtime(runtime))
+        self.assertIs(control.validate_scoped_runtime(runtime, 'current-application-five', self.repo), runtime)
+        self.assertEqual(set(runtime['images']), {'web', 'api-gateway', 'reports-service'})
+        self.assertEqual(len(runtime['slots']), 5)
+        self.assertEqual(len({image['qualifiedBuildId'] for image in runtime['images'].values()}), 3)
+        self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
+        self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
+        self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
+        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (10, 45))
+
+    def test_reports_closed_three_rejects_partial_extra_foreign_tuples_and_slots(self):
+        mutations = [lambda r: r['images'].pop('web'),
+                     lambda r: r['images'].update({'analytics-service': copy.deepcopy(r['images']['web'])}),
+                     lambda r: r['slots'].pop(),
+                     lambda r: r['slots'].append(copy.deepcopy(control.ANALYTICS_ONLY_SLOTS[0]))]
+        for service in control.REPORT_MODEL_SERVICES:
+            for key, value in [('imageSourceRevision', 'f' * 40), ('qualifiedBuildId', '00000000-0000-4000-8000-000000000000'),
+                               ('qualifiedBuildSha256', 'f' * 64), ('toDigest', 'sha256:' + 'f' * 64),
+                               ('qualifiedStepIds', ['unqualified-step']), ('qualifiedImageServices', [service, 'analytics-service'])]:
+                mutations.append(lambda r, s=service, k=key, v=value: r['images'][s].update({k: v}))
+        for mutate in mutations:
+            bad = self.reports_runtime()
+            mutate(bad)
+            with self.subTest(images=sorted(bad['images']), slots=len(bad['slots'])):
+                with self.assertRaises(ValueError):
+                    control.validate_scoped_runtime(bad, 'current-application-five', self.repo)
+
+    def test_reports_deadline_does_not_extend_historical_five_or_accept_a_longer_lease(self):
+        runtime = self.reports_runtime()
+        runtime['lease']['issuedAt'] = '2026-10-30T07:30:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T09:00:00Z'
+        control.validate_scoped_runtime(runtime, 'current-application-five', self.repo)
+        late = copy.deepcopy(runtime)
+        late['lease']['issuedAt'] = '2026-10-30T07:30:01Z'
+        late['lease']['expiresAt'] = late['expiresAt'] = '2026-10-30T09:00:01Z'
+        with self.assertRaisesRegex(ValueError, 'WINDOW'):
+            control.validate_scoped_runtime(late, 'current-application-five', self.repo)
+        old = self.runtime(False)
+        old['lease'] = copy.deepcopy(runtime['lease'])
+        old['expiresAt'] = runtime['expiresAt']
+        with self.assertRaisesRegex(ValueError, 'WINDOW'):
+            control.validate_scoped_runtime(old, 'current-application-five', self.repo)
+        long = self.reports_runtime()
+        long['lease']['issuedAt'] = '2026-10-30T07:00:00Z'
+        with self.assertRaisesRegex(ValueError, 'LEASE'):
+            control.validate_scoped_runtime(long, 'current-application-five', self.repo)
+
     def test_two_closed_runtime_profiles_and_current_five_slots(self):
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             runtime = self.runtime(dashboard)
