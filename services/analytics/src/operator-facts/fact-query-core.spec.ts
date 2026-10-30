@@ -264,13 +264,68 @@ describe('pure operator fact query core', () => {
     const original = s.coverage.getMockImplementation()!;
     s.coverage.mockImplementation(async (range) =>
       range.fromInclusive < baselineAt ? null : original(range));
+    s.latestCrossing.mockImplementation(async range=>({range,
+      observedAt:'2026-09-06T07:00:30.000Z',entryDelta:3,exitDelta:1,
+      methodVersion:'operator-first.exact-crossing.v2'}));
     const approved = { ...approval(s.owner), openingBaseline: { value: 10, asOf: baselineAt } };
     const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), approved);
     expect(result.entries).toMatchObject({ status: 'unavailable', value: null });
     expect(result.mallEstimate).toMatchObject({ status: 'available', value: 12, observedAt: cutoff });
+    expect(result.latestEntries).toMatchObject({status:'available',value:3});
+    expect(result.latestExits).toMatchObject({status:'available',value:1});
     expect(s.totals).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       fromInclusive: baselineAt, toExclusive: cutoff,
     }));
+  });
+  it('shows qualified recent movement and its recorded directional zero without a baseline or full-day coverage',async()=>{
+    const cutoff='2026-09-06T07:00:45.000Z',recent='2026-09-06T07:00:30.000Z';
+    const s=setup(authority(),()=>now,limits,[],cutoff),original=s.coverage.getMockImplementation()!;
+    s.coverage.mockImplementation(async range=>range.fromInclusive<recent?null:original(range));
+    s.latestCrossing.mockImplementation(async range=>({range,observedAt:recent,entryDelta:0,exitDelta:1,methodVersion:'operator-first.exact-crossing.v2'}));
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),null);
+    expect(result.latestEntries).toMatchObject({status:'available',value:0,observedAt:recent});
+    expect(result.latestExits).toMatchObject({status:'available',value:1,observedAt:recent});
+    expect(result.entries.status).toBe('unavailable');expect(result.exits.status).toBe('unavailable');
+    expect(result.mallEstimate.status).toBe('unavailable');
+    expect(s.coverage).toHaveBeenCalledWith(expect.objectContaining({fromInclusive:recent,toExclusive:cutoff}));
+  });
+  it('does not expose a latest movement whose candidate-to-cutoff interval crosses an unknown gap',async()=>{
+    const cutoff='2026-09-06T07:00:45.000Z',gapEnd='2026-09-06T07:00:20.000Z';
+    const s=setup(authority(),()=>now,limits,[],cutoff),original=s.coverage.getMockImplementation()!;
+    s.coverage.mockImplementation(async range=>range.fromInclusive<gapEnd?null:original(range));
+    s.latestCrossing.mockImplementation(async range=>({range,observedAt:'2026-09-06T07:00:10.000Z',entryDelta:3,exitDelta:1,methodVersion:'operator-first.exact-crossing.v2'}));
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),null);
+    unavailable(result.latestEntries,'crossing_coverage_missing');unavailable(result.latestExits,'crossing_coverage_missing');
+  });
+  it.each(['store','query_limit','unsafe_total','missing','delta','time','malformed-time','coverage'])(
+    'isolates a failed latest movement (%s) from valid daily totals and inside estimate',async kind=>{
+      const s=setup();
+      if(kind==='store')s.latestCrossing.mockRejectedValue(new Error('private datastore details'));
+      else if(kind==='query_limit'||kind==='unsafe_total')s.latestCrossing.mockRejectedValue({code:kind});
+      else if(kind==='missing')s.latestCrossing.mockResolvedValue(null);
+      else s.latestCrossing.mockImplementation(async range=>({range,observedAt:kind==='time'?range.toExclusive:kind==='malformed-time'?'invalid-date':'2026-09-06T07:00:30.000Z',entryDelta:kind==='delta'?-1:3,exitDelta:1,methodVersion:'operator-first.exact-crossing.v2'}));
+      if(kind==='coverage'){
+        const original=s.coverage.getMockImplementation()!;
+        s.coverage.mockImplementation(async range=>{if(range.fromInclusive==='2026-09-06T07:00:30.000Z')throw new Error('private coverage failure');return original(range);});
+      }
+      const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),approval(s.owner));
+      expect(result.latestEntries.status).toBe('unavailable');expect(result.latestExits.status).toBe('unavailable');
+      expect(result.entries).toMatchObject({status:'available',value:3});expect(result.exits).toMatchObject({status:'available',value:1});
+      expect(result.mallEstimate.status).toBe('available');expect(JSON.stringify(result)).not.toContain('private');
+    });
+  it('keeps latest range tenant and assignment mismatches as trust-boundary failures',async()=>{
+    for(const foreign of [{tenantId:'foreign'},{assignments:[{cameraId:'foreign',boundaryId:'door-1'}]}]){
+      const s=setup();s.latestCrossing.mockImplementation(async range=>({range:{...range,...foreign},observedAt:'2026-09-06T07:00:30.000Z',entryDelta:3,exitDelta:1,methodVersion:'operator-first.exact-crossing.v2'}));
+      await expect(s.core.currentCrossings(s.owner,targetWithBoundary(),null)).rejects.toMatchObject({code:'scope_mismatch'});
+    }
+  });
+  it('preserves latest source authorization failures even when full-day coverage is missing', async () => {
+    const s = setup();
+    s.coverage.mockResolvedValue(null);
+    s.latestCrossing.mockRejectedValue({ code: 'forbidden' });
+    await expect(s.core.currentCrossings(s.owner, targetWithBoundary(), null))
+      .rejects.toMatchObject({ code: 'forbidden' });
+    expect(s.totals).not.toHaveBeenCalled();
   });
   it('rejects stale calibration readings while allowing the applied version', async () => {
     const s = setup();
@@ -679,7 +734,7 @@ describe('pure operator fact query core', () => {
     expect(recovered.entries).toMatchObject({ status: 'available', value: 3 });
     expect(recovered.exits).toMatchObject({ status: 'available', value: 1 });
     expect(recovered.mallEstimate).toMatchObject({ status: 'available', value: 232 });
-    expect(afterRestart.totals).toHaveBeenCalledTimes(1);
+    expect(afterRestart.totals.mock.calls.filter(([, range])=>range.fromInclusive==='2026-09-06T01:30:00.000Z')).toHaveLength(1);
     expect(afterRestart.seal).not.toHaveBeenCalled();
 
     const nextRollover = setup(owner, () => new Date('2026-09-07T01:30:00.000Z'), limits, durable);

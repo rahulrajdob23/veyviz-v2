@@ -657,8 +657,9 @@ export class FactQueryCore {
       window.timePolicyVersion,
       'crossing_coverage_time_invalid',
     );
+    const latestMovement = await this.latestMovement(owner, set, range, window);
     if (exact.status === 'unavailable') {
-      const partial = unavailable(exact.reason, exact.state);
+      const partial = { ...unavailable(exact.reason, exact.state), ...latestMovement };
       const baseline = approved?.openingBaseline;
       if (this.estimateReason(approved) || !baseline ||
         instant(baseline.asOf) < instant(window.startInclusive) ||
@@ -695,39 +696,6 @@ export class FactQueryCore {
       methodVersion: exact.methodVersion,
       exactness: 'exact_post_cutover',
     };
-    let latest: LatestCrossingObservation | null;
-    try {
-      latest = await this.ports.latestCrossing.read(range);
-    } catch (error) {
-      const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-      if (code === 'forbidden') fail('forbidden');
-      return unavailable(
-        code === 'query_limit'
-          ? 'crossing_aggregate_limit'
-          : code === 'unsafe_total'
-            ? 'crossing_total_out_of_range'
-            : 'crossing_store_unavailable',
-      );
-    }
-    if (latest) {
-      if (
-        latest.range.tenantId !== range.tenantId ||
-        latest.range.fromInclusive !== range.fromInclusive ||
-        latest.range.toExclusive !== range.toExclusive ||
-        !samePairs(latest.range.assignments, range.assignments)
-      )
-        fail('scope_mismatch');
-      if (
-        !count(latest.entryDelta) ||
-        !count(latest.exitDelta) ||
-        instant(latest.observedAt) < instant(range.fromInclusive) ||
-        instant(latest.observedAt) >= instant(range.toExclusive)
-      )
-        return unavailable('latest_crossing_invalid');
-      this.id(latest.methodVersion);
-    } else if (totals.acceptedEvents > 0) {
-      return unavailable('latest_crossing_missing');
-    }
     const totalEntries = this.fact(
       owner,
       boundaryScope,
@@ -750,55 +718,6 @@ export class FactQueryCore {
       window,
       source,
     );
-    const latestSource: Source | null = latest
-      ? { ...source, methodVersion: latest.methodVersion }
-      : null;
-    const latestEntries = latest
-      ? this.fact(
-          owner,
-          boundaryScope,
-          'entry_crossings',
-          latest.entryDelta,
-          null,
-          'good',
-          latest.observedAt,
-          window,
-          latestSource,
-        )
-      : this.fact(
-          owner,
-          boundaryScope,
-          'entry_crossings',
-          null,
-          'latest_crossing_missing',
-          'unknown',
-          null,
-          window,
-          null,
-        );
-    const latestExits = latest
-      ? this.fact(
-          owner,
-          boundaryScope,
-          'exit_crossings',
-          latest.exitDelta,
-          null,
-          'good',
-          latest.observedAt,
-          window,
-          latestSource,
-        )
-      : this.fact(
-          owner,
-          boundaryScope,
-          'exit_crossings',
-          null,
-          'latest_crossing_missing',
-          'unknown',
-          null,
-          window,
-          null,
-        );
     let reason = this.estimateReason(approved);
     if (!reason && approved?.openingBaseline &&
       instant(approved.openingBaseline.asOf) > instant(asOf))
@@ -847,8 +766,7 @@ export class FactQueryCore {
     if (!reason) estimateState = 'good';
     return {
       window,
-      latestEntries,
-      latestExits,
+      ...latestMovement,
       entries: totalEntries,
       exits: totalExits,
       mallEstimate: this.fact(
@@ -862,6 +780,51 @@ export class FactQueryCore {
         window,
         { ...source, methodVersion: 'operator-facts.confirmed-exterior-balance.v1' },
       ),
+    };
+  }
+
+  private async latestMovement(owner: FactReadAuthority, set: BoundarySet, range: CrossingRange, window: Window) {
+    const scope: Scope = { kind: 'boundary', id: set.id, label: set.label };
+    const missing = (reason: string, state: Quality = 'unknown') => ({
+      latestEntries: this.fact(owner, scope, 'entry_crossings', null, reason, state, null, window, null),
+      latestExits: this.fact(owner, scope, 'exit_crossings', null, reason, state, null, window, null),
+    });
+    let latest: LatestCrossingObservation | null;
+    try {
+      latest = await this.ports.latestCrossing.read(range);
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+      if (code === 'forbidden') fail('forbidden');
+      return missing(code === 'query_limit' ? 'crossing_aggregate_limit' :
+        code === 'unsafe_total' ? 'crossing_total_out_of_range' : 'crossing_store_unavailable');
+    }
+    if (!latest) return missing('latest_crossing_missing');
+    if (!latest.range || !Array.isArray(latest.range.assignments) ||
+        latest.range.tenantId !== range.tenantId ||
+        latest.range.fromInclusive !== range.fromInclusive ||
+        latest.range.toExclusive !== range.toExclusive ||
+        !samePairs(latest.range.assignments, range.assignments)) fail('scope_mismatch');
+    let observedAt: number;
+    try {
+      observedAt = instant(latest.observedAt);
+      this.id(latest.methodVersion);
+    } catch {
+      return missing('latest_crossing_invalid');
+    }
+    if (!count(latest.entryDelta) || !count(latest.exitDelta) ||
+        observedAt < instant(range.fromInclusive) || observedAt >= instant(range.toExclusive))
+      return missing('latest_crossing_invalid');
+    // A recent movement needs its own covered suffix, independently of full-day totals or a balance.
+    const evidence = await this.exactTotals(owner, set, { ...range, fromInclusive: latest.observedAt },
+      window.timePolicyVersion, 'crossing_coverage_time_invalid');
+    if (evidence.status === 'unavailable') return missing(evidence.reason, evidence.state);
+    const source: Source = { perimeterOrBoundaryIds: set.assignments.map(row => row.boundaryId),
+      methodVersion: latest.methodVersion, exactness: 'exact_post_cutover' };
+    return {
+      latestEntries: this.fact(owner, scope, 'entry_crossings', latest.entryDelta, null, 'good',
+        latest.observedAt, window, source),
+      latestExits: this.fact(owner, scope, 'exit_crossings', latest.exitDelta, null, 'good',
+        latest.observedAt, window, source),
     };
   }
 
