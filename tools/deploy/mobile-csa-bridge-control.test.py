@@ -3834,7 +3834,7 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
         self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
         self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
         self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
-        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (16, 9))
+        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (18, 19))
 
     def test_reports_closed_three_rejects_partial_extra_foreign_tuples_and_slots(self):
         mutations = [lambda r: r['images'].pop('web'),
@@ -3904,22 +3904,22 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
     def test_analytics_renewal_keeps_other_profile_caps_and_finite_lease(self):
-        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc))
+        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 18, 19, 58, tzinfo=datetime.timezone.utc))
         runtime = self.analytics_runtime()
-        runtime['lease']['issuedAt'] = '2026-10-30T14:40:19Z'
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:19Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T16:50:58Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:58Z'
         self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:20Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:59Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:19Z'
-        runtime['lease']['issuedAt'] = '2026-10-30T14:38:19Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T18:19:58Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T16:48:58Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_FINITE_LEASE_REQUIRED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             other = self.runtime(dashboard)
-            other['lease']['issuedAt'] = '2026-10-30T14:40:19Z'
-            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T16:09:19Z'
+            other['lease']['issuedAt'] = '2026-10-30T16:50:58Z'
+            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T18:19:58Z'
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(other, profile, self.repo)
 
