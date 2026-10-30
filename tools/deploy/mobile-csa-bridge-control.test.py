@@ -3644,15 +3644,15 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = '''test "cccfc2b3bed39d6799296630cd795954c6626a48" != "REQUIRED_SOURCE_REVISION"
+    ANALYTICS_PROVENANCE_SCRIPT = '''test "807fec221e85cac04dbef38091a2f099ee411a8b" != "REQUIRED_SOURCE_REVISION"
 test "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"
 case "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in
   projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;
   *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;
 esac
 set -o pipefail
-git rev-parse HEAD | grep --fixed-strings --line-regexp 'cccfc2b3bed39d6799296630cd795954c6626a48'
-git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '299a9f798ef4c07a703134a8489c9667d048efdd'
+git rev-parse HEAD | grep --fixed-strings --line-regexp '807fec221e85cac04dbef38091a2f099ee411a8b'
+git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '2be66cc785bccbffce803b145a4db38ef4603bdb'
 printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038' 'cloudbuild.images.yaml' | sha256sum --check --strict
 '''
     def setUp(self):
@@ -3688,7 +3688,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         target = control.ANALYTICS_ROLLBACK_DIGEST if restore else control.ANALYTICS_ONLY_DIGEST
         proof = self.ANALYTICS_PROVENANCE_SCRIPT
         if restore:
-            proof = proof.replace(control.ANALYTICS_ONLY_SOURCE, control.ANALYTICS_ROLLBACK_SOURCE).replace('299a9f798ef4c07a703134a8489c9667d048efdd', 'd633325d06debcce8f130caaf4eab113a4664727')
+            proof = proof.replace(control.ANALYTICS_ONLY_SOURCE, control.ANALYTICS_ROLLBACK_SOURCE).replace('2be66cc785bccbffce803b145a4db38ef4603bdb', '299a9f798ef4c07a703134a8489c9667d048efdd')
         native = self.native(source, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:fixture', 'digest': target}])
         native['id'] = control.ANALYTICS_ROLLBACK_BUILD_ID if restore else control.ANALYTICS_ONLY_BUILD_ID
         native.pop('substitutions')
@@ -4020,7 +4020,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             admission = json.loads((output / 'admission.actual.json').read_bytes())
             request = json.loads((output / 'cloud-request.actual.json').read_bytes())
             self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
-            self.assertEqual(request['timeout'], '4800s')
+            self.assertEqual(request['timeout'], '2700s' if analytics else '4800s')
             self.assertEqual(admission['imageUpdate']['profile'], profile)
             if analytics:
                 self.assertEqual(set(admission['imageUpdate']['images']), {'analytics-service'})

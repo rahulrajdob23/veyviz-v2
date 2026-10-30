@@ -197,7 +197,7 @@ def prepare_scoped_runtime(config, output):
         assert control.reports_model_runtime(runtime), 'Exact Reports model runtime required.'
     control.validate_scoped_runtime(runtime, profile, repo)
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.ANALYTICS_ONLY_RESERVE_SECONDS if analytics else control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
     guard = control.scoped_runtime_guard(profile)
     files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
     files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')
@@ -235,7 +235,7 @@ def prepare_scoped_runtime(config, output):
     source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + profile + '-' + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
     assert request['serviceAccount'] == control.SCOPED_STAGING_ACCOUNT
-    request.update(source=source, timeout='4800s', tags=[profile])
+    request.update(source=source, timeout='2700s' if analytics else '4800s', tags=[profile])
     request['steps'][0].update(id='verify-scoped-runtime-source', args=['/workspace/verify-source.py', sha(capsule), archive_sha])
     environment = [e for e in request['steps'][2].get('env', []) if not e.startswith('EXPECTED_CAPSULE_MANIFEST_SHA256=')] + ['EXPECTED_CAPSULE_MANIFEST_SHA256=' + sha(capsule)]
     request['steps'][3].update(id='guard-and-update-' + profile, args=['/workspace/guard-scoped-runtime.py'], env=environment)
