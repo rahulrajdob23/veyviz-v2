@@ -89,8 +89,10 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
-  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
-    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
+  coverage.contiguousThrough = jest.fn(async (range) => {
+    const through = range.toExclusive < cutoff ? range.toExclusive : cutoff;
+    return await coverage.read({ ...range, toExclusive: through }) ? through : null;
+  });
   const requestCoverage = { latest: coverage.latest, read: coverage.read, times: coverage.times, contiguousThrough: coverage.contiguousThrough };
   const forRead = jest.fn().mockReturnValue(requestCoverage);
   coverage.forRead = forRead;
@@ -415,8 +417,10 @@ it('reconstructs a bounded recent window after an older approved baseline and da
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
-  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
-    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
+  coverage.contiguousThrough = jest.fn(async (range) => {
+    const through = range.toExclusive < cutoff ? range.toExclusive : cutoff;
+    return await coverage.read({ ...range, toExclusive: through }) ? through : null;
+  });
   const totals = jest.fn().mockResolvedValue({
     acceptedEvents: 0,
     entryCrossings: 0,
