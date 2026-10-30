@@ -15,6 +15,80 @@ function report() {
   } as unknown as Parameters<typeof buildReportEvidencePackage>[0];
 }
 
+function businessReport() {
+  const input = report();
+  input.reportBusinessAnalysis = {
+    schemaVersion: 'report.business.v1', purpose: 'Understand entrance demand.', syntheticTestData: true,
+    configurationAsOf: '2026-10-30T04:00:00.000Z', sections: [{ id: 'entrance', title: 'Entrance activity',
+      question: 'When did demand rise?', summary: 'Activity rose in the observed intervals.', configured: 'configured', status: 'partial',
+      configurationRefs: ['configuration-a'], metrics: [{ label: 'Observed entries', value: '20', unit: 'entries', timeBasis: 'observed_report_intervals' }],
+      comparison: { status: 'unavailable', label: 'Prior period', reason: 'Verified prior history is missing; no percentage change is established.' },
+      findings: [{ title: 'Observed rise', statement: 'The final observed interval recorded 20 entries.', evidenceIds: ['finding-a'] }],
+      coverage: { statement: 'One interval is missing.', cameraHealth: 'Historic camera availability is unknown.', changes: [],
+        missingPeriods: [{ from: Date.parse('2026-10-30T03:00:00Z'), to: Date.parse('2026-10-30T03:15:00Z') }] },
+      series: [{ label: 'Entrance', unit: 'entries', points: [{ from: 1, to: 2, value: 20 }] }],
+    }, { id: 'vehicles', title: 'Unconfigured vehicle module', question: 'Vehicle demand?', summary: 'Unconfigured diagnostic dump',
+      configured: 'not_configured', status: 'unavailable', metrics: [{ label: 'Irrelevant zero', value: '0', timeBasis: 'none' }], findings: [],
+      coverage: { statement: 'Unconfigured', cameraHealth: 'Unused', changes: [] } }],
+    incidents: [{ id: 'incident-a', when: Date.parse('2026-10-30T03:30:00Z'), where: 'Entrance', type: 'Possible obstruction',
+      what: 'A detection requires review; physical tamper is not established.', state: 'Recovery unknown', evidenceIds: ['incident-evidence'], recordingAvailable: false }],
+    actions: [{ text: 'Review the entrance obstruction before interpreting the gap.', evidenceIds: ['finding-a'] }],
+    continuity: { status: 'unavailable', statement: 'Earlier recommendation status is unknown.' }, limitations: ['Entrance observations cannot represent other areas.'],
+  };
+  return input;
+}
+
+describe('REPORT-P1-002 business evidence catalogue', () => {
+  it('supplies configured business findings without legacy module zeros or diagnostics', () => {
+    const result = buildReportEvidencePackage(businessReport());
+    const text = Object.values(result.catalogue).join(' ');
+    expect(text).toContain('Understand entrance demand.');
+    expect(text).toContain('Observed entries: 20 entries');
+    expect(text).toContain('Historic camera availability is unknown.');
+    expect(text).toContain('Verified prior history is missing; no percentage change');
+    expect(text).toContain('2026-10-30T03:00:00.000Z to 2026-10-30T03:15:00.000Z');
+    expect(text).toContain('synthetic test data');
+    expect(text).toContain('physical tamper is not established');
+    expect(text).not.toMatch(/Irrelevant zero|Unconfigured diagnostic dump|Recorded vehicle visits/);
+    expect(Object.keys(result.catalogue).every(id => id.startsWith('B-'))).toBe(true);
+    expect(result.coverage.sources).toHaveLength(1);
+    expect(result.coverage.facts['B-section-0-metric-0']).toMatchObject({ unit: 'entries', timeBasis: 'observed_report_intervals', status: 'partial' });
+    expect(result.modelContext.scope).toEqual(businessReport().siteFacts!.scope);
+    expect(result.modelContext.timezone).toBe('UTC');
+    expect(result.coverage.mandatoryFactIds).toHaveLength(3);
+  });
+
+  it('binds all frozen period data and requires an exact catalogue receipt', () => {
+    const input = businessReport();
+    const { coverage } = buildReportEvidencePackage(input);
+    const receipt = { modelId: 'lfm3', snapshotHash: coverage.snapshotHash, processedFactIds: coverage.expectedFactIds, factIds: ['B-purpose'] };
+    expect(validateReportModelReceipt(coverage, receipt)).toEqual(expect.arrayContaining(coverage.mandatoryFactIds));
+    expect(() => validateReportModelReceipt(coverage, { ...receipt, processedFactIds: coverage.expectedFactIds.slice(1) })).toThrow();
+    input.reportBusinessAnalysis!.sections[0].series![0].points[0].value = 21;
+    expect(buildReportEvidencePackage(input).coverage.snapshotHash).not.toBe(coverage.snapshotHash);
+  });
+
+  it('accepts only actions grounded in owned findings, configuration or incidents', () => {
+    for (const evidenceId of ['finding-a', 'configuration-a', 'incident-a', 'incident-evidence']) {
+      const input = businessReport(); input.reportBusinessAnalysis!.actions[0].evidenceIds = [evidenceId];
+      expect(buildReportEvidencePackage(input).catalogue['B-action-0']).toContain('Review the entrance');
+    }
+    for (const evidenceIds of [[], ['invented'], ['finding-a', 'invented']]) {
+      const input = businessReport(); input.reportBusinessAnalysis!.actions[0].evidenceIds = evidenceIds;
+      expect(() => buildReportEvidencePackage(input)).toThrow('analysis-owned evidence');
+    }
+  });
+
+  it('preserves the legacy package when business analysis is absent', () => {
+    const input = report();
+    const before = buildReportEvidencePackage(input);
+    input.reportBusinessAnalysis = undefined;
+    expect(buildReportEvidencePackage(input)).toEqual(before);
+    expect(before.catalogue['C-003']).toContain(': 0.');
+    expect(before.catalogue['B-purpose']).toBeUndefined();
+  });
+});
+
 describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
   it('preserves real zero and unknown separately and keeps every catalogue item accounted', () => {
     const result = buildReportEvidencePackage(report());

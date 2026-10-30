@@ -95,6 +95,8 @@ import {adaptDailyDetectionForecast,forecastHistoryWindow,REPORT_FORECAST_HISTOR
 import type {DailyDetectionForecast} from './report-forecast';
 import { buildReportCameraHistory, type ReportCameraHistory } from './report-camera-history';
 import { readReportCameraHistory } from './report-camera-history-owner';
+import { readReportBusinessAnalysis } from './report-business-analysis';
+import { ReportBusinessAnalysisSchema } from '@veyviz/shared/dist/domain/report-business';
 import { buildReportEvidencePackage, validateReportModelReceipt, type ReportDataCoverage } from './report-evidence-package';
 
 type SiteScope = {
@@ -2271,8 +2273,21 @@ export class ReportsService implements OnModuleDestroy {
       events: historyRead.events, coverage: historyRead.coverage});
     cameraHistory.limitations.push(historyRead.reason);
     if (historyRead.status === 'unavailable') cameraHistory.status = 'unavailable';
+    const reportBusinessAnalysis = ReportBusinessAnalysisSchema.parse(await this.timeFactStage('business-analysis', () => readReportBusinessAnalysis({
+      scope: { ...historyScope, timezone: context.timezone, capturedAt: template.meta.generatedAt },
+      cameras: [...(authoritative?.keys ?? [])].map(([cameraId, aliases]) => ({
+        cameraId, registryId: cameraId, aliases: [...aliases],
+        label: scope.cameras.find(camera => camera.cameraId === cameraId)?.name ?? cameraId,
+      })),
+      operatorFacts, incidentFacts, cameraHistory, locale: i18n.locale, testReplay: reportTestReplay,
+    }, async (owner, command, payload) => owner === 'analytics'
+      ? firstValueFrom(this.analyticsOwnerClient().send({ cmd: command }, {
+          ...payload, internalToken: this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']),
+        }).pipe(timeout(3_000)))
+      : this.readSiteOwner(owner, command, payload))));
     const templateWithOperatorFacts = Object.assign(template, {
       reportPresentationVersion: 'plain-v1' as const,
+      reportBusinessAnalysis,
       cameraHistory,
       cameraLabels: Object.fromEntries(scope.cameras.filter(camera => camera.name?.trim()).map(camera => [camera.cameraId, camera.name!.trim()])),
       operatorFacts,
@@ -2303,7 +2318,10 @@ export class ReportsService implements OnModuleDestroy {
     const caveat = coverage.status === 'partial' ? (i18n.locale === 'ar'
       ? 'بعض المصادر غير مكتملة؛ راجع حدود البيانات في هذا التقرير.' : 'Some sources are incomplete; see this report’s data limits.') : '';
     const overviewIds = [...new Set([...coverage.mandatoryFactIds, ...Object.keys(catalogue).filter(id => id.startsWith('C-')).slice(0, 4)])];
-    stableTemplate.summary.text = [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
+    stableTemplate.summary.text = stableTemplate.reportBusinessAnalysis
+      ? stableTemplate.reportBusinessAnalysis.sections.filter(section => section.configured === 'configured')
+          .slice(0, 3).map(section => section.summary).join(' ') || stableTemplate.reportBusinessAnalysis.purpose
+      : [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
       (i18n.locale === 'ar' ? 'الحقائق الموثقة غير متاحة لهذا التقرير.' : 'Checked facts are unavailable for this report.');
     stableTemplate.reportFactCatalogue = catalogue;
     // Bind the actual frozen fallback narrative and all chart/history data before adding its receipt.

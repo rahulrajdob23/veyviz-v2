@@ -61,8 +61,71 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+function buildBusinessEvidencePackage(report: Report) {
+  const business = report.reportBusinessAnalysis!;
+  const catalogue: Record<string, string> = {};
+  const facts: ReportDataCoverage['facts'] = {};
+  const sections = business.sections.filter(section => section.configured === 'configured');
+  const add = (id: string, text: string, unit: string, timeBasis: string, status = 'available') => {
+    catalogue[id] = text;
+    facts[id] = { sourceId: 'business', unit, timeBasis, status };
+  };
+  add('B-purpose', business.purpose, 'business_purpose', 'report_window');
+  add('B-test-data', business.syntheticTestData ? 'This report uses synthetic test data.'
+    : 'This report is not marked as synthetic test data.', 'data_classification', 'report_window');
+  const partial = sections.some(section => section.status !== 'available') || business.limitations.length > 0;
+  add('B-coverage', sections.length
+    ? `${sections.length} configured business sections apply to this report scope; ${sections.filter(section => section.status !== 'available').length} have incomplete coverage. Available observations do not fill missing periods.`
+    : 'No configured business measurement is available for this scope.', 'coverage', 'report_window', partial || !sections.length ? 'partial' : 'available');
+  const ownedEvidence = new Set(sections.flatMap(section => [
+    ...(section.configurationRefs ?? []), ...section.findings.flatMap(finding => finding.evidenceIds),
+  ]).concat(business.incidents.flatMap(incident => [incident.id, ...incident.evidenceIds])));
+  for (const [index, section] of sections.entries()) {
+    const prefix = `B-section-${index}`;
+    add(prefix, `${section.title} — ${section.question} ${section.summary}`, 'business_finding', 'report_window', section.status);
+    for (const [metricIndex, metric] of section.metrics.entries()) add(`${prefix}-metric-${metricIndex}`,
+      `${section.title} — ${metric.label}: ${metric.value}${metric.unit ? ` ${metric.unit}` : ''}.${metric.observedAt ? ` Observed: ${metric.observedAt}.` : ''}`,
+      metric.unit ?? 'reported_measurement', metric.timeBasis, section.status);
+    const comparison = section.comparison;
+    if (comparison?.status === 'available' && comparison.current && comparison.baseline && comparison.change) {
+      add(`${prefix}-comparison`, `${section.title} — ${comparison.label}: current ${comparison.current}; baseline ${comparison.baseline}; change ${comparison.change}.`,
+        'comparison', 'equivalent_periods', section.status);
+    } else if (comparison) add(`${prefix}-comparison-limit`, `${section.title} — ${comparison.label}: ${comparison.reason ?? 'An eligible baseline is unavailable; no change is established.'}`,
+      'coverage_limit', 'equivalent_periods', 'unavailable');
+    for (const [findingIndex, finding] of section.findings.entries()) add(`${prefix}-finding-${findingIndex}`,
+      `${section.title} — ${finding.title}: ${finding.statement}`, 'business_finding', 'report_window', section.status);
+    add(`${prefix}-coverage`, `${section.title}: ${section.coverage.statement} ${section.coverage.cameraHealth} ${section.coverage.changes.join(' ')}${section.coverage.missingPeriods?.length
+      ? ` Missing observation intervals: ${section.coverage.missingPeriods.map(period => `${new Date(period.from).toISOString()} to ${new Date(period.to).toISOString()}`).join('; ')}.` : ''}`,
+    'coverage_limit', 'report_window', section.status);
+  }
+  for (const [index, incident] of business.incidents.entries()) add(`B-incident-${index}`,
+    `${new Date(incident.when).toISOString()} — ${incident.where}: ${incident.type}. ${incident.what} ${incident.state}.${incident.lastObservedAt !== undefined ? ` Last observed: ${new Date(incident.lastObservedAt).toISOString()}.` : ''}${incident.recordingAvailable === undefined ? '' : incident.recordingAvailable ? ' Recording evidence is available.' : ' Recording evidence is unavailable.'}`,
+    'incident', 'event_time');
+  for (const [index, action] of business.actions.entries()) {
+    if (!action.evidenceIds.length || action.evidenceIds.some(id => !ownedEvidence.has(id))) {
+      throw new Error('Business report action requires analysis-owned evidence');
+    }
+    add(`B-action-${index}`, action.text, 'grounded_action', 'report_window');
+  }
+  add('B-continuity', business.continuity.statement, 'recommendation_continuity', 'prior_reports', business.continuity.status);
+  for (const [index, limitation] of business.limitations.entries()) add(`B-limit-${index}`, limitation, 'coverage_limit', 'report_window', 'partial');
+  const expectedFactIds = Object.keys(catalogue).sort();
+  const sources: ReportDataCoverage['sources'] = [{ id: 'business', owner: 'reports', adapterVersion: business.schemaVersion,
+    status: partial || !sections.length ? 'partial' : 'available', reason: 'Configured business measurements and evidence-backed findings for the selected report scope.',
+    capturedAt: business.configurationAsOf, timeBasis: 'report_window', factIds: expectedFactIds, excludedMetricKeys: [] }];
+  const snapshotHash = createHash('sha256').update(canonical({ template: report, catalogue, sources, facts })).digest('hex');
+  const coverage: ReportDataCoverage = { schemaVersion: 'report.coverage.v1', snapshotHash,
+    status: sources[0].status === 'available' ? 'complete' : 'partial', expectedFactIds,
+    mandatoryFactIds: ['B-coverage', 'B-test-data', ...(business.incidents.length ? ['B-incident-0'] : [])], sources, facts };
+  const modelContext = { schemaVersion: 'report.model-context.v1', scope: report.siteFacts?.scope,
+    timezone: report.meta.runContext?.timezone, generatedAt: report.meta.generatedAt, facts,
+    coverage: sources.map(({ id, status, capturedAt, dataThrough, timeBasis }) => ({ id, status, capturedAt, dataThrough, timeBasis })) };
+  return { catalogue, coverage, modelContext };
+}
+
 export function buildReportEvidencePackage(report: Report,
   adapters: readonly ReportFeatureAdapter[] = REPORT_FEATURE_ADAPTERS) {
+  if (report.reportBusinessAnalysis) return buildBusinessEvidencePackage(report);
   const registry = new Map<string, ReportFeatureAdapter>();
   for (const adapter of adapters) {
     if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(adapter.id) || registry.has(adapter.id) ||

@@ -8,10 +8,12 @@ import type { ReportCameraHistory } from './report-camera-history';
 import { REPORT_FEATURE_ADAPTERS, type ReportDataCoverage } from './report-evidence-package';
 import { isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
+import type { ReportBusinessAnalysis } from '@veyviz/shared/dist/domain/report-business';
 
 export type ReportCustomerData = ReportPdfData & {
   reportPresentationVersion?: 'plain-v1'; reportCoverage?: ReportDataCoverage;
   reportFactCatalogue?: Record<string, string>;
+  reportBusinessAnalysis?: ReportBusinessAnalysis;
   siteFacts?: SiteReportFacts; operatorFacts?: ReportOperatorFacts;
   incidentFacts?: ReportIncidentFacts; cameraHistory?: ReportCameraHistory;
   cameraLabels?: Record<string, string>;
@@ -28,6 +30,7 @@ export type ReportCustomerPresentation = {
   actions: Array<{ text: string; evidenceIds: string[] }>;
   outlook: { headers: string[]; rows: string[][]; note: string } | null;
   limitations: string[]; reportId: string; generatedAt: string; attachmentNotice: string;
+  business?: ReportBusinessAnalysis; timezone?: string; locale?: string;
 };
 
 export function usesCustomerReportPresentation(report: ReportPdfData): boolean {
@@ -48,6 +51,19 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
   };
   const duration = (ms: number) => ms > 0 && ms < 60_000 ? ar ? 'أقل من دقيقة' : 'Less than 1 min'
     : ar ? `${n(Math.round(ms / 60_000))} دقيقة` : `${n(Math.round(ms / 60_000))} min`;
+  if (report.reportBusinessAnalysis) {
+    return {
+      title: withTestReplay(ar ? 'تقرير الأعمال والعمليات' : 'Business and operations report', isTestReplay(report.meta)),
+      site: report.meta.siteName,
+      window: `${date(report.meta.dateFrom ?? report.meta.generatedAt)} – ${date(report.meta.dateTo ?? report.meta.generatedAt)} (${timezone})`,
+      overview: report.summary.text.trim(), business: report.reportBusinessAnalysis, timezone, locale:i18n.locale,
+      headings: { findings:'',other:'',activity:'',cameras:'',actions:'',outlook:'',limits:'' },
+      findings:[], activity:{headers:[],rows:[]}, otherFindings:{headers:[],rows:[]}, cameras:{headers:[],rows:[]},
+      actions:report.reportBusinessAnalysis.actions, outlook:null, limitations:report.reportBusinessAnalysis.limitations,
+      reportId:report.meta.reportId, generatedAt:date(report.meta.generatedAt),
+      attachmentNotice:ar ? 'أُرفق التقرير بصيغة PDF.' : 'The report PDF is attached.',
+    };
+  }
   const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   const facts = report.incidentFacts;
   const health = report.siteFacts?.sources.systemHealth;
@@ -227,6 +243,7 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
 export function renderReportCustomerHtml(presentation: ReportCustomerPresentation, options: {
   locale: string; direction: string; charts?: { hourlyFootfall?: string; occupancyCurve?: string; incidents?: string; incidentCaption?: string }; email?: boolean;
 }): string {
+  if (presentation.business) return renderBusinessReportHtml(presentation, options);
   const p = presentation;
   const escape = (value: unknown) => escapeHtml(String(value ?? ''));
   const table = (headers: string[], rows: string[][]) => `<table><thead><tr>${headers.map(value => `<th>${escape(value)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td dir="auto">${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -250,6 +267,7 @@ export function renderReportCustomerHtml(presentation: ReportCustomerPresentatio
 }
 
 export function reportCustomerText(p: ReportCustomerPresentation): string {
+  if (p.business) return businessReportText(p);
   return [p.title, p.site, p.window, p.overview,
     ...(p.findings.length ? [p.headings.findings, ...p.findings.map(row => `${row.label}: ${row.value}${row.note ? ` — ${row.note}` : ''}`)] : []),
     ...(p.activity.rows.length ? [p.headings.activity, ...p.activity.rows.map(row => row.filter(Boolean).join(' | '))] : []),
@@ -259,4 +277,134 @@ export function reportCustomerText(p: ReportCustomerPresentation): string {
     ...(p.outlook ? [p.headings.outlook, ...p.outlook.rows.map(row => row.join(' | ')), p.outlook.note] : []),
     ...(p.limitations.length ? [p.headings.limits, ...p.limitations] : []), p.attachmentNotice, p.reportId, p.generatedAt,
   ].join('\n\n');
+}
+
+function businessCopy(locale: string) {
+  return locale === 'ar' ? {
+    purpose:'هدف التقرير',configuration:'إعدادات النطاق عند',period:'هذه الفترة',reference:'فترة المقارنة',change:'التغير',
+    metric:'المقياس',value:'النتيجة',basis:'الفترة أو وقت الرصد',coverage:'ما الذي تغطيه هذه النتيجة',health:'حالة الكاميرات',
+    missing:'فترات بلا بيانات',changes:'تغييرات تؤثر في المقارنة',incidents:'الحوادث التي تساعد في تفسير النتائج',
+    when:'متى',where:'أين',what:'ما الذي رُصد',state:'حالة السجل',lastObserved:'آخر رصد',
+    actions:'الخطوات التالية ولماذا',continuity:'المتابعة من الفترات السابقة',limits:'حدود الاستنتاج',
+    scope:'الإعدادات وتوفر البيانات',feature:'الميزة',notConfigured:'غير مهيأة في هذا النطاق',unknownConfiguration:'لم يُتحقق من الإعدادات',
+    partial:'تغطية جزئية',unavailable:'البيانات غير متاحة',available:'بيانات متاحة',unknown:'غير معروف',
+    test:'بيانات اختبار — يتضمن هذا التقرير بيانات محاكاة ولا يثبت نشاطاً فعلياً.',
+    testShort:'بيانات اختبار',observed:'وقت الرصد',series:'سجل الفترة',gap:'الفجوات تعني أن البيانات غير متاحة؛ ولا تعني صفراً.',
+  } : {
+    purpose:'Report purpose',configuration:'Scope configuration as of',period:'This period',reference:'Comparison period',change:'Change',
+    metric:'Measure',value:'Result',basis:'Period or observation time',coverage:'What this result covers',health:'Camera health',
+    missing:'Missing periods',changes:'Changes affecting comparison',incidents:'Incidents that help explain the results',
+    when:'When',where:'Where',what:'What was observed',state:'Record state',lastObserved:'Last observed',
+    actions:'Next steps and why',continuity:'Follow-up from previous periods',limits:'Limits of the conclusion',
+    scope:'Configuration and data availability',feature:'Feature',notConfigured:'Not configured in this scope',unknownConfiguration:'Configuration not verified',
+    partial:'Partial coverage',unavailable:'Data unavailable',available:'Data available',unknown:'Unknown',
+    test:'TEST DATA — this report includes simulated data and does not establish real activity.',
+    testShort:'TEST DATA',observed:'Observed',series:'Period history',gap:'Gaps mean data is unavailable; they do not mean zero.',
+  };
+}
+
+function businessDate(value: string | number, locale: string, timezone: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return businessCopy(locale).unknown;
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {timeZone:timezone,
+    year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
+}
+
+type BusinessSeries = NonNullable<ReportBusinessAnalysis['sections'][number]['series']>[number];
+
+/** Draw the owner's frozen intervals; never interpolate a missing measurement or period. */
+function renderBusinessSeries(series: BusinessSeries, locale: string, timezone: string, synthetic: boolean): string {
+  const e = (value: unknown) => escapeHtml(String(value ?? ''));
+  const copy = businessCopy(locale);
+  const points = [...series.points].sort((a,b) => a.from-b.from);
+  const validIntervals = points.length > 0 && points.every((point,index) => Number.isFinite(point.from) && Number.isFinite(point.to) &&
+    Number.isFinite(new Date(point.from).getTime()) && Number.isFinite(new Date(point.to).getTime()) &&
+    point.to > point.from && (index === 0 || point.from >= points[index-1].to));
+  const number = (value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {maximumFractionDigits:2}).format(value);
+  const known = points.filter(point => typeof point.value === 'number' && Number.isFinite(point.value));
+  const caption = `${series.label} (${series.unit}) · ${timezone}${synthetic ? ` · ${copy.testShort}` : ''}`;
+  if (!validIntervals || known.length < 2) {
+    if (!validIntervals) return `<p class="coverage-note">${e(series.label)}: ${e(copy.unavailable)}</p>`;
+    return `<table class="series-values"><caption>${e(caption)}</caption><thead><tr><th>${e(copy.period)}</th><th>${e(copy.value)}</th></tr></thead><tbody>${points.map(point =>
+      `<tr><td>${e(businessDate(point.from,locale,timezone))} – ${e(businessDate(point.to,locale,timezone))}</td><td>${point.value !== null && Number.isFinite(point.value) ? `${e(number(point.value))} ${e(series.unit)}` : e(copy.unknown)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const width=760,height=250,left=58,right=20,top=20,bottom=62,plotWidth=width-left-right,plotHeight=height-top-bottom;
+  const from=points[0].from,to=points[points.length-1].to;
+  const minimum=Math.min(0,...known.map(point=>point.value!)),dataMaximum=Math.max(0,...known.map(point=>point.value!));
+  const maximum=dataMaximum===minimum?minimum+1:dataMaximum,range=maximum-minimum;
+  const x=(point:typeof points[number])=>left+((point.from+point.to)/2-from)/(to-from)*plotWidth;
+  const y=(value:number)=>top+(maximum-value)/range*plotHeight;
+  const round=(value:number)=>Math.round(value*100)/100;
+  const segments:string[][]=[];let segment:string[]=[];
+  const dots=points.map((point,index)=>{
+    if (point.value === null || !Number.isFinite(point.value)) {if(segment.length)segments.push(segment);segment=[];return '';}
+    const cx=round(x(point)),cy=round(y(point.value));segment.push(`${cx},${cy}`);
+    if(index<points.length-1&&points[index+1].from>point.to){segments.push(segment);segment=[];}
+    return `<circle cx="${cx}" cy="${cy}" r="3" fill="#087f77"><title>${e(businessDate(point.from,locale,timezone))} – ${e(businessDate(point.to,locale,timezone))}: ${e(number(point.value))} ${e(series.unit)}</title></circle>`;
+  }).join('');
+  if(segment.length)segments.push(segment);
+  const paths=segments.filter(row=>row.length>1).map(row=>`<polyline points="${row.join(' ')}" fill="none" stroke="#087f77" stroke-width="2.5"/>`).join('');
+  const ticks=known.every(point=>Number.isInteger(point.value))&&range<=4
+    ? Array.from({length:Math.floor(range)+1},(_,index)=>minimum+index)
+    : Array.from({length:5},(_,index)=>minimum+range*index/4);
+  const grid=ticks.map(value=>`<line x1="${left}" y1="${round(y(value))}" x2="${width-right}" y2="${round(y(value))}" stroke="#dbe5e8"/><text x="${left-8}" y="${round(y(value)+4)}" text-anchor="end">${e(number(value))}</text>`).join('');
+  const dateFormatter=new Intl.DateTimeFormat(locale === 'ar'?'ar-EG':'en-US',{timeZone:timezone,month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const stride=Math.max(1,Math.ceil(points.length/4));
+  const labels=points.filter((_,index)=>index%stride===0).map(point=>`<text x="${round(x(point))}" y="${height-bottom+23}" text-anchor="middle">${e(dateFormatter.format(point.from))}</text>`).join('');
+  const hasGaps=known.length!==points.length||points.some((point,index)=>index>0&&point.from>points[index-1].to);
+  return `<figure class="business-chart"><figcaption>${e(caption)}</figcaption><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${e(caption)}" viewBox="0 0 ${width} ${height}"><title>${e(caption)}</title>${grid}${labels}${paths}${dots}</svg>${hasGaps?`<p class="coverage-note">${e(copy.gap)}</p>`:''}</figure>`;
+}
+
+function renderBusinessReportHtml(p: ReportCustomerPresentation, options:{locale:string;direction:string;email?:boolean}):string {
+  const analysis=p.business!;const c=businessCopy(options.locale),timezone=p.timezone??'UTC';
+  const e=(value:unknown)=>escapeHtml(String(value??''));
+  const date=(value:string|number)=>businessDate(value,options.locale,timezone);
+  const list=(values:string[])=>values.length?`<ul>${values.map(value=>`<li>${e(value)}</li>`).join('')}</ul>`:'';
+  const table=(headers:string[],rows:string[][])=>`<table><thead><tr>${headers.map(value=>`<th>${e(value)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td dir="auto">${e(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const sections=analysis.sections.filter(section=>section.configured!=='not_configured').map(section=>{
+    const coverage=section.coverage;
+    const status=section.status==='partial'?c.partial:section.status==='unavailable'?c.unavailable:c.available;
+    const comparison=section.comparison;
+    return `<section class="business-section"><div class="section-kicker">${e(status)}${section.configured==='unknown'?` · ${e(c.unknownConfiguration)}`:''}</div><h2>${e(section.title)}</h2><p class="question">${e(section.question)}</p><p class="section-story">${e(section.summary)}</p>
+      ${section.findings.map(finding=>`<article class="finding"><h3>${e(finding.title)}</h3><p>${e(finding.statement)}</p></article>`).join('')}
+      ${section.metrics.length?table([c.metric,c.value,c.basis],section.metrics.map(metric=>[metric.label,`${metric.value}${metric.unit?` ${metric.unit}`:''}`,[metric.timeBasis,metric.observedAt?`${c.observed}: ${date(metric.observedAt)}`:''].filter(Boolean).join(' · ')])):''}
+      ${comparison?`<div class="comparison"><h3>${e(comparison.label)}</h3>${comparison.status==='available'?table([c.period,c.reference,c.change],[[comparison.current??c.unknown,comparison.baseline??c.unknown,comparison.change??c.unknown]]):`<p>${e(comparison.reason??c.unavailable)}</p>`}</div>`:''}
+      ${(section.series??[]).map(series=>renderBusinessSeries(series,options.locale,timezone,analysis.syntheticTestData)).join('')}
+      <aside class="coverage"><h3>${e(c.coverage)}</h3><p>${e(coverage.statement)}</p><p><strong>${e(c.health)}:</strong> ${e(coverage.cameraHealth)}</p>
+      ${coverage.missingPeriods?.length?`<p><strong>${e(c.missing)}:</strong> ${coverage.missingPeriods.map(period=>`${e(date(period.from))} – ${e(date(period.to))}`).join('; ')}</p>`:''}
+      ${coverage.changes.length?`<h4>${e(c.changes)}</h4>${list(coverage.changes)}`:''}</aside></section>`;
+  }).join('');
+  const unconfigured=analysis.sections.filter(section=>section.configured==='not_configured');
+  const incidentRows=analysis.incidents.map(incident=>[
+    `${date(incident.when)}${incident.lastObservedAt!==undefined?` · ${c.lastObserved}: ${date(incident.lastObservedAt)}`:''}`,
+    incident.where,`${incident.type}: ${incident.what}`,incident.state,
+  ]);
+  return `<!doctype html><html lang="${e(options.locale)}" dir="${e(options.direction)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(p.title)} — ${e(p.site)}</title><style>
+    @page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#172c3c;font:10.5pt/1.48 Arial,sans-serif}.business-document{max-width:960px;margin:auto;padding:28px}header{border-bottom:3px solid #087f77;margin-bottom:24px;padding-bottom:16px}h1{font-size:25pt;line-height:1.16;margin:0 0 8px}h2{font-size:17pt;margin:3px 0 9px}h3{font-size:11pt;margin:12px 0 5px}h4{font-size:10pt;margin:8px 0 4px}p{margin:7px 0}.site-name{font-size:16pt;font-weight:bold}.period,.configuration,.coverage-note,.section-kicker,footer{font-size:9pt;color:#4a6171}.purpose{font-size:12pt}.overview{font-size:11pt}.business-section{margin:25px 0;padding-top:7px;border-top:1px solid #cfdddf}.section-kicker{font-weight:bold;color:#087568}.question{font-weight:bold}.section-story{font-size:11pt}.finding{border-inline-start:3px solid #7bb9b1;padding-inline-start:12px;margin:13px 0}.finding h3{margin-top:0}.coverage{background:#f2f6f6;padding:10px 13px;margin-top:13px;font-size:9pt}.coverage h3{margin-top:0}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0;font-size:9.2pt}thead{display:table-header-group}th,td{text-align:start;padding:7px 8px;border-bottom:1px solid #dbe5e8;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2f1;font-weight:bold}tr{break-inside:avoid}caption,figcaption{text-align:start;font-size:10pt;font-weight:bold;margin:7px 0}figure{margin:16px 0;break-inside:avoid}.business-chart svg{display:block;width:100%;max-height:250px;font:11px Arial,sans-serif;fill:#4a6171}.test-banner{border:2px solid #a33b18;background:#fff3df;color:#772600;padding:12px;font-weight:bold;margin:0 0 18px}.test-stamp{display:none}ul,ol{padding-inline-start:22px}li{margin:6px 0}.actions li{padding-inline-start:3px;margin:10px 0}footer{border-top:1px solid #cfdddf;padding-top:10px;margin-top:24px;overflow-wrap:anywhere}@media print{.business-document{padding:0}h2,h3,h4,.question{break-after:avoid}section,article,aside{break-inside:auto}.finding{break-inside:avoid}.test-stamp{display:block;position:fixed;bottom:-11mm;inset-inline-end:0;font-size:8pt;color:#a33b18}}
+    </style></head><body><main class="business-document">${analysis.syntheticTestData?`<div class="test-banner" role="note">${e(c.test)}</div><div class="test-stamp">${e(c.testShort)}</div>`:''}<header><h1>${e(p.title)}</h1><div class="site-name" dir="auto">${e(p.site)}</div><p class="period">${e(p.window)}</p><p class="purpose"><strong>${e(c.purpose)}:</strong> ${e(analysis.purpose)}</p>${p.overview&&p.overview!==analysis.purpose?`<p class="overview">${e(p.overview)}</p>`:''}<p class="configuration">${e(c.configuration)}: ${e(date(analysis.configurationAsOf))}</p></header>
+    ${sections}
+    ${analysis.incidents.length?`<section><h2>${e(c.incidents)}</h2>${table([c.when,c.where,c.what,c.state],incidentRows)}</section>`:''}
+    ${analysis.actions.length?`<section class="actions"><h2>${e(c.actions)}</h2><ol>${analysis.actions.map(action=>`<li>${e(action.text)}</li>`).join('')}</ol></section>`:''}
+    <section><h2>${e(c.continuity)}</h2><p>${e(analysis.continuity.statement)}</p></section>
+    ${unconfigured.length?`<section><h2>${e(c.scope)}</h2>${table([c.feature,c.scope],unconfigured.map(section=>[section.title,`${c.notConfigured}. ${section.summary} ${section.coverage.statement}`]))}</section>`:''}
+    ${analysis.limitations.length?`<section><h2>${e(c.limits)}</h2>${list(analysis.limitations)}</section>`:''}
+    ${options.email?`<p>${e(p.attachmentNotice)}</p>`:''}<footer>${e(p.reportId)} · ${e(p.generatedAt)}</footer></main></body></html>`;
+}
+
+function businessReportText(p:ReportCustomerPresentation):string {
+  const analysis=p.business!,locale=p.locale??'en',c=businessCopy(locale),timezone=p.timezone??'UTC';
+  const date=(value:string|number)=>businessDate(value,locale,timezone);
+  return [analysis.syntheticTestData?c.test:'',p.title,p.site,p.window,analysis.purpose,p.overview,`${c.configuration}: ${date(analysis.configurationAsOf)}`,
+    ...analysis.sections.flatMap(section=>section.configured==='not_configured'?[`${section.title}: ${c.notConfigured}. ${section.summary} ${section.coverage.statement}`]:[
+      section.title,section.question,section.summary,...section.findings.map(finding=>`${finding.title}: ${finding.statement}`),
+      ...section.metrics.map(metric=>`${metric.label}: ${metric.value}${metric.unit?` ${metric.unit}`:''} · ${metric.timeBasis}${metric.observedAt?` · ${c.observed}: ${date(metric.observedAt)}`:''}`),
+      ...(section.comparison?[section.comparison.label,section.comparison.status==='available'?`${c.period}: ${section.comparison.current??c.unknown} · ${c.reference}: ${section.comparison.baseline??c.unknown} · ${c.change}: ${section.comparison.change??c.unknown}`:section.comparison.reason??c.unavailable]:[]),
+      ...(section.series??[]).flatMap(series=>[`${series.label} (${series.unit})`,...series.points.map(point=>`${date(point.from)} – ${date(point.to)}: ${point.value===null?c.unknown:`${point.value} ${series.unit}`}`)]),
+      `${c.coverage}: ${section.coverage.statement}`,`${c.health}: ${section.coverage.cameraHealth}`,
+      ...(section.coverage.missingPeriods??[]).map(period=>`${c.missing}: ${date(period.from)} – ${date(period.to)}`),...section.coverage.changes,
+    ]),
+    ...(analysis.incidents.length?[c.incidents,...analysis.incidents.map(incident=>`${date(incident.when)}${incident.lastObservedAt!==undefined?` · ${c.lastObserved}: ${date(incident.lastObservedAt)}`:''} · ${incident.where} · ${incident.type}: ${incident.what} · ${incident.state}`)]:[]),
+    ...(analysis.actions.length?[c.actions,...analysis.actions.map((action,index)=>`${index+1}. ${action.text}`)]:[]),c.continuity,analysis.continuity.statement,
+    ...(analysis.limitations.length?[c.limits,...analysis.limitations]:[]),p.attachmentNotice,p.reportId,p.generatedAt,
+  ].filter(Boolean).join('\n\n');
 }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { SUPPORTED_LOCALES } from '../i18n';
 import { ReportRunContextSchema } from './report-run-context';
+import { ReportBusinessAnalysisSchema } from './report-business';
 
 const OptionalTrimmedStringSchema = z.string().trim().optional();
 const RequiredTrimmedStringSchema = z.string().trim().min(1);
@@ -474,6 +475,7 @@ export const ReportTemplateDataSchema = z.object({
   visibility: ReportTemplateVisibilitySchema,
   evidence: ReportEvidenceBundleSchema.optional(),
   operatorFacts: ReportOperatorFactsSchema.optional(),
+  reportBusinessAnalysis: ReportBusinessAnalysisSchema.optional(),
 });
 
 export const ReportDataSchema = ReportTemplateDataSchema;
