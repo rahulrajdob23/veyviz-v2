@@ -95,7 +95,7 @@ CURRENT_APPLICATION_FIVE_SLOTS = [
 ] + [{'part': 'manifest', 'kind': 'Deployment', 'name': 'reports-service', 'container': 'reports-printer', 'service': 'reports-service'}]
 SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
-SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 29, 19, 38, 0, tzinfo=datetime.timezone.utc)
+SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 14, 0, tzinfo=datetime.timezone.utc)
 SCOPED_TEMPLATE_NAMES = ['templates/_helpers.tpl', 'templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml', 'templates/mongodb-index-migrations.yaml']
 SCOPED_INDEX_EXPRESSION = '(include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled"))'
 SCOPED_INDEX_RETAINED_EXPRESSION = '(index (.Values.runtimePlaceholders | default dict) "analytics-exact-crossing-enabled")'

@@ -3764,13 +3764,13 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         self.assertEqual({s['part'] for s in control.CURRENT_APPLICATION_FIVE_SLOTS}, {'manifest'})
 
     def test_extended_root_cap_accepts_finite_lease_and_rejects_one_second_later(self):
-        self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 29, 19, 38, 0, tzinfo=datetime.timezone.utc))
+        self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 3, 14, 0, tzinfo=datetime.timezone.utc))
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             runtime = self.runtime(dashboard)
-            runtime['lease']['issuedAt'] = '2026-10-29T18:09:00Z'
-            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-29T19:38:00Z'
+            runtime['lease']['issuedAt'] = '2026-10-30T01:45:00Z'
+            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T03:14:00Z'
             self.assertIs(control.validate_scoped_runtime(runtime, profile, self.repo), runtime)
-            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-29T19:38:01Z'
+            runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T03:14:01Z'
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
