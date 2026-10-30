@@ -2,6 +2,9 @@
 
 import { Clock3, DoorOpen, MapPin, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useId, useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 import { factDisplayValue } from '@/lib/operator-facts';
 
@@ -38,16 +41,17 @@ function Value({ fact, testId, delayed = false }: { fact: OperatorFact; testId: 
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const value = factDisplayValue(fact);
+  const stale = delayed || fact.quality.state === 'stale';
   return (
     <div>
       <div
         data-testid={testId}
-        data-status={delayed && value !== null ? 'stale' : fact.status}
+        data-status={stale && value !== null ? 'stale' : fact.status}
         className="text-foreground text-3xl font-bold tabular-nums"
       >
         {value === null ? t('unavailable') : new Intl.NumberFormat(locale).format(value)}
       </div>
-      {delayed && value !== null && fact.observedAt ? (
+      {stale && value !== null && fact.observedAt ? (
         <p className="text-muted-foreground mt-1 text-xs">
           {t('lastRecorded', {
             value: new Intl.DateTimeFormat(locale, {
@@ -78,24 +82,149 @@ function InlineValue({ fact, testId, delayed = false }: { fact: OperatorFact; te
   const t = useTranslations('analytics.operatorFacts');
   const value = factDisplayValue(fact);
   return (
-    <span data-testid={testId} data-status={delayed && value !== null ? 'stale' : fact.status} className="font-semibold tabular-nums">
+    <span data-testid={testId} data-status={(delayed || fact.quality.state === 'stale') && value !== null ? 'stale' : fact.status} className="font-semibold tabular-nums">
       {value === null ? t('unavailable') : new Intl.NumberFormat(locale).format(value)}
     </span>
   );
 }
 
-export function OperatorFactsPanel({ siteId, facts, loading, error, className = '' }: Props) {
+function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boolean }) {
+  const locale = useLocale();
+  const t = useTranslations('analytics.operatorFacts');
+  const searchId = useId();
+  const areaId = useId();
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const areas = facts.areas.filter((fact) =>
+    fact.tenantId === facts.tenantId && fact.metric === 'area_people_count' &&
+    fact.scope.kind === 'named_area',
+  );
+  const matches = areas.filter((fact) => fact.scope.label.toLocaleLowerCase(locale)
+    .includes(search.trim().toLocaleLowerCase(locale)));
+  const options = matches.slice(0, 50);
+  const selectedArea = areas.find((fact) => fact.scope.id === selectedId);
+  // Areas may overlap: only the owner's whole-site estimate can supply this total.
+  const siteBoundaries = facts.boundaries.filter(({ mallOccupancyEstimate: fact }) =>
+    fact.tenantId === facts.tenantId && ['site', 'mall'].includes(fact.scope.kind) &&
+    fact.scope.id === facts.siteId,
+  );
+  const boundary = siteBoundaries.length === 1 ? siteBoundaries[0] : null;
+  const estimate = boundary?.mallOccupancyEstimate ?? unavailableSiteEstimate(facts);
+
+  useEffect(() => {
+    if (selectedId && !selectedArea) setSelectedId('');
+  }, [selectedId, selectedArea]);
+
+  return (
+    <div className="mt-4 space-y-4">
+      {delayed ? (
+        <p className="text-muted-foreground text-sm" role="status">{t('updatesDelayed')}</p>
+      ) : null}
+      <article
+        data-testid="site-total-summary"
+        className="border-border bg-muted/20 rounded-lg border p-4"
+      >
+        <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+          <DoorOpen className="h-3.5 w-3.5" aria-hidden />
+          {facts.siteLabel}
+        </div>
+        <h3 className="text-foreground mt-3 text-sm font-semibold">{t('siteTotal')}</h3>
+        <p className="text-muted-foreground mb-1 text-xs">{t('estimated')}</p>
+        <Value fact={estimate} delayed={delayed}
+          testId={boundary ? `boundary-fact-${boundary.boundarySetId}-estimate` : 'whole-site-estimate-value'} />
+        {boundary ? (
+          <dl className="border-border mt-4 grid gap-3 border-t pt-3 text-xs sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">{t('latestMovement')}</dt>
+              <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
+                <InlineValue fact={boundary.latestActivity.entries}
+                  testId={`boundary-fact-${boundary.boundarySetId}-latest-entries`} delayed={delayed} />
+                <span>{t('entered')}</span><span aria-hidden>·</span>
+                <InlineValue fact={boundary.latestActivity.exits}
+                  testId={`boundary-fact-${boundary.boundarySetId}-latest-exits`} delayed={delayed} />
+                <span>{t('exited')}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t('reportingDayTotals')}</dt>
+              <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
+                <InlineValue fact={boundary.businessDayTotals.entries}
+                  testId={`boundary-fact-${boundary.boundarySetId}-day-entries`} delayed={delayed} />
+                <span>{t('entered')}</span><span aria-hidden>·</span>
+                <InlineValue fact={boundary.businessDayTotals.exits}
+                  testId={`boundary-fact-${boundary.boundarySetId}-day-exits`} delayed={delayed} />
+                <span>{t('exited')}</span>
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </article>
+
+      <div className="border-border rounded-lg border p-4" data-testid="area-counts-selector">
+        <h3 className="text-foreground text-sm font-semibold">{t('areaCounts')}</h3>
+        <p className="text-muted-foreground mt-1 text-sm">{t('areaCountsDescription')}</p>
+        {areas.length ? (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={searchId} className="text-foreground mb-1 block text-xs font-medium">{t('searchAreas')}</label>
+              <Input id={searchId} type="search" value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t('searchAreasPlaceholder')} />
+            </div>
+            <div>
+              <label htmlFor={areaId} className="text-foreground mb-1 block text-xs font-medium">{t('selectArea')}</label>
+              <Select value={selectedId} onValueChange={setSelectedId} disabled={!options.length}
+                dir={locale.toLowerCase().startsWith('ar') ? 'rtl' : 'ltr'}>
+                <SelectTrigger id={areaId} aria-describedby={`${areaId}-results`}>
+                  <SelectValue placeholder={t('chooseArea')}>{selectedArea?.scope.label}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {options.map((fact) => (
+                    <SelectItem key={fact.scope.id} value={fact.scope.id}>{fact.scope.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p id={`${areaId}-results`} className="text-muted-foreground text-xs sm:col-span-2" role="status">
+              {matches.length === 0 ? t('noMatchingAreas') : matches.length > options.length ?
+                t('narrowAreaSearch', { count: options.length }) : !selectedArea ? t('chooseAreaPrompt') : null}
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted-foreground mt-3 text-sm" data-testid="operator-facts-empty">{t('noAreas')}</p>
+        )}
+        {selectedArea ? (
+          <article data-testid={`area-fact-${selectedArea.scope.id}`} className="border-border mt-4 border-t pt-4">
+            <div className="text-foreground flex items-center gap-1.5 text-sm font-medium">
+              <MapPin className="h-4 w-4" aria-hidden />
+              {selectedArea.scope.label}
+            </div>
+            <p className="text-muted-foreground mt-3 text-xs">
+              {t(delayed || selectedArea.quality.state === 'stale' ? 'lastReading' : 'peopleInArea')}
+            </p>
+            <Value fact={selectedArea} testId={`area-fact-${selectedArea.scope.id}-value`} delayed={delayed} />
+            {selectedArea.observedAt && (selectedArea.status === 'unavailable' ||
+              (!delayed && selectedArea.quality.state !== 'stale')) ? (
+              <p className="text-muted-foreground mt-2 text-xs" data-testid={`area-fact-${selectedArea.scope.id}-observed`}>
+                {t('observedAt', { value: new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium', timeStyle: 'short',
+                  ...(selectedArea.timezone ? { timeZone: selectedArea.timezone } : {}),
+                }).format(new Date(selectedArea.observedAt)) })}
+              </p>
+            ) : null}
+          </article>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '' }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const isRtl = locale.toLowerCase().startsWith('ar');
   const delayed = Boolean(error) || loading;
-  const missingSiteEstimate =
-    facts &&
-    !facts.boundaries.some(({ mallOccupancyEstimate }) =>
-      ['mall', 'site'].includes(mallOccupancyEstimate.scope.kind),
-    )
-      ? unavailableSiteEstimate(facts)
-      : null;
+  const facts = receivedFacts?.siteId === siteId ? receivedFacts : null;
 
   return (
     <section
@@ -161,150 +290,7 @@ export function OperatorFactsPanel({ siteId, facts, loading, error, className = 
           <strong>{t('unavailable')}.</strong> {t('safeFallback')}
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          {delayed ? (
-            <p className="text-muted-foreground text-sm lg:col-span-2" role="status">
-              {t('updatesDelayed')}
-            </p>
-          ) : null}
-          {facts.areas.map((fact) => (
-            <article
-              key={`${fact.scope.id}:${fact.metric}`}
-              data-testid={`area-fact-${fact.scope.id}`}
-              className="border-border bg-muted/20 rounded-lg border p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                    <MapPin className="h-3.5 w-3.5" aria-hidden />
-                    {fact.scope.label}
-                  </div>
-                  <p className="text-muted-foreground mt-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-                    {t(delayed || fact.quality.state === 'stale' ? 'lastReading' : 'peopleHereNow')}
-                  </p>
-                  <Value fact={fact} testId={`area-fact-${fact.scope.id}-value`} delayed={delayed} />
-                </div>
-                <span className="border-border text-muted-foreground rounded-md border px-2 py-1 text-[10px] font-semibold uppercase">
-                  {t('directAreaCount')}
-                </span>
-              </div>
-              <p className="text-muted-foreground mt-4 text-xs">{t('zeroAndUnavailable')}</p>
-              {fact.observedAt ? (
-                <p
-                  className="text-muted-foreground mt-2 text-[11px]"
-                  data-testid={`area-fact-${fact.scope.id}-observed`}
-                >
-                  {t('observedAt', {
-                    value: new Intl.DateTimeFormat(locale, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                      ...(fact.timezone ? { timeZone: fact.timezone } : {}),
-                    }).format(new Date(fact.observedAt)),
-                  })}
-                </p>
-              ) : null}
-            </article>
-          ))}
-
-          {facts.boundaries.map((boundary) => (
-            <article
-              key={boundary.boundarySetId}
-              data-testid={`boundary-fact-${boundary.boundarySetId}`}
-              className="border-border bg-muted/20 rounded-lg border p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                    <DoorOpen className="h-3.5 w-3.5" aria-hidden />
-                    {boundary.label}
-                  </div>
-                  <p className="text-muted-foreground mt-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-                    {t('mallEstimate')}
-                  </p>
-                  <Value
-                    fact={boundary.mallOccupancyEstimate}
-                    testId={`boundary-fact-${boundary.boundarySetId}-estimate`}
-                    delayed={delayed}
-                  />
-                </div>
-                <span className="border-border text-muted-foreground max-w-[13rem] rounded-md border px-2 py-1 text-right text-[10px] font-semibold uppercase rtl:text-left">
-                  {t('estimateMethod')}
-                </span>
-              </div>
-              <dl className="border-border mt-4 grid gap-3 border-t pt-3 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">{t('latestMovement')}</dt>
-                  <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
-                    <InlineValue
-                      fact={boundary.latestActivity.entries}
-                      testId={`boundary-fact-${boundary.boundarySetId}-latest-entries`}
-                      delayed={delayed}
-                    />
-                    <span>{t('entered')}</span>
-                    <span aria-hidden>·</span>
-                    <InlineValue
-                      fact={boundary.latestActivity.exits}
-                      testId={`boundary-fact-${boundary.boundarySetId}-latest-exits`}
-                      delayed={delayed}
-                    />
-                    <span>{t('exited')}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{t('reportingDayTotals')}</dt>
-                  <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
-                    <InlineValue
-                      fact={boundary.businessDayTotals.entries}
-                      testId={`boundary-fact-${boundary.boundarySetId}-day-entries`}
-                      delayed={delayed}
-                    />
-                    <span>{t('entered')}</span>
-                    <span aria-hidden>·</span>
-                    <InlineValue
-                      fact={boundary.businessDayTotals.exits}
-                      testId={`boundary-fact-${boundary.boundarySetId}-day-exits`}
-                      delayed={delayed}
-                    />
-                    <span>{t('exited')}</span>
-                  </dd>
-                </div>
-              </dl>
-            </article>
-          ))}
-
-          {missingSiteEstimate ? (
-            <article
-              data-testid="whole-site-estimate-unavailable"
-              data-status="unavailable"
-              className="border-border bg-muted/20 rounded-lg border p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                    <DoorOpen className="h-3.5 w-3.5" aria-hidden />
-                    {facts.siteLabel}
-                  </div>
-                  <p className="text-muted-foreground mt-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-                    {t('mallEstimate')}
-                  </p>
-                  <Value fact={missingSiteEstimate} testId="whole-site-estimate-value" />
-                </div>
-                <span className="border-border text-muted-foreground max-w-[13rem] rounded-md border px-2 py-1 text-right text-[10px] font-semibold uppercase rtl:text-left">
-                  {t('estimateMethod')}
-                </span>
-              </div>
-            </article>
-          ) : null}
-
-          {facts.areas.length === 0 && facts.boundaries.length === 0 ? (
-            <div
-              className="border-border bg-muted/20 text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm lg:col-span-2"
-              data-testid="operator-facts-empty"
-            >
-              {t('empty')}
-            </div>
-          ) : null}
-        </div>
+        <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId])} facts={facts} delayed={delayed} />
       )}
     </section>
   );
