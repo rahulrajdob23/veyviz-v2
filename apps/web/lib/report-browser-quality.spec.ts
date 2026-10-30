@@ -9,10 +9,25 @@ it('accepts only 2–4 distinct IDs from the authoritative catalogue', () => {
 });
 
 it.each([
+  '```json\n{\n  "factIds": ["C-001", "C-002"]\n}\n```',
+  '```\n{"factIds":["C-001","C-002"]}\n```',
+  '  ```json\r\n{"factIds":["C-001","C-002"]}\r\n```  ',
+])('accepts a single complete JSON fence from the actual model: %s', text => {
+  expect(parseReportFactSelection(text, catalogue)).toEqual(['C-001', 'C-002']);
+});
+
+it.each([
   '{"factIds":["C-001"]}', '{"factIds":["C-001","C-001"]}',
   '{"factIds":["C-001","C-999"]}', '{"factIds":["C-001",2]}',
   '{"factIds":["C-001","C-002"],"text":"900 people"}',
-  '```json\n{"factIds":["C-001","C-002"]}\n```', '900 people',
+  '900 people',
+  'Here is the report:\n```json\n{"factIds":["C-001","C-002"]}\n```',
+  '```json\n{"factIds":["C-001","C-002"]}\n```\n900 people',
+  '```javascript\n{"factIds":["C-001","C-002"]}\n```',
+  '```json\n{"factIds":["C-001","C-999"]}\n```',
+  '```json\n{"factIds":["C-001","C-001"]}\n```',
+  '```json\n{"factIds":["C-001","C-002"],"text":"900 people"}\n```',
+  '```json\n{"factIds":["C-001","C-002"]}\n```\n```json\n{}\n```',
   '{"factIds":["C-001","__proto__"]}', 'null', '[]',
 ])('rejects invalid or invented output: %s', text => {
   expect(parseReportFactSelection(text, catalogue)).toBeNull();

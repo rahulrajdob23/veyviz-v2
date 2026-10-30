@@ -32,6 +32,15 @@ it('commits only IDs against the exact prepared run and keeps request scope unch
   ]);
 });
 
+it('commits the actual model JSON fence without accepting model-authored prose', async () => {
+  const input = setup();
+  input.infer = jest.fn(async () => '```json\n{\n  "factIds": ["C-001", "C-002"]\n}\n```');
+  expect(await populateBrowserReport(input)).toEqual(preview);
+  expect(JSON.parse(input.fetcher.mock.calls[1][1].body)).toEqual({
+    ...request, browserSummary: { phase: 'commit', reportRunId: 'report-a', factIds: ['C-001', 'C-002'] },
+  });
+});
+
 it('does not start standard generation after the preparation request times out', async () => {
   const input = setup();
   input.fetcher.mockReset().mockResolvedValueOnce({ ok: false, status: 504 } as Response);
@@ -134,6 +143,16 @@ describe('GPU worker lifecycle', () => {
     await Promise.resolve(); await Promise.resolve();
     worker.onmessage?.({ data: { type: 'selecting' } });
     jest.advanceTimersByTime(45_000);
+    expect(await result).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+  it('allows the observed first download duration but still terminates a stalled load', async () => {
+    const worker = mockWorker();
+    const result = selectBrowserReportFacts(catalogue, new AbortController().signal, jest.fn());
+    await Promise.resolve(); await Promise.resolve();
+    jest.advanceTimersByTime(318_360);
+    expect(worker.terminate).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(600_000 - 318_360);
     expect(await result).toBeNull();
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });

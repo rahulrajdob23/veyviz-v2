@@ -13,7 +13,8 @@ export function isReportFactCatalogue(value: unknown): value is Record<string, s
 export function parseReportFactSelection(text: string, catalogue: Record<string, string>): string[] | null {
   if (text.length > 1_024 || !isReportFactCatalogue(catalogue)) return null;
   try {
-    const selection: unknown = JSON.parse(text);
+    const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/.exec(text.trim());
+    const selection: unknown = JSON.parse(fenced ? fenced[1] : text);
     if (!selection || typeof selection !== 'object' || Array.isArray(selection) ||
       Object.keys(selection).join(',') !== 'factIds') return null;
     const ids = (selection as { factIds?: unknown }).factIds;

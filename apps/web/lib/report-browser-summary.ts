@@ -38,7 +38,8 @@ export async function selectBrowserReportFacts(
     const abort = () => finish(null, true);
     signal.addEventListener('abort', abort, { once: true });
     // Termination releases model memory and also stops a stalled download or GPU request.
-    timer = setTimeout(() => finish(null), 180_000);
+    // The initial weight download can take over five minutes on a supported GPU device.
+    timer = setTimeout(() => finish(null), 600_000);
     worker.onerror = () => finish(null);
     worker.onmessageerror = () => finish(null);
     worker.onmessage = (event: MessageEvent<unknown>) => {
