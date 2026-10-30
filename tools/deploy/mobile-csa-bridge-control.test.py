@@ -2011,7 +2011,7 @@ class WebImageBridgeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED'):
                 self.submit()
             request = json.loads(self.request)
-            request['timeout'] = '1800s'
+            request['timeout'] = '1080s'
             self.request = json.dumps(request, separators=(',', ':')).encode()
             self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
             self.seal()
@@ -4063,7 +4063,7 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
             admission = json.loads((output / 'admission.actual.json').read_bytes())
             request = json.loads((output / 'cloud-request.actual.json').read_bytes())
             self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
-            self.assertEqual(request['timeout'], '1800s' if analytics else '4800s')
+            self.assertEqual(request['timeout'], '1080s' if analytics else '4800s')
             self.assertEqual(admission['imageUpdate']['profile'], profile)
             if analytics:
                 self.assertEqual(set(admission['imageUpdate']['images']), {'analytics-service'})
