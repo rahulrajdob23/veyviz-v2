@@ -103,7 +103,7 @@ SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
 ANALYTICS_ONLY_RESERVE_SECONDS = 2100
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
-ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 11, 49, 27, tzinfo=datetime.timezone.utc)
+ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 14, 31, 15, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 9, 0, 0, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_SERVICES = ['web', 'api-gateway', 'reports-service']
 REPORT_MODEL_SLOTS = [
