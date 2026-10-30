@@ -183,9 +183,14 @@ def prepare_scoped_runtime(config, output):
         name = 'templates/keycloak-prod-bootstrap.yaml'
         before = base64.b64decode(templates[name]['data'], validate=True)
         text = before.decode()
-        for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS:
-            assert text.count(expression) == 1
-            text = text.replace(expression, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + images['api-gateway']['fromDigest'], 1)
+        if reports_model and all(expression not in text for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS):
+            retained_image = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97'
+            assert re.findall(r'^\s*image: (\S+)\s*$', text, re.M) == [retained_image, retained_image], 'Exact already-retained Reports hook images required.'
+            assert text.count('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway') == 2
+        else:
+            for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS:
+                assert text.count(expression) == 1
+                text = text.replace(expression, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@' + images['api-gateway']['fromDigest'], 1)
         after = text.encode()
         runtime['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'data': base64.b64encode(after).decode()}}
     if reports_model:
