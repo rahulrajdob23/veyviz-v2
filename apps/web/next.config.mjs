@@ -71,6 +71,15 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  async headers() {
+    return [{
+      source: '/_next/static/chunks/report-model-inference.:hash.js',
+      headers: [
+        { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; child-src 'none'; object-src 'none'" },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+      ],
+    }];
+  },
   async redirects() {
     return [
       {

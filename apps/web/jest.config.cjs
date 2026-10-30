@@ -12,6 +12,7 @@ module.exports = {
       },
     ],
   },
+  transformIgnorePatterns: ['node_modules/(?!(?:\\.pnpm/|next-intl/|use-intl/|intl-messageformat/|@formatjs/))'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
     '^server-only$': '<rootDir>/test-support/server-only.ts',

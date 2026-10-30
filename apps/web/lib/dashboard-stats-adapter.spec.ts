@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+export {};
 let mockState: unknown;
 let mockRefs: { current: unknown }[] = [];
 let mockRefIndex = 0;
@@ -543,5 +544,3 @@ describe('dashboard stats adapter and stream', () => {
     if (typeof reconnecting.cleanup === 'function') reconnecting.cleanup();
   });
 });
-
-export {};
