@@ -174,6 +174,31 @@ export class MongoCrossingProgressStore {
       .filter((time) => time >= range.fromInclusive && time <= range.toExclusive);
   }
 
+  /** Preserve only the proved interval beginning at this approved balance anchor. */
+  async contiguousThrough(
+    access: CrossingWriterAccess, siteId: string,
+    range: { fromInclusive: string; toExclusive: string },
+  ): Promise<string | null> {
+    const from = instant(range.fromInclusive), requestedTo = instant(range.toExclusive);
+    if (from === null || requestedTo === null || from >= requestedTo) return null;
+    const snapshot = await this.snapshot(access, siteId), { rows } = snapshot;
+    if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+    const savedTo = instant(rows[rows.length - 1].progress.completeThrough);
+    if (savedTo === null) return null;
+    let to = Math.min(requestedTo, savedTo);
+    for (const row of rows) {
+      for (const gap of row.progress.unknownIntervals) {
+        const start = instant(gap.fromInclusive), end = instant(gap.toExclusive);
+        if (start === null || end === null || start >= end) return null;
+        if (end > from && start < to) to = Math.max(from, start);
+      }
+    }
+    if (from >= to) return null;
+    const cutoff = new Date(to).toISOString();
+    const proof = await this.readRows(access, { fromInclusive: range.fromInclusive, toExclusive: cutoff }, siteId, snapshot);
+    return proof ? cutoff : null;
+  }
+
   validate(event: CrossingInput, input: CrossingProgressInput) {
     const { observationSequence, progress } = input;
     const start = instant(progress?.processedFrom);

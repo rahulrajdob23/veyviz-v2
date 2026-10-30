@@ -63,3 +63,20 @@ it('creates independent request readers and keeps all operations on their select
   expect(forRead).toHaveBeenCalledTimes(2);
   expect(second.latest).toHaveBeenCalledTimes(2);
 });
+
+it('retains only the common verified prefix and refuses any missing source or changed receipt', async () => {
+  const through = '2026-09-25T10:00:10.000Z';
+  const contiguousThrough = jest.fn(async (access: { cameraId: string }) =>
+    access.cameraId === 'camera-1' ? through : request.toExclusive);
+  const read = jest.fn().mockResolvedValue({ completeThrough: request.toExclusive, observationSequence: 3 });
+  const owner = new CrossingCoverageOwner(config, { contiguousThrough, read } as never);
+  expect(await owner.contiguousThrough(request)).toBe(through);
+  expect(read).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'camera-2' }),
+    expect.objectContaining({ fromInclusive: request.fromInclusive, toExclusive: through }), 'site');
+  read.mockResolvedValueOnce(null);
+  expect(await owner.contiguousThrough(request)).toBeNull();
+  contiguousThrough.mockResolvedValueOnce(null as never);
+  expect(await owner.contiguousThrough(request)).toBeNull();
+  expect(await owner.contiguousThrough({ ...request, tenantId: 'wrong-tenant' })).toBeNull();
+  expect(await owner.contiguousThrough({ ...request, assignments: [request.assignments[0], request.assignments[0]] })).toBeNull();
+});
