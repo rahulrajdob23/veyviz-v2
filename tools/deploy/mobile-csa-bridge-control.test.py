@@ -4046,7 +4046,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
                 control.validate_me_image_only_request(changed, admission)
             arguments = {'uri': admission['cloudRequest']['uri'], 'generation': '1', 'sha256': admission['cloudRequest']['sha256'], 'sourceRevision': self.source, 'caller': 'root@example.invalid', 'execute': False}
             control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(minutes=5), run=lambda _: self.source.encode())
-            last_dispatch = 1200 if analytics else 810
+            last_dispatch = 1199 if analytics else 810
             control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=last_dispatch), run=lambda _: self.source.encode())
             with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
                 control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=last_dispatch + 1), run=lambda _: self.source.encode())
