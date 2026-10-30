@@ -66,8 +66,20 @@ test('processing gaps persist cumulatively across resume and never become comple
   const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
   addGap(s,start,'2026-10-29T12:00:15.000Z');
   const tick=prepareTick(c,p,s,Date.parse(start)+40000,{entries:1,exits:0});
-  assert.deepEqual(tick.footfall.data[0].progress.unknownIntervals,[{fromInclusive:start,toExclusive:'2026-10-29T12:00:39.999Z'}]);
+  assert.deepEqual(tick.footfall.data[0].progress.unknownIntervals,[{fromInclusive:start,toExclusive:'2026-10-29T12:00:15.000Z'}]);
   assert.equal(tick.footfall.data[0].progress.processedFrom,start);
+});
+
+test('slow delivery preserves the virtual event sequence without inventing lost input',async()=>{
+  const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
+  const original=structuredClone(prepareTick(c,p,s,Date.parse(start)+10000,{entries:2,exits:1}));
+  assert.deepEqual(prepareTick(c,p,s,Date.parse(start)+90000),original);
+  await deliverPending(s,()=>{},{measurement:async()=>{},crossing:async()=>{}});
+  assert.equal(s.balance,11);assert.equal(s.sequence,1);
+  const next=prepareTick(c,p,s,Date.parse(start)+90000,{entries:0,exits:0});
+  assert.equal(next.sequence,2);assert.equal(next.value,11);
+  assert.deepEqual(next.footfall.data[0].progress.unknownIntervals,[]);
+  assert.equal(next.footfall.data[0].progress.completeThrough,'2026-10-29T12:01:30.000Z');
 });
 test('configuration, generation and pending correlation changes require operator review',()=>{
   const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));

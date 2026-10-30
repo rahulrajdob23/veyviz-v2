@@ -278,7 +278,7 @@ function prepareTick(config, projection, state, now = Date.now(), draws) {
   const value = state.balance + entries - exits;
   const through = new Date(now).toISOString();
   const observedAt = new Date(now - 1).toISOString();
-  if (now - Date.parse(state.lastCompleteThrough) > 30_000) addGap(state,state.lastCompleteThrough,observedAt);
+  // Virtual events exist only when generated; delayed delivery loses no input. main records restart gaps.
   const eventId = `${sourceInstance(config)}:crossing:${sequence}`;
   const frame = {schemaVersion:2,eventId:`${sourceInstance(config)}:occupancy:${measurementSequence}`,sourceInstanceId:sourceInstance(config),
     sequence:measurementSequence,occurredAt:observedAt,emittedAt:through,tenantId:config.tenantId,registryId:config.registryId,
