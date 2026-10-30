@@ -21,6 +21,11 @@ export type OccupancyCorrection = Omit<
   recordedAt: string;
   previousBalance: number | null;
 };
+export type OccupancyCorrectionHistory = {
+  items: OccupancyCorrection[];
+  truncated: boolean;
+  nextEffectiveAt?: string;
+};
 type Row = OccupancyCorrection & { _id: string; requestDigest: string };
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const correctionConfigurationHash = hash;
@@ -59,6 +64,37 @@ export class MongoOccupancyCorrectionStore {
       },
     );
     return row ? this.public(row) : null;
+  }
+
+  /** The predecessor anchors the window; a hidden next revision is an explicit stopping boundary. */
+  async history(target: CorrectionTarget, range: {
+    configurationVersion: string; fromInclusive: string; toInclusive: string; limit: number;
+  }): Promise<OccupancyCorrectionHistory> {
+    const canonical = (value: string) => Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+    if (!/^[a-f0-9]{64}$/.test(range.configurationVersion) || !canonical(range.fromInclusive) ||
+      !canonical(range.toInclusive) || range.fromInclusive > range.toInclusive ||
+      !Number.isSafeInteger(range.limit) || range.limit < 1 || range.limit > 32)
+      throw new OccupancyCorrectionError('invalid_input');
+    const prefix = this.scope(target);
+    const scope = { _id: { $gte: prefix, $lt: prefix + '\uffff' }, configurationVersion: range.configurationVersion };
+    const options = { maxTimeMS: 3000, readConcern: { level: 'majority' as const }, readPreference: 'primary' as const };
+    const [predecessor, rows] = await Promise.all([
+      this.collection.findOne({ ...scope, effectiveAt: { $lte: range.fromInclusive } }, { ...options, sort: { _id: -1 } }),
+      this.collection.find({ ...scope, effectiveAt: { $gt: range.fromInclusive, $lte: range.toInclusive } }, options)
+        .sort({ _id: 1 }).limit(range.limit + 1).toArray(),
+    ]);
+    const items = [...(predecessor ? [predecessor] : []), ...rows];
+    if (items.some((row, index) => row.tenantId !== target.tenantId || row.siteId !== target.siteId ||
+      row.boundarySetId !== target.boundarySetId || row.configurationVersion !== range.configurationVersion ||
+      !canonical(row.effectiveAt) || !canonical(row.recordedAt) || !Number.isSafeInteger(row.value) || row.value < 0 ||
+      !Number.isSafeInteger(row.revision) || row.revision < 1 ||
+      (index > 0 && (row.revision <= items[index - 1].revision || row.effectiveAt < items[index - 1].effectiveAt))))
+      throw new OccupancyCorrectionError('persistence_unavailable');
+    return {
+      items: [...(predecessor ? [this.public(predecessor)] : []), ...rows.slice(0, range.limit).map((row) => this.public(row))],
+      truncated: rows.length > range.limit,
+      ...(rows.length > range.limit ? { nextEffectiveAt: rows[range.limit].effectiveAt } : {}),
+    };
   }
 
   async append(

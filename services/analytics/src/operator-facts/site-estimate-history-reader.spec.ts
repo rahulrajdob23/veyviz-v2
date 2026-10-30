@@ -70,6 +70,10 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
       ]),
     }),
   } as unknown as MongoOccupancyCorrectionStore;
+  corrections.history = jest.fn(async () => {
+    const correction = await corrections.latest({ tenantId: 'tenant', siteId: 'site', boundarySetId: 'exterior' });
+    return { items: correction ? [correction] : [], truncated: false };
+  });
   const ledger = {
     list: jest.fn().mockResolvedValue({
       items: [
@@ -85,7 +89,9 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
-  const requestCoverage = { latest: coverage.latest, read: coverage.read, times: coverage.times };
+  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
+    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
+  const requestCoverage = { latest: coverage.latest, read: coverage.read, times: coverage.times, contiguousThrough: coverage.contiguousThrough };
   const forRead = jest.fn().mockReturnValue(requestCoverage);
   coverage.forRead = forRead;
   const config = {
@@ -217,6 +223,97 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
   ).toEqual([]);
 });
 
+function segmentedHistory(options: { zero?: boolean; corrections?: boolean; hiddenAt?: string; foreign?: boolean } = {}) {
+  const at = (seconds: number) => new Date(Date.parse('2026-09-25T10:00:00.000Z') + seconds * 1000).toISOString();
+  const assignments = [{ cameraId: 'camera', boundaryId: 'door' }];
+  const configurationVersion = correctionConfigurationHash(['tenant', 'site', 'exterior', 'v1', 'site', 'site', [['camera', 'door']]]);
+  const current = { metric: 'mall_occupancy_estimate', status: 'unavailable', value: null, observedAt: null,
+    reason: 'crossing_coverage_missing', timePolicyVersion: 1, scope: { kind: 'site', id: 'site', label: 'Site' } };
+  const rows = options.zero ? [] : [{ observedAt: at(5), entryDelta: 2, exitDelta: 0 }, { observedAt: at(25), entryDelta: 1, exitDelta: 0 }];
+  const read = jest.fn(async () => ({ authority: { tenantId: 'tenant', siteId: 'site', policy: { version: 1 },
+    boundarySets: [{ id: 'exterior', assignments, configurationVersion: 'v1' }] }, approvals: [{ tenantId: 'tenant', siteId: 'site',
+    boundarySetId: 'exterior', assignments, completeExteriorCoverage: true, nonOverlapping: true, timePolicyVersion: 1,
+    confirmedAt: at(0), openingBaseline: { asOf: at(0), value: options.zero ? 0 : 10 } }] }));
+  const corrections = { history: jest.fn(async () => ({ items: options.corrections === false ? [] : [
+    { configurationVersion: options.foreign ? 'foreign' : configurationVersion, effectiveAt: at(20), recordedAt: at(20), value: options.zero ? 0 : 20 },
+    { configurationVersion, effectiveAt: at(40), recordedAt: at(40), value: 0 }],
+    truncated: !!options.hiddenAt, ...(options.hiddenAt ? { nextEffectiveAt: options.hiddenAt } : {}) })) };
+  const coverage = { forRead: jest.fn(), latest: jest.fn(async () => null), read: jest.fn(),
+    contiguousThrough: jest.fn(async (range: { fromInclusive: string; toExclusive: string }) => {
+      const interval = [[at(0), at(10)], [at(20), at(30)]].find(([start, end]) => range.fromInclusive >= start && range.fromInclusive < end);
+      return interval ? (range.toExclusive < interval[1] ? range.toExclusive : interval[1]) : null;
+    }), times: jest.fn(async (range: { fromInclusive: string; toExclusive: string }) => [at(2), at(10), at(22), at(30)]
+      .filter((time) => time >= range.fromInclusive && time <= range.toExclusive)) };
+  coverage.forRead.mockReturnValue(coverage);
+  const ledger = { list: jest.fn(async (_access: unknown, range: { fromInclusive: string; toExclusive: string }) => ({ items: rows.filter((row) => row.observedAt >= range.fromInclusive && row.observedAt < range.toExclusive), nextCursor: null })),
+    totals: jest.fn(async (_access: unknown, range: { fromInclusive: string; toExclusive: string }) => ({ acceptedEvents: 0, entryCrossings: rows.filter((row) => row.observedAt >= range.fromInclusive && row.observedAt < range.toExclusive).reduce((sum, row) => sum + row.entryDelta, 0), exitCrossings: 0 })) };
+  const reader = new SiteEstimateHistoryReader({ current: async () => ({ boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }] }) } as unknown as OperatorFactSiteReader,
+    { read } as unknown as OperatorFactConfigurationOwner, corrections as unknown as MongoOccupancyCorrectionStore,
+    ledger as unknown as ExactCrossingLedger, coverage as unknown as CrossingCoverageOwner,
+    { contractVersion: 2, limits: { maxPageSize: 10, maxAggregateEvents: 100, maxRangeMs: 60_000 } } as ExactCrossingAdapterConfig, () => new Date(at(50)));
+  return { reader, at, current, read, coverage, corrections, request: { tenantId: 'tenant', siteId: 'site', from: at(0), to: at(50), limit: 500 } };
+}
+
+it('keeps independently anchored recorded segments after gaps and corrections on a stopped fresh read', async () => {
+  const s = segmentedHistory();
+  const result = await s.reader.read(s.request);
+  expect(result.current).toEqual(s.current);
+  expect(result.points).toEqual([
+    { observedAt: s.at(0), value: 10 }, { observedAt: s.at(2), value: 10 }, { observedAt: s.at(5), value: 12 }, { observedAt: s.at(10), value: 12 },
+    { observedAt: '2026-09-25T10:00:10.001Z', value: null }, { observedAt: s.at(20), value: 20 }, { observedAt: s.at(22), value: 20 },
+    { observedAt: s.at(25), value: 21 }, { observedAt: s.at(30), value: 21 },
+  ]);
+  expect(result.points.some((point) => point.observedAt >= s.at(40))).toBe(false);
+  expect(s.coverage.forRead).toHaveBeenCalledTimes(1);
+  expect(s.coverage.contiguousThrough).toHaveBeenCalledTimes(3);
+  const sampled = await s.reader.read({ ...s.request, limit: 5 });
+  expect(sampled.points).toHaveLength(5);expect(sampled.points.some((point) => point.value === null)).toBe(true);
+  expect(sampled.truncated).toBe(true);
+  const recent = await s.reader.read({ ...s.request, from: s.at(15) });
+  expect(recent.points.every((point) => point.observedAt >= s.at(20))).toBe(true);
+  for (const response of [result, sampled, recent]) response.points.forEach((point, index) => {
+    expect(Date.parse(point.observedAt)).toBeLessThanOrEqual(Date.parse(response.readAt));
+    if (index) expect(Date.parse(point.observedAt)).toBeGreaterThan(Date.parse(response.points[index - 1].observedAt));
+  });
+});
+
+it('separates a correction at the exact prior cutoff with strictly ordered consumer timestamps', async () => {
+  const s = segmentedHistory();
+  s.coverage.contiguousThrough.mockImplementation(async (range) => range.fromInclusive < s.at(30)
+    ? (range.toExclusive < s.at(30) ? range.toExclusive : s.at(30)) : null);
+  const adjacent = '2026-09-25T10:00:19.999Z';
+  s.coverage.times.mockImplementation(async (range) => [s.at(10), adjacent, s.at(30)]
+    .filter((time) => time >= range.fromInclusive && time <= range.toExclusive));
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);
+  expect(result.points.some((point) => point.observedAt === adjacent)).toBe(false);
+  expect(result.points).toContainEqual({ observedAt: s.at(20), value: 20 });
+  expect(result.points.some((point) => point.value === null && point.observedAt < s.at(20))).toBe(true);
+  expect(result.points.filter((point) => point.observedAt === s.at(20))).toHaveLength(1);
+  result.points.forEach((point, index) => {
+    expect(Date.parse(point.observedAt)).toBeLessThanOrEqual(Date.parse(result.readAt));
+    if (index) expect(Date.parse(point.observedAt)).toBeGreaterThan(Date.parse(result.points[index - 1].observedAt));
+  });
+});
+
+it('retains a real all-zero prefix without extrapolating through a gap or inventing a current zero', async () => {
+  const s = segmentedHistory({ zero: true, corrections: false });
+  const result = await s.reader.read(s.request);
+  expect(result.points).toEqual([{ observedAt: s.at(0), value: 0 }, { observedAt: s.at(2), value: 0 }, { observedAt: s.at(10), value: 0 }]);
+  expect(result.current.value).toBeNull();expect(result.current.status).toBe('unavailable');
+});
+
+it('stops before an omitted correction and rejects foreign configuration and unauthorized approvals', async () => {
+  const s = segmentedHistory({ hiddenAt: '2026-09-25T10:00:26.000Z' });
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);expect(result.points.at(-1)).toEqual({ observedAt: s.at(26), value: null });
+  const foreign = segmentedHistory({ foreign: true });expect((await foreign.reader.read(foreign.request)).points).toEqual([]);
+  const denied = segmentedHistory();
+  const owner = await denied.read();owner.approvals[0].nonOverlapping = false;denied.read.mockResolvedValue(owner);
+  expect((await denied.reader.read(denied.request)).points).toEqual([]);
+  expect(denied.corrections.history).not.toHaveBeenCalled();
+});
+
 it('nets simultaneous entry and exit before checking a zero baseline', async () => {
   const start = '2026-09-25T10:00:00.000Z';
   const at = '2026-09-25T10:00:01.000Z';
@@ -260,7 +357,7 @@ it('nets simultaneous entry and exit before checking a zero baseline', async () 
       }),
     } as unknown as OperatorFactSiteReader,
     owner,
-    { latest: async () => null } as unknown as MongoOccupancyCorrectionStore,
+    { history: async () => ({ items: [], truncated: false }) } as unknown as MongoOccupancyCorrectionStore,
     {
       list: async () => ({
         items: [
@@ -318,6 +415,8 @@ it('reconstructs a bounded recent window after an older approved baseline and da
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
+  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
+    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
   const totals = jest.fn().mockResolvedValue({
     acceptedEvents: 0,
     entryCrossings: 0,
@@ -349,7 +448,7 @@ it('reconstructs a bounded recent window after an older approved baseline and da
         ],
       }),
     } as unknown as OperatorFactConfigurationOwner,
-    { latest: async () => null } as unknown as MongoOccupancyCorrectionStore,
+    { history: async () => ({ items: [], truncated: false }) } as unknown as MongoOccupancyCorrectionStore,
     { list, totals } as unknown as ExactCrossingLedger,
     coverage,
     {
@@ -427,6 +526,7 @@ it('reconstructs a bounded recent window after an older approved baseline and da
     ).points,
   ).toEqual(result.points);
   (coverage.latest as jest.Mock).mockResolvedValue(null);
+  // A missing latest suffix must not erase an independently qualified earlier prefix.
   expect(
     (
       await reader.read({
@@ -437,5 +537,5 @@ it('reconstructs a bounded recent window after an older approved baseline and da
         limit: 10,
       })
     ).points,
-  ).toEqual([]);
+  ).toEqual(result.points);
 });

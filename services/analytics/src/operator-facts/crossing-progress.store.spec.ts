@@ -96,6 +96,11 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   recovered.progress.unknownIntervals = unknown.progress.unknownIntervals;
   await store.accept(access, { ...event(4), entryDelta: 0 }, recovered, session, 'site');
   const suffix = { fromInclusive: '2026-09-25T10:00:04.000Z', toExclusive: '2026-09-25T10:00:05.000Z' };
+  expect(await store.contiguousThrough(access, 'site', { ...range, toExclusive: suffix.toExclusive }))
+    .toBe(range.toExclusive);
+  expect(await store.contiguousThrough(access, 'site', { ...range, fromInclusive: range.toExclusive,
+    toExclusive: suffix.toExclusive })).toBeNull();
+  expect(await store.contiguousThrough(access, 'site', suffix)).toBe(suffix.toExclusive);
   // The cumulative gap remains saved, but does not overlap this new baseline's range.
   expect(await store.read(access, suffix, 'site')).toMatchObject({ observationSequence: 4 });
   scans.mockClear();
@@ -103,6 +108,7 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(scans).toHaveBeenCalledTimes(1);
   expect(await store.read(access, { ...range, toExclusive: suffix.toExclusive }, 'site')).toBeNull();
   badReceipt = true;
+  expect(await store.contiguousThrough(access, 'site', range)).toBeNull();
   expect(await store.read(access, suffix, 'site')).toBeNull();
   expect(await store.latest(access, 'site')).toBeNull();
   badReceipt = false;
@@ -160,6 +166,7 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(await store.latest(access, 'site')).toBeNull();
   rows.set(saved[0], saved[1]);
   saved[1].digest = 'tampered';
+  expect(await store.contiguousThrough(access, 'site', range)).toBeNull();
   expect(await store.latest(access, 'site')).toBeNull();
   expect(await store.forRead().latest(access, 'site')).toBeNull();
 });

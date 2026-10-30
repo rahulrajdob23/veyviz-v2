@@ -10,7 +10,7 @@ export class CrossingCoverageOwner {
   constructor(
     private readonly config: ExactCrossingAdapterConfig,
     private readonly progress: Pick<MongoCrossingProgressStore, 'latest' | 'read' | 'times'> &
-      Partial<Pick<MongoCrossingProgressStore, 'forRead'>>,
+      Partial<Pick<MongoCrossingProgressStore, 'forRead' | 'contiguousThrough'>>,
   ) {}
 
   forRead(): CrossingCoverageOwner {
@@ -74,5 +74,17 @@ export class CrossingCoverageOwner {
     const points = await Promise.all(accesses.map((access) =>
       this.progress.times(access, request.siteId, request)));
     return [...new Set(points.flat())].sort();
+  }
+
+  async contiguousThrough(request: Request): Promise<string | null> {
+    const accesses = this.accesses(request);
+    if (!accesses || !this.progress.contiguousThrough) return null;
+    const cutoffs = await Promise.all(accesses.map(access =>
+      this.progress.contiguousThrough!(access, request.siteId, request)));
+    if (cutoffs.some(cutoff => cutoff === null)) return null;
+    const through = (cutoffs as string[]).reduce((minimum, cutoff) => cutoff < minimum ? cutoff : minimum);
+    if (through <= request.fromInclusive || through > request.toExclusive) return null;
+    // The common interval still needs each source's actual range totals and receipts.
+    return await this.read({ ...request, toExclusive: through }) ? through : null;
   }
 }
