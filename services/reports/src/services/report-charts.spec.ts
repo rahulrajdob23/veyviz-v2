@@ -1,5 +1,6 @@
 import { createReportI18n } from '../i18n/report-i18n';
-import { buildReportCharts } from './report-charts';
+import { buildReportCharts, buildReportIncidentChart } from './report-charts';
+import type { ReportIncidentFacts } from './report-incident-facts';
 import type { ReportPdfData } from './report-pdf';
 
 function decode(dataUri: string): string {
@@ -28,6 +29,19 @@ function createReport(analytics: ReportPdfData['analytics']): ReportPdfData {
 const i18n = createReportI18n('en');
 
 describe('buildReportCharts', () => {
+  it('charts distinct owner incidents with dates, timezone, true zeros and absent interval spacing', () => {
+    const from = Date.parse('2026-10-30T00:00:00Z'), hour = 3600_000;
+    const facts: ReportIncidentFacts = {tenantId:'tenant-1',from,to:from+4*hour,metric:'grouped_incidents',timeBasis:'detection_event_time',
+      completeness:'partial',total:1,detectionTotal:99,byFloor:[],byZone:[],journalCursor:{fromRevision:0,throughRevision:99,baselineComplete:false},
+      hourly:[{from,to:from+hour,incidentCount:0,detectionCount:0},{from:from+3*hour,to:from+4*hour,incidentCount:1,detectionCount:99}]};
+    const svg = decode(buildReportIncidentChart(facts, i18n, 'Asia/Kolkata')!);
+    expect(svg).toContain('Oct 30');expect(svg).toContain('05:30');expect(svg).toContain('08:30');
+    expect(svg).toContain('height="0"');expect(svg).not.toContain(': 99</title>');
+    expect(svg).toContain(': 1</title>');expect(svg).toContain('unavailable reading; not zero');
+    const xs=[...svg.matchAll(/<rect x="([\d.]+)"/g)].map(row=>Number(row[1]));
+    expect(xs[1]-xs[0]).toBeGreaterThan(500);
+    expect(buildReportIncidentChart({...facts,hourly:[{from,to:from+hour,incidentCount:-1,detectionCount:0}]},i18n,'UTC')).toBeUndefined();
+  });
   it('renders both charts as self-contained SVG with no outbound request', () => {
     const charts = buildReportCharts(
       createReport(

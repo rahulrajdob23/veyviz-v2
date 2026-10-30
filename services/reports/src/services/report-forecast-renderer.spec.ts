@@ -31,6 +31,11 @@ it('preserves approved fixture forecast evidence through the actual enterprise r
     const data=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,{tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en'});
     const forecast=adaptDailyDetectionForecast({...reportForecastOwnerFixture().input,allowSyntheticFixture:true});
     const html=renderEnterpriseReportHtml({data:{...data,forecast}});
-    expect(html).toContain('Daily detection forecast');expect(html).toContain(forecast.forecast[0].day);expect(html).toContain('Held-out mean absolute error');expect(html).toContain('alerts.incidents.changes.page.v2@168');
+    expect(html).toContain('Outlook');expect(html).toContain('Empirical range');
+    const format=(value:number)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(value);
+    for(const row of forecast.forecast){expect(html).toContain(row.day);expect(html).toContain(format(row.point));expect(html).toContain(`${format(row.lower)} – ${format(row.upper)}`);}
+    expect(html).toContain(forecast.quality.demonstratedGain?'Recent testing showed an accuracy gain over the simple baselines.':'Recent testing did not establish an accuracy gain over the simple baselines.');
+    expect(html).toContain('Ranges are estimated from historical errors and are not guaranteed.');
+    expect(html).not.toContain('alerts.incidents.changes.page.v2@168');
   }finally{if(previous===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previous;}
 });

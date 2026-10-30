@@ -1,9 +1,10 @@
 import type { createReportI18n } from '../i18n/report-i18n';
 import type { ReportHtmlCharts } from './report-html.renderer';
 import { REPORT_PDF_BRAND, type ReportPdfData } from './report-pdf';
+import { ReportIncidentFactsSchema, type ReportIncidentFacts } from './report-incident-facts';
 
 type ReportI18n = ReturnType<typeof createReportI18n>;
-type ChartPoint = { label: string; value: number | null; time: number | null };
+type ChartPoint = { label: string; value: number | null; time: number | null; endTime?: number };
 type HourlySeries = ReadonlyArray<{ hour: string; count: number }>;
 
 const CHART_WIDTH = 800;
@@ -38,6 +39,21 @@ export function buildReportCharts(report: ReportPdfData, i18n: ReportI18n): Repo
   return charts;
 }
 
+/** Counts distinct incidents within each owner bucket, never traffic or people. */
+export function buildReportIncidentChart(facts: ReportIncidentFacts | undefined, i18n: ReportI18n, timezone: string): string | undefined {
+  const parsed = ReportIncidentFactsSchema.safeParse(facts);
+  if (!parsed.success || !parsed.data.hourly?.length || !Number.isFinite(parsed.data.from) || !Number.isFinite(parsed.data.to) || parsed.data.to <= parsed.data.from) return undefined;
+  if (parsed.data.hourly.some(row => !Number.isFinite(new Date(row.from).getTime()) || !Number.isFinite(new Date(row.to).getTime()) ||
+    row.to <= row.from || row.to <= parsed.data.from || row.from >= parsed.data.to)) return undefined;
+  const buckets = parsed.data.hourly.map(row => ({...row,from:Math.max(row.from,parsed.data.from),to:Math.min(row.to,parsed.data.to)})).sort((a, b) => a.from - b.from);
+  if (buckets.some((row, index) => index > 0 && row.from < buckets[index - 1].to)) return undefined;
+  const formatter = new Intl.DateTimeFormat(i18n.localeTag, {timeZone: timezone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const day = new Intl.DateTimeFormat(i18n.localeTag, {timeZone: timezone, month:'short',day:'numeric'});
+  const clock = new Intl.DateTimeFormat(i18n.localeTag, {timeZone: timezone, hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  return barChartSvg(buckets.map(row => ({label: `${formatter.format(new Date(row.from))}–${day.format(row.from) === day.format(row.to) ? clock.format(row.to) : formatter.format(new Date(row.to))}`,
+    value: row.incidentCount, time: row.from, endTime: row.to})), REPORT_PDF_BRAND.accent, i18n);
+}
+
 /** Missing readings remain gaps; a measured zero is valid evidence. */
 function toChartPoints(entries: HourlySeries): ChartPoint[] {
   const points = entries.map((entry) => ({
@@ -58,6 +74,12 @@ function chartTime(label: string): number | null {
 }
 
 function chartPositions(points: ChartPoint[]): { xs: number[]; band: number; gapAfter: Set<number>; timeKnown: boolean } {
+  if (points.every(point => point.time !== null && point.endTime !== undefined && point.endTime > point.time)) {
+    const from = points[0].time!, to = points[points.length - 1].endTime!, span = to - from;
+    return {xs: points.map(point => PAD.left + ((point.time! + point.endTime!) / 2 - from) / span * PLOT_WIDTH),
+      band: Math.min(...points.map(point => (point.endTime! - point.time!) / span * PLOT_WIDTH)), timeKnown: true,
+      gapAfter: new Set(points.slice(1).flatMap((point, index) => point.time! > points[index].endTime! ? [index] : []))};
+  }
   const timed = points.every(point => point.time !== null) && points.every((point, index) => index === 0 || point.time! > points[index - 1].time!);
   const steps = timed ? points.slice(1).map((point, index) => point.time! - points[index].time!) : [];
   const step = steps.length ? Math.min(...steps) : 1;
@@ -81,7 +103,7 @@ function barChartSvg(points: ChartPoint[], color: string, i18n: ReportI18n): str
       if (point.value === null) return missingMark(positions.xs[index]);
       const height = scaleHeight(point.value, ticks);
       const x = positions.xs[index] - barWidth / 2;
-      return `<rect x="${round(x)}" y="${round(PAD.top + PLOT_HEIGHT - height)}" width="${round(barWidth)}" height="${round(height)}" fill="${color}" rx="2" />`;
+      return `<rect x="${round(x)}" y="${round(PAD.top + PLOT_HEIGHT - height)}" width="${round(barWidth)}" height="${round(height)}" fill="${color}" rx="2"><title>${escapeSvgText(point.label)}: ${escapeSvgText(i18n.formatCount(point.value, '0'))}</title></rect>`;
     })
     .join('');
 
@@ -126,7 +148,7 @@ function gridAndAxes(points: ChartPoint[], ticks: number[], i18n: ReportI18n): s
     })
     .join('');
 
-  const stride = Math.ceil(points.length / MAX_X_LABELS);
+  const stride = Math.ceil(points.length / (points.some(point => point.endTime !== undefined) ? 4 : MAX_X_LABELS));
   const positions = chartPositions(points);
   const labels = points
     .map((point, index) => {

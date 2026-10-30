@@ -225,13 +225,14 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
 }
 
 export function renderReportCustomerHtml(presentation: ReportCustomerPresentation, options: {
-  locale: string; direction: string; charts?: { hourlyFootfall?: string; occupancyCurve?: string }; email?: boolean;
+  locale: string; direction: string; charts?: { hourlyFootfall?: string; occupancyCurve?: string; incidents?: string; incidentCaption?: string }; email?: boolean;
 }): string {
   const p = presentation;
   const escape = (value: unknown) => escapeHtml(String(value ?? ''));
   const table = (headers: string[], rows: string[][]) => `<table><thead><tr>${headers.map(value => `<th>${escape(value)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td dir="auto">${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const section = (title: string, body: string) => `<section><h2>${escape(title)}</h2>${body}</section>`;
   const charts = options.email ? '' : [
+    options.charts?.incidents ? `<figure><figcaption>${escape(options.charts.incidentCaption)}</figcaption><img alt="${options.locale === 'ar' ? 'عدد الحوادث لكل فترة' : 'Incident count per interval'}" src="${escape(options.charts.incidents)}" /></figure>` : '',
     options.charts?.hourlyFootfall ? `<figure><figcaption>${options.locale === 'ar' ? 'الدخول حسب الوقت — عدد حالات الدخول' : 'Entries over time — entry count'}</figcaption><img alt="${options.locale === 'ar' ? 'الدخول حسب الوقت' : 'Entries over time'}" src="${escape(options.charts.hourlyFootfall)}" /></figure>` : '',
     options.charts?.occupancyCurve ? `<figure><figcaption>${options.locale === 'ar' ? 'قراءات الأشخاص حسب الوقت — عدد الأشخاص' : 'People readings over time — people count'}</figcaption><img alt="${options.locale === 'ar' ? 'قراءات الأشخاص حسب الوقت' : 'People readings over time'}" src="${escape(options.charts.occupancyCurve)}" /></figure>` : '',
   ].join('');

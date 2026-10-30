@@ -10,6 +10,7 @@ import type { DailyDetectionForecast } from './report-forecast';
 import { displayResourceName, isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
 import { usesCustomerReportPresentation, buildReportCustomerPresentation, renderReportCustomerHtml } from './report-customer-presentation';
+import { buildReportIncidentChart } from './report-charts';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -886,8 +887,14 @@ export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string
   const report = stabilizeReportPdfData(input.data);
   const i18n = createReportI18n(input.localeInput ?? report.meta.runContext ?? report.meta);
   if (usesCustomerReportPresentation(report)) {
+    const facts = (report as Report & {incidentFacts?: ReportIncidentFacts}).incidentFacts;
+    const timezone = report.meta.runContext?.timezone ?? facts?.timezone ?? 'UTC';
     return renderReportCustomerHtml(buildReportCustomerPresentation(report, input.localeInput), {
-      locale: i18n.locale, direction: i18n.direction, charts: input.charts,
+      locale: i18n.locale, direction: i18n.direction, charts: {
+        incidents: buildReportIncidentChart(facts, i18n, timezone),
+        incidentCaption: i18n.locale === 'ar' ? `الحوادث المميزة لكل فترة (${timezone}). قد تظهر الحادثة في أكثر من فترة.${facts?.completeness === 'partial' ? ' التغطية جزئية.' : ''}`
+          : `Distinct incidents per interval (${timezone}). An incident may appear in more than one interval.${facts?.completeness === 'partial' ? ' Coverage is partial.' : ''}`,
+      },
     });
   }
   const replay = isTestReplay(report.meta) || report.alerts.byType.some(entry => entry.testReplay === true);

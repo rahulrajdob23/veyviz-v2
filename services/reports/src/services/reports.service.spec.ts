@@ -2073,8 +2073,12 @@ describe('ReportsService regression coverage', () => {
     expect(html).toContain('Latest movement; not a daily total.');
     expect(html).not.toContain('Traffic &amp; Occupancy');
     expect(html).toContain('Recorded incidents');
-    // Legacy occupancy and traffic charts used different meanings, so this report omits them.
-    expect(html).not.toContain('data:image/svg+xml;base64,');
+    // Only owner incident buckets are charted; legacy traffic/occupancy meanings remain excluded.
+    expect(html).toContain('Distinct incidents per interval');
+    expect(html).toContain('Incident count per interval');
+    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).not.toContain('Entries over time');
+    expect(html).not.toContain('People readings over time');
     expect(html).not.toContain('quickchart');
     expect(html).not.toContain('~45 min (est)');
   });

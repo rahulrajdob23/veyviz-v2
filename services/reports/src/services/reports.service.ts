@@ -2298,24 +2298,25 @@ export class ReportsService implements OnModuleDestroy {
       to: templateWithOperatorFacts.meta.dateTo ?? templateWithOperatorFacts.meta.generatedAt,
     });
 
-    const {catalogue, coverage, modelContext} = buildReportEvidencePackage(templateWithOperatorFacts);
+    const stableTemplate = stabilizeReportPdfData(templateWithOperatorFacts) as TemplateDataWithOperatorFacts;
+    const {catalogue, coverage, modelContext} = buildReportEvidencePackage(stableTemplate);
     const caveat = coverage.status === 'partial' ? (i18n.locale === 'ar'
       ? 'بعض المصادر غير مكتملة؛ راجع حدود البيانات في هذا التقرير.' : 'Some sources are incomplete; see this report’s data limits.') : '';
     const overviewIds = [...new Set([...coverage.mandatoryFactIds, ...Object.keys(catalogue).filter(id => id.startsWith('C-')).slice(0, 4)])];
-    templateWithOperatorFacts.summary.text = [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
+    stableTemplate.summary.text = [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
       (i18n.locale === 'ar' ? 'الحقائق الموثقة غير متاحة لهذا التقرير.' : 'Checked facts are unavailable for this report.');
-    templateWithOperatorFacts.reportFactCatalogue = catalogue;
+    stableTemplate.reportFactCatalogue = catalogue;
     // Bind the actual frozen fallback narrative and all chart/history data before adding its receipt.
-    coverage.snapshotHash = buildReportEvidencePackage(templateWithOperatorFacts).coverage.snapshotHash;
-    templateWithOperatorFacts.reportCoverage = coverage;
-    templateWithOperatorFacts.modelContext = modelContext;
+    coverage.snapshotHash = buildReportEvidencePackage(stableTemplate).coverage.snapshotHash;
+    stableTemplate.reportCoverage = coverage;
+    stableTemplate.modelContext = modelContext;
     summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; summaryInput.coverage = coverage;
 
     const frozen = await this.reportSnapshots.freeze(tenantId, reportId, snapshotScope, {
       ...(authoritative?.keys.size ? {accessScope: {basis: site === 'all' ? 'topology_tenant_owner_v1' : 'topology_owner_v1',
         tenantId, siteId: site, ...(site === 'all' ? {siteIds: authoritative.siteIds} : {}),
         cameraIds: [...authoritative.keys.keys()].sort()}} : {}),
-      template: stabilizeReportPdfData(templateWithOperatorFacts),
+      template: stableTemplate,
       summaryInput,
       summaryValidation: 'fact-id-v1',
     });

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { ReportsDomainService } from '../domains/reports/reports.service';
 import { createReportsServiceFixture, FIXED_NOW } from './__fixtures__/reports-service.fixture';
 import { boundedBrowserSummaryCatalogue, selectReportSummary, type GenerateSummaryInput } from './report-summary-llm.service';
+import { buildReportEvidencePackage } from './report-evidence-package';
 
 describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -58,6 +59,9 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
       reportCoverage: { schemaVersion: 'report.coverage.v1', snapshotHash: meta.snapshotHash } });
     expect(meta.coverage?.expectedFactIds).toEqual(Object.keys(meta.catalogue).sort());
     expect(meta.snapshotHash).toMatch(/^[a-f0-9]{64}$/);
+    const row = await fixture.reportSnapshots.readRun(request.tenantId, meta.reportRunId);
+    const {reportCoverage: _coverage, modelContext: _modelContext, ...frozenBase} = row!.snapshot.template;
+    expect(buildReportEvidencePackage(frozenBase).coverage.snapshotHash).toBe(meta.snapshotHash);
     expect(first.html).toContain(first.data.meta.reportId);
     expect(await prepare()).toEqual(first);
     expect(fixture.reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
