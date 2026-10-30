@@ -140,7 +140,7 @@ def prepare_scoped_runtime(config, output):
     if current5 or analytics:
         provider_raw = Path(config['providerPath']).read_bytes()
         provider = json.loads(provider_raw)
-        anchor = control.ANALYTICS_ONLY_SOURCE if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        anchor = (control.ANALYTICS_ROLLBACK_SOURCE if provider['id'] == control.ANALYTICS_ROLLBACK_BUILD_ID else control.ANALYTICS_ONLY_SOURCE) if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
         image_steps = [s['id'] for s in provider['steps']]
         for service in services:
             matches = [i for i in provider['results']['images'] if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
@@ -173,7 +173,7 @@ def prepare_scoped_runtime(config, output):
         runtime['hookImageRetention'] = {'kind': 'retain-current-five-hook-images-v1', 'template': {'name': name, 'beforeSha256': sha(before), 'afterSha256': sha(after), 'data': base64.b64encode(after).decode()}}
     control.validate_scoped_runtime(runtime, profile, repo)
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= control.SCOPED_COMPLETE_NOT_AFTER
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
     guard = control.scoped_runtime_guard(profile)
     files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
     files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')

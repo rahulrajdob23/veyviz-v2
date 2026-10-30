@@ -76,8 +76,14 @@ CURRENT_APPLICATION_FIVE_KIND = 'qualified-current-application-five-image-only-c
 CURRENT_APPLICATION_FIVE_EFFECT = 'current-application-five-image-only'
 ANALYTICS_ONLY_KIND = 'qualified-analytics-only-image-cloud-submission-v1'
 ANALYTICS_ONLY_EFFECT = 'analytics-only-image'
-ANALYTICS_ONLY_SOURCE = '9dc953bc33c164ea7b35ac969f087c66a1346a0b'
-ANALYTICS_ONLY_PROVENANCE_SHA256 = 'd3bbb2bd724befc0fecf52e0b615065e88aeb31cba70233ce4fed87f55919654'
+ANALYTICS_ONLY_SOURCE = '6c6594a84135c8c8e5cf933aef1364ee4b3f78c4'
+ANALYTICS_ONLY_PROVENANCE_SHA256 = '8eca1a61f99741a18416852ad134624af7e8312a86483ff47524f3bac32cc9f5'
+ANALYTICS_ONLY_BUILD_ID = 'a8507cd3-e75e-4c73-af1a-88e0f79bf666'
+ANALYTICS_ONLY_DIGEST = 'sha256:c3f4e336a4489efc35deee4c0870f27b22f94991fcf84b26b0c5869fb2a4225c'
+ANALYTICS_ROLLBACK_SOURCE = 'ff33954c458a78d04dc4323ae9eca51f2718a0b7'
+ANALYTICS_ROLLBACK_PROVENANCE_SHA256 = '2b9dc23078c407bd2b83efdd735be9d0d3f8de7213d016c4e91ab9d41be31a72'
+ANALYTICS_ROLLBACK_BUILD_ID = 'c9ed4067-bddc-47c6-8aa2-ae89a6496683'
+ANALYTICS_ROLLBACK_DIGEST = 'sha256:4386335987e6b759fd195bee368ba37c6ed366a4262415803873a1ed25ca95e7'
 ANALYTICS_ONLY_SERVICES = ['analytics-service']
 ANALYTICS_ONLY_SLOTS = [{'part': 'manifest', 'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service', 'service': 'analytics-service'}]
 SCOPED_RUNTIME_PROFILES = {
@@ -1380,6 +1386,13 @@ finally:
 '''.replace('@PROFILE_FLAG@', matches[0][3]).replace('@PROFILE@', profile)).encode()
 
 
+def analytics_only_provenance(image):
+    restore = image['imageSourceRevision'] == ANALYTICS_ROLLBACK_SOURCE
+    expected = (ANALYTICS_ROLLBACK_SOURCE, ANALYTICS_ROLLBACK_BUILD_ID, ANALYTICS_ONLY_DIGEST, ANALYTICS_ROLLBACK_DIGEST) if restore else (ANALYTICS_ONLY_SOURCE, ANALYTICS_ONLY_BUILD_ID, ANALYTICS_ROLLBACK_DIGEST, ANALYTICS_ONLY_DIGEST)
+    require(tuple(image[k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'fromDigest', 'toDigest']) == expected, 'ANALYTICS_ONLY_CLOSED_IMAGE_TARGET_REQUIRED')
+    return ANALYTICS_ROLLBACK_PROVENANCE_SHA256 if restore else ANALYTICS_ONLY_PROVENANCE_SHA256
+
+
 def validate_scoped_native(native, build_id, step_ids, source_revision, images=None, analytics_only=False):
     require(type(native) is dict and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', build_id or '') and native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS', 'SCOPED_ACTUAL_NATIVE_REQUIRED')
     require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt', 'evidenceType', 'imageOrigins', 'sourceControlOnly']), 'SCOPED_SYNTHETIC_NATIVE_REFUSED')
@@ -1392,10 +1405,11 @@ def validate_scoped_native(native, build_id, step_ids, source_revision, images=N
     require('_SOURCE_REVISION' not in substitutions or substitutions['_SOURCE_REVISION'] == source_revision, 'SCOPED_NATIVE_SUBSTITUTION_CHANGED')
     if images is not None:
         if analytics_only:
-            require(source_revision == ANALYTICS_ONLY_SOURCE and set(images) == set(ANALYTICS_ONLY_SERVICES) and step_ids == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_EXACT_NATIVE_RECIPE_REQUIRED')
+            require(set(images) == set(ANALYTICS_ONLY_SERVICES) and source_revision == images['analytics-service']['imageSourceRevision'] and build_id == images['analytics-service']['qualifiedBuildId'] and step_ids == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_EXACT_NATIVE_RECIPE_REQUIRED')
+            provenance = analytics_only_provenance(images['analytics-service'])
             first = steps[0]
             args = first.get('args', [])
-            require(first.get('name') == 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee' and first.get('entrypoint') == 'bash' and len(args) == 2 and args[0] == '-ceu' and isinstance(args[1], str) and digest(args[1].encode()) == ANALYTICS_ONLY_PROVENANCE_SHA256, 'ANALYTICS_ONLY_EXACT_SOURCE_PROOF_REQUIRED')
+            require(first.get('name') == 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee' and first.get('entrypoint') == 'bash' and len(args) == 2 and args[0] == '-ceu' and isinstance(args[1], str) and digest(args[1].encode()) == provenance, 'ANALYTICS_ONLY_EXACT_SOURCE_PROOF_REQUIRED')
         require((analytics_only or substitutions.get('_SOURCE_REVISION') == source_revision) and all(s.get('allowFailure', False) is False for s in steps), 'SCOPED_IMAGE_SOURCE_OR_FAILURE_ALLOWANCE_CHANGED')
         rows = native.get('results', {}).get('images', [])
         expected = {'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + key: image['toDigest'] for key, image in images.items()}
@@ -1477,7 +1491,8 @@ def validate_scoped_runtime(runtime, profile, repo):
         for image in runtime['images'].values():
             require(type(image) is dict and set(image) == fields and all(re.fullmatch('sha256:[a-f0-9]{64}', image.get(k, '')) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['imageSourceRevision'], 40) and is_hash(image['qualifiedBuildSha256']), 'CURRENT_FIVE_IMAGE_BINDING_REFUSED')
             if analytics:
-                require(image['imageSourceRevision'] == ANALYTICS_ONLY_SOURCE and image['qualifiedImageServices'] == ANALYTICS_ONLY_SERVICES and image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_SOURCE_AND_NATIVE_RECIPE_REQUIRED')
+                analytics_only_provenance(image)
+                require(image['qualifiedImageServices'] == ANALYTICS_ONLY_SERVICES and image['qualifiedStepIds'] == ['verify-release-provenance', 'buildx-init', 'analytics-service'], 'ANALYTICS_ONLY_SOURCE_AND_NATIVE_RECIPE_REQUIRED')
         if analytics:
             return runtime
         retention = runtime['hookImageRetention']
@@ -1505,7 +1520,7 @@ def validate_scoped_mobile_profile(admission, qualification, checks, repo):
     if profile in ['current-application-five', 'analytics-only']:
         if profile == 'current-application-five':
             require(update['hookImageRetention'] == runtime['hookImageRetention'], 'CURRENT_FIVE_HOOK_RETENTION_BINDING_CHANGED')
-        anchor = ANALYTICS_ONLY_SOURCE if profile == 'analytics-only' else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        anchor = runtime['images']['analytics-service']['imageSourceRevision'] if profile == 'analytics-only' else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
         services = ANALYTICS_ONLY_SERVICES if profile == 'analytics-only' else CURRENT_APPLICATION_FIVE_SERVICES
         primary = None
         for service, image in images.items():

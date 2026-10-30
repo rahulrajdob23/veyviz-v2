@@ -3644,15 +3644,15 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = '''test "9dc953bc33c164ea7b35ac969f087c66a1346a0b" != "REQUIRED_SOURCE_REVISION"
+    ANALYTICS_PROVENANCE_SCRIPT = '''test "6c6594a84135c8c8e5cf933aef1364ee4b3f78c4" != "REQUIRED_SOURCE_REVISION"
 test "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"
 case "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in
   projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;
   *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;
 esac
 set -o pipefail
-git rev-parse HEAD | grep --fixed-strings --line-regexp '9dc953bc33c164ea7b35ac969f087c66a1346a0b'
-git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '3c99cca4fd5e52e79271fc91f156fe960f429ea5'
+git rev-parse HEAD | grep --fixed-strings --line-regexp '6c6594a84135c8c8e5cf933aef1364ee4b3f78c4'
+git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp 'd633325d06debcce8f130caaf4eab113a4664727'
 printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038' 'cloudbuild.images.yaml' | sha256sum --check --strict
 '''
     def setUp(self):
@@ -3683,19 +3683,42 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
     def native(self, revision, images=None):
         return {'id': '11111111-1111-4111-8111-111111111111' if images is None else '22222222-2222-4222-8222-222222222222', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': revision}}, 'substitutions': {'_SOURCE_REVISION': revision}, 'steps': [{'id': 'source-proof', 'status': 'SUCCESS', 'exitCode': 0}, {'id': 'required-checks', 'status': 'SUCCESS', 'exitCode': 0}], 'results': {'images': images or []}}
 
-    def analytics_native(self):
-        native = self.native(control.ANALYTICS_ONLY_SOURCE, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:fixture', 'digest': 'sha256:' + '2' * 64}])
+    def analytics_native(self, restore=False):
+        source = control.ANALYTICS_ROLLBACK_SOURCE if restore else control.ANALYTICS_ONLY_SOURCE
+        target = control.ANALYTICS_ROLLBACK_DIGEST if restore else control.ANALYTICS_ONLY_DIGEST
+        proof = self.ANALYTICS_PROVENANCE_SCRIPT
+        if restore:
+            proof = proof.replace(control.ANALYTICS_ONLY_SOURCE, control.ANALYTICS_ROLLBACK_SOURCE).replace('d633325d06debcce8f130caaf4eab113a4664727', '264570d11798a0ce7379a153a193d0bb190b4075')
+        native = self.native(source, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:fixture', 'digest': target}])
+        native['id'] = control.ANALYTICS_ROLLBACK_BUILD_ID if restore else control.ANALYTICS_ONLY_BUILD_ID
         native.pop('substitutions')
-        native['steps'] = [{'id': 'verify-release-provenance', 'status': 'SUCCESS', 'exitCode': 0, 'name': 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee', 'entrypoint': 'bash', 'args': ['-ceu', self.ANALYTICS_PROVENANCE_SCRIPT]}, {'id': 'buildx-init', 'status': 'SUCCESS', 'exitCode': 0}, {'id': 'analytics-service', 'status': 'SUCCESS', 'exitCode': 0}]
+        native['steps'] = [{'id': 'verify-release-provenance', 'status': 'SUCCESS', 'exitCode': 0, 'name': 'gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee', 'entrypoint': 'bash', 'args': ['-ceu', proof]}, {'id': 'buildx-init', 'status': 'SUCCESS', 'exitCode': 0}, {'id': 'analytics-service', 'status': 'SUCCESS', 'exitCode': 0}]
         return native
 
-    def analytics_runtime(self):
+    def analytics_runtime(self, restore=False):
         runtime = self.runtime(False)
-        runtime.update(kind='analytics-only-image-update-v1', baselineRevision=227, slots=copy.deepcopy(control.ANALYTICS_ONLY_SLOTS))
+        runtime.update(kind='analytics-only-image-update-v1', baselineRevision=229 if restore else 228, slots=copy.deepcopy(control.ANALYTICS_ONLY_SLOTS))
         runtime.pop('hookImageRetention')
-        build = self.analytics_native()
-        runtime['images'] = {'analytics-service': {'fromDigest': 'sha256:' + '1' * 64, 'toDigest': 'sha256:' + '2' * 64, 'imageSourceRevision': control.ANALYTICS_ONLY_SOURCE, 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': control.digest(json.dumps(build).encode()), 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': ['analytics-service']}}
+        build = self.analytics_native(restore)
+        runtime['images'] = {'analytics-service': {'fromDigest': control.ANALYTICS_ONLY_DIGEST if restore else control.ANALYTICS_ROLLBACK_DIGEST, 'toDigest': build['results']['images'][0]['digest'], 'imageSourceRevision': build['source']['connectedRepository']['revision'], 'qualifiedBuildId': build['id'], 'qualifiedBuildSha256': control.digest(json.dumps(build).encode()), 'qualifiedStepIds': [s['id'] for s in build['steps']], 'qualifiedImageServices': ['analytics-service']}}
         return runtime
+
+    def test_analytics_restore_is_the_exact_reverse_and_rejects_any_other_target(self):
+        for restore in [False, True]:
+            runtime, native = self.analytics_runtime(restore), self.analytics_native(restore)
+            source = runtime['images']['analytics-service']['imageSourceRevision']
+            self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
+            control.validate_scoped_native(native, native['id'], [s['id'] for s in native['steps']], source, runtime['images'], analytics_only=True)
+            for key, value in [('fromDigest', 'sha256:' + 'a' * 64), ('toDigest', 'sha256:' + 'b' * 64), ('qualifiedBuildId', '11111111-1111-4111-8111-111111111111'), ('imageSourceRevision', 'a' * 40)]:
+                bad = copy.deepcopy(runtime)
+                bad['images']['analytics-service'][key] = value
+                with self.assertRaisesRegex(ValueError, 'ANALYTICS_ONLY_CLOSED_IMAGE_TARGET_REQUIRED'):
+                    control.validate_scoped_runtime(bad, 'analytics-only', self.repo)
+            for mutate in [lambda n: n['steps'][0]['args'].__setitem__(1, n['steps'][0]['args'][1] + '\n'), lambda n: n['results']['images'].append(n['results']['images'][0].copy())]:
+                bad = copy.deepcopy(native)
+                mutate(bad)
+                with self.assertRaises(ValueError):
+                    control.validate_scoped_native(bad, bad['id'], [s['id'] for s in bad['steps']], source, runtime['images'], analytics_only=True)
 
     def test_analytics_only_closed_source_recipe_and_one_deployment(self):
         runtime, native = self.analytics_runtime(), self.analytics_native()
@@ -3890,22 +3913,27 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             if args[-2:] == ['rev-parse', 'HEAD']:
                 return self.source.encode()
             return (self.repo / args[-1].split(':', 1)[1]).read_bytes()
-        for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five'), (False, 'analytics-only')]:
+        for dashboard, profile, restore in [(True, 'dashboard-runtime', False), (False, 'current-application-five', False), (False, 'analytics-only', False), (False, 'analytics-only', True)]:
             analytics = profile == 'analytics-only'
             if analytics:
                 self.now = datetime.datetime(2026, 10, 30, 9, 20, 0, tzinfo=datetime.timezone.utc)
-                (self.repo / 'images.json').write_bytes(prepare.encoded(self.analytics_native()))
-                metadata = prepare.encoded({'revision': 227})
+                (self.repo / 'images.json').write_bytes(prepare.encoded(self.analytics_native(restore)))
+                analytics_revision = 229 if restore else 228
+                metadata = prepare.encoded({'revision': analytics_revision})
                 (baseline / 'release-metadata.before.json').write_bytes(metadata)
                 baseline_binding = json.loads((baseline / 'baseline-read.actual.json').read_bytes())
-                baseline_binding['revision'] = 227
+                baseline_binding['revision'] = analytics_revision
                 baseline_binding['files']['release-metadata.before.json']['sha256'] = control.digest(metadata)
+                values['images']['analytics-service']['digest'] = control.ANALYTICS_ONLY_DIGEST if restore else control.ANALYTICS_ROLLBACK_DIGEST
+                values_raw = prepare.encoded(values)
+                (baseline / 'values.before.json').write_bytes(values_raw)
+                baseline_binding['files']['values.before.json']['sha256'] = control.digest(values_raw)
                 (baseline / 'baseline-read.actual.json').write_bytes(prepare.encoded(baseline_binding))
                 release = json.loads((baseline / 'stored-release.before.private.json').read_bytes())
-                release['version'] = 227
+                release['version'] = analytics_revision
                 (baseline / 'stored-release.before.private.json').write_bytes(prepare.encoded(release))
-            output = self.repo / ('prepared-' + profile)
-            config = {'repo': str(self.repo), 'expectedExecutorRevision': self.source, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'previousPreparedDirectory': str(previous), 'checksPath': str(self.repo / 'checks.json'), 'checksStepIds': [step['id'] for step in checks['steps']], 'baselineDirectory': str(baseline), 'baselineRevision': 227 if analytics else 225, 'retentionPublicKeyPath': str(self.repo / 'public.pem'), 'providerPath': str(self.repo / 'images.json'), 'exactConfigPath': str(self.repo / 'exact.json'), 'leaseId': 'root-fixture-exclusive', 'issuedAt': self.stamp(0), 'startNotAfter': self.stamp(20), 'completeNotAfter': self.stamp(85), 'operatorAccount': 'root@example.invalid', 'sourceGeneration': '1', 'requestGeneration': '1', 'dashboardRuntimeOnly': dashboard, 'currentApplicationFiveOnly': profile == 'current-application-five', 'analyticsOnly': analytics}
+            output = self.repo / ('prepared-' + profile + ('-restore' if restore else ''))
+            config = {'repo': str(self.repo), 'expectedExecutorRevision': self.source, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'previousPreparedDirectory': str(previous), 'checksPath': str(self.repo / 'checks.json'), 'checksStepIds': [step['id'] for step in checks['steps']], 'baselineDirectory': str(baseline), 'baselineRevision': analytics_revision if analytics else 225, 'retentionPublicKeyPath': str(self.repo / 'public.pem'), 'providerPath': str(self.repo / 'images.json'), 'exactConfigPath': str(self.repo / 'exact.json'), 'leaseId': 'root-fixture-exclusive', 'issuedAt': self.stamp(0), 'startNotAfter': self.stamp(20), 'completeNotAfter': self.stamp(85), 'operatorAccount': 'root@example.invalid', 'sourceGeneration': '1', 'requestGeneration': '1', 'dashboardRuntimeOnly': dashboard, 'currentApplicationFiveOnly': profile == 'current-application-five', 'analyticsOnly': analytics}
             with patch.object(prepare, 'SCOPED_PRIOR_MANIFEST_SHA', control.digest(prior_members)), patch.object(prepare, 'SCOPED_PRIOR_REQUEST_SHA', control.digest(prior_request)), patch.object(prepare.subprocess, 'check_output', side_effect=git), patch('sys.stdout', io.StringIO()):
                 prepare.main(config, output)
             capsule = json.loads((output / 'source/capsule-manifest.json').read_bytes())
