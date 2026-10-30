@@ -89,6 +89,7 @@ import { Link } from '@/i18n/navigation';
 import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { parseRecordedCrossingActivity, recordedEntryFlowPoints } from '@/lib/recorded-crossing-activity';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
@@ -559,6 +560,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // screen cannot drift into three different words for the same three things.
   const tDashboard = useTranslations('dashboard');
   const tEntryFlow = useTranslations('analytics.entryFlow');
+  const tRecorded = useTranslations('analytics.operatorFacts');
   const tPanelHeader = useTranslations('analytics.cameraPanel.header');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -739,6 +741,14 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const activeInfrastructureAlertGroups: InfrastructureAlertGroup[] =
     alertViewType === 'floor' ? visibleAlertsByFloor : visibleAlertsByZone;
   const [trendData, setTrendData] = useState<EntryFlowTrendPoint[]>([]);
+  const [recordedActivityRaw, setRecordedActivityRaw] = useState<unknown>(null);
+  const recordedActivity = useMemo(() => parseRecordedCrossingActivity(recordedActivityRaw,
+    access?.tenant?.realm ?? operatorFacts?.tenantId, operatorFactsSiteId),
+  [recordedActivityRaw, access?.tenant?.realm, operatorFacts?.tenantId, operatorFactsSiteId]);
+  const recordedHistory = recordedActivity?.status === 'available';
+  const displayedTrendData = useMemo(() => recordedActivity?.status === 'available'
+    ? recordedEntryFlowPoints(recordedActivity, timeRange, locale) : trendData,
+  [recordedActivity, timeRange, locale, trendData]);
   const [conversionData, setConversionData] = useState<ConversionPoint[]>([]);
   const [leaderboards, setLeaderboards] = useState<Leaderboards>({
     topStores: [],
@@ -877,6 +887,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         alertsByZone: [],
       });
       setTrendData([]);
+      setRecordedActivityRaw(null);
       setLeaderboards({
         topStores: [],
         directAreaReadings: [],
@@ -927,7 +938,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`)
             : Promise.resolve(null),
           allowedSections.trends
-            ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[] }>(
+            ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[]; recordedActivity?: unknown }>(
                 `/api/analytics/trends?${rangeQs}${scopeQuery ? `&${scopeQuery}` : ''}`,
               )
             : Promise.resolve(null),
@@ -991,14 +1002,17 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
 
       if (!allowedSections.trends) {
         nextVisibility.trends = false;
+        setRecordedActivityRaw(null);
       } else if (trendsRes.status === 'fulfilled' && trendsRes.value) {
+        setRecordedActivityRaw(trendsRes.value.recordedActivity ?? null);
         const trendRows = asArray<EntryFlowApiRow>(trendsRes.value?.data);
         setTrendData(buildEntryFlowTrendData(trendRows, timeRange, locale));
       } else if (trendsRes.status === 'rejected' && isForbiddenError(trendsRes.reason)) {
         nextVisibility.trends = false;
+        setRecordedActivityRaw(null);
       } else {
-        nextVisibility.trends = false;
-        setTrendData([]);
+        // The selection reset above clears foreign history. A transient read failure
+        // must keep saved readings for this same selection on screen.
         sectionErrors.push(t('sections.trends'));
       }
 
@@ -1503,6 +1517,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                 facts={operatorFacts}
                 loading={operatorFactsLoading}
                 error={operatorFactsError}
+                recordedActivity={recordedActivity}
+                recordedRange={timeRange}
+                expectedTenantId={access?.tenant?.realm ?? operatorFacts?.tenantId}
               />
             ) : null}
 
@@ -2002,22 +2019,28 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               <div className="bg-card border-border rounded-xl border p-5">
                 <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="text-foreground text-lg font-bold">{tEntryFlow('title')}</h3>
+                    <h3 className="text-foreground text-lg font-bold">{recordedHistory ? tRecorded('recordedHistoryTitle') : tEntryFlow('title')}</h3>
                     <p className="text-muted-foreground text-xs">
-                      {tEntryFlow('description', { range: selectedEntryFlowRange })}
+                      {recordedHistory ? tRecorded('recordedHistoryDescription') : tEntryFlow('description', { range: selectedEntryFlowRange })}
                     </p>
+                    {recordedActivity?.status === 'available' ? <p className="text-muted-foreground mt-1 text-xs">
+                      {tRecorded('recordedThrough', { value: new Intl.DateTimeFormat(locale, {
+                        dateStyle: 'medium', timeStyle: 'short', timeZone: recordedActivity.timezone,
+                      }).format(new Date(recordedActivity.observedAt)) })}
+                      {recordedActivity.coverage === 'partial' ? ` · ${tRecorded('recordedPartial')}` : ''}
+                    </p> : null}
                   </div>
                   <Badge variant="primary">
                     {tEntryFlow('rangeView', { range: selectedEntryFlowRange })}
                   </Badge>
                 </div>
                 <div className="h-[300px] w-full">
-                  {trendData.length > 0 ? (
+                  {displayedTrendData.length > 0 ? (
                     <EntryFlowChart
-                      data={trendData}
+                      data={displayedTrendData}
                       seriesLabel={tEntryFlow('seriesEntries')}
                       locale={locale}
-                      unavailable={analyticsCopy.common.unavailable}
+                      unavailable={recordedHistory ? tRecorded('noRecordedReading') : analyticsCopy.common.unavailable}
                     />
                   ) : (
                     <div className="border-border/60 bg-muted/20 text-muted-foreground flex h-full items-center justify-center rounded-lg border px-6 text-center text-sm">

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import { OperatorFactsPanel } from './operator-facts-panel';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
+import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -58,6 +59,15 @@ function demoLobby(): OperatorSiteFacts {
   };
 }
 
+function recorded(): Extract<RecordedCrossingActivity, { status: 'available' }> {
+  return {
+    responseVersion: 'analytics.recorded-crossings.v1', status: 'available', tenantId: 'demo', siteId: 'demo-lobby',
+    fromInclusive: '2026-10-30T00:00:00.000Z', toExclusive: '2026-10-30T03:00:00.000Z', timezone: 'Asia/Kolkata',
+    observedAt: '2026-10-30T02:00:00.000Z', coverage: 'partial', entries: 5, exits: 2,
+    buckets: [{ fromInclusive: '2026-10-30T01:00:00.000Z', toExclusive: '2026-10-30T02:00:00.000Z', label: '06:30', entries: 5, exits: 2 }],
+  };
+}
+
 describe('OperatorFactsPanel site total and selected areas', () => {
   let host: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
@@ -95,6 +105,57 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   });
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+
+  const withoutExactTotals = () => {
+    for (const fact of Object.values(facts.boundaries[0].businessDayTotals)) {
+      fact.status = 'unavailable'; fact.value = null; fact.quality = { state: 'unknown', reason: 'coverage_missing' };
+    }
+  };
+
+  it('shows partial recorded activity independently without claiming exact daily totals or changing the site estimate', async () => {
+    withoutExactTotals();
+    await render({ recordedActivity: recorded() });
+    expect(value('recorded-crossing-entries')?.textContent).toBe('5');
+    expect(value('recorded-crossing-exits')?.textContent).toBe('2');
+    expect(host.textContent).toContain('Recorded today');
+    expect(host.textContent).toContain('Some periods have no readings.');
+    expect(host.textContent).toContain('Recorded through');
+    expect(value('boundary-fact-site:demo-lobby-day-entries')).toBeNull();
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+    await render({ recordedActivity: recorded(), error: 'internal diagnostic' });
+    expect(value('recorded-crossing-entries')?.textContent).toBe('5');
+    expect(host.textContent).not.toContain('internal diagnostic');
+  });
+
+  it('preserves verified reporting-day totals when independent recorded history is partial', async () => {
+    await render({ recordedActivity: recorded() });
+    expect(value('boundary-fact-site:demo-lobby-day-entries')?.textContent).toBe('15');
+    expect(value('recorded-crossing-counts')).toBeNull();
+  });
+
+  it('keeps actual recorded zero and labels longer periods honestly', async () => {
+    withoutExactTotals();
+    await render({ recordedActivity: { ...recorded(), entries: 0, exits: 0 }, recordedRange: 'Week' });
+    expect(value('recorded-crossing-entries')?.textContent).toBe('0');
+    expect(value('recorded-crossing-exits')?.textContent).toBe('0');
+    expect(host.textContent).toContain('Recorded in this period');
+  });
+
+  it.each(['tenantId', 'siteId'])('ignores recorded counts for another %s while keeping independent readings', async (field) => {
+    withoutExactTotals();
+    await render({ recordedActivity: { ...recorded(), [field]: 'other' } });
+    expect(value('recorded-crossing-counts')).toBeNull();
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+  });
+
+  it('keeps saved activity visible when current site facts fail, with explicit tenant scope', async () => {
+    await render({ facts: null, error: 'unavailable', recordedActivity: recorded(), expectedTenantId: 'demo' });
+    expect(value('operator-facts-unavailable')).not.toBeNull();
+    expect(value('recorded-crossing-entries')?.textContent).toBe('5');
+    expect(host.textContent).toContain('Recorded through');
+    await render({ facts: null, error: 'unavailable', recordedActivity: recorded(), expectedTenantId: 'other' });
+    expect(value('recorded-crossing-counts')).toBeNull();
+  });
 
   it('shows one authoritative site total and asks for an area instead of rendering every count', async () => {
     await render();
