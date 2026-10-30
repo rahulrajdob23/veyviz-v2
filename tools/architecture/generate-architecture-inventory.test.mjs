@@ -252,6 +252,37 @@ test('resolves audited Forensics human forwarding helpers without claiming arbit
   ].map(command => ({ file: 'services/api-gateway/src/api/forensics/forensics.service.ts', command })));
 });
 
+test('resolves closed Forensics evidence templates and the generic mobile aggregate sender only at audited paths', async () => {
+  const repoRoot = await makeFixtureRepo();
+  const forensics = [
+    'class ForensicsGateway {',
+    "  private async sendEvidenceUpload(operation: 'reserve' | 'lookup' | 'complete', body: unknown) {",
+    '    const command = `forensics.evidence-upload.${operation}`;',
+    '    return this.client.send({ cmd: command }, body);',
+    '  }',
+    '}',
+  ].join('\n');
+  const mobile = 'this.sendWithScope<unknown>(MOBILE_EXPERIENCE_INTERNAL_COMMANDS.alertAggregate, payload);';
+  await writeFileEnsured(path.join(repoRoot, 'libs/contracts/src/mobile-commands.ts'),
+    "export const MOBILE_EXPERIENCE_INTERNAL_COMMANDS = { alertAggregate: 'mobile.v1.alerts.aggregate', future: 'mobile.v1.future' } as const;");
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/forensics/forensics.service.ts'), forensics);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/mobile/mobile-experience.client.ts'), mobile);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/unrelated-evidence.service.ts'), forensics + '\n' + mobile);
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item =>
+    item.command.startsWith('forensics.evidence-upload.') || item.command.startsWith('mobile.v1.')), [
+    ...['complete', 'lookup', 'reserve'].map(operation => ({
+      file: 'services/api-gateway/src/api/forensics/forensics.service.ts',
+      command: `forensics.evidence-upload.${operation}`,
+    })),
+    { file: 'services/api-gateway/src/api/mobile/mobile-experience.client.ts', command: 'mobile.v1.alerts.aggregate' },
+  ]);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/forensics/forensics.service.ts'),
+    forensics.replace("'reserve' | 'lookup' | 'complete'", 'string'));
+  const open = await buildArchitectureInventory(repoRoot);
+  assert.equal(open.gatewayClientSends.some(item => item.command.startsWith('forensics.evidence-upload.')), false);
+});
+
 test('resolves Gateway helper forwarding, local command choices, and typed command templates', async () => {
   const repoRoot = await makeFixtureRepo();
   await writeFileEnsured(

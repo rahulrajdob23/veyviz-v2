@@ -483,6 +483,20 @@ async function scanGatewayClientSends(
 function resolveAuditedDynamicGatewayCommand(file, source, reference, usageIndex) {
   const normalized = file.replace(/\\/g, '/');
   if (
+    normalized.endsWith('services/api-gateway/src/api/forensics/forensics.service.ts') &&
+    reference === 'command'
+  ) {
+    const initializer = findLocalVariableInitializer(source, reference, usageIndex);
+    if (initializer !== '`forensics.evidence-upload.${operation}`') return [];
+    const signature = source.slice(0, usageIndex).match(
+      /\bsendEvidenceUpload\(operation:\s*((?:'[^']+'\s*\|\s*)*'[^']+')\s*,/,
+    );
+    return signature
+      ? [...signature[1].matchAll(/'([A-Za-z0-9_-]+)'/g)]
+          .map((match) => `forensics.evidence-upload.${match[1]}`)
+      : [];
+  }
+  if (
     normalized.endsWith('services/api-gateway/src/ws/dashboard-stats-subscriptions.ts') &&
     reference === 'command'
   ) {
@@ -553,6 +567,15 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
     const pattern = /\bthis\.(?:sendPublicStatus|mutateSearch)\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS(?:\s*\.\s*[A-Za-z_$][\w$]*)+)/g;
     for (const match of source.matchAll(pattern)) {
       const resolved = resolveSharedCommandConstant(match[1].replace(/\s*\.\s*/g, '.'), sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
+  // This audited mobile aggregate route forwards its exported constant through
+  // sendWithScope<unknown>; resolve the call, not unused constant declarations.
+  if (normalized.endsWith('services/api-gateway/src/api/mobile/mobile-experience.client.ts')) {
+    const pattern = /\bthis\.sendWithScope(?:<[^>]+>)?\s*\(\s*(MOBILE_EXPERIENCE_INTERNAL_COMMANDS\.alertAggregate)\s*,/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
       if (resolved.command) commands.push(resolved.command);
     }
   }
