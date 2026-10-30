@@ -1,5 +1,14 @@
 import type { CanonicalReportEmailData } from './report-email-renderer';
 import { renderReportAttachmentEmail, renderReportDeliveryEmail } from './report-email-renderer';
+import { buildReportCustomerPresentation, reportCustomerText } from './report-customer-presentation';
+
+it('uses the shared readable projection for actual delivery emails', () => {
+  const report = Object.assign(createReportFixture(), { reportPresentationVersion: 'plain-v1' as const });
+  const rendered = renderReportDeliveryEmail({ report });
+  expect(rendered.text).toBe(reportCustomerText(buildReportCustomerPresentation(report)));
+  expect(rendered.html).toContain('Safety and activity summary');
+  expect(rendered.html).not.toContain('camera status does not');
+});
 
 function createReportFixture(): CanonicalReportEmailData {
   return {

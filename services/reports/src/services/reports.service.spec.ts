@@ -1187,23 +1187,27 @@ describe('ReportsService regression coverage', () => {
       { locale: 'en' },
       rollingContext,
     );
-    expect(html).toContain('Current verified snapshot');
+    expect(html).toContain('Current verified snapshot; not a report-period total.');
     expect(html).toContain('Food Court');
-    expect(html).toContain('>87<');
+    expect(html).toContain('People reading — Food Court: 87');
     expect(html).toContain('Main Door');
-    expect(html).toContain('Entries 3');
-    expect(html).toContain('Exits 1');
-    expect(html).toContain('Entries 1,245');
-    expect(html).toContain('Exits 1,015');
-    expect(html).toContain('>230<');
+    expect(html).toContain('Latest entries — Main Door: 3');
+    expect(html).toContain('Latest exits — Main Door: 1');
+    expect(html).toContain('Reporting-day entries — Main Door: 1,245');
+    expect(html).toContain('Reporting-day exits — Main Door: 1,015');
+    expect(html).toContain('People estimate — Main Door: 230');
+    expect(html).toContain('Latest movement; not a daily total.');
+    expect(html).toContain('Observed:');
 
     // The downloadable PDF prints this same enterprise HTML. The delivery email reads the same
     // canonical data, so both customer outputs must preserve the same meanings.
     const email = renderReportDeliveryEmail({ report: data });
-    expect(email.text).toContain('Food Court — People here now: 87');
-    expect(email.text).toContain('Main Door — Latest movement: Entries 3 · Exits 1');
-    expect(email.text).toContain('Main Door — Reporting-day totals: Entries 1,245 · Exits 1,015');
-    expect(email.text).toContain('Main Door — Mall people estimate: 230');
+    expect(email.text).toContain('People reading — Food Court: 87');
+    expect(email.text).toContain('Latest entries — Main Door: 3');
+    expect(email.text).toContain('Latest exits — Main Door: 1');
+    expect(email.text).toContain('Reporting-day entries — Main Door: 1,245');
+    expect(email.text).toContain('Reporting-day exits — Main Door: 1,015');
+    expect(email.text).toContain('People estimate — Main Door: 230');
   });
 
   it('omits current daily facts from a historical report in export, HTML, PDF source, and email', async () => {
@@ -1234,7 +1238,8 @@ describe('ReportsService regression coverage', () => {
     });
     expect(data.kpis.totalEntries).toBeUndefined();
     expect(data.kpis.mallPeopleEstimate).toBeUndefined();
-    expect(data.summary.text).toContain('unavailable');
+    expect(data.reportFactCatalogue).not.toHaveProperty('C-003');
+    expect(data.reportFactCatalogue).not.toHaveProperty('C-004');
 
     const exported = JSON.parse(JSON.stringify(data));
     expect(exported.operatorFacts.status).toBe('unavailable');
@@ -1249,15 +1254,15 @@ describe('ReportsService regression coverage', () => {
       historicalContext,
     );
     expect(html).toContain('Verified people-count data is unavailable');
-    expect(html).not.toContain('Entries 1,245');
-    expect(html).not.toContain('>230<');
+    expect(html).not.toContain('Reporting-day entries — Main Door: 1,245');
+    expect(html).not.toContain('People estimate — Main Door: 230');
 
     // The PDF renderer consumes this same canonical enterprise HTML, so this verifies its source
     // as well as the downloadable HTML before Playwright prints it.
     const email = renderReportDeliveryEmail({ report: data });
-    expect(email.text).toContain('Verified people counts: Unavailable');
-    expect(email.text).not.toContain('Entries 1,245');
-    expect(email.text).not.toContain('Mall people estimate: 230');
+    expect(email.text).toContain('Verified people-count data is unavailable.');
+    expect(email.text).not.toContain('Reporting-day entries — Main Door: 1,245');
+    expect(email.text).not.toContain('People estimate — Main Door: 230');
   });
 
   it('marks trusted counts unavailable when Analytics returns a malformed answer', async () => {
@@ -1299,7 +1304,7 @@ describe('ReportsService regression coverage', () => {
     expect(data.timeAnalysis.hourly).toEqual([]);
     expect(data.analytics.hourlyFootfall).toEqual([]);
     expect(data.analytics.hourlyFootfallHasData).toBe(false);
-    expect(data.summary.text).toContain('Reporting-day entry totals are unavailable');
+    expect(renderReportDeliveryEmail({ report: data }).text).toContain('Reporting-day entry totals are unavailable');
     expect(data.summary.text).not.toContain('0 total entries');
     const reviewJson = JSON.parse(JSON.stringify(data));
     expect(reviewJson.kpis).not.toHaveProperty('totalEntries');
@@ -1314,7 +1319,7 @@ describe('ReportsService regression coverage', () => {
       { locale: 'ar' },
       { ...OWNER_DAY_CONTEXT, locale: 'ar' },
     );
-    expect(arabicData.summary.text).toContain('إجمالي الدخول ليوم التقرير غير متاح');
+    expect(renderReportDeliveryEmail({ report: arabicData }).text).toContain('إجمالي الدخول ليوم التقرير غير متاح');
   });
 
   it('keeps the report honest when the Analytics owner cannot be reached', async () => {
@@ -1328,7 +1333,9 @@ describe('ReportsService regression coverage', () => {
     const facts = (data as typeof data & { operatorFacts: ReportOperatorFacts }).operatorFacts;
 
     expect(facts.status).toBe('unavailable');
-    expect(data.summary.text).toContain('unavailable');
+    expect(data.reportFactCatalogue).not.toHaveProperty('C-003');
+    expect(data.reportFactCatalogue).not.toHaveProperty('C-004');
+    expect(renderReportDeliveryEmail({ report: data }).text).toContain('Verified people-count data is unavailable.');
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('Analytics owner facts are unavailable'),
     );
@@ -1336,7 +1343,7 @@ describe('ReportsService regression coverage', () => {
 
   it('builds canonical report data from the selected site and previous window metrics', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
-    const { service, reportSummaryLlm } = createReportsServiceFixture();
+    const { service, reportSummaryLlm, reportSnapshots } = createReportsServiceFixture();
 
     const data = await service.buildTemplateData(WINDOW_MS, 'site-a', 'tenant-1');
 
@@ -1430,7 +1437,12 @@ describe('ReportsService regression coverage', () => {
         lastHeartbeat: 'Unknown',
       }),
     ]);
-    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+    expect(reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
+    expect(data.reportPresentationVersion).toBe('plain-v1');
+    expect(data.reportCoverage?.schemaVersion).toBe('report.coverage.v1');
+    expect(data.reportCoverage?.snapshotHash).toMatch(/^[a-f0-9]{64}$/);
+    expect([...(data.reportCoverage?.expectedFactIds ?? [])].sort()).toEqual(Object.keys(data.reportFactCatalogue ?? {}).sort());
+    expect(reportSnapshots.freeze.mock.calls[0][3].summaryInput).toEqual(
       expect.objectContaining({
         locale: 'en',
         facts: expect.objectContaining({
@@ -1629,7 +1641,7 @@ describe('ReportsService regression coverage', () => {
       message: 'Unassigned alert',
       ts: FIXED_FROM + 20 * 60 * 1000,
     };
-    const { service, reportSummaryLlm } = createReportsServiceFixture({
+    const { service, reportSummaryLlm, reportSnapshots } = createReportsServiceFixture({
       alertDocs: [...DEFAULT_REPORT_FIXTURE_DOCS.alertDocs, invalidAlert],
     });
 
@@ -1637,7 +1649,8 @@ describe('ReportsService regression coverage', () => {
 
     expect(data.alerts.total).toBe(2);
     expect(data.alerts.byCategory).toEqual([{ category: 'operational', count: 1 }]);
-    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+    expect(reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
+    expect(reportSnapshots.freeze.mock.calls[0][3].summaryInput).toEqual(
       expect.objectContaining({
         facts: expect.objectContaining({
           alerts: expect.objectContaining({
@@ -1697,7 +1710,7 @@ describe('ReportsService regression coverage', () => {
         },
       },
     };
-    const { service, reportSummaryLlm } = createReportsServiceFixture({
+    const { service, reportSummaryLlm, reportSnapshots } = createReportsServiceFixture({
       alertDocs: [...DEFAULT_REPORT_FIXTURE_DOCS.alertDocs, queueAlert, otherTenantQueueAlert],
     });
 
@@ -1728,7 +1741,8 @@ describe('ReportsService regression coverage', () => {
       },
     ]);
     expect(JSON.stringify(data.alerts.queueBreaches)).not.toContain('rule_other_tenant');
-    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+    expect(reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
+    expect(reportSnapshots.freeze.mock.calls[0][3].summaryInput).toEqual(
       expect.objectContaining({
         facts: expect.objectContaining({
           alerts: expect.objectContaining({
@@ -1745,9 +1759,9 @@ describe('ReportsService regression coverage', () => {
     );
   });
 
-  it('uses the llm summary text when the client returns localized content', async () => {
+  it('keeps new localized freezes on the grounded local fallback despite provider content', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
-    const { service, reportSummaryLlm } = createReportsServiceFixture({
+    const { service, reportSummaryLlm, reportSnapshots } = createReportsServiceFixture({
       summaryText: 'localized summary text for the current site',
     });
 
@@ -1755,10 +1769,15 @@ describe('ReportsService regression coverage', () => {
       locale: 'ar',
     });
 
-    expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+    expect(reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
+    expect(reportSnapshots.freeze.mock.calls[0][3].summaryInput).toEqual(
       expect.objectContaining({ locale: 'ar' }),
     );
-    expect(data.summary.text).toBe('localized summary text for the current site');
+    expect(data.summary.text).not.toBe('localized summary text for the current site');
+    expect(data.reportPresentationVersion).toBe('plain-v1');
+    expect(data.summary.text).toContain('سُجلت');
+    expect(data.reportCoverage?.schemaVersion).toBe('report.coverage.v1');
+    expect(data.reportCoverage?.snapshotHash).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it('returns exact site-scoped aggregate totals for reporting windows', async () => {
@@ -1877,7 +1896,7 @@ describe('ReportsService regression coverage', () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
 
     try {
-      const { service, reportSummaryLlm } = createReportsServiceFixture({
+      const { service, reportSummaryLlm, reportSnapshots } = createReportsServiceFixture({
         summaryText: null,
       });
       const serviceAccess = reportsTestAccess(service);
@@ -1924,7 +1943,8 @@ describe('ReportsService regression coverage', () => {
         },
       });
 
-      expect(reportSummaryLlm.generateSummary).toHaveBeenCalledWith(
+      expect(reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
+    expect(reportSnapshots.freeze.mock.calls[0][3].summaryInput).toEqual(
         expect.objectContaining({
           context: expect.objectContaining({
             reportRunId: expectedReportId,
@@ -2045,13 +2065,14 @@ describe('ReportsService regression coverage', () => {
     const html = await service.buildTemplateHtml(WINDOW_MS, 'site-a', 'tenant-1');
 
     expect(html).toContain('<!doctype html>');
-    expect(html).toContain('Methodology &amp; Caveats');
-    expect(html).toContain('Evidence Appendix');
-    expect(html).toContain('E-001');
-    expect(html).toContain('Verified people counts');
-    expect(html).toContain('Latest movement across the line');
+    expect(html).toContain('Safety and activity summary');
+    expect(html).toContain('Limits of this report');
+    expect(html).not.toContain('Evidence Appendix');
+    expect(html).not.toContain('E-001');
+    expect(html).toContain('Reporting-day entries');
+    expect(html).toContain('Latest movement; not a daily total.');
     expect(html).not.toContain('Traffic &amp; Occupancy');
-    expect(html).toContain('Alerts, Anomalies &amp; Infrastructure');
+    expect(html).toContain('Recorded incidents');
     // Legacy occupancy and traffic charts used different meanings, so this report omits them.
     expect(html).not.toContain('data:image/svg+xml;base64,');
     expect(html).not.toContain('quickchart');

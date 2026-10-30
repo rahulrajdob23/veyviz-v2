@@ -3,7 +3,7 @@ import type { ReportHtmlCharts } from './report-html.renderer';
 import { REPORT_PDF_BRAND, type ReportPdfData } from './report-pdf';
 
 type ReportI18n = ReturnType<typeof createReportI18n>;
-type ChartPoint = { label: string; value: number };
+type ChartPoint = { label: string; value: number | null; time: number | null };
 type HourlySeries = ReadonlyArray<{ hour: string; count: number }>;
 
 const CHART_WIDTH = 800;
@@ -38,23 +38,49 @@ export function buildReportCharts(report: ReportPdfData, i18n: ReportI18n): Repo
   return charts;
 }
 
-/** Empty unless at least one bucket is non-zero, so all-zero windows stay chartless. */
+/** Missing readings remain gaps; a measured zero is valid evidence. */
 function toChartPoints(entries: HourlySeries): ChartPoint[] {
   const points = entries.map((entry) => ({
     label: entry.hour,
-    value: Number.isFinite(entry.count) ? Math.max(0, entry.count) : 0,
+    value: typeof entry.count === 'number' && Number.isFinite(entry.count) && entry.count >= 0 ? entry.count : null,
+    time: chartTime(entry.hour),
   }));
-  return points.some((point) => point.value > 0) ? points : [];
+  return points.some((point) => point.value !== null) ? points : [];
+}
+
+function chartTime(label: string): number | null {
+  const clock = /^(\d{2}):(\d{2})$/.exec(label);
+  if (clock) return Number(clock[1]) < 24 && Number(clock[2]) < 60 ? (Number(clock[1]) * 60 + Number(clock[2])) * 60_000 : null;
+  // Require a full date; Date.parse accepts unrelated numeric labels as dates.
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(label)) return null;
+  const value = Date.parse(label);
+  return Number.isFinite(value) ? value : null;
+}
+
+function chartPositions(points: ChartPoint[]): { xs: number[]; band: number; gapAfter: Set<number>; timeKnown: boolean } {
+  const timed = points.every(point => point.time !== null) && points.every((point, index) => index === 0 || point.time! > points[index - 1].time!);
+  const steps = timed ? points.slice(1).map((point, index) => point.time! - points[index].time!) : [];
+  const step = steps.length ? Math.min(...steps) : 1;
+  const span = timed && points.length > 1 ? points[points.length - 1].time! - points[0].time! + step : points.length;
+  const band = PLOT_WIDTH * (timed ? step : 1) / span;
+  return {
+    xs: points.map((point, index) => PAD.left + band / 2 + PLOT_WIDTH * (timed ? point.time! - points[0].time! : index) / span),
+    band,
+    // A timestamp jump cannot be presented as a continuous measured trend.
+    gapAfter: new Set(timed ? steps.flatMap((value, index) => value > step * 1.01 ? [index] : []) : points.slice(1).map((_, index) => index)),
+    timeKnown: timed,
+  };
 }
 
 function barChartSvg(points: ChartPoint[], color: string, i18n: ReportI18n): string {
   const ticks = axisTicks(points);
-  const band = PLOT_WIDTH / points.length;
-  const barWidth = Math.max(1, band * 0.62);
+  const positions = chartPositions(points);
+  const barWidth = Math.max(1, positions.band * 0.62);
   const bars = points
     .map((point, index) => {
+      if (point.value === null) return missingMark(positions.xs[index]);
       const height = scaleHeight(point.value, ticks);
-      const x = PAD.left + index * band + (band - barWidth) / 2;
+      const x = positions.xs[index] - barWidth / 2;
       return `<rect x="${round(x)}" y="${round(PAD.top + PLOT_HEIGHT - height)}" width="${round(barWidth)}" height="${round(height)}" fill="${color}" rx="2" />`;
     })
     .join('');
@@ -64,25 +90,28 @@ function barChartSvg(points: ChartPoint[], color: string, i18n: ReportI18n): str
 
 function lineChartSvg(points: ChartPoint[], color: string, i18n: ReportI18n): string {
   const ticks = axisTicks(points);
-  const band = PLOT_WIDTH / Math.max(1, points.length - 1 || 1);
-  const coords = points.map((point, index) => ({
-    x: PAD.left + (points.length === 1 ? PLOT_WIDTH / 2 : index * band),
-    y: PAD.top + PLOT_HEIGHT - scaleHeight(point.value, ticks),
-  }));
+  const positions = chartPositions(points);
+  const segments: string[][] = [];
+  let segment: string[] = [];
+  const dots = points.map((point, index) => {
+    if (point.value === null) {
+      if (segment.length) segments.push(segment);
+      segment = [];
+      return missingMark(positions.xs[index]);
+    }
+    const x = round(positions.xs[index]);
+    const y = round(PAD.top + PLOT_HEIGHT - scaleHeight(point.value, ticks));
+    segment.push(`${x},${y}`);
+    if (positions.gapAfter.has(index)) { segments.push(segment); segment = []; }
+    return `<circle cx="${x}" cy="${y}" r="2.5" fill="${color}" />`;
+  }).join('');
+  if (segment.length) segments.push(segment);
+  const lines = segments.filter(row => row.length > 1).map(row => `<polyline points="${row.join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`).join('');
+  return wrapSvg(`${gridAndAxes(points, ticks, i18n)}${lines}${dots}`);
+}
 
-  const baseline = PAD.top + PLOT_HEIGHT;
-  const first = coords[0];
-  const last = coords[coords.length - 1];
-  const path = coords.map((point) => `${round(point.x)},${round(point.y)}`).join(' ');
-  const area = `<polygon points="${round(first.x)},${round(baseline)} ${path} ${round(last.x)},${round(baseline)}" fill="${color}" fill-opacity="0.18" />`;
-  const line = `<polyline points="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`;
-  const dots = coords
-    .map(
-      (point) => `<circle cx="${round(point.x)}" cy="${round(point.y)}" r="2.5" fill="${color}" />`,
-    )
-    .join('');
-
-  return wrapSvg(`${gridAndAxes(points, ticks, i18n)}${area}${line}${dots}`);
+function missingMark(x: number): string {
+  return `<text x="${round(x)}" y="${PAD.top + PLOT_HEIGHT - 8}" text-anchor="middle" fill="#64748b" data-reading="missing">?</text>`;
 }
 
 function gridAndAxes(points: ChartPoint[], ticks: number[], i18n: ReportI18n): string {
@@ -98,24 +127,28 @@ function gridAndAxes(points: ChartPoint[], ticks: number[], i18n: ReportI18n): s
     .join('');
 
   const stride = Math.ceil(points.length / MAX_X_LABELS);
-  const band = PLOT_WIDTH / points.length;
+  const positions = chartPositions(points);
   const labels = points
     .map((point, index) => {
       if (index % stride !== 0) {
         return '';
       }
-      const x = PAD.left + index * band + band / 2;
+      const x = positions.xs[index];
       return `<text x="${round(x)}" y="${PAD.top + PLOT_HEIGHT + 22}" text-anchor="middle" font-family="${AXIS_FONT}" font-size="12" fill="${REPORT_PDF_BRAND.muted}">${escapeSvgText(point.label)}</text>`;
     })
     .join('');
 
   const axis = `<line x1="${PAD.left}" y1="${PAD.top + PLOT_HEIGHT}" x2="${PAD.left + PLOT_WIDTH}" y2="${PAD.top + PLOT_HEIGHT}" stroke="#94a3b8" stroke-width="1" />`;
-  return `${grid}${axis}${labels}`;
+  const hasGaps = points.some(point => point.value === null) || positions.gapAfter.size > 0;
+  const noteText = !positions.timeKnown && points.length > 1 ? i18n.locale === 'ar' ? 'الترتيب حسب المصدر؛ الفواصل الزمنية غير معروفة.' : 'Source order shown; elapsed time spacing is unknown.'
+    : hasGaps ? i18n.locale === 'ar' ? '؟ أو انقطاع الخط = قراءة غير متاحة؛ ليس صفراً' : '? or a line break = unavailable reading; not zero' : '';
+  const note = noteText ? `<text x="${PAD.left}" y="392" font-family="${AXIS_FONT}" font-size="11" fill="${REPORT_PDF_BRAND.muted}">${noteText}</text>` : '';
+  return `${grid}${axis}${labels}${note}`;
 }
 
 /** Five gridlines on a whole-number step, since every series here is a count. */
 function axisTicks(points: ChartPoint[]): number[] {
-  const max = points.reduce((highest, point) => Math.max(highest, point.value), 0);
+  const max = points.reduce((highest, point) => Math.max(highest, point.value ?? 0), 0);
   const raw = Math.max(1, max) / 4;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const step = Math.max(

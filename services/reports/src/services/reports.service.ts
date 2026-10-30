@@ -29,7 +29,6 @@ import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
 import { renderReportPdf, resolveReportRendererMode } from './report-pdf.renderer';
 import { buildReportEvidence } from './report-evidence';
-import { buildSummaryCatalogue, buildSummaryCaveat } from './report-summary-facts';
 import { reportArtifactBinding, reportArtifactObjectKey, reportArtifactSchema, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
 import { ReportArtifactWork } from './report-artifact-work';
 import { authorizeReportArtifact, reportArtifactMetadata } from './report-artifact-access';
@@ -94,6 +93,9 @@ import { ReportIncidentProjectionService, type ReportIncidentOwnerReader } from 
 import {readReportIncidentSourceMode,buildIncidentSourceAudit} from './report-source-reconciliation';
 import {adaptDailyDetectionForecast,forecastHistoryWindow,REPORT_FORECAST_HISTORY_READER,type ReportForecastHistoryReader} from './report-forecast-owner-adapter';
 import type {DailyDetectionForecast} from './report-forecast';
+import { buildReportCameraHistory, type ReportCameraHistory } from './report-camera-history';
+import { readReportCameraHistory } from './report-camera-history-owner';
+import { buildReportEvidencePackage, validateReportModelReceipt, type ReportDataCoverage } from './report-evidence-package';
 
 type SiteScope = {
   agents: AgentEntity[];
@@ -215,6 +217,12 @@ type TemplateDataWithOperatorFacts = TemplateData & {
   operatorFacts: ReportOperatorFacts;
   siteFacts?: SiteReportFacts;
   forecast?:DailyDetectionForecast;
+  reportPresentationVersion?: 'plain-v1';
+  reportCoverage?: ReportDataCoverage;
+  cameraHistory?: ReportCameraHistory;
+  cameraLabels?: Record<string, string>;
+  modelContext?: ReturnType<typeof buildReportEvidencePackage>['modelContext'];
+  reportFactCatalogue?: Record<string, string>;
 };
 
 function normalizeReportTimezone(value?: string) {
@@ -1864,7 +1872,7 @@ export class ReportsService implements OnModuleDestroy {
       ...unnormalizedContext,
       timezone: normalizeReportTimezone(unnormalizedContext.timezone),
     };
-    if (browserSummary?.phase === 'commit' && browserSummary.reportRunId !== context.reportRunId) {
+    if (browserSummary && browserSummary.phase !== 'prepare' && browserSummary.reportRunId !== context.reportRunId) {
       throw new NotFoundException('Prepared report is unavailable');
     }
     const now = context.to ? Date.parse(context.to) : 0;
@@ -1895,7 +1903,7 @@ export class ReportsService implements OnModuleDestroy {
       return this.renderFrozenSnapshot(saved, browserSummary);
     }
     // A stale browser selection must never acquire the same IDs from a new facts snapshot.
-    if (browserSummary?.phase === 'commit') throw new NotFoundException('Prepared report is unavailable');
+    if (browserSummary && browserSummary.phase !== 'prepare') throw new NotFoundException('Prepared report is unavailable');
     const i18n = createReportI18n(localeInput ?? context);
     const tenantFilter = { tenantId };
     const scope = await this.resolveSiteScope(site, tenantId);
@@ -2138,9 +2146,7 @@ export class ReportsService implements OnModuleDestroy {
         : i18n.locale === 'ar'
           ? 'تعداد الأشخاص الموثّق غير متاح لهذا التقرير. تبقى معلومات التنبيهات والكاميرات معروضة من مصادرها المنفصلة.'
           : 'Verified people counts are unavailable for this report. Alert and camera information remains available from its separate sources.';
-    const summaryInput: GenerateSummaryInput | null =
-      operatorFacts.status === 'available'
-        ? {
+    const summaryInput: GenerateSummaryInput = {
             locale: i18n.locale,
             localeTag: i18n.localeTag,
             context,
@@ -2176,8 +2182,7 @@ export class ReportsService implements OnModuleDestroy {
               })),
               siteFacts,
             },
-          }
-        : null;
+          };
 
     const template = buildReportTemplateData({
       meta: {
@@ -2259,7 +2264,17 @@ export class ReportsService implements OnModuleDestroy {
       },
       analytics: analyticsSection,
     });
+    const historyScope = {tenantId, siteId: site, cameraIds: authoritative ? [...authoritative.keys.keys()].sort() : [], from, to: now};
+    const historyRead = await this.timeFactStage('camera-history', () => readReportCameraHistory(
+      historyScope, this.readSiteOwner, new Date().toISOString()));
+    const cameraHistory = buildReportCameraHistory({scope: historyScope, capturedAt: historyRead.capturedAt,
+      events: historyRead.events, coverage: historyRead.coverage});
+    cameraHistory.limitations.push(historyRead.reason);
+    if (historyRead.status === 'unavailable') cameraHistory.status = 'unavailable';
     const templateWithOperatorFacts = Object.assign(template, {
+      reportPresentationVersion: 'plain-v1' as const,
+      cameraHistory,
+      cameraLabels: Object.fromEntries(scope.cameras.filter(camera => camera.name?.trim()).map(camera => [camera.cameraId, camera.name!.trim()])),
       operatorFacts,
       incidentFacts,
       siteFacts,
@@ -2283,11 +2298,18 @@ export class ReportsService implements OnModuleDestroy {
       to: templateWithOperatorFacts.meta.dateTo ?? templateWithOperatorFacts.meta.generatedAt,
     });
 
-    const catalogue = buildSummaryCatalogue(templateWithOperatorFacts);
-    const caveat = buildSummaryCaveat(templateWithOperatorFacts);
-    templateWithOperatorFacts.summary.text = [...Object.values(catalogue).slice(0, 4), caveat].filter(Boolean).join(' ') ||
+    const {catalogue, coverage, modelContext} = buildReportEvidencePackage(templateWithOperatorFacts);
+    const caveat = coverage.status === 'partial' ? (i18n.locale === 'ar'
+      ? 'بعض المصادر غير مكتملة؛ راجع حدود البيانات في هذا التقرير.' : 'Some sources are incomplete; see this report’s data limits.') : '';
+    const overviewIds = [...new Set([...coverage.mandatoryFactIds, ...Object.keys(catalogue).filter(id => id.startsWith('C-')).slice(0, 4)])];
+    templateWithOperatorFacts.summary.text = [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
       (i18n.locale === 'ar' ? 'الحقائق الموثقة غير متاحة لهذا التقرير.' : 'Checked facts are unavailable for this report.');
-    if (summaryInput) { summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; }
+    templateWithOperatorFacts.reportFactCatalogue = catalogue;
+    // Bind the actual frozen fallback narrative and all chart/history data before adding its receipt.
+    coverage.snapshotHash = buildReportEvidencePackage(templateWithOperatorFacts).coverage.snapshotHash;
+    templateWithOperatorFacts.reportCoverage = coverage;
+    templateWithOperatorFacts.modelContext = modelContext;
+    summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; summaryInput.coverage = coverage;
 
     const frozen = await this.reportSnapshots.freeze(tenantId, reportId, snapshotScope, {
       ...(authoritative?.keys.size ? {accessScope: {basis: site === 'all' ? 'topology_tenant_owner_v1' : 'topology_owner_v1',
@@ -2307,13 +2329,37 @@ export class ReportsService implements OnModuleDestroy {
   ) {
     const prepared = await this.buildTemplateData(windowMs, site, tenantId, localeInput, context, undefined, browserSummary);
     const row = await this.reportSnapshots.readRun(tenantId, context.reportRunId!);
-    const data = row.summary === undefined ? prepared : await this.renderFrozenSnapshot(row, { phase: 'prepare' });
+    const data = browserSummary.phase === 'compare' || row.summary === undefined ? prepared : await this.renderFrozenSnapshot(row, { phase: 'prepare' });
     const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
-    return { data, html: this.renderTemplateHtml(data), browserSummary: {
+    const summaryMetadata = {
       reportRunId: row.reportRunId,
-      catalogue: row.snapshot.summaryValidation === 'fact-id-v1' ? boundedBrowserSummaryCatalogue(input?.catalogue) : {},
+      catalogue: row.snapshot.summaryValidation === 'fact-id-v1' ? (input?.coverage ? input.catalogue ?? {} : boundedBrowserSummaryCatalogue(input?.catalogue)) : {},
       finalized: row.summary !== undefined,
-    } };
+      ...(input?.coverage ? {snapshotHash: input.coverage.snapshotHash, coverage: input.coverage,
+        modelContext: (row.snapshot.template as TemplateDataWithOperatorFacts).modelContext} : {}),
+    };
+    if (browserSummary.phase !== 'compare') return {data, html: this.renderTemplateHtml(data), browserSummary: summaryMetadata};
+    if (!input?.coverage) throw new BadRequestException('This frozen report does not support model comparison');
+    let ids: string[];
+    try { ids = validateReportModelReceipt(input.coverage, browserSummary); }
+    catch { throw new BadRequestException('Model did not account for the complete frozen report'); }
+    const selected = selectReportSummary(input, ids);
+    if (!selected) throw new BadRequestException('Model selection is invalid');
+    const fallbackData = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
+    const modelData = structuredClone(fallbackData);
+    modelData.summary.text = withTestReplay(selected, isTestReplay(modelData.meta));
+    const variants = [];
+    // Comparison exports never replace the immutable winning summary or artifact.
+    for (const variant of [{kind: 'fallback' as const, data: fallbackData}, {kind: 'model' as const, data: modelData}]) {
+      const rendered = await this.renderBrandedPdf(variant.data, localeInput, context);
+      if (rendered.pdfBuffer.length > MAX_REPORT_ARTIFACT_BYTES) throw new ServiceUnavailableException('Comparison PDF exceeds the export limit');
+      variants.push({...variant, ...(variant.kind === 'model' ? {modelId: browserSummary.modelId} : {}),
+        html: this.renderTemplateHtml(variant.data), pdfBase64: rendered.pdfBuffer.toString('base64'),
+        filename: `${variant.data.meta.reportId}-${variant.kind === 'model' ? browserSummary.modelId : 'fallback'}.pdf`,
+        sha256: createHash('sha256').update(rendered.pdfBuffer).digest('hex')});
+    }
+    return {data: modelData, html: this.renderTemplateHtml(modelData), browserSummary: summaryMetadata,
+      comparison: {snapshotHash: input.coverage.snapshotHash, variants}};
   }
 
   async artifactHistory(tenantId: string, allowedCameraIds: string[], site?: string) {
@@ -2349,12 +2395,20 @@ export class ReportsService implements OnModuleDestroy {
   private async renderFrozenSnapshot(row: ReportRunEntity, browserSummary?: ReportBrowserSummaryRequest): Promise<TemplateDataWithOperatorFacts> {
     const template = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
     const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
+    if (browserSummary?.phase === 'compare') return template;
+    let selected: string | null = null;
+    if (browserSummary?.phase === 'commit' && input && row.snapshot.summaryValidation === 'fact-id-v1') {
+      if (input.coverage) {
+        let ids: string[];
+        try { ids = validateReportModelReceipt(input.coverage, browserSummary); }
+        catch { throw new BadRequestException('Model did not account for the complete frozen report'); }
+        selected = selectReportSummary(input, ids);
+        if (!selected) throw new BadRequestException('Model selection is invalid');
+      } else selected = selectReportSummary({...input, catalogue: boundedBrowserSummaryCatalogue(input.catalogue)}, browserSummary.factIds);
+    }
     if (row.summary === undefined && browserSummary?.phase !== 'prepare') {
-      const selected = browserSummary?.phase === 'commit' && input && row.snapshot.summaryValidation === 'fact-id-v1'
-        ? selectReportSummary({ ...input, catalogue: boundedBrowserSummaryCatalogue(input.catalogue) }, browserSummary.factIds)
-        : null;
       const summary = withTestReplay(
-        selected ?? (input ? await this.reportSummaryLlm.generateSummary(input) : null) ??
+        selected ?? (input && !input.coverage ? await this.reportSummaryLlm.generateSummary(input) : null) ??
         template.summary.text, isTestReplay(template.meta));
       const saved = await this.reportSnapshots.saveSummary(row.tenantId, row.reportRunId, summary);
       if (!saved) throw new Error('Report summary snapshot could not be read');

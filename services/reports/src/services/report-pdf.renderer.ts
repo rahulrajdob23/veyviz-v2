@@ -12,6 +12,7 @@ import type { ReportOperatorFacts, ReportOperatorFactValue } from './report-metr
 import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
 import { forecastUnavailableText } from './report-forecast-renderer';
+import { usesCustomerReportPresentation } from './report-customer-presentation';
 
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
 export type ReportRendererMode = 'html_playwright' | 'pdfkit';
@@ -118,6 +119,9 @@ export async function renderReportPdf({
   const filename = getReportPdfFilename(report.meta.reportId);
 
   if (resolveReportRendererMode() === 'pdfkit') {
+    if (usesCustomerReportPresentation(report)) {
+      throw new Error('The readable report requires the HTML printer so its PDF matches the preview. PDFKit cannot preserve this report.');
+    }
     onWarn?.(PDFKIT_DOWNGRADE_WARNING);
     return { pdfBuffer: await renderLegacyReportPdf(report, i18n), filename };
   }

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { ReportRunContext } from '@veyviz/shared';
 import type { ReportLocale } from '../i18n/report-i18n';
 import type { SiteReportFacts } from './report-site-facts';
+import type { ReportDataCoverage } from './report-evidence-package';
 
 type ReportSummaryFacts = {
   siteFacts?: SiteReportFacts;
@@ -49,6 +50,7 @@ export type GenerateSummaryInput = {
   catalogue?: Record<string, string>;
   caveat?: string;
   context?: ReportRunContext;
+  coverage?: ReportDataCoverage;
 };
 
 export function boundedBrowserSummaryCatalogue(catalogue?: Record<string, string>): Record<string, string> {
@@ -61,7 +63,7 @@ export function boundedBrowserSummaryCatalogue(catalogue?: Record<string, string
 }
 
 export function selectReportSummary(input: GenerateSummaryInput, ids: unknown): string | null {
-  if (!input.catalogue || !Array.isArray(ids) || ids.length < 2 || ids.length > 4 ||
+  if (!input.catalogue || !Array.isArray(ids) || ids.length < (input.coverage ? 1 : 2) || ids.length > (input.coverage ? 64 : 4) ||
     new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' ||
       !Object.prototype.hasOwnProperty.call(input.catalogue!, id))) return null;
   return [...ids.map(id => input.catalogue![id]), input.caveat ?? ''].filter(Boolean).join(' ');
@@ -85,6 +87,8 @@ export class ReportSummaryLlmService {
   private readonly logger = new Logger(ReportSummaryLlmService.name);
 
   async generateSummary(input: GenerateSummaryInput): Promise<string | null> {
+    // New frozen reports have an explicitly local/deterministic fallback policy.
+    if (input.coverage) return null;
     if (!this.isEnabled()) {
       return null;
     }

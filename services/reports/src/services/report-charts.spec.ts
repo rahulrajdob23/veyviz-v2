@@ -59,7 +59,7 @@ describe('buildReportCharts', () => {
     expect(withoutSvgNamespace).not.toMatch(/https?:\/\//);
   });
 
-  it('omits a chart entirely when every bucket is zero', () => {
+  it('retains a chart when every measured bucket is zero', () => {
     const charts = buildReportCharts(
       createReport(
         createAnalytics({
@@ -73,8 +73,45 @@ describe('buildReportCharts', () => {
       i18n,
     );
 
-    expect(charts.hourlyFootfall).toBeUndefined();
+    expect(decode(charts.hourlyFootfall as string)).toContain('height="0"');
     expect(charts.occupancyCurve).toBeUndefined();
+  });
+
+  it('keeps invalid readings as gaps and does not join through unknown periods', () => {
+    const charts = buildReportCharts(createReport(createAnalytics({ occupancyCurve: [
+      { hour: '09:00', count: 2 }, { hour: '10:00', count: Number.NaN }, { hour: '11:00', count: 5 },
+    ] })), i18n);
+    const svg = decode(charts.occupancyCurve as string);
+    expect(svg).toContain('data-reading="missing"');
+    expect(svg).not.toContain('<polyline');
+    expect(svg.match(/<circle /g)).toHaveLength(2);
+    expect(svg).toContain('unavailable reading; not zero');
+  });
+
+  it('uses elapsed time spacing and breaks lines across absent buckets', () => {
+    const charts = buildReportCharts(createReport(createAnalytics({ occupancyCurve: [
+      { hour: '09:00', count: 2 }, { hour: '10:00', count: 4 }, { hour: '13:00', count: 5 },
+    ] })), i18n);
+    const svg = decode(charts.occupancyCurve as string);
+    const xs = [...svg.matchAll(/<circle cx="([\d.]+)"/g)].map(row => Number(row[1]));
+    expect((xs[2] - xs[1]) / (xs[1] - xs[0])).toBeCloseTo(3, 2);
+    expect(svg.match(/<polyline /g)).toHaveLength(1);
+  });
+
+  it('omits a series containing no valid readings', () => {
+    const charts = buildReportCharts(createReport(createAnalytics({ hourlyFootfall: [
+      { hour: '09:00', count: Number.NaN }, { hour: '10:00', count: -1 },
+    ] })), i18n);
+    expect(charts.hourlyFootfall).toBeUndefined();
+  });
+
+  it('does not invent elapsed-time continuity for ambiguous clock ordering', () => {
+    const charts = buildReportCharts(createReport(createAnalytics({ occupancyCurve: [
+      { hour: '23:00', count: 2 }, { hour: '00:00', count: 5 },
+    ] })), i18n);
+    const svg = decode(charts.occupancyCurve as string);
+    expect(svg).not.toContain('<polyline');
+    expect(svg).toContain('elapsed time spacing is unknown');
   });
 
   it('is deterministic, so an unchanged report renders an unchanged document', () => {

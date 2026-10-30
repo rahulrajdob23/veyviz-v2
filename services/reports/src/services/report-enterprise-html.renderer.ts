@@ -9,6 +9,7 @@ import { renderDetectionForecast } from './report-forecast-renderer';
 import type { DailyDetectionForecast } from './report-forecast';
 import { displayResourceName, isTestReplay, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
+import { usesCustomerReportPresentation, buildReportCustomerPresentation, renderReportCustomerHtml } from './report-customer-presentation';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
 export type ReportHtmlRenderInput = {
@@ -884,6 +885,11 @@ function evidenceAppendix(report: Report, i18n: I18n) {
 export function renderEnterpriseReportHtml(input: ReportHtmlRenderInput): string {
   const report = stabilizeReportPdfData(input.data);
   const i18n = createReportI18n(input.localeInput ?? report.meta.runContext ?? report.meta);
+  if (usesCustomerReportPresentation(report)) {
+    return renderReportCustomerHtml(buildReportCustomerPresentation(report, input.localeInput), {
+      locale: i18n.locale, direction: i18n.direction, charts: input.charts,
+    });
+  }
   const replay = isTestReplay(report.meta) || report.alerts.byType.some(entry => entry.testReplay === true);
   const copy = i18n.strings.enterprise;
   const timezone = report.meta.runContext?.timezone ?? 'UTC';

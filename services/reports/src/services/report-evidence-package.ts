@@ -1,0 +1,224 @@
+import { createHash } from 'node:crypto';
+import type { ReportTemplateData } from './report-contract';
+import type { SiteReportFacts, SiteReportSource } from './report-site-facts';
+import type { ReportOperatorFacts } from './report-metrics';
+import type { ReportCameraHistory } from './report-camera-history';
+
+export type ReportCoverageStatus = 'available' | 'partial' | 'unavailable' | 'unsupported';
+type Report = ReportTemplateData & {
+  siteFacts?: SiteReportFacts;
+  operatorFacts?: ReportOperatorFacts;
+  cameraHistory?: ReportCameraHistory;
+  cameraLabels?: Record<string, string>;
+};
+type Metric = { key: string; en: string; ar: string; unit: string };
+export type ReportFeatureAdapter = {
+  id: string; owner: string; version: string; metrics: readonly Metric[];
+};
+/** Owners publish stable report contracts; their physical database is deliberately absent. */
+export const REPORT_FEATURE_ADAPTERS: readonly ReportFeatureAdapter[] = [
+  { id: 'lpr', owner: 'lpr', version: 'report-owner-summary.v1', metrics: [
+    { key: 'totalVisits', en: 'Recorded vehicle visits', ar: 'زيارات المركبات المسجلة', unit: 'visits' },
+  ] },
+  { id: 'lprDecisions', owner: 'lpr', version: 'report-owner-summary.v1', metrics: [
+    { key: 'decisionEvents', en: 'Recorded vehicle decisions', ar: 'قرارات المركبات المسجلة', unit: 'decisions' },
+    { key: 'distinctDecidedVisits', en: 'Vehicle visits with a recorded decision', ar: 'زيارات المركبات ذات قرار مسجل', unit: 'visits' },
+  ] },
+  { id: 'watchlist', owner: 'watchlist', version: 'report-owner-summary.v1', metrics: [
+    { key: 'confirmedMatchAlerts', en: 'Watchlist alerts marked confirmed', ar: 'تنبيهات قائمة المراقبة المصنفة مؤكدة', unit: 'records' },
+    { key: 'indeterminateMatchAlerts', en: 'Uncertain Watchlist matches', ar: 'مطابقات قائمة المراقبة غير الحاسمة', unit: 'records' },
+  ] },
+  { id: 'notifications', owner: 'alerts', version: 'notification-deliveries.summary', metrics: [
+    { key: 'deliveryJobs', en: 'Recorded notification jobs', ar: 'مهام الإشعارات المسجلة', unit: 'jobs' },
+    { key: 'unlinkedSourceAlerts', en: 'Alerts without linked notification records', ar: 'تنبيهات دون سجلات إشعار مرتبطة', unit: 'alerts' },
+  ] },
+  { id: 'forensics', owner: 'forensics', version: 'forensics.report.site-summary', metrics: [
+    { key: 'searches_total', en: 'Recorded forensic searches', ar: 'عمليات البحث الجنائي المسجلة', unit: 'searches' },
+    { key: 'searches_completed', en: 'Completed forensic searches', ar: 'عمليات البحث الجنائي المكتملة', unit: 'searches' },
+    { key: 'searches_failed', en: 'Failed forensic searches', ar: 'عمليات البحث الجنائي المتعذرة', unit: 'searches' },
+  ] },
+  // Coverage is useful here; camera-milliseconds do not establish a playable incident clip.
+  { id: 'recordings', owner: 'recordings', version: 'report-owner-summary.v1', metrics: [] },
+  { id: 'recordingMedia', owner: 'recordings', version: 'report-owner-summary.v1', metrics: [] },
+  { id: 'recordingPlayback', owner: 'recordings', version: 'report-owner-summary.v1', metrics: [] },
+  { id: 'systemHealth', owner: 'topology', version: 'report-camera-status.v1', metrics: [] },
+];
+
+export type ReportDataCoverage = {
+  schemaVersion: 'report.coverage.v1'; snapshotHash: string;
+  status: 'complete' | 'partial'; expectedFactIds: string[]; mandatoryFactIds: string[];
+  sources: Array<{ id: string; owner: string; adapterVersion: string;
+    status: ReportCoverageStatus; reason: string; capturedAt?: string; dataThrough?: string | null;
+    timeBasis?: string; factIds: string[]; excludedMetricKeys: string[] }>;
+  facts: Record<string, { sourceId: string; unit: string; timeBasis: string; status: string; cameraId?: string }>;
+};
+
+function canonical(value: unknown): string {
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort()
+    .map(key => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`).join(',')}}`;
+  return JSON.stringify(value) ?? 'null';
+}
+
+export function buildReportEvidencePackage(report: Report,
+  adapters: readonly ReportFeatureAdapter[] = REPORT_FEATURE_ADAPTERS) {
+  const registry = new Map<string, ReportFeatureAdapter>();
+  for (const adapter of adapters) {
+    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(adapter.id) || registry.has(adapter.id) ||
+      !adapter.owner || !adapter.version || new Set(adapter.metrics.map(metric => metric.key)).size !== adapter.metrics.length) {
+      throw new Error('Report feature adapter identity is invalid');
+    }
+    registry.set(adapter.id, adapter);
+  }
+  const ar = report.meta.locale === 'ar';
+  const n = (value: number) => new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US').format(value);
+  const catalogue: Record<string, string> = {};
+  const factMetadata: ReportDataCoverage['facts'] = {};
+  const mandatoryFactIds: string[] = [];
+  const claims = new Map((report.evidence?.claims ?? []).map(claim => [claim.id, claim]));
+  const sources: ReportDataCoverage['sources'] = [];
+  const add = (id: string, text: string, mandatory = false) => {
+    if (catalogue[id]) throw new Error('Duplicate report fact ID');
+    catalogue[id] = text;
+    factMetadata[id] = { sourceId: id.startsWith('C-002') ? 'incidents' : id === 'C-001' ? 'systemHealth' : 'people',
+      unit: id.startsWith('C-002') ? 'incidents' : id === 'C-001' ? 'cameras' : id === 'C-003' ? 'entries' : 'people_estimate',
+      timeBasis: id === 'C-001' ? 'current_snapshot' : id === 'C-003' || id === 'C-004' ? 'reporting_day' : 'report_window',
+      status: claims.get(id)?.status ?? claims.get(id.split('-review')[0])?.status ?? 'partial' };
+    if (mandatory) mandatoryFactIds.push(id);
+  };
+  if (claims.get('C-002')?.status !== 'unavailable' && claims.has('C-002')) {
+    const partial = claims.get('C-002')?.status === 'partial';
+    add('C-002', ar ? `سُجلت ${n(report.alerts.total)} حادثة خلال فترة التقرير.${partial ? ' السجلات المتاحة لا تمثل تغطية كاملة.' : ''}`
+      : `${n(report.alerts.total)} incidents were recorded during this report period.${partial ? ' Available records do not establish complete coverage.' : ''}`, true);
+    const suspicious = report.alerts.byCategory.find(row => row.category.toLowerCase() === 'suspicious')?.count;
+    if (suspicious !== undefined && suspicious > 0) add('C-002-review', ar
+      ? `${n(suspicious)} حادثة صُنفت مشبوهة وتحتاج إلى مراجعة؛ التصنيف لا يؤكد وقوع مخالفة.`
+      : `${n(suspicious)} incidents were flagged as suspicious and need review; a flag does not confirm wrongdoing.`, true);
+  }
+  if (claims.get('C-001')?.status !== 'unavailable' && claims.has('C-001') && report.kpis.cameraTotal !== undefined && report.kpis.cameraOffline !== undefined) {
+    add('C-001', ar ? `عند إنشاء التقرير، كانت ${n(report.kpis.cameraOffline)} من ${n(report.kpis.cameraTotal)} كاميرات غير متصلة بشكل مؤكد. هذه لقطة حالة وليست مدة انقطاع تاريخية.`
+      : `At report generation, ${n(report.kpis.cameraOffline)} of ${n(report.kpis.cameraTotal)} cameras were confirmed offline. This is a status snapshot, not historical outage duration.`, report.kpis.cameraOffline > 0);
+  }
+  for (const [id, labelEn, labelAr, value] of [
+    ['C-003', 'Reporting-day entries', 'حالات الدخول في يوم العمل', report.kpis.totalEntries],
+    ['C-004', 'Site people estimate', 'تقدير عدد الأشخاص في الموقع', report.kpis.mallPeopleEstimate],
+  ] as const) {
+    if (!claims.has(id) || claims.get(id)?.status === 'unavailable' || value === undefined || !Number.isFinite(value)) continue;
+    const partial = claims.get(id)?.status === 'partial';
+    add(id, `${ar ? labelAr : labelEn}: ${n(value)}.${id === 'C-004'
+      ? ar ? ' محسوب من الرصيد الافتتاحي والدخول والخروج؛ ليس تعداداً مباشراً.' : ' Calculated from opening balance, entries and exits; not a direct reading.' : ''}${partial
+      ? ar ? ' تغطية المصدر جزئية.' : ' Source coverage is partial.' : ''}`);
+  }
+  if (claims.get('C-002')?.status !== 'unavailable' && claims.has('C-002')) {
+    for (const [index, row] of report.alerts.byType.entries()) {
+      if (!Number.isSafeInteger(row.count) || row.count < 0) continue;
+      const id = `I-type-${index}`;
+      const label = (row as typeof row & {label?: string}).label || row.type;
+      add(id, ar ? `${label}: ${n(row.count)} حادثة مسجلة في فترة التقرير.` : `${label}: ${n(row.count)} recorded incidents in the report period.`);
+      factMetadata[id] = {sourceId:'incidents',unit:'incidents',timeBasis:'report_window',status:claims.get('C-002')!.status};
+    }
+  }
+  const people = report.operatorFacts;
+  if (people?.status === 'available') {
+    const addPeople = (id: string, label: string, fact: ReportOperatorFacts['areas'][number]['currentPeople'], timeBasis: string) => {
+      if (fact.status !== 'available' || fact.value === null || !Number.isFinite(fact.value) || fact.value < 0 ||
+          !fact.observedAt || !Number.isFinite(Date.parse(fact.observedAt))) return;
+      const partial = ['stale','incomplete'].includes(fact.provenance?.quality.state ?? '');
+      const time = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', {timeZone: report.meta.runContext?.timezone ?? 'UTC',
+        year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(fact.observedAt));
+      add(id, `${label}: ${n(fact.value)}. ${ar ? 'وقت الرصد' : 'Observed'}: ${time}.${timeBasis === 'reporting_day'
+        ? ar ? ' إجمالي يوم العمل؛ قد يختلف عن فترة التقرير.' : ' Business-day total; may differ from this report period.'
+        : timeBasis === 'latest_movement' ? ar ? ' أحدث حركة؛ ليست إجمالي اليوم.' : ' Latest movement; not a daily total.' : ''}${partial
+        ? ar ? ' جودة المصدر قديمة أو غير مكتملة.' : ' Source quality is stale or incomplete.' : ''}`);
+      factMetadata[id] = {sourceId:'people',unit:fact.provenance?.unit ?? (timeBasis === 'current_snapshot' ? 'people' : 'crossings'),
+        timeBasis,status:partial ? 'partial' : 'available'};
+    };
+    for (const [index, area] of people.areas.entries()) addPeople(`P-area-${index}`,
+      ar ? `قراءة الأشخاص — ${area.label}` : `People reading — ${area.label}`, area.currentPeople, 'current_snapshot');
+    for (const [index, boundary] of people.boundaries.entries()) {
+      for (const [key, en, arabic, basis] of [
+        ['latestEntries','Latest entries','أحدث دخول','latest_movement'], ['latestExits','Latest exits','أحدث خروج','latest_movement'],
+        ['dayEntries','Reporting-day entries','الدخول خلال يوم العمل','reporting_day'], ['dayExits','Reporting-day exits','الخروج خلال يوم العمل','reporting_day'],
+        ['mallEstimate','Calculated people estimate','تقدير الأشخاص المحسوب','reporting_day'],
+      ] as const) addPeople(`P-boundary-${index}-${key}`, `${ar ? arabic : en} — ${boundary.label}`, boundary[key], basis);
+    }
+  }
+  sources.push({ id: 'incidents', owner: 'alerts', adapterVersion: 'report.incidents.v2',
+    status: claims.get('C-002')?.status === 'supported' ? 'available' : claims.get('C-002')?.status === 'partial' ? 'partial' : 'unavailable',
+    reason: 'Grouped incidents by detection event time; retained coverage is preserved.',
+    factIds: Object.keys(catalogue).filter(id => id.startsWith('C-002') || id.startsWith('I-')), excludedMetricKeys: [] });
+  sources.push({ id: 'people', owner: 'analytics', adapterVersion: 'operator.fact.v1',
+    status: ['C-003', 'C-004'].every(id => claims.get(id)?.status === 'supported') ? 'available' : 'partial',
+    reason: 'Reporting-day entries and an estimate are separate measurements; absent facts are not zero.',
+    factIds: Object.keys(catalogue).filter(id => id === 'C-003' || id === 'C-004' || id.startsWith('P-')), excludedMetricKeys: [] });
+  const available = report.siteFacts?.sources ?? {};
+  for (const id of [...new Set([...registry.keys(), ...Object.keys(available)])].sort()) {
+    const adapter = registry.get(id);
+    const source: SiteReportSource | undefined = available[id];
+    const ids: string[] = [];
+    const knownKeys = new Set(adapter?.metrics.map(metric => metric.key));
+    const excludedMetricKeys = Object.keys(source?.metrics ?? {}).filter(key => !knownKeys.has(key)).sort();
+    const isSiteAttributed = source?.attribution !== 'tenant_wide';
+    if (adapter && source && isSiteAttributed && source.status !== 'unavailable') {
+      for (const metric of adapter.metrics) {
+        const value = source.metrics?.[metric.key];
+        if (value === undefined || !Number.isFinite(value) || value < 0) continue;
+        const factId = `S-${id}-${metric.key}`;
+        add(factId, `${ar ? metric.ar : metric.en}: ${n(value)}.${source.status === 'partial'
+          ? ar ? ' السجلات المحتفظ بها جزئية؛ هذا ليس إجمالياً كاملاً.' : ' Retained records are partial; this is not a complete total.' : ''}`);
+        factMetadata[factId] = { sourceId: id, unit: metric.unit, timeBasis: source.timeBasis, status: source.status };
+        ids.push(factId);
+      }
+    }
+    sources.push({ id, owner: adapter?.owner ?? 'unregistered', adapterVersion: adapter?.version ?? 'unsupported',
+      status: !adapter ? 'unsupported' : !source || !isSiteAttributed ? 'unavailable' : source.status,
+      reason: !adapter ? 'No registered reporting adapter; source was accounted for, not supplied to the model.'
+        : !isSiteAttributed ? 'Tenant-wide data cannot be attributed to this selected site.'
+          : source?.reason ?? 'Owner did not supply this reporting capability.',
+      capturedAt: source?.capturedAt, dataThrough: source?.dataThrough, timeBasis: source?.timeBasis,
+      factIds: id === 'systemHealth' && catalogue['C-001'] ? ['C-001', ...ids] : ids, excludedMetricKeys });
+  }
+  const historyFactIds: string[] = [];
+  for (const [index, camera] of (report.cameraHistory?.cameras ?? []).entries()) {
+    for (const dimension of camera.dimensions) {
+      if (!dimension.detections.length && !dimension.knownMs) continue;
+      const id = `H-camera-${index}-${dimension.dimension}`;
+      const label = dimension.dimension === 'tamper' ? ar ? 'عبث مشتبه به' : 'suspected tamper'
+        : dimension.dimension === 'connectivity' ? ar ? 'انقطاع اتصال' : 'connectivity loss'
+          : ar ? 'توافر التسجيل' : 'recording availability';
+      const cameraLabel = report.cameraLabels?.[camera.cameraId] ?? (ar ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable');
+      const text = ar ? `${cameraLabel}: ${n(dimension.detections.length)} فترات رصد محتفظ بها مرتبطة بـ ${label}. مدة الحالة الفعلية غير معروفة خارج فترات التغطية الموثقة.`
+        : `${cameraLabel}: ${n(dimension.detections.length)} retained detection spans related to ${label}. Physical condition duration is unknown outside verified coverage intervals.`;
+      add(id, text);
+      factMetadata[id] = { sourceId: 'cameraHistory', unit: 'detection_spans', timeBasis: 'retained_detection_span', status: 'partial', cameraId: camera.cameraId };
+      historyFactIds.push(id);
+    }
+  }
+  sources.push({ id: 'cameraHistory', owner: 'alerts', adapterVersion: 'report.camera-history.v1',
+    status: report.cameraHistory?.status === 'available' ? 'available' : report.cameraHistory?.status === 'partial' ? 'partial' : 'unavailable',
+    reason: 'Detection spans, observed condition durations and unknown intervals are separate; no historic duration is inferred from a current snapshot.',
+    factIds: historyFactIds, excludedMetricKeys: [] });
+  const expectedFactIds = Object.keys(catalogue).sort();
+  const binding = { template: report, catalogue, sources, facts: factMetadata };
+  const snapshotHash = createHash('sha256').update(canonical(binding)).digest('hex');
+  const coverage: ReportDataCoverage = { schemaVersion: 'report.coverage.v1', snapshotHash,
+    status: sources.every(source => source.status === 'available' && !source.excludedMetricKeys.length) ? 'complete' : 'partial',
+    expectedFactIds, mandatoryFactIds, sources, facts: factMetadata };
+  const modelContext = { schemaVersion: 'report.model-context.v1', scope: report.siteFacts?.scope,
+    timezone: report.meta.runContext?.timezone, generatedAt: report.meta.generatedAt,
+    facts: factMetadata, coverage: sources.map(({ id, status, capturedAt, dataThrough, timeBasis }) =>
+      ({ id, status, capturedAt, dataThrough, timeBasis })) };
+  return { catalogue, coverage, modelContext };
+}
+
+export function validateReportModelReceipt(coverage: ReportDataCoverage, input: {
+  snapshotHash?: string; processedFactIds?: string[]; factIds: string[]; modelId?: string;
+}) {
+  const processed = input.processedFactIds;
+  if (!['lfm3', 'qwen3.5-2b'].includes(input.modelId ?? '') || input.snapshotHash !== coverage.snapshotHash || !processed || new Set(processed).size !== processed.length ||
+    [...processed].sort().join('\0') !== coverage.expectedFactIds.join('\0') ||
+    !input.factIds.length || input.factIds.length > 16 || new Set(input.factIds).size !== input.factIds.length ||
+    input.factIds.some(id => !coverage.expectedFactIds.includes(id))) throw new Error('Model did not account for the complete frozen catalogue');
+  return [...new Set([...coverage.mandatoryFactIds, ...input.factIds])];
+}

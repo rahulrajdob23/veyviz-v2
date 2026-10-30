@@ -7,6 +7,7 @@ import type { ReportsService } from './reports.service';
 import type { SiteReportFacts } from './report-site-facts';
 import { displayResourceName, isTestReplay, operatorTerm, withTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { reportAlertTypeLabel } from './report-operator-labels';
+import { usesCustomerReportPresentation, buildReportCustomerPresentation, renderReportCustomerHtml, reportCustomerText } from './report-customer-presentation';
 
 export type CanonicalReportEmailData = Awaited<ReturnType<ReportsService['buildTemplateData']>>;
 
@@ -109,6 +110,14 @@ export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): Rend
   const subject = subjectDate
     ? i18n.formatMessage(title.email.subject, { date: subjectDate })
     : title.title;
+  if (usesCustomerReportPresentation(report)) {
+    const presentation = buildReportCustomerPresentation(report, input.context);
+    return {
+      subject: withTestReplay(subject, isTestReplay(meta)),
+      html: renderReportCustomerHtml(presentation, { locale: i18n.locale, direction: i18n.direction, email: true }),
+      text: reportCustomerText(presentation),
+    };
+  }
   const intro = dateRange
     ? i18n.formatMessage(title.email.attachmentIntro, {
         siteName,

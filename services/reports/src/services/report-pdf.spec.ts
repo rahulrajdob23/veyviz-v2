@@ -31,6 +31,25 @@ beforeEach(() => {
   createPrinterMock();
 });
 
+it('refuses a silent PDFKit layout downgrade for the readable report', async () => {
+  await withRenderer('pdfkit', async () => {
+    const data = Object.assign(createReportData(), { reportPresentationVersion: 'plain-v1' as const });
+    await expect(renderReportPdf({ data })).rejects.toThrow('PDF matches the preview');
+  });
+});
+
+it('prints the same readable overview and actions used by the HTML preview', async () => {
+  const data = Object.assign(createReportData(), { reportPresentationVersion: 'plain-v1' as const });
+  const preview = renderEnterpriseReportHtml({ data });
+  const connection = createPrinterMock();
+  await renderReportPdf({ data });
+  const printedHtml = String(connection.end.mock.calls[0][0]);
+  expect(printedHtml).toContain(data.summary.text);
+  expect(printedHtml).toContain('Safety and activity summary');
+  expect(preview).toContain('Safety and activity summary');
+  expect(printedHtml).not.toContain('Evidence appendix');
+});
+
 it.each(['en'])('sends frozen report labels and replay status to the isolated PDF printer in %s', async locale => {
   const data = createReportData();
   data.meta.locale = locale as 'en' | 'ar';
