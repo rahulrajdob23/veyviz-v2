@@ -178,14 +178,14 @@ const REPORT_MODEL_IMAGES={
  'reports-service':{imageSourceRevision:'e2151d3703ae41522888d00ab20ef1ce8f16613c',qualifiedBuildId:'f344ff55-7473-46ed-86ac-9feb1bc77712',toDigest:'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',qualifiedBuildSha256:'2e0e9bbf09603b259acea634c8ad004a6a3b48dc340ee78d38eab5447514689f',qualifiedStepIds:['verify-release-provenance','reports-buildx','reports-service'],qualifiedImageServices:['reports-service']},
 };
 function reportsModelImage(a,service){assert(reportsModelMode(a)&&Object.hasOwn(REPORT_MODEL_IMAGES,service),'REPORT_MODEL_CLOSED_SERVICE_REQUIRED');for(const [key,value]of Object.entries(REPORT_MODEL_IMAGES[service]))same(a.images[service][key],value,'REPORT_MODEL_CLOSED_IMAGE_TARGET_REQUIRED');return a.images[service];}
-const ANALYTICS_ONLY_SOURCE='6c6594a84135c8c8e5cf933aef1364ee4b3f78c4';
-const ANALYTICS_ONLY_PROVENANCE_SHA='8eca1a61f99741a18416852ad134624af7e8312a86483ff47524f3bac32cc9f5';
-const ANALYTICS_ONLY_BUILD_ID='a8507cd3-e75e-4c73-af1a-88e0f79bf666';
-const ANALYTICS_ONLY_DIGEST='sha256:c3f4e336a4489efc35deee4c0870f27b22f94991fcf84b26b0c5869fb2a4225c';
-const ANALYTICS_ROLLBACK_SOURCE='ff33954c458a78d04dc4323ae9eca51f2718a0b7';
-const ANALYTICS_ROLLBACK_PROVENANCE_SHA='2b9dc23078c407bd2b83efdd735be9d0d3f8de7213d016c4e91ab9d41be31a72';
-const ANALYTICS_ROLLBACK_BUILD_ID='c9ed4067-bddc-47c6-8aa2-ae89a6496683';
-const ANALYTICS_ROLLBACK_DIGEST='sha256:4386335987e6b759fd195bee368ba37c6ed366a4262415803873a1ed25ca95e7';
+const ANALYTICS_ONLY_SOURCE='cccfc2b3bed39d6799296630cd795954c6626a48';
+const ANALYTICS_ONLY_PROVENANCE_SHA='37cbc50b51ddf3f286604003cf5d428e2ce45514018056941f80e167cb9a7789';
+const ANALYTICS_ONLY_BUILD_ID='75998512-e622-4645-a38f-349ef3d34d17';
+const ANALYTICS_ONLY_DIGEST='sha256:38da94b6b8cf6f6e58a902a2f58b329d62026b65722fdd3e2ac6db30fc50555e';
+const ANALYTICS_ROLLBACK_SOURCE='6c6594a84135c8c8e5cf933aef1364ee4b3f78c4';
+const ANALYTICS_ROLLBACK_PROVENANCE_SHA='8eca1a61f99741a18416852ad134624af7e8312a86483ff47524f3bac32cc9f5';
+const ANALYTICS_ROLLBACK_BUILD_ID='a8507cd3-e75e-4c73-af1a-88e0f79bf666';
+const ANALYTICS_ROLLBACK_DIGEST='sha256:c3f4e336a4489efc35deee4c0870f27b22f94991fcf84b26b0c5869fb2a4225c';
 function analyticsOnlyProvenance(i){const restore=i.imageSourceRevision===ANALYTICS_ROLLBACK_SOURCE;same([i.imageSourceRevision,i.qualifiedBuildId,i.fromDigest,i.toDigest],restore?[ANALYTICS_ROLLBACK_SOURCE,ANALYTICS_ROLLBACK_BUILD_ID,ANALYTICS_ONLY_DIGEST,ANALYTICS_ROLLBACK_DIGEST]:[ANALYTICS_ONLY_SOURCE,ANALYTICS_ONLY_BUILD_ID,ANALYTICS_ROLLBACK_DIGEST,ANALYTICS_ONLY_DIGEST],'ANALYTICS_ONLY_CLOSED_IMAGE_TARGET_REQUIRED');return restore?ANALYTICS_ROLLBACK_PROVENANCE_SHA:ANALYTICS_ONLY_PROVENANCE_SHA;}
 const ANALYTICS_ONLY_SLOTS=[{part:'manifest',kind:'Deployment',name:'analytics-service',container:'analytics-service',service:'analytics-service'}];
 const analyticsOnlyMode=a=>a.kind==='analytics-only-image-update-v1';
@@ -199,7 +199,7 @@ function scopedRuntimeAdmission(a,now=Date.now()){
  assert(a.providerEffectsAuthorized===false&&a.sendAuthorized===false,'SCOPED_RUNTIME_PROVIDER_EFFECT_REFUSED');
  clock(a.expiresAt);clock(a.lease?.issuedAt);clock(a.lease?.expiresAt);same(Object.keys(a.lease).sort(),['owner','leaseId','exclusive','issuedAt','expiresAt'].sort(),'SCOPED_RUNTIME_LEASE_FIELDS');
  assert(a.lease.owner==='Root'&&a.lease.exclusive===true&&/^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/.test(a.lease.leaseId)&&a.lease.expiresAt===a.expiresAt&&Date.parse(a.lease.issuedAt)<=now&&Date.parse(a.expiresAt)>now&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)<=90*60000,'SCOPED_RUNTIME_FINITE_LEASE_REQUIRED');
- assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-30T10:45:00Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
+ assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-30T11:49:27Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
  same(Object.keys(a.baseline).sort(),['valuesSha256','manifestSha256','hooksSha256','chartSha256'].sort(),'SCOPED_RUNTIME_BASELINE_FIELDS');for(const value of Object.values(a.baseline))assert.match(value,/^[a-f0-9]{64}$/,'SCOPED_RUNTIME_BASELINE_HASH');
  same(Object.keys(a.qualification).sort(),['buildId','sha256','sourceRevision','stepIds'].sort(),'SCOPED_RUNTIME_QUALIFICATION_FIELDS');assert.match(a.qualification.buildId,/^[a-f0-9-]{36}$/);assert.match(a.qualification.sha256,/^[a-f0-9]{64}$/);assert.match(a.qualification.sourceRevision,/^[a-f0-9]{40}$/);assert(Array.isArray(a.qualification.stepIds)&&a.qualification.stepIds.length>0&&new Set(a.qualification.stepIds).size===a.qualification.stepIds.length,'SCOPED_RUNTIME_QUALIFICATION_STEPS');
  same(Object.keys(a.retention).sort(),['publicKeySha256'],'SCOPED_RUNTIME_RETENTION_FIELDS');assert.match(a.retention.publicKeySha256,/^[a-f0-9]{64}$/);
