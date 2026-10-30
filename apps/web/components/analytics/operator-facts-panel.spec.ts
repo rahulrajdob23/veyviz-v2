@@ -1,116 +1,247 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Simulate } from 'react-dom/test-utils';
 import { OperatorFactsPanel } from './operator-facts-panel';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+let mockLocale = 'en';
 jest.mock('next-intl', () => ({
-  useLocale: () => 'en',
-  useTranslations: () => (key: string, values?: { value?: string }) =>
-    ({
-      title: 'Verified people counts',
-      description: 'Direct area readings',
-      selectSite: 'Select a site',
-      unavailable: 'Unavailable',
-      safeFallback: 'No confirmed reading is available.',
-      peopleHereNow: 'People here now',
-      lastReading: 'Last reading',
-      lastRecorded: `Last recorded ${values?.value ?? ''}`,
-      updatesDelayed: 'Updates temporarily delayed. Last recorded readings are shown.',
-      directAreaCount: 'Direct area count',
-      zeroAndUnavailable: 'Zero is a real reading.',
-      observedAt: 'Observed',
-      empty: 'No configured areas',
-      reportingTimeUnavailable: 'Reporting time unavailable',
-    })[key] ?? key,
+  useLocale: () => mockLocale,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const messages = require(`../../i18n/messages/${mockLocale}.json`).analytics.operatorFacts;
+    const message = key.split('.').reduce((value: any, part) => value?.[part], messages);
+    return String(message ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''));
+  },
 }));
 
 function area(id: string, label: string, value: number | null): OperatorFact {
   return {
-    responseVersion: 'operator.fact.v1',
-    contractVersion: 2,
-    tenantId: 'demo',
-    metric: 'area_people_count',
-    unit: 'people',
-    calculation: 'direct_reading',
-    scope: { kind: 'named_area', id, label },
-    status: value === null ? 'unavailable' : 'available',
-    value,
+    responseVersion: 'operator.fact.v1', contractVersion: 2, tenantId: 'demo',
+    metric: 'area_people_count', unit: 'people', calculation: 'direct_reading',
+    scope: { kind: 'named_area', id, label }, status: value === null ? 'unavailable' : 'available', value,
     observedAt: value === null ? null : '2026-09-25T00:00:00.000Z',
-    businessDate: null,
-    timezone: null,
-    timePolicyVersion: null,
+    businessDate: null, timezone: null, timePolicyVersion: null,
     quality: value === null ? { state: 'unknown', reason: 'not_configured' } : { state: 'good' },
-    source:
-      value === null
-        ? null
-        : {
-            perimeterOrBoundaryIds: ['mock-demo-lobby-area'],
-            methodVersion: 'mock-v1',
-            exactness: 'direct_observation',
-          },
+    source: value === null ? null : {
+      perimeterOrBoundaryIds: ['overlapping-camera-view'], methodVersion: 'demo-v1', exactness: 'direct_observation',
+    },
     ...(value === null ? { reason: 'not_configured' } : {}),
+  };
+}
+
+function boundary(value = 12, scope: OperatorFact['scope'] = {
+  kind: 'site', id: 'demo-lobby', label: 'Demo Lobby',
+}): OperatorSiteFacts['boundaries'][number] {
+  const movement = (metric: 'entry_crossings' | 'exit_crossings', count: number): OperatorFact => ({
+    ...area('main-door', 'Main Door', count), metric, unit: 'crossings',
+    scope: { kind: 'boundary', id: 'site:demo-lobby', label: 'Main Door' },
+  });
+  return {
+    boundarySetId: 'site:demo-lobby', label: 'Main Door',
+    mallOccupancyEstimate: { ...area(scope.id, scope.label, value),
+      metric: 'mall_occupancy_estimate', calculation: 'entry_exit_balance', scope },
+    latestActivity: { entries: movement('entry_crossings', 3), exits: movement('exit_crossings', 1) },
+    businessDayTotals: { entries: movement('entry_crossings', 15), exits: movement('exit_crossings', 3) },
   };
 }
 
 function demoLobby(): OperatorSiteFacts {
   return {
-    responseVersion: 'operator.site-facts.v1',
-    tenantId: 'demo',
-    siteId: 'demo-lobby',
-    siteLabel: 'Demo Lobby',
-    reportingTime: {
-      status: 'unavailable',
-      ianaTimezone: null,
-      businessDayStartsAt: null,
-      window: null,
-      reason: 'not_configured',
-    },
-    areas: [
-      area('mock-count-area', 'Mock Count Area', 0),
-      area('unconfigured-area', 'Unconfigured Area', null),
-    ],
-    boundaries: [],
+    responseVersion: 'operator.site-facts.v1', tenantId: 'demo', siteId: 'demo-lobby', siteLabel: 'Demo Lobby',
+    reportingTime: { status: 'unavailable', ianaTimezone: null, businessDayStartsAt: null,
+      window: null, reason: 'not_configured' },
+    areas: [area('count-area', 'Reception', 0), area('unconfigured-area', 'North hall', null)],
+    boundaries: [boundary()],
   };
 }
 
-describe('OperatorFactsPanel', () => {
-  it('shows only authoritative direct-area readings and distinguishes zero from unavailable', () => {
-    const html = renderToStaticMarkup(
-      OperatorFactsPanel({ siteId: 'demo-lobby', facts: demoLobby(), loading: false, error: null }),
-    );
+describe('OperatorFactsPanel site total and selected areas', () => {
+  let host: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+  let facts: OperatorSiteFacts;
+  const render = async (props: Partial<React.ComponentProps<typeof OperatorFactsPanel>> = {}) => {
+    await act(async () => root.render(React.createElement(OperatorFactsPanel, {
+      siteId: facts.siteId, facts, loading: false, error: null, ...props,
+    })));
+  };
+  const value = (id: string) => host.querySelector(`[data-testid="${id}"]`);
+  const openAreas = async () => {
+    const trigger = host.querySelector('[role="combobox"]')!;
+    await act(async () => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  };
+  const choose = async (name: string, keyboard = false) => {
+    await openAreas();
+    const option = Array.from(document.querySelectorAll('[role="option"]')).find((node) => node.textContent === name);
+    expect(option).toBeDefined();
+    await act(async () => {
+      if (keyboard) option!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      else option!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+  };
+  const search = async (query: string) => {
+    const input = host.querySelector('input[type="search"]') as HTMLInputElement;
+    await act(async () => { input.value = query; Simulate.change(input); });
+  };
 
-    expect(html).toContain('Demo Lobby');
-    expect(html).toContain('Mock Count Area');
-    expect(html).toContain('data-testid="area-fact-mock-count-area-value" data-status="available"');
-    expect(html).toContain('>0<');
-    expect(html).toContain('data-testid="area-fact-unconfigured-area-value" data-status="unavailable"');
-    expect(html).toContain('>Unavailable<');
-    expect(html).not.toContain('href=');
-    expect(html).not.toContain('setup-link');
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    mockLocale = 'en'; facts = demoLobby();
+    HTMLElement.prototype.scrollIntoView = jest.fn();
+    HTMLElement.prototype.hasPointerCapture = jest.fn(() => false);
+    HTMLElement.prototype.releasePointerCapture = jest.fn();
+    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
+  });
+  afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+
+  it('shows one authoritative site total and asks for an area instead of rendering every count', async () => {
+    await render();
+    expect(host.querySelectorAll('[data-testid="site-total-summary"]')).toHaveLength(1);
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+    expect(host.textContent).toContain('Demo Lobby');
+    expect(host.textContent).toContain('Select an area to see its latest reading.');
+    expect(host.querySelectorAll('article')).toHaveLength(1);
+    expect(value('area-fact-count-area-value')).toBeNull();
+    expect(value('area-fact-unconfigured-area-value')).toBeNull();
   });
 
-  it('keeps missing site data unavailable instead of rendering a zero', () => {
-    const html = renderToStaticMarkup(
-      OperatorFactsPanel({ siteId: 'demo-lobby', facts: null, loading: false, error: 'unavailable' }),
-    );
-
-    expect(html).toContain('data-testid="operator-facts-unavailable"');
-    expect(html).toContain('No confirmed reading is available.');
-    expect(html).not.toContain('>0<');
+  it('keeps overlapping area readings separate and never substitutes their sum for the site total', async () => {
+    facts.areas = [area('reception', 'Reception', 70), area('lobby', 'Lobby', 50)];
+    facts.boundaries = [boundary(87)];
+    await render(); await choose('Reception');
+    expect(value('area-fact-reception-value')?.textContent).toBe('70');
+    expect(value('area-fact-lobby-value')).toBeNull();
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('87');
+    await choose('Lobby');
+    expect(value('area-fact-lobby-value')?.textContent).toBe('50');
+    expect(value('area-fact-reception-value')).toBeNull();
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('87');
+    expect(host.querySelectorAll('article')).toHaveLength(2);
+    expect(host.textContent).not.toContain('120');
   });
 
-  it.each([false, true])('retains earlier readings during a temporary refresh failure or loading=%s', (loading) => {
-    const html = renderToStaticMarkup(
-      OperatorFactsPanel({ siteId: 'demo-lobby', facts: demoLobby(), loading,
-        error: loading ? null : 'MongoServerSelectionError: private diagnostic' }),
-    );
-    expect(html).toContain('Updates temporarily delayed');
-    expect(html).toContain('Last recorded');
-    expect(html).toContain('Last reading');
-    expect(html).not.toContain('People here now');
-    expect(html).toContain('data-testid="area-fact-mock-count-area-value" data-status="stale"');
-    expect(html).toContain('>0<');
-    expect(html).not.toContain('MongoServerSelectionError');
-    expect(html).not.toContain('data-testid="operator-facts-loading"');
-    expect(html).not.toContain('data-testid="operator-facts-unavailable"');
+  it('lets the user search by name and select using the keyboard, including a recorded zero', async () => {
+    await render(); await search('rEcEp'); await choose('Reception', true);
+    expect(value('area-fact-count-area-value')?.textContent).toBe('0');
+    expect(value('area-fact-count-area-value')?.getAttribute('data-status')).toBe('available');
+    expect(value('area-fact-count-area-observed')?.textContent).toContain('Sep 25, 2026');
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+  });
+
+  it('keeps a missing area reading unavailable while the site total remains valid', async () => {
+    await render(); await choose('North hall');
+    expect(value('area-fact-unconfigured-area-value')?.textContent).toBe('Unavailable');
+    expect(value('area-fact-unconfigured-area-value')?.getAttribute('data-status')).toBe('unavailable');
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+  });
+
+  it('bounds visible matches and keeps the selected count while searching other names', async () => {
+    facts.areas = Array.from({ length: 80 }, (_, index) => area(`area-${index}`, `Area ${index}`, index));
+    await render(); await openAreas();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(50);
+    const option = document.querySelector('[role="option"]')!;
+    await act(async () => option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await search('Area 79'); await choose('Area 79');
+    expect(value('area-fact-area-79-value')?.textContent).toBe('79');
+    await search('missing area');
+    expect(host.textContent).toContain('No areas match your search.');
+    expect(host.querySelector('[role="combobox"]')?.hasAttribute('disabled')).toBe(true);
+    expect(host.querySelector('[role="combobox"]')?.textContent).toBe('Area 79');
+    expect(value('area-fact-area-79-value')?.textContent).toBe('79');
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+  });
+
+  it.each([false, true])('preserves selected old readings during refresh failure or loading=%s', async (loading) => {
+    await render(); await choose('Reception');
+    await render({ loading, error: loading ? null : 'MongoServerSelectionError: private diagnostic' });
+    expect(host.textContent).toContain('Updates temporarily delayed');
+    expect(host.textContent).toContain('Last recorded');
+    expect(host.textContent).toContain('Last reading');
+    expect(value('area-fact-count-area-value')?.getAttribute('data-status')).toBe('stale');
+    expect(value('area-fact-count-area-value')?.textContent).toBe('0');
+    expect(host.textContent).not.toContain('MongoServerSelectionError');
+    expect(value('operator-facts-loading')).toBeNull();
+  });
+
+  it('clears selected areas when their source is withdrawn, even if it later returns', async () => {
+    await render(); await choose('Reception');
+    const original = facts.areas[0]; facts = { ...facts, areas: facts.areas.slice(1) };
+    await render(); expect(value('area-fact-count-area-value')).toBeNull();
+    facts = { ...facts, areas: [original, ...facts.areas] }; await render();
+    expect(value('area-fact-count-area-value')).toBeNull();
+  });
+
+  it('labels a source-marked old reading with its timestamp even after a successful request', async () => {
+    facts.areas[0].quality = { state: 'stale' };
+    facts.boundaries[0].mallOccupancyEstimate.quality = { state: 'stale' };
+    await render(); await choose('Reception');
+    expect(value('area-fact-count-area-value')?.getAttribute('data-status')).toBe('stale');
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.getAttribute('data-status')).toBe('stale');
+    expect(host.textContent).toContain('Last recorded');
+    expect(host.textContent).toContain('Last reading');
+    expect(host.textContent).toContain('Sep 25, 2026');
+    expect(value('area-fact-count-area')?.textContent?.match(/Last recorded/g)).toHaveLength(1);
+    expect(value('area-fact-count-area-observed')).toBeNull();
+  });
+
+  it('accepts an authoritative legacy mall scope only for the selected site', async () => {
+    facts.boundaries = [boundary(12, { kind: 'mall', id: facts.siteId, label: facts.siteLabel })];
+    await render();
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+    expect(host.querySelectorAll('[data-testid="site-total-summary"]')).toHaveLength(1);
+  });
+
+  it.each(['site', 'tenant'])('clears search and selection when the %s changes, including reused area IDs', async (change) => {
+    await render(); await search('Reception'); await choose('Reception');
+    if (change === 'site') {
+      await render({ siteId: 'other-site', facts });
+      expect(host.textContent).not.toContain('Reception');
+      expect(host.textContent).not.toContain('Demo Lobby');
+      facts = { ...demoLobby(), siteId: 'other-site', siteLabel: 'Other Site' };
+    } else {
+      facts = { ...demoLobby(), tenantId: 'other-tenant',
+        areas: demoLobby().areas.map((fact) => ({ ...fact, tenantId: 'other-tenant' })) };
+    }
+    await render();
+    expect((host.querySelector('input[type="search"]') as HTMLInputElement).value).toBe('');
+    expect(value('area-fact-count-area-value')).toBeNull();
+  });
+
+  it.each(['missing', 'foreign site', 'floor', 'ambiguous'])('withholds a %s site total instead of selecting or adding other counts', async (kind) => {
+    if (kind === 'missing') facts.boundaries = [];
+    if (kind === 'foreign site') facts.boundaries = [boundary(999, { kind: 'site', id: 'foreign-site', label: 'Foreign' })];
+    if (kind === 'floor') facts.boundaries = [boundary(999, { kind: 'floor', id: facts.siteId, label: 'Floor' })];
+    if (kind === 'ambiguous') facts.boundaries.push({ ...boundary(999), boundarySetId: 'another-set' });
+    await render(); await choose('Reception');
+    expect(value('whole-site-estimate-value')?.textContent).toBe('Unavailable');
+    expect(value('area-fact-count-area-value')?.textContent).toBe('0');
+    expect(host.querySelectorAll('[data-testid="site-total-summary"]')).toHaveLength(1);
+    expect(host.textContent).not.toContain('999');
+  });
+
+  it('keeps an empty area catalogue separate from the available site total', async () => {
+    facts.areas = []; await render();
+    expect(host.textContent).toContain('No named counting areas are available');
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
+    expect(host.querySelector('[role="combobox"]')).toBeNull();
+  });
+
+  it('keeps missing site data unavailable instead of rendering a zero', async () => {
+    await render({ facts: null, error: 'unavailable' });
+    expect(value('operator-facts-unavailable')).not.toBeNull();
+    expect(host.textContent).toContain('No current reading is available.');
+    expect(value('site-total-summary')).toBeNull();
+  });
+
+  it('uses the matching Arabic names and right-to-left controls', async () => {
+    mockLocale = 'ar'; await render();
+    const messages = require('../../i18n/messages/ar.json').analytics.operatorFacts;
+    expect(value('operator-facts-panel')?.getAttribute('dir')).toBe('rtl');
+    expect(host.textContent).toContain(messages.siteTotal);
+    expect(host.querySelector('input[type="search"]')?.getAttribute('placeholder')).toBe(messages.searchAreasPlaceholder);
+    await choose('Reception');
+    expect(value('area-fact-count-area-value')?.textContent).toBe(new Intl.NumberFormat('ar').format(0));
   });
 });

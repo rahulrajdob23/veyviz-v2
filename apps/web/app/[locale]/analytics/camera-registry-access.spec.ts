@@ -62,8 +62,9 @@ jest.mock('@/components/layout/menu-route-gate', () => ({
 jest.mock('@/components/providers/menu-config-provider', () => ({
   useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: false } }),
 }));
+const mockRefetchOperatorFacts = jest.fn(async () => {});
 jest.mock('@/hooks/use-operator-facts', () => ({
-  useOperatorFacts: () => ({ facts: null, loading: false, error: null, refetch: jest.fn() }),
+  useOperatorFacts: () => ({ facts: null, loading: false, error: null, refetch: mockRefetchOperatorFacts }),
 }));
 jest.mock('@/hooks/use-lnpr', () => ({
   useLnprStats: () => ({ stats: {}, loading: false }),
@@ -187,8 +188,10 @@ it('shows registry-only Analytics cameras and opens their history without stream
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     expect(mockFetchWsTicket).not.toHaveBeenCalled();
     const readsWithoutTicket = directoryReads();
+    const factsWithoutTicket = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { jest.advanceTimersByTime(60_000); });
     expect(directoryReads()).toBeGreaterThan(readsWithoutTicket);
+    expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factsWithoutTicket);
     mockAccess = { ...mockAccess, scopedPermissions: ['ws.tickets.execute'] };
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     expect(mockFetchWsTicket).not.toHaveBeenCalled();
@@ -197,20 +200,25 @@ it('shows registry-only Analytics cameras and opens their history without stream
     expect(mockFetchWsTicket).toHaveBeenLastCalledWith('analytics');
     expect(socketConstructor).toHaveBeenLastCalledWith(expect.any(String), ['ticket.analytics-ticket']);
     let reads = directoryReads();
+    let factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { sockets.at(-1)!.onopen?.(); });
     expect(directoryReads()).toBeGreaterThan(reads);
+    expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
     reads = directoryReads();
+    factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => {
       for (const notice of [{ kind: 'occupancy', cameraId: 'registry-a' }, { kind: 'analytics_update' }, { kind: 'analytics_update', cameraId: 7 }]) {
         sockets.at(-1)!.onmessage?.({ data: JSON.stringify(notice) });
       }
     });
     expect(directoryReads()).toBe(reads);
+    expect(mockRefetchOperatorFacts.mock.calls.length).toBe(factReads);
     await act(async () => {
       sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
       jest.advanceTimersByTime(250);
     });
     expect(directoryReads()).toBeGreaterThan(reads);
+    expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).every(
       ([url]) => new URL(String(url), 'https://test.invalid').searchParams.get('siteId') === 'site-a',
     )).toBe(true);
@@ -219,8 +227,10 @@ it('shows registry-only Analytics cameras and opens their history without stream
       jest.advanceTimersByTime(5000);
     });
     reads = directoryReads();
+    factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { sockets.at(-1)!.onopen?.(); });
     expect(directoryReads()).toBeGreaterThan(reads);
+    expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
     const initialReads = directoryReads();
     expect(initialReads).toBeGreaterThan(0);
     await act(async () => { jest.advanceTimersByTime(60_000); });
@@ -441,17 +451,22 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
     await act(async () => { sockets.at(-1)!.onopen?.(); });
     fetchMock.mockClear();
+    mockRefetchOperatorFacts.mockClear();
     deferReads = true;
     await act(async () => { burst(); jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
     await act(async () => { burst(); jest.advanceTimersByTime(500); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
     await act(async () => { pending[0].resolve(response); });
     await act(async () => { jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(2);
     await act(async () => { pending[1].reject(new Error('owner unavailable')); });
     await act(async () => { burst(); jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(3);
     const oldSocket = sockets.at(-1)!;
     await act(async () => { burst(); });
     deferReads = false;
@@ -471,8 +486,10 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     await act(async () => { burst(); root.unmount(); });
     mounted = false;
     const afterUnmount = fetchMock.mock.calls.length;
+    const factsAfterUnmount = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { jest.advanceTimersByTime(60_000); });
     expect(fetchMock).toHaveBeenCalledTimes(afterUnmount);
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(factsAfterUnmount);
     expect(sockets.at(-1)!.onmessage).toBeNull();
   } finally {
     if (mounted) await act(async () => { root.unmount(); });

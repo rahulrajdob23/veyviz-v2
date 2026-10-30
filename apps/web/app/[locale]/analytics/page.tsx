@@ -1173,10 +1173,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       if (document.visibilityState === 'visible') {
         void fetchDashboard();
         void fetchQueueBreaches();
+        void refetchOperatorFacts();
       }
     }, 60_000);
     return () => clearInterval(interval);
-  }, [fetchDashboard, fetchQueueBreaches]);
+  }, [fetchDashboard, fetchQueueBreaches, refetchOperatorFacts]);
 
   useEffect(() => {
     if (accessLoading || !canReadAnalyticsMeasurements || !canUseAnalyticsRealtime) return;
@@ -1195,7 +1196,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       refreshing = true;
       pendingRefresh = false;
       try {
-        await Promise.allSettled([fetchDashboard(), fetchQueueBreaches()]);
+        await Promise.allSettled([fetchDashboard(), fetchQueueBreaches(), refetchOperatorFacts()]);
       } finally {
         refreshing = false;
         if (!disposed && pendingRefresh) queueRefresh();
@@ -1248,7 +1249,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       socket?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, fetchDashboard, fetchQueueBreaches]);
+  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, fetchDashboard, fetchQueueBreaches, refetchOperatorFacts]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {
