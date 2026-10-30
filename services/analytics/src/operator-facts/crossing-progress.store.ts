@@ -28,6 +28,7 @@ type ProgressRow = CrossingInput & CrossingProgressInput & {
 type ProgressRead = {
   rows: ProgressRow[];
   integrity?: boolean;
+  gaps?: { from: number; to: number }[] | null;
   receipts?: Promise<boolean>;
 };
 
@@ -108,6 +109,19 @@ export class MongoCrossingProgressStore {
     }
   }
 
+  private gaps(snapshot: ProgressRead): { from: number; to: number }[] | null {
+    if (snapshot.gaps !== undefined) return snapshot.gaps;
+    const gaps = new Map<string, { from: number; to: number }>();
+    for (const row of snapshot.rows) {
+      for (const gap of row.progress.unknownIntervals) {
+        const from = instant(gap.fromInclusive), to = instant(gap.toExclusive);
+        if (from === null || to === null || from >= to) return snapshot.gaps = null;
+        gaps.set(`${from}:${to}`, { from, to });
+      }
+    }
+    return snapshot.gaps = [...gaps.values()];
+  }
+
   async latest(access: CrossingWriterAccess, siteId: string): Promise<string | null> {
     const snapshot = await this.snapshot(access, siteId);
     const { rows } = snapshot;
@@ -116,13 +130,9 @@ export class MongoCrossingProgressStore {
     let recoveredFrom = instant(first.progress.processedFrom);
     const cutoff = instant(last.progress.completeThrough);
     if (recoveredFrom === null || cutoff === null) return null;
-    for (const row of rows) {
-      for (const gap of row.progress.unknownIntervals) {
-        const end = instant(gap.toExclusive);
-        if (end === null) return null;
-        recoveredFrom = Math.max(recoveredFrom, end);
-      }
-    }
+    const gaps = this.gaps(snapshot);
+    if (!gaps) return null;
+    for (const gap of gaps) recoveredFrom = Math.max(recoveredFrom, gap.to);
     if (recoveredFrom >= cutoff) return null;
     // A recent cutoff attests only the recovered suffix; requested totals still check their full range.
     const verified = await this.readRows(access, {
@@ -156,13 +166,9 @@ export class MongoCrossingProgressStore {
     const savedTo = instant(rows[rows.length - 1].progress.completeThrough);
     if (savedTo === null) return null;
     let to = Math.min(requestedTo, savedTo);
-    for (const row of rows) {
-      for (const gap of row.progress.unknownIntervals) {
-        const start = instant(gap.fromInclusive), end = instant(gap.toExclusive);
-        if (start === null || end === null || start >= end) return null;
-        if (end > from && start < to) to = Math.max(from, start);
-      }
-    }
+    const gaps = this.gaps(snapshot);
+    if (!gaps) return null;
+    for (const gap of gaps) if (gap.to > from && gap.from < to) to = Math.max(from, gap.from);
     if (from >= to) return null;
     const cutoff = new Date(to).toISOString();
     const proof = await this.readRows(access, { fromInclusive: range.fromInclusive, toExclusive: cutoff }, siteId, snapshot);
@@ -268,6 +274,8 @@ export class MongoCrossingProgressStore {
     if (from === null || to === null || from >= to) return null;
     const { rows } = snapshot;
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+    const gaps = this.gaps(snapshot);
+    if (!gaps || gaps.some(gap => gap.from < to && gap.to > from)) return null;
     if (snapshot.integrity === false) return null;
     let through = -Infinity;
     let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
@@ -277,8 +285,6 @@ export class MongoCrossingProgressStore {
       if (
         row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
         row.observationSequence !== index + 1 ||
-        row.progress.unknownIntervals.some((gap) =>
-          instant(gap.fromInclusive)! < to && instant(gap.toExclusive)! > from) ||
         (index === 0 && instant(row.progress.processedFrom)! > from) ||
         (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
         instant(row.progress.completeThrough)! < through ||

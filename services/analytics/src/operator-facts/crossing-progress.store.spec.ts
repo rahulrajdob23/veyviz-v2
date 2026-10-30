@@ -146,9 +146,9 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   extra = 1;
   expect(await scoped.read(access, suffix, 'site')).toBeNull();
   extra = 0;
-  await store.accept(access, { ...event(6), entryDelta: 0 }, {
-    ...input(6), progress: { ...input(6).progress, unknownIntervals: unknown.progress.unknownIntervals },
-  }, session, 'site');
+  // A later publisher omission cannot erase an earlier immutable unknown interval.
+  await store.accept(access, { ...event(6), entryDelta: 0 }, input(6), session, 'site');
+  expect(await store.forRead().read(access, { ...range, toExclusive: input(6).progress.completeThrough }, 'site')).toBeNull();
   expect(await scoped.latest(access, 'site')).toBe(input(5).progress.completeThrough);
   expect(await store.forRead().latest(access, 'site')).toBe(input(6).progress.completeThrough);
   const retry = store.forRead();
