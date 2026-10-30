@@ -102,7 +102,7 @@ CURRENT_APPLICATION_FIVE_SLOTS = [
 SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
 ANALYTICS_ONLY_RESERVE_SECONDS = 720
-ANALYTICS_WEB_SOURCE = 'c85cb2ef35f684f09cee6b2b681a1baa70a45dc2'
+ANALYTICS_WEB_SOURCE = '6391aaa0e64a5a494e1b5040cf96630521ed864f'
 ANALYTICS_WEB_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc)
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
 ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc)
@@ -299,7 +299,6 @@ ANALYTICS_WEB_CHECK_SPECS = [
     'lib/analytics-entry-flow.spec.ts', 'lib/recorded-crossing-activity.spec.ts',
 ]
 ANALYTICS_WEB_CHECK_ARGS = [WEB_CHECK_ARGS[0], WEB_CHECK_ARGS[1]
-    .replace('pnpm --filter @veyviz/web exec tsc --noEmit', 'pnpm --filter @veyviz/web exec tsc --noEmit --moduleDetection force')
     .replace(' --json --outputFile=', ' ' + ' '.join("'" + spec + "'" for spec in ANALYTICS_WEB_CHECK_SPECS) + ' --json --outputFile=')
     .replace('r.numTotalTestSuites!==3', 'r.numTotalTestSuites!==12||r.numPassedTestSuites!==12||r.testResults.length!==12')
     .replace('r.numPassedTests<20', 'r.numPassedTests<20||r.numPassedTests!==r.numTotalTests||!r.testResults.every(s=>s.assertionResults.length&&s.assertionResults.every(a=>a.status==="passed"))')]

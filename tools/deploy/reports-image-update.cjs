@@ -178,7 +178,7 @@ const REPORT_MODEL_IMAGES={
  'reports-service':{imageSourceRevision:'e2151d3703ae41522888d00ab20ef1ce8f16613c',qualifiedBuildId:'f344ff55-7473-46ed-86ac-9feb1bc77712',toDigest:'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',qualifiedBuildSha256:'2e0e9bbf09603b259acea634c8ad004a6a3b48dc340ee78d38eab5447514689f',qualifiedStepIds:['verify-release-provenance','reports-buildx','reports-service'],qualifiedImageServices:['reports-service']},
 };
 function reportsModelImage(a,service){assert(reportsModelMode(a)&&Object.hasOwn(REPORT_MODEL_IMAGES,service),'REPORT_MODEL_CLOSED_SERVICE_REQUIRED');for(const [key,value]of Object.entries(REPORT_MODEL_IMAGES[service]))same(a.images[service][key],value,'REPORT_MODEL_CLOSED_IMAGE_TARGET_REQUIRED');return a.images[service];}
-const ANALYTICS_WEB_SOURCE='c85cb2ef35f684f09cee6b2b681a1baa70a45dc2';
+const ANALYTICS_WEB_SOURCE='6391aaa0e64a5a494e1b5040cf96630521ed864f';
 const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-30T16:09:19Z';
 const analyticsWebMode=a=>webMode(a)&&a.images?.web?.imageSourceRevision===ANALYTICS_WEB_SOURCE;
 const ANALYTICS_ONLY_SOURCE='2ae40492c984c4cea91a12d55455413332bc98f7';

@@ -2062,7 +2062,7 @@ class WebImageBridgeTests(unittest.TestCase):
         with patch.object(control, 'ANALYTICS_WEB_SOURCE', expanded['source']['connectedRepository']['revision']):
             control.validate_web_checks(expanded)
             changed = copy.deepcopy(expanded)
-            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace(' --moduleDetection force', '')
+            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace('tsc --noEmit', 'tsc --noEmit --moduleDetection force')
             with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
                 control.validate_web_checks(changed)
             with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
