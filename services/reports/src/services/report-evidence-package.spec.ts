@@ -56,6 +56,7 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
     expect(sentence).toContain('Status coverage is partial');
     expect(sentence).toContain('does not establish current availability');
     expect(sentence).not.toContain('At report generation');
+    expect(buildReportEvidencePackage(input).coverage.sources.find(source => source.id === 'systemHealth')?.excludedMetricKeys).toEqual([]);
   });
 
   it('never turns tenant-wide inventory or an unknown metric into a selected-site claim', () => {
@@ -81,6 +82,7 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
     expect(result.catalogue['P-area-0']).toContain('Lobby: 0.');
     expect(result.catalogue['P-boundary-0-latestEntries']).toContain('Main Door: 3.');
     expect(result.catalogue['P-boundary-1-dayExits']).toContain('Side Door: 9.');
+    expect(result.catalogue['C-003']).toContain('Main Door: 0.');
     expect(result.coverage.facts['P-boundary-0-latestEntries'].timeBasis).toBe('latest_movement');
     expect(result.coverage.facts['P-boundary-1-dayExits'].timeBasis).toBe('reporting_day');
     expect(result.coverage.expectedFactIds.filter(id => id.startsWith('P-'))).toHaveLength(11);

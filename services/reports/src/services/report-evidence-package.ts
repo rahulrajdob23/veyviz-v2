@@ -105,9 +105,13 @@ export function buildReportEvidencePackage(report: Report,
     const captured = health?.capturedAt && Number.isFinite(Date.parse(health.capturedAt)) ? time(health.capturedAt) : undefined;
     const through = health?.dataThrough && Number.isFinite(Date.parse(health.dataThrough)) ? time(health.dataThrough) : undefined;
     const unknown = health?.metrics?.unreportedCameras;
+    const online = health?.metrics?.onlineCameras;
+    const degraded = health?.metrics?.degradedCameras;
+    const reportedStates = [[online, ar ? 'متصلة' : 'online'], [degraded, ar ? 'متدهورة' : 'degraded']] as const;
+    const stateText = reportedStates.filter(([value]) => value !== undefined).map(([value,label]) => `${n(value!)} ${label}`).join(', ');
     const partial = claims.get('C-001')?.status === 'partial';
-    add('C-001', ar ? `في لقطة حالة الكاميرات${captured ? ` الملتقطة في ${captured}` : ''}، صُنفت ${n(report.kpis.cameraOffline)} من ${n(report.kpis.cameraTotal)} كاميرات كغير متصلة.${unknown !== undefined ? ` حالة ${n(unknown)} كاميرات غير معروفة.` : ''}${through ? ` أحدث رصد محفوظ: ${through}.` : ' وقت أحدث رصد غير متاح.'}${partial ? ' تغطية الحالة جزئية.' : ''} لا تثبت اللقطة الحالة الحالية أو مدة الانقطاع التاريخية.`
-      : `The camera-status snapshot${captured ? ` captured at ${captured}` : ''} marked ${n(report.kpis.cameraOffline)} of ${n(report.kpis.cameraTotal)} cameras offline.${unknown !== undefined ? ` ${n(unknown)} camera statuses were unknown.` : ''}${through ? ` Latest retained observation: ${through}.` : ' The latest observation time was unavailable.'}${partial ? ' Status coverage is partial.' : ''} The snapshot does not establish current availability or historical outage duration.`, report.kpis.cameraOffline > 0);
+    add('C-001', ar ? `في لقطة حالة الكاميرات${captured ? ` الملتقطة في ${captured}` : ''}، صُنفت ${n(report.kpis.cameraOffline)} من ${n(report.kpis.cameraTotal)} كاميرات كغير متصلة.${stateText ? ` ${stateText}.` : ''}${unknown !== undefined ? ` حالة ${n(unknown)} كاميرات غير معروفة.` : ''}${through ? ` أحدث رصد محفوظ: ${through}.` : ' وقت أحدث رصد غير متاح.'}${partial ? ' تغطية الحالة جزئية.' : ''} لا تثبت اللقطة الحالة الحالية أو مدة الانقطاع التاريخية.`
+      : `The camera-status snapshot${captured ? ` captured at ${captured}` : ''} marked ${n(report.kpis.cameraOffline)} of ${n(report.kpis.cameraTotal)} cameras offline.${stateText ? ` ${stateText}.` : ''}${unknown !== undefined ? ` ${n(unknown)} camera statuses were unknown.` : ''}${through ? ` Latest retained observation: ${through}.` : ' The latest observation time was unavailable.'}${partial ? ' Status coverage is partial.' : ''} The snapshot does not establish current availability or historical outage duration.`, report.kpis.cameraOffline > 0);
   }
   for (const [id, labelEn, labelAr, value] of [
     ['C-003', 'Reporting-day entries', 'حالات الدخول في يوم العمل', report.kpis.totalEntries],
@@ -115,7 +119,10 @@ export function buildReportEvidencePackage(report: Report,
   ] as const) {
     if (!claims.has(id) || claims.get(id)?.status === 'unavailable' || value === undefined || !Number.isFinite(value)) continue;
     const partial = claims.get(id)?.status === 'partial';
-    add(id, `${ar ? labelAr : labelEn}: ${n(value)}.${id === 'C-004'
+    const boundary = report.operatorFacts?.boundaries[0];
+    const scopeLabel = id === 'C-003' ? boundary?.dayEntries.provenance?.scope.label ?? boundary?.label
+      : boundary?.mallEstimate.provenance?.scope.label ?? report.meta.siteName;
+    add(id, `${ar ? labelAr : labelEn}${scopeLabel ? ` — ${scopeLabel}` : ''}: ${n(value)}.${id === 'C-004'
       ? ar ? ' محسوب من الرصيد الافتتاحي والدخول والخروج؛ ليس تعداداً مباشراً.' : ' Calculated from opening balance, entries and exits; not a direct reading.' : ''}${partial
       ? ar ? ' تغطية المصدر جزئية.' : ' Source coverage is partial.' : ''}`);
   }
@@ -148,7 +155,7 @@ export function buildReportEvidencePackage(report: Report,
         ['latestEntries','Latest entries','أحدث دخول','latest_movement'], ['latestExits','Latest exits','أحدث خروج','latest_movement'],
         ['dayEntries','Reporting-day entries','الدخول خلال يوم العمل','reporting_day'], ['dayExits','Reporting-day exits','الخروج خلال يوم العمل','reporting_day'],
         ['mallEstimate','Calculated people estimate','تقدير الأشخاص المحسوب','reporting_day'],
-      ] as const) addPeople(`P-boundary-${index}-${key}`, `${ar ? arabic : en} — ${boundary.label}`, boundary[key], basis);
+      ] as const) addPeople(`P-boundary-${index}-${key}`, `${ar ? arabic : en} — ${boundary[key].provenance?.scope.label ?? boundary.label}`, boundary[key], basis);
     }
   }
   sources.push({ id: 'incidents', owner: 'alerts', adapterVersion: 'report.incidents.v2',
@@ -165,6 +172,9 @@ export function buildReportEvidencePackage(report: Report,
     const source: SiteReportSource | undefined = available[id];
     const ids: string[] = [];
     const knownKeys = new Set(adapter?.metrics.map(metric => metric.key));
+    if (id === 'systemHealth' && catalogue['C-001']) {
+      for (const key of ['configuredCameras','onlineCameras','degradedCameras','confirmedOfflineCameras','unreportedCameras']) knownKeys.add(key);
+    }
     const excludedMetricKeys = Object.keys(source?.metrics ?? {}).filter(key => !knownKeys.has(key)).sort();
     const isSiteAttributed = source?.attribution !== 'tenant_wide';
     if (adapter && source && isSiteAttributed && source.status !== 'unavailable') {
