@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+export {};
 let mockState: unknown;
 let mockRefs: { current: unknown }[] = [];
 let mockRefIndex = 0;
