@@ -543,3 +543,5 @@ describe('dashboard stats adapter and stream', () => {
     if (typeof reconnecting.cleanup === 'function') reconnecting.cleanup();
   });
 });
+
+export {};

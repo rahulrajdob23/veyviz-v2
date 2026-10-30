@@ -89,3 +89,5 @@ describe('useOperatorFacts retained readings', () => {
     expect(render().error).not.toBeNull();
   });
 });
+
+export {};
