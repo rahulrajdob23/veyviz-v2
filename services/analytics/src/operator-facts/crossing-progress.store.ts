@@ -98,10 +98,10 @@ export class MongoCrossingProgressStore {
     }
     if (recoveredFrom >= cutoff) return null;
     // A recent cutoff attests only the recovered suffix; requested totals still check their full range.
-    const verified = await this.read(access, {
+    const verified = await this.readRows(access, {
       fromInclusive: new Date(recoveredFrom).toISOString(),
       toExclusive: last.progress.completeThrough,
-    }, siteId);
+    }, siteId, rows);
     return verified?.completeThrough ?? null;
   }
 
@@ -209,6 +209,17 @@ export class MongoCrossingProgressStore {
       this.scope(access),
       { readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs },
     ).sort({ _id: 1 }).limit(this.limits.maxAggregateEvents + 1).toArray();
+    return this.readRows(access, range, siteId, rows);
+  }
+
+  private async readRows(
+    access: CrossingWriterAccess,
+    range: { fromInclusive: string; toExclusive: string },
+    siteId: string,
+    rows: readonly ProgressRow[],
+  ): Promise<{ completeThrough: string; observationSequence: number } | null> {
+    const from = instant(range.fromInclusive), to = instant(range.toExclusive);
+    if (from === null || to === null || from >= to) return null;
     if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
     let through = -Infinity;
     let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;

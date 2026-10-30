@@ -48,13 +48,18 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
     }),
   } as unknown as mongo.Collection;
   let extra = 0, badReceipt = false;
+  let appendOnVerify: (() => Promise<void>) | undefined;
   const ledger = {
-    verifyObservationReceipts: jest.fn(async () => !badReceipt),
+    verifyObservationReceipts: jest.fn(async () => {
+      await appendOnVerify?.();
+      return !badReceipt;
+    }),
     totals: async (_reader: unknown, range: { fromInclusive: string; toExclusive: string }) => {
       const count = event(1).observedAt >= range.fromInclusive && event(1).observedAt < range.toExclusive ? 1 : 0;
       return { acceptedEvents: count + extra, entryCrossings: count + extra, exitCrossings: 0 };
     },
   } as unknown as ExactCrossingLedger;
+  const scans = jest.spyOn(collection, 'find');
   const store = new MongoCrossingProgressStore(collection as never, ledger, limits);
   const session = {} as mongo.ClientSession;
   const range = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:03.000Z' };
@@ -93,7 +98,9 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   const suffix = { fromInclusive: '2026-09-25T10:00:04.000Z', toExclusive: '2026-09-25T10:00:05.000Z' };
   // The cumulative gap remains saved, but does not overlap this new baseline's range.
   expect(await store.read(access, suffix, 'site')).toMatchObject({ observationSequence: 4 });
+  scans.mockClear();
   expect(await store.latest(access, 'site')).toBe(suffix.toExclusive);
+  expect(scans).toHaveBeenCalledTimes(1);
   expect(await store.read(access, { ...range, toExclusive: suffix.toExclusive }, 'site')).toBeNull();
   badReceipt = true;
   expect(await store.read(access, suffix, 'site')).toBeNull();
@@ -102,6 +109,15 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   extra = 1;
   expect(await store.read(access, suffix, 'site')).toBeNull();
   extra = 0;
+  appendOnVerify = async () => {
+    appendOnVerify = undefined;
+    await store.accept(access, { ...event(5), entryDelta: 0 }, {
+      ...input(5), progress: { ...input(5).progress, unknownIntervals: unknown.progress.unknownIntervals },
+    }, session, 'site');
+  };
+  // An append during verification cannot advance this read's already selected cutoff.
+  expect(await store.latest(access, 'site')).toBe(suffix.toExclusive);
+  expect(await store.latest(access, 'site')).toBe(input(5).progress.completeThrough);
   const saved = [...rows.entries()].find(([, row]) => row.observationSequence === 2)!;
   rows.delete(saved[0]);
   expect(await store.latest(access, 'site')).toBeNull();
