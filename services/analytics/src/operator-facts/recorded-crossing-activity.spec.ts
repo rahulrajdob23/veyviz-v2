@@ -2,6 +2,13 @@ import { RecordedCrossingActivityReader } from './recorded-crossing-activity';
 import type { ExactCrossingAdapterConfig } from '../operator-first/exact-crossing-bridge-adapter';
 import type { OperatorFactConfigurationOwner } from './operator-fact-site-reader';
 import type { MongoCrossingProgressStore } from './crossing-progress.store';
+import { businessWindowForDate, businessWindowForInstant } from '@veyviz/contracts/dist/operator-facts';
+
+jest.mock('@veyviz/contracts/dist/operator-facts', () => {
+  const actual = jest.requireActual('@veyviz/contracts/dist/operator-facts');
+  return { ...actual, businessWindowForDate: jest.fn(actual.businessWindowForDate),
+    businessWindowForInstant: jest.fn(actual.businessWindowForInstant) };
+});
 
 const make = () => {
   const authority = { tenantId: 'tenant', siteId: 'site', siteLabel: 'Place', policy: {
@@ -63,4 +70,25 @@ it('reads longer selections in bounded slices and never requests history before 
   expect(result).toMatchObject({ status: 'available', entries: 3, exits: 1, coverage: 'partial', fromInclusive: '2026-10-28T00:00:00.000Z' });
   expect(f.progress.recorded.mock.calls.length).toBe(3);
   for (const [,range] of f.progress.recorded.mock.calls) expect(Date.parse(range.toExclusive)-Date.parse(range.fromInclusive)).toBeLessThanOrEqual(86400000);
+});
+
+it.each(['day', 'week', 'month'])('buckets 6500 verified observations for %s with calendar work bounded by selected days', async range => {
+  const f = make(); f.config.limits.maxAggregateEvents = 7000;
+  const from = Date.parse(range === 'day' ? '2026-10-30T01:30:00.000Z' : '2026-10-28T00:00:00.000Z');
+  const to = Date.parse('2026-10-30T13:00:00.000Z');
+  const rows = Array.from({ length: 6500 }, (_, index) => ({
+    observedAt: new Date(from + Math.floor(index * (to - from) / 6500)).toISOString(),
+    entryDelta: index % 4, exitDelta: index % 3,
+  }));
+  f.setRows(rows); f.setComplete(true);
+  jest.mocked(businessWindowForDate).mockClear(); jest.mocked(businessWindowForInstant).mockClear();
+  const result = await f.reader.read(request, range);
+  expect(result).toMatchObject({ status: 'available', entries: 9750, exits: 6499,
+    fromInclusive: new Date(from).toISOString(), coverage: range === 'day' ? 'complete' : 'partial' });
+  if (result.status !== 'available') throw new Error('Expected recorded history');
+  expect(result.buckets.reduce((sum, bucket) => sum + bucket.entries, 0)).toBe(9750);
+  expect(result.buckets.reduce((sum, bucket) => sum + bucket.exits, 0)).toBe(6499);
+  expect(result.buckets.every(bucket => bucket.fromInclusive >= result.fromInclusive && bucket.toExclusive <= result.toExclusive)).toBe(true);
+  expect(businessWindowForInstant).toHaveBeenCalledTimes(1);
+  expect(businessWindowForDate).toHaveBeenCalledTimes(range === 'day' ? 0 : range === 'week' ? 7 : 30);
 });

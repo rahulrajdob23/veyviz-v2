@@ -45,7 +45,11 @@ export class RecordedCrossingActivityReader {
     const firstDate = new Date(Date.parse(currentWindow.businessDate + 'T00:00:00.000Z') - days * 86400000).toISOString().slice(0, 10);
     // Calendar boundaries may precede approval; the actual read is clamped to effectiveFrom.
     const calendarPolicy = { ...policy, effectiveFrom: '1970-01-01T00:00:00.000Z' };
-    const requestedFrom = businessWindowForDate(firstDate, calendarPolicy).startInclusive;
+    // Resolve calendar/DST boundaries once per selected reporting day, never per observation.
+    const windows = range === 'day' ? [currentWindow] : Array.from({ length: days + 1 }, (_, index) =>
+      businessWindowForDate(new Date(Date.parse(firstDate + 'T00:00:00.000Z') + index * 86400000).toISOString().slice(0, 10), calendarPolicy));
+    const calendarWindows = windows.map(window => ({ window, start: Date.parse(window.startInclusive), end: Date.parse(window.endExclusive) }));
+    const requestedFrom = windows[0].startInclusive;
     const from = Math.max(Date.parse(requestedFrom), Date.parse(policy.effectiveFrom));
     const to = Math.min(Date.parse(now), ...cutoffs.map(cutoff => Date.parse(cutoff!)));
     if (from >= to) return unavailable('no_recorded_crossings');
@@ -62,9 +66,11 @@ export class RecordedCrossingActivityReader {
           if (++observations > this.config.limits.maxAggregateEvents) return unavailable('recorded_history_limit');
           entries += row.entryDelta; exits += row.exitDelta;
           if (!Number.isSafeInteger(entries) || !Number.isSafeInteger(exits)) return unavailable('recorded_count_invalid');
-          const window = businessWindowForInstant(row.observedAt, calendarPolicy), at = Date.parse(row.observedAt);
-          const first = range === 'day' ? Date.parse(window.startInclusive) + Math.floor((at - Date.parse(window.startInclusive)) / 3600000) * 3600000 : Date.parse(window.startInclusive);
-          const last = range === 'day' ? first + 3600000 : Date.parse(window.endExclusive);
+          const at = Date.parse(row.observedAt), selected = calendarWindows.find(window => at >= window.start && at < window.end);
+          if (!selected) return unavailable('recorded_evidence_unavailable');
+          const { window } = selected;
+          const first = range === 'day' ? selected.start + Math.floor((at - selected.start) / 3600000) * 3600000 : selected.start;
+          const last = range === 'day' ? first + 3600000 : selected.end;
           const key = new Date(Math.max(from, first)).toISOString();
           const bucket = buckets.get(key) ?? { fromInclusive: key, toExclusive: new Date(Math.min(to, last)).toISOString(),
             label: range === 'day' ? format.format(new Date(first)) : window.businessDate, entries: 0, exits: 0 };
