@@ -56,6 +56,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.ai_rule_measurements.ingest',
   'analytics.camera_analytics',
   'analytics.conversion',
+  'analytics.crossing-observation.submit',
   'analytics.dashboard.areas.history',
   'analytics.dashboard.site.history',
   'analytics.delete_perimeter',
@@ -724,6 +725,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.conversion',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
+  },
+  {
+    command: 'analytics.crossing-observation.submit',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
     command: 'analytics.dashboard.areas.history',
