@@ -73,6 +73,10 @@ export function buildReportEvidencePackage(report: Report,
   }
   const ar = report.meta.locale === 'ar';
   const n = (value: number) => new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US').format(value);
+  const time = (value: string) => new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', {
+    timeZone: report.meta.runContext?.timezone ?? 'UTC', year:'numeric',month:'short',day:'numeric',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+  }).format(new Date(value));
   const catalogue: Record<string, string> = {};
   const factMetadata: ReportDataCoverage['facts'] = {};
   const mandatoryFactIds: string[] = [];
@@ -97,8 +101,13 @@ export function buildReportEvidencePackage(report: Report,
       : `${n(suspicious)} incidents were flagged as suspicious and need review; a flag does not confirm wrongdoing.`, true);
   }
   if (claims.get('C-001')?.status !== 'unavailable' && claims.has('C-001') && report.kpis.cameraTotal !== undefined && report.kpis.cameraOffline !== undefined) {
-    add('C-001', ar ? `عند إنشاء التقرير، كانت ${n(report.kpis.cameraOffline)} من ${n(report.kpis.cameraTotal)} كاميرات غير متصلة بشكل مؤكد. هذه لقطة حالة وليست مدة انقطاع تاريخية.`
-      : `At report generation, ${n(report.kpis.cameraOffline)} of ${n(report.kpis.cameraTotal)} cameras were confirmed offline. This is a status snapshot, not historical outage duration.`, report.kpis.cameraOffline > 0);
+    const health = report.siteFacts?.sources.systemHealth;
+    const captured = health?.capturedAt && Number.isFinite(Date.parse(health.capturedAt)) ? time(health.capturedAt) : undefined;
+    const through = health?.dataThrough && Number.isFinite(Date.parse(health.dataThrough)) ? time(health.dataThrough) : undefined;
+    const unknown = health?.metrics?.unreportedCameras;
+    const partial = claims.get('C-001')?.status === 'partial';
+    add('C-001', ar ? `في لقطة حالة الكاميرات${captured ? ` الملتقطة في ${captured}` : ''}، صُنفت ${n(report.kpis.cameraOffline)} من ${n(report.kpis.cameraTotal)} كاميرات كغير متصلة.${unknown !== undefined ? ` حالة ${n(unknown)} كاميرات غير معروفة.` : ''}${through ? ` أحدث رصد محفوظ: ${through}.` : ' وقت أحدث رصد غير متاح.'}${partial ? ' تغطية الحالة جزئية.' : ''} لا تثبت اللقطة الحالة الحالية أو مدة الانقطاع التاريخية.`
+      : `The camera-status snapshot${captured ? ` captured at ${captured}` : ''} marked ${n(report.kpis.cameraOffline)} of ${n(report.kpis.cameraTotal)} cameras offline.${unknown !== undefined ? ` ${n(unknown)} camera statuses were unknown.` : ''}${through ? ` Latest retained observation: ${through}.` : ' The latest observation time was unavailable.'}${partial ? ' Status coverage is partial.' : ''} The snapshot does not establish current availability or historical outage duration.`, report.kpis.cameraOffline > 0);
   }
   for (const [id, labelEn, labelAr, value] of [
     ['C-003', 'Reporting-day entries', 'حالات الدخول في يوم العمل', report.kpis.totalEntries],
@@ -125,9 +134,7 @@ export function buildReportEvidencePackage(report: Report,
       if (fact.status !== 'available' || fact.value === null || !Number.isFinite(fact.value) || fact.value < 0 ||
           !fact.observedAt || !Number.isFinite(Date.parse(fact.observedAt))) return;
       const partial = ['stale','incomplete'].includes(fact.provenance?.quality.state ?? '');
-      const time = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', {timeZone: report.meta.runContext?.timezone ?? 'UTC',
-        year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(fact.observedAt));
-      add(id, `${label}: ${n(fact.value)}. ${ar ? 'وقت الرصد' : 'Observed'}: ${time}.${timeBasis === 'reporting_day'
+      add(id, `${label}: ${n(fact.value)}. ${ar ? 'وقت الرصد' : 'Observed'}: ${time(fact.observedAt)}.${timeBasis === 'reporting_day'
         ? ar ? ' إجمالي يوم العمل؛ قد يختلف عن فترة التقرير.' : ' Business-day total; may differ from this report period.'
         : timeBasis === 'latest_movement' ? ar ? ' أحدث حركة؛ ليست إجمالي اليوم.' : ' Latest movement; not a daily total.' : ''}${partial
         ? ar ? ' جودة المصدر قديمة أو غير مكتملة.' : ' Source quality is stale or incomplete.' : ''}`);
@@ -199,6 +206,22 @@ export function buildReportEvidencePackage(report: Report,
     status: report.cameraHistory?.status === 'available' ? 'available' : report.cameraHistory?.status === 'partial' ? 'partial' : 'unavailable',
     reason: 'Detection spans, observed condition durations and unknown intervals are separate; no historic duration is inferred from a current snapshot.',
     factIds: historyFactIds, excludedMetricKeys: [] });
+  // Give the model product-owned gap explanations without passing arbitrary owner diagnostics.
+  for (const source of sources) {
+    if (source.status === 'available' && !source.excludedMetricKeys.length) continue;
+    const id = `G-${source.id}`;
+    const labels: Record<string, [string, string]> = {incidents:['Incidents','الحوادث'],people:['People counts','تعداد الأشخاص'],
+      lpr:['Vehicle visits','زيارات المركبات'],lprDecisions:['Vehicle decisions','قرارات المركبات'],watchlist:['Watchlist alerts','تنبيهات قائمة المراقبة'],
+      notifications:['Notifications','الإشعارات'],forensics:['Forensic searches','البحث الجنائي'],recordings:['Recording coverage','تغطية التسجيل'],
+      recordingMedia:['Recording media','وسائط التسجيل'],recordingPlayback:['Recording playback','تشغيل التسجيل'],systemHealth:['Camera status','حالة الكاميرات'],cameraHistory:['Camera history','سجل الكاميرات']};
+    const label = labels[source.id]?.[ar ? 1 : 0] ?? (ar ? 'ميزة إضافية' : 'Additional feature');
+    const limitation = source.status === 'unsupported' ? ar ? 'لا يوجد محول تقارير معتمد؛ لم تُرسل بيانات هذه الميزة إلى النموذج.' : 'No approved reporting adapter exists; this feature’s data was not supplied to the model.'
+      : source.status === 'unavailable' ? ar ? 'لم تتوفر بيانات موثقة للنطاق والفترة المسموحين؛ الغياب ليس صفراً.' : 'Verified data was unavailable for the authorized scope and period; absence is not zero.'
+        : ar ? 'التغطية جزئية؛ لا تمثل القيم المتاحة إجماليات شاملة.' : 'Coverage is partial; available values do not establish complete totals.';
+    add(id, `${label}: ${limitation}${source.excludedMetricKeys.length ? ar ? ` ${n(source.excludedMetricKeys.length)} حقول غير مشمولة بعقد التقارير.` : ` ${n(source.excludedMetricKeys.length)} metric fields are outside the reporting contract.` : ''}`);
+    factMetadata[id] = {sourceId:source.id,unit:'coverage_gap',timeBasis:source.timeBasis ?? 'report_window',status:'partial'};
+    source.factIds.push(id);
+  }
   const expectedFactIds = Object.keys(catalogue).sort();
   const binding = { template: report, catalogue, sources, facts: factMetadata };
   const snapshotHash = createHash('sha256').update(canonical(binding)).digest('hex');

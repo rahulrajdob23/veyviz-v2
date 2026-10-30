@@ -33,6 +33,7 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
       reason: 'complete', timeBasis: 'report window', metrics: { count: 42 } };
     const unsupported = buildReportEvidencePackage(input);
     expect(unsupported.coverage.sources.find(row => row.id === 'newFeature')?.status).toBe('unsupported');
+    expect(unsupported.catalogue['G-newFeature']).toContain('data was not supplied to the model');
     expect(Object.keys(unsupported.catalogue)).not.toContain('S-newFeature-count');
     const registered = buildReportEvidencePackage(input, [...REPORT_FEATURE_ADAPTERS,
       { id: 'newFeature', owner: 'new-owner', version: 'new.summary.v1',
@@ -40,6 +41,21 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
     expect(registered.catalogue['S-newFeature-count']).toBe('New feature records: 42.');
     expect(registered.coverage.sources.find(row => row.id === 'newFeature')?.adapterVersion).toBe('new.summary.v1');
     expect(() => buildReportEvidencePackage(input, [...REPORT_FEATURE_ADAPTERS, REPORT_FEATURE_ADAPTERS[0]])).toThrow();
+  });
+
+  it('keeps stale camera observations, unknown status and partial coverage in the selected sentence', () => {
+    const input = report();
+    input.evidence!.claims.find(claim => claim.id === 'C-001')!.status = 'partial';
+    input.siteFacts!.sources.systemHealth = {status:'partial',source:'camera-owner',reason:'incomplete',
+      timeBasis:'status_snapshot',capturedAt:'2026-10-30T03:00:00.000Z',dataThrough:'2026-10-30T02:00:00.000Z',
+      metrics:{unreportedCameras:3}};
+    const sentence = buildReportEvidencePackage(input).catalogue['C-001'];
+    expect(sentence).toContain('03:00');
+    expect(sentence).toContain('02:00');
+    expect(sentence).toContain('3 camera statuses were unknown');
+    expect(sentence).toContain('Status coverage is partial');
+    expect(sentence).toContain('does not establish current availability');
+    expect(sentence).not.toContain('At report generation');
   });
 
   it('never turns tenant-wide inventory or an unknown metric into a selected-site claim', () => {

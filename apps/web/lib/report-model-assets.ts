@@ -1,3 +1,5 @@
+import { REPORT_MODEL_PINS, REPORT_RUNTIME_PINS } from './report-model-pins';
+import { readVerifiedReportAsset } from './report-model-integrity';
 export type ReportModelId = 'lfm3' | 'qwen3.5-2b';
 
 export const REPORT_MODELS = {
@@ -5,7 +7,8 @@ export const REPORT_MODELS = {
   'qwen3.5-2b': { label: 'Qwen3.5 2B', repo: 'onnx-community/Qwen3.5-2B-ONNX-OPT', revision: 'ed446636739bf426e73c5a00714fd8e010d36c21' },
 } as const;
 
-export const REPORT_RUNTIME_BASE = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/';
+export const REPORT_RUNTIME_VERSION = '1.31.0-dev.20260914-8d85527a0';
+export const REPORT_RUNTIME_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${REPORT_RUNTIME_VERSION}/dist/`;
 const RUNTIME_FILES = new Set(['ort-wasm-simd-threaded.jsep.wasm', 'ort-wasm-simd-threaded.jsep.mjs']);
 const COMMON_FILES = ['config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json',
   'special_tokens_map.json', 'added_tokens.json', 'chat_template.jinja', 'vocab.json', 'merges.txt',
@@ -55,24 +58,17 @@ export function startReportModelAssetBroker(port: MessagePort, modelId: ReportMo
     active.add(requestId!);
     seen.add(requestId!);
     try {
+      const definition = REPORT_MODELS[modelId];
+      const modelBase = `https://huggingface.co/${definition.repo}/resolve/${definition.revision}/`;
+      const pin = url.startsWith(REPORT_RUNTIME_BASE) ? REPORT_RUNTIME_PINS[url.slice(REPORT_RUNTIME_BASE.length)]
+        : REPORT_MODEL_PINS[modelId][url.slice(modelBase.length)];
+      // The pinned tree has no optional tokenizer file at this allowlisted path.
+      if (!pin) { port.postMessage({ type: 'asset-result', sessionId, requestId, status: 404 }); return; }
       let cache: Cache | undefined;
       try { cache = await caches.open('transformers-cache'); } catch { /* Private browsing can disable the asset cache. */ }
-      let response = await cache?.match(url);
-      if (!response) {
-        response = await fetcher(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', signal });
-        if (response.ok && cache) {
-          // Consume once into disk cache before materializing large weights for transfer.
-          await cache.put(url, response);
-          response = await cache.match(url);
-        }
-      }
-      if (!response) throw new Error('Public asset unavailable');
-      const status = response.status;
-      if (!response.ok) { port.postMessage({ type: 'asset-result', sessionId, requestId, status }); return; }
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength > 2_147_483_648 || signal.aborted) throw new Error('Asset budget exceeded');
-      port.postMessage({ type: 'asset-result', sessionId, requestId, status, bytes,
-        contentType: response.headers.get('Content-Type') ?? 'application/octet-stream' }, [bytes]);
+      const { bytes, contentType } = await readVerifiedReportAsset(url, pin, signal, fetcher, cache);
+      port.postMessage({ type: 'asset-result', sessionId, requestId, status: 200, bytes,
+        contentType: contentType ?? 'application/octet-stream' }, [bytes]);
     } catch {
       if (!signal.aborted) port.postMessage({ type: 'denied', sessionId, requestId });
     } finally { active.delete(requestId!); }

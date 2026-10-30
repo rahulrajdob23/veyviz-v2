@@ -30,7 +30,7 @@ export type ReportCustomerPresentation = {
   limitations: string[]; reportId: string; generatedAt: string; attachmentNotice: string;
 };
 
-export function usesCustomerReportPresentation(report: ReportPdfData): report is ReportCustomerData {
+export function usesCustomerReportPresentation(report: ReportPdfData): boolean {
   return (report as ReportCustomerData).reportPresentationVersion === 'plain-v1';
 }
 
@@ -62,9 +62,15 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
       ...(facts.completeness === 'partial' ? { note: ar ? 'السجلات المتاحة؛ ليست إجمالياً كاملاً.' : 'Available records; not a complete total.' } : {}) });
     if (facts.completeness === 'partial') limitations.add(ar ? 'سجلات الحوادث غير مكتملة وقد لا تشمل كل ما حدث.' : 'Incident records are incomplete and may not include everything that happened.');
   } else limitations.add(ar ? 'لم يتوفر عدد موثق للحوادث.' : 'A verified incident count was not available.');
-  if (finite(online) && finite(total)) findings.push({ label: ar ? 'الكاميرات المتصلة عند إعداد التقرير' : 'Cameras online at report preparation',
-    value: `${n(online)} / ${n(total)}`, note: health?.capturedAt ? date(health.capturedAt) : undefined });
+  const healthNote = [health?.capturedAt ? `${ar ? 'وقت التقاط الحالة' : 'Status captured'}: ${date(health.capturedAt)}` : '',
+    health?.dataThrough ? `${ar ? 'أحدث رصد محفوظ' : 'Latest retained observation'}: ${date(health.dataThrough)}` : ar ? 'وقت أحدث رصد غير متاح.' : 'Latest observation time unavailable.',
+    health?.status === 'partial' ? ar ? 'تغطية الحالة جزئية.' : 'Status coverage is partial.' : '',
+  ].filter(Boolean).join(' ');
+  if (finite(online) && finite(total)) findings.push({ label: ar ? 'الكاميرات المصنفة متصلة في لقطة الحالة' : 'Cameras marked online in the status snapshot',
+    value: `${n(online)} / ${n(total)}`, note: healthNote });
   if (finite(offline) && offline > 0) findings.push({ label: ar ? 'الكاميرات غير المتصلة في اللقطة' : 'Cameras offline in the snapshot', value: n(offline) });
+  const unknownCameras = healthMetrics?.unreportedCameras;
+  if (finite(unknownCameras) && unknownCameras > 0) findings.push({label: ar ? 'حالة الكاميرات غير معروفة' : 'Camera status unknown', value:n(unknownCameras)});
   if (report.operatorFacts?.status === 'available') {
     const observed = (value: { observedAt: string | null; provenance?: { quality: { state: string } } }, explanation: string) => [
       explanation, value.observedAt ? `${ar ? 'وقت الرصد' : 'Observed'}: ${date(value.observedAt)}` : '',
@@ -107,8 +113,8 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
     evidenceIds: ['C-002'],
   });
   if (finite(offline) && offline > 0) actions.push({
-    text: ar ? `تحقق مما إذا كان توقف ${n(offline)} كاميرات متوقعاً، وافحص الاتصال أو الطاقة لأي توقف غير متوقع.`
-      : `Check whether the ${n(offline)} offline cameras are expected to be inactive, and inspect connection or power for any unexpected outage.`,
+    text: ar ? `تأكد من الحالة الحالية للكاميرات ${n(offline)} التي صُنفت غير متصلة آخر مرة. إذا كان الانقطاع غير متوقع، افحص الاتصال أو الطاقة.`
+      : `Confirm the current status of the ${n(offline)} cameras last marked offline. If an outage is unexpected, inspect connection or power.`,
     evidenceIds: ['C-001'],
   });
   const history = report.cameraHistory;

@@ -33,6 +33,17 @@ describe('shared customer report presentation', () => {
     expect({ ...a, overview: '' }).toEqual({ ...b, overview: '' });
   });
 
+  it('does not relabel retained camera observations as fresh current availability', () => {
+    const input = report();
+    input.siteFacts!.sources.systemHealth = {...input.siteFacts!.sources.systemHealth, status:'partial',
+      dataThrough:'2026-10-29T23:00:00Z',metrics:{configuredCameras:4,onlineCameras:2,confirmedOfflineCameras:1,unreportedCameras:1}};
+    const p = buildReportCustomerPresentation(input);
+    expect(p.findings.find(row => row.label.includes('marked online'))?.note).toContain('Status coverage is partial');
+    expect(p.findings.find(row => row.label === 'Camera status unknown')?.value).toBe('1');
+    expect(p.actions.map(action => action.text).join(' ')).toContain('Confirm the current status');
+    expect(p.findings.some(row => row.label.includes('at report preparation'))).toBe(false);
+  });
+
   it('keeps every approved source finding inspectable when the assisted summary omits it', () => {
     const fallback = report();
     fallback.siteFacts!.sources.lpr = { status: 'partial', source: 'lpr-owner', reason: 'retained records',
@@ -129,7 +140,7 @@ describe('shared customer report presentation', () => {
   it.each(['en', 'ar'] as const)('uses the same escaped projection in customer HTML and email in %s', locale => {
     const data = report(); data.meta.siteName = 'Gate <script>alert(1)</script>'; data.cameraHistory = history();
     data.cameraLabels = { 'private-camera-id': 'Loading bay' };
-    const p = buildReportCustomerPresentation(data, locale);
+    const p = buildReportCustomerPresentation(data, { locale });
     const html = renderReportCustomerHtml(p, { locale, direction: locale === 'ar' ? 'rtl' : 'ltr' });
     const email = renderReportCustomerHtml(p, { locale, direction: locale === 'ar' ? 'rtl' : 'ltr', email: true });
     expect(html).toContain('&lt;script&gt;'); expect(html).not.toContain('<script>');

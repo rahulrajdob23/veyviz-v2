@@ -32,7 +32,8 @@ it('rejects credentials, bodies, custom headers, replayed IDs and wrong run chan
   expect(fetcher).not.toHaveBeenCalled();
   await port.onmessage!({ data: message } as MessageEvent);
   expect(fetcher).toHaveBeenCalledWith(asset, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal });
-  expect(port.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'asset-result', sessionId, requestId: 1 }), expect.any(Array));
+  // Correct destination alone is insufficient: '{}' does not match the pinned config bytes.
+  expect(port.postMessage).toHaveBeenLastCalledWith({ type: 'denied', sessionId, requestId: 1 });
   await port.onmessage!({ data: message } as MessageEvent);
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(port.postMessage).toHaveBeenLastCalledWith({ type: 'denied', sessionId, requestId: 1 });

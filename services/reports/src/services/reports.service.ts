@@ -989,7 +989,7 @@ export class ReportsService implements OnModuleDestroy {
     }
   }
 
-  private async timeFactStage<T>(stage: 'scope-directory' | 'window-observations' | 'analytics-observations' | 'incidents' | 'operator-facts' | 'site-facts' | 'forecast', read: () => Promise<T>): Promise<T> {
+  private async timeFactStage<T>(stage: 'scope-directory' | 'window-observations' | 'analytics-observations' | 'incidents' | 'operator-facts' | 'site-facts' | 'forecast' | 'camera-history', read: () => Promise<T>): Promise<T> {
     const started = Date.now();
     let outcome = 'failed';
     try {
@@ -2351,7 +2351,8 @@ export class ReportsService implements OnModuleDestroy {
     const variants = [];
     // Comparison exports never replace the immutable winning summary or artifact.
     for (const variant of [{kind: 'fallback' as const, data: fallbackData}, {kind: 'model' as const, data: modelData}]) {
-      const rendered = await this.renderBrandedPdf(variant.data, localeInput, context);
+      const frozenContext = variant.data.meta.runContext;
+      const rendered = await this.renderBrandedPdf(variant.data, frozenContext ?? variant.data.meta, frozenContext);
       if (rendered.pdfBuffer.length > MAX_REPORT_ARTIFACT_BYTES) throw new ServiceUnavailableException('Comparison PDF exceeds the export limit');
       variants.push({...variant, ...(variant.kind === 'model' ? {modelId: browserSummary.modelId} : {}),
         html: this.renderTemplateHtml(variant.data), pdfBase64: rendered.pdfBuffer.toString('base64'),

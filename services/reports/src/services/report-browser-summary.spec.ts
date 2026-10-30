@@ -163,6 +163,7 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     const render = jest.spyOn(seam, 'renderBrandedPdf')
       .mockResolvedValueOnce({ pdfBuffer: pdfs[0], filename: 'unused-fallback.pdf' })
       .mockResolvedValueOnce({ pdfBuffer: pdfs[1], filename: 'unused-model.pdf' });
+    (Date.now as jest.Mock).mockReturnValue(FIXED_NOW + 1_000);
     const compared = await domain.templateData({ ...request,
       browserSummary: { phase: 'compare', ...receipt(meta, Object.keys(meta.catalogue).slice(-1)) } });
     if (!('comparison' in compared) || !compared.comparison) throw new Error('Expected comparison export');
@@ -173,6 +174,8 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
       expect(variant.pdfBase64).toBe(pdfs[index].toString('base64'));
       expect(variant.sha256).toBe(createHash('sha256').update(pdfs[index]).digest('hex'));
       expect(variant.data).toEqual(render.mock.calls[index][0]);
+      expect(render.mock.calls[index][1]).toEqual(prepared.data.meta.runContext);
+      expect(render.mock.calls[index][2]).toEqual(prepared.data.meta.runContext);
       expect(variant.data.meta).toEqual(prepared.data.meta);
       expect(variant.data.reportCoverage?.snapshotHash).toBe(meta.snapshotHash);
       expect(variant.html).toContain(meta.reportRunId);
