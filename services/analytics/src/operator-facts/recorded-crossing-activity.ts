@@ -43,7 +43,9 @@ export class RecordedCrossingActivityReader {
     const now = this.clock().toISOString(), currentWindow = businessWindowForInstant(now, policy);
     const days = range === 'week' ? 6 : range === 'month' ? 29 : 0;
     const firstDate = new Date(Date.parse(currentWindow.businessDate + 'T00:00:00.000Z') - days * 86400000).toISOString().slice(0, 10);
-    const requestedFrom = businessWindowForDate(firstDate, policy).startInclusive;
+    // Calendar boundaries may precede approval; the actual read is clamped to effectiveFrom.
+    const calendarPolicy = { ...policy, effectiveFrom: '1970-01-01T00:00:00.000Z' };
+    const requestedFrom = businessWindowForDate(firstDate, calendarPolicy).startInclusive;
     const from = Math.max(Date.parse(requestedFrom), Date.parse(policy.effectiveFrom));
     const to = Math.min(Date.parse(now), ...cutoffs.map(cutoff => Date.parse(cutoff!)));
     if (from >= to) return unavailable('no_recorded_crossings');
@@ -60,7 +62,7 @@ export class RecordedCrossingActivityReader {
           if (++observations > this.config.limits.maxAggregateEvents) return unavailable('recorded_history_limit');
           entries += row.entryDelta; exits += row.exitDelta;
           if (!Number.isSafeInteger(entries) || !Number.isSafeInteger(exits)) return unavailable('recorded_count_invalid');
-          const window = businessWindowForInstant(row.observedAt, policy), at = Date.parse(row.observedAt);
+          const window = businessWindowForInstant(row.observedAt, calendarPolicy), at = Date.parse(row.observedAt);
           const first = range === 'day' ? Date.parse(window.startInclusive) + Math.floor((at - Date.parse(window.startInclusive)) / 3600000) * 3600000 : Date.parse(window.startInclusive);
           const last = range === 'day' ? first + 3600000 : Date.parse(window.endExclusive);
           const key = new Date(Math.max(from, first)).toISOString();
