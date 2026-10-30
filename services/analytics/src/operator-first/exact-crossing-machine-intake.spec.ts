@@ -145,7 +145,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     if (target.protocol !== 'mongodb:' || !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname))
       throw new Error('Machine intake tests require the Cloud-owned loopback Mongo fixture');
     connection = await createConnection(uri!, { dbName: databaseName, serverSelectionTimeoutMS: 3000 }).asPromise();
-    const model = connection.model(MeasurementConfigProjectionEntity.name, MeasurementConfigProjectionSchema);
+    const model = connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name, MeasurementConfigProjectionSchema);
     owner = new MeasurementConfigProjectionService(model); await owner.onModuleInit();
     ledger = ExactCrossingLedger.fromConnection(connection, databaseName, limits); await ledger.ensureQueryIndex();
     await connection.db!.createCollection(CROSSING_PROGRESS_COLLECTION);
@@ -175,8 +175,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(1);
     expect(await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).countDocuments({ format: CROSSING_PROGRESS_VERSION })).toBe(1);
     const saved = await connection.db!.collection(EXACT_CROSSING_COLLECTION).findOne({});
-    expect(saved!.entryDelta.toNumber()).toBe(3);
-    const configRow = await connection.model(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    expect(typeof saved!.entryDelta === 'number' ? saved!.entryDelta : saved!.entryDelta.toNumber()).toBe(3);
+    const configRow = await connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     expect(configRow!.executionFence).toBe(1);
     const savedProgress = await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).findOne({ format: CROSSING_PROGRESS_VERSION });
     expect(savedProgress!.issuedConfiguration).toMatchObject({ projectionSeq: 1, calibrationVersion: 1,
@@ -223,7 +223,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     await expect(faulted.acceptMachineObservation(authority, observation(base))).rejects.toMatchObject({ code: 'persistence_unavailable' });
     expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(0);
     expect(await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).countDocuments({})).toBe(0);
-    const row = await connection.model(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const row = await connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     expect(row!.executionFence).toBe(0);
   });
 
@@ -239,13 +239,13 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const body = observation(base), receipt = await adapter.acceptMachineObservation(authority, body);
     const p = projection();
     await owner.project('tenant-a', { ...p, projectionSeq: 2, bindings: [], geometries: [], geometryRevisionIdByMeasurementBindingId: {} });
-    const before = await connection.model(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const before = await connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     const restarted = Reflect.construct(ExactCrossingBridgeAdapter,
       [ledger, { ...config(), ownerDatabaseName: databaseName }, progress, connection]) as ExactCrossingBridgeAdapter;
     expect(await restarted.acceptMachineObservation(authority, body)).toEqual(receipt);
     expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(1);
     expect(await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).countDocuments({ format: CROSSING_PROGRESS_VERSION })).toBe(1);
-    const after = await connection.model(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const after = await connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     expect(after!.executionFence).toBe(before!.executionFence);
     await expect(restarted.acceptMachineObservation(authority, { ...body, sourceEventId: 'new-old-config', observationSequence: 2 }))
       .rejects.toMatchObject({ code: 'configuration_stale' });
@@ -261,7 +261,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
   });
 
   it('a concurrent publication wins after the snapshot read and aborts the stale crossing transaction', async () => {
-    const model = connection.model(MeasurementConfigProjectionEntity.name);
+    const model = connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name);
     const originalUpdate = model.updateOne.bind(model);
     let reached!: () => void, release!: () => void;
     const atFence = new Promise<void>(resolve => { reached = resolve; });
