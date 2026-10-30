@@ -76,14 +76,14 @@ CURRENT_APPLICATION_FIVE_KIND = 'qualified-current-application-five-image-only-c
 CURRENT_APPLICATION_FIVE_EFFECT = 'current-application-five-image-only'
 ANALYTICS_ONLY_KIND = 'qualified-analytics-only-image-cloud-submission-v1'
 ANALYTICS_ONLY_EFFECT = 'analytics-only-image'
-ANALYTICS_ONLY_SOURCE = '807fec221e85cac04dbef38091a2f099ee411a8b'
-ANALYTICS_ONLY_PROVENANCE_SHA256 = '418a1baf3e2de74a39c2ca1b0d75de09b2488d58067de00f54f0d1142ccae7fd'
-ANALYTICS_ONLY_BUILD_ID = '9af5fa94-968c-482b-ad1b-94732c5f6f78'
-ANALYTICS_ONLY_DIGEST = 'sha256:a2297a4a4354ba7e049af5cc924799444e628c25be85e51a353def72c3d9a8e6'
-ANALYTICS_ROLLBACK_SOURCE = 'cccfc2b3bed39d6799296630cd795954c6626a48'
-ANALYTICS_ROLLBACK_PROVENANCE_SHA256 = '37cbc50b51ddf3f286604003cf5d428e2ce45514018056941f80e167cb9a7789'
-ANALYTICS_ROLLBACK_BUILD_ID = '75998512-e622-4645-a38f-349ef3d34d17'
-ANALYTICS_ROLLBACK_DIGEST = 'sha256:38da94b6b8cf6f6e58a902a2f58b329d62026b65722fdd3e2ac6db30fc50555e'
+ANALYTICS_ONLY_SOURCE = '2ae40492c984c4cea91a12d55455413332bc98f7'
+ANALYTICS_ONLY_PROVENANCE_SHA256 = '05ae9dead27bcf7f3e13bc7a5f7d39155e6f34def05450173ac7bdbc4c2ea43c'
+ANALYTICS_ONLY_BUILD_ID = '96dc2f09-6c75-422f-b3fa-a4025659e326'
+ANALYTICS_ONLY_DIGEST = 'sha256:0920d6f86879f71c1ed9644aa68050713c0f1e617c3a2827b150f37fcb9a1276'
+ANALYTICS_ROLLBACK_SOURCE = '807fec221e85cac04dbef38091a2f099ee411a8b'
+ANALYTICS_ROLLBACK_PROVENANCE_SHA256 = '418a1baf3e2de74a39c2ca1b0d75de09b2488d58067de00f54f0d1142ccae7fd'
+ANALYTICS_ROLLBACK_BUILD_ID = '9af5fa94-968c-482b-ad1b-94732c5f6f78'
+ANALYTICS_ROLLBACK_DIGEST = 'sha256:a2297a4a4354ba7e049af5cc924799444e628c25be85e51a353def72c3d9a8e6'
 ANALYTICS_ONLY_SERVICES = ['analytics-service']
 ANALYTICS_ONLY_SLOTS = [{'part': 'manifest', 'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service', 'service': 'analytics-service'}]
 SCOPED_RUNTIME_PROFILES = {
@@ -101,9 +101,11 @@ CURRENT_APPLICATION_FIVE_SLOTS = [
 ] + [{'part': 'manifest', 'kind': 'Deployment', 'name': 'reports-service', 'container': 'reports-printer', 'service': 'reports-service'}]
 SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
-ANALYTICS_ONLY_RESERVE_SECONDS = 2100
+ANALYTICS_ONLY_RESERVE_SECONDS = 1500
+ANALYTICS_WEB_SOURCE = 'c85cb2ef35f684f09cee6b2b681a1baa70a45dc2'
+ANALYTICS_WEB_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc)
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
-ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 14, 31, 15, tzinfo=datetime.timezone.utc)
+ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 9, 0, 0, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_SERVICES = ['web', 'api-gateway', 'reports-service']
 REPORT_MODEL_SLOTS = [
@@ -130,6 +132,10 @@ REPORT_MODEL_IMAGE_PINS = {
                         'digest': 'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',
                         'stepIds': ['verify-release-provenance', 'reports-buildx', 'reports-service']},
 }
+
+
+def analytics_web_images(images):
+    return type(images) is dict and set(images) == {'web'} and type(images['web']) is dict and images['web'].get('imageSourceRevision') == ANALYTICS_WEB_SOURCE
 
 
 def reports_model_images(images):
@@ -284,6 +290,19 @@ rc=$?
 printf '%s' "$rc" > /workspace/results/web-status
 exit "$rc"''']
 WEB_CHECK_GATE_ARGS = ['-ceu', 'test "$(cat /workspace/results/web-status)" = 0']
+ANALYTICS_WEB_CHECK_SPECS = [
+    'components/analytics/operator-facts-panel.spec.ts',
+    'lib/operator-facts.spec.ts', 'hooks/use-operator-facts.spec.ts',
+    'lib/dashboard-stats-adapter.spec.ts', 'components/dashboard/hub-dashboard.spec.ts',
+    'app/[locale]/analytics/camera-registry-access.spec.ts',
+    'app/web-api/analytics/operator-facts/route.spec.ts',
+    'lib/analytics-entry-flow.spec.ts', 'lib/recorded-crossing-activity.spec.ts',
+]
+ANALYTICS_WEB_CHECK_ARGS = [WEB_CHECK_ARGS[0], WEB_CHECK_ARGS[1]
+    .replace('pnpm --filter @veyviz/web exec tsc --noEmit', 'pnpm --filter @veyviz/web exec tsc --noEmit --moduleDetection force')
+    .replace(' --json --outputFile=', ' ' + ' '.join("'" + spec + "'" for spec in ANALYTICS_WEB_CHECK_SPECS) + ' --json --outputFile=')
+    .replace('r.numTotalTestSuites!==3', 'r.numTotalTestSuites!==12||r.numPassedTestSuites!==12||r.testResults.length!==12')
+    .replace('r.numPassedTests<20', 'r.numPassedTests<20||r.numPassedTests!==r.numTotalTests||!r.testResults.every(s=>s.assertionResults.length&&s.assertionResults.every(a=>a.status==="passed"))')]
 
 
 def validate_web_checks(native):
@@ -294,7 +313,8 @@ def validate_web_checks(native):
     for step in steps:
         allowance = step.get('allowFailure', False)
         require(step.get('status') == 'SUCCESS' and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0) and (allowance is False or (step['id'] == 'focused-web-checks' and allowance is True)), 'WEB_CHECKS_ACTUAL_SUCCESS_REQUIRED')
-    require(steps[0].get('entrypoint') == 'bash' and steps[0].get('args') == WEB_CHECK_ARGS and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
+    expected_args = ANALYTICS_WEB_CHECK_ARGS if native.get('source', {}).get('connectedRepository', {}).get('revision') == ANALYTICS_WEB_SOURCE else WEB_CHECK_ARGS
+    require(steps[0].get('entrypoint') == 'bash' and steps[0].get('args') == expected_args and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
     retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
     require(steps[1].get('entrypoint') == 'bash' and steps[1].get('args') == ['-ceu', retention] and all(s.get('waitFor', []) == [] for s in steps), 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED')
 # Exact immutable backend-priority qualification alternatives; no file reads at admission.
@@ -1883,9 +1903,9 @@ def validate(inputs, admission, repo, now, run=command):
         require(isinstance(value, str) and value.endswith('Z'), 'BRIDGE_UTC_LEASE_REQUIRED')
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
-    minimum_reserve = datetime.timedelta(seconds=ANALYTICS_ONLY_RESERVE_SECONDS if admission['kind'] == ANALYTICS_ONLY_KIND else SCOPED_MINIMUM_RESERVE_SECONDS) if scoped_profile else datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40)
+    minimum_reserve = datetime.timedelta(seconds=ANALYTICS_ONLY_RESERVE_SECONDS if admission['kind'] == ANALYTICS_ONLY_KIND else SCOPED_MINIMUM_RESERVE_SECONDS) if scoped_profile else datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 25 if web_image and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40)
     scoped_cap = ANALYTICS_ONLY_COMPLETE_NOT_AFTER if admission['kind'] == ANALYTICS_ONLY_KIND else REPORT_MODEL_COMPLETE_NOT_AFTER if admission['kind'] == CURRENT_APPLICATION_FIVE_KIND and reports_model_images(admission.get('imageUpdate', {}).get('images')) else SCOPED_COMPLETE_NOT_AFTER
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= scoped_cap), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= scoped_cap) and (not (web_image and analytics_web_images(admission.get('imageUpdate', {}).get('images'))) or complete <= ANALYTICS_WEB_COMPLETE_NOT_AFTER), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()
@@ -1966,7 +1986,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == (workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '2700s' if admission['kind'] == ANALYTICS_ONLY_KIND else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == (workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1800s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)

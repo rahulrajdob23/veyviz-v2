@@ -1990,6 +1990,39 @@ class WebImageBridgeTests(unittest.TestCase):
         self.admission['imageUpdate'].update(images={'web': image}, checksStepIds=control.WEB_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
         self.seal()
 
+    def test_analytics_web_short_window_is_source_scoped(self):
+        images = self.admission['imageUpdate']['images']
+        with patch.object(control, 'ANALYTICS_WEB_SOURCE', images['web']['imageSourceRevision']):
+            self.proof['steps'][0]['args'] = copy.deepcopy(control.ANALYTICS_WEB_CHECK_ARGS)
+            self.seal_proof()
+            self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+            self.assertTrue(control.analytics_web_images(images))
+            self.assertFalse(control.analytics_web_images({'web': None}))
+            self.assertFalse(control.analytics_web_images({**images, 'api-gateway': copy.deepcopy(images['web'])}))
+            complete = self.now + datetime.timedelta(minutes=30)
+            self.admission['completeNotAfter'] = complete.isoformat().replace('+00:00', 'Z')
+            self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            self.inputs['execute'] = False
+            self.assertTrue(self.submit()['preview'])
+            self.inputs['execute'] = True
+            with self.assertRaisesRegex(ValueError, 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED'):
+                self.submit()
+            request = json.loads(self.request)
+            request['timeout'] = '1800s'
+            self.request = json.dumps(request, separators=(',', ':')).encode()
+            self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+            self.seal()
+            self.assertTrue(self.submit()['submitted'])
+            with patch.object(control, 'ANALYTICS_WEB_SOURCE', 'f' * 40):
+                with self.assertRaisesRegex(ValueError, 'BRIDGE_FINITE_LEASE_REFUSED'):
+                    self.submit()
+            with patch.object(control, 'ANALYTICS_WEB_COMPLETE_NOT_AFTER', complete - datetime.timedelta(seconds=1)):
+                with self.assertRaisesRegex(ValueError, 'BRIDGE_FINITE_LEASE_REFUSED'):
+                    self.submit()
+
     def test_web_exact_preview_submission_and_no_retry(self):
         self.inputs['execute'] = False
         self.assertTrue(self.submit()['preview'])
@@ -2022,6 +2055,25 @@ class WebImageBridgeTests(unittest.TestCase):
             change(changed)
             with self.assertRaises(ValueError):
                 control.validate_web_checks(changed)
+
+    def test_analytics_web_requires_expanded_checks_only_for_exact_source(self):
+        expanded = copy.deepcopy(self.proof)
+        expanded['steps'][0]['args'] = copy.deepcopy(control.ANALYTICS_WEB_CHECK_ARGS)
+        with patch.object(control, 'ANALYTICS_WEB_SOURCE', expanded['source']['connectedRepository']['revision']):
+            control.validate_web_checks(expanded)
+            changed = copy.deepcopy(expanded)
+            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace(' --moduleDetection force', '')
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(self.proof)
+            for spec in control.ANALYTICS_WEB_CHECK_SPECS:
+                missing = copy.deepcopy(expanded)
+                missing['steps'][0]['args'][1] = missing['steps'][0]['args'][1].replace("'" + spec + "'", '')
+                with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                    control.validate_web_checks(missing)
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+            control.validate_web_checks(expanded)
 
     def test_web_focused_checks_require_dependency_builds(self):
         for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
@@ -3644,17 +3696,8 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = '''test "807fec221e85cac04dbef38091a2f099ee411a8b" != "REQUIRED_SOURCE_REVISION"
-test "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"
-case "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in
-  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;
-  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;
-esac
-set -o pipefail
-git rev-parse HEAD | grep --fixed-strings --line-regexp '807fec221e85cac04dbef38091a2f099ee411a8b'
-git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '2be66cc785bccbffce803b145a4db38ef4603bdb'
-printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038' 'cloudbuild.images.yaml' | sha256sum --check --strict
-'''
+    ANALYTICS_PROVENANCE_SCRIPT = 'test "2ae40492c984c4cea91a12d55455413332bc98f7" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'2ae40492c984c4cea91a12d55455413332bc98f7\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'d632894b0518ba71ca750da17220ccab00bf8c75\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
+    ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT = 'test "807fec221e85cac04dbef38091a2f099ee411a8b" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'807fec221e85cac04dbef38091a2f099ee411a8b\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'2be66cc785bccbffce803b145a4db38ef4603bdb\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n'
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -3688,7 +3731,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         target = control.ANALYTICS_ROLLBACK_DIGEST if restore else control.ANALYTICS_ONLY_DIGEST
         proof = self.ANALYTICS_PROVENANCE_SCRIPT
         if restore:
-            proof = proof.replace(control.ANALYTICS_ONLY_SOURCE, control.ANALYTICS_ROLLBACK_SOURCE).replace('2be66cc785bccbffce803b145a4db38ef4603bdb', '299a9f798ef4c07a703134a8489c9667d048efdd')
+            proof = self.ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT
         native = self.native(source, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:fixture', 'digest': target}])
         native['id'] = control.ANALYTICS_ROLLBACK_BUILD_ID if restore else control.ANALYTICS_ONLY_BUILD_ID
         native.pop('substitutions')
@@ -3791,7 +3834,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
         self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
         self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
-        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (14, 31))
+        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (16, 9))
 
     def test_reports_closed_three_rejects_partial_extra_foreign_tuples_and_slots(self):
         mutations = [lambda r: r['images'].pop('web'),
@@ -3861,22 +3904,22 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
     def test_analytics_renewal_keeps_other_profile_caps_and_finite_lease(self):
-        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 14, 31, 15, tzinfo=datetime.timezone.utc))
+        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 16, 9, 19, tzinfo=datetime.timezone.utc))
         runtime = self.analytics_runtime()
-        runtime['lease']['issuedAt'] = '2026-10-30T13:02:15Z'
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T14:31:15Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T14:40:19Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:19Z'
         self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T14:31:16Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:20Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T14:31:15Z'
-        runtime['lease']['issuedAt'] = '2026-10-30T13:00:15Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T16:09:19Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T14:38:19Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_FINITE_LEASE_REQUIRED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             other = self.runtime(dashboard)
-            other['lease']['issuedAt'] = '2026-10-30T13:02:15Z'
-            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T14:31:15Z'
+            other['lease']['issuedAt'] = '2026-10-30T14:40:19Z'
+            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T16:09:19Z'
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(other, profile, self.repo)
 
@@ -4020,7 +4063,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             admission = json.loads((output / 'admission.actual.json').read_bytes())
             request = json.loads((output / 'cloud-request.actual.json').read_bytes())
             self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
-            self.assertEqual(request['timeout'], '2700s' if analytics else '4800s')
+            self.assertEqual(request['timeout'], '1800s' if analytics else '4800s')
             self.assertEqual(admission['imageUpdate']['profile'], profile)
             if analytics:
                 self.assertEqual(set(admission['imageUpdate']['images']), {'analytics-service'})
