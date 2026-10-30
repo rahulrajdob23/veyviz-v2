@@ -75,6 +75,7 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
   it('supplies every authorized area and boundary with its own time meaning, including real zero', () => {
     const input = report();
     const fact = (value: number) => ({status:'available' as const,value,observedAt:'2026-10-30T03:50:00.000Z'});
+    input.kpis.totalEntries = 12;
     input.operatorFacts = {status:'available',siteId:'site-a',areas:[{id:'area-a',label:'Lobby',currentPeople:fact(0)}],
       boundaries:['Main Door','Side Door'].map((label,index) => ({id:`boundary-${index}`,label,
         latestEntries:fact(3),latestExits:fact(1),dayEntries:fact(12),dayExits:fact(9),mallEstimate:fact(3)}))};
@@ -82,7 +83,7 @@ describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {
     expect(result.catalogue['P-area-0']).toContain('Lobby: 0.');
     expect(result.catalogue['P-boundary-0-latestEntries']).toContain('Main Door: 3.');
     expect(result.catalogue['P-boundary-1-dayExits']).toContain('Side Door: 9.');
-    expect(result.catalogue['C-003']).toContain('Main Door: 0.');
+    expect(result.catalogue['C-003']).toContain('Main Door: 12.');
     expect(result.coverage.facts['P-boundary-0-latestEntries'].timeBasis).toBe('latest_movement');
     expect(result.coverage.facts['P-boundary-1-dayExits'].timeBasis).toBe('reporting_day');
     expect(result.coverage.expectedFactIds.filter(id => id.startsWith('P-'))).toHaveLength(11);
