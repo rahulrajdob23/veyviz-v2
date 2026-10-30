@@ -1,4 +1,4 @@
-import { Controller, Optional, UseFilters } from '@nestjs/common';
+import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
@@ -6,8 +6,9 @@ import { DASHBOARD_READ_MODEL_COMMANDS } from './dashboard-read-model.commands';
 import { MeasurementConfigProjectionService } from '../../services/measurement-config-projection.service';
 import { requireInternalServiceToken } from '../internal-auth';
 import { z } from 'zod';
-import { MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
+import { MEASUREMENT_V2_INGEST_COMMANDS, MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
 import {MeasurementV2Service} from '../../services/measurement-v2.service';
+import { ExactCrossingMachineIntakeService } from '../../operator-first/exact-crossing-machine-intake.service';
 
 const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
 const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
@@ -20,7 +21,18 @@ type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
 export class AnalyticsCoreController {
   constructor(private readonly analyticsService: AnalyticsDomainService,
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
-    @Optional() private readonly measurementV2?:MeasurementV2Service) {}
+    @Optional() private readonly measurementV2?:MeasurementV2Service,
+    @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:MEASUREMENT_V2_INGEST_COMMANDS.submitCrossingObservation})
+  @UseFilters(HttpRpcExceptionFilter)
+  submitCrossingObservation(@Payload() input:unknown) {
+    const parsed=frameRequest.safeParse(input);
+    if(!parsed.success)throw new BadRequestException('Invalid crossing intake command');
+    const payload=parsed.data;requireInternalServiceToken(payload,'analytics crossing observation');
+    if(!this.exactCrossingIntake)throw new ServiceUnavailableException('Crossing intake owner is unavailable');
+    return this.exactCrossingIntake.submit(payload.tenantId,payload.publisherId,payload.body);
+  }
 
   @MessagePattern({cmd:'analytics.measurement-frame.submit'})
   submitMeasurementFrame(@Payload() input:unknown){

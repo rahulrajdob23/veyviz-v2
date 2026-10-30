@@ -17,6 +17,42 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
   }
 
   it.each([
+    ['allowed', 'client', 'service-client-mtls', ['camera-a'], ['topology.ai_rule_measurements.ingest'], true],
+    ['other camera', 'client', 'service-client-mtls', ['camera-b'], ['topology.ai_rule_measurements.ingest'], false],
+    ['no camera grant', 'client', 'service-client-mtls', [], ['topology.ai_rule_measurements.ingest'], false],
+    ['wrong permission', 'client', 'service-client-mtls', ['camera-a'], ['alerts.ingest.write'], false],
+    ['human', 'user', 'bearer', ['camera-a'], ['topology.ai_rule_measurements.ingest'], false],
+    ['client bearer plus forged ingress marker', 'client', 'bearer', ['camera-a'], ['topology.ai_rule_measurements.ingest'], false],
+    ['internal token alone', undefined, undefined, ['camera-a'], ['topology.ai_rule_measurements.ingest'], false],
+  ])('enforces crossing machine permission and camera scope: %s', async (_label, principalType, authnMethod, cameras, permissions, accepted) => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(permissions),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(cameras) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    const req = { path: '/ingest-api/api/topology/crossing-observations/v1',
+      headers: { 'x-internal-token': 'test-internal-token', 'x-machine-ingress-kind': 'service-client' },
+      user: principalType ? { sub: 'worker', tenantId: 'tenant-a', principalType, authnMethod, permissions: [] } : undefined,
+      body: { registryId: 'camera-a' } };
+    const result = guard.canActivate(createContext(req) as never);
+    if (accepted) {
+      await expect(result).resolves.toBe(true);
+      expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'client', 'worker',
+        { cameraId: 'camera-a', siteId: undefined });
+      expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'client', ['worker'],
+        'topology.ai_rule_measurements.ingest');
+    } else await expect(result).rejects.toThrow();
+  });
+
+  it('refuses crossing intake without a camera even for a valid tenant-wide machine permission', async () => {
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['topology.ai_rule_measurements.ingest']),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    await expect(guard.canActivate(createContext({ path: '/api/topology/crossing-observations/v1',
+      headers: {}, user: { sub: 'worker', tenantId: 'tenant-a', principalType: 'client',
+        authnMethod: 'service-client-mtls', permissions: [] }, body: {} }) as never)).rejects.toThrow();
+  });
+
+  it.each([
     ['allowed', 'client', 'service-client-mtls', ['camera-a'], true],
     ['other camera', 'client', 'service-client-mtls', ['camera-b'], false],
     ['no camera binding', 'client', 'service-client-mtls', [], false],

@@ -35,6 +35,7 @@ import { MeasurementConfigProjectionService } from '../services/measurement-conf
 import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
 import { MeasurementV2Service } from '../services/measurement-v2.service';
 import {MeasurementV2OutboxService} from '../services/measurement-v2-outbox.service';
+import { ExactCrossingMachineIntakeService } from '../operator-first/exact-crossing-machine-intake.service';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   RealtimeWsService,
@@ -53,6 +54,7 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   MeasurementConfigProjectionService,
   MeasurementV2Service,
   MeasurementV2OutboxService,
+  ExactCrossingMachineIntakeService,
 ];
 
 const OPERATOR_FACT_READER_PROVIDER = {

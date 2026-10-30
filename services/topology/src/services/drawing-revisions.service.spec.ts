@@ -82,6 +82,7 @@ type Store = {
   rules: Row[];
   criteria: Row[];
   projections: Row[];
+  syncEvents: Row[];
   counters: Row[];
   cameras: Row[];
   calibrations: Row[];
@@ -94,6 +95,7 @@ function emptyStore(): Store {
     rules: [],
     criteria: [],
     projections: [],
+    syncEvents: [],
     counters: [],
     cameras: [],
     calibrations: [],
@@ -109,6 +111,9 @@ function matches(row: Row, filter: Row): boolean {
     const actual = row[key];
     if (expected && typeof expected === 'object' && '$in' in (expected as Row)) {
       return ((expected as { $in: unknown[] }).$in ?? []).includes(actual);
+    }
+    if (expected && typeof expected === 'object' && '$exists' in (expected as Row)) {
+      return (actual !== undefined) === (expected as { $exists: boolean }).$exists;
     }
     return actual === expected;
   });
@@ -359,6 +364,11 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
   let retryWith: (() => void) | undefined;
 
   const outbox = {
+    appendCameraCalibrationUpsert: async (session: unknown, tenantId: string, calibration: Row) => {
+      if (!nonTransactional && !session) throw new Error('missing journal transaction');
+      await model('syncEvents').create([{ tenantId, calibration: clone(calibration) }]);
+      return store.syncEvents.length;
+    },
     withTransaction: async (
       _label: string,
       operation: (session: unknown) => Promise<unknown>,
@@ -488,6 +498,73 @@ describe('DrawingRevisionsService', () => {
     process.env.MEASUREMENT_V2_INGEST_ENABLED = 'true';
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = allowlist;
   }
+
+  it('publishes the exact durable binding and withdrawal projections to AI sync without changing calibration history', async () => {
+    admitTenant();
+    const harness = build();
+    const calibrationHistory = clone(harness.store.calibrations);
+    await seedGeometryAndBinding(harness, 'mb-sync');
+
+    const bindingIssue = harness.store.projections[harness.store.projections.length - 1];
+    const bindingNotice = harness.store.syncEvents[harness.store.syncEvents.length - 1];
+    expect((bindingNotice.calibration as Row).measurementConfigProjection).toEqual(bindingIssue.projection);
+    expect(bindingNotice.tenantId).toBe(TENANT);
+    expect(harness.store.calibrations).toEqual(calibrationHistory);
+
+    const previousSequence = bindingIssue.projectionSeq as number;
+    await harness.service.deactivateBinding(TENANT, REGISTRY, 'mb-sync');
+    const withdrawal = harness.store.projections[harness.store.projections.length - 1];
+    const notice = harness.store.syncEvents[harness.store.syncEvents.length - 1];
+    expect(withdrawal.projectionSeq).toBeGreaterThan(previousSequence);
+    expect((notice.calibration as Row).measurementConfigProjection).toEqual(withdrawal.projection);
+    expect((withdrawal.projection as Row).bindings).toEqual([]);
+    expect(harness.store.calibrations).toEqual(calibrationHistory);
+    expect(harness.store.syncEvents).toHaveLength(harness.store.projections.length);
+  });
+
+  it('rolls back the binding, issued projection and sequence if the AI sync journal write fails', async () => {
+    admitTenant();
+    const harness = build();
+    await harness.service.activateGeometryRevision(TENANT, REGISTRY, {
+      calibrationVersion: 12, geometryId: 'cal_poly_1',
+    });
+    const before = clone(harness.store);
+    harness.failNextCreate('syncEvents');
+
+    await expect(harness.service.activateBinding(TENANT, REGISTRY,
+      bindingBody({ measurementBindingId: 'mb-rollback' }))).rejects.toThrow('injected syncEvents write fault');
+    expect(harness.store).toEqual(before);
+  });
+
+  it('does not advertise historical configuration as the current calibration after a newer revision exists', async () => {
+    admitTenant();
+    const harness = build();
+    await seedGeometryAndBinding(harness, 'mb-historical');
+    seedCalibration(harness.store, TENANT, 13);
+    const noticesBefore = harness.store.syncEvents.length;
+    await harness.service.deactivateBinding(TENANT, REGISTRY, 'mb-historical');
+    expect(harness.store.syncEvents).toHaveLength(noticesBefore);
+    expect((harness.store.projections[harness.store.projections.length - 1].projection as Row).bindings).toEqual([]);
+  });
+
+  it('issues an existing published entrance line through normal geometry and binding activation', async () => {
+    admitTenant();
+    const harness = build();
+    harness.store.calibrations[0].entranceLines = [{ id: 'floor-entrance', enabled: true,
+      lineType: 'entrance', enterFrom: 'left', points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }] }];
+    await harness.service.activateGeometryRevision(TENANT, REGISTRY, {
+      calibrationVersion: 12, geometryId: 'floor-entrance',
+    });
+    const binding = await harness.service.activateBinding(TENANT, REGISTRY, bindingBody({
+      measurementBindingId: 'floor-entrance-count', geometryId: 'floor-entrance',
+      measurementKind: 'line_crossing', intent: 'entry_line',
+    }));
+    const issued = harness.store.projections[harness.store.projections.length - 1].projection as Row;
+    expect(issued.bindings).toEqual([binding.data]);
+    expect((issued.geometries as Row[])[0]).toMatchObject({ geometryId: 'floor-entrance', geometryType: 'line' });
+    expect((harness.store.syncEvents[harness.store.syncEvents.length - 1].calibration as Row)
+      .measurementConfigProjection).toEqual(issued);
+  });
 
   function migrationFixture() {
     const h = build();

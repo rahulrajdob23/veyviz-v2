@@ -1,5 +1,5 @@
 import { CameraCalibrationCompiledSchema } from '@veyviz/shared/dist/domain/camera-calibration';
-import { BadRequestException, GoneException, Injectable } from '@nestjs/common';
+import { BadRequestException, GoneException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type {
   TopologySyncChange,
@@ -12,6 +12,7 @@ import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { AgentEntity } from '../models/agent.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
+import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
 import { SiteEntity } from '../models/site.model';
 import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { ZoneEntity } from '../models/zone.model';
@@ -40,6 +41,8 @@ export class TopologySyncService {
     private readonly topologySyncEventModel: Model<TopologySyncEventEntity>,
     @InjectModel(AiRuleCriteriaEntity.name)
     private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
+    @InjectModel(MeasurementConfigProjectionOutboxEntity.name)
+    private readonly projectionModel: Model<MeasurementConfigProjectionOutboxEntity> = undefined!,
   ) {}
 
   async getSnapshot(tenantId: string, includeMeasurementConfig = false): Promise<{ data: TopologySyncSnapshot }> {
@@ -110,15 +113,44 @@ export class TopologySyncService {
         latestCalibrationByCamera.set(calibration.registryId, calibration);
       }
     }
+    const published = Array.from(latestCalibrationByCamera.values())
+      .filter((calibration) => calibration.status === 'published');
+    const camerasByRegistry = new Map(cameras.map(camera => [camera.id, camera]));
+    const issuedCalibrations = published.filter(calibration => {
+      const camera = camerasByRegistry.get(calibration.registryId);
+      return camera?.tenantId === tenantId && camera.cameraId === calibration.cameraId &&
+        camera.siteId === calibration.siteId;
+    });
+    const issued = new Map<string, MeasurementConfigProjectionOutboxEntity['projection']>();
+    if (includeMeasurementConfig && issuedCalibrations.length) {
+      if (!this.projectionModel)
+        throw new ServiceUnavailableException('Issued measurement configuration is unavailable');
+      // Reuse the durable handoff in this snapshot transaction, not a freshly timestamped rebuild.
+      const projections = await this.projectionModel.aggregate<MeasurementConfigProjectionOutboxEntity>([
+        { $match: { tenantId, $or: issuedCalibrations.map(({ registryId, calibrationVersion }) => ({ registryId, calibrationVersion })) } },
+        { $sort: { registryId: 1, calibrationVersion: 1, projectionSeq: -1 } },
+        { $group: { _id: { registryId: '$registryId', calibrationVersion: '$calibrationVersion' }, row: { $first: '$$ROOT' } } },
+        { $replaceRoot: { newRoot: '$row' } },
+      ]).session(session).exec();
+      for (const row of projections) {
+        const key = JSON.stringify([row.registryId, row.calibrationVersion]);
+        if (row.tenantId !== tenantId || row.projection?.tenantId !== tenantId ||
+          row.projection.registryId !== row.registryId || row.projection.calibrationVersion !== row.calibrationVersion ||
+          row.projection.projectionSeq !== row.projectionSeq || issued.has(key))
+          throw new ServiceUnavailableException('Issued measurement configuration is inconsistent');
+        issued.set(key, row.projection);
+      }
+    }
 
     return {
       data: {
         sites: sites.map((site) => toTopologySyncSite(site)),
         zones: zones.map((zone) => toTopologySyncZone(zone, agentSiteById.get(zone.floorId))),
         cameras: cameras.map((camera) => toTopologySyncCamera(camera)),
-        cameraCalibrations: Array.from(latestCalibrationByCamera.values())
-          .filter((calibration) => calibration.status === 'published')
-          .map(calibration => toTopologySyncCameraCalibration(calibration, includeMeasurementConfig)),
+        cameraCalibrations: published.map(calibration => toTopologySyncCameraCalibration(
+          includeMeasurementConfig ? { ...calibration,
+            measurementConfigProjection: issued.get(JSON.stringify([calibration.registryId, calibration.calibrationVersion])),
+          } : calibration, includeMeasurementConfig)),
         aiRuleCriteria: criteria
           .filter(
             (row) =>

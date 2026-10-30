@@ -559,8 +559,11 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
   // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
   // Only static commands in the audited V2 Gateway service are resolved here.
   if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts')) {
-    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*command:\s*(['"`])([^'"`]+)\1/g;
-    for (const match of source.matchAll(pattern)) commands.push(match[2]);
+    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*command:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = commandFromMatch(match, sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
   }
   for (const name of helperNames) {
     const pattern = new RegExp(`\\b${name}\\b[^\\(]{0,300}\\(\\s*(['"\\x60])([^'"\\x60]+)\\1`, 'g');

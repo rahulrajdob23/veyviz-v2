@@ -84,6 +84,9 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       user?: RequestUser;
     },
   ): boolean {
+    if ((req.path ?? '').toLowerCase().endsWith('/api/topology/crossing-observations/v1')) {
+      return req.user?.authnMethod === 'service-client-mtls';
+    }
     if (
       this.readHeader(req.headers[SERVICE_CLIENT_INGRESS_HEADER]) ===
       'service-client'
@@ -123,7 +126,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     }
     if (
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
-      normalized.endsWith('/api/topology/measurement-frames/v2')
+      normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/crossing-observations/v1')
     ) {
       return 'topology.ai_rule_measurements.ingest';
     }
@@ -134,7 +138,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     const normalized = (path ?? '').toLowerCase();
     return (
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
-      normalized.endsWith('/api/topology/measurement-frames/v2')
+      normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
 
@@ -163,7 +168,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     return (
       normalized.endsWith('/api/lpr/recognitions') ||
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
-      normalized.endsWith('/api/topology/measurement-frames/v2')
+      normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
 
@@ -200,7 +206,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     const normalized = (path ?? '').toLowerCase();
     return (
       normalized.endsWith('/api/lpr/recognitions') ||
-      normalized.endsWith('/api/topology/measurement-frames/v2')
+      normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
 

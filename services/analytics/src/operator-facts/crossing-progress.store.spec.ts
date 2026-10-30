@@ -31,6 +31,21 @@ const input = (sequence: number): CrossingProgressInput => ({
   },
 });
 
+it('validates optional issued configuration provenance without changing legacy progress input', () => {
+  const store = new MongoCrossingProgressStore({} as never, {} as never, limits);
+  const issuedConfiguration = { calibrationVersion: 1, projectionSeq: 1, geometryId: access.boundaryId,
+    geometryRevisionId: 'geometry-v1', measurementBindingId: 'binding', bindingRevisionId: 'binding-v1',
+    bindingHash: `sha256:${'a'.repeat(64)}` };
+  expect(() => store.validate(event(1), input(1))).not.toThrow();
+  expect(() => store.validate(event(1), { ...input(1), issuedConfiguration })).not.toThrow();
+  for (const change of [{ calibrationVersion: 0 }, { projectionSeq: Number.MAX_SAFE_INTEGER + 1 },
+    { geometryId: 'other-boundary' }, { geometryRevisionId: '' }, { bindingHash: 'not-a-hash' },
+    { measurementBindingId: ' x ' }, { extraAuthority: 'forged' }]) {
+    expect(() => store.validate(event(1), { ...input(1), issuedConfiguration: { ...issuedConfiguration, ...change } }))
+      .toThrow('Invalid crossing progress');
+  }
+});
+
 it('keeps progress unknown across sequence gaps, unknown intervals and extra ledger events', async () => {
   const rows = new Map<string, Record<string, unknown>>();
   const collection = {

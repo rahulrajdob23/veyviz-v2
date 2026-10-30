@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
@@ -6,11 +6,16 @@ import {
   MeasurementIngestOutcomeSchema,
   type CanonicalCameraMeasurementFrameV2,
 } from '@veyviz/shared/dist/domain/measurement-v2';
+import {
+  ExactCrossingObservationReceiptV1Schema,
+  type ExactCrossingObservationV1,
+} from '@veyviz/shared/dist/domain/exact-crossing-observation';
+import { MEASUREMENT_V2_INGEST_COMMANDS } from '@veyviz/contracts/dist/measurement-v2-commands';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
 import type { RequestUser } from '../../auth/types';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
-import { throwRpcHttpException } from '../../common/rpc-http-error';
+import { extractRpcErrorCode, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
 
 type InternalPayload = {
   tenantId: string;
@@ -118,6 +123,43 @@ export class AiRuleMeasurementsService {
       { timeoutMs: 5000 },
     );
     return { data: MeasurementIngestOutcomeSchema.parse(this.unwrapData(response)) };
+  }
+
+  async ingestCrossingObservation(
+    tenantId: string,
+    body: ExactCrossingObservationV1,
+    user?: RequestUser,
+  ) {
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' ||
+      user.tenantId !== tenantId || !user.sub?.trim()) {
+      throw new ForbiddenException('Crossing observations require an authenticated service client');
+    }
+    try {
+      const response = await sendNestTcpInternalRpc(this.analyticsClient, {
+        command: MEASUREMENT_V2_INGEST_COMMANDS.submitCrossingObservation,
+        tenantId,
+        payload: this.withInternalToken({ tenantId, publisherId: user.sub, body }),
+      }, { timeoutMs: 5000 });
+      const parsed = ExactCrossingObservationReceiptV1Schema.safeParse(this.unwrapData(response));
+      if (!parsed.success || parsed.data.sourceEventId !== body.sourceEventId ||
+        parsed.data.registryId !== body.registryId || parsed.data.boundaryId !== body.boundaryId ||
+        parsed.data.observationSequence !== body.observationSequence ||
+        parsed.data.observedAt !== body.observedAt ||
+        parsed.data.completeThrough !== body.progress.completeThrough) {
+        throw new ServiceUnavailableException({ code: 'CROSSING_ACCEPTANCE_UNCONFIRMED',
+          message: 'Crossing acknowledgement was not usable. Retry the same observation.' });
+      }
+      return { data: parsed.data };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const status = extractRpcStatusCode(error);
+      if (status && status >= 400 && status < 500) {
+        throw new HttpException({ code: extractRpcErrorCode(error) ?? 'CROSSING_OBSERVATION_REFUSED',
+          message: 'Crossing observation was refused.' }, status);
+      }
+      throw new ServiceUnavailableException({ code: 'CROSSING_ACCEPTANCE_UNCONFIRMED',
+        message: 'Crossing acceptance could not be confirmed. Retry the same observation.' });
+    }
   }
 
   private withInternalToken<T extends InternalPayload>(

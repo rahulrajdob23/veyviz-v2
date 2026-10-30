@@ -1277,6 +1277,36 @@ describe('OidcGuard', () => {
     expect(request.user).toBeUndefined();
   });
 
+  it.each(['active', 'revoked', 'unavailable'])('checks the current machine certificate before crossing intake: %s', async (state) => {
+    process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    process.env.INGEST_API_BASE = 'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    await stubCatalogRealms();
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn() };
+    if (state === 'revoked') certificateStatus.assertServiceClientCertificateActive.mockRejectedValue(new Error('revoked'));
+    else certificateStatus.assertServiceClientCertificateActive.mockResolvedValue(['topology.ai_rule_measurements.ingest']);
+    const guard = new OidcGuard({ isRevoked: jest.fn() } as never,
+      { recordAuditEvent: jest.fn() } as never, { verifyAssertion: jest.fn() } as never,
+      (state === 'unavailable' ? undefined : certificateStatus) as never);
+    const request: Record<string, any> = { method: 'POST', url: '/api/topology/crossing-observations/v1',
+      headers: { host: 'ingest-staging.veyviz.com', 'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+        'x-client-cert-verified': 'SUCCESS', 'x-client-cert-fingerprint': 'AA:BB:CC',
+        'x-client-cert-tenant': 'tenant-a', 'x-client-cert-subject': 'CN=ai-worker,O=Veyviz' } };
+    const result = guard.canActivate(createContext(request) as never);
+    if (state !== 'active') {
+      await expect(result).rejects.toBeDefined();
+      expect(request.user).toBeUndefined();
+    } else {
+      await expect(result).resolves.toBe(true);
+      expect(request.user).toMatchObject({ sub: 'ai-worker', tenantId: 'tenant-a', principalType: 'client',
+        authnMethod: 'service-client-mtls', permissions: ['topology.ai_rule_measurements.ingest'] });
+    }
+    if (state === 'unavailable') expect(certificateStatus.assertServiceClientCertificateActive).not.toHaveBeenCalled();
+    else expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith(
+      'tenant-a', 'ai-worker', 'aabbcc', false);
+  });
+
   it('accepts AI synchronization reports through the trusted service-client mTLS ingress', async () => {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     process.env.INGEST_API_BASE =

@@ -1423,6 +1423,16 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       ],
       session ? { session } : undefined,
     );
+    const published = await this.calibrationModel.findOne({
+      tenantId: camera.tenantId, registryId: camera.id, calibrationVersion: { $exists: true },
+    }).session(session ?? null).sort({ calibrationVersion: -1 }).lean<CameraCalibrationEntity>().exec();
+    if (published?.status === 'published' && published.calibrationVersion === calibrationVersion) {
+      // Binding-only edits must reach AI sync in the same commit as the issued projection.
+      // A complete publication inserts its new calibration later and emits its own upsert.
+      await this.outbox.appendCameraCalibrationUpsert(session, camera.tenantId, {
+        ...published, measurementConfigProjection: projection,
+      });
+    }
     return projection;
   }
 

@@ -12,6 +12,10 @@ import {
   CanonicalCameraMeasurementFrameV2Schema,
   type CanonicalCameraMeasurementFrameV2,
 } from '@veyviz/shared/dist/domain/measurement-v2';
+import {
+  ExactCrossingObservationV1Schema,
+  type ExactCrossingObservationV1,
+} from '@veyviz/shared/dist/domain/exact-crossing-observation';
 import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
@@ -46,5 +50,16 @@ export class AiRuleMeasurementsController {
     @Req() request: Request & { user?: RequestUser },
   ) {
     return this.measurements.ingestFrame(tenantId, body, request.user);
+  }
+
+  @Post('crossing-observations/v1')
+  @ApiOperation({ summary: 'Durably ingest a published line crossing and its processing progress' })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestCrossingObservation(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(ExactCrossingObservationV1Schema)) body: ExactCrossingObservationV1,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.measurements.ingestCrossingObservation(tenantId, body, request.user);
   }
 }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mongo, type Connection } from 'mongoose';
 import {
   ExactCrossingLedger,
+  ExactCrossingError,
   type CrossingInput,
   type CrossingLedgerLimits,
   type CrossingWriterAccess,
@@ -17,7 +18,36 @@ export type CrossingProgressInput = {
     completeThrough: string;
     unknownIntervals: { fromInclusive: string; toExclusive: string }[];
   };
+  issuedConfiguration?: {
+    calibrationVersion: number;
+    projectionSeq: number;
+    geometryId: string;
+    geometryRevisionId: string;
+    measurementBindingId: string;
+    bindingRevisionId: string;
+    bindingHash: string;
+  };
 };
+
+class ConflictingCrossingProgressError extends ExactCrossingError {
+  constructor() { super('content_conflict'); this.message = 'Conflicting crossing progress'; }
+}
+
+const ISSUED_KEYS = ['calibrationVersion', 'projectionSeq', 'geometryId', 'geometryRevisionId',
+  'measurementBindingId', 'bindingRevisionId', 'bindingHash'].sort();
+function validIssuedConfiguration(value: unknown, event: CrossingInput, maxIdentityBytes: number): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return JSON.stringify(Object.keys(row).sort()) === JSON.stringify(ISSUED_KEYS) &&
+    ['calibrationVersion', 'projectionSeq'].every(key => {
+      const value = row[key]; return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+    }) &&
+    ['geometryId', 'geometryRevisionId', 'measurementBindingId', 'bindingRevisionId'].every(key => {
+      const value = row[key]; return typeof value === 'string' && value.length > 0 && value.trim() === value &&
+        Buffer.byteLength(value) <= maxIdentityBytes;
+    }) &&
+    row.geometryId === event.boundaryId && typeof row.bindingHash === 'string' && /^sha256:[0-9a-f]{64}$/.test(row.bindingHash);
+}
 type ProgressRow = CrossingInput & CrossingProgressInput & {
   _id: string;
   siteId: string;
@@ -158,8 +188,38 @@ export class MongoCrossingProgressStore {
       progress.unknownIntervals.some((gap) => {
         const from = instant(gap?.fromInclusive), to = instant(gap?.toExclusive);
         return from === null || to === null || from < start || to > through || from >= to;
-      })
+      }) ||
+      (input.issuedConfiguration !== undefined &&
+        !validIssuedConfiguration(input.issuedConfiguration, event, this.limits.maxIdentityBytes))
     ) throw new Error('Invalid crossing progress');
+  }
+
+  private content(event: CrossingInput, input: CrossingProgressInput, siteId: string) {
+    return { format: CROSSING_PROGRESS_VERSION, ...event, siteId,
+      observationSequence: input.observationSequence, progress: input.progress,
+      ...(input.issuedConfiguration === undefined ? {} : { issuedConfiguration: input.issuedConfiguration }) };
+  }
+
+  /** A known committed receipt survives later publication; no new event or configuration write occurs. */
+  async acceptedReplay(access: CrossingWriterAccess, event: CrossingInput, input: CrossingProgressInput): Promise<boolean> {
+    this.validate(event, input);
+    const _id = `${this.prefix(access)}:${String(input.observationSequence).padStart(16, '0')}`;
+    const prior = await this.collection.findOne({ _id }, {
+      readConcern: { level: 'majority' }, maxTimeMS: this.limits.queryTimeoutMs,
+    });
+    if (!prior) return false;
+    const { _id: savedId, format, digest, acceptedAt: _at, observationSequence, progress,
+      issuedConfiguration, siteId, ...savedEvent } = prior;
+    try {
+      this.validate(savedEvent, { observationSequence, progress, issuedConfiguration });
+      if (savedId !== _id || format !== CROSSING_PROGRESS_VERSION || !siteId || siteId.trim() !== siteId ||
+          digest !== hash(this.content(savedEvent, { observationSequence, progress, issuedConfiguration }, siteId)))
+        throw new Error('Invalid committed progress');
+    } catch { throw new ExactCrossingError('persistence_unavailable', true); }
+    if (digest !== hash(this.content(event, input, siteId))) throw new ConflictingCrossingProgressError();
+    if (!await this.ledger.verifyObservationReceipts(access, [savedEvent]))
+      throw new ExactCrossingError('persistence_unavailable', true);
+    return true;
   }
 
   async accept(
@@ -173,7 +233,7 @@ export class MongoCrossingProgressStore {
     if (!siteId || siteId !== siteId.trim()) throw new Error('Invalid crossing progress site');
     const { observationSequence } = input;
     const _id = `${this.prefix(access)}:${String(observationSequence).padStart(16, '0')}`;
-    const content = { format: CROSSING_PROGRESS_VERSION, ...event, siteId, ...input };
+    const content = this.content(event, input, siteId);
     const row: ProgressRow = {
       _id, ...content, format: CROSSING_PROGRESS_VERSION,
       digest: hash(content), acceptedAt: new Date(),
@@ -182,7 +242,7 @@ export class MongoCrossingProgressStore {
       { _id }, { session, maxTimeMS: this.limits.queryTimeoutMs },
     );
     if (prior) {
-      if (prior.digest !== row.digest) throw new Error('Conflicting crossing progress');
+      if (prior.digest !== row.digest) throw new ConflictingCrossingProgressError();
       return;
     }
     // Every sequence in this publisher scope writes one common transactional fence. Without
@@ -260,9 +320,13 @@ export class MongoCrossingProgressStore {
         instant(row.observedAt)! < through
       ) return null;
       through = instant(row.progress.completeThrough)!;
-      const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
+      const { _id, format, digest, acceptedAt, observationSequence, progress, issuedConfiguration, siteId: rowSiteId, ...event } = row;
+      if (!snapshot.integrity) {
+        try { this.validate(event, { observationSequence, progress, issuedConfiguration }); }
+        catch { snapshot.integrity = false; return null; }
+      }
       if (!snapshot.integrity &&
-        digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) {
+        digest !== hash(this.content(event, { observationSequence, progress, issuedConfiguration }, rowSiteId))) {
         snapshot.integrity = false;
         return null;
       }

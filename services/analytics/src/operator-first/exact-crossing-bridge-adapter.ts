@@ -1,5 +1,13 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
-import type { Connection } from 'mongoose';
+import type { Connection, ClientSession } from 'mongoose';
+import {
+  ExactCrossingObservationV1Schema,
+  type ExactCrossingObservationV1,
+  type ExactCrossingObservationReceiptV1,
+} from '@veyviz/shared/dist/domain/exact-crossing-observation';
+import { MeasurementConfigProjectionEntity } from '../models/measurement-v2.model';
+import { validateMeasurementProjection } from '../services/measurement-config-projection.service';
+import type { MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import {
   MongoCrossingProgressStore,
   type CrossingProgressInput,
@@ -23,7 +31,10 @@ export class ExactCrossingAdapterError extends Error {
       | 'activation_unavailable'
       | 'invalid_stamps'
       | 'invalid_item'
-      | 'unresolved_scope',
+      | 'unresolved_scope'
+      | 'configuration_unavailable'
+      | 'configuration_stale'
+      | 'configuration_invalid',
   ) {
     super(`Exact crossing adapter: ${code}`);
     this.name = 'ExactCrossingAdapterError';
@@ -89,6 +100,8 @@ type Stamps = {
   source_stream: string;
   source_message_id: string;
 };
+type PreparedCrossing = { access: CrossingWriterAccess; event: CrossingInput };
+type PreparedProgress = PreparedCrossing & { input: CrossingProgressInput };
 const STAMPS = [
   'publisher_id',
   'publisher_generation',
@@ -425,6 +438,7 @@ export class ExactCrossingBridgeAdapter {
     private readonly ledger: ExactCrossingLedger,
     private readonly config: ExactCrossingAdapterConfig,
     private readonly progress: MongoCrossingProgressStore,
+    private readonly connection?: Connection,
   ) {}
 
   static async initialize(
@@ -473,7 +487,7 @@ export class ExactCrossingBridgeAdapter {
         connection, config.ownerDatabaseName, ledger, config.limits,
       );
       if (config.contractVersion === 2) await progress.verifyReadiness();
-      return new ExactCrossingBridgeAdapter(ledger, config, progress);
+      return new ExactCrossingBridgeAdapter(ledger, config, progress, connection);
     } catch {
       return fail('activation_unavailable');
     }
@@ -517,8 +531,8 @@ export class ExactCrossingBridgeAdapter {
       !Number.isFinite(new Date(timestamp).getTime())
     )
       fail('invalid_item');
-    const prepared: Array<{ access: CrossingWriterAccess; event: CrossingInput }> = [];
-    const progressRows: Array<{ access: CrossingWriterAccess; event: CrossingInput; input: CrossingProgressInput }> = [];
+    const prepared: PreparedCrossing[] = [];
+    const progressRows: PreparedProgress[] = [];
     const keys = new Set<string>();
     const sourceEventIds = new Set<string>();
     for (const item of items) {
@@ -594,11 +608,118 @@ export class ExactCrossingBridgeAdapter {
         progressRows.push({ ...prepared[prepared.length - 1], input });
       }
     }
-    await this.ledger.acceptBatch(prepared, progressRows.length
+    await this.persist(prepared, progressRows, scope.siteId);
+  }
+
+  /** Machine identity comes from the authenticated owner command, never from HTTP body stamps. */
+  async acceptMachineObservation(
+    authority: { tenantId: string; publisherId: string },
+    input: unknown,
+  ): Promise<ExactCrossingObservationReceiptV1> {
+    const parsed = ExactCrossingObservationV1Schema.safeParse(input);
+    if (!parsed.success || this.config.contractVersion !== 2) fail('invalid_item');
+    const body = parsed.data;
+    if (!identifier(authority.tenantId, this.config.limits.maxIdentityBytes) ||
+        !identifier(authority.publisherId, this.config.limits.maxIdentityBytes)) fail('unresolved_scope');
+    const assignments = this.config.assignments.filter(row =>
+      row.tenantId === authority.tenantId && row.publisherId === authority.publisherId &&
+      row.canonicalCameraId === body.registryId && row.boundaryId === body.boundaryId &&
+      row.allowedContractVersions.includes(2));
+    if (assignments.length !== 1) fail('unresolved_scope');
+    const assignment = assignments[0];
+    // Topology derives exterior boundary identities from the published entrance-line geometry ID.
+    if (body.geometryId !== assignment.boundaryId) fail('unresolved_scope');
+    if (Date.parse(body.observedAt) > Date.now() + 120_000 ||
+        Date.parse(body.progress.completeThrough) > Date.now() + 120_000) fail('invalid_item');
+    const access: CrossingWriterAccess = {
+      tenantId: assignment.tenantId, publisherId: assignment.publisherId,
+      activeProducerGeneration: assignment.publisherGeneration,
+      allowedContractVersions: assignment.allowedContractVersions,
+      cameraId: assignment.canonicalCameraId, boundaryId: assignment.boundaryId,
+    };
+    const event: CrossingInput = {
+      tenantId: assignment.tenantId, publisherId: assignment.publisherId,
+      producerGeneration: assignment.publisherGeneration, contractVersion: 2,
+      eventFamily: 'crossing', sourceEventId: body.sourceEventId,
+      cameraId: assignment.canonicalCameraId, boundaryId: assignment.boundaryId,
+      observedAt: body.observedAt, entryDelta: body.entryDelta, exitDelta: body.exitDelta,
+    };
+    const progress: CrossingProgressInput = {
+      observationSequence: body.observationSequence, progress: body.progress,
+      issuedConfiguration: {
+        calibrationVersion: body.calibrationVersion, projectionSeq: body.projectionSeq,
+        geometryId: body.geometryId, geometryRevisionId: body.geometryRevisionId,
+        measurementBindingId: body.measurementBindingId, bindingRevisionId: body.bindingRevisionId,
+        bindingHash: body.bindingHash,
+      },
+    };
+    try { this.progress.validate(event, progress); } catch { fail('invalid_item'); }
+    const receipt: ExactCrossingObservationReceiptV1 = {
+      contractVersion: 'analytics.crossing-observation.receipt.v1', status: 'accepted',
+      sourceEventId: body.sourceEventId, registryId: body.registryId, boundaryId: body.boundaryId,
+      observationSequence: body.observationSequence, observedAt: body.observedAt,
+      completeThrough: body.progress.completeThrough,
+    };
+    if (await this.progress.acceptedReplay(access, event, progress)) return receipt;
+    let configurationRejection: ExactCrossingAdapterError | undefined;
+    try {
+      await this.persist([{ access, event }], [{ access, event, input: progress }], undefined,
+        async session => {
+          try { return await this.fenceMachineConfiguration(authority.tenantId, body, session); }
+          catch (error) {
+            if (error instanceof ExactCrossingAdapterError) configurationRejection = error;
+            throw error;
+          }
+        });
+    } catch (error) {
+      // The ledger aborts before this known owner rejection is translated for the public caller.
+      throw configurationRejection ?? error;
+    }
+    return receipt;
+  }
+
+  private async fenceMachineConfiguration(
+    tenantId: string, body: ExactCrossingObservationV1, session: ClientSession,
+  ): Promise<string> {
+    const model = this.connection?.models[MeasurementConfigProjectionEntity.name];
+    if (!model) fail('configuration_unavailable');
+    const row = await model.findOne({ tenantId, registryId: body.registryId }, null,
+      { session, maxTimeMS: this.config.limits.queryTimeoutMs }).lean().exec();
+    if (!row) fail('configuration_unavailable');
+    let projection: MeasurementConfigProjectionV2;
+    try { projection = validateMeasurementProjection(tenantId, row.projection); }
+    catch { return fail('configuration_invalid'); }
+    if (projection.registryId !== body.registryId || projection.calibrationVersion !== body.calibrationVersion ||
+        projection.projectionSeq !== body.projectionSeq || row.projectionSeq !== body.projectionSeq ||
+        row.calibrationVersion !== body.calibrationVersion) fail('configuration_stale');
+    const binding = projection.bindings.find(item => item.measurementBindingId === body.measurementBindingId);
+    const geometry = projection.geometries.find(item => item.geometryRevisionId === body.geometryRevisionId);
+    if (!binding || !geometry || !binding.enabled || !binding.currentAnalyticsEnabled ||
+        binding.measurementKind !== 'line_crossing' || binding.objectClass !== 'person' ||
+        !['entry_line', 'exit_line', 'passage_line'].includes(binding.intent) ||
+        binding.bindingRevisionId !== body.bindingRevisionId || binding.bindingHash !== body.bindingHash ||
+        binding.geometryId !== body.geometryId || geometry.geometryId !== body.geometryId ||
+        geometry.geometryType !== 'line' ||
+        projection.geometryRevisionIdByMeasurementBindingId[binding.measurementBindingId] !== body.geometryRevisionId)
+      fail('configuration_stale');
+    // This writes the same configuration fence as V2 frames and conflicts with concurrent publication.
+    const result = await model.updateOne({ _id: row._id, tenantId, registryId: body.registryId,
+      projectionSeq: body.projectionSeq, calibrationVersion: body.calibrationVersion },
+    { $inc: { executionFence: 1 } }, { session, maxTimeMS: this.config.limits.queryTimeoutMs });
+    if (result.matchedCount !== 1) fail('configuration_stale');
+    return projection.siteId;
+  }
+
+  private async persist(
+    prepared: PreparedCrossing[], progressRows: PreparedProgress[], siteId?: string,
+    fence?: (session: ClientSession) => Promise<string>,
+  ): Promise<void> {
+    await this.ledger.acceptBatch(prepared, progressRows.length || fence
       ? async (session) => {
+          const ownerSiteId = fence ? await fence(session) : siteId;
           for (const row of progressRows.sort((left, right) =>
             left.input.observationSequence - right.input.observationSequence))
-            await this.progress.accept(row.access, row.event, row.input, session, scope.siteId!);
+            await this.progress.accept(row.access, row.event, row.input, session, ownerSiteId!);
         }
       : undefined);
   }

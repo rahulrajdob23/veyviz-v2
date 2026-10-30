@@ -133,6 +133,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/topology/calibration-readiness',
   '/api/topology/ai-rule-measurements',
   '/api/topology/measurement-frames/v2',
+  '/api/topology/crossing-observations/v1',
   '/api/topology/ai-sync',
   '/api/live/rtsp-access',
   '/api/live/ai-sessions',
@@ -271,6 +272,9 @@ export class OidcGuard implements CanActivate {
     }
 
     if (this.isMtlsServiceClientPath(path, req.headers)) {
+      if (path === '/api/topology/crossing-observations/v1' && !this.certificateStatus) {
+        throw new UnauthorizedException('Current service client certificate status is required');
+      }
       const identity = resolveServiceClientMtlsIdentity(req.headers);
       const tenantId = identity.tenantId;
       const clientId = identity.clientId;

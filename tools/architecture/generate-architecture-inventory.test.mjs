@@ -335,17 +335,28 @@ test('resolves Gateway helper forwarding, local command choices, and typed comma
   );
 });
 
-test('resolves the actual V2 Gateway internal RPC sender without cataloging future declarations', async () => {
+test('resolves literal and shared-constant V2 Gateway RPC senders without cataloging future declarations', async () => {
   const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(
+    path.join(repoRoot, 'libs/contracts/src/measurement-v2-commands.ts'),
+    `export const MEASUREMENT_V2_INGEST_COMMANDS = {
+      submitCrossingObservation: 'analytics.crossing-observation.submit',
+      submitFuture: 'analytics.future-not-implemented',
+    } as const;\n`,
+  );
   await writeFileEnsured(
     path.join(repoRoot, 'services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'),
     `function ingest() { return sendNestTcpInternalRpc(this.analyticsClient, {
       command: 'analytics.measurement-frame.submit', tenantId, payload: body
     }); }
+    function crossing() { return sendNestTcpInternalRpc(this.analyticsClient, {
+      command: MEASUREMENT_V2_INGEST_COMMANDS.submitCrossingObservation, tenantId, payload: body
+    }); }
     const futureDeclaration = 'analytics.measurement-frame.batch.submit';\n`,
   );
   const inventory = await buildArchitectureInventory(repoRoot);
-  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('ai-rule-measurements.service.ts')).map(item => item.command), ['analytics.measurement-frame.submit']);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('ai-rule-measurements.service.ts')).map(item => item.command),
+    ['analytics.crossing-observation.submit', 'analytics.measurement-frame.submit']);
 });
 
 async function makeFixtureRepo() {

@@ -1,4 +1,5 @@
 import { TopologySyncService } from './topology-sync.service';
+import type { MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 
 const session = {
   withTransaction: jest.fn(async (operation: () => unknown) => operation()),
@@ -15,6 +16,112 @@ function createSortedLeanQuery<T>(value: T) {
     exec: jest.fn().mockResolvedValue(value),
   };
 }
+
+function issuedSnapshotFixture() {
+  const fixture = require('../../../../artifacts/workflow-recovery-20261001/execution/drawing/D07-retained-compiled-fixture.json');
+  const projection = { ...fixture.projection, projectionSeq: fixture.projection.projectionSeq + 1 };
+  const calibration = {
+    ...fixture.calibration,
+    ...fixture.calibration.audit,
+    measurementConfigProjection: fixture.projection,
+  };
+  const rows = [{ tenantId: projection.tenantId, registryId: projection.registryId,
+    calibrationVersion: projection.calibrationVersion, projectionSeq: projection.projectionSeq, projection }];
+  const aggregateQuery = createSortedLeanQuery(rows);
+  const projectionModel = { aggregate: jest.fn().mockReturnValue(aggregateQuery) };
+  const camera = { id: calibration.registryId, tenantId: calibration.tenantId, cameraId: calibration.cameraId,
+    agentId: calibration.agentId, siteId: calibration.siteId, name: 'Existing camera' };
+  const service = new TopologySyncService(
+    { find: () => createSortedLeanQuery([]) } as never,
+    { find: () => createSortedLeanQuery([]) } as never,
+    { find: () => createSortedLeanQuery([camera]) } as never,
+    { find: () => createSortedLeanQuery([calibration]) } as never,
+    { find: () => createSortedLeanQuery([]) } as never,
+    { db, findOne: () => createSortedLeanQuery({ seq: 42 }) } as never,
+    { find: () => createSortedLeanQuery([]) } as never,
+    projectionModel as never,
+  );
+  return { service, fixture, projection, calibration, camera, rows, projectionModel, aggregateQuery };
+}
+
+function snapshotProjection(snapshot: Awaited<ReturnType<TopologySyncService['getSnapshot']>>) {
+  return (snapshot.data.cameraCalibrations[0] as { measurementConfigProjection?: MeasurementConfigProjectionV2 })
+    .measurementConfigProjection;
+}
+
+describe('issued measurement snapshot', () => {
+  it('joins the latest durable projection in the snapshot session, preserving its issued identity on reread', async () => {
+    const h = issuedSnapshotFixture();
+    const first = await h.service.getSnapshot(h.projection.tenantId, true);
+    const second = await h.service.getSnapshot(h.projection.tenantId, true);
+    expect(snapshotProjection(first)).toEqual(h.projection);
+    expect(second.data.cameraCalibrations[0]).toEqual(first.data.cameraCalibrations[0]);
+    expect(first.data.nextCursor).toBe('42');
+    expect(h.projectionModel.aggregate).toHaveBeenCalledWith([
+      { $match: { tenantId: h.projection.tenantId, $or: [{ registryId: h.projection.registryId,
+        calibrationVersion: h.projection.calibrationVersion }] } },
+      { $sort: { registryId: 1, calibrationVersion: 1, projectionSeq: -1 } },
+      { $group: { _id: { registryId: '$registryId', calibrationVersion: '$calibrationVersion' }, row: { $first: '$$ROOT' } } },
+      { $replaceRoot: { newRoot: '$row' } },
+    ]);
+    expect(h.aggregateQuery.session).toHaveBeenCalledWith(session);
+    expect(h.calibration.measurementConfigProjection).toEqual(h.fixture.projection);
+  });
+
+  it('keeps legacy snapshots unchanged without reading measurement history', async () => {
+    const h = issuedSnapshotFixture();
+    const snapshot = await h.service.getSnapshot(h.projection.tenantId);
+    expect(snapshot.data.cameraCalibrations[0]).not.toHaveProperty('measurementConfigProjection');
+    expect(h.projectionModel.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('does not resurrect embedded configuration when no durable issued projection exists', async () => {
+    const h = issuedSnapshotFixture();
+    h.rows.splice(0);
+    const snapshot = await h.service.getSnapshot(h.projection.tenantId, true);
+    expect(snapshot.data.cameraCalibrations[0]).not.toHaveProperty('measurementConfigProjection');
+  });
+
+  it('does not expose a disabled calibration or its former issued configuration', async () => {
+    const h = issuedSnapshotFixture();
+    h.calibration.status = 'disabled';
+    const snapshot = await h.service.getSnapshot(h.projection.tenantId, true);
+    expect(snapshot.data.cameraCalibrations).toEqual([]);
+    expect(h.projectionModel.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('returns a durable withdrawal instead of the previous active binding set', async () => {
+    const h = issuedSnapshotFixture();
+    Object.assign(h.projection, { geometries: [], bindings: [], rules: [],
+      geometryRevisionIdByMeasurementBindingId: {}, geometryRevisionIdByRuleId: {} });
+    const snapshot = await h.service.getSnapshot(h.projection.tenantId, true);
+    expect(snapshotProjection(snapshot)).toEqual(h.projection);
+    expect(snapshotProjection(snapshot)?.bindings).toEqual([]);
+  });
+
+  it.each(['camera', 'site'])('withholds configuration if the current %s identity no longer matches the published calibration', async field => {
+    const h = issuedSnapshotFixture();
+    if (field === 'camera') h.camera.cameraId = 'replacement-camera';
+    else h.camera.siteId = 'replacement-site';
+    const snapshot = await h.service.getSnapshot(h.projection.tenantId, true);
+    expect(snapshotProjection(snapshot)).toBeUndefined();
+    expect(h.projectionModel.aggregate).not.toHaveBeenCalled();
+  });
+
+  it.each(['tenant', 'sequence', 'camera', 'site', 'calibration'])(
+    'fails closed for inconsistent %s provenance and releases the snapshot session', async (field) => {
+      const h = issuedSnapshotFixture();
+      if (field === 'tenant') h.rows[0].tenantId = 'another-tenant';
+      if (field === 'sequence') h.rows[0].projectionSeq += 1;
+      if (field === 'camera') h.projection.cameraId = 'another-camera';
+      if (field === 'site') h.projection.siteId = 'another-site';
+      if (field === 'calibration') h.projection.calibrationVersion += 1;
+      const closedBefore = session.endSession.mock.calls.length;
+      await expect(h.service.getSnapshot(h.fixture.projection.tenantId, true)).rejects.toThrow();
+      expect(session.endSession.mock.calls.length).toBe(closedBefore + 1);
+    },
+  );
+});
 
 describe('TopologySyncService', () => {
   it('builds a joined snapshot without internal-only camera fields', async () => {

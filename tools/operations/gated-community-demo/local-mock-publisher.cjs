@@ -54,12 +54,172 @@ function validateProjection(config, projection) {
   return binding;
 }
 
+function crossingBinding(config, projection) {
+  validateProjection(config, projection);
+  const bindings=projection.bindings.filter(b=>b.geometryId===config.doorId&&b.enabled&&
+    b.currentAnalyticsEnabled&&b.historyAnalyticsEnabled&&b.measurementKind==='line_crossing'&&
+    b.objectClass==='person'&&['entry_line','exit_line','passage_line'].includes(b.intent));
+  if(bindings.length!==1)fail('crossing_binding_missing_or_ambiguous');
+  const binding=bindings[0];
+  for(const name of ['tenantId','siteId','registryId','cameraId'])if(binding[name]!==config[name])fail('crossing_binding_scope_changed');
+  if(binding.calibrationVersion!==projection.calibrationVersion||!identifier(binding.measurementBindingId)||
+    !identifier(binding.bindingRevisionId)||!/^sha256:[a-f0-9]{64}$/.test(binding.bindingHash||''))fail('crossing_binding_revision_invalid');
+  const revision=projection.geometryRevisionIdByMeasurementBindingId?.[binding.measurementBindingId];
+  const geometries=projection.geometries?.filter(g=>g.geometryId===config.doorId&&g.geometryRevisionId===revision&&g.geometryType==='line')??[];
+  if(geometries.length!==1||!identifier(revision)||geometries[0].calibrationVersion!==projection.calibrationVersion)fail('crossing_geometry_revision_missing');
+  for(const name of ['tenantId','siteId','registryId','cameraId'])if(geometries[0][name]!==config[name])fail('crossing_geometry_scope_changed');
+  return {binding,geometry:geometries[0]};
+}
+
+function attachHttpCrossing(config,projection,state) {
+  const pending=state.pending;if(!pending)fail('pending_event_missing');
+  const {binding,geometry}=crossingBinding(config,projection);
+  const item=pending.footfall.data[0];
+  const body={contractVersion:'analytics.crossing-observation.v1',sourceEventId:item.sourceEventId,
+    registryId:config.registryId,boundaryId:config.doorId,geometryId:geometry.geometryId,
+    calibrationVersion:projection.calibrationVersion,projectionSeq:projection.projectionSeq,
+    measurementBindingId:binding.measurementBindingId,bindingRevisionId:binding.bindingRevisionId,
+    bindingHash:binding.bindingHash,geometryRevisionId:geometry.geometryRevisionId,
+    observedAt:pending.footfall.timestamp,entryDelta:item.in,exitDelta:item.out,
+    observationSequence:item.observationSequence,progress:structuredClone(item.progress)};
+  if(pending.crossing){if(pending.crossingPayloadHash!==sha(body)||sha(pending.crossing)!==pending.crossingPayloadHash)fail('pending_crossing_configuration_changed');}
+  else{pending.crossing=body;pending.crossingPayloadHash=sha(body);pending.crossingAcknowledged=false;}
+  return pending.crossing;
+}
+
+function validateCrossingReply(body,reply) {
+  const receipt=reply?.data;
+  if(receipt?.contractVersion!=='analytics.crossing-observation.receipt.v1'||receipt.status!=='accepted')fail('crossing_owner_rejected');
+  if(Object.keys(receipt).some(key=>!['contractVersion','status','sourceEventId','registryId','boundaryId','observationSequence','observedAt','completeThrough'].includes(key)))fail('crossing_response_invalid');
+  for(const key of ['sourceEventId','registryId','boundaryId','observationSequence','observedAt'])if(receipt[key]!==body[key])fail('crossing_acknowledgement_mismatch');
+  if(receipt.completeThrough!==body.progress.completeThrough)fail('crossing_acknowledgement_mismatch');
+  return receipt;
+}
+
+const unwrap=reply=>reply?.data??reply;
+const cursor=value=>typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&Number.isSafeInteger(Number(value));
+function validateAssociation(config,reply) {
+  const association=unwrap(reply);
+  if(!association||association.enabled!==true||association.tenantId!==config.tenantId||
+    association.serviceClientId!==config.publisherId||
+    (association.connectorAgentId!==undefined&&association.connectorAgentId!==config.agentId)||
+    !Number.isSafeInteger(association.associationVersion)||association.associationVersion<1)fail('sync_association_invalid');
+  return structuredClone(association);
+}
+function selectPublished(config,selected) {
+  const camera=selected?.camera,calibration=selected?.calibration;
+  if(!camera||camera.id!==config.registryId||camera.siteId!==config.siteId||camera.agentId!==config.agentId||
+    camera.cameraId!==config.cameraId||camera.permitted===false||!selected.site||selected.site.id!==config.siteId||
+    selected.site.status==='archived'||!calibration||calibration.status!=='published'||
+    calibration.registryId!==config.registryId||calibration.tenantId!==config.tenantId||calibration.siteId!==config.siteId||
+    calibration.cameraId!==config.cameraId||calibration.agentId!==config.agentId)fail('sync_published_camera_unavailable');
+  const projection=calibration.measurementConfigProjection;
+  const {geometry}=crossingBinding(config,projection);
+  const line=calibration.entranceLines?.filter(g=>g.id===config.doorId&&g.enabled);
+  if(line?.length!==1||projection.calibrationVersion!==calibration.calibrationVersion||
+    JSON.stringify(line[0].points)!==JSON.stringify(geometry.points))fail('sync_published_line_unavailable');
+  return projection;
+}
+function selectSnapshot(config,reply) {
+  const snapshot=unwrap(reply);
+  if(!cursor(snapshot?.nextCursor)||!Array.isArray(snapshot.cameras)||!Array.isArray(snapshot.cameraCalibrations)||!Array.isArray(snapshot.sites))fail('sync_snapshot_invalid');
+  const cameras=snapshot.cameras.filter(c=>c.id===config.registryId);
+  const calibrations=snapshot.cameraCalibrations.filter(c=>c.registryId===config.registryId);
+  const sites=snapshot.sites.filter(s=>s.id===config.siteId);
+  if(cameras.length!==1||calibrations.length!==1||sites.length!==1)fail('sync_target_missing_or_ambiguous');
+  const selected=structuredClone({camera:cameras[0],calibration:calibrations[0],site:sites[0]});
+  selectPublished(config,selected);
+  return {selected,cursor:snapshot.nextCursor};
+}
+function applyChanges(config,current,reply) {
+  const page=unwrap(reply);
+  if(!cursor(page?.nextCursor)||!Array.isArray(page.changes)||Number(page.nextCursor)<Number(current.cursor)||
+    (page.changes.length&&Number(page.nextCursor)<=Number(current.cursor)))fail('sync_changes_invalid');
+  const next=structuredClone(current);let previous=Number(current.cursor);
+  for(const change of page.changes){
+    if(!cursor(change.cursor)||Number(change.cursor)<=previous||Number(change.cursor)>Number(page.nextCursor))fail('sync_changes_invalid');
+    previous=Number(change.cursor);
+    if(change.entityType==='camera'&&change.entityId===config.registryId)next.selected.camera=change.payload??null;
+    if(change.entityType==='site'&&change.entityId===config.siteId)next.selected.site=change.payload??null;
+    if(change.entityType==='cameraCalibration'&&(change.payload?.registryId===config.registryId||
+      change.tombstone?.registryId===config.registryId||change.entityId===next.selected.calibration?.id))next.selected.calibration=change.payload??null;
+  }
+  next.cursor=page.nextCursor;
+  return {next,count:page.changes.length};
+}
+function validateSyncState(config,state) {
+  if(!state.sync)return;
+  const sync=state.sync;
+  validateAssociation(config,sync.association);
+  if(!cursor(sync.cursor)||sha(sync.projection)!==state.projectionHash||
+    sha(selectPublished(config,sync.selected))!==state.projectionHash||
+    sync.appliedBody?.cursor!==sync.cursor||sync.appliedBody?.revision!==sync.revision||
+    sync.appliedBody?.associationVersion!==sync.association.associationVersion||
+    sync.appliedBody?.tenantId!==sync.association.tenantId||sync.appliedBody?.serviceClientId!==sync.association.serviceClientId||
+    sync.appliedBody?.connectorAgentId!==(sync.association.connectorAgentId??sync.selected.camera.agentId)||
+    sync.appliedBody?.family!=='topology'||sync.appliedBody?.status!=='applied'||
+    typeof sync.appliedAcknowledged!=='boolean')fail('sync_durable_state_changed');
+}
+async function syncConfiguration(config,state,persist,request,now=Date.now()) {
+  validateSyncState(config,state);
+  const association=validateAssociation(config,await request('GET','/api/topology/ai-sync/association'));
+  const acknowledge=async()=>{
+    try{if(unwrap(await request('POST','/api/topology/ai-sync/applied',state.sync.appliedBody))?.accepted!==true)fail('sync_applied_acknowledgement_invalid');}
+    catch(error){if(error?.code==='sync_cursor_expired'){state.sync.forceSnapshot=true;persist(state);throw new PublisherError('sync_cursor_expired',true);}throw error;}
+    state.sync.appliedAcknowledged=true;persist(state);
+  };
+  let fetched;
+  if(state.sync&&!state.sync.forceSnapshot&&JSON.stringify(state.sync.association)===JSON.stringify(association)){
+    // Resolve an unknown applied outcome under its original revision before advancing the cursor.
+    if(!state.sync.appliedAcknowledged)await acknowledge();
+    fetched={selected:structuredClone(state.sync.selected),cursor:state.sync.cursor};
+    try{
+      for(let page=0;;page++){
+        if(page>=100)fail('sync_page_limit');
+        const result=applyChanges(config,fetched,await request('GET',`/api/topology/changes?after=${encodeURIComponent(fetched.cursor)}&limit=100&includeMeasurementConfig=true`));
+        fetched=result.next;if(result.count<100)break;
+      }
+    }catch(error){if(error?.code!=='sync_cursor_expired')throw error;fetched=selectSnapshot(config,await request('GET','/api/topology/snapshot?includeMeasurementConfig=true'));}
+  }else fetched=selectSnapshot(config,await request('GET','/api/topology/snapshot?includeMeasurementConfig=true'));
+  const projection=selectPublished(config,fetched.selected),projectionHash=sha(projection);
+  if(projectionHash!==state.projectionHash){
+    if(state.pending)fail('pending_configuration_change_requires_review');
+    if(state.projectionSeq!==undefined&&projection.projectionSeq<=state.projectionSeq)fail('sync_projection_regressed');
+    state.configurationHistory??=[];
+    if(state.configurationHistory.length>=32)fail('configuration_history_review_required');
+    state.configurationHistory.push({previousProjectionHash:state.projectionHash,projectionHash,projectionSeq:projection.projectionSeq,appliedAt:new Date(now).toISOString()});
+    state.projectionHash=projectionHash;state.projectionSeq=projection.projectionSeq;
+  }
+  const revision=`projection_${projection.calibrationVersion}_${projection.projectionSeq}_${projectionHash.slice(0,16)}`;
+  const appliedBody={tenantId:association.tenantId,serviceClientId:association.serviceClientId,
+    // An unbound HTTPS association uses the authenticated camera's routing context, not an MQTT identity.
+    connectorAgentId:association.connectorAgentId??fetched.selected.camera.agentId,associationVersion:association.associationVersion,
+    family:'topology',revision,cursor:fetched.cursor,status:'applied'};
+  state.sync={association,...fetched,projection:structuredClone(projection),revision,appliedBody,appliedAcknowledged:false,fetchedAt:new Date(now).toISOString()};
+  persist(state);
+  await acknowledge();
+  return projection;
+}
+function readinessReport(state,now=Date.now()) {
+  const at=new Date(now).toISOString();
+  const unknown=reason=>({state:'unknown',observedAt:null,staleAfterMs:30000,reason});
+  const ready=observedAt=>({state:'ready',observedAt,staleAfterMs:30000});
+  return {association:{...structuredClone(state.sync.association),
+    connectorAgentId:state.sync.association.connectorAgentId??state.sync.selected.camera.agentId},
+    connector:unknown('not_observed'),mqttSubscription:unknown('https_polling_only'),
+    localRelay:unknown('https_polling_only'),aiWorker:ready(at),
+    cameraInput:{state:'unavailable',observedAt:at,staleAfterMs:30000,reason:'simulated_source_without_physical_camera'},
+    appliedConfiguration:state.sync.appliedAcknowledged?ready(state.sync.fetchedAt):unknown('configuration_ack_pending'),
+    result:state.lastHttpResult?ready(state.lastHttpResult.observedAt):unknown('result_not_yet_accepted'),
+    evidence:unknown('playback_not_verified_by_publisher'),pendingJobs:0,effectiveMode:'https_fallback'};
+}
+
 function identity(config) {
   return sha([config.tenantId,config.siteId,config.registryId,config.publisherId,config.publisherGeneration,config.sourceStream,config.doorId,config.startAt,config.openingBalance]);
 }
 function initialState(config, projection, now = Date.now()) {
   if (Date.parse(config.startAt) > now) fail('baseline_in_future');
-  return {schemaVersion:1,identity:identity(config),projectionHash:sha(projection),sequence:0,measurementSequence:0,balance:config.openingBalance,
+  return {schemaVersion:1,identity:identity(config),projectionHash:sha(projection),projectionSeq:projection.projectionSeq,sequence:0,measurementSequence:0,balance:config.openingBalance,
     processedFrom:config.startAt,lastCompleteThrough:config.startAt,unknownIntervals:[],pending:null,
     expiresAt:new Date(Math.min(Date.parse(config.startAt) + 24 * 60 * 60 * 1000,config.expiresAt ? Date.parse(config.expiresAt) : Infinity)).toISOString()};
 }
@@ -69,6 +229,7 @@ function validateState(config, projection, state) {
       !Number.isSafeInteger(state.balance) || state.balance < 0 || !instant(state.lastCompleteThrough) ||
       !instant(state.expiresAt) || !Array.isArray(state.unknownIntervals)) fail('durable_state_changed');
   if (state.measurementSequence !== undefined && (!Number.isSafeInteger(state.measurementSequence) || state.measurementSequence < state.sequence)) fail('measurement_sequence_invalid');
+  if(state.projectionSeq!==undefined&&state.projectionSeq!==projection.projectionSeq)fail('durable_state_changed');
   if (state.recoveryHistory !== undefined && (!Array.isArray(state.recoveryHistory) || state.recoveryHistory.length > 32)) fail('recovery_history_invalid');
   if (state.pending && (state.pending.sequence !== state.sequence + 1 || !Number.isSafeInteger(state.pending.frame?.sequence) ||
       state.pending.frame?.eventId !== `${sourceInstance(config)}:occupancy:${state.pending.frame?.sequence}` ||
@@ -88,6 +249,10 @@ function validateState(config, projection, state) {
       prior=recovery.frame.sequence;
     }
   }
+  if(state.pending?.crossing&&(state.pending.crossingPayloadHash!==sha(state.pending.crossing)||
+    state.pending.crossing.sourceEventId!==state.pending.footfall.data[0].sourceEventId||
+    state.pending.crossing.observationSequence!==state.pending.sequence||state.pending.crossing.registryId!==config.registryId||
+    state.pending.crossing.boundaryId!==config.doorId))fail('pending_crossing_state_changed');
   return state;
 }
 function sourceInstance(config) { return `simulated-${sha([config.publisherId,config.publisherGeneration]).slice(0,32)}`; }
@@ -162,7 +327,7 @@ async function deliverPending(state, persist, transports, recoveryOptions) {
       continue;
     }
     const frame=replacement?.frame ?? pending.frame;
-    try { await transports.measurement(frame); }
+    try { pending.measurementReceipt=await transports.measurement(frame); }
     catch (error) {
       if (!staleMeasurement(error) || !recoveryOptions) throw error;
       if (replacement) replacement.rejectedAsStale=error.code;
@@ -173,12 +338,22 @@ async function deliverPending(state, persist, transports, recoveryOptions) {
     state.measurementSequence=Math.max(state.measurementSequence ?? state.sequence,frame.sequence);
     persist(state);
   }
-  if (!pending.redisAcknowledged) { await transports.crossing(pending.footfall); pending.redisAcknowledged = true; persist(state); }
+  const acknowledgement=pending.crossing?'crossingAcknowledged':'redisAcknowledged';
+  if (!pending[acknowledgement]) {
+    const receipt=await transports.crossing(pending.crossing??pending.footfall);
+    pending[acknowledgement]=true;
+    if(pending.crossing)pending.crossingReceipt=receipt;
+    persist(state);
+  }
   if (pending.recoveryFrames?.length) {
     if ((state.recoveryHistory?.length ?? 0) >= 32) fail('recovery_review_required');
     state.recoveryHistory ??= [];
     state.recoveryHistory.push(structuredClone(pending));
   }
+  if(pending.crossing)state.lastHttpResult={sourceEventId:pending.crossing.sourceEventId,
+    frameEventId:pending.acknowledgedFrameEventId,observationSequence:pending.sequence,
+    observedAt:pending.crossing.observedAt,completeThrough:pending.crossing.progress.completeThrough,
+    crossingReceipt:pending.crossingReceipt,measurementReceipt:pending.measurementReceipt};
   state.sequence = pending.sequence; state.balance = pending.value; state.lastCompleteThrough = pending.through; state.pending = null;
   persist(state);
   return pending;
@@ -252,27 +427,41 @@ function validateMeasurementReply(frame,reply) {
   if (reply?.data?.reason) fail(reasons.includes(reply.data.reason)?`measurement_${reply.data.reason}`:'measurement_owner_rejected');
   if (!['accepted','duplicate'].includes(reply?.data?.result)) fail('measurement_owner_rejected');
 }
-function measurementRequest(config, credentials, frame) {
-  const body = Buffer.from(JSON.stringify(frame));
+function machineRequest(config,credentials,method,apiPath,payload,requestImpl=https.request) {
+  const url=new URL(config.httpsEndpoint);
+  if(url.protocol!=='https:'||url.hostname!=='ingest-staging.veyviz.com'||url.port||url.username||url.password||
+    !['GET','POST'].includes(method)||!/^\/api\/topology\/(?:measurement-frames\/v2|crossing-observations\/v1|ai-sync\/(?:association|applied|readiness)|snapshot|changes)(?:\?[^#]*)?$/.test(apiPath))fail('machine_target_invalid');
+  url.pathname='/ingest-api'+apiPath.split('?')[0];url.search=apiPath.includes('?')?'?'+apiPath.split('?').slice(1).join('?'):'';
+  const body=payload===undefined?null:Buffer.from(JSON.stringify(payload));
+  const operation=apiPath.includes('crossing-observations')?'crossing':apiPath.includes('measurement-frames')?'measurement':'sync';
   return new Promise((resolve,reject) => {
-    const request = https.request(config.httpsEndpoint,{method:'POST',cert:credentials.cert,key:credentials.key,passphrase:credentials.passphrase,
-      rejectUnauthorized:true,minVersion:'TLSv1.2',headers:{'content-type':'application/json','content-length':body.length}},response => {
+    const request = requestImpl(url,{method,cert:credentials.cert,key:credentials.key,passphrase:credentials.passphrase,
+      rejectUnauthorized:true,minVersion:'TLSv1.2',headers:body?{'content-type':'application/json','content-length':body.length}:{}},response => {
       const chunks=[]; let length=0;
-      response.on('data',chunk=>{length+=chunk.length;if(length>65536){response.destroy();reject(new PublisherError('measurement_response_invalid'));}else chunks.push(chunk);});
+      const maximum=method==='GET'?16*1024*1024:65536;
+      response.on('data',chunk=>{length+=chunk.length;if(length>maximum){response.destroy();reject(new PublisherError(operation+'_response_invalid'));}else chunks.push(chunk);});
       response.on('error',reject);
       response.on('end',()=>{
         const status=response.statusCode;
-        if ([401,403].includes(status)) return reject(new PublisherError('measurement_authorization_rejected'));
-        if (status>=500 || status===429) return reject(new PublisherError('measurement_temporarily_unavailable',true));
-        if (status<200 || status>=300) return reject(new PublisherError('measurement_http_rejected'));
-        let reply; try { reply=JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reject(new PublisherError('measurement_response_invalid')); }
-        try { validateMeasurementReply(frame,reply); } catch(error) { return reject(error); }
-        resolve();
+        if(status===410&&(apiPath.startsWith('/api/topology/changes?')||apiPath==='/api/topology/ai-sync/applied'))return reject(new PublisherError('sync_cursor_expired'));
+        if ([401,403].includes(status)) return reject(new PublisherError(operation+'_authorization_rejected'));
+        if (status>=500 || status===429) return reject(new PublisherError(operation+'_temporarily_unavailable',true));
+        if (!Number.isInteger(status)||status<200 || status>=300) return reject(new PublisherError(operation+'_http_rejected'));
+        let reply; try { reply=JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reject(new PublisherError(operation+'_response_invalid')); }
+        resolve(reply);
       });
     });
-    request.setTimeout(20000,()=>request.destroy(new PublisherError('measurement_timeout',true)));
-    request.on('error',reject);request.end(body);
+    request.setTimeout(20000,()=>request.destroy(new PublisherError(operation+'_timeout',true)));
+    request.on('error',reject);request.end(body??undefined);
   });
+}
+async function measurementRequest(config,credentials,frame) {
+  const reply=await machineRequest(config,credentials,'POST','/api/topology/measurement-frames/v2',frame);
+  validateMeasurementReply(frame,reply);return reply.data;
+}
+async function crossingRequest(config,credentials,body) {
+  const reply=await machineRequest(config,credentials,'POST','/api/topology/crossing-observations/v1',body);
+  return validateCrossingReply(body,reply);
 }
 function acquireLock(file) {
   try { const fd=fs.openSync(file,'wx',0o600);fs.writeFileSync(fd,String(process.pid));fs.closeSync(fd); }
@@ -291,47 +480,62 @@ async function main() {
   const index=process.argv.indexOf('--config');
   if(index<0 || !process.argv[index+1]) fail('config_argument_required');
   const config=validateConfig(JSON.parse(fs.readFileSync(process.argv[index+1],'utf8')));
-  const projection=JSON.parse(fs.readFileSync(config.projectionPath,'utf8')); validateProjection(config,projection);
   if(process.argv.includes('--print-crossing-assignment')) { console.log(JSON.stringify(crossingAssignment(config),null,2));return; }
   const cert=fs.readFileSync(config.certificatePath),key=fs.readFileSync(config.encryptedKeyPath);
   if(!key.toString('utf8').includes('BEGIN ENCRYPTED PRIVATE KEY')) fail('encrypted_private_key_required');
   const certificate=new crypto.X509Certificate(cert);
   const passphrase=readDpapi(config.keyPassphraseDpapiPath).toString('utf8');
-  const password=readDpapi(config.redis.passwordDpapiPath).toString('utf8');
   const credentials={cert,key,passphrase};
-  const Redis=require(process.env.VEYVIZ_MOCK_IOREDIS_MODULE || 'ioredis');
-  const redis=new Redis({host:config.redis.host,port:config.redis.port,username:config.redis.username,password,db:config.redis.db,
-    tls:{servername:config.redis.host,ca:fs.readFileSync(config.redis.caCertificatePath),rejectUnauthorized:true,minVersion:'TLSv1.2'},
-    lazyConnect:true,enableOfflineQueue:false,retryStrategy:null,maxRetriesPerRequest:1,connectTimeout:15000,commandTimeout:20000});
-  redis.on('error',()=>{});
   fs.mkdirSync(path.dirname(config.statePath),{recursive:true});
   const release=acquireLock(config.statePath+'.lock');
   const resumed=fs.existsSync(config.statePath);
-  let state=resumed?validateState(config,projection,JSON.parse(fs.readFileSync(config.statePath,'utf8'))):initialState(config,projection);
+  const saved=resumed?JSON.parse(fs.readFileSync(config.statePath,'utf8')):null;
+  let projection=saved?.sync?.projection??JSON.parse(fs.readFileSync(config.projectionPath,'utf8'));
+  validateProjection(config,projection);
+  let state=resumed?validateState(config,projection,saved):initialState(config,projection);
+  state.projectionSeq??=projection.projectionSeq;
   state.expiresAt=new Date(Math.min(Date.parse(state.expiresAt),Date.parse(certificate.validTo))).toISOString();
   if(resumed) addGap(state,state.pending?.through || state.lastCompleteThrough,new Date().toISOString());
   writeState(config.statePath,state);
   let stopped=false;process.on('SIGINT',()=>{stopped=true;});process.on('SIGTERM',()=>{stopped=true;});
   const log=(kind,detail={})=>console.log(JSON.stringify({kind,label:LABEL,tenantId:config.tenantId,siteId:config.siteId,registryId:config.registryId,physicalCameraMeasurements:false,...detail}));
+  const persist=next=>writeState(config.statePath,next);
+  const request=(method,apiPath,body)=>machineRequest(config,credentials,method,apiPath,body);
+  const sleep=async milliseconds=>{
+    const deadline=Math.min(Date.now()+milliseconds,Date.parse(state.expiresAt));
+    while(!stopped&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,Math.min(250,deadline-Date.now())));
+  };
   try {
-    log('local-mock-started',{sequence:state.sequence,resumed,expiresAt:state.expiresAt});
+    log('local-mock-started',{sequence:state.sequence,resumed,expiresAt:state.expiresAt,transport:'machine_https',syncMode:'https_fallback',mqttVerified:false});
     while(!stopped && Date.now()<Date.parse(state.expiresAt)) {
-      if(sha(JSON.parse(fs.readFileSync(config.projectionPath,'utf8')))!==state.projectionHash) fail('issued_configuration_changed');
-      prepareTick(config,projection,state);writeState(config.statePath,state);
-      const delivered=await deliverWithRetryCycles(state,next=>writeState(config.statePath,next),{
+      try{
+        projection=await syncConfiguration(config,state,persist,request);
+      }catch(error){
+        const safe=classifyFailure(error);if(!safe.retryable)throw safe;
+        log('local-mock-sync-wait',{reason:safe.code,pendingRetained:!!state.pending});await sleep(5000);continue;
+      }
+      log('local-mock-sync-applied',{cursor:state.sync.cursor,projectionSeq:projection.projectionSeq,
+        calibrationVersion:projection.calibrationVersion,associationVersion:state.sync.association.associationVersion,
+        revision:state.sync.revision,mqttVerified:false});
+      prepareTick(config,projection,state);attachHttpCrossing(config,projection,state);persist(state);
+      const delivered=await deliverWithRetryCycles(state,persist,{
             measurement:frame=>measurementRequest(config,credentials,frame),
-            crossing:async body=>{if(redis.status==='wait'||redis.status==='end')await redis.connect();await redis.xadd(config.sourceStream,'*','json',JSON.stringify(body));},
-          },{config,projection},{stopped:()=>stopped,now:Date.now,log,sleep:async milliseconds=>{
-            const deadline=Math.min(Date.now()+milliseconds,Date.parse(state.expiresAt));
-            while(!stopped && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,Math.min(250,deadline-Date.now())));
-          }});
+            crossing:body=>crossingRequest(config,credentials,body),
+          },{config,projection},{stopped:()=>stopped,now:Date.now,log,sleep});
       if(delivered) log('local-mock-tick',{sequence:delivered.sequence,measurementSequence:state.measurementSequence,
-        recoveredFrames:delivered.recoveryFrames?.length ?? 0,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through});
+        recoveredFrames:delivered.recoveryFrames?.length ?? 0,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through,
+        transport:'machine_https',frameEventId:state.lastHttpResult.frameEventId,sourceEventId:state.lastHttpResult.sourceEventId,
+        crossingReceipt:state.lastHttpResult.crossingReceipt});
+      if(delivered){
+        try{if(unwrap(await request('POST','/api/topology/ai-sync/readiness',readinessReport(state)))?.accepted!==true)fail('sync_readiness_acknowledgement_invalid');}
+        catch(error){const safe=classifyFailure(error);if(!safe.retryable)throw safe;log('local-mock-readiness-delayed',{reason:safe.code});}
+      }
       const until=Math.min(Date.parse(delivered?.through ?? state.lastCompleteThrough)+10000,Date.parse(state.expiresAt));
       while(!stopped && Date.now()<until) await new Promise(resolve=>setTimeout(resolve,Math.min(250,until-Date.now())));
     }
     log('local-mock-stopped',{sequence:state.sequence,reason:stopped?'operator_signal':'publisher_or_certificate_expired',pendingRetained:!!state.pending});
-  } finally {redis.disconnect();release();}
+  } finally {release();}
 }
-module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
+module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance,
+  crossingBinding,attachHttpCrossing,validateCrossingReply,validateAssociation,selectSnapshot,applyChanges,validateSyncState,syncConfiguration,readinessReport,machineRequest};
 if(require.main===module) main().catch(error=>{const safe=classifyFailure(error);console.error(JSON.stringify({kind:'local-mock-failed',reason:safe.code,requiresOperatorReview:true,physicalCameraMeasurements:false}));process.exitCode=1;});
