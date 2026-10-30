@@ -169,8 +169,8 @@ const DASHBOARD_RUNTIME_DEPLOYMENTS=['analytics-service','api-gateway-alerts','a
 const SCOPED_TEMPLATE_NAMES=['templates/_helpers.tpl','templates/mongodb-index-migrations.yaml','templates/runtime-bundle-cost-cell.yaml','templates/runtime-bundle.yaml'];
 const dashboardRuntimeMode=a=>a.kind==='dashboard-runtime-configuration-update-v1';
 const currentApplicationFiveMode=a=>a.kind==='current-application-five-image-update-v1';
-const ANALYTICS_ONLY_SOURCE='ff33954c458a78d04dc4323ae9eca51f2718a0b7';
-const ANALYTICS_ONLY_PROVENANCE_SHA='2b9dc23078c407bd2b83efdd735be9d0d3f8de7213d016c4e91ab9d41be31a72';
+const ANALYTICS_ONLY_SOURCE='9dc953bc33c164ea7b35ac969f087c66a1346a0b';
+const ANALYTICS_ONLY_PROVENANCE_SHA='d3bbb2bd724befc0fecf52e0b615065e88aeb31cba70233ce4fed87f55919654';
 const ANALYTICS_ONLY_SLOTS=[{part:'manifest',kind:'Deployment',name:'analytics-service',container:'analytics-service',service:'analytics-service'}];
 const analyticsOnlyMode=a=>a.kind==='analytics-only-image-update-v1';
 const currentApplicationImageMode=a=>currentApplicationFiveMode(a)||analyticsOnlyMode(a);
@@ -183,7 +183,7 @@ function scopedRuntimeAdmission(a,now=Date.now()){
  assert(a.providerEffectsAuthorized===false&&a.sendAuthorized===false,'SCOPED_RUNTIME_PROVIDER_EFFECT_REFUSED');
  clock(a.expiresAt);clock(a.lease?.issuedAt);clock(a.lease?.expiresAt);same(Object.keys(a.lease).sort(),['owner','leaseId','exclusive','issuedAt','expiresAt'].sort(),'SCOPED_RUNTIME_LEASE_FIELDS');
  assert(a.lease.owner==='Root'&&a.lease.exclusive===true&&/^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/.test(a.lease.leaseId)&&a.lease.expiresAt===a.expiresAt&&Date.parse(a.lease.issuedAt)<=now&&Date.parse(a.expiresAt)>now&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)<=90*60000,'SCOPED_RUNTIME_FINITE_LEASE_REQUIRED');
- assert(Date.parse(a.expiresAt)<=Date.parse('2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
+ assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-30T10:45:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
  same(Object.keys(a.baseline).sort(),['valuesSha256','manifestSha256','hooksSha256','chartSha256'].sort(),'SCOPED_RUNTIME_BASELINE_FIELDS');for(const value of Object.values(a.baseline))assert.match(value,/^[a-f0-9]{64}$/,'SCOPED_RUNTIME_BASELINE_HASH');
  same(Object.keys(a.qualification).sort(),['buildId','sha256','sourceRevision','stepIds'].sort(),'SCOPED_RUNTIME_QUALIFICATION_FIELDS');assert.match(a.qualification.buildId,/^[a-f0-9-]{36}$/);assert.match(a.qualification.sha256,/^[a-f0-9]{64}$/);assert.match(a.qualification.sourceRevision,/^[a-f0-9]{40}$/);assert(Array.isArray(a.qualification.stepIds)&&a.qualification.stepIds.length>0&&new Set(a.qualification.stepIds).size===a.qualification.stepIds.length,'SCOPED_RUNTIME_QUALIFICATION_STEPS');
  same(Object.keys(a.retention).sort(),['publicKeySha256'],'SCOPED_RUNTIME_RETENTION_FIELDS');assert.match(a.retention.publicKeySha256,/^[a-f0-9]{64}$/);

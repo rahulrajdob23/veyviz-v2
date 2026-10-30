@@ -76,8 +76,8 @@ CURRENT_APPLICATION_FIVE_KIND = 'qualified-current-application-five-image-only-c
 CURRENT_APPLICATION_FIVE_EFFECT = 'current-application-five-image-only'
 ANALYTICS_ONLY_KIND = 'qualified-analytics-only-image-cloud-submission-v1'
 ANALYTICS_ONLY_EFFECT = 'analytics-only-image'
-ANALYTICS_ONLY_SOURCE = 'ff33954c458a78d04dc4323ae9eca51f2718a0b7'
-ANALYTICS_ONLY_PROVENANCE_SHA256 = '2b9dc23078c407bd2b83efdd735be9d0d3f8de7213d016c4e91ab9d41be31a72'
+ANALYTICS_ONLY_SOURCE = '9dc953bc33c164ea7b35ac969f087c66a1346a0b'
+ANALYTICS_ONLY_PROVENANCE_SHA256 = 'd3bbb2bd724befc0fecf52e0b615065e88aeb31cba70233ce4fed87f55919654'
 ANALYTICS_ONLY_SERVICES = ['analytics-service']
 ANALYTICS_ONLY_SLOTS = [{'part': 'manifest', 'kind': 'Deployment', 'name': 'analytics-service', 'container': 'analytics-service', 'service': 'analytics-service'}]
 SCOPED_RUNTIME_PROFILES = {
@@ -96,6 +96,7 @@ CURRENT_APPLICATION_FIVE_SLOTS = [
 SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
+ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 10, 45, 0, tzinfo=datetime.timezone.utc)
 SCOPED_TEMPLATE_NAMES = ['templates/_helpers.tpl', 'templates/runtime-bundle-cost-cell.yaml', 'templates/runtime-bundle.yaml', 'templates/mongodb-index-migrations.yaml']
 SCOPED_INDEX_EXPRESSION = '(include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled"))'
 SCOPED_INDEX_RETAINED_EXPRESSION = '(index (.Values.runtimePlaceholders | default dict) "analytics-exact-crossing-enabled")'
@@ -1460,7 +1461,7 @@ def validate_scoped_runtime(runtime, profile, repo):
     require(lease['expiresAt'] == runtime['expiresAt'], 'SCOPED_LEASE_EXPIRY_CHANGED')
     issued, complete = [datetime.datetime.fromisoformat(lease[k].replace('Z', '+00:00')) for k in ['issuedAt', 'expiresAt']]
     require(all(isinstance(lease[k], str) and lease[k].endswith('Z') for k in ['issuedAt', 'expiresAt']) and datetime.timedelta(0) < complete - issued <= datetime.timedelta(minutes=90), 'SCOPED_FINITE_LEASE_REQUIRED')
-    require(complete <= SCOPED_COMPLETE_NOT_AFTER, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED')
+    require(complete <= (ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else SCOPED_COMPLETE_NOT_AFTER), 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED')
     uids = runtime['controllerUids']
     require(type(uids) is dict and uids and all(re.fullmatch('(Deployment|StatefulSet|DaemonSet)/[^/]+', k) and isinstance(v, str) and v for k, v in uids.items()), 'SCOPED_COMPLETE_CONTROLLER_IDENTITIES_REQUIRED')
     require(type(runtime['retention']) is dict and set(runtime['retention']) == {'publicKeySha256'} and is_hash(runtime['retention']['publicKeySha256']), 'SCOPED_SEALED_RETENTION_KEY_REQUIRED')
@@ -1817,7 +1818,7 @@ def validate(inputs, admission, repo, now, run=command):
         dates.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')))
     issued, start, complete = dates
     minimum_reserve = datetime.timedelta(seconds=SCOPED_MINIMUM_RESERVE_SECONDS) if scoped_profile else datetime.timedelta(minutes=100 if workspace_image and admission['imageUpdate']['workspace']['phase'] == 'owners' else 65 if owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image else 160 if operator_image else 40)
-    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= SCOPED_COMPLETE_NOT_AFTER), 'BRIDGE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start and datetime.timedelta(0) < start - issued <= datetime.timedelta(minutes=29) and start < complete <= issued + datetime.timedelta(minutes=120 if workspace_image else 180 if operator_image and not (owner_summary_image or jpeg_image or bundle_image or gateway_image or web_image or alerts_image or topology_image or iam_image) else 90 if me_image or reports_image or operator_image or scoped_profile else 60) and complete - now >= minimum_reserve and (not scoped_profile or complete <= (ANALYTICS_ONLY_COMPLETE_NOT_AFTER if admission['kind'] == ANALYTICS_ONLY_KIND else SCOPED_COMPLETE_NOT_AFTER)), 'BRIDGE_FINITE_LEASE_REFUSED')
     qualification = admission.get('qualification', {})
     require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', qualification.get('buildId', '')) and is_hash(qualification.get('proofSha256')), 'BRIDGE_QUALIFICATION_BINDING_REQUIRED')
     proof_bytes = Path(qualification['proofPath']).read_bytes()

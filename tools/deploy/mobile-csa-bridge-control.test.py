@@ -3644,15 +3644,15 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = '''test "ff33954c458a78d04dc4323ae9eca51f2718a0b7" != "REQUIRED_SOURCE_REVISION"
+    ANALYTICS_PROVENANCE_SCRIPT = '''test "9dc953bc33c164ea7b35ac969f087c66a1346a0b" != "REQUIRED_SOURCE_REVISION"
 test "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"
 case "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in
   projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;
   *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;
 esac
 set -o pipefail
-git rev-parse HEAD | grep --fixed-strings --line-regexp 'ff33954c458a78d04dc4323ae9eca51f2718a0b7'
-git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '264570d11798a0ce7379a153a193d0bb190b4075'
+git rev-parse HEAD | grep --fixed-strings --line-regexp '9dc953bc33c164ea7b35ac969f087c66a1346a0b'
+git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp '3c99cca4fd5e52e79271fc91f156fe960f429ea5'
 printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038' 'cloudbuild.images.yaml' | sha256sum --check --strict
 '''
     def setUp(self):
@@ -3774,6 +3774,26 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
+    def test_analytics_renewal_keeps_other_profile_caps_and_finite_lease(self):
+        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 10, 45, 0, tzinfo=datetime.timezone.utc))
+        runtime = self.analytics_runtime()
+        runtime['lease']['issuedAt'] = '2026-10-30T09:16:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:00Z'
+        self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:01Z'
+        with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
+            control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:00Z'
+        runtime['lease']['issuedAt'] = '2026-10-30T09:14:00Z'
+        with self.assertRaisesRegex(ValueError, 'SCOPED_FINITE_LEASE_REQUIRED'):
+            control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
+        for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
+            other = self.runtime(dashboard)
+            other['lease']['issuedAt'] = '2026-10-30T09:16:00Z'
+            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T10:45:00Z'
+            with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
+                control.validate_scoped_runtime(other, profile, self.repo)
+
     def test_configuration_rejects_tenant_source_template_and_index_scope_changes(self):
         for mutate in [lambda c: c.update(tenantId='another-tenant'), lambda c: c['config']['assignments'][0].update(sourceStream='tenant:other:publisher:x'), lambda c: c['templates'].append(copy.deepcopy(c['templates'][0])), lambda c: c['templates'][0].update(sourceSha256='d' * 64), lambda c: c['settings'].update(streamEnabled='0')]:
             candidate = self.configuration()
@@ -3873,6 +3893,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five'), (False, 'analytics-only')]:
             analytics = profile == 'analytics-only'
             if analytics:
+                self.now = datetime.datetime(2026, 10, 30, 9, 20, 0, tzinfo=datetime.timezone.utc)
                 (self.repo / 'images.json').write_bytes(prepare.encoded(self.analytics_native()))
                 metadata = prepare.encoded({'revision': 227})
                 (baseline / 'release-metadata.before.json').write_bytes(metadata)
