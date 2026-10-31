@@ -105,7 +105,7 @@ ANALYTICS_ONLY_RESERVE_SECONDS = 720
 ANALYTICS_WEB_SOURCE = 'dc9a447df19388cd5a16510f9987604cd10f4324'
 ANALYTICS_WEB_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 3, 43, 0, tzinfo=datetime.timezone.utc)
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
-ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 3, 43, 0, tzinfo=datetime.timezone.utc)
+ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 4, 31, 40, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 9, 0, 0, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_SERVICES = ['web', 'api-gateway', 'reports-service']
 REPORT_MODEL_SLOTS = [
