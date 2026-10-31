@@ -8,6 +8,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
 const LABEL = 'SIMULATED LOCAL FEED';
+const POSITIVE_DEMO_TICKS = 6;
 const TARGET = Object.freeze({tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf-studio-cam-05',cameraId:'cam-05',agentId:'kgf-studio',zoneId:'kgf-studio-entrance'});
 const sha = value => crypto.createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 class PublisherError extends Error {
@@ -128,6 +129,15 @@ function prepareTick(config, projection, state, now = Date.now(), draws) {
   state.pending = {sequence,value,entries,exits,through,frame,footfall,payloadHash:sha([frame,footfall]),frameAcknowledged:false,redisAcknowledged:false};
   state.measurementSequence=measurementSequence;
   return state.pending;
+}
+function preparePositiveZeroHoldTick(config,projection,state,now,positiveAcknowledgements) {
+  const positive = positiveAcknowledgements < POSITIVE_DEMO_TICKS;
+  return prepareTick(config,projection,state,now,{entries:positive && state.balance===0?1:0,exits:positive?0:state.balance});
+}
+function publishingIntervalMs(config,binding) {
+  const freshness=binding.freshnessThresholdSeconds;
+  if(!Number.isSafeInteger(freshness) || freshness<1 || freshness>86400) fail('binding_freshness_invalid');
+  return Math.min((config.intervalSeconds ?? 10)*1000,freshness*500);
 }
 const staleMeasurement = error => ['measurement_stale_replay','measurement_replay_too_old'].includes(error?.code);
 function prepareRecoveryFrame(config,projection,state,now=Date.now()) {
@@ -291,9 +301,12 @@ async function main() {
   const index=process.argv.indexOf('--config');
   if(index<0 || !process.argv[index+1]) fail('config_argument_required');
   const config=validateConfig(JSON.parse(fs.readFileSync(process.argv[index+1],'utf8')));
-  const projection=JSON.parse(fs.readFileSync(config.projectionPath,'utf8')); validateProjection(config,projection);
+  const projection=JSON.parse(fs.readFileSync(config.projectionPath,'utf8')); const binding=validateProjection(config,projection);
   if(process.argv.includes('--print-crossing-assignment')) { console.log(JSON.stringify(crossingAssignment(config),null,2));return; }
   const zeroAndStop=process.argv.includes('--zero-and-stop');
+  const positiveZeroHold=process.argv.includes('--positive-zero-hold');
+  if(zeroAndStop && positiveZeroHold) fail('scenario_arguments_invalid');
+  const intervalMs=publishingIntervalMs(config,binding);
   const cert=fs.readFileSync(config.certificatePath),key=fs.readFileSync(config.encryptedKeyPath);
   if(!key.toString('utf8').includes('BEGIN ENCRYPTED PRIVATE KEY')) fail('encrypted_private_key_required');
   const certificate=new crypto.X509Certificate(cert);
@@ -312,13 +325,16 @@ async function main() {
   state.expiresAt=new Date(Math.min(Date.parse(state.expiresAt),Date.parse(certificate.validTo))).toISOString();
   if(resumed) addGap(state,state.pending?.through || state.lastCompleteThrough,new Date().toISOString());
   writeState(config.statePath,state);
-  let stopped=false,zeroComplete=false;process.on('SIGINT',()=>{stopped=true;});process.on('SIGTERM',()=>{stopped=true;});
+  let stopped=false,zeroComplete=false,positiveAcknowledgements=0;process.on('SIGINT',()=>{stopped=true;});process.on('SIGTERM',()=>{stopped=true;});
   const log=(kind,detail={})=>console.log(JSON.stringify({kind,label:LABEL,tenantId:config.tenantId,siteId:config.siteId,registryId:config.registryId,physicalCameraMeasurements:false,...detail}));
   try {
-    log('local-mock-started',{sequence:state.sequence,resumed,expiresAt:state.expiresAt});
+    log('local-mock-started',{sequence:state.sequence,resumed,expiresAt:state.expiresAt,intervalMs,
+      scenario:positiveZeroHold?'positive-zero-hold':zeroAndStop?'zero-and-stop':'normal'});
     while(!stopped && Date.now()<Date.parse(state.expiresAt)) {
       if(sha(JSON.parse(fs.readFileSync(config.projectionPath,'utf8')))!==state.projectionHash) fail('issued_configuration_changed');
-      prepareTick(config,projection,state,Date.now(),zeroAndStop?{entries:0,exits:state.balance}:undefined);writeState(config.statePath,state);
+      if(positiveZeroHold) preparePositiveZeroHoldTick(config,projection,state,Date.now(),positiveAcknowledgements);
+      else prepareTick(config,projection,state,Date.now(),zeroAndStop?{entries:0,exits:state.balance}:undefined);
+      writeState(config.statePath,state);
       const delivered=await deliverWithRetryCycles(state,next=>writeState(config.statePath,next),{
             measurement:frame=>measurementRequest(config,credentials,frame),
             crossing:async body=>{if(redis.status==='wait'||redis.status==='end')await redis.connect();await redis.xadd(config.sourceStream,'*','json',JSON.stringify(body));},
@@ -328,12 +344,13 @@ async function main() {
           }});
       if(delivered) log('local-mock-tick',{sequence:delivered.sequence,measurementSequence:state.measurementSequence,
         recoveredFrames:delivered.recoveryFrames?.length ?? 0,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through});
+      if(positiveZeroHold && delivered?.value>0 && positiveAcknowledgements<POSITIVE_DEMO_TICKS) positiveAcknowledgements++;
       if(zeroAndStop && delivered?.value===0){zeroComplete=true;break;}
-      const until=Math.min(Date.parse(delivered?.through ?? state.lastCompleteThrough)+10000,Date.parse(state.expiresAt));
+      const until=Math.min(Date.parse(delivered?.through ?? state.lastCompleteThrough)+intervalMs,Date.parse(state.expiresAt));
       while(!stopped && Date.now()<until) await new Promise(resolve=>setTimeout(resolve,Math.min(250,until-Date.now())));
     }
     log('local-mock-stopped',{sequence:state.sequence,reason:zeroComplete?'zero_scenario_complete':stopped?'operator_signal':'publisher_or_certificate_expired',pendingRetained:!!state.pending});
   } finally {redis.disconnect();release();}
 }
-module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
+module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,preparePositiveZeroHoldTick,publishingIntervalMs,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
 if(require.main===module) main().catch(error=>{const safe=classifyFailure(error);console.error(JSON.stringify({kind:'local-mock-failed',reason:safe.code,requiresOperatorReview:true,physicalCameraMeasurements:false}));process.exitCode=1;});

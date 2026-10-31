@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap}=require('./local-mock-publisher.cjs');
+const {PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,preparePositiveZeroHoldTick,publishingIntervalMs,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap}=require('./local-mock-publisher.cjs');
 const start='2026-10-29T12:00:00.000Z';
 const config=()=>({tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf-studio-cam-05',cameraId:'cam-05',agentId:'kgf-studio',zoneId:'kgf-studio-entrance',
   publisherId:'local-mock',publisherGeneration:'gen_mock',doorId:'gated-dashboard-demo-door',sourceStream:'tenant:gated-community:publisher:redis_mock:analytics:footfall',
@@ -11,7 +11,7 @@ const config=()=>({tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf
 const projection=()=>({tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf-studio-cam-05',cameraId:'cam-05',calibrationVersion:1,projectionSeq:3,rules:[],
   bindings:[{tenantId:'gated-community',siteId:'aluva-ekm',registryId:'kgf-studio-cam-05',cameraId:'cam-05',calibrationVersion:1,geometryId:'gated-dashboard-demo-area',
     measurementBindingId:'gated-dashboard-demo-occupancy',bindingRevisionId:'binding-v3',bindingHash:'sha256:'+'a'.repeat(64),enabled:true,currentAnalyticsEnabled:true,historyAnalyticsEnabled:true,
-    measurementKind:'occupancy',objectClass:'person',intent:'count_zone'}]});
+    measurementKind:'occupancy',objectClass:'person',intent:'count_zone',freshnessThresholdSeconds:30}]});
 
 test('fixed staging tenant/camera, protected paths and transport authorities cannot drift',()=>{
   validateConfig(config());
@@ -77,6 +77,78 @@ test('a controlled zero drains the existing simulated balance through normal ack
   await deliverPending(s,()=>{},{measurement:async()=>{},crossing:async()=>{}});
   assert.equal(s.balance,0);assert.equal(s.sequence,2);assert.equal(s.pending,null);
   assert.equal(s.lastCompleteThrough,zero.through);
+});
+
+test('positive-to-zero demo keeps both surfaces at zero for over five minutes in one continuous run',async()=>{
+  const c={...config(),openingBalance:0},p=projection(),s=initialState(c,p,Date.parse(start));
+  addGap(s,start,new Date(Date.parse(start)+5000).toISOString());
+  const retainedGaps=structuredClone(s.unknownIntervals),frames=[],crossings=[];
+  const transport={measurement:async frame=>frames.push(structuredClone(frame)),crossing:async body=>crossings.push(structuredClone(body))};
+  let positiveAcknowledgements=0;
+  for(let tick=1;tick<=43;tick++){
+    const pending=preparePositiveZeroHoldTick(c,p,s,Date.parse(start)+tick*10000,positiveAcknowledgements);
+    assert.equal(s.sequence,tick-1);
+    assert.equal(pending.frame.observations[0].occupancy,pending.value);
+    const delivered=await deliverPending(s,()=>{},transport);
+    if(delivered.value>0 && positiveAcknowledgements<6)positiveAcknowledgements++;
+    assert.equal(s.balance,tick<=6?1:0);
+    assert.deepEqual(s.unknownIntervals,retainedGaps);
+  }
+  assert.deepEqual(frames.map(frame=>frame.observations[0].occupancy),[...Array(6).fill(1),...Array(37).fill(0)]);
+  assert.equal(crossings.reduce((sum,body)=>sum+body.data[0].in,0),1);
+  assert.equal(crossings.reduce((sum,body)=>sum+body.data[0].out,0),1);
+  assert.equal(new Set(frames.map(frame=>frame.eventId)).size,43);
+  assert.equal(new Set(crossings.map(body=>body.data[0].sourceEventId)).size,43);
+  for(let index=0;index<crossings.length;index++){
+    const body=crossings[index],item=body.data[0];
+    assert.equal(item.observationSequence,index+1);
+    assert.equal(item.progress.processedFrom,start);
+    assert.deepEqual(item.progress.unknownIntervals,retainedGaps);
+    assert.equal(Date.parse(body.timestamp)+1,Date.parse(item.progress.completeThrough));
+    if(index)assert.equal(Date.parse(item.progress.completeThrough)-Date.parse(crossings[index-1].data[0].progress.completeThrough),10000);
+  }
+  assert.ok(Date.parse(frames.at(-1).occurredAt)-Date.parse(frames[6].occurredAt)>300000);
+  assert.equal(s.sequence,43);assert.equal(s.pending,null);assert.equal(s.balance,0);
+});
+
+test('positive-to-zero transition preserves its exact pending WAL through a lost crossing acknowledgement',async()=>{
+  const c={...config(),openingBalance:290},p=projection(),s=initialState(c,p,Date.parse(start));
+  let measurements=0,crossingCalls=0;
+  const accepted=new Map();
+  const transport={measurement:async()=>{measurements++;},crossing:async body=>{
+    const id=body.data[0].sourceEventId;
+    if(accepted.has(id))assert.deepEqual(accepted.get(id),body);else accepted.set(id,structuredClone(body));
+    if(++crossingCalls===7)throw new PublisherError('transport_interrupted',true);
+  }};
+  for(let tick=1;tick<=6;tick++){
+    preparePositiveZeroHoldTick(c,p,s,Date.parse(start)+tick*10000,tick-1);
+    await deliverPending(s,()=>{},transport);
+  }
+  const zero=structuredClone(preparePositiveZeroHoldTick(c,p,s,Date.parse(start)+70000,6));
+  await assert.rejects(deliverPending(s,()=>{},transport),{code:'transport_interrupted'});
+  assert.equal(s.sequence,6);assert.equal(s.balance,290);assert.equal(s.pending.frameAcknowledged,true);
+  assert.equal(preparePositiveZeroHoldTick(c,p,s,Date.parse(start)+80000,0),s.pending);
+  assert.deepEqual(s.pending.frame,zero.frame);assert.deepEqual(s.pending.footfall,zero.footfall);
+  const resumed=structuredClone(s);
+  await deliverPending(resumed,()=>{},{measurement:async()=>{throw new Error('already acknowledged');},crossing:async()=>{}});
+  const firstPositive=preparePositiveZeroHoldTick(c,p,resumed,Date.parse(start)+90000,0);
+  assert.equal(firstPositive.value,1);assert.equal(firstPositive.entries,1);assert.equal(firstPositive.exits,0);
+  await deliverPending(s,()=>{},transport);
+  assert.equal(measurements,7);assert.equal(accepted.size,7);assert.equal(crossingCalls,8);
+  assert.equal(s.sequence,7);assert.equal(s.balance,0);assert.equal(s.pending,null);
+  const hold=preparePositiveZeroHoldTick(c,p,s,Date.parse(start)+90000,6);
+  assert.equal(hold.value,0);assert.equal(hold.entries,0);assert.equal(hold.exits,0);
+  assert.equal(hold.sequence,8);assert.deepEqual(hold.footfall.data[0].progress.unknownIntervals,[]);
+});
+
+test('publishing cadence follows the issued freshness threshold without extending it',()=>{
+  const c=config(),binding=projection().bindings[0];
+  assert.equal(publishingIntervalMs(c,binding),10000);
+  assert.equal(publishingIntervalMs(c,{...binding,freshnessThresholdSeconds:4}),2000);
+  assert.equal(publishingIntervalMs(c,{...binding,freshnessThresholdSeconds:1}),500);
+  for(const freshnessThresholdSeconds of [undefined,0,-1,1.5,86401,Infinity])
+    assert.throws(()=>publishingIntervalMs(c,{...binding,freshnessThresholdSeconds}),{code:'binding_freshness_invalid'});
+  assert.equal(binding.freshnessThresholdSeconds,30);
 });
 test('processing gaps persist cumulatively across resume and never become complete coverage',()=>{
   const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
