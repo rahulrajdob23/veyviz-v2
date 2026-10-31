@@ -31,7 +31,9 @@ describe('Measurement V2 analytics reads',()=>{
   it.each([0,300])('retains the recorded %s and time after freshness expires, including a new reader',async value=>{
     const {service,states,models,p}=fixture();
     const at=Date.parse('2026-09-06T07:00:00.000Z');
-    states[1].occurredAt=at;states[1].observation.occupancy=value;
+    const recorded=states[1].observation;
+    if(!('occupancy' in recorded))throw new Error('Expected the occupancy fixture');
+    states[1].occurredAt=at;recorded.occupancy=value;
     const readAt=at+Math.max(314_000,p.bindings[1].freshnessThresholdSeconds*1000+1);
     expect((await service.readCurrentAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd'))
       .toMatchObject({value:null,occurredAt:at});
@@ -39,7 +41,7 @@ describe('Measurement V2 analytics reads',()=>{
     const retained=(await cold.readLastRecordedAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd');
     expect(retained).toMatchObject({value,occurredAt:at,quality:'stale',
       bindingRevisionId:p.bindings[1].bindingRevisionId,bindingHash:p.bindings[1].bindingHash,projectionSeq:p.projectionSeq});
-    states[1].occurredAt=readAt;states[1].observation.occupancy=7;
+    states[1].occurredAt=readAt;recorded.occupancy=7;
     expect((await cold.readLastRecordedAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd'))
       .toMatchObject({value:7,occurredAt:readAt,quality:'good'});
   });
