@@ -102,8 +102,8 @@ CURRENT_APPLICATION_FIVE_SLOTS = [
 SCOPED_STAGING_ACCOUNT = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 SCOPED_MINIMUM_RESERVE_SECONDS = 4290
 ANALYTICS_ONLY_RESERVE_SECONDS = 720
-ANALYTICS_WEB_SOURCE = 'dc9a447df19388cd5a16510f9987604cd10f4324'
-ANALYTICS_WEB_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 3, 43, 0, tzinfo=datetime.timezone.utc)
+ANALYTICS_WEB_SOURCE = '7e999e2b97b8776e5433d1ba2fd23dfa13f3ba9b'
+ANALYTICS_WEB_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 15, 20, 46, tzinfo=datetime.timezone.utc)
 SCOPED_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 3, 44, 0, tzinfo=datetime.timezone.utc)
 ANALYTICS_ONLY_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 31, 10, 53, 46, tzinfo=datetime.timezone.utc)
 REPORT_MODEL_COMPLETE_NOT_AFTER = datetime.datetime(2026, 10, 30, 9, 0, 0, tzinfo=datetime.timezone.utc)
@@ -297,14 +297,19 @@ ANALYTICS_WEB_CHECK_SPECS = [
     'app/[locale]/analytics/camera-registry-access.spec.ts',
     'app/web-api/analytics/operator-facts/route.spec.ts',
     'lib/analytics-entry-flow.spec.ts', 'lib/recorded-crossing-activity.spec.ts',
+    'hooks/use-analytics-trends.spec.tsx', 'lib/operator-reading-cache.spec.ts',
+    'components/providers/authenticated-lifetime.spec.tsx',
+    'components/providers/authenticated-lifetime-locale.spec.tsx',
+    'components/providers/effective-access-provider.spec.ts',
+    'components/providers/effective-access-cache.spec.ts',
 ]
 ANALYTICS_WEB_CHECK_ARGS = [WEB_CHECK_ARGS[0], WEB_CHECK_ARGS[1]
     .replace(' --json --outputFile=', ' ' + ' '.join("'" + spec + "'" for spec in ANALYTICS_WEB_CHECK_SPECS) + ' --json --outputFile=')
-    .replace('r.numTotalTestSuites!==3', 'r.numTotalTestSuites!==12||r.numPassedTestSuites!==12||r.testResults.length!==12')
+    .replace('r.numTotalTestSuites!==3', 'r.numTotalTestSuites!==18||r.numPassedTestSuites!==18||r.testResults.length!==18')
     .replace('r.numPassedTests<20', 'r.numPassedTests<20||r.numPassedTests!==r.numTotalTests||!r.testResults.every(s=>s.assertionResults.length&&s.assertionResults.every(a=>a.status==="passed"))')]
 
 
-ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD = '( set -euo pipefail\ntest "dc9a447df19388cd5a16510f9987604cd10f4324" != "REQUIRED_COMMITTED_SOURCE_REVISION"\ntest "295b8dab00a7686d9d0a06d8fafaa19d4629596f" != "REQUIRED_COMMITTED_SOURCE_TREE"\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'dc9a447df19388cd5a16510f9987604cd10f4324\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'295b8dab00a7686d9d0a06d8fafaa19d4629596f\'\n) || exit 2\n'
+ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD = '( set -euo pipefail\ntest "7e999e2b97b8776e5433d1ba2fd23dfa13f3ba9b" != "REQUIRED_COMMITTED_SOURCE_REVISION"\ntest "704841d71b7282f218b26ef230c8dd84d58edf8b" != "REQUIRED_COMMITTED_SOURCE_TREE"\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'7e999e2b97b8776e5433d1ba2fd23dfa13f3ba9b\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'704841d71b7282f218b26ef230c8dd84d58edf8b\'\n) || exit 2\n'
 
 def validate_web_checks(native):
     if [s.get('id') for s in native.get('steps', [])] == priority_check_steps('web-inventory-consumer'):

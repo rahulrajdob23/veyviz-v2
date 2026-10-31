@@ -2080,7 +2080,7 @@ class WebImageBridgeTests(unittest.TestCase):
         guarded['source']['connectedRepository']['revision'] = control.ANALYTICS_WEB_SOURCE
         guarded['steps'][0]['args'] = [control.ANALYTICS_WEB_CHECK_ARGS[0], control.ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + control.ANALYTICS_WEB_CHECK_ARGS[1]]
         control.validate_web_checks(guarded)
-        for old, new in [('set -euo pipefail', 'set -eu'), (control.ANALYTICS_WEB_SOURCE, 'f' * 40), ('295b8dab00a7686d9d0a06d8fafaa19d4629596f', 'e' * 40), (') || exit 2', ') || true'), ('pnpm --filter @veyviz/contracts build', 'true')]:
+        for old, new in [('set -euo pipefail', 'set -eu'), (control.ANALYTICS_WEB_SOURCE, 'f' * 40), ('704841d71b7282f218b26ef230c8dd84d58edf8b', 'e' * 40), (') || exit 2', ') || true'), ('pnpm --filter @veyviz/contracts build', 'true')]:
             changed = copy.deepcopy(guarded)
             changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace(old, new)
             with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):

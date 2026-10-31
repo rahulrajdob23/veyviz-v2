@@ -178,8 +178,8 @@ const REPORT_MODEL_IMAGES={
  'reports-service':{imageSourceRevision:'e2151d3703ae41522888d00ab20ef1ce8f16613c',qualifiedBuildId:'f344ff55-7473-46ed-86ac-9feb1bc77712',toDigest:'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',qualifiedBuildSha256:'2e0e9bbf09603b259acea634c8ad004a6a3b48dc340ee78d38eab5447514689f',qualifiedStepIds:['verify-release-provenance','reports-buildx','reports-service'],qualifiedImageServices:['reports-service']},
 };
 function reportsModelImage(a,service){assert(reportsModelMode(a)&&Object.hasOwn(REPORT_MODEL_IMAGES,service),'REPORT_MODEL_CLOSED_SERVICE_REQUIRED');for(const [key,value]of Object.entries(REPORT_MODEL_IMAGES[service]))same(a.images[service][key],value,'REPORT_MODEL_CLOSED_IMAGE_TARGET_REQUIRED');return a.images[service];}
-const ANALYTICS_WEB_SOURCE='dc9a447df19388cd5a16510f9987604cd10f4324';
-const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-31T03:43:00Z';
+const ANALYTICS_WEB_SOURCE='7e999e2b97b8776e5433d1ba2fd23dfa13f3ba9b';
+const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-31T15:20:46Z';
 const analyticsWebMode=a=>webMode(a)&&a.images?.web?.imageSourceRevision===ANALYTICS_WEB_SOURCE;
 const ANALYTICS_ONLY_SOURCE="162024d8723727e7d5c604877a4e3a7e95cd206c";
 const ANALYTICS_ONLY_PROVENANCE_SHA="c305e73b2c5221595ca6c17bf6333705f2225d2ec35cdc0ef49f65de251b407e";
