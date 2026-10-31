@@ -1378,6 +1378,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       return;
     }
     setRefreshingDashboard(true);
+    estimateStream.refetch();
     void Promise.allSettled([
       Promise.resolve(refetchAgents()),
       Promise.resolve(refetchInventory()),
@@ -1389,6 +1390,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       setRefreshingDashboard(false);
     });
   }, [
+    estimateStream.refetch,
     refetchAgents,
     refetchAlertStats,
     refetchIncidentStats,

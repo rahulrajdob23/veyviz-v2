@@ -28,6 +28,40 @@ describe('Measurement V2 analytics reads',()=>{
     expect(new Set(rows.map(r=>r.id)).size).toBe(2);
     expect(rows.every(r=>r.bindingRevisionId&&r.bindingHash)).toBe(true);
   });
+  it.each([0,300])('retains the recorded %s and time after freshness expires, including a new reader',async value=>{
+    const {service,states,models,p}=fixture();
+    const at=Date.parse('2026-09-06T07:00:00.000Z');
+    states[1].occurredAt=at;states[1].observation.occupancy=value;
+    const readAt=at+Math.max(314_000,p.bindings[1].freshnessThresholdSeconds*1000+1);
+    expect((await service.readCurrentAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd'))
+      .toMatchObject({value:null,occurredAt:at});
+    const cold=new MeasurementV2Service({model:(name:string)=>models[name]} as never);
+    const retained=(await cold.readLastRecordedAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd');
+    expect(retained).toMatchObject({value,occurredAt:at,quality:'stale',
+      bindingRevisionId:p.bindings[1].bindingRevisionId,bindingHash:p.bindings[1].bindingHash,projectionSeq:p.projectionSeq});
+    states[1].occurredAt=readAt;states[1].observation.occupancy=7;
+    expect((await cold.readLastRecordedAnalytics('tenant-a',['resource-a'],readAt)).find(r=>r.measurementBindingId==='crowd'))
+      .toMatchObject({value:7,occurredAt:readAt,quality:'good'});
+  });
+  it.each([
+    ['old projection',{projectionSeq:0}],['wrong revision',{bindingRevisionId:'old'}],
+    ['wrong hash',{bindingHash:'sha256:wrong'}],['wrong tenant',{tenantId:'foreign'}],
+    ['wrong camera',{registryId:'foreign'}],['disabled stored visibility',{analyticsEnabled:false}],
+    ['future',{occurredAt:Date.parse('2026-09-07T07:00:00.000Z')}],
+    ['invalid time',{occurredAt:NaN}],['unscoped observation',{observation:{measurementKind:'occupancy',occupancy:99}}],
+  ])('never resurrects %s evidence as a last recorded value',async(_name,patch)=>{
+    const {service,states}=fixture();states[1].occurredAt=Date.parse('2026-09-06T07:00:00.000Z');Object.assign(states[1],patch);
+    expect((await service.readLastRecordedAnalytics('tenant-a',['resource-a'],Date.parse('2026-09-06T07:10:00.000Z')))
+      .find(r=>r.measurementBindingId==='crowd')?.value).toBeNull();
+  });
+  it('retains no values for disabled, withdrawn, foreign or analytics-OFF last-recorded sources',async()=>{
+    const {service,p}=fixture();p.bindings[0].enabled=false;p.bindings[1].currentAnalyticsEnabled=false;
+    expect((await service.readLastRecordedAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null&&!r.observation)).toBe(true);
+    expect(await service.readLastRecordedAnalytics('tenant-b',['resource-a'])).toEqual([]);
+    expect(await service.readLastRecordedAnalytics('tenant-a',['foreign-resource'])).toEqual([]);
+    p.bindings=[];
+    expect((await service.readLastRecordedAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null&&!r.enabled)).toBe(true);
+  });
   it.each([
     ['stale',{occurredAt:Date.now()-120_000}],['future',{occurredAt:Date.now()+180_000}],
     ['old projection',{projectionSeq:0}],['wrong revision',{bindingRevisionId:'old'}],
@@ -65,6 +99,7 @@ describe('Measurement V2 analytics reads',()=>{
     expect(models.MeasurementHistory.find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant-a',registryId:{$in:['resource-a']}}));
     process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
     expect((await service.readCurrentAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null)).toBe(true);
+    expect((await service.readLastRecordedAnalytics('tenant-a',['resource-a'])).every(r=>r.value===null)).toBe(true);
     expect(await collect(service.readAnalyticsHistory('tenant-a',['resource-a'],0,Date.now()))).toHaveLength(2);
   });
   it('bounds dashboard history by immutable site and canonical camera while preserving the original revision and zero',async()=>{

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
@@ -53,12 +53,14 @@ export function useDashboardStatsStream(
   siteId: string | null,
   historyRange: HistoryRange = { mode: 'rolling', durationMs: 60 * 60 * 1000 },
   sections: 'areas' | 'site-estimate-history' = 'areas',
-): State {
+): State & { refetch: () => void } {
   const scope = useAuthenticatedScope();
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const [state, setState] = useState<State>(EMPTY);
   const generationRef = useRef(0);
+  const refreshRef = useRef<(() => void) | null>(null);
+  const refetch = useCallback(() => refreshRef.current?.(), []);
   const historyMode = historyRange.mode;
   const fixedFrom = historyRange.mode === 'fixed' ? historyRange.from : null;
   const fixedTo = historyRange.mode === 'fixed' ? historyRange.to : null;
@@ -419,6 +421,14 @@ export function useDashboardStatsStream(
       };
       activeSocket.onerror = () => activeSocket.close();
     };
+    refreshRef.current = () => {
+      if (!isCurrent() || stopped) return;
+      ticketAbort?.abort();
+      resync();
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      void connect();
+    };
     void connect();
     return () => {
       disposed = true;
@@ -430,7 +440,7 @@ export function useDashboardStatsStream(
     };
   }, [scope, siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
 
-  return scope && state.scope === scope && state.siteId === siteId
+  const visibleState: State = scope && state.scope === scope && state.siteId === siteId
     ? state
     : {
         scope,
@@ -441,4 +451,5 @@ export function useDashboardStatsStream(
         hideFallback: false,
         estimateExpired: false,
       };
+  return { ...visibleState, refetch };
 }

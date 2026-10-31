@@ -37,14 +37,14 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
   private constructor(
     private readonly database: mongo.Db,
     private readonly queryTimeoutMs: number,
-    private readonly measurements: Pick<MeasurementV2Service, 'readCurrentAnalytics'>,
+    private readonly measurements: Pick<MeasurementV2Service, 'readLastRecordedAnalytics'>,
   ) {}
 
   static fromConnection(
     connection: Connection,
     expectedDatabaseName: string,
     queryTimeoutMs: number,
-    measurements: Pick<MeasurementV2Service, 'readCurrentAnalytics'> = new MeasurementV2Service(connection),
+    measurements: Pick<MeasurementV2Service, 'readLastRecordedAnalytics'> = new MeasurementV2Service(connection),
   ): MongoDirectAreaFactOwner {
     if (!Number.isSafeInteger(queryTimeoutMs) || queryTimeoutMs <= 0)
       throw new ExactCrossingError('invalid_input');
@@ -65,7 +65,7 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
         const key = JSON.stringify([target.tenantId, target.cameraId]);
         let pending = this.pendingMeasurements.get(key);
         if (!pending) {
-          pending = this.measurements.readCurrentAnalytics(target.tenantId, [target.cameraId])
+          pending = this.measurements.readLastRecordedAnalytics(target.tenantId, [target.cameraId])
             .finally(() => { this.pendingMeasurements.delete(key); });
           this.pendingMeasurements.set(key, pending);
         }
@@ -83,7 +83,7 @@ export class MongoDirectAreaFactOwner implements Pick<OperatorFactDataOwner, 'di
           typeof reading.occurredAt !== 'number' || !Number.isFinite(reading.occurredAt) ||
           (target.effectiveFrom && reading.occurredAt < Date.parse(target.effectiveFrom))) return null;
         return { ...target, value: reading.value, observedAt: new Date(reading.occurredAt).toISOString(),
-          quality: 'good', methodVersion: 'analytics.measurement-v2.direct-area.v1' };
+          quality: reading.quality ?? 'good', methodVersion: 'analytics.measurement-v2.direct-area.v1' };
       }
       const row = await this.database.collection<DirectAreaRow>('perimeters').findOne(
         {

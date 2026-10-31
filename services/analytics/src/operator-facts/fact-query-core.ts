@@ -280,9 +280,7 @@ export class FactQueryCore {
       methodVersion: reading.methodVersion,
       exactness: 'direct_observation',
     };
-    if (this.now() - observed > this.limits.directFreshnessMs || reading.quality === 'stale')
-      return empty('direct_reading_stale', 'stale', reading.observedAt, window, source);
-    if (reading.quality !== 'good')
+    if (reading.quality !== 'good' && reading.quality !== 'stale')
       return empty(
         `direct_reading_${reading.quality}`,
         reading.quality,
@@ -290,6 +288,9 @@ export class FactQueryCore {
         window,
         source,
       );
+    if (this.now() - observed > this.limits.directFreshnessMs || reading.quality === 'stale')
+      return this.fact(owner, scope, 'area_people_count', reading.value, 'direct_reading_stale',
+        'stale', reading.observedAt, window, source);
     return this.fact(
       owner,
       scope,
@@ -453,8 +454,8 @@ export class FactQueryCore {
   }
 
   /**
-   * Current reporting-day facts. The read boundary comes only from the service clock, so a
-   * browser timezone or caller-supplied timestamp cannot move a customer between reporting days.
+   * Current reporting-day facts, retaining an older qualified balance at its own reporting time.
+   * The service clock and source cutoff, never a browser timestamp, select those windows.
    */
   async currentCrossings(
     authority: FactReadAuthority,
@@ -546,6 +547,8 @@ export class FactQueryCore {
     }
     const approved = approval === null ? null : this.approval(approval, owner, set, window);
     let asOf = now;
+    let sourceStale = false;
+    let dayWithoutProgress: ReturnType<typeof unavailable> | undefined;
     if (this.ports.coverage.latest) {
       try {
         const cutoff = await this.ports.coverage.latest({
@@ -556,10 +559,19 @@ export class FactQueryCore {
           fromInclusive: window.startInclusive,
           toExclusive: now,
         });
-        if (!cutoff || instant(cutoff) <= instant(window.startInclusive) || instant(cutoff) > this.now())
+        if (!cutoff || instant(cutoff) > this.now())
           return unavailable('crossing_coverage_missing');
-        if (this.now() - instant(cutoff) > MAX_CURRENT_CROSSING_LAG_MS)
-          return unavailable('crossing_coverage_stale', 'stale');
+        sourceStale = this.now() - instant(cutoff) > MAX_CURRENT_CROSSING_LAG_MS;
+        if (instant(cutoff) <= instant(window.startInclusive)) {
+          dayWithoutProgress = unavailable('crossing_coverage_missing');
+          // Complete-through is exclusive: a cutoff at 07:00 still belongs to the prior window.
+          try {
+            window = businessWindowForInstant(new Date(instant(cutoff) - 1).toISOString(), owner.policy);
+          } catch {
+            return unavailable('business_window_unavailable');
+          }
+          sourceStale = true;
+        }
         asOf = cutoff;
       } catch {
         return unavailable('crossing_coverage_store_unavailable');
@@ -658,8 +670,14 @@ export class FactQueryCore {
       'crossing_coverage_time_invalid',
     );
     const latestMovement = await this.latestMovement(owner, set, range, window);
+    if (sourceStale) for (const fact of Object.values(latestMovement)) {
+      if (fact.status === 'available')
+        fact.quality = { state: 'stale', reason: 'crossing_coverage_stale' };
+    }
     if (exact.status === 'unavailable') {
-      const partial = { ...unavailable(exact.reason, exact.state), ...latestMovement };
+      const partial = { ...unavailable(exact.reason, exact.state), ...latestMovement,
+        ...(dayWithoutProgress ? { window: dayWithoutProgress.window,
+          entries: dayWithoutProgress.entries, exits: dayWithoutProgress.exits } : {}) };
       const baseline = approved?.openingBaseline;
       if (this.estimateReason(approved) || !baseline ||
         instant(baseline.asOf) < instant(window.startInclusive) ||
@@ -681,8 +699,8 @@ export class FactQueryCore {
         mallEstimate: this.fact(
           owner, mallScope, 'mall_occupancy_estimate',
           balance.status === 'available' ? balance.value : null,
-          balance.status === 'available' ? null : balance.reason,
-          balance.status === 'available' ? 'good' : 'unknown',
+          balance.status === 'available' ? sourceStale ? 'crossing_coverage_stale' : null : balance.reason,
+          balance.status === 'available' ? sourceStale ? 'stale' : 'good' : 'unknown',
           asOf, window,
           { perimeterOrBoundaryIds: set.assignments.map((assignment) => assignment.boundaryId),
             methodVersion: 'operator-facts.confirmed-exterior-balance.v1',
@@ -701,8 +719,8 @@ export class FactQueryCore {
       boundaryScope,
       'entry_crossings',
       totals.entryCrossings,
-      null,
-      'good',
+      sourceStale ? 'crossing_coverage_stale' : null,
+      sourceStale ? 'stale' : 'good',
       exact.observedAt,
       window,
       source,
@@ -712,8 +730,8 @@ export class FactQueryCore {
       boundaryScope,
       'exit_crossings',
       totals.exitCrossings,
-      null,
-      'good',
+      sourceStale ? 'crossing_coverage_stale' : null,
+      sourceStale ? 'stale' : 'good',
       exact.observedAt,
       window,
       source,
@@ -763,12 +781,15 @@ export class FactQueryCore {
         else reason = result.reason;
       }
     }
-    if (!reason) estimateState = 'good';
+    if (!reason) {
+      estimateState = sourceStale ? 'stale' : 'good';
+      if (sourceStale) reason = 'crossing_coverage_stale';
+    }
     return {
-      window,
+      window: dayWithoutProgress?.window ?? window,
       ...latestMovement,
-      entries: totalEntries,
-      exits: totalExits,
+      entries: dayWithoutProgress?.entries ?? totalEntries,
+      exits: dayWithoutProgress?.exits ?? totalExits,
       mallEstimate: this.fact(
         owner,
         mallScope,

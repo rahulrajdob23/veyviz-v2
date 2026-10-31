@@ -19,6 +19,7 @@ export type MeasurementAnalyticsReading = {
   bindingRevisionId?:string; bindingHash?:string; projectionSeq?:number; calibrationVersion?:number;
   enabled:boolean; currentAnalyticsEnabled:boolean; historyAnalyticsEnabled:boolean;
   value:number|null; occurredAt?:number; observation?:Record<string,unknown>; eventId?:string; freshnessThresholdSeconds?:number;
+  quality?:'good'|'stale';
 };
 export type MeasurementAnalyticsHistoryReading = Pick<MeasurementAnalyticsReading,
   'id'|'registryId'|'geometryId'|'measurementBindingId'|'measurementKind'|'objectClass'|'bindingRevisionId'|'bindingHash'|'eventId'> & {
@@ -103,6 +104,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Read only explicit camera scopes; alert-rule switches never suppress measurement bindings. */
   async readCurrentAnalytics(tenantId:string,registryIds:readonly string[],now=Date.now()):Promise<MeasurementAnalyticsReading[]> {
+    return this.readAnalytics(tenantId,registryIds,now,false);
+  }
+  /** An explicit owner read of the last valid observation, never a promise that it is current. */
+  async readLastRecordedAnalytics(tenantId:string,registryIds:readonly string[],now=Date.now()):Promise<MeasurementAnalyticsReading[]> {
+    return this.readAnalytics(tenantId,registryIds,now,true);
+  }
+  private async readAnalytics(tenantId:string,registryIds:readonly string[],now:number,includeLastRecorded:boolean):Promise<MeasurementAnalyticsReading[]> {
     if(!registryIds.length)return [];
     const configurations=await this.model(MeasurementConfigProjectionEntity.name).find({tenantId,registryId:{$in:registryIds}}).lean();
     const states=await this.model('MeasurementCurrentState').find({tenantId,registryId:{$in:registryIds}}).lean();
@@ -119,7 +127,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const current=owned.find(s=>s.measurementBindingId===binding.measurementBindingId&&s.geometryId===binding.geometryId&&s.measurementKind===binding.measurementKind);
         const exact=current?.projectionSeq===p.projectionSeq&&current.bindingRevisionId===binding.bindingRevisionId&&current.bindingHash===binding.bindingHash;
         const fresh=typeof current?.occurredAt==='number'&&current.occurredAt<=now+120_000&&now-current.occurredAt<=binding.freshnessThresholdSeconds*1000;
-        const visible=available&&binding.enabled&&binding.currentAnalyticsEnabled&&current?.analyticsEnabled===true&&exact&&fresh;
+        const recorded=typeof current?.occurredAt==='number'&&Number.isFinite(current.occurredAt)&&current.occurredAt<=now;
+        const visible=available&&binding.enabled&&binding.currentAnalyticsEnabled&&current?.analyticsEnabled===true&&exact&&(includeLastRecorded?recorded:fresh);
         const stored=current?.observation;
         const observation=visible&&stored?.geometryId===binding.geometryId&&stored?.measurementKind===binding.measurementKind&&stored?.objectClass===binding.objectClass&&stored?.measurementBindingId===binding.measurementBindingId&&stored?.bindingRevisionId===binding.bindingRevisionId&&stored?.bindingHash===binding.bindingHash?stored as Record<string,unknown>:undefined;
         readings.push({
@@ -131,6 +140,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           freshnessThresholdSeconds:binding.freshnessThresholdSeconds,
           currentAnalyticsEnabled:binding.currentAnalyticsEnabled,historyAnalyticsEnabled:binding.historyAnalyticsEnabled,
           value:analyticsValue(observation),...(typeof current?.occurredAt==='number'?{occurredAt:current.occurredAt}:{}),...(observation?{observation}:{}),
+          ...(includeLastRecorded?{quality:fresh?'good' as const:'stale' as const}:{}),
         });
       }
       // Withdrawn bindings retain an unavailable identity, never fall back to a legacy current value.

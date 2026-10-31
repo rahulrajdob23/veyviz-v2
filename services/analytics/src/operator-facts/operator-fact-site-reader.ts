@@ -66,9 +66,11 @@ export class OperatorFactSiteReader {
   async current(
     input: OperatorFactCurrentRequest,
     coverage?: FactQueryPorts['coverage'],
+    readContext?: { ownerSnapshot: OperatorFactOwnerSnapshot; includeAreas?: false },
   ): Promise<OperatorSiteFactSnapshot> {
     const request = this.request(input);
-    const ownerSnapshot = await this.configurationOwner.read(request);
+    // Internal history context is loaded by the owner, never accepted through HTTP/RPC input.
+    const ownerSnapshot = readContext?.ownerSnapshot ?? await this.configurationOwner.read(request);
     if (!ownerSnapshot || !sameTarget(ownerSnapshot, request)) {
       throw new Error('Operator fact owner returned a mismatched customer or site');
     }
@@ -127,7 +129,7 @@ export class OperatorFactSiteReader {
       this.limits,
       this.clock,
     );
-    const areaFacts = await Promise.all(
+    const areaFacts = readContext?.includeAreas === false ? [] : await Promise.all(
       authority.areas.map((area) =>
         core.directArea(authority, {
           tenantId: authority.tenantId,

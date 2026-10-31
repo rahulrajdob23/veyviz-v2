@@ -245,16 +245,84 @@ describe('pure operator fact query core', () => {
     expect(s.totals).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toExclusive: cutoff }));
   });
 
-  it('withholds current balance when every entrance stopped progressing', async () => {
+  it.each([0,300])('retains a qualified balance %s at the old source cutoff after entrances stop', async value => {
     const readAt = new Date('2026-09-06T07:10:00.000Z');
-    const s = setup(authority(), () => readAt, limits, [], '2026-09-06T07:04:00.000Z');
+    const cutoff='2026-09-06T07:04:00.000Z';
+    const s = setup(authority(), () => readAt, limits, [], cutoff);
+    s.totals.mockResolvedValue({acceptedEvents:0,entryCrossings:0,exitCrossings:0});
+    s.latestCrossing.mockResolvedValue(null);
     const result = await s.core.currentCrossings(s.owner, targetWithBoundary(), {
       ...approval(s.owner),
-      openingBaseline: { value: 10, asOf: '2026-09-06T07:00:00.000Z' },
+      openingBaseline: { value, asOf: '2026-09-06T07:00:00.000Z' },
     });
-    expect(result.mallEstimate).toMatchObject({ status: 'unavailable', value: null,
-      reason: 'crossing_coverage_stale' });
+    expect(OperatorFactSchema.parse(result.mallEstimate)).toMatchObject({status:'available',value,observedAt:cutoff,
+      quality:{state:'stale',reason:'crossing_coverage_stale'},source:{exactness:'exact_post_cutover'}});
+    expect(result.entries).toMatchObject({status:'available',value:0,observedAt:cutoff,quality:{state:'stale'}});
+    expect(s.totals).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({toExclusive:cutoff}));
+  });
+  it('keeps stale post-start balance separate from missing day coverage and preserves recorded movement zero',async()=>{
+    const cutoff='2026-09-06T07:04:00.000Z',baselineAt='2026-09-06T07:00:20.000Z';
+    const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'),limits,[],cutoff);
+    const original=s.coverage.getMockImplementation()!;
+    s.coverage.mockImplementation(async range=>range.fromInclusive<baselineAt?null:original(range));
+    s.latestCrossing.mockImplementation(async range=>({range,observedAt:'2026-09-06T07:03:00.000Z',
+      entryDelta:0,exitDelta:1,methodVersion:'operator-first.exact-crossing.v2'}));
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),{
+      ...approval(s.owner),openingBaseline:{value:10,asOf:baselineAt},
+    });
+    expect(result.mallEstimate).toMatchObject({status:'available',value:12,observedAt:cutoff,quality:{state:'stale'}});
+    unavailable(result.entries,'crossing_coverage_missing');
+    expect(result.latestEntries).toMatchObject({status:'available',value:0,quality:{state:'stale'}});
+  });
+  it('does not substitute an unqualified or unauthorized balance merely because the cutoff is stale',async()=>{
+    const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'),limits,[],'2026-09-06T07:04:00.000Z');
+    s.coverage.mockResolvedValue(null);
+    const approved={...approval(s.owner),openingBaseline:{value:10,asOf:'2026-09-06T07:00:00.000Z'}};
+    unavailable((await s.core.currentCrossings(s.owner,targetWithBoundary(),approved)).mallEstimate,'crossing_coverage_missing');
+    await expect(s.core.currentCrossings(s.owner,targetWithBoundary(),{...approved,tenantId:'foreign'}))
+      .rejects.toMatchObject({code:'scope_mismatch'});
+  });
+  it.each<[string,string,number]>([
+    ['2026-09-07T07:00:01.000Z','2026-09-06T07:04:00.000Z',300],
+    ['2026-09-09T07:10:00.000Z','2026-09-06T07:04:00.000Z',0],
+    ['2026-09-07T07:00:01.000Z','2026-09-07T07:00:00.000Z',0],
+  ])('retains the original reporting day across rollover/outage (%s, cutoff %s, value %s)',async(readAt,cutoff,value)=>{
+    const s=setup(authority(),()=>new Date(readAt),limits,[],cutoff);
+    s.totals.mockResolvedValue({acceptedEvents:0,entryCrossings:0,exitCrossings:0});
+    s.latestCrossing.mockResolvedValue(null);
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),{
+      ...approval(s.owner),openingBaseline:{value,asOf:'2026-09-06T07:00:00.000Z'},
+    });
+    expect(OperatorFactSchema.parse(result.mallEstimate)).toMatchObject({status:'available',value,
+      observedAt:cutoff,businessDate:'2026-09-06',timezone:'UTC',timePolicyVersion:1,
+      quality:{state:'stale',reason:'crossing_coverage_stale'}});
+    expect(result.window?.businessDate).toBe(readAt.slice(0,10));
+    unavailable(result.entries,'crossing_coverage_missing');
+    expect(result.entries.businessDate).toBe(result.window?.businessDate);
+    expect(s.totals).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({
+      fromInclusive:'2026-09-06T07:00:00.000Z',toExclusive:cutoff,
+    }));
+  });
+  it('does not reuse a cutoff from before the current reporting policy or a future cutoff',async()=>{
+    const s=setup(authority(),()=>new Date('2026-09-07T07:10:00.000Z'),limits,[],'2026-09-06T07:04:00.000Z');
+    s.owner.policy!.effectiveFrom='2026-09-07T07:00:00.000Z';
+    unavailable((await s.core.currentCrossings(s.owner,targetWithBoundary())).mallEstimate,'business_window_unavailable');
     expect(s.totals).not.toHaveBeenCalled();
+    const future=setup(authority(),()=>now,limits,[],'2026-09-07T07:04:00.000Z');
+    unavailable((await future.core.currentCrossings(future.owner,targetWithBoundary())).mallEstimate,'crossing_coverage_missing');
+    expect(future.totals).not.toHaveBeenCalled();
+  });
+  it('retains Aluva-style 07:00 Asia/Kolkata reporting metadata after rollover',async()=>{
+    const owner=authority();owner.policy!.ianaTimezone='Asia/Kolkata';
+    const cutoff='2026-09-06T01:34:00.000Z';
+    const s=setup(owner,()=>new Date('2026-09-07T01:30:01.000Z'),limits,[],cutoff);
+    s.totals.mockResolvedValue({acceptedEvents:0,entryCrossings:0,exitCrossings:0});s.latestCrossing.mockResolvedValue(null);
+    const result=await s.core.currentCrossings(owner,targetWithBoundary(),{
+      ...approval(owner),openingBaseline:{value:300,asOf:'2026-09-06T01:30:00.000Z'},
+    });
+    expect(result.mallEstimate).toMatchObject({status:'available',value:300,observedAt:cutoff,
+      businessDate:'2026-09-06',timezone:'Asia/Kolkata',quality:{state:'stale'}});
+    expect(result.entries).toMatchObject({status:'unavailable',value:null,businessDate:'2026-09-07'});
   });
 
   it('can qualify a post-start baseline while day totals remain unavailable', async () => {
@@ -481,8 +549,6 @@ describe('pure operator fact query core', () => {
   it.each([
     ['missing', null, 'direct_reading_missing'],
     ['unscoped', { areaId: '' }, 'direct_reading_scope_missing'],
-    ['stale by age', { observedAt: '2026-09-06T06:59:00Z' }, 'direct_reading_stale'],
-    ['stale by owner', { quality: 'stale' }, 'direct_reading_stale'],
     ['unknown', { quality: 'unknown' }, 'direct_reading_unknown'],
     ['negative', { value: -1 }, 'direct_reading_invalid'],
     ['coerced string', { value: '87' }, 'direct_reading_invalid'],
@@ -496,15 +562,20 @@ describe('pure operator fact query core', () => {
     );
     unavailable(await s.core.directArea(s.owner, directRequest), reason as string);
   });
-  it('does not discard the real observation timestamp when stale', async () => {
-    const s = setup();
-    s.direct.mockResolvedValue({ ...s.reading, quality: 'stale' });
-    expect(await s.core.directArea(s.owner, directRequest)).toMatchObject({
-      status: 'unavailable',
-      observedAt: s.reading.observedAt,
-      quality: { state: 'stale' },
-      source: { exactness: 'direct_observation' },
-    });
+  it.each([0,300])('retains the real direct %s and timestamp with stale quality after stop and a new core read', async value => {
+    const at='2026-09-06T07:00:55.000Z';
+    for(const ownerStale of [false,true]){
+      const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'));
+      s.direct.mockResolvedValue({...s.reading,value,observedAt:at,quality:ownerStale?'stale':'good'});
+      expect(OperatorFactSchema.parse(await s.core.directArea(s.owner,directRequest))).toMatchObject({
+        status:'available',value,observedAt:at,quality:{state:'stale',reason:'direct_reading_stale'},
+        source:{exactness:'direct_observation'},
+      });
+    }
+  });
+  it.each(['unknown','incomplete'] as const)('does not rehabilitate %s direct evidence when it becomes old',async quality=>{
+    const s=setup();s.direct.mockResolvedValue({...s.reading,quality,observedAt:'2026-09-06T06:59:00Z'});
+    unavailable(await s.core.directArea(s.owner,directRequest),`direct_reading_${quality}`);
   });
   it('sanitizes a direct store failure', async () => {
     const s = setup();

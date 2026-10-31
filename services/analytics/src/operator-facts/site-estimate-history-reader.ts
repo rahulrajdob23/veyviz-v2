@@ -68,7 +68,10 @@ export class SiteEstimateHistoryReader {
       ...(input.allowedCameraIds ? { allowedCameraIds: input.allowedCameraIds } : {}),
     };
     const coverage = this.coverage.forRead?.() ?? this.coverage;
-    const snapshot = await this.currentReader.current(request, coverage);
+    const owner = await this.configurationOwner.read(request);
+    const snapshot = await this.currentReader.current(request, coverage, {
+      ownerSnapshot: owner, includeAreas: false,
+    });
     const candidates = snapshot.boundaries.filter(
       (boundary) =>
         boundary.mallOccupancyEstimate.scope.kind === 'site' &&
@@ -96,7 +99,6 @@ export class SiteEstimateHistoryReader {
       this.config.contractVersion !== 2
     )
       return empty();
-    const owner = await this.configurationOwner.read(request);
     const set = owner.authority.boundarySets.find((row) => row.id === selected.boundarySetId);
     const approved = owner.approvals.find((row) => row.boundarySetId === selected.boundarySetId);
     if (
