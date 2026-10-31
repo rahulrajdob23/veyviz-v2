@@ -181,14 +181,14 @@ function reportsModelImage(a,service){assert(reportsModelMode(a)&&Object.hasOwn(
 const ANALYTICS_WEB_SOURCE='dc9a447df19388cd5a16510f9987604cd10f4324';
 const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-31T03:43:00Z';
 const analyticsWebMode=a=>webMode(a)&&a.images?.web?.imageSourceRevision===ANALYTICS_WEB_SOURCE;
-const ANALYTICS_ONLY_SOURCE='6072c160fae10b2ef3f853455ee099e965ff4484';
-const ANALYTICS_ONLY_PROVENANCE_SHA='7e0f25a3a7de5eb995a76fea45aa4422ab8ce52d258a4bbc5f99917f7158b018';
-const ANALYTICS_ONLY_BUILD_ID='15daa4ce-d0ee-49c2-a583-08311c9c60b6';
-const ANALYTICS_ONLY_DIGEST='sha256:89fdc0476a3ded29f344ad9d4e215d887501c855d58affd3412c1e03ba7c647d';
-const ANALYTICS_ROLLBACK_SOURCE='dc9a447df19388cd5a16510f9987604cd10f4324';
-const ANALYTICS_ROLLBACK_PROVENANCE_SHA='b777cb86eda13275ac8e11ae5c98e5f1fa1d21151ede0c8a570704f7f01b5af9';
-const ANALYTICS_ROLLBACK_BUILD_ID='34c43760-6e24-45f6-a1b0-021bf9c55a71';
-const ANALYTICS_ROLLBACK_DIGEST='sha256:eca61bf6e392aebaae55d830508fa7ac73aca3cf8b2d4f553010ee32cc876c09';
+const ANALYTICS_ONLY_SOURCE="e9d16309c0d3425388f0c5e01226aacf35c3fcac";
+const ANALYTICS_ONLY_PROVENANCE_SHA="0a2ecac6caf9db615256c72613734a81f72cd53cdc913a46f2f3143c6876af34";
+const ANALYTICS_ONLY_BUILD_ID="6b516a26-d6ea-42a5-b7db-b82ce45c819f";
+const ANALYTICS_ONLY_DIGEST="sha256:43240891ddbcdd6b76ef8083ffc6097d5a8c784c1d9793a5938bdd99f011a78f";
+const ANALYTICS_ROLLBACK_SOURCE="6072c160fae10b2ef3f853455ee099e965ff4484";
+const ANALYTICS_ROLLBACK_PROVENANCE_SHA="7e0f25a3a7de5eb995a76fea45aa4422ab8ce52d258a4bbc5f99917f7158b018";
+const ANALYTICS_ROLLBACK_BUILD_ID="15daa4ce-d0ee-49c2-a583-08311c9c60b6";
+const ANALYTICS_ROLLBACK_DIGEST="sha256:89fdc0476a3ded29f344ad9d4e215d887501c855d58affd3412c1e03ba7c647d";
 function analyticsOnlyProvenance(i){const restore=i.imageSourceRevision===ANALYTICS_ROLLBACK_SOURCE;same([i.imageSourceRevision,i.qualifiedBuildId,i.fromDigest,i.toDigest],restore?[ANALYTICS_ROLLBACK_SOURCE,ANALYTICS_ROLLBACK_BUILD_ID,ANALYTICS_ONLY_DIGEST,ANALYTICS_ROLLBACK_DIGEST]:[ANALYTICS_ONLY_SOURCE,ANALYTICS_ONLY_BUILD_ID,ANALYTICS_ROLLBACK_DIGEST,ANALYTICS_ONLY_DIGEST],'ANALYTICS_ONLY_CLOSED_IMAGE_TARGET_REQUIRED');return restore?ANALYTICS_ROLLBACK_PROVENANCE_SHA:ANALYTICS_ONLY_PROVENANCE_SHA;}
 const ANALYTICS_ONLY_SLOTS=[{part:'manifest',kind:'Deployment',name:'analytics-service',container:'analytics-service',service:'analytics-service'}];
 const analyticsOnlyMode=a=>a.kind==='analytics-only-image-update-v1';
@@ -202,7 +202,7 @@ function scopedRuntimeAdmission(a,now=Date.now()){
  assert(a.providerEffectsAuthorized===false&&a.sendAuthorized===false,'SCOPED_RUNTIME_PROVIDER_EFFECT_REFUSED');
  clock(a.expiresAt);clock(a.lease?.issuedAt);clock(a.lease?.expiresAt);same(Object.keys(a.lease).sort(),['owner','leaseId','exclusive','issuedAt','expiresAt'].sort(),'SCOPED_RUNTIME_LEASE_FIELDS');
  assert(a.lease.owner==='Root'&&a.lease.exclusive===true&&/^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/.test(a.lease.leaseId)&&a.lease.expiresAt===a.expiresAt&&Date.parse(a.lease.issuedAt)<=now&&Date.parse(a.expiresAt)>now&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)<=90*60000,'SCOPED_RUNTIME_FINITE_LEASE_REQUIRED');
- assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-31T04:31:40Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
+ assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-31T10:53:46Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
  same(Object.keys(a.baseline).sort(),['valuesSha256','manifestSha256','hooksSha256','chartSha256'].sort(),'SCOPED_RUNTIME_BASELINE_FIELDS');for(const value of Object.values(a.baseline))assert.match(value,/^[a-f0-9]{64}$/,'SCOPED_RUNTIME_BASELINE_HASH');
  same(Object.keys(a.qualification).sort(),['buildId','sha256','sourceRevision','stepIds'].sort(),'SCOPED_RUNTIME_QUALIFICATION_FIELDS');assert.match(a.qualification.buildId,/^[a-f0-9-]{36}$/);assert.match(a.qualification.sha256,/^[a-f0-9]{64}$/);assert.match(a.qualification.sourceRevision,/^[a-f0-9]{40}$/);assert(Array.isArray(a.qualification.stepIds)&&a.qualification.stepIds.length>0&&new Set(a.qualification.stepIds).size===a.qualification.stepIds.length,'SCOPED_RUNTIME_QUALIFICATION_STEPS');
  same(Object.keys(a.retention).sort(),['publicKeySha256'],'SCOPED_RUNTIME_RETENTION_FIELDS');assert.match(a.retention.publicKeySha256,/^[a-f0-9]{64}$/);
