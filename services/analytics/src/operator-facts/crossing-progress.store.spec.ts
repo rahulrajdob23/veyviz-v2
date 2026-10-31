@@ -1,4 +1,5 @@
 import { mongo } from 'mongoose';
+import { historyRequestProfile } from './history-request-profile';
 import {
   MongoCrossingProgressStore,
   type CrossingProgressInput,
@@ -135,6 +136,7 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   scans.mockClear();
   const verifyReceipts = jest.mocked(ledger.verifyObservationReceipts);
   verifyReceipts.mockClear();
+  const phases = jest.spyOn(historyRequestProfile, 'sync');
   const [latest, covered, times] = await Promise.all([
     scoped.latest(access, 'site'),
     scoped.read(access, suffix, 'site'),
@@ -145,6 +147,9 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(times).toContain(suffix.toExclusive);
   expect(scans).toHaveBeenCalledTimes(1);
   expect(verifyReceipts).toHaveBeenCalledTimes(1);
+  expect(phases.mock.calls.filter(([name]) => name === 'progress_validation_hash')).toHaveLength(1);
+  expect(phases.mock.calls.filter(([name]) => name === 'progress_range_fold')).toHaveLength(2);
+  phases.mockRestore();
   expect(await scoped.read(access, { ...range, toExclusive: latest! }, 'site')).toBeNull();
   expect(await scoped.latest({ ...access, tenantId: 'other-tenant' }, 'site')).toBeNull();
   expect(await scoped.latest({ ...access, activeProducerGeneration: 'other-boot' }, 'site')).toBeNull();
@@ -176,6 +181,45 @@ it('keeps progress unknown across sequence gaps, unknown intervals and extra led
   expect(await store.contiguousThrough(access, 'site', range)).toBeNull();
   expect(await store.latest(access, 'site')).toBeNull();
   expect(await store.forRead().latest(access, 'site')).toBeNull();
+});
+
+it.each([1,2,3])('keeps corrupted progress position %s invalid for that request and revalidates the next request', async position => {
+  const rows = new Map<string, Record<string, any>>();
+  const collection = {
+    findOne: async ({ _id }: { _id: string }) => rows.get(_id) ?? null,
+    updateOne: async () => undefined,
+    insertOne: async (row: Record<string, any>) => { rows.set(row._id, row); },
+    find: () => ({ sort: () => ({ limit: (count: number) => ({ toArray: async () => [...rows.values()]
+      .sort((a,b) => a._id.localeCompare(b._id)).slice(0,count) }) }) }),
+  } as unknown as mongo.Collection;
+  const ledger = {
+    verifyObservationReceipts: jest.fn(async () => true),
+    totals: jest.fn(async (_access: unknown, range: { fromInclusive: string; toExclusive: string }) => {
+      const count = [1,2,3].filter(index => event(index).observedAt >= range.fromInclusive && event(index).observedAt < range.toExclusive).length;
+      return { acceptedEvents: count, entryCrossings: count, exitCrossings: 0 };
+    }),
+  };
+  const store = new MongoCrossingProgressStore(collection as never, ledger as unknown as ExactCrossingLedger, limits);
+  for (const index of [1,2,3]) await store.accept(access,event(index),input(index),{} as mongo.ClientSession,'site');
+  const range = { fromInclusive: input(1).progress.processedFrom, toExclusive: input(3).progress.completeThrough };
+  const corrupted = [...rows.values()].find(row => row.observationSequence === position)!;
+  const digest = corrupted.digest; corrupted.digest = 'tampered';
+  const scoped = store.forRead(), phases = jest.spyOn(historyRequestProfile,'sync');
+  expect(await scoped.read(access,range,'site')).toBeNull();
+  corrupted.digest = digest;
+  expect(await scoped.read(access,range,'site')).toBeNull();
+  expect(phases.mock.calls.filter(([name]) => name === 'progress_validation_hash')).toHaveLength(1);
+  expect(ledger.verifyObservationReceipts).not.toHaveBeenCalled();
+  const fresh = store.forRead();
+  expect(await fresh.read(access,range,'site')).toMatchObject({observationSequence:3});
+  expect(await fresh.read(access,{...range,toExclusive:input(2).progress.completeThrough},'site')).not.toBeNull();
+  expect(await fresh.read(access,{fromInclusive:input(2).progress.completeThrough,toExclusive:range.toExclusive},'site')).not.toBeNull();
+  expect(phases.mock.calls.filter(([name]) => name === 'progress_validation_hash')).toHaveLength(2);
+  expect(ledger.verifyObservationReceipts).toHaveBeenCalledTimes(1);
+  expect(ledger.totals).toHaveBeenCalledTimes(3);
+  expect(await fresh.read(access,range,'other-site')).toBeNull();
+  expect(await fresh.read(access,range,'site')).toMatchObject({observationSequence:3});
+  phases.mockRestore();
 });
 
 it('admits a later receipt provisionally and qualifies only after the missing sequence arrives', async () => {

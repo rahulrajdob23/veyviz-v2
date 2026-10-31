@@ -28,7 +28,8 @@ type ProgressRow = CrossingInput & CrossingProgressInput & {
 };
 type ProgressRead = {
   rows: ProgressRow[];
-  integrity?: boolean;
+  parsed?: { siteId: string; processedFrom: number; through: number; observations: CrossingInput[];
+    records: { at: number; entryDelta: number; exitDelta: number }[] } | null;
   gaps?: { from: number; to: number }[] | null;
   receipts?: Promise<boolean>;
 };
@@ -280,6 +281,40 @@ export class MongoCrossingProgressStore {
       !this.gaps(snapshot)!.some(gap => gap.from < to && gap.to > from) };
   }
 
+  private parseRows(snapshot: ProgressRead, siteId: string): NonNullable<ProgressRead['parsed']> | null {
+    if (snapshot.parsed !== undefined) {
+      historyRequestProfile.count('progress_validation_memo_hits');
+      return snapshot.parsed?.siteId === siteId ? snapshot.parsed : null;
+    }
+    return snapshot.parsed = historyRequestProfile.sync('progress_validation_hash', () => {
+      const { rows } = snapshot;
+      if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
+      historyRequestProfile.count('progress_rows_considered', rows.length);
+      const processedFrom = instant(rows[0].progress.processedFrom);
+      if (processedFrom === null) return null;
+      let through = -Infinity;
+      const observations: CrossingInput[] = [];
+      const records: NonNullable<ProgressRead['parsed']>['records'] = [];
+      for (let index = 0; index < rows.length; index++) {
+        const row = rows[index];
+        const completeThrough = instant(row.progress.completeThrough), observedAt = instant(row.observedAt);
+        if (
+          row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
+          row.observationSequence !== index + 1 ||
+          (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
+          completeThrough === null || observedAt === null ||
+          completeThrough < through || observedAt < through
+        ) return null;
+        through = completeThrough;
+        const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
+        if (digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) return null;
+        observations.push(event);
+        records.push({ at: observedAt, entryDelta: event.entryDelta, exitDelta: event.exitDelta });
+      }
+      return { siteId, processedFrom, through, observations, records };
+    });
+  }
+
   private async readRows(
     access: CrossingWriterAccess,
     range: { fromInclusive: string; toExclusive: string },
@@ -287,53 +322,23 @@ export class MongoCrossingProgressStore {
     snapshot: ProgressRead,
     requireCompleteCoverage = true,
   ): Promise<{ completeThrough: string; observationSequence: number } | null> {
-    const validated = historyRequestProfile.sync('progress_validation_hash', () => {
-      const from = instant(range.fromInclusive), to = instant(range.toExclusive);
-      if (from === null || to === null || from >= to) return null;
-      const { rows } = snapshot;
-      if (!rows.length || rows.length > this.limits.maxAggregateEvents) return null;
-      historyRequestProfile.count('progress_rows_considered', rows.length);
-      const gaps = this.gaps(snapshot);
-      if (!gaps || (requireCompleteCoverage && gaps.some(gap => gap.from < to && gap.to > from))) return null;
-      if (snapshot.integrity === false) return null;
-      let through = -Infinity;
+    const from = instant(range.fromInclusive), to = instant(range.toExclusive);
+    if (from === null || to === null || from >= to) return null;
+    if (!snapshot.rows.length || snapshot.rows.length > this.limits.maxAggregateEvents) return null;
+    const gaps = this.gaps(snapshot);
+    if (!gaps || (requireCompleteCoverage && gaps.some(gap => gap.from < to && gap.to > from))) return null;
+    const parsed = this.parseRows(snapshot, siteId);
+    if (!parsed || (requireCompleteCoverage && parsed.processedFrom > from) || parsed.through < to) return null;
+    const { acceptedEvents, entryCrossings, exitCrossings } = historyRequestProfile.sync('progress_range_fold', () => {
+      historyRequestProfile.count('progress_range_rows_considered', parsed.records.length);
       let acceptedEvents = 0, entryCrossings = 0, exitCrossings = 0;
-      const observations: CrossingInput[] = [];
-      for (let index = 0; index < rows.length; index++) {
-        const row = rows[index];
-        if (
-          row.format !== CROSSING_PROGRESS_VERSION || row.siteId !== siteId ||
-          row.observationSequence !== index + 1 ||
-          (requireCompleteCoverage && index === 0 && instant(row.progress.processedFrom)! > from) ||
-          (index > 0 && row.progress.processedFrom !== rows[0].progress.processedFrom) ||
-          instant(row.progress.completeThrough)! < through ||
-          instant(row.observedAt)! < through
-        ) return null;
-        through = instant(row.progress.completeThrough)!;
-        const { _id, format, digest, acceptedAt, observationSequence, progress, siteId: rowSiteId, ...event } = row;
-        if (!snapshot.integrity &&
-          digest !== hash({ format, ...event, siteId: rowSiteId, observationSequence, progress })) {
-          snapshot.integrity = false;
-          return null;
-        }
-        if (!snapshot.receipts) observations.push(event);
-        if (event.entryDelta || event.exitDelta) {
-          const at = instant(event.observedAt)!;
-          if (at >= from && at < to) {
-            acceptedEvents++;
-            entryCrossings += event.entryDelta;
-            exitCrossings += event.exitDelta;
-          }
-        }
+      for (const row of parsed.records) if ((row.entryDelta || row.exitDelta) && row.at >= from && row.at < to) {
+        acceptedEvents++; entryCrossings += row.entryDelta; exitCrossings += row.exitDelta;
       }
-      if (through < to) return null;
-      snapshot.integrity = true;
-      return { through, acceptedEvents, entryCrossings, exitCrossings, observations };
+      return { acceptedEvents, entryCrossings, exitCrossings };
     });
-    if (!validated) return null;
-    const { through, acceptedEvents, entryCrossings, exitCrossings, observations } = validated;
     if (snapshot.receipts) historyRequestProfile.count('receipt_memo_hits');
-    const receipts = snapshot.receipts ??= this.ledger.verifyObservationReceipts(access, observations);
+    const receipts = snapshot.receipts ??= this.ledger.verifyObservationReceipts(access, parsed.observations);
     try {
       if (!await receipts) return null;
     } catch (error) {
@@ -347,7 +352,7 @@ export class MongoCrossingProgressStore {
     if (totals.acceptedEvents !== acceptedEvents || totals.entryCrossings !== entryCrossings || totals.exitCrossings !== exitCrossings)
       return null;
     return {
-      completeThrough: new Date(through).toISOString(),
+      completeThrough: new Date(parsed.through).toISOString(),
       observationSequence: snapshot.rows.length,
     };
   }
