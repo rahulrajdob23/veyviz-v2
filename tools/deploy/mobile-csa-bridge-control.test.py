@@ -2090,6 +2090,23 @@ class WebImageBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
             control.validate_web_checks(changed)
 
+    def test_web_exact_task_retention_preserves_bucket_project_and_order(self):
+        native = copy.deepcopy(self.proof)
+        native['source']['connectedRepository']['revision'] = control.ANALYTICS_WEB_SOURCE
+        native['steps'][0]['args'] = [control.ANALYTICS_WEB_CHECK_ARGS[0], control.ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + control.ANALYTICS_WEB_CHECK_ARGS[1]]
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/analytics-last-reading-repair-20261031/web/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
+        native['steps'][1]['args'] = ['-ceu', retention]
+        control.validate_web_checks(native)
+        for old, new in [('veyviz-staging-release-evidence', 'other-bucket'), ('web/checks/', 'web/other/'), (native['id'], 'wrong-build'), ('--project=veyviz-staging', '--project=other')]:
+            changed = copy.deepcopy(native)
+            changed['steps'][1]['args'][1] = retention.replace(old, new)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED'):
+                control.validate_web_checks(changed)
+        changed = copy.deepcopy(native)
+        changed['steps'][1]['waitFor'] = ['-']
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED'):
+            control.validate_web_checks(changed)
+
     def test_web_focused_checks_require_dependency_builds(self):
         for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
             changed = copy.deepcopy(self.proof)
