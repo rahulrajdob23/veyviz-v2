@@ -304,6 +304,8 @@ ANALYTICS_WEB_CHECK_ARGS = [WEB_CHECK_ARGS[0], WEB_CHECK_ARGS[1]
     .replace('r.numPassedTests<20', 'r.numPassedTests<20||r.numPassedTests!==r.numTotalTests||!r.testResults.every(s=>s.assertionResults.length&&s.assertionResults.every(a=>a.status==="passed"))')]
 
 
+ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD = '( set -euo pipefail\ntest "dc9a447df19388cd5a16510f9987604cd10f4324" != "REQUIRED_COMMITTED_SOURCE_REVISION"\ntest "295b8dab00a7686d9d0a06d8fafaa19d4629596f" != "REQUIRED_COMMITTED_SOURCE_TREE"\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'dc9a447df19388cd5a16510f9987604cd10f4324\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'295b8dab00a7686d9d0a06d8fafaa19d4629596f\'\n) || exit 2\n'
+
 def validate_web_checks(native):
     if [s.get('id') for s in native.get('steps', [])] == priority_check_steps('web-inventory-consumer'):
         return validate_priority_checks(native, 'web-inventory-consumer')
@@ -313,7 +315,8 @@ def validate_web_checks(native):
         allowance = step.get('allowFailure', False)
         require(step.get('status') == 'SUCCESS' and not step.get('allowExitCodes') and ('exitCode' not in step or step['exitCode'] == 0) and (allowance is False or (step['id'] == 'focused-web-checks' and allowance is True)), 'WEB_CHECKS_ACTUAL_SUCCESS_REQUIRED')
     expected_args = ANALYTICS_WEB_CHECK_ARGS if native.get('source', {}).get('connectedRepository', {}).get('revision') == ANALYTICS_WEB_SOURCE else WEB_CHECK_ARGS
-    require(steps[0].get('entrypoint') == 'bash' and steps[0].get('args') == expected_args and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
+    strengthened_args = [expected_args[0], ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + expected_args[1]] if native.get('source', {}).get('connectedRepository', {}).get('revision') == ANALYTICS_WEB_SOURCE else None
+    require(steps[0].get('entrypoint') == 'bash' and (steps[0].get('args') == expected_args or strengthened_args is not None and steps[0].get('args') == strengthened_args) and steps[-1].get('entrypoint') == 'bash' and steps[-1].get('args') == WEB_CHECK_GATE_ARGS, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED')
     retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/web-scoped-live-20261020/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
     require(steps[1].get('entrypoint') == 'bash' and steps[1].get('args') == ['-ceu', retention] and all(s.get('waitFor', []) == [] for s in steps), 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED')
 # Exact immutable backend-priority qualification alternatives; no file reads at admission.

@@ -2075,6 +2075,21 @@ class WebImageBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
             control.validate_web_checks(expanded)
 
+    def test_web_accepts_only_exact_strengthened_source_guard_and_unchanged_checks(self):
+        guarded = copy.deepcopy(self.proof)
+        guarded['source']['connectedRepository']['revision'] = control.ANALYTICS_WEB_SOURCE
+        guarded['steps'][0]['args'] = [control.ANALYTICS_WEB_CHECK_ARGS[0], control.ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + control.ANALYTICS_WEB_CHECK_ARGS[1]]
+        control.validate_web_checks(guarded)
+        for old, new in [('set -euo pipefail', 'set -eu'), (control.ANALYTICS_WEB_SOURCE, 'f' * 40), ('295b8dab00a7686d9d0a06d8fafaa19d4629596f', 'e' * 40), (') || exit 2', ') || true'), ('pnpm --filter @veyviz/contracts build', 'true')]:
+            changed = copy.deepcopy(guarded)
+            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace(old, new)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+        changed = copy.deepcopy(guarded)
+        changed['source']['connectedRepository']['revision'] = 'b' * 40
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+            control.validate_web_checks(changed)
+
     def test_web_focused_checks_require_dependency_builds(self):
         for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
             changed = copy.deepcopy(self.proof)
