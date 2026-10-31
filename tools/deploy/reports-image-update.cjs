@@ -178,17 +178,17 @@ const REPORT_MODEL_IMAGES={
  'reports-service':{imageSourceRevision:'e2151d3703ae41522888d00ab20ef1ce8f16613c',qualifiedBuildId:'f344ff55-7473-46ed-86ac-9feb1bc77712',toDigest:'sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c',qualifiedBuildSha256:'2e0e9bbf09603b259acea634c8ad004a6a3b48dc340ee78d38eab5447514689f',qualifiedStepIds:['verify-release-provenance','reports-buildx','reports-service'],qualifiedImageServices:['reports-service']},
 };
 function reportsModelImage(a,service){assert(reportsModelMode(a)&&Object.hasOwn(REPORT_MODEL_IMAGES,service),'REPORT_MODEL_CLOSED_SERVICE_REQUIRED');for(const [key,value]of Object.entries(REPORT_MODEL_IMAGES[service]))same(a.images[service][key],value,'REPORT_MODEL_CLOSED_IMAGE_TARGET_REQUIRED');return a.images[service];}
-const ANALYTICS_WEB_SOURCE='6391aaa0e64a5a494e1b5040cf96630521ed864f';
-const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-30T20:04:00Z';
+const ANALYTICS_WEB_SOURCE='dc9a447df19388cd5a16510f9987604cd10f4324';
+const ANALYTICS_WEB_COMPLETE_NOT_AFTER='2026-10-31T03:43:00Z';
 const analyticsWebMode=a=>webMode(a)&&a.images?.web?.imageSourceRevision===ANALYTICS_WEB_SOURCE;
-const ANALYTICS_ONLY_SOURCE='9fcc0af932fa1877a10c4b231b98676464dabab5';
-const ANALYTICS_ONLY_PROVENANCE_SHA='9e8016cc854a721e155b0f3612ca0b93d7d242c0dbe8627efc8a06244a63e73a';
-const ANALYTICS_ONLY_BUILD_ID='fcfd42ef-261f-4be3-83c0-157d8a3f9544';
-const ANALYTICS_ONLY_DIGEST='sha256:3773eca6bd63570a190fb6cb1cba5342396f9dfa93f2541e920725db826d1099';
-const ANALYTICS_ROLLBACK_SOURCE='2ae40492c984c4cea91a12d55455413332bc98f7';
-const ANALYTICS_ROLLBACK_PROVENANCE_SHA='05ae9dead27bcf7f3e13bc7a5f7d39155e6f34def05450173ac7bdbc4c2ea43c';
-const ANALYTICS_ROLLBACK_BUILD_ID='96dc2f09-6c75-422f-b3fa-a4025659e326';
-const ANALYTICS_ROLLBACK_DIGEST='sha256:0920d6f86879f71c1ed9644aa68050713c0f1e617c3a2827b150f37fcb9a1276';
+const ANALYTICS_ONLY_SOURCE='dc9a447df19388cd5a16510f9987604cd10f4324';
+const ANALYTICS_ONLY_PROVENANCE_SHA='b777cb86eda13275ac8e11ae5c98e5f1fa1d21151ede0c8a570704f7f01b5af9';
+const ANALYTICS_ONLY_BUILD_ID='34c43760-6e24-45f6-a1b0-021bf9c55a71';
+const ANALYTICS_ONLY_DIGEST='sha256:eca61bf6e392aebaae55d830508fa7ac73aca3cf8b2d4f553010ee32cc876c09';
+const ANALYTICS_ROLLBACK_SOURCE='9fcc0af932fa1877a10c4b231b98676464dabab5';
+const ANALYTICS_ROLLBACK_PROVENANCE_SHA='9e8016cc854a721e155b0f3612ca0b93d7d242c0dbe8627efc8a06244a63e73a';
+const ANALYTICS_ROLLBACK_BUILD_ID='fcfd42ef-261f-4be3-83c0-157d8a3f9544';
+const ANALYTICS_ROLLBACK_DIGEST='sha256:3773eca6bd63570a190fb6cb1cba5342396f9dfa93f2541e920725db826d1099';
 function analyticsOnlyProvenance(i){const restore=i.imageSourceRevision===ANALYTICS_ROLLBACK_SOURCE;same([i.imageSourceRevision,i.qualifiedBuildId,i.fromDigest,i.toDigest],restore?[ANALYTICS_ROLLBACK_SOURCE,ANALYTICS_ROLLBACK_BUILD_ID,ANALYTICS_ONLY_DIGEST,ANALYTICS_ROLLBACK_DIGEST]:[ANALYTICS_ONLY_SOURCE,ANALYTICS_ONLY_BUILD_ID,ANALYTICS_ROLLBACK_DIGEST,ANALYTICS_ONLY_DIGEST],'ANALYTICS_ONLY_CLOSED_IMAGE_TARGET_REQUIRED');return restore?ANALYTICS_ROLLBACK_PROVENANCE_SHA:ANALYTICS_ONLY_PROVENANCE_SHA;}
 const ANALYTICS_ONLY_SLOTS=[{part:'manifest',kind:'Deployment',name:'analytics-service',container:'analytics-service',service:'analytics-service'}];
 const analyticsOnlyMode=a=>a.kind==='analytics-only-image-update-v1';
@@ -202,7 +202,7 @@ function scopedRuntimeAdmission(a,now=Date.now()){
  assert(a.providerEffectsAuthorized===false&&a.sendAuthorized===false,'SCOPED_RUNTIME_PROVIDER_EFFECT_REFUSED');
  clock(a.expiresAt);clock(a.lease?.issuedAt);clock(a.lease?.expiresAt);same(Object.keys(a.lease).sort(),['owner','leaseId','exclusive','issuedAt','expiresAt'].sort(),'SCOPED_RUNTIME_LEASE_FIELDS');
  assert(a.lease.owner==='Root'&&a.lease.exclusive===true&&/^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/.test(a.lease.leaseId)&&a.lease.expiresAt===a.expiresAt&&Date.parse(a.lease.issuedAt)<=now&&Date.parse(a.expiresAt)>now&&Date.parse(a.expiresAt)-Date.parse(a.lease.issuedAt)<=90*60000,'SCOPED_RUNTIME_FINITE_LEASE_REQUIRED');
- assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-30T20:04:00Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
+ assert(Date.parse(a.expiresAt)<=Date.parse(analyticsOnlyMode(a)?'2026-10-31T03:43:00Z':reportsModelMode(a)?'2026-10-30T09:00:00Z':'2026-10-30T03:44:00Z'),'SCOPED_RUNTIME_ORIGINAL_WINDOW_CAP');
  same(Object.keys(a.baseline).sort(),['valuesSha256','manifestSha256','hooksSha256','chartSha256'].sort(),'SCOPED_RUNTIME_BASELINE_FIELDS');for(const value of Object.values(a.baseline))assert.match(value,/^[a-f0-9]{64}$/,'SCOPED_RUNTIME_BASELINE_HASH');
  same(Object.keys(a.qualification).sort(),['buildId','sha256','sourceRevision','stepIds'].sort(),'SCOPED_RUNTIME_QUALIFICATION_FIELDS');assert.match(a.qualification.buildId,/^[a-f0-9-]{36}$/);assert.match(a.qualification.sha256,/^[a-f0-9]{64}$/);assert.match(a.qualification.sourceRevision,/^[a-f0-9]{40}$/);assert(Array.isArray(a.qualification.stepIds)&&a.qualification.stepIds.length>0&&new Set(a.qualification.stepIds).size===a.qualification.stepIds.length,'SCOPED_RUNTIME_QUALIFICATION_STEPS');
  same(Object.keys(a.retention).sort(),['publicKeySha256'],'SCOPED_RUNTIME_RETENTION_FIELDS');assert.match(a.retention.publicKeySha256,/^[a-f0-9]{64}$/);

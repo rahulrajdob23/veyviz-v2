@@ -236,6 +236,9 @@ def prepare_scoped_runtime(config, output):
     request = json.loads(prior_request_raw)
     assert request['serviceAccount'] == control.SCOPED_STAGING_ACCOUNT
     request.update(source=source, timeout='1080s' if analytics else '4800s', tags=[profile])
+    if analytics:
+        assert not request.setdefault('options', {}).get('pool'), 'Default runtime worker pool required'
+        request['options'].pop('machineType', None)
     request['steps'][0].update(id='verify-scoped-runtime-source', args=['/workspace/verify-source.py', sha(capsule), archive_sha])
     environment = [e for e in request['steps'][2].get('env', []) if not e.startswith('EXPECTED_CAPSULE_MANIFEST_SHA256=')] + ['EXPECTED_CAPSULE_MANIFEST_SHA256=' + sha(capsule)]
     request['steps'][3].update(id='guard-and-update-' + profile, args=['/workspace/guard-scoped-runtime.py'], env=environment)
@@ -629,6 +632,9 @@ def main(config, output):
     source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('alerts-workspace-' + workspace['phase'] + '-' if workspace_mode else 'held-five-image-only-' if held_five else 'reports-owner-summary-image-only-' if owner_summary else 'jpeg-preview-repair-' if jpeg else 'setup-bundle-image-only-' if bundle else 'iam-image-only-' if iam else 'gateway-image-only-' if gateway else 'web-image-only-' if web else 'alerts-image-only-' if alerts else 'topology-image-only-' if topology else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
     request.update(source=source, timeout=control.workspace_cloud_timeout(workspace) if workspace_mode else '1080s' if analytics_web else '4800s' if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else '9000s', tags=['alerts-workspace-' + workspace['phase'] if workspace_mode else 'held-five-image-only' if held_five else 'reports-owner-summary-image-only' if owner_summary else 'jpeg-preview-repair' if jpeg else 'setup-bundle-image-only' if bundle else 'iam-image-only' if iam else 'gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'topology-image-only' if topology else 'operator-label-image-only'])
+    if analytics_web:
+        assert not request.setdefault('options', {}).get('pool'), 'Default runtime worker pool required'
+        request['options'].pop('machineType', None)
     request['steps'][0]['id'] = 'verify-operator-label-image-source'
     request['steps'][0]['args'] = ['/workspace/verify-source.py', sha(capsule_raw), archive_sha]
     setup = request['steps'][2]
