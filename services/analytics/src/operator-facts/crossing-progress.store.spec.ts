@@ -189,8 +189,13 @@ it.each([1,2,3])('keeps corrupted progress position %s invalid for that request 
     findOne: async ({ _id }: { _id: string }) => rows.get(_id) ?? null,
     updateOne: async () => undefined,
     insertOne: async (row: Record<string, any>) => { rows.set(row._id, row); },
-    find: () => ({ sort: () => ({ limit: (count: number) => ({ toArray: async () => [...rows.values()]
-      .sort((a,b) => a._id.localeCompare(b._id)).slice(0,count) }) }) }),
+    find: ({ _id }: { _id: { $gte?: string; $gt?: string; $lt: string } }) => ({
+      sort: ({ _id: direction }: { _id: number }) => ({ limit: (count: number) => ({
+        toArray: async () => [...rows.values()].filter(row =>
+          (!_id.$gte || row._id >= _id.$gte) && (!_id.$gt || row._id > _id.$gt) && row._id < _id.$lt)
+          .sort((a,b) => direction * a._id.localeCompare(b._id)).slice(0,count),
+      }) }),
+    }),
   } as unknown as mongo.Collection;
   const ledger = {
     verifyObservationReceipts: jest.fn(async () => true),
