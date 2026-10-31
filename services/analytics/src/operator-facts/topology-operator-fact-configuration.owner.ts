@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, Optional } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { SiteBusinessTimePolicySchema } from '@veyviz/contracts/dist/operator-facts';
+import { historyRequestProfile } from './history-request-profile';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
@@ -269,20 +270,22 @@ export class TopologyOperatorFactConfigurationOwner
   }
 
   async read(request: { tenantId: string; siteId: string; allowedCameraIds?: string[] }) {
-    const reply = await firstValueFrom(
-      this.client
-        .send(
-          { cmd: TOPOLOGY_OPERATOR_FACT_CONFIGURATION_COMMAND },
-          {
-            tenantId: request.tenantId,
-            siteId: request.siteId,
-            ...(request.allowedCameraIds === undefined ? {} : { allowedCameraIds: request.allowedCameraIds }),
-            internalToken: this.readInternalServiceToken(),
-          },
-        )
-        .pipe(timeout(READ_TIMEOUT_MS)),
-    );
-    return parseTopologyOperatorFactOwnerSnapshot(reply, request);
+    return historyRequestProfile.total('configuration', async () => {
+      const reply = await historyRequestProfile.phase('config_rpc_wait', () => firstValueFrom(
+        this.client
+          .send(
+            { cmd: TOPOLOGY_OPERATOR_FACT_CONFIGURATION_COMMAND },
+            {
+              tenantId: request.tenantId,
+              siteId: request.siteId,
+              ...(request.allowedCameraIds === undefined ? {} : { allowedCameraIds: request.allowedCameraIds }),
+              internalToken: this.readInternalServiceToken(),
+            },
+          )
+          .pipe(timeout(READ_TIMEOUT_MS)),
+      ));
+      return historyRequestProfile.sync('config_parse', () => parseTopologyOperatorFactOwnerSnapshot(reply, request));
+    });
   }
 
   async onModuleDestroy() {

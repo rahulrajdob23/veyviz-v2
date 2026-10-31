@@ -14,6 +14,7 @@ import {
 import type { OperatorFactConfigurationOwner } from './operator-fact-site-reader';
 import type { OperatorFactSiteReader } from './operator-fact-site-reader';
 import { CrossingCoverageOwner } from './crossing-coverage.owner';
+import { historyRequestProfile } from './history-request-profile';
 
 export type SiteEstimateHistoryRequest = OperatorFactCurrentRequest & {
   from: string;
@@ -62,6 +63,11 @@ export class SiteEstimateHistoryReader {
       to = instant(input.to);
     if (from > to || !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 500)
       throw new Error('Invalid site estimate history range');
+    return historyRequestProfile.run({ from: input.from, to: input.to, limit: input.limit },
+      () => this.readHistory(input, from, to));
+  }
+
+  private async readHistory(input: SiteEstimateHistoryRequest, from: number, to: number): Promise<SiteEstimateHistoryResponse> {
     const request = {
       tenantId: input.tenantId,
       siteId: input.siteId,

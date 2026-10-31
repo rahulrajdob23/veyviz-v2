@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mongo, type Connection } from 'mongoose';
+import { historyRequestProfile } from '../operator-facts/history-request-profile';
 
 /** Internal R1A core only: no provider contract, handler, worker or module registration. */
 export const EXACT_CROSSING_COLLECTION = 'operator_first_exact_crossings';
@@ -275,30 +276,37 @@ export class ExactCrossingLedger {
   /** Verify the same immutable receipts/zero absences without one round trip per observation. */
   async verifyObservationReceipts(access: CrossingWriterAccess, inputs: readonly unknown[]): Promise<boolean> {
     if (!Array.isArray(inputs) || inputs.length > this.limits.maxAggregateEvents) fail('query_limit');
-    const expected = inputs.map((input) => this.prepareDocument(access, input, true));
+    const expected = historyRequestProfile.sync('receipt_prepare', () => inputs.map((input) => this.prepareDocument(access, input, true)));
+    historyRequestProfile.count('receipt_inputs', inputs.length);
     for (let offset = 0; offset < expected.length; offset += 500) {
       const batch = expected.slice(offset, offset + 500);
+      historyRequestProfile.count('receipt_batches');
       let rows: CrossingLedgerDocument[];
       try {
-        rows = await this.collection.find(
+        rows = await historyRequestProfile.phase('receipt_query', () => this.collection.find(
           { tenantId: access.tenantId, _id: { $in: batch.map((row) => row._id) } },
           { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
-        ).limit(batch.length).toArray();
+        ).limit(batch.length).toArray());
       } catch {
         throw new ExactCrossingError('persistence_unavailable', true);
       }
-      const found = new Map(rows.map((row) => [row._id, row]));
-      for (const document of batch) {
-        const existing = found.get(document._id);
-        if (document.entryDelta.toString() === '0' && document.exitDelta.toString() === '0') {
-          if (existing) fail('content_conflict');
-        } else {
-          if (!existing) return false;
-          if (existing.contentDigest !== document.contentDigest ||
-              existing.canonicalContent !== document.canonicalContent) fail('content_conflict');
-          this.receipt(existing);
+      historyRequestProfile.count('receipt_rows_returned', rows.length);
+      const matches = historyRequestProfile.sync('receipt_compare', () => {
+        const found = new Map(rows.map((row) => [row._id, row]));
+        for (const document of batch) {
+          const existing = found.get(document._id);
+          if (document.entryDelta.toString() === '0' && document.exitDelta.toString() === '0') {
+            if (existing) fail('content_conflict');
+          } else {
+            if (!existing) return false;
+            if (existing.contentDigest !== document.contentDigest ||
+                existing.canonicalContent !== document.canonicalContent) fail('content_conflict');
+            this.receipt(existing);
+          }
         }
-      }
+        return true;
+      });
+      if (!matches) return false;
     }
     return true;
   }
@@ -485,8 +493,9 @@ export class ExactCrossingLedger {
       exitCrossings: mongo.Decimal128;
     };
     let rows: AggregateRow[];
+    historyRequestProfile.count('totals_queries');
     try {
-      rows = await this.collection
+      rows = await historyRequestProfile.phase('totals_query', () => this.collection
         .aggregate<AggregateRow>(
           [
             { $match: filter },
@@ -502,10 +511,11 @@ export class ExactCrossingLedger {
           ],
           { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs, collation: SIMPLE_COLLATION },
         )
-        .toArray();
+        .toArray());
     } catch {
       throw new ExactCrossingError('persistence_unavailable', true);
     }
+    historyRequestProfile.count('totals_rows_returned', rows.length);
     if (!rows.length) return { acceptedEvents: 0, entryCrossings: 0, exitCrossings: 0 };
     const row = rows[0];
     if (!integer(row.acceptedEvents) || row.acceptedEvents > this.limits.maxAggregateEvents)

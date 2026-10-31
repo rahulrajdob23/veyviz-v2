@@ -20,6 +20,7 @@ import {
   type OccupancyCorrectionInput,
   type OccupancyCorrection,
 } from './occupancy-correction.store';
+import { historyRequestProfile } from './history-request-profile';
 
 export type OperatorFactOwnerSnapshot = {
   authority: FactReadAuthority;
@@ -68,7 +69,16 @@ export class OperatorFactSiteReader {
     coverage?: FactQueryPorts['coverage'],
     readContext?: { ownerSnapshot: OperatorFactOwnerSnapshot; includeAreas?: false },
   ): Promise<OperatorSiteFactSnapshot> {
+    return historyRequestProfile.total('current', () => this.readCurrent(input, coverage, readContext));
+  }
+
+  private async readCurrent(
+    input: OperatorFactCurrentRequest,
+    coverage?: FactQueryPorts['coverage'],
+    readContext?: { ownerSnapshot: OperatorFactOwnerSnapshot; includeAreas?: false },
+  ): Promise<OperatorSiteFactSnapshot> {
     const request = this.request(input);
+    if (readContext?.ownerSnapshot) historyRequestProfile.count('config_snapshot_reuse');
     // Internal history context is loaded by the owner, never accepted through HTTP/RPC input.
     const ownerSnapshot = readContext?.ownerSnapshot ?? await this.configurationOwner.read(request);
     if (!ownerSnapshot || !sameTarget(ownerSnapshot, request)) {
