@@ -451,8 +451,9 @@ export class ExactCrossingLedger {
         }
       : range.filter;
     let documents: CrossingLedgerDocument[];
+    historyRequestProfile.count('ledger_list_queries');
     try {
-      documents = await this.collection
+      documents = await historyRequestProfile.phase('ledger_list_query', () => this.collection
         .find(filter, {
           ...MAJORITY_READ,
           maxTimeMS: this.limits.queryTimeoutMs,
@@ -460,10 +461,11 @@ export class ExactCrossingLedger {
         })
         .sort({ observedAt: 1, _id: 1 })
         .limit(request.pageSize + 1)
-        .toArray();
+        .toArray());
     } catch {
       throw new ExactCrossingError('persistence_unavailable', true);
     }
+    historyRequestProfile.count('ledger_list_rows_returned', documents.length);
     const page = documents.slice(0, request.pageSize);
     const last = page[page.length - 1];
     return {

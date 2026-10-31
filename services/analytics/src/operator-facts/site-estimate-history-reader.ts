@@ -135,9 +135,11 @@ export class SiteEstimateHistoryReader {
     ]);
     const end = new Date(Math.min(to, instant(readAt), current.observedAt ? instant(current.observedAt) : Infinity)).toISOString();
     if (input.from >= end) return empty();
-    const history = await this.corrections.history({ ...request, boundarySetId: set.id }, {
+    historyRequestProfile.count('correction_history_queries');
+    const history = await historyRequestProfile.phase('correction_history', () => this.corrections.history({ ...request, boundarySetId: set.id }, {
       configurationVersion, fromInclusive: input.from, toInclusive: end, limit: 32,
-    });
+    }));
+    historyRequestProfile.count('correction_history_items', history.items.length);
     const anchors = [...(approved.openingBaseline ? [approved.openingBaseline] : [])];
     for (const correction of history.items) {
       if (correction.configurationVersion !== configurationVersion) return empty();

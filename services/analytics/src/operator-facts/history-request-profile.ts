@@ -4,11 +4,12 @@ import { performance } from 'node:perf_hooks';
 import { Logger } from '@nestjs/common';
 
 type Phase = 'config_rpc_wait' | 'config_parse' | 'progress_fetch' | 'progress_validation_hash' |
-  'receipt_prepare' | 'receipt_query' | 'receipt_compare' | 'totals_query';
+  'receipt_prepare' | 'receipt_query' | 'receipt_compare' | 'totals_query' | 'ledger_list_query' | 'correction_history';
 type Total = 'configuration' | 'current' | 'history';
 type Count = 'config_snapshot_reuse' | 'progress_snapshot_memo_hits' | 'progress_rows_fetched' |
   'progress_rows_considered' | 'receipt_memo_hits' | 'receipt_inputs' | 'receipt_batches' |
-  'receipt_rows_returned' | 'totals_queries' | 'totals_rows_returned';
+  'receipt_rows_returned' | 'totals_queries' | 'totals_rows_returned' | 'ledger_list_queries' |
+  'ledger_list_rows_returned' | 'correction_history_queries' | 'correction_history_items';
 type Timing = { calls: number; milliseconds: number; failures: number };
 type Context = { phases: Partial<Record<Phase, Timing>>; totals: Partial<Record<Total, Timing>>;
   counts: Partial<Record<Count, number>> };

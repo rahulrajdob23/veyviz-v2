@@ -59,11 +59,14 @@ describe('bounded owner-local history request profiling', () => {
     const profile = new HistoryRequestProfiler(record => records.push(record));
     await profile.run(window, async () => {
       await profile.phase('receipt_query', async () => 1);
+      await profile.phase('ledger_list_query', async () => profile.count('ledger_list_rows_returned', 2));
+      await profile.phase('correction_history', async () => profile.count('correction_history_items', 1));
       profile.count('receipt_memo_hits', 3);
       await profile.run(window, async () => profile.count('progress_snapshot_memo_hits'));
     });
     expect(records).toHaveLength(1);
-    expect(JSON.parse(records[0])).toMatchObject({ counts: { receipt_memo_hits: 3, progress_snapshot_memo_hits: 1 },
-      phases: { receipt_query: { calls: 1, failures: 0 } } });
+    expect(JSON.parse(records[0])).toMatchObject({ counts: { receipt_memo_hits: 3, progress_snapshot_memo_hits: 1,
+      ledger_list_rows_returned: 2, correction_history_items: 1 },
+      phases: { receipt_query: { calls: 1, failures: 0 }, ledger_list_query: { calls: 1 }, correction_history: { calls: 1 } } });
   });
 });
