@@ -681,11 +681,13 @@ export class FactQueryCore {
       const baseline = approved?.openingBaseline;
       if (this.estimateReason(approved) || !baseline ||
         instant(baseline.asOf) < instant(window.startInclusive) ||
-        instant(baseline.asOf) >= instant(asOf)) return partial;
-      const estimate = await this.exactTotals(
-        owner, set, { ...range, fromInclusive: baseline.asOf },
-        window.timePolicyVersion, 'crossing_coverage_time_invalid',
-      );
+        instant(baseline.asOf) > instant(asOf)) return partial;
+      const estimate = instant(baseline.asOf) === instant(asOf)
+        ? { status: 'available' as const, totals: { acceptedEvents: 0, entryCrossings: 0, exitCrossings: 0 } }
+        : await this.exactTotals(
+            owner, set, { ...range, fromInclusive: baseline.asOf },
+            window.timePolicyVersion, 'crossing_coverage_time_invalid',
+          );
       if (estimate.status === 'unavailable') return partial;
       const balance = calculateApprovedMallBalance({
         openingBalance: baseline.value,

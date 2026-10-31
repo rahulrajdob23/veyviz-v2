@@ -274,6 +274,27 @@ describe('pure operator fact query core', () => {
     unavailable(result.entries,'crossing_coverage_missing');
     expect(result.latestEntries).toMatchObject({status:'available',value:0,quality:{state:'stale'}});
   });
+  it.each([0,300])('retains approved %s exactly at a stopped cutoff despite earlier day gaps',async value=>{
+    const cutoff='2026-09-06T07:04:00.000Z';
+    const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'),limits,[],cutoff);
+    s.coverage.mockResolvedValue(null);s.latestCrossing.mockResolvedValue(null);
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),{
+      ...approval(s.owner),openingBaseline:{value,asOf:cutoff},
+    });
+    expect(OperatorFactSchema.parse(result.mallEstimate)).toMatchObject({status:'available',value,
+      observedAt:cutoff,quality:{state:'stale',reason:'crossing_coverage_stale'}});
+    unavailable(result.entries,'crossing_coverage_missing');unavailable(result.exits,'crossing_coverage_missing');
+    expect(s.coverage).toHaveBeenCalledTimes(1);expect(s.totals).not.toHaveBeenCalled();
+  });
+  it('does not move a later approved baseline back to the last processed cutoff',async()=>{
+    const cutoff='2026-09-06T07:04:00.000Z';
+    const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'),limits,[],cutoff);
+    s.coverage.mockResolvedValue(null);s.latestCrossing.mockResolvedValue(null);
+    const result=await s.core.currentCrossings(s.owner,targetWithBoundary(),{
+      ...approval(s.owner),openingBaseline:{value:0,asOf:'2026-09-06T07:04:00.001Z'},
+    });
+    unavailable(result.mallEstimate,'crossing_coverage_missing');expect(s.totals).not.toHaveBeenCalled();
+  });
   it('does not substitute an unqualified or unauthorized balance merely because the cutoff is stale',async()=>{
     const s=setup(authority(),()=>new Date('2026-09-06T07:10:00.000Z'),limits,[],'2026-09-06T07:04:00.000Z');
     s.coverage.mockResolvedValue(null);
