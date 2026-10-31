@@ -276,8 +276,8 @@ export class ExactCrossingLedger {
   async verifyObservationReceipts(access: CrossingWriterAccess, inputs: readonly unknown[]): Promise<boolean> {
     if (!Array.isArray(inputs) || inputs.length > this.limits.maxAggregateEvents) fail('query_limit');
     const expected = inputs.map((input) => this.prepareDocument(access, input, true));
-    for (let offset = 0; offset < expected.length; offset += 100) {
-      const batch = expected.slice(offset, offset + 100);
+    for (let offset = 0; offset < expected.length; offset += 500) {
+      const batch = expected.slice(offset, offset + 500);
       let rows: CrossingLedgerDocument[];
       try {
         rows = await this.collection.find(
