@@ -62,6 +62,22 @@ test('recorded zero survives and invalid negative balance is rejected',()=>{
   assert.equal(prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:0}).frame.observations[0].occupancy,0);
   s.pending=null;assert.throws(()=>prepareTick(c,p,s,Date.parse(start)+10000,{entries:0,exits:1}));
 });
+
+test('a controlled zero drains the existing simulated balance through normal acknowledged events',async()=>{
+  const c={...config(),openingBalance:290},p=projection(),s=initialState(c,p,Date.parse(start));
+  const pending=prepareTick(c,p,s,Date.parse(start)+10000,{entries:2,exits:1});
+  assert.equal(prepareTick(c,p,s,Date.parse(start)+20000,{entries:0,exits:s.balance}),pending);
+  await deliverPending(s,()=>{},{measurement:async()=>{},crossing:async()=>{}});
+  const zero=prepareTick(c,p,s,Date.parse(start)+20000,{entries:0,exits:s.balance});
+  assert.equal(zero.frame.observations[0].occupancy,0);
+  assert.equal(zero.footfall.data[0].in,0);
+  assert.equal(zero.footfall.data[0].out,291);
+  assert.equal(zero.sequence,2);
+  assert.equal(zero.footfall.data[0].progress.processedFrom,start);
+  await deliverPending(s,()=>{},{measurement:async()=>{},crossing:async()=>{}});
+  assert.equal(s.balance,0);assert.equal(s.sequence,2);assert.equal(s.pending,null);
+  assert.equal(s.lastCompleteThrough,zero.through);
+});
 test('processing gaps persist cumulatively across resume and never become complete coverage',()=>{
   const c=config(),p=projection(),s=initialState(c,p,Date.parse(start));
   addGap(s,start,'2026-10-29T12:00:15.000Z');

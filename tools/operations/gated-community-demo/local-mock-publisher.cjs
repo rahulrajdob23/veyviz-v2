@@ -293,6 +293,7 @@ async function main() {
   const config=validateConfig(JSON.parse(fs.readFileSync(process.argv[index+1],'utf8')));
   const projection=JSON.parse(fs.readFileSync(config.projectionPath,'utf8')); validateProjection(config,projection);
   if(process.argv.includes('--print-crossing-assignment')) { console.log(JSON.stringify(crossingAssignment(config),null,2));return; }
+  const zeroAndStop=process.argv.includes('--zero-and-stop');
   const cert=fs.readFileSync(config.certificatePath),key=fs.readFileSync(config.encryptedKeyPath);
   if(!key.toString('utf8').includes('BEGIN ENCRYPTED PRIVATE KEY')) fail('encrypted_private_key_required');
   const certificate=new crypto.X509Certificate(cert);
@@ -311,13 +312,13 @@ async function main() {
   state.expiresAt=new Date(Math.min(Date.parse(state.expiresAt),Date.parse(certificate.validTo))).toISOString();
   if(resumed) addGap(state,state.pending?.through || state.lastCompleteThrough,new Date().toISOString());
   writeState(config.statePath,state);
-  let stopped=false;process.on('SIGINT',()=>{stopped=true;});process.on('SIGTERM',()=>{stopped=true;});
+  let stopped=false,zeroComplete=false;process.on('SIGINT',()=>{stopped=true;});process.on('SIGTERM',()=>{stopped=true;});
   const log=(kind,detail={})=>console.log(JSON.stringify({kind,label:LABEL,tenantId:config.tenantId,siteId:config.siteId,registryId:config.registryId,physicalCameraMeasurements:false,...detail}));
   try {
     log('local-mock-started',{sequence:state.sequence,resumed,expiresAt:state.expiresAt});
     while(!stopped && Date.now()<Date.parse(state.expiresAt)) {
       if(sha(JSON.parse(fs.readFileSync(config.projectionPath,'utf8')))!==state.projectionHash) fail('issued_configuration_changed');
-      prepareTick(config,projection,state);writeState(config.statePath,state);
+      prepareTick(config,projection,state,Date.now(),zeroAndStop?{entries:0,exits:state.balance}:undefined);writeState(config.statePath,state);
       const delivered=await deliverWithRetryCycles(state,next=>writeState(config.statePath,next),{
             measurement:frame=>measurementRequest(config,credentials,frame),
             crossing:async body=>{if(redis.status==='wait'||redis.status==='end')await redis.connect();await redis.xadd(config.sourceStream,'*','json',JSON.stringify(body));},
@@ -327,10 +328,11 @@ async function main() {
           }});
       if(delivered) log('local-mock-tick',{sequence:delivered.sequence,measurementSequence:state.measurementSequence,
         recoveredFrames:delivered.recoveryFrames?.length ?? 0,value:delivered.value,entries:delivered.entries,exits:delivered.exits,at:delivered.through});
+      if(zeroAndStop && delivered?.value===0){zeroComplete=true;break;}
       const until=Math.min(Date.parse(delivered?.through ?? state.lastCompleteThrough)+10000,Date.parse(state.expiresAt));
       while(!stopped && Date.now()<until) await new Promise(resolve=>setTimeout(resolve,Math.min(250,until-Date.now())));
     }
-    log('local-mock-stopped',{sequence:state.sequence,reason:stopped?'operator_signal':'publisher_or_certificate_expired',pendingRetained:!!state.pending});
+    log('local-mock-stopped',{sequence:state.sequence,reason:zeroComplete?'zero_scenario_complete':stopped?'operator_signal':'publisher_or_certificate_expired',pendingRetained:!!state.pending});
   } finally {redis.disconnect();release();}
 }
 module.exports={PublisherError,validateConfig,validateProjection,initialState,validateState,prepareTick,prepareRecoveryFrame,deliverPending,deliverWithRetryCycles,writeState,crossingAssignment,classifyFailure,validateMeasurementReply,addGap,sourceInstance};
