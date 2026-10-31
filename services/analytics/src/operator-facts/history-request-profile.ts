@@ -4,13 +4,13 @@ import { performance } from 'node:perf_hooks';
 import { Logger } from '@nestjs/common';
 
 type Phase = 'config_rpc_wait' | 'config_parse' | 'progress_fetch' | 'progress_validation_hash' |
-  'receipt_prepare' | 'receipt_query' | 'receipt_compare' | 'totals_query' | 'ledger_list_query' | 'correction_history' | 'progress_range_fold';
+  'receipt_prepare' | 'receipt_query' | 'receipt_compare' | 'totals_query' | 'ledger_list_query' | 'correction_history' | 'progress_range_fold' | 'progress_gap_union';
 type Total = 'configuration' | 'current' | 'history';
 type Count = 'config_snapshot_reuse' | 'progress_snapshot_memo_hits' | 'progress_rows_fetched' |
   'progress_rows_considered' | 'receipt_memo_hits' | 'receipt_inputs' | 'receipt_batches' |
   'receipt_rows_returned' | 'totals_queries' | 'totals_rows_returned' | 'ledger_list_queries' |
   'ledger_list_rows_returned' | 'correction_history_queries' | 'correction_history_items' |
-  'progress_validation_memo_hits' | 'progress_range_rows_considered';
+  'progress_validation_memo_hits' | 'progress_range_rows_considered' | 'progress_gap_pairs' | 'progress_unique_gap_pairs';
 type Timing = { calls: number; milliseconds: number; failures: number };
 type Context = { phases: Partial<Record<Phase, Timing>>; totals: Partial<Record<Total, Timing>>;
   counts: Partial<Record<Count, number>> };

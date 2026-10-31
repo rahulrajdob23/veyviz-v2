@@ -278,8 +278,8 @@ export class ExactCrossingLedger {
     if (!Array.isArray(inputs) || inputs.length > this.limits.maxAggregateEvents) fail('query_limit');
     const expected = historyRequestProfile.sync('receipt_prepare', () => inputs.map((input) => this.prepareDocument(access, input, true)));
     historyRequestProfile.count('receipt_inputs', inputs.length);
-    for (let offset = 0; offset < expected.length; offset += 500) {
-      const batch = expected.slice(offset, offset + 500);
+    for (let offset = 0; offset < expected.length; offset += 1000) {
+      const batch = expected.slice(offset, offset + 1000);
       historyRequestProfile.count('receipt_batches');
       let rows: CrossingLedgerDocument[];
       try {

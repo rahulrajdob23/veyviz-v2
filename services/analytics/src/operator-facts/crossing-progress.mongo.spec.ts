@@ -149,7 +149,7 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
     expect(await store.latest(access, siteId)).toBe(time(6));
   }, 30000);
 
-  it('verifies1800 durable observations in batch500 while preserving gaps, zero conflicts and receipt integrity', async () => {
+  it('verifies1800 durable observations in batch1000 while preserving gaps, zero conflicts and receipt integrity', async () => {
     const batchLimits={...limits,maxAggregateEvents:2000,maxRangeMs:86_400_000};
     const batchAccess={...access,activeProducerGeneration:'bulk-1800'};
     const batchLedger=ExactCrossingLedger.fromConnection(connection!,databaseName,batchLimits);
@@ -186,7 +186,7 @@ mongoSuite('crossing progress and exact ledger (isolated local Mongo)', () => {
         .toContain(at(1801));
     }finally{client.off('commandStarted',observe);}
     expect(progressScans).toBe(1);
-    expect(finds).toEqual([500,500,500,300]);
+    expect(finds).toEqual([1000,800]);
     expect(single).not.toHaveBeenCalled();expect(zeroSingle).not.toHaveBeenCalled();expect(elapsedMs).toBeLessThan(5000);
     const suffix={fromInclusive:at(901),toExclusive:at(1801)};
     expect(await batchStore.read(batchAccess,suffix,siteId)).toMatchObject({observationSequence:1800});

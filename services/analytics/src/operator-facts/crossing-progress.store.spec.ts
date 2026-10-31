@@ -32,6 +32,52 @@ const input = (sequence: number): CrossingProgressInput => ({
   },
 });
 
+describe('request-local exact raw gap deduplication', () => {
+  type Snapshot = { rows: { progress: { unknownIntervals: unknown[] } }[];
+    gaps?: { from: number; to: number }[] | null };
+  const snapshot = (gaps: unknown[]): Snapshot => ({ rows: [{ progress: { unknownIntervals: gaps } }] });
+  const gapReader = () => new MongoCrossingProgressStore({} as never, {} as never, limits) as unknown as {
+    gaps(value: Snapshot): { from: number; to: number }[] | null;
+  };
+  const first = { fromInclusive: '2026-09-25T10:00:03.000Z', toExclusive: '2026-09-25T10:00:04.000Z' };
+  const backward = { fromInclusive: '2026-09-25T10:00:00.000Z', toExclusive: '2026-09-25T10:00:01.000Z' };
+
+  it('parses each exact gap pair once while retaining backward disclosures and request isolation', () => {
+    const expected = [first, backward].map(gap => ({ from: Date.parse(gap.fromInclusive), to: Date.parse(gap.toExclusive) }));
+    const parse = jest.spyOn(Date, 'parse'), owner = gapReader();
+    const request = snapshot([first, { ...first }, backward, { ...backward }, { ...first }]);
+    try {
+      const result = owner.gaps(request);
+      expect(result).toEqual(expected); expect(parse).toHaveBeenCalledTimes(4);
+      expect(owner.gaps(request)).toBe(result); expect(parse).toHaveBeenCalledTimes(4);
+      expect(owner.gaps(snapshot([first, backward]))).toEqual(expected);
+      expect(parse).toHaveBeenCalledTimes(8);
+    } finally { parse.mockRestore(); }
+  });
+
+  it.each([
+    ['missing', undefined], ['null', null],
+    ['number', { ...first, fromInclusive: 123 }],
+    ['alternative milliseconds', { ...first, fromInclusive: first.fromInclusive.replace('.000Z', '.00Z') }],
+    ['alternative timezone', { ...first, toExclusive: first.toExclusive.replace('Z', '+00:00') }],
+    ['impossible date', { ...first, fromInclusive: '2026-02-30T10:00:03.000Z' }],
+    ['empty interval', { ...first, toExclusive: first.fromInclusive }],
+    ['reversed interval', { fromInclusive: first.toExclusive, toExclusive: first.fromInclusive }],
+  ])('never masks an invalid %s pair after an already valid duplicate', (_name, invalid) => {
+    const owner = gapReader(), request = snapshot([first, { ...first }, invalid]);
+    expect(owner.gaps(request)).toBeNull();
+    request.rows[0].progress.unknownIntervals = [first];
+    expect(owner.gaps(request)).toBeNull();
+  });
+
+  it('checks both raw types before deduplication or serialization', () => {
+    const toJSON = jest.fn(() => first.fromInclusive);
+    expect(gapReader().gaps(snapshot([first, { ...first, fromInclusive: { toJSON } }]))).toBeNull();
+    expect(toJSON).not.toHaveBeenCalled();
+    expect(gapReader().gaps(snapshot([first, { ...first, toExclusive: 123 }]))).toBeNull();
+  });
+});
+
 it('keeps progress unknown across sequence gaps, unknown intervals and extra ledger events', async () => {
   const rows = new Map<string, Record<string, unknown>>();
   const collection = {
