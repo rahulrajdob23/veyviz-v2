@@ -202,8 +202,9 @@ it('shows registry-only Analytics cameras and opens their history without stream
     let reads = directoryReads();
     let factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { sockets.at(-1)!.onopen?.(); });
-    expect(directoryReads()).toBeGreaterThan(reads);
+    expect(directoryReads()).toBe(reads);
     expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/web-api/analytics/trends'))).toBe(false);
     reads = directoryReads();
     factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => {
@@ -217,7 +218,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
       sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: 'registry-a' }) });
       jest.advanceTimersByTime(250);
     });
-    expect(directoryReads()).toBeGreaterThan(reads);
+    expect(directoryReads()).toBe(reads);
     expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/web-api/analytics/directory')).every(
       ([url]) => new URL(String(url), 'https://test.invalid').searchParams.get('siteId') === 'site-a',
@@ -229,7 +230,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     reads = directoryReads();
     factReads = mockRefetchOperatorFacts.mock.calls.length;
     await act(async () => { sockets.at(-1)!.onopen?.(); });
-    expect(directoryReads()).toBeGreaterThan(reads);
+    expect(directoryReads()).toBe(reads);
     expect(mockRefetchOperatorFacts.mock.calls.length).toBeGreaterThan(factReads);
     const initialReads = directoryReads();
     expect(initialReads).toBeGreaterThan(0);
@@ -420,7 +421,8 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
   jest.useFakeTimers();
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mockSiteId = 'site-a';
-  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['analytics.directory.read', 'analytics.perimeters.read', 'ws.tickets.execute'] };
+  mockAccess = { tenant: { realm: 'registry-test', displayName: 'Registry Test' }, principalType: 'user', principalIds: ['reader'], roles: [],
+    permissions: ['analytics.directory.read', 'analytics.global_kpis.read', 'analytics.trends.read', 'analytics.perimeters.read', 'ws.tickets.execute'] };
   mockFetchWsTicket.mockResolvedValue('analytics-ticket');
   const sockets: Array<{ onopen?: (() => void) | null; onmessage?: ((event: { data: string }) => void) | null; close: jest.Mock }> = [];
   const originalFetch = globalThis.fetch;
@@ -430,12 +432,22 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     sockets.push(socket);
     return socket;
   }) as unknown as typeof WebSocket;
-  const response = { ok: true, status: 200, json: async () => ({ stores: [], passages: [], perimeters: [] }) } as Response;
+  const response = (siteId: string, entries: number) => ({ ok: true, status: 200, json: async () => ({ data: [], recordedActivity: {
+    responseVersion: 'analytics.recorded-crossings.v1', status: 'available', tenantId: 'registry-test', siteId,
+    fromInclusive: '2026-10-31T00:00:00.000Z', toExclusive: '2026-10-31T01:00:00.000Z', timezone: 'Asia/Kolkata',
+    observedAt: '2026-10-31T00:30:00.000Z', coverage: 'partial', entries, exits: 0,
+    buckets: [{ fromInclusive: '2026-10-31T00:00:00.000Z', toExclusive: '2026-10-31T01:00:00.000Z', label: '05:30', entries, exits: 0 }],
+  } }) } as Response);
   let deferReads = false;
   const pending: Array<{ resolve: (result: Response) => void; reject: (error: Error) => void }> = [];
   const fetchMock = jest.fn((input: RequestInfo | URL): Promise<Response> => {
-    if (!String(input).startsWith('/web-api/analytics/directory')) throw new Error(`Unexpected endpoint: ${input}`);
-    return deferReads ? new Promise((resolve, reject) => { pending.push({ resolve, reject }); }) : Promise.resolve(response);
+    const url = new URL(String(input), 'https://test.invalid');
+    if (url.pathname === '/web-api/analytics/directory') return Promise.resolve({ ok: true, status: 200,
+      json: async () => ({ stores: [], passages: [], perimeters: [] }) } as Response);
+    if (url.pathname === '/web-api/analytics/global-kpis') return Promise.resolve({ ok: true, status: 200, json: async () => ({}) } as Response);
+    if (url.pathname !== '/web-api/analytics/trends') throw new Error(`Unexpected endpoint: ${input}`);
+    return deferReads ? new Promise((resolve, reject) => { pending.push({ resolve, reject }); })
+      : Promise.resolve(response(url.searchParams.get('siteId')!, 7));
   });
   globalThis.fetch = fetchMock;
   const container = document.createElement('div');
@@ -455,11 +467,12 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     deferReads = true;
     await act(async () => { burst(); jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/web-api/analytics/trends?');
     expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
     await act(async () => { burst(); jest.advanceTimersByTime(500); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
-    await act(async () => { pending[0].resolve(response); });
+    await act(async () => { pending[0].resolve(response('site-a', 8)); });
     await act(async () => { jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(2);
@@ -475,12 +488,14 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     expect(oldSocket.close).toHaveBeenCalledTimes(1);
     expect(oldSocket.onmessage).toBeNull();
     const afterScopeChange = fetchMock.mock.calls.length;
+    expect(container.querySelector('[data-testid="recorded-crossing-entries"]')?.textContent).toBe('7');
     await act(async () => {
-      pending[2].resolve({ ...response, json: async () => ({ stores: [{ id: 'old-store', name: 'Old scope store' }], passages: [], perimeters: [] }) } as Response);
+      pending[2].resolve(response('site-a', 98765));
       jest.advanceTimersByTime(500);
     });
     expect(fetchMock).toHaveBeenCalledTimes(afterScopeChange);
-    expect(container.textContent).not.toContain('Old scope store');
+    expect(container.querySelector('[data-testid="recorded-crossing-entries"]')?.textContent).toBe('7');
+    expect(container.textContent).not.toContain('98,765');
     await act(async () => { sockets.at(-1)!.onopen?.(); burst(); jest.advanceTimersByTime(250); });
     expect(new URL(String(fetchMock.mock.calls.at(-1)![0]), 'https://test.invalid').searchParams.get('siteId')).toBe('site-b');
     await act(async () => { burst(); root.unmount(); });
