@@ -254,6 +254,7 @@
       "estimateMethod": "Verified balance + entries − exits",
       "latestMovement": "Latest movement",
       "reportingDayTotals": "Reporting-day totals",
+      "loadingHistory": "Loading recorded history…",
       "recordedToday": "Recorded today",
       "recordedPeriod": "Recorded in this period",
       "recordedPartial": "Some periods have no readings.",

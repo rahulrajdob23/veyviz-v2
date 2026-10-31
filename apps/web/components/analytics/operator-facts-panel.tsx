@@ -9,6 +9,7 @@ import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 import { factDisplayValue } from '@/lib/operator-facts';
 import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
 import type { EntryFlowRange } from '@/lib/analytics-entry-flow';
+import { operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 
 type Props = {
   siteId: string | null;
@@ -19,6 +20,8 @@ type Props = {
   recordedActivity?: RecordedCrossingActivity | null;
   recordedRange?: EntryFlowRange;
   expectedTenantId?: string;
+  readingScope?: string | null;
+  accessPolicy?: string | null;
 };
 
 function unavailableSiteEstimate(facts: OperatorSiteFacts): OperatorFact {
@@ -112,19 +115,27 @@ function RecordedCounts({ activity, range = 'Day' }: { activity: Extract<Recorde
   </div>;
 }
 
-function SiteCounts({ facts, delayed, recordedActivity, recordedRange }: {
+function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy }: {
   facts: OperatorSiteFacts; delayed: boolean; recordedActivity?: RecordedCrossingActivity | null; recordedRange?: EntryFlowRange;
+  readingScope?: string | null; accessPolicy?: string | null;
 }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const searchId = useId();
   const areaId = useId();
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState('');
   const areas = facts.areas.filter((fact) =>
     fact.tenantId === facts.tenantId && fact.metric === 'area_people_count' &&
     fact.scope.kind === 'named_area',
   );
+  const selectionCacheKey = JSON.stringify(['operator-area-selection', facts.siteId]);
+  const selectionEpoch = operatorReadingEpoch();
+  const retainedSelection = readOperatorSnapshot<string>(readingScope ?? null, accessPolicy ?? null, selectionCacheKey);
+  const [selectedId, setSelectedId] = useState(areas.some((fact) => fact.scope.id === retainedSelection) ? retainedSelection! : '');
+  const selectArea = (id: string) => {
+    setSelectedId(id);
+    if (readingScope) writeOperatorSnapshot(readingScope, accessPolicy ?? null, selectionCacheKey, id, selectionEpoch);
+  };
   const matches = areas.filter((fact) => fact.scope.label.toLocaleLowerCase(locale)
     .includes(search.trim().toLocaleLowerCase(locale)));
   const options = matches.slice(0, 50);
@@ -143,8 +154,11 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange }: {
     boundary.businessDayTotals.entries.quality.state === 'good' && boundary.businessDayTotals.exits.quality.state === 'good';
 
   useEffect(() => {
-    if (selectedId && !selectedArea) setSelectedId('');
-  }, [selectedId, selectedArea]);
+    if (selectedId && !selectedArea) {
+      setSelectedId('');
+      removeOperatorSnapshot(selectionCacheKey);
+    }
+  }, [selectedId, selectedArea, selectionCacheKey]);
 
   return (
     <div className="mt-4 space-y-4">
@@ -204,7 +218,7 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange }: {
             </div>
             <div>
               <label htmlFor={areaId} className="text-foreground mb-1 block text-xs font-medium">{t('selectArea')}</label>
-              <Select value={selectedId} onValueChange={setSelectedId} disabled={!options.length}
+              <Select value={selectedId} onValueChange={selectArea} disabled={!options.length}
                 dir={locale.toLowerCase().startsWith('ar') ? 'rtl' : 'ltr'}>
                 <SelectTrigger id={areaId} aria-describedby={`${areaId}-results`}>
                   <SelectValue placeholder={t('chooseArea')}>{selectedArea?.scope.label}</SelectValue>
@@ -250,7 +264,7 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange }: {
   );
 }
 
-export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', recordedActivity, recordedRange, expectedTenantId }: Props) {
+export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', recordedActivity, recordedRange, expectedTenantId, readingScope, accessPolicy }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const isRtl = locale.toLowerCase().startsWith('ar');
@@ -322,7 +336,7 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
         </div>
       ) : (
         <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId])} facts={facts} delayed={delayed}
-          recordedActivity={recordedActivity} recordedRange={recordedRange} />
+          recordedActivity={recordedActivity} recordedRange={recordedRange} readingScope={readingScope} accessPolicy={accessPolicy} />
       )}
       {!facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
         <dl className="border-border mt-4 rounded-lg border p-4 text-xs">

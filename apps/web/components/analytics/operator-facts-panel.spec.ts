@@ -5,6 +5,7 @@ import { Simulate } from 'react-dom/test-utils';
 import { OperatorFactsPanel } from './operator-facts-panel';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
+import { activateOperatorReadingScope, clearOperatorReadingSnapshots } from '@/lib/operator-reading-cache';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -97,6 +98,7 @@ describe('OperatorFactsPanel site total and selected areas', () => {
   };
 
   beforeEach(() => {
+    clearOperatorReadingSnapshots();
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     mockLocale = 'en'; facts = demoLobby();
     HTMLElement.prototype.scrollIntoView = jest.fn();
@@ -181,6 +183,21 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('87');
     expect(host.querySelectorAll('article')).toHaveLength(2);
     expect(host.textContent).not.toContain('120');
+  });
+
+  it('retains the selected named area across navigation only in its authorized scope', async () => {
+    const readingScope = 'demo:actor:session-a';
+    activateOperatorReadingScope(readingScope, 'policy-a');
+    await render({ readingScope, accessPolicy: 'policy-a' }); await choose('Reception');
+    await act(async () => root.unmount()); root = createRoot(host);
+    await render({ readingScope, accessPolicy: 'policy-a', loading: true });
+    expect(value('area-fact-count-area-value')?.textContent).toBe('0');
+    expect(value('area-fact-count-area-value')?.getAttribute('data-status')).toBe('stale');
+    expect(host.textContent).toContain('Last recorded');
+    await act(async () => root.unmount()); root = createRoot(host);
+    activateOperatorReadingScope('demo:actor:session-b', 'policy-a');
+    await render({ readingScope: 'demo:actor:session-b', accessPolicy: 'policy-a' });
+    expect(value('area-fact-count-area-value')).toBeNull();
   });
 
   it('lets the user search by name and select using the keyboard, including a recorded zero', async () => {

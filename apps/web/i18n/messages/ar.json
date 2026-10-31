@@ -254,6 +254,7 @@
       "estimateMethod": "العدد المتحقق منه + الداخلون − الخارجون",
       "latestMovement": "آخر حركة",
       "reportingDayTotals": "إجماليات يوم التقارير",
+      "loadingHistory": "جارٍ تحميل السجل المسجل…",
       "recordedToday": "المسجل اليوم",
       "recordedPeriod": "المسجل خلال هذه الفترة",
       "recordedPartial": "لا توجد قراءات لبعض الفترات.",

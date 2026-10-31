@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 export {};
+import { clearOperatorReadingSnapshots } from './operator-reading-cache';
 let mockState: unknown;
 let mockRefs: { current: unknown }[] = [];
 let mockRefIndex = 0;
@@ -170,6 +171,7 @@ describe('dashboard stats adapter and stream', () => {
   const originalWebSocket = global.WebSocket;
 
   beforeEach(() => {
+    clearOperatorReadingSnapshots();
     jest.useFakeTimers();
     SocketMock.instances = [];
     mockScope = 'tenant:actor:session-a';
@@ -555,6 +557,39 @@ describe('dashboard stats adapter and stream', () => {
       siteId: 'demo-lobby', sections: ['site-estimate-history'],
     });
     expect((mockState as { data: unknown }).data).toBe(saved);
+  });
+
+  it('restores the same authorized rolling history on route remount as last recorded, preserving zero and owner time', async () => {
+    const first = await mount('demo-lobby', 'site-estimate-history');
+    const saved = { ...estimatePayload, current: { ...currentEstimate, value: 0 },
+      points: [{ observedAt: currentEstimate.observedAt, value: 0 }] };
+    first.socket.emit(streamFrame(first.socket, 'snapshot.begin', 0, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.part', 1, {
+      snapshotId: 'saved', parts: 1, index: 0, siteId: 'demo-lobby',
+      section: 'site-estimate-history', sectionVersion: 1, payload: saved,
+    }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.end', 2, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'caught_up', 3));
+    if (typeof first.cleanup === 'function') first.cleanup();
+    for (let cycle = 0; cycle < 20; cycle++) {
+      const returned = await mount('demo-lobby', 'site-estimate-history');
+      expect(mockState).toMatchObject({ status: 'reconnecting', estimateExpired: true,
+        data: { siteEstimateHistory: { readAt: saved.readAt, current: { value: 0, observedAt: currentEstimate.observedAt }, points: saved.points } } });
+      if (typeof returned.cleanup === 'function') returned.cleanup();
+    }
+  });
+
+  it('evicts denied history so remount cannot restore an earlier authorized snapshot', async () => {
+    const first = await mount('demo-lobby', 'site-estimate-history');
+    first.socket.emit(streamFrame(first.socket, 'snapshot.begin', 0, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.part', 1, {
+      snapshotId: 'saved', parts: 1, index: 0, siteId: 'demo-lobby', section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
+    }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.end', 2, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'error', 3, { code: 'denied' }));
+    if (typeof first.cleanup === 'function') first.cleanup();
+    await mount('demo-lobby', 'site-estimate-history');
+    expect(mockState).toMatchObject({ data: null, status: 'connecting' });
   });
 
   it('ignores a superseded ticket and coalesces rapid manual refreshes', async () => {

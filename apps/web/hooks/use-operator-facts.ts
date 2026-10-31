@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { activateOperatorReadingScope, operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 import {
   OperatorFactsResponseError,
   operatorFactsRequestPath,
@@ -10,71 +11,84 @@ import {
   type OperatorSiteFacts,
 } from '@/lib/operator-facts';
 
-export function useOperatorFacts(siteId: string | null) {
+export function useOperatorFacts(siteId: string | null, accessPolicy: string | null = '', expectedTenantId?: string) {
   const scope = useAuthenticatedScope();
-  const scopeRef = useRef(scope);
-  scopeRef.current = scope;
-  const factsScopeRef = useRef<string | null>(null);
-  const [facts, setFacts] = useState<OperatorSiteFacts | null>(null);
+  activateOperatorReadingScope(scope, accessPolicy);
+  const cacheEpoch = operatorReadingEpoch();
+  const cacheKey = JSON.stringify(['operator-facts', siteId, accessPolicy, expectedTenantId]);
+  const selection = JSON.stringify([scope, cacheKey, cacheEpoch]);
+  const retained = readOperatorSnapshot<OperatorSiteFacts>(scope, accessPolicy, cacheKey);
+  const scopeRef = useRef(selection);
+  scopeRef.current = selection;
+  const factsScopeRef = useRef<string | null>(retained ? selection : null);
+  const [facts, setFacts] = useState<OperatorSiteFacts | null>(retained);
   const [loading, setLoading] = useState(Boolean(siteId));
   const [error, setError] = useState<string | null>(null);
-  const requestRef = useRef<AbortController | null>(null);
+  const requestRef = useRef<{ selection: string; controller: AbortController | null; pending: boolean; denied: boolean; promise: Promise<void> | null }>({
+    selection, controller: null, pending: false, denied: false, promise: null,
+  });
 
   const refetch = useCallback(async () => {
-    if (scopeRef.current !== scope) return;
-    requestRef.current?.abort();
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setFacts((current) =>
-      factsScopeRef.current === scope && current?.siteId === siteId ? current : null,
-    );
-    setError(null);
-    if (!siteId || !scope) {
-      setFacts(null);
-      setLoading(false);
-      return;
+    const isCurrent = () => scopeRef.current === selection && operatorReadingEpoch() === cacheEpoch;
+    if (!isCurrent()) return;
+    if (requestRef.current.selection !== selection) {
+      requestRef.current.controller?.abort();
+      requestRef.current = { selection, controller: null, pending: false, denied: false, promise: null };
     }
-    try {
-      setLoading(true);
-      const response = await authenticatedFetch(scope, operatorFactsRequestPath(siteId), {
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted || scopeRef.current !== scope) return;
-      if (!response.ok) {
-        const status = response.status;
-        if (status >= 400 && status < 500) setFacts(null);
-        throw new OperatorFactsResponseError(
-          status === 403
-            ? 'You do not have access to verified people counts for this site.'
-            : 'Verified people counts are unavailable right now.',
-        );
-      }
-      const nextFacts = parseOperatorSiteFacts(await response.json());
-      if (nextFacts.siteId !== siteId) throw new OperatorFactsResponseError();
-      if (controller.signal.aborted || scopeRef.current !== scope) return;
-      factsScopeRef.current = scope;
-      setFacts(nextFacts);
-      setError(null);
-    } catch (caught) {
-      if (controller.signal.aborted || scopeRef.current !== scope) return;
-      setError(
-        caught instanceof OperatorFactsResponseError
-          ? caught.message
-          : 'Verified people counts are unavailable right now.',
-      );
-    } finally {
-      if (!controller.signal.aborted && scopeRef.current === scope) setLoading(false);
+    const request = requestRef.current;
+    if (request.denied) return;
+    if (request.promise) { request.pending = true; return request.promise; }
+    if (!siteId || !scope || accessPolicy === null) {
+      setFacts(null); setLoading(false); return;
     }
-  }, [scope, siteId]);
+    request.promise = (async () => {
+      do {
+        request.pending = false;
+        const controller = new AbortController(); request.controller = controller;
+        const sameReadingScope = factsScopeRef.current === selection;
+        setFacts((current) => sameReadingScope && current?.siteId === siteId ? current : retained);
+        if (!sameReadingScope) { setLoading(true); setError(null); }
+        if (retained) factsScopeRef.current = selection;
+        try {
+          const response = await authenticatedFetch(scope, operatorFactsRequestPath(siteId), {
+            cache: 'no-store', signal: controller.signal,
+          });
+          if (controller.signal.aborted || !isCurrent()) return;
+          if (!response.ok) {
+            if (response.status >= 400 && response.status < 500) {
+              setFacts(null); removeOperatorSnapshot(cacheKey); request.pending = false;
+              request.denied = response.status === 401 || response.status === 403;
+            }
+            throw new OperatorFactsResponseError(response.status === 403
+              ? 'You do not have access to verified people counts for this site.'
+              : 'Verified people counts are unavailable right now.');
+          }
+          const nextFacts = parseOperatorSiteFacts(await response.json());
+          if (nextFacts.siteId !== siteId || (expectedTenantId && nextFacts.tenantId !== expectedTenantId)) throw new OperatorFactsResponseError();
+          if (controller.signal.aborted || !isCurrent()) return;
+          factsScopeRef.current = selection;
+          writeOperatorSnapshot(scope, accessPolicy, cacheKey, nextFacts, cacheEpoch);
+          setFacts(nextFacts); setError(null);
+        } catch (caught) {
+          if (controller.signal.aborted || !isCurrent()) return;
+          setError(caught instanceof OperatorFactsResponseError ? caught.message : 'Verified people counts are unavailable right now.');
+        } finally {
+          if (!controller.signal.aborted && isCurrent()) setLoading(false);
+        }
+      } while (request.pending && isCurrent());
+    })().finally(() => { request.promise = null; });
+    return request.promise;
+  }, [scope, siteId, accessPolicy, selection, expectedTenantId]);
 
   useEffect(() => {
     void refetch();
-    return () => requestRef.current?.abort();
+    const request = requestRef.current;
+    return () => request.controller?.abort();
   }, [refetch]);
 
   return {
-    facts: scope && factsScopeRef.current === scope && facts?.siteId === siteId ? facts : null,
+    authenticatedScope: scope,
+    facts: scope && factsScopeRef.current === selection && facts?.siteId === siteId ? facts : null,
     loading,
     error,
     refetch,

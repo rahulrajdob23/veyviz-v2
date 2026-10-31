@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { useSession } from 'next-auth/react';
 import type { EffectiveAccessSummary } from '@/lib/access-control';
+import { activateOperatorReadingScope, clearOperatorReadingSnapshots, operatorReadingPolicy } from '@/lib/operator-reading-cache';
+import { authenticatedScope } from '@/lib/authenticated-scope';
 import {
   buildEffectiveAccessScope,
   EFFECTIVE_ACCESS_CACHE_TTL_MS,
@@ -59,6 +61,7 @@ export function EffectiveAccessProvider({ children }: { children: React.ReactNod
     loading: status === 'loading' || status === 'authenticated',
     error: null,
   });
+  activateOperatorReadingScope(authenticatedScope(session, status), operatorReadingPolicy(state.access));
 
   const syncAccess = React.useCallback(
     async (force = false) => {
@@ -144,6 +147,7 @@ export function EffectiveAccessProvider({ children }: { children: React.ReactNod
     }
 
     const handleIamMutation = (event: Event) => {
+      clearOperatorReadingSnapshots();
       const detailScope = (event as CustomEvent<{ scope?: string }>).detail?.scope?.trim();
       if (detailScope) {
         invalidateEffectiveAccessCache(detailScope);

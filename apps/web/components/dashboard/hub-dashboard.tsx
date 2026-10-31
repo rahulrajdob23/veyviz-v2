@@ -100,6 +100,7 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
+import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
   ALERT_CATEGORIES,
@@ -516,12 +517,18 @@ function MallOccupancyCard({
   reconnecting,
   incomplete,
   siteSelectionRequired,
+  loading,
+  observedAt,
+  lastReading,
 }: {
   current: number | null;
   history: MallEstimateHistoryPoint[];
   reconnecting: boolean;
   incomplete: boolean;
   siteSelectionRequired: boolean;
+  loading: boolean;
+  observedAt: string | null;
+  lastReading: { value: number; observedAt: string } | null;
 }) {
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
@@ -538,7 +545,9 @@ function MallOccupancyCard({
     .map((point) => ({ ts: Date.parse(point.observedAt), value: point.value }))
     .filter((point) => Number.isFinite(point.ts) && point.ts >= from && point.ts <= to)
     .sort((a, b) => a.ts - b.ts);
-  const lastRecorded = chartData.filter((point) => point.value !== null).at(-1);
+  const lastPoint = chartData.filter((point) => point.value !== null).at(-1);
+  const lastRecorded = lastReading && (!lastPoint || Date.parse(lastReading.observedAt) >= lastPoint.ts)
+    ? { ts: Date.parse(lastReading.observedAt), value: lastReading.value } : lastPoint;
   const displayedCount = current ?? lastRecorded?.value ?? null;
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
@@ -562,9 +571,12 @@ function MallOccupancyCard({
             {siteSelectionRequired
               ? t('occupancy.selectSiteTitle')
               : displayedCount === null
-                ? facts('unavailable')
+                ? loading ? t('occupancy.loading') : facts('unavailable')
                 : formatDashboardNumber(displayedCount, locale)}
           </h2>
+          {current !== null && observedAt ? <p className="text-muted-foreground mt-2 text-xs">
+            {t('occupancy.observedAt', { time: formatDashboardDateTime(Date.parse(observedAt), locale) })}
+          </p> : null}
           {current === null && (
             <p className="text-muted-foreground mt-2 text-xs">
               {siteSelectionRequired
@@ -573,7 +585,7 @@ function MallOccupancyCard({
                   ? t('occupancy.lastRecorded', {
                       time: formatDashboardDateTime(lastRecorded.ts, locale),
                     })
-                  : t('occupancy.awaitingDataTitle')}
+                  : loading ? t('occupancy.loading') : t('occupancy.awaitingDataTitle')}
             </p>
           )}
         </div>
@@ -589,7 +601,7 @@ function MallOccupancyCard({
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {siteSelectionRequired
               ? t('occupancy.selectSiteDescription')
-              : t('occupancy.awaitingDataTitle')}
+              : loading ? t('occupancy.loading') : t('occupancy.awaitingDataTitle')}
           </p>
         )}
       </CardContent>
@@ -1351,6 +1363,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     canReadSiteEstimateHistory ? operatorFactsSiteId : null,
     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
     'site-estimate-history',
+    operatorReadingPolicy(access),
+    access?.tenant?.realm,
   );
   const siteEstimateHistory =
     estimateStream.siteId === operatorFactsSiteId
@@ -1588,6 +1602,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const mallEstimate =
     estimateStream.status === 'live' &&
     !estimateStream.estimateExpired &&
+    mallEstimateFact?.quality.state === 'good' &&
     mallEstimateFact?.status === 'available'
       ? mallEstimateFact.value
       : null;
@@ -1842,10 +1857,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
             <div className="flex h-full w-full min-w-0 flex-col gap-4">
               <MallOccupancyCard
                 current={mallEstimate}
+                observedAt={mallEstimateFact?.observedAt ?? null}
+                lastReading={mallEstimateFact?.value !== null && mallEstimateFact?.value !== undefined && mallEstimateFact.observedAt
+                  ? { value: mallEstimateFact.value, observedAt: mallEstimateFact.observedAt } : null}
                 history={siteEstimateHistory?.points ?? []}
                 reconnecting={estimateStream.status === 'reconnecting'}
                 incomplete={siteEstimateHistory?.truncated ?? false}
                 siteSelectionRequired={siteSelectionRequired}
+                loading={!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing')}
               />
             </div>
             <div className="flex flex-col gap-4">

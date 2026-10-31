@@ -30,10 +30,7 @@ import type {
   PatternPoint,
 } from '@/components/analytics/analytics-trend-charts';
 import {
-  buildEntryFlowTrendData,
-  type EntryFlowApiRow,
   type EntryFlowRange,
-  type EntryFlowTrendPoint,
 } from '@/lib/analytics-entry-flow';
 
 // recharts and the per-camera panel are the two heaviest things on this screen and neither can
@@ -89,7 +86,8 @@ import { Link } from '@/i18n/navigation';
 import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
-import { parseRecordedCrossingActivity, recordedEntryFlowPoints } from '@/lib/recorded-crossing-activity';
+import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
+import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
@@ -598,7 +596,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     loading: operatorFactsLoading,
     error: operatorFactsError,
     refetch: refetchOperatorFacts,
-  } = useOperatorFacts(operatorFactsSiteId);
+    authenticatedScope: operatorFactsScope,
+  } = useOperatorFacts(operatorFactsSiteId, operatorReadingPolicy(access), access?.tenant?.realm);
   const allowedSections = useMemo<AnalyticsSectionVisibility>(
     () => ({
       globalKpis: hasAccess(access, { any: ['analytics.global_kpis.read'] }),
@@ -740,15 +739,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   );
   const activeInfrastructureAlertGroups: InfrastructureAlertGroup[] =
     alertViewType === 'floor' ? visibleAlertsByFloor : visibleAlertsByZone;
-  const [trendData, setTrendData] = useState<EntryFlowTrendPoint[]>([]);
-  const [recordedActivityRaw, setRecordedActivityRaw] = useState<unknown>(null);
-  const recordedActivity = useMemo(() => parseRecordedCrossingActivity(recordedActivityRaw,
-    access?.tenant?.realm ?? operatorFacts?.tenantId, operatorFactsSiteId),
-  [recordedActivityRaw, access?.tenant?.realm, operatorFacts?.tenantId, operatorFactsSiteId]);
-  const recordedHistory = recordedActivity?.status === 'available';
-  const displayedTrendData = useMemo(() => recordedActivity?.status === 'available'
-    ? recordedEntryFlowPoints(recordedActivity, timeRange, locale) : trendData,
-  [recordedActivity, timeRange, locale, trendData]);
   const [conversionData, setConversionData] = useState<ConversionPoint[]>([]);
   const [leaderboards, setLeaderboards] = useState<Leaderboards>({
     topStores: [],
@@ -780,6 +770,11 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     id: agent.id, name: displayResourceName(agent.name, 'floor', locale),
   })));
   const agentIdForFilter = selectedFloor === 'All Floors' ? undefined : selectedFloor;
+  const trends = useAnalyticsTrends({ siteId: operatorFactsSiteId, agentId: agentIdForFilter,
+    range: timeRange, locale, tenantId: access?.tenant?.realm,
+    accessPolicy: operatorReadingPolicy(access), enabled: !accessLoading && allowedSections.trends });
+  const { recordedActivity, trendData: displayedTrendData, refetch: refetchTrends } = trends;
+  const recordedHistory = recordedActivity?.status === 'available';
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
   const incidentRange = fixedPeriod ?? lprRangeFilter;
   const alertsSearch = new URLSearchParams({
@@ -886,8 +881,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         alertsByFloor: [],
         alertsByZone: [],
       });
-      setTrendData([]);
-      setRecordedActivityRaw(null);
       setLeaderboards({
         topStores: [],
         directAreaReadings: [],
@@ -926,21 +919,15 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       incidentParams.set('from', String(incidentRange.from));
       incidentParams.set('to', String(incidentRange.to));
       const incidentQs = `?${incidentParams.toString()}`;
-      const rangeQs = `range=${timeRange.toLowerCase()}`;
 
       // Use allSettled so one failing endpoint doesn't crash the whole tab
-      const [globalRes, infraRes, trendsRes, leaderRes, hotColdRes, directoryRes] =
+      const [globalRes, infraRes, leaderRes, hotColdRes, directoryRes] =
         await Promise.allSettled([
           allowedSections.globalKpis
             ? fetchWithAuth<GlobalKpis>(`/api/analytics/global-kpis${qs}`)
             : Promise.resolve(null),
           allowedSections.infrastructure
             ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`)
-            : Promise.resolve(null),
-          allowedSections.trends
-            ? fetchWithAuth<{ range: string; data: EntryFlowApiRow[]; recordedActivity?: unknown }>(
-                `/api/analytics/trends?${rangeQs}${scopeQuery ? `&${scopeQuery}` : ''}`,
-              )
             : Promise.resolve(null),
           allowedSections.leaderboards
             ? fetchWithAuth<Leaderboards>(`/api/analytics/leaderboards${qs}`)
@@ -998,22 +985,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           alertsByZone: [],
         });
         sectionErrors.push(t('sections.infrastructure'));
-      }
-
-      if (!allowedSections.trends) {
-        nextVisibility.trends = false;
-        setRecordedActivityRaw(null);
-      } else if (trendsRes.status === 'fulfilled' && trendsRes.value) {
-        setRecordedActivityRaw(trendsRes.value.recordedActivity ?? null);
-        const trendRows = asArray<EntryFlowApiRow>(trendsRes.value?.data);
-        setTrendData(buildEntryFlowTrendData(trendRows, timeRange, locale));
-      } else if (trendsRes.status === 'rejected' && isForbiddenError(trendsRes.reason)) {
-        nextVisibility.trends = false;
-        setRecordedActivityRaw(null);
-      } else {
-        // The selection reset above clears foreign history. A transient read failure
-        // must keep saved readings for this same selection on screen.
-        sectionErrors.push(t('sections.trends'));
       }
 
       if (!allowedSections.leaderboards) {
@@ -1183,15 +1154,27 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // Refresh complete endpoint snapshots every 60 seconds. A single realtime item cannot prove
   // coverage for every configured area.
   useEffect(() => {
+    const resumeCounts = () => {
+      if (document.visibilityState !== 'visible') return;
+      void refetchOperatorFacts();
+      void refetchTrends();
+    };
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchDashboard();
         void fetchQueueBreaches();
         void refetchOperatorFacts();
+        void refetchTrends();
       }
     }, 60_000);
-    return () => clearInterval(interval);
-  }, [fetchDashboard, fetchQueueBreaches, refetchOperatorFacts]);
+    document.addEventListener('visibilitychange', resumeCounts);
+    window.addEventListener('online', resumeCounts);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', resumeCounts);
+      window.removeEventListener('online', resumeCounts);
+    };
+  }, [fetchDashboard, fetchQueueBreaches, refetchOperatorFacts, refetchTrends]);
 
   useEffect(() => {
     if (accessLoading || !canReadAnalyticsMeasurements || !canUseAnalyticsRealtime) return;
@@ -1210,7 +1193,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       refreshing = true;
       pendingRefresh = false;
       try {
-        await Promise.allSettled([fetchDashboard(), fetchQueueBreaches(), refetchOperatorFacts()]);
+        await Promise.allSettled([refetchTrends(), refetchOperatorFacts()]);
       } finally {
         refreshing = false;
         if (!disposed && pendingRefresh) queueRefresh();
@@ -1263,7 +1246,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       socket?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, fetchDashboard, fetchQueueBreaches, refetchOperatorFacts]);
+  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, refetchTrends, refetchOperatorFacts]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {
@@ -1477,6 +1460,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                   void fetchDashboard();
                   void fetchQueueBreaches();
                   void refetchOperatorFacts();
+                  void refetchTrends();
                 }}
                 disabled={isLoading}
                 className="border-border bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all disabled:opacity-50 sm:w-auto"
@@ -1493,7 +1477,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           <div
             className={cn(
               'mx-auto max-w-[1600px] space-y-6 transition-opacity duration-500',
-              isLoading ? 'opacity-50' : 'opacity-100',
+              'opacity-100',
             )}
           >
             {/* Full-page error */}
@@ -1520,6 +1504,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                 recordedActivity={recordedActivity}
                 recordedRange={timeRange}
                 expectedTenantId={access?.tenant?.realm ?? operatorFacts?.tenantId}
+                readingScope={operatorFactsScope}
+                accessPolicy={operatorReadingPolicy(access)}
               />
             ) : null}
 
@@ -2015,7 +2001,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
             )}
 
             {/* 2. TRUSTED HISTORICAL ENTRY FLOW */}
-            {sectionVisibility.trends && (
+            {allowedSections.trends && !trends.denied && (
               <div className="bg-card border-border rounded-xl border p-5">
                 <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -2023,6 +2009,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     <p className="text-muted-foreground text-xs">
                       {recordedHistory ? tRecorded('recordedHistoryDescription') : tEntryFlow('description', { range: selectedEntryFlowRange })}
                     </p>
+                    {trends.error ? <p className="text-muted-foreground mt-1 text-xs" role="status">{tRecorded('updatesDelayed')}</p> : null}
                     {recordedActivity?.status === 'available' ? <p className="text-muted-foreground mt-1 text-xs">
                       {tRecorded('recordedThrough', { value: new Intl.DateTimeFormat(locale, {
                         dateStyle: 'medium', timeStyle: 'short', timeZone: recordedActivity.timezone,
@@ -2044,7 +2031,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     />
                   ) : (
                     <div className="border-border/60 bg-muted/20 text-muted-foreground flex h-full items-center justify-center rounded-lg border px-6 text-center text-sm">
-                      {tEntryFlow('empty')}
+                      {trends.loading ? tRecorded('loadingHistory') : tEntryFlow('empty')}
                     </div>
                   )}
                 </div>
