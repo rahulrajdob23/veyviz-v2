@@ -3,6 +3,7 @@
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
+  isMeasurementV2StreamId,
   type RedisPublisherAllowedStream,
 } from '@veyviz/shared/dist/domain/redis-publisher';
 import { readFileSync } from 'node:fs';
@@ -25,6 +26,8 @@ export type RedisPublisherBridgeRuntimeConfig = {
   consumerName: string;
   /** Pack 08 G12. Off unless an operator turns it on; see `CONSUMERLESS_STREAM`. */
   acceptImgStream: boolean;
+  acceptMeasurementStream: boolean;
+  measurementSourceStartId?: string;
   aclFragment?: string;
   runtimeRegistry: {
     enabled: boolean;
@@ -204,6 +207,9 @@ export function parseBridgeConfig(
   const internalToken = runtimeRegistryEnabled
     ? requireEnv(env, 'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN', readFile)
     : resolveEnvValue(env, 'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN', readFile);
+  const measurementSourceStartId = env.MEASUREMENT_V2_REDIS_SOURCE_START_ID || undefined;
+  if (measurementSourceStartId !== undefined && !isMeasurementV2StreamId(measurementSourceStartId))
+    throw new Error('MEASUREMENT_V2_REDIS_SOURCE_START_ID must be a canonical unsigned numeric stream ID');
 
   return {
     gatewayUrl,
@@ -238,6 +244,8 @@ export function parseBridgeConfig(
       env.HOSTNAME?.trim() ||
       'redis-publisher-bridge-1',
     acceptImgStream: parseBoolean(env.REDIS_PUBLISHER_BRIDGE_ACCEPT_IMG_STREAM),
+    acceptMeasurementStream: env.MEASUREMENT_V2_REDIS_INGEST_ENABLED?.trim() === 'true',
+    measurementSourceStartId,
     aclFragment: aclFragment || undefined,
     runtimeRegistry: {
       enabled: runtimeRegistryEnabled,

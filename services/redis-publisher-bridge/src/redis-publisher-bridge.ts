@@ -1,5 +1,7 @@
 import type { RedisPublisherAllowedStream, RedisPublisherStatus } from '@veyviz/shared';
 import { resolveRedisPublisherGeneration } from '@veyviz/shared/dist/domain/redis-publisher';
+import { MEASUREMENT_V2_REDIS_STREAM } from '@veyviz/shared/dist/domain/redis-publisher';
+import { CanonicalCameraMeasurementFrameV2Schema, MEASUREMENT_V2_LIMITS } from '@veyviz/shared/dist/domain/measurement-v2';
 import { createHash } from 'node:crypto';
 
 export type RedisPublisherBridgeRejectReason =
@@ -82,6 +84,8 @@ export type BridgeDeadLetter = {
    */
   claimedPublisherUsernameUntrusted?: string;
   publisherId?: string;
+  producerGeneration?: string;
+  payloadHash?: string;
   tenantId?: string;
   payloadTenantId?: string;
   internalStream?: string;
@@ -109,6 +113,7 @@ export type RedisPublisherBridgeOptions = {
   onIgnoredPublisherClaim?: (claim: IgnoredPublisherClaim) => void;
   /** Default false. Only turn this on once a service actually reads `img:stream`. */
   acceptImgStream?: boolean;
+  acceptMeasurementStream?: boolean;
 };
 
 const TENANT_STREAM_PREFIX = 'tenant:';
@@ -298,6 +303,18 @@ export class RedisPublisherBridge {
         internalStream: parsedStream.internalStream,
       });
     }
+    const measurement = parsedStream.internalStream === MEASUREMENT_V2_REDIS_STREAM;
+    if (measurement && (!this.options.acceptMeasurementStream || parsedStream.keySchema !== 'v2')) {
+      return this.reject(message, 'stream_has_no_consumer', { publisherId: publisher.publisherId,
+        tenantId: publisher.tenantId, internalStream: parsedStream.internalStream });
+    }
+    if (measurement && (message.fields.length > 4 || message.fields.length % 2 !== 0 ||
+      message.fields.reduce((sum, value) => sum + Buffer.byteLength(value), 0) > MEASUREMENT_V2_LIMITS.maxFrameBytes + 8192 ||
+      message.fields.filter((_, index) => index % 2 === 0 && message.fields[index] === 'payload').length !== 1 ||
+      message.fields.some((field, index) => index % 2 === 0 && !['payload', 'publisher_username'].includes(field)))) {
+      return this.reject(message, 'invalid_payload_shape', { publisherId: publisher.publisherId,
+        tenantId: publisher.tenantId, internalStream: parsedStream.internalStream });
+    }
 
     if (parsedStream.internalStream === CONSUMERLESS_STREAM && !this.options.acceptImgStream) {
       return this.reject(message, 'stream_has_no_consumer', {
@@ -316,8 +333,17 @@ export class RedisPublisherBridge {
       });
     }
 
-    const payloadTenantId = readPayloadTenantId(payload);
-    if (!payloadTenantId) {
+    if (measurement) {
+      const frame = CanonicalCameraMeasurementFrameV2Schema.safeParse(payload.frame);
+      if (payload.version !== 1 || Object.keys(payload).sort().join(',') !== 'frame,version,workClaim' ||
+        !payload.workClaim || typeof payload.workClaim !== 'object' || Array.isArray(payload.workClaim) ||
+        Buffer.byteLength(JSON.stringify(payload.workClaim)) > 4096 || !frame.success ||
+        Buffer.byteLength(JSON.stringify(frame.data)) > MEASUREMENT_V2_LIMITS.maxFrameBytes)
+        return this.reject(message, 'invalid_payload_shape', { publisherId: publisher.publisherId,
+          tenantId: publisher.tenantId, internalStream: parsedStream.internalStream });
+    }
+    const payloadTenantId = measurement ? (payload.frame as { tenantId?: string }).tenantId : readPayloadTenantId(payload);
+    if (!payloadTenantId && !measurement) {
       return this.reject(message, 'payload_tenant_missing', {
         publisherId: publisher.publisherId,
         tenantId: parsedStream.tenantId,
@@ -325,7 +351,7 @@ export class RedisPublisherBridge {
       });
     }
 
-    if (payloadTenantId !== parsedStream.tenantId) {
+    if (payloadTenantId !== undefined && payloadTenantId !== parsedStream.tenantId) {
       return this.reject(message, 'payload_tenant_mismatch', {
         publisherId: publisher.publisherId,
         tenantId: parsedStream.tenantId,
@@ -341,7 +367,7 @@ export class RedisPublisherBridge {
       producerGeneration: publisher.producerGeneration,
       sourceStreamKey: message.streamKey,
       sourceMessageId: message.messageId,
-      fields: message.fields,
+      fields: measurement ? ['payload', message.fields[message.fields.indexOf('payload') + 1]] : message.fields,
     });
 
     return { accepted: true, internalStream: parsedStream.internalStream };
@@ -403,6 +429,17 @@ export class RedisPublisherBridge {
       fields: message.fields,
       ...context,
     };
+    if (parsedStream?.internalStream === MEASUREMENT_V2_REDIS_STREAM) {
+      const publisher = this.publishersByUsername.get(keyPublisherUsername ?? '');
+      const hash = createHash('sha256');
+      for (const field of message.fields) hash.update(`${Buffer.byteLength(field)}:`).update(field);
+      entry.payloadHash = hash.digest('hex');
+      entry.fields = [];
+      delete entry.payloadTenantId;
+      delete entry.claimedPublisherUsernameUntrusted;
+      if (publisher) { entry.tenantId = publisher.tenantId; entry.publisherId = publisher.publisherId;
+        entry.producerGeneration = publisher.producerGeneration; }
+    }
     await this.options.deadLetter(entry);
     return { accepted: false, reason, detail: entry };
   }

@@ -6,6 +6,8 @@ import {
   type RedisPublisherBridgeRejectReason,
   type RegisteredRedisPublisher,
 } from './redis-publisher-bridge';
+import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, isMeasurementV2StreamId } from '@veyviz/shared/dist/domain/redis-publisher';
+import { MEASUREMENT_V2_LIMITS, MeasurementIngestOutcomeSchema } from '@veyviz/shared/dist/domain/measurement-v2';
 
 /**
  * Everything the bridge writes to: the internal, analytics and dead-letter Redises.
@@ -43,6 +45,10 @@ export type RedisPublisherWorkerOptions = {
   /** How long a forward marker outlives its forward. See DEFAULT_FORWARD_MARKER_TTL_SECONDS. */
   forwardMarkerTtlSeconds?: number;
   acceptImgStream?: boolean;
+  acceptMeasurementStream?: boolean;
+  measurementSourceStartId?: string;
+  /** Genuine issued-route authority + Mongo receipt readback; absence keeps new invalid items pending. */
+  measurementRejectionOwner?: (entry: BridgeDeadLetter) => Promise<unknown>;
   onIgnoredPublisherClaim?: (claim: IgnoredPublisherClaim) => void;
 };
 
@@ -131,6 +137,79 @@ export function sanitizeLoggedValue(value: string): string {
 const DEFAULT_BLOCK_MS = 5000;
 const DEFAULT_COUNT = 50;
 const DEFAULT_TRIM_MAX_LEN = 20000;
+
+/** Only the new dedicated stream uses this bounded, required-reader retention contract. */
+export const MEASUREMENT_APPEND_WITH_RETENTION = `
+if #ARGV~=15 or #ARGV[2]<2 or #ARGV[2]>63 or not string.match(ARGV[2],'^[a-z0-9][a-z0-9%-]*$') then
+  return {0,'measurement_transport_bounds_violation'}
+end
+local incomingBytes=0; local incomingTenants=0; local seen={}
+local allowed={tenant_id=true,publisher_id=true,publisher_generation=true,source_stream=true,source_message_id=true,payload=true}
+for i=4,#ARGV,2 do
+  if not allowed[ARGV[i]] or seen[ARGV[i]] then return {0,'measurement_transport_bounds_violation'} end
+  seen[ARGV[i]]=true
+  incomingBytes=incomingBytes+#ARGV[i]+#ARGV[i+1]
+  if ARGV[i]=='tenant_id' then
+    incomingTenants=incomingTenants+1
+    if ARGV[i+1]~=ARGV[2] then return {0,'measurement_trusted_metadata_unavailable'} end
+  end
+end
+if incomingTenants~=1 or incomingBytes>tonumber(ARGV[3]) then return {0,'measurement_transport_bounds_violation'} end
+local function less(a,b)
+  local am,as=string.match(a,'^(%d+)%-(%d+)$'); local bm,bs=string.match(b,'^(%d+)%-(%d+)$')
+  if not am or not bm then return nil end
+  if #am~=#bm then return #am<#bm end
+  if am~=bm then return am<bm end
+  if #as~=#bs then return #as<#bs end
+  return as<bs
+end
+local groups=redis.call('XINFO','GROUPS',KEYS[1])
+if #groups~=1 then return {0,'measurement_required_reader_set_changed'} end
+local name=nil; local last=nil
+for i=1,#groups[1],2 do
+  if groups[1][i]=='name' then name=groups[1][i+1] end
+  if groups[1][i]=='last-delivered-id' then last=groups[1][i+1] end
+end
+if name~=ARGV[1] or not last or less(last,last)==nil then return {0,'measurement_required_reader_set_changed'} end
+local size=redis.call('XLEN',KEYS[1])
+if size>128 then return {0,'measurement_backlog_bounds_violation'} end
+local rows=redis.call('XRANGE',KEYS[1],'-','+','COUNT',128)
+local tenants={}; local ids={}
+for _,row in ipairs(rows) do
+  local tenant=nil; local copies=0; local bytes=0
+  if #row[2]~=12 then return {0,'measurement_trusted_metadata_unavailable'} end
+  for i=1,#row[2],2 do
+    bytes=bytes+#row[2][i]+#row[2][i+1]
+    if bytes>tonumber(ARGV[3]) then return {0,'measurement_trusted_metadata_unavailable'} end
+    if row[2][i]=='tenant_id' then tenant=row[2][i+1]; copies=copies+1 end
+  end
+  if bytes>tonumber(ARGV[3]) or copies~=1 or not tenant or #tenant<2 or #tenant>63 or not string.match(tenant,'^[a-z0-9][a-z0-9%-]*$') then
+    return {0,'measurement_trusted_metadata_unavailable'}
+  end
+  tenants[row[1]]=tenant; ids[row[1]]=true
+end
+local pending=redis.call('XPENDING',KEYS[1],ARGV[1])
+if pending[1]>128 then return {0,'measurement_backlog_bounds_violation'} end
+local boundary=last
+if pending[1]>0 then
+  boundary=pending[2]
+  local entries=redis.call('XPENDING',KEYS[1],ARGV[1],'-','+',128)
+  if #entries~=pending[1] then return {0,'measurement_pending_payload_missing'} end
+  for _,entry in ipairs(entries) do if not ids[entry[1]] then return {0,'measurement_pending_payload_missing'} end end
+end
+if not boundary or less(boundary,boundary)==nil then return {0,'measurement_reader_boundary_unavailable'} end
+local retained=0; local tenantCount=0
+for _,row in ipairs(rows) do
+  if not less(row[1],boundary) then
+    retained=retained+1
+    if tenants[row[1]]==ARGV[2] then tenantCount=tenantCount+1 end
+  end
+end
+if retained>=128 or tenantCount>=32 then return {0,'measurement_backlog_quota_exceeded'} end
+redis.call('XTRIM',KEYS[1],'MINID','=',boundary)
+local fields={}; for i=4,#ARGV do fields[#fields+1]=ARGV[i] end
+return {1,redis.call('XADD',KEYS[1],'*',unpack(fields))}
+`;
 
 /**
  * The consumer group is the cursor. It lives in the gateway Redis, so a bridge restart
@@ -311,6 +390,7 @@ export class RedisPublisherWorker {
       deadLetter: (entry) => this.deadLetter(entry),
       onIgnoredPublisherClaim: (claim) => this.reportIgnoredPublisherClaim(claim),
       acceptImgStream: this.options.acceptImgStream,
+      acceptMeasurementStream: this.options.acceptMeasurementStream,
     });
   }
 
@@ -446,6 +526,18 @@ export class RedisPublisherWorker {
       // by the in-process fact alone restores the cross-restart signal too.
       const markerPresent = Number(await this.options.gatewayRedis.call('EXISTS', markerKey)) === 1;
       const previouslyCreated = markerPresent || this.consumedGroups.has(stream);
+      const measurement = stream.endsWith(`:${MEASUREMENT_V2_REDIS_STREAM}`);
+      if (measurement) {
+        if (!this.options.acceptMeasurementStream || !isMeasurementV2StreamId(this.options.measurementSourceStartId ?? '')) {
+          console.error('measurement_source_pending:numeric_cutover_or_capability_missing'); unmarked.push(stream); continue;
+        }
+        const exists = Number(await this.options.gatewayRedis.call('EXISTS', stream)) === 1;
+        const groups = exists ? await this.options.gatewayRedis.call('XINFO', 'GROUPS', stream) : [];
+        if (!Array.isArray(groups) || groups.length > 1 || (groups.length === 1 &&
+          (!Array.isArray(groups[0]) || groups[0].indexOf('name') < 0 || groups[0][groups[0].indexOf('name') + 1] !== CONSUMER_GROUP)))
+          throw new Error('measurement_source_reader_contract_changed');
+        if (previouslyCreated && groups.length === 0) throw new Error('measurement_source_group_missing_operator_recovery_required');
+      }
       let created = false;
       try {
         await this.options.gatewayRedis.call(
@@ -453,7 +545,7 @@ export class RedisPublisherWorker {
           'CREATE',
           stream,
           CONSUMER_GROUP,
-          previouslyCreated ? '0-0' : '$',
+          measurement ? this.options.measurementSourceStartId! : previouslyCreated ? '0-0' : '$',
           'MKSTREAM',
         );
         created = true;
@@ -617,7 +709,8 @@ export class RedisPublisherWorker {
         const publisherUsername = fields.publisher_username;
         const { fields: forwardableFields, strippedStamps } = stripReservedFields(entry.fields);
         this.reportStrippedStamps(stream.streamKey, strippedStamps);
-        const result = await this.bridge.processMessage({
+        let result: Awaited<ReturnType<RedisPublisherBridge['processMessage']>>;
+        try { result = await this.bridge.processMessage({
           publisherUsername,
           streamKey: stream.streamKey,
           messageId: entry.messageId,
@@ -632,6 +725,12 @@ export class RedisPublisherWorker {
           CONSUMER_GROUP,
           entry.messageId,
         );
+        } catch (error) {
+          if (!stream.streamKey.endsWith(`:${MEASUREMENT_V2_REDIS_STREAM}`)) throw error;
+          console.error(JSON.stringify({event:'measurement_bridge_pending',sourceStream:sanitizeLoggedValue(stream.streamKey),
+            sourceMessageId:entry.messageId,code:'forward_or_owner_control_unavailable'}));
+          continue;
+        }
         if (result.accepted) {
           accepted += 1;
         } else {
@@ -682,7 +781,13 @@ export class RedisPublisherWorker {
       return;
     }
 
-    await targetRedis.xadd(
+    if (event.internalStream === MEASUREMENT_V2_REDIS_STREAM) {
+      const appended = await targetRedis.call('EVAL', MEASUREMENT_APPEND_WITH_RETENTION, '1', event.internalStream,
+        MEASUREMENT_V2_REDIS_GROUP, event.tenantId, String(MEASUREMENT_V2_LIMITS.maxFrameBytes + 8192),
+        'tenant_id', event.tenantId, 'publisher_id', event.publisherId, 'publisher_generation', event.producerGeneration,
+        'source_stream', event.sourceStreamKey, 'source_message_id', event.sourceMessageId, ...event.fields);
+      if (!Array.isArray(appended) || appended[0] !== 1) throw new Error('measurement_stream_backpressure');
+    } else await targetRedis.xadd(
       event.internalStream,
       'MAXLEN',
       '~',
@@ -705,6 +810,18 @@ export class RedisPublisherWorker {
   }
 
   private async deadLetter(entry: BridgeDeadLetter): Promise<void> {
+    if (entry.internalStream === MEASUREMENT_V2_REDIS_STREAM || entry.sourceStreamKey.endsWith(`:${MEASUREMENT_V2_REDIS_STREAM}`)) {
+      if (!this.options.measurementRejectionOwner) throw new Error('measurement_rejection_owner_unavailable');
+      const outcome = await this.options.measurementRejectionOwner(entry);
+      if (!outcome || typeof outcome !== 'object' || Object.keys(outcome).sort().join(',') !== 'disposition,receipt,version')
+        throw new Error('measurement_rejection_commit_unconfirmed');
+      const result = outcome as {version:unknown;disposition:unknown;receipt:unknown};
+      const receipt = MeasurementIngestOutcomeSchema.safeParse(result.receipt);
+      if (result.version !== 1 || result.disposition !== 'rejection-recorded' || !receipt.success ||
+        receipt.data.result !== 'rejected' || !/^transport:[a-f0-9]{64}$/.test(receipt.data.eventId))
+        throw new Error('measurement_rejection_commit_unconfirmed');
+      return;
+    }
     const tenantId = entry.tenantId ?? 'unknown';
     const deadLetterStream = `tenant:${tenantId}:redis-publisher:dead-letter`;
     const fields = [

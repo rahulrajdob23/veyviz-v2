@@ -12,8 +12,11 @@ import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/sh
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
 import {evaluateMeasurementRuleCondition} from './measurement-v2-evaluator';
 import {episodeCloseIntent,episodeOutboxRow,measurementPayloadHash,ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
+import {DurableMeasurementOutcomeSchema,MEASUREMENT_STREAM_RETRY_REASONS,type DurableMeasurementOutcome} from '../measurement-stream/measurement-transport';
+import type {BrokerSource} from '../measurement-stream/measurement-stream-authority';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
+class FrameConflict extends Error {}
 export type MeasurementAnalyticsReading = {
   id:string; registryId:string; siteId:string; cameraId:string; geometryId:string;
   measurementBindingId:string; measurementKind:string; objectClass:string; intent:string;
@@ -154,7 +157,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   capabilities(tenantId:string){
     const flags=readMeasurementV2Flags(process.env);
-    return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active',supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
+    const admitted=isMeasurementV2EnabledForTenant(flags,tenantId);
+    const ruleEvaluationAvailable=admitted&&flags.ruleEngineMode==='active';
+    const acquisitionAvailable=admitted&&(ruleEvaluationAvailable||flags.countOnlyEnabled);
+    return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:ruleEvaluationAvailable,
+      acquisitionAvailable,ruleEvaluationAvailable,
+      warnings:acquisitionAvailable&&!ruleEvaluationAvailable?['count_only_evaluation_disabled']:[],
+      supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
   }
   /** Read only explicit camera scopes; alert-rule switches never suppress measurement bindings. */
   async readCurrentAnalytics(tenantId:string,registryIds:readonly string[],now=Date.now()):Promise<MeasurementAnalyticsReading[]> {
@@ -169,7 +178,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const configurations=await this.model(MeasurementConfigProjectionEntity.name).find({tenantId,registryId:{$in:registryIds}}).lean();
     const states=await this.model('MeasurementCurrentState').find({tenantId,registryId:{$in:registryIds}}).lean();
     const flags=readMeasurementV2Flags(process.env);
-    const available=isMeasurementV2EnabledForTenant(flags,tenantId)&&flags.ruleEngineMode==='active';
+    const available=isMeasurementV2EnabledForTenant(flags,tenantId)&&(flags.ruleEngineMode==='active'||flags.countOnlyEnabled);
     const readings:MeasurementAnalyticsReading[]=[];
     for(const configuration of configurations){
       const p=configuration.projection as MeasurementConfigProjectionV2;
@@ -243,8 +252,52 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         ...(page?{historyId:String(row._id),siteId:row.siteId,calibrationVersion:row.calibrationVersion,projectionSeq:row.projectionSeq}:{})};
     }}finally{await cursor.close();}
   }
-  private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string,body:unknown){
-    await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,body,recordedAt:new Date()}},{upsert:true});
+  private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string){
+    await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,
+      body:{version:1,redacted:true},recordedAt:new Date()}},{upsert:true,writeConcern:{w:'majority'}});
+  }
+  async recordTransportRejection(tenantId:string,publisherId:string,source:BrokerSource,payloadHash:string,
+    reason:'schema_invalid'|'frame_too_large'):Promise<DurableMeasurementOutcome>{
+    if(source.tenantId!==tenantId||!publisherId||publisherId.length>200||!/^[a-f0-9]{64}$/.test(payloadHash))
+      return {version:1,disposition:'retry',code:'transport_identity_unavailable'};
+    const eventId=`transport:${measurementPayloadHash({tenantId,publisherId,source})}`;
+    try{await this.deadLetter(tenantId,eventId,payloadHash,reason);}catch{/* Readback is required after an unknown write outcome. */}
+    try{
+      const saved=await this.model('MeasurementDeadLetter').findOne({tenantId,eventId,payloadHash,reason}).readConcern('majority').lean();
+      if(saved)return {version:1,disposition:'rejection-recorded',receipt:{eventId,result:'rejected',reason}};
+    }catch{/* The source remains pending. */}
+    return {version:1,disposition:'retry',code:'rejection_commit_unconfirmed'};
+  }
+  /** Broker completion is separate from the unchanged public V2 receipt. */
+  async submitDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown):Promise<DurableMeasurementOutcome>{
+    const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assigned=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
+    if(!parsed.success||!assigned.success)return {version:1,disposition:'retry',code:'transport_authority_unavailable'};
+    const frame=parsed.data,assignment=assigned.data,payloadHash=measurementPayloadHash({tenantId,publisherId,body:frame});
+    let receipt:MeasurementIngestOutcome|undefined;
+    try{receipt=(await this.submit(tenantId,publisherId,frame,assignment)).data;}catch{/* The committed receipt below decides an unknown outcome. */}
+    if(receipt?.result==='rejected'&&MEASUREMENT_STREAM_RETRY_REASONS.has(receipt.reason!))return {version:1,disposition:'retry',code:receipt.reason!};
+    let session:ClientSession|undefined;
+    try{
+      session=await this.connection.startSession();
+      const result=await session.withTransaction(async()=>{
+        await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session!);
+        const retained=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId,payloadHash,publisherId}).session(session!).lean();
+        if(retained){
+          const duplicate=receipt?.result==='duplicate';
+          return DurableMeasurementOutcomeSchema.parse({version:1,disposition:duplicate?'duplicate-committed':'committed',
+            receipt:{...retained.outcome,result:duplicate?'duplicate':'accepted'}});
+        }
+        if(receipt?.result==='conflict'||receipt?.result==='rejected'){
+          const reason=receipt.result==='conflict'?'conflict':receipt.reason!;
+          const rejected=await this.model('MeasurementDeadLetter').findOne({tenantId,eventId:frame.eventId,payloadHash,reason}).session(session!).lean();
+          if(rejected)return DurableMeasurementOutcomeSchema.parse({version:1,
+            disposition:receipt.result==='conflict'?'conflict-recorded':'rejection-recorded',receipt});
+        }
+        return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed'};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+      return result??{version:1,disposition:'retry',code:'owner_commit_unconfirmed'};
+    }catch(error){return {version:1,disposition:'retry',code:error instanceof FrameRejection?error.reason:'owner_commit_unconfirmed'};}
+    finally{await session?.endSession();}
   }
   /** Negotiated internal response; the legacy V2 receipt and frame hash remain byte-shape compatible. */
   async submitAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
@@ -258,20 +311,14 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
     const eventId=parsed.success?parsed.data.eventId:typeof (input as any)?.eventId==='string'?(input as any).eventId.slice(0,200):'invalid-frame';
     const payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed.success?parsed.data:input});
-    const rejected=async(reason:MeasurementRejectReason)=>{await this.deadLetter(tenantId,eventId,payloadHash,reason,input);return {data:{eventId,result:'rejected' as const,reason}};};
+    const rejected=async(reason:MeasurementRejectReason)=>{await this.deadLetter(tenantId,eventId,payloadHash,reason);return {data:{eventId,result:'rejected' as const,reason}};};
     if(!parsed.success)return rejected('schema_invalid');
     const frame=parsed.data;
     if(Buffer.byteLength(JSON.stringify(frame))>MEASUREMENT_V2_LIMITS.maxFrameBytes)return rejected('frame_too_large');
-    const prior=await this.model('MeasurementInbox').findOne({tenantId,eventId}).lean();
-    if(prior&&prior.payloadHash!==payloadHash){
-      await this.deadLetter(tenantId,eventId,payloadHash,'conflict',frame);return {data:{eventId,result:'conflict'}};
-    }
     const flags=readMeasurementV2Flags(process.env);
-    if(!prior&&(!isMeasurementV2EnabledForTenant(flags,tenantId)||flags.ruleEngineMode!=='active'))return rejected('capability_disabled');
     if(frame.tenantId!==undefined&&frame.tenantId!==tenantId)return rejected('tenant_mismatch');
     const at=Date.parse(frame.occurredAt),now=Date.now();
     if(at>now+120_000||Date.parse(frame.emittedAt)>now+120_000)return rejected('clock_skew_too_large');
-    if(!prior&&now-at>86_400_000)return rejected('replay_too_old');
     if(!Number.isSafeInteger(frame.sequence)||!frame.projectionSeq||!frame.ruleTargets||frame.observations.some(o=>!o.measurementBindingId||!o.bindingRevisionId||!o.bindingHash))return rejected('execution_correlation_missing');
     if(frame.observations.some(o=>Object.entries(o).some(([key,value])=>['occupancy','queueDepth','subjectCount','qualifyingSubjectCount'].includes(key)&&typeof value==='number'&&!Number.isSafeInteger(value))||(o.measurementKind==='line_crossing'&&(!Number.isSafeInteger(o.counter.totalIn)||!Number.isSafeInteger(o.counter.totalOut)))))return rejected('schema_invalid');
     const session=await this.connection.startSession();
@@ -283,7 +330,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           await session.withTransaction(async()=>{
             await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session);
             const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId}).session(session).lean();
-            if(existing){if(existing.payloadHash!==payloadHash)throw new FrameRejection('schema_invalid');outcome={...existing.outcome,result:'duplicate'};return;}
+            if(existing){if(existing.payloadHash!==payloadHash)throw new FrameConflict();outcome={...existing.outcome,result:'duplicate'};return;}
+            if(!isMeasurementV2EnabledForTenant(flags,tenantId)||(flags.ruleEngineMode!=='active'&&!flags.countOnlyEnabled))throw new FrameRejection('capability_disabled');
+            if(now-at>86_400_000)throw new FrameRejection('replay_too_old');
             const configModel=this.model(MeasurementConfigProjectionEntity.name);
             const row=await configModel.findOne({tenantId,registryId:frame.registryId}).session(session).lean();
             if(!row)throw new FrameRejection('configuration_unavailable');
@@ -328,7 +377,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 if(!nearby)await this.model('MeasurementHistory').create([{...filter,siteId:p.siteId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous}],{session});
               }
             }
-            for(const target of frame.ruleTargets!){
+            for(const target of flags.ruleEngineMode==='active'?frame.ruleTargets!:[]){
               const rule=p.rules.find(r=>r.ruleId===target.ruleId)!;
               const allFresh=rule.measurementBindingIds.every(id=>freshBindings.has(id));
               if(allFresh)await this.evaluateEpisode(tenantId,frame,p,rule,at,session,rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)));
@@ -342,8 +391,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       return {data:outcome};
     }catch(error){
       if(error instanceof FrameRejection)return rejected(error.reason);
-      const winner=await this.model('MeasurementInbox').findOne({tenantId,eventId}).lean();
-      if(winner&&winner.payloadHash!==payloadHash){await this.deadLetter(tenantId,eventId,payloadHash,'conflict',frame);return {data:{eventId,result:'conflict'}};}
+      if(error instanceof FrameConflict){await this.deadLetter(tenantId,eventId,payloadHash,'conflict');return {data:{eventId,result:'conflict'}};}
       throw error;
     }finally{await session.endSession();}
   }

@@ -1,6 +1,18 @@
 import { buildTenantStreamKeys, parseBridgeConfig, parsePublisherRegistry } from './runtime-config';
 
 describe('redis publisher bridge runtime config', () => {
+  const d2Env = { REDIS_PUBLISHER_GATEWAY_URL: 'rediss://gateway:16379/0', REDIS_INTERNAL_URL: 'redis://internal:6379/0',
+    REDIS_ANALYTICS_URL: 'redis://analytics:6379/0', REDIS_PUBLISHER_REGISTRATIONS_JSON: '[]' };
+  it('keeps the new source default-off and never invents a numeric cutover', () => {
+    expect(parseBridgeConfig(d2Env)).toMatchObject({ acceptMeasurementStream: false });
+    expect(parseBridgeConfig(d2Env).measurementSourceStartId).toBeUndefined();
+    expect(parseBridgeConfig({ ...d2Env, MEASUREMENT_V2_REDIS_INGEST_ENABLED: 'true', MEASUREMENT_V2_REDIS_SOURCE_START_ID: '0-0' }))
+      .toMatchObject({ acceptMeasurementStream: true, measurementSourceStartId: '0-0' });
+    for (const value of ['$', '01-0', '-1-0', '1--1', '18446744073709551616-0', '0-18446744073709551616', ' 0-0'])
+      expect(() => parseBridgeConfig({ ...d2Env, MEASUREMENT_V2_REDIS_SOURCE_START_ID: value })).toThrow('canonical unsigned numeric stream ID');
+    expect(parseBridgeConfig({ ...d2Env, MEASUREMENT_V2_REDIS_SOURCE_START_ID: '18446744073709551615-18446744073709551615' }).measurementSourceStartId)
+      .toBe('18446744073709551615-18446744073709551615');
+  });
   const legacy = {
     publisherId: 'kgf-ai',
     tenantId: 'kgf-studio',
