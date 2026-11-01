@@ -94,19 +94,43 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     }});
     const baseline = new AlertsIncidentChangesService(changes,cursors,reader(true));
     const optimized = new AlertsIncidentChangesService(changes,cursors,reader(false));
+    expect(await optimized.readSnapshot(tenantId)).toMatchObject({
+      throughRevision: 7, totalAlerts: total, baselineComplete: false, overflow: true, resetRequired: true,
+    });
+    const readAll = async (service: AlertsIncidentChangesService) => {
+      const detections: unknown[] = [], queueDetections: unknown[] = [];
+      let cursor: { afterId?: string; throughRevision?: number; capturedAt?: string } = {};
+      for (let pageNumber = 0; pageNumber < Math.ceil(total / 250); pageNumber++) {
+        const page = await service.readSnapshotPage(tenantId, { limit: 250, ...cursor });
+        if (!page) throw new Error('Snapshot page transaction did not complete');
+        expect(page.detections.length).toBeLessThanOrEqual(250);
+        expect(page).toMatchObject({ throughRevision: 7, totalAlerts: total, baselineComplete: true,
+          overflow: false, resetRequired: false, ...(cursor.capturedAt ? { capturedAt: cursor.capturedAt } : {}) });
+        detections.push(...page.detections);
+        queueDetections.push(...page.queueDetections);
+        if (!page.hasMore) return { ...page, detections, queueDetections };
+        if (!page.nextCursor || (cursor.afterId && page.nextCursor <= cursor.afterId)) throw new Error('Snapshot cursor did not advance');
+        cursor = { afterId: page.nextCursor, throughRevision: page.throughRevision, capturedAt: page.capturedAt };
+      }
+      throw new Error('Full original snapshot did not finish within its page bound');
+    };
     const started = performance.now();
-    const before = await baseline.readSnapshot(tenantId);
+    const before = await readAll(baseline);
     const baselineMs = Math.round(performance.now()-started);
     const next = performance.now();
-    const after = await optimized.readSnapshot(tenantId);
+    const after = await readAll(optimized);
     const projectedMs = Math.round(performance.now()-next);
     console.log(JSON.stringify({fixtureTenant:tenantId,rows:total,baselineMs,projectedMs,optimizedFields}));
     expect({...after,capturedAt:undefined}).toEqual({...before,capturedAt:undefined});
     expect(after).toMatchObject({throughRevision:7,totalAlerts:total,baselineComplete:true,overflow:false,resetRequired:false});
     expect(after.detections).toHaveLength(total);
     expect(after.detections[total-1]).toMatchObject({sourceEventId:`detection-${total-1}`,siteId:'site-a'});
-    expect(optimizedFields).toEqual({_id:1,id:1,incidentId:1,ts:1,cameraId:1,siteId:1,floorId:1,floorName:1,
+    expect(optimizedFields).toMatchObject({_id:1,id:1,incidentId:1,ts:1,cameraId:1,siteId:1,floorId:1,floorName:1,
       zoneId:1,zoneName:1,type:1,category:1,severity:1});
+    for (const field of ['snapshotUrl', 'alertRecordingUrl', 'metadata']) {
+      expect(optimizedFields).not.toHaveProperty(field);
+      expect(after.detections.every(row => !(field in (row as Record<string, unknown>)))).toBe(true);
+    }
     // No cleanup: retained UUID-owned harness rows cannot affect staging or another run.
   } finally { await connection.close(); }
 }, 120_000);
