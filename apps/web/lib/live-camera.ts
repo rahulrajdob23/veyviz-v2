@@ -38,10 +38,10 @@ export async function fetchLiveCameraPages<T>(
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const result: { data?: unknown; nextCursor?: unknown } | null = Array.isArray(payload)
       ? { data: payload } : payload as { data?: unknown; nextCursor?: unknown } | null;
-    if (!result || !Array.isArray(result.data)) throw new Error('Invalid camera page');
+    if (!result || !Array.isArray(result.data) || result.data.length > 1000) throw new Error('Invalid camera page');
     items.push(...result.data as T[]);
     if (result.nextCursor === undefined) return items;
-    if (typeof result.nextCursor !== 'string' || !result.nextCursor || seen.has(result.nextCursor)) {
+    if (typeof result.nextCursor !== 'string' || !result.nextCursor || result.nextCursor.length > 4096 || seen.has(result.nextCursor)) {
       throw new Error('Invalid camera page cursor');
     }
     cursor = result.nextCursor;

@@ -45,6 +45,16 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  it.each([null, [], 'page', { limit: 1001 }, { limit: '1' }, { extra: true }])(
+    'rejects malformed page input before reading registry: %j', async (page) => {
+      const registryPage = jest.fn();
+      const service = build({ cameras: { registryPage } });
+      await expect(service.camerasRegistry({ ...envelope, page: page as any }))
+        .rejects.toThrow('camera page');
+      expect(registryPage).not.toHaveBeenCalled();
+    },
+  );
+
   it('continues sparse authorized registry pages and rechecks revocation and cursor scope', async () => {
     const authContext = { principalType: 'user' as const, principalIds: ['viewer'], permissionId: 'camera.streams.read' };
     const firstItems = Array.from({ length: 1000 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}`, site: 'site-a' }));

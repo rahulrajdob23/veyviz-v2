@@ -18,4 +18,10 @@ describe('live camera pagination', () => {
   it('accepts a legacy array response', async () => {
     expect(await fetchLiveCameraPages('/cameras', async () => [{ id: 'old' }])).toEqual([{ id: 'old' }]);
   });
+  it('rejects oversized pages and cursors rather than expanding the client bounds', async () => {
+    await expect(fetchLiveCameraPages('/cameras', async () => ({ data: Array(1001).fill({ id: 'camera' }) })))
+      .rejects.toThrow('page');
+    await expect(fetchLiveCameraPages('/cameras', async () => ({ data: [], nextCursor: 'a'.repeat(4097) })))
+      .rejects.toThrow('cursor');
+  });
 });

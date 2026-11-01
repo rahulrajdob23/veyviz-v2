@@ -282,6 +282,10 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     if (payload.page !== undefined) {
+      if (!payload.page || typeof payload.page !== 'object' || Array.isArray(payload.page) ||
+          Object.keys(payload.page).some((key) => key !== 'limit' && key !== 'cursor')) {
+        throw new BadRequestException('camera page is invalid');
+      }
       const siteId = typeof payload.siteId === 'string' ? payload.siteId.trim() : '';
       const limit = payload.page?.limit ?? 1000;
       if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new BadRequestException('camera page limit is invalid');
