@@ -348,7 +348,8 @@ export class ReportsService implements OnModuleDestroy {
           tlsOptions: this.internalTlsOptions(host, [`${prefix}_SERVICE_TLS_ENABLED`]),
         },
       });
-      this.siteFactsClients.set(owner, client);
+      if (owner === 'alerts') this.alertsFactsClient = client;
+      else this.siteFactsClients.set(owner, client);
     }
     return firstValueFrom(
       client

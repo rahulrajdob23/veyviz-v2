@@ -3302,4 +3302,20 @@ describe('cold background incident owner reader', () => {
       rmSync(directory,{recursive:true,force:true});
     }
   });
+  it('reuses a cold Alerts summary client across calls and the later projection reader', async () => {
+    const fixture=createReportsServiceFixture(); const service=fixture.service as any;
+    service.alertsFactsClient=undefined;
+    const client={send:jest.fn(()=>of({ok:true})),close:jest.fn()};
+    const tls=jest.spyOn(service,'internalTlsOptions').mockReturnValue({rejectUnauthorized:true,minVersion:'TLSv1.2'});
+    const create=jest.spyOn(ClientProxyFactory,'create').mockReturnValue(client as never);
+    try {
+      await service.readSiteOwner('alerts','reports.notification-deliveries.summary',{tenantId:'tenant-a'});
+      await service.readSiteOwner('alerts','reports.notification-deliveries.summary',{tenantId:'tenant-a'});
+      await fixture.service.incidentProjectionReader().readPage({tenantId:'tenant-a',afterRevision:0,limit:250});
+      expect(create).toHaveBeenCalledTimes(1); expect(client.send).toHaveBeenCalledTimes(3);
+      expect(service.alertsFactsClient).toBe(client);
+      fixture.service.onModuleDestroy(); expect(client.close).toHaveBeenCalledTimes(1);
+    } finally {create.mockRestore();tls.mockRestore();}
+  });
+
 });
