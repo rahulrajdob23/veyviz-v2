@@ -32,6 +32,12 @@ export class ReportIncidentProjectionCursorEntity {
   @Prop({ default: 0 })
   refreshVersion?: number;
 
+  @Prop({ type: Object })
+  snapshotStage?: {
+    generationId: string; throughRevision: number; capturedAt: string; totalAlerts: number;
+    linkedAlerts: number; nextCursor: string; processed: number; pages: number;
+  };
+
   @Prop()
   refreshRequestedAt?: Date;
 

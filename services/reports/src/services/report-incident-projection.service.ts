@@ -166,6 +166,59 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     }, { upsert: true, setDefaultsOnInsert: true }).exec();
   }
 
+  async advanceSnapshot(tenantId: string, owner: ReportIncidentOwnerReader, leaseToken: string): Promise<boolean> {
+    if (!owner.readSnapshotPage) throw new Error('Alerts paged snapshot is unavailable');
+    const cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
+    if (!cursor || cursor.refreshLeaseToken !== leaseToken || !cursor.refreshLeaseUntil ||
+        cursor.refreshLeaseUntil.getTime() <= Date.now()) throw new Error('Reports snapshot lease was lost');
+    const stage = cursor.snapshotStage;
+    const page = AlertsIncidentSnapshotPageSchema.parse(await owner.readSnapshotPage({
+      tenantId, limit: OWNER_PAGE_SIZE, ...(stage ? { afterId: stage.nextCursor,
+        throughRevision: stage.throughRevision, capturedAt: stage.capturedAt } : {}),
+    }));
+    this.requireOwnerContract(page.sourceContractVersion);
+    if (page.tenantId !== tenantId || page.overflow || page.resetRequired || !page.baselineComplete ||
+        page.linkedAlerts !== page.totalAlerts || page.linkedAlerts > MAX_SNAPSHOT_RECOVERY_PAGES * OWNER_PAGE_SIZE ||
+        (stage && (page.throughRevision !== stage.throughRevision || page.capturedAt !== stage.capturedAt ||
+          page.totalAlerts !== stage.totalAlerts || page.linkedAlerts !== stage.linkedAlerts))) {
+      throw new Error('Alerts paged snapshot is incomplete or changed');
+    }
+    const processed = (stage?.processed ?? 0) + page.detections.length;
+    const pages = (stage?.pages ?? 0) + 1;
+    if (pages > MAX_SNAPSHOT_RECOVERY_PAGES || processed > page.linkedAlerts ||
+        (page.hasMore && (!page.detections.length || !page.nextCursor ||
+          (stage && page.nextCursor <= stage.nextCursor))) ||
+        (!page.hasMore && (page.nextCursor !== null || processed !== page.linkedAlerts))) {
+      throw new Error('Alerts paged snapshot cursor or count is invalid');
+    }
+    const generationId = stage?.generationId ?? randomUUID();
+    await this.withTransaction(async (session) => {
+      const current = await this.cursorModel.findOne({ tenantId }).session(session).lean().exec();
+      if (!current || current.refreshLeaseToken !== leaseToken || !current.refreshLeaseUntil ||
+          current.refreshLeaseUntil.getTime() <= Date.now() ||
+          current.snapshotStage?.generationId !== stage?.generationId ||
+          current.snapshotStage?.nextCursor !== stage?.nextCursor || current.ownerRevision > page.throughRevision) {
+        throw new Error('Reports snapshot lease or revision changed');
+      }
+      if (page.detections.length) await this.detectionModel.insertMany(
+        page.detections.map((detection) => ({ tenantId, generationId, ...detection })),
+        { ordered: true, session },
+      );
+      const filter = { tenantId, refreshLeaseToken: leaseToken, refreshLeaseUntil: { $gt: new Date() }, ownerRevision: current.ownerRevision,
+        ...(stage ? { 'snapshotStage.generationId': stage.generationId, 'snapshotStage.nextCursor': stage.nextCursor }
+          : { snapshotStage: { $exists: false } }) };
+      const update = page.hasMore ? { $set: { snapshotStage: { generationId, throughRevision: page.throughRevision,
+        capturedAt: page.capturedAt, totalAlerts: page.totalAlerts, linkedAlerts: page.linkedAlerts,
+        nextCursor: page.nextCursor, processed, pages } } } : { $set: { generationId,
+        ownerRevision: page.throughRevision, baselineRevision: page.throughRevision, baselineComplete: true,
+        resetRequired: false, snapshotCapturedAt: page.capturedAt, sourceContractVersion: SOURCE_CONTRACT_VERSION },
+        $unset: { snapshotStage: '' } };
+      const result = await this.cursorModel.updateOne(filter, update, { session }).exec();
+      if (result.modifiedCount !== 1) throw new Error('Reports snapshot publication fence was lost');
+    });
+    return !page.hasMore;
+  }
+
   async advanceChanges(tenantId: string, owner: ReportIncidentOwnerReader): Promise<boolean> {
     return this.synchronize(tenantId, owner, 1, false);
   }

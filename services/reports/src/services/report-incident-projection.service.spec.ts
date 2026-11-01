@@ -17,7 +17,7 @@ function matches(row: Row, filter: Row): boolean {
   return Object.entries(filter).every(([key, expected]) => {
     if (key === '$or')
       return Array.isArray(expected) && expected.some((choice) => matches(row, asRow(choice)));
-    const actual = row[key];
+    const actual = key.split('.').reduce<unknown>((value, part) => asRow(value)[part], row);
     if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
       const condition = expected as Row;
       const comparable = (value: unknown): number | string | undefined =>
@@ -27,6 +27,16 @@ function matches(row: Row, filter: Row): boolean {
             ? value
             : undefined;
       let hasOperator = false;
+      if ('$exists' in condition) {
+        hasOperator = true;
+        if ((actual !== undefined) !== condition.$exists) return false;
+      }
+      if ('$gt' in condition) {
+        hasOperator = true;
+        const current = comparable(actual);
+        const lowerBound = comparable(condition.$gt);
+        if (current === undefined || lowerBound === undefined || current <= lowerBound) return false;
+      }
       if ('$gte' in condition) {
         hasOperator = true;
         const current = comparable(actual);
@@ -82,6 +92,7 @@ function fakeModel() {
       }
       if (!row) return { modifiedCount: 0 };
       Object.assign(row, update.$set ?? {});
+      for (const key of Object.keys(asRow(update.$unset))) delete row[key];
       for (const [key, value] of Object.entries(asRow(update.$inc))) {
         const current = row[key];
         row[key] = (typeof current === 'number' ? current : Number(current ?? 0)) + Number(value);
@@ -489,6 +500,40 @@ it('records a refresh only for the requested tenant and increments its request f
   expect(h.cursor.rows[0]).toMatchObject({ tenantId: 'tenant-a', refreshRequested: true,
     refreshState: 'pending', refreshVersion: 2 });
   await expect(h.service.requestRefresh('  ')).rejects.toThrow('requires a tenant');
+});
+
+it('stages a pinned snapshot one page at a time before publishing its generation', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 0, baselineRevision: 0,
+    baselineComplete: false, resetRequired: true, refreshLeaseToken: 'lease-1',
+    refreshLeaseUntil: new Date(Date.now() + 60_000) });
+  const nextCursor = 'a'.repeat(24);
+  const owner = { readSnapshot: jest.fn(), readPage: jest.fn(), readSnapshotPage: jest.fn()
+    .mockResolvedValueOnce({ ...snapshot(2, [before, second]), detections: [before], linkedAlerts: 2,
+      nextCursor, hasMore: true })
+    .mockResolvedValueOnce({ ...snapshot(2, [before, second]), detections: [second], linkedAlerts: 2,
+      nextCursor: null, hasMore: false }) };
+
+  expect(await h.service.advanceSnapshot('tenant-a', owner, 'lease-1')).toBe(false);
+  expect(h.cursor.rows[0].generationId).toBeUndefined();
+  expect(asRow(h.cursor.rows[0].snapshotStage)).toMatchObject({ processed: 1, nextCursor, throughRevision: 2 });
+  expect(await h.service.advanceSnapshot('tenant-a', owner, 'lease-1')).toBe(true);
+  expect(h.cursor.rows[0]).toMatchObject({ ownerRevision: 2, baselineComplete: true, resetRequired: false });
+  expect(h.cursor.rows[0].snapshotStage).toBeUndefined();
+  expect(h.detections.rows).toHaveLength(2);
+  expect(owner.readSnapshotPage).toHaveBeenLastCalledWith(expect.objectContaining({ afterId: nextCursor,
+    throughRevision: 2, capturedAt: '2026-10-01T12:00:00.000Z' }));
+});
+
+it('does not publish a staged snapshot after the worker lease expires', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 0, baselineRevision: 0,
+    baselineComplete: false, resetRequired: true, refreshLeaseToken: 'lease-1',
+    refreshLeaseUntil: new Date(Date.now() - 1) });
+  const owner = { readSnapshot: jest.fn(), readPage: jest.fn(), readSnapshotPage: jest.fn() };
+  await expect(h.service.advanceSnapshot('tenant-a', owner, 'lease-1')).rejects.toThrow('lease was lost');
+  expect(owner.readSnapshotPage).not.toHaveBeenCalled();
+  expect(h.detections.rows).toHaveLength(0);
 });
 
 it('advances one committed change page per background pass and resumes from its cursor', async () => {

@@ -26,6 +26,19 @@ describe('ReportIncidentProjectionWorker', () => {
       refreshLeaseToken: expect.any(String) }), expect.objectContaining({ $set: { refreshRequested: false, refreshState: 'caught_up' } }));
   });
 
+  it('runs one pinned snapshot page when recovery is required and the owner supports it', async () => {
+    const h = harness({ caughtUp: false, baseline: false });
+    const owner = { readSnapshotPage: jest.fn() };
+    const projection = { advanceChanges: jest.fn(), advanceSnapshot: jest.fn(async () => false) };
+    const worker = new ReportIncidentProjectionWorker(h.cursors as never, projection as never, owner as never);
+    await worker.processOnce();
+    expect(projection.advanceSnapshot).toHaveBeenCalledWith('tenant-a', owner, expect.any(String));
+    expect(projection.advanceChanges).not.toHaveBeenCalled();
+    expect(h.cursors.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      $set: expect.objectContaining({ refreshRequested: true, refreshState: 'pending' }),
+    }));
+  });
+
   it('keeps a bounded incomplete pass queued and distinguishes an unavailable baseline', async () => {
     const h = harness({ caughtUp: false });
     await h.worker.processOnce();

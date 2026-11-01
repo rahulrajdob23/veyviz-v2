@@ -54,15 +54,17 @@ export class ReportIncidentProjectionWorker implements OnModuleInit, OnModuleDes
       { new: true, sort: { refreshRequestedAt: 1, tenantId: 1 } }).lean().exec();
     if (!claim) return false;
     try {
-      const caughtUp = await this.projection.advanceChanges(claim.tenantId, this.owner);
       const current = await this.cursors.findOne({ tenantId: claim.tenantId }).lean().exec();
       const needsSnapshot = !current?.generationId || current.resetRequired || !current.baselineComplete ||
         current.sourceContractVersion !== 'alerts.incidents.changes.page.v2';
+      const canSnapshot = Boolean(this.owner.readSnapshotPage);
+      const caughtUp = needsSnapshot ? false : await this.projection.advanceChanges(claim.tenantId, this.owner);
+      if (needsSnapshot && canSnapshot) await this.projection.advanceSnapshot(claim.tenantId, this.owner, token);
       const sameRequest = { tenantId: claim.tenantId, refreshLeaseToken: token, refreshVersion: claim.refreshVersion };
       await this.cursors.updateOne(sameRequest, { $set: {
-        refreshRequested: !caughtUp && !needsSnapshot,
-        ...(!caughtUp && !needsSnapshot ? { refreshRequestedAt: new Date() } : {}),
-        refreshState: caughtUp ? 'caught_up' : needsSnapshot ? 'snapshot_required' : 'pending',
+        refreshRequested: !caughtUp && (!needsSnapshot || canSnapshot),
+        ...(!caughtUp && (!needsSnapshot || canSnapshot) ? { refreshRequestedAt: new Date() } : {}),
+        refreshState: caughtUp ? 'caught_up' : needsSnapshot && !canSnapshot ? 'snapshot_required' : 'pending',
       }, $unset: { refreshLeaseToken: '', refreshLeaseUntil: '' } }).exec();
     } finally {
       // A later request must not be cleared by the pass that preceded it.
