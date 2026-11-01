@@ -352,6 +352,7 @@
         "message": "Your account has not been given access to visitor analytics. Ask the person who manages your Veyviz account to turn it on for you."
       },
       "errors": {
+        "lastLoaded": "Last loaded {time}; refresh unavailable",
         "load": "We could not load analytics just now. Check your connection and press Refresh. If it keeps happening, ask the person who manages your Veyviz account.",
         "partial": "Some parts of this page could not load: {sections}. Press Refresh to try again.",
         "queue": "Queue alerts could not be loaded. Press Refresh to try again."
@@ -381,6 +382,8 @@
         "zonesReporting": "{count, plural, one {# zone with incidents} other {# zones with incidents}}"
       },
       "queue": {
+        "knownCountsOnly": "Incomplete: counts show verified incidents only; some incidents could not be classified.",
+        "unknownAdditional": "No verified queue incidents in this view; additional incidents may be unclassified.",
         "eyebrow": "Queue incidents",
         "description": "Queue incidents grouped by rule, camera and area, with repeated detections shown separately.",
         "total": "Queue incidents",
