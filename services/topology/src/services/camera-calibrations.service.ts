@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   NotFoundException,
   Optional,
@@ -16,6 +17,7 @@ import {
   CameraCalibrationDraftInputSchema,
   CameraCalibrationPublishInputSchema,
   type CameraCalibrationDraftInput,
+  type CameraCalibrationValidationError,
   type CameraCalibrationTombstone,
 } from '@veyviz/shared/dist/domain/camera-calibration';
 import type { ClientSession, Model } from 'mongoose';
@@ -34,6 +36,11 @@ import {
   assertDrawingAlertTypeUsable,
   type ResolvedAlertType,
 } from './drawing-revisions.service';
+import {
+  diagnoseDrawingCommissioning,
+  drawingCommissioningFailureDiagnostics,
+  replaceDrawingCommissioningDiagnostics,
+} from './drawing-commissioning-diagnostics';
 
 type Actor = {
   actorId?: string;
@@ -142,12 +149,12 @@ export class CameraCalibrationsService {
       // A new stale retry may read the identical winner. A transaction retry that
       // already raced its CAS must still report the optimistic-write conflict.
       if (allowStaleReplay && existing && isDeepStrictEqual(
-        this.parseDraft(this.copyCalibrationPayload(existing)),
-        this.parseDraft(this.copyCalibrationPayload(draft)),
+        this.parseDraft({ ...this.copyCalibrationPayload(existing), validationErrors: replaceDrawingCommissioningDiagnostics(existing.validationErrors, []) }),
+        this.parseDraft({ ...this.copyCalibrationPayload(draft), validationErrors: replaceDrawingCommissioningDiagnostics(draft.validationErrors, []) }),
       )) return { data: toTopologySyncCameraCalibration(existing) };
       throw new ConflictException('Drawing draft changed; reload before saving');
     }
-    const record = this.buildRecord({
+    const record = await this.buildRecord({
       id: this.draftId(camera.id),
       tenantId,
       camera,
@@ -212,9 +219,22 @@ export class CameraCalibrationsService {
         'Reviewed draft timestamp and publication request ID are required',
       );
     const reviewed = parsed.data;
+    let diagnosticRefresh: { id: string; registryId: string; updatedAt: Date; lastPublishedRequestId?: string; lastPublishedDraftUpdatedAt?: string; validationErrors: CameraCalibrationValidationError[] } | undefined;
+    const refreshDiagnostics = async () => {
+      if (!diagnosticRefresh) return;
+      // Diagnostic custody is separate from a rejected publication transaction.
+      // Exact draft CAS wins against human edits; never alter the editor's stamp/audit.
+      await this.calibrationModel.updateOne({
+        tenantId, id: diagnosticRefresh.id, registryId: diagnosticRefresh.registryId,
+        status: 'draft', updatedAt: diagnosticRefresh.updatedAt,
+        lastPublishedRequestId: diagnosticRefresh.lastPublishedRequestId ?? { $exists: false },
+        lastPublishedDraftUpdatedAt: diagnosticRefresh.lastPublishedDraftUpdatedAt ?? { $exists: false },
+      }, { $set: { validationErrors: diagnosticRefresh.validationErrors } }, { timestamps: false }).exec();
+    };
     return this.topologySyncOutbox.withTransaction(
       'camera calibration publish',
       async (session) => {
+        diagnosticRefresh = undefined;
         if (!session)
           throw new ServiceUnavailableException(
             'Reviewed publication requires MongoDB transaction support',
@@ -259,17 +279,26 @@ export class CameraCalibrationsService {
             .filter((geometry) => geometry.rule?.alertTypeKey)
             .map((geometry) => geometry.rule!.ruleId),
         ]);
-        this.assertPublishableDraft(draftPayload);
         if (draftPayload.drawingRuleSet) {
-          if (!this.drawingRevisions)
-            throw new ServiceUnavailableException(
-              'Canonical Drawing publication owner is unavailable',
-            );
-          await this.drawingRevisions.assertRuntimeCapabilities(
-            tenantId,
-            draftPayload.drawingRuleSet,
-          );
+          try {
+            if (!this.drawingRevisions) throw new ServiceUnavailableException({
+              message: 'Canonical Drawing publication owner is unavailable', reason: 'runtime_unavailable',
+              commissioningDiagnostics: diagnoseDrawingCommissioning(draftPayload.drawingRuleSet, { tenantId, handoffEnabled: true, capabilities: null }),
+            });
+            const capabilities = await this.drawingRevisions.assertRuntimeCapabilities(tenantId, draftPayload.drawingRuleSet);
+            const diagnostics = diagnoseDrawingCommissioning(draftPayload.drawingRuleSet, { tenantId, handoffEnabled: true, capabilities });
+            draftPayload.validationErrors = replaceDrawingCommissioningDiagnostics(draftPayload.validationErrors, diagnostics);
+          } catch (error) {
+            const diagnostics = drawingCommissioningFailureDiagnostics(error instanceof HttpException ? error.getResponse() : null);
+            if (diagnostics) diagnosticRefresh = {
+              id: draft.id, registryId: camera.id, updatedAt: draft.updatedAt,
+              lastPublishedRequestId: draft.lastPublishedRequestId, lastPublishedDraftUpdatedAt: draft.lastPublishedDraftUpdatedAt,
+              validationErrors: replaceDrawingCommissioningDiagnostics(draft.validationErrors, diagnostics),
+            };
+            throw error;
+          }
         }
+        this.assertPublishableDraft(draftPayload);
 
         const guardedDraft = await this.calibrationModel
           .findOneAndUpdate(
@@ -284,6 +313,7 @@ export class CameraCalibrationsService {
               $set: {
                 lastPublishedRequestId: reviewed.publishRequestId,
                 lastPublishedDraftUpdatedAt: reviewed.expectedDraftUpdatedAt,
+                ...(draftPayload.drawingRuleSet ? { validationErrors: draftPayload.validationErrors } : {}),
               },
             },
             { new: true, session },
@@ -377,7 +407,7 @@ export class CameraCalibrationsService {
 
         return { data: result };
       },
-    );
+    ).catch(async (error) => { await refreshDiagnostics(); throw error; });
   }
 
   async deletePublished(tenantId: string, registryId: string, actor: Actor = {}) {
@@ -591,7 +621,7 @@ export class CameraCalibrationsService {
     }
   }
 
-  private buildRecord(input: {
+  private async buildRecord(input: {
     id: string;
     tenantId: string;
     camera: CameraEntity;
@@ -601,7 +631,10 @@ export class CameraCalibrationsService {
     actorId?: string;
     createdAt: Date;
     createdBy?: string;
-  }): CameraCalibrationEntity {
+  }): Promise<CameraCalibrationEntity> {
+    const diagnostics = !input.draft.drawingRuleSet ? [] : this.drawingRevisions
+      ? (await this.drawingRevisions.readCommissioningDiagnostics(input.tenantId, input.draft.drawingRuleSet)).diagnostics
+      : diagnoseDrawingCommissioning(input.draft.drawingRuleSet, { tenantId: input.tenantId, handoffEnabled: true, capabilities: null });
     return {
       id: input.id,
       tenantId: input.tenantId,
@@ -618,7 +651,7 @@ export class CameraCalibrationsService {
       ignoreRegions: input.draft.ignoreRegions,
       detectionGate: input.draft.detectionGate,
       ...(input.draft.drawingRuleSet ? { drawingRuleSet: input.draft.drawingRuleSet } : {}),
-      validationErrors: input.draft.validationErrors,
+      validationErrors: replaceDrawingCommissioningDiagnostics(input.draft.validationErrors, diagnostics),
       createdAt: input.createdAt,
       createdBy: input.createdBy,
       updatedAt: input.now,

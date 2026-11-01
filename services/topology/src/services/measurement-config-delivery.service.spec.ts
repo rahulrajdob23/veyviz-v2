@@ -76,6 +76,15 @@ describe('durable measurement configuration delivery', () => {
     );
     expect(update.mock.calls[0][1].$set.deliveredAt).toBeInstanceOf(Date);
   });
+  it('records only Analytics configuration custody; an ACK cannot mark a machine applied or first output ready', async () => {
+    await service.drain();
+    expect(update.mock.calls[0][1]).toEqual({
+      $set: { deliveredAt: expect.any(Date), deliveryStatus: 'accepted' },
+      $unset: { nextAttemptAt: 1 },
+      $inc: { deliveryAttempts: 1 },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
   it('shares the explicit plaintext Analytics transport across capabilities and durable delivery', async () => {
     process.env.INTERNAL_SERVICE_TLS_ENABLED = 'true';
     process.env.ANALYTICS_SERVICE_TLS_ENABLED = 'false';

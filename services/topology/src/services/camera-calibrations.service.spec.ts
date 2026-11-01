@@ -931,7 +931,7 @@ it.each([false,true])('compiled publication persists exact native projection in 
   const model={findOneAndUpdate:jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(published)),
     updateOne:jest.fn(()=>({exec:async()=>{order.push('persist');if(failure)throw new Error('projection store failed');}}))};
   const outbox={withTransaction:jest.fn(async(_label,op)=>op(session)),appendCameraCalibrationUpsert:jest.fn(async()=>{order.push('sync');})};
-  const revisions={assertRuntimeCapabilities:jest.fn().mockResolvedValue(undefined),publishCalibrationRuleSet:jest.fn(async()=>{order.push('compile');return f.projection;})};
+  const revisions={assertRuntimeCapabilities:jest.fn().mockResolvedValue({schemaVersion:2,tenantId:f.calibration.tenantId,evaluatorVersion: "scalar-v2-1",available:true,supportedMeasurementKinds:["queue_depth","occupancy"],supportedPredicates:["queue_depth","occupancy_count"]}),publishCalibrationRuleSet:jest.fn(async()=>{order.push('compile');return f.projection;})};
   const service=new CameraCalibrationsService(model as any,{} as any,{} as any,transactionFixture(outbox as any),{deactivateForCalibration:jest.fn()} as any,
     undefined,undefined,revisions as any,{resolve:async()=>Object.fromEntries(f.calibration.drawingRuleSet.rules.filter((r: {alertTypeKey?: string})=>r.alertTypeKey).map((r: {alertTypeKey?: string})=>[r.alertTypeKey,{key:r.alertTypeKey,enabled:true,scope:{siteIds:[f.calibration.siteId]}}]))} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
   jest.spyOn(service as any,'findPublication').mockResolvedValue(null);

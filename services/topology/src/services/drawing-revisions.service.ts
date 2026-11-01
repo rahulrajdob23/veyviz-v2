@@ -61,6 +61,7 @@ import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { MeasurementConfigDeliveryService } from './measurement-config-delivery.service';
+import { diagnoseDrawingCommissioning } from './drawing-commissioning-diagnostics';
 
 type Actor = { actorId?: string };
 
@@ -191,40 +192,40 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     return this.delivery?.readCapabilities(tenantId) ?? Promise.resolve(null);
   }
 
-  async assertRuntimeCapabilities(
+  async readCommissioningDiagnostics(
     tenantId: string,
     set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
   ) {
     const flags = readMeasurementV2Flags(process.env);
-    if (!isMeasurementV2EnabledForTenant(flags, tenantId) || flags.ruleEngineMode !== 'active')
-      throw new ServiceUnavailableException(
-        'Canonical Drawing handoff is not enabled for this tenant; the complete draft remains saved',
-      );
-    const capabilities = await this.readRuntimeCapabilities(tenantId);
-    if (!capabilities?.available)
-      throw new ServiceUnavailableException(
-        'Canonical Drawing execution is unavailable; the complete draft remains saved',
-      );
-    for (const binding of set.bindings)
-      if (
-        binding.enabled &&
-        !capabilities.supportedMeasurementKinds.includes(binding.measurementKind)
-      )
-        throw new BadRequestException({
-          message: `Measurement kind ${binding.measurementKind} is unavailable in the active runtime`,
-          reason: 'unsupported_evidence',
-        });
-    for (const rule of set.rules)
-      if (rule.enabled)
-        for (const predicate of rule.condition.predicates)
-          if (
-            !(capabilities.supportedPredicates as readonly string[]).includes(predicate.predicate)
-          )
-            throw new BadRequestException({
-              message: `Incident predicate ${predicate.predicate} is unavailable in the active runtime`,
-              reason: 'unsupported_evidence',
-            });
-    return capabilities;
+    const handoffEnabled = isMeasurementV2EnabledForTenant(flags, tenantId) && flags.ruleEngineMode === 'active';
+    const capabilities = handoffEnabled ? await this.readRuntimeCapabilities(tenantId) : null;
+    return {
+      capabilities,
+      diagnostics: diagnoseDrawingCommissioning(set, {
+        tenantId, capabilities,
+        handoffEnabled,
+      }),
+    };
+  }
+
+  async assertRuntimeCapabilities(
+    tenantId: string,
+    set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
+  ) {
+    const { capabilities, diagnostics } = await this.readCommissioningDiagnostics(tenantId, set);
+    const blocking = diagnostics.find((issue) => issue.severity === 'error');
+    if (blocking) {
+      const unsupported = ['drawing_measurement_unsupported', 'drawing_predicate_unsupported'].includes(blocking.code);
+      const response = {
+        message: blocking.message,
+        reason: unsupported ? 'unsupported_evidence' : 'runtime_unavailable',
+        commissioningDiagnostics: diagnostics,
+      };
+      if (unsupported) throw new BadRequestException(response);
+      throw new ServiceUnavailableException(response);
+    }
+    // Admission succeeded only for current available capabilities of this tenant.
+    return capabilities!;
   }
 
   /** Compatibility is reviewed against the current owner state, then rechecked at cutover. */
