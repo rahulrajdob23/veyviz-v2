@@ -49,6 +49,8 @@ let root: Root;
 let result: ReadView;
 let renders: string[][];
 let requests: PendingRead[];
+let badgeRequests: PendingRead[];
+let counts: Array<number | null | undefined>;
 let testNumber = 0;
 let siteId: string;
 
@@ -70,6 +72,7 @@ function SitesProbe() {
 }
 function CamerasProbe() {
   const read = useCameras({ useGlobalSiteFilter: false, siteId });
+  counts = read.cameras.map((camera) => camera.activeIncidentCountToday);
   observe(read.cameras.map((camera) => camera.id), read);
   return null;
 }
@@ -94,10 +97,13 @@ beforeEach(() => {
   mockDisk.clear();
   online(true);
   requests = [];
+  badgeRequests = [];
+  counts = [];
   renders = [];
   global.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve) => {
     // Intentionally ignore abort: late-response protection must also work with an uncooperative transport.
-    requests.push({
+    const target = new URL(String(input), window.location.origin).searchParams.get('includeIncidentCounts') === 'true' ? badgeRequests : requests;
+    target.push({
       url: String(input), scope: (init?.headers as Record<string, string>)?.[AUTHENTICATED_SCOPE_HEADER] ?? null,
       signal: init?.signal as AbortSignal, resolve,
     });
@@ -200,4 +206,31 @@ describe.each<Kind>(['cached sites', 'uncached cameras'])('%s authenticated life
       expect(requests).toHaveLength(1);
     },
   );
+});
+
+
+it('shows cameras while badges wait and ignores a late badge from an old session', async () => {
+  await render('uncached cameras');
+  await settle(requests[0], 'owned-a');
+  expect(result.ids).toEqual(['owned-a']);
+  expect(badgeRequests).toHaveLength(1);
+  const oldBadge = badgeRequests[0];
+  mockSession = { ...mockSession!, sessionHandle: 'login-b' };
+  await render('uncached cameras');
+  await settle(requests[1], 'owned-b');
+  expect(oldBadge.signal.aborted).toBe(true);
+  await act(async () => oldBadge.resolve({ ok: true, status: 200, json: async () => ({
+    data: [{ id: 'owned-b', activeIncidentCountToday: 9 }],
+  }) } as Response));
+  expect(result.ids).toEqual(['owned-b']);
+  expect(counts).not.toContain(9);
+});
+
+
+it.each([401, 403])('clears inventory when badge enrichment loses authorization (%s)', async (status) => {
+  await render('uncached cameras');
+  await settle(requests[0], 'owned-a');
+  expect(result.ids).toEqual(['owned-a']);
+  await settle(badgeRequests[0], 'denied', status);
+  expect(result.ids).toEqual([]);
 });

@@ -16,4 +16,36 @@ export type LiveCamera = Camera & {
   floorLabel?: string;
   zoneLabel?: string;
   activeIncidentCountToday?: number | null;
+  readinessStatus?: 'unavailable';
 };
+
+
+export async function fetchLiveCameraPages<T>(
+  base: string,
+  fetchPage: (url: string) => Promise<unknown>,
+  includeIncidentCounts = false,
+  signal?: AbortSignal,
+): Promise<T[]> {
+  const items: T[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < 1000; page += 1) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const separator = base.includes('?') ? '&' : '?';
+    const params = new URLSearchParams({ limit: '1000', includeIncidentCounts: String(includeIncidentCounts) });
+    if (cursor) params.set('cursor', cursor);
+    const payload = await fetchPage(`${base}${separator}${params}`);
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const result: { data?: unknown; nextCursor?: unknown } | null = Array.isArray(payload)
+      ? { data: payload } : payload as { data?: unknown; nextCursor?: unknown } | null;
+    if (!result || !Array.isArray(result.data)) throw new Error('Invalid camera page');
+    items.push(...result.data as T[]);
+    if (result.nextCursor === undefined) return items;
+    if (typeof result.nextCursor !== 'string' || !result.nextCursor || seen.has(result.nextCursor)) {
+      throw new Error('Invalid camera page cursor');
+    }
+    cursor = result.nextCursor;
+    seen.add(cursor);
+  }
+  throw new Error('Camera page limit exceeded');
+}

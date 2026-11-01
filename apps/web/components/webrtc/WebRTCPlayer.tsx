@@ -9,6 +9,7 @@ import { openConnectorPeer, presentConnectorFrame } from '@/lib/live/connector-p
 import { RecentMediaRoutes } from '@veyviz/shared/dist/media/recent-routes';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { fetchLiveCameraPages } from '@/lib/live-camera';
 import { AUTHENTICATED_SCOPE_CHANGED_EVENT } from '@/lib/authenticated-scope';
 import { fetchMediaSession } from '@/lib/live/media-session-fetch';
 import {
@@ -217,20 +218,14 @@ async function fetchCameraWhepUrl(
   }
 
   try {
-    const res = await authenticatedFetch(scope, '/web-api/live/cameras', {
-      headers: {
-        accept: 'application/json',
-      },
-      cache: 'no-store',
-      signal,
-    });
-    if (!res.ok) {
-      WHEP_LOOKUP_CACHE.delete(key);
-      return null;
-    }
-    const payload = (await res.json()) as { data?: Array<Record<string, unknown>> };
+    const items = await fetchLiveCameraPages<Record<string, unknown>>('/web-api/live/cameras', async (url) => {
+      const res = await authenticatedFetch(scope, url, {
+        headers: { accept: 'application/json' }, cache: 'no-store', signal,
+      });
+      if (!res.ok) throw new Error(`Camera inventory failed: ${res.status}`);
+      return res.json();
+    }, false, signal);
     if (signal?.aborted) return null;
-    const items = Array.isArray(payload?.data) ? payload.data : [];
     const expectedId = `${agentId}-${cameraId}`;
     const match = items.find((item) => {
       if (item?.agentId !== agentId) return false;

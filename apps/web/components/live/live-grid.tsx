@@ -872,7 +872,7 @@ function LiveFullscreenDialog({
   const canControlPtz = hasAccess(access, LIVE_PTZ_ACCESS);
   // Which panel is expanded: null = normal, 'hd' = HD expanded, 'sd' = SD expanded
   const [expandedPanel, setExpandedPanel] = useState<'hd' | 'sd' | null>(null);
-  const isCameraOnline = camera?.status === 'online';
+  const isCameraOnline = camera?.readinessStatus !== 'unavailable' && camera?.status === 'online';
   const notifyPtz = (ok: boolean) =>
     toast({
       description: ok ? t('ptzSent') : t('ptzFailed'),
@@ -928,7 +928,7 @@ function LiveFullscreenDialog({
           <>
             <DialogHeader className="flex-shrink-0 space-y-1">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold sm:text-xl">
-                <StatusDot status={camera.status} />
+                <StatusDot status={camera.readinessStatus === 'unavailable' ? 'unknown' : camera.status} />
                 {camera.name}
                 <Badge variant="outline" className="uppercase tracking-wide sm:ml-2">
                   {camera.site}
@@ -944,7 +944,7 @@ function LiveFullscreenDialog({
                 </span>
                 <span>
                   {healthT(
-                    camera.healthState ??
+                    camera.readinessStatus === 'unavailable' ? 'status_unavailable' : camera.healthState ??
                       (camera.status === 'offline'
                         ? 'offline'
                         : camera.status === 'error'
