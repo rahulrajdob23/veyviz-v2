@@ -741,6 +741,7 @@ describe('ForensicsDomainService', () => {
       personName: 'Lookup Person',
       status: 'queued',
     });
+    const persistedSearch = currentSearch;
 
     const service = new ForensicsDomainService(
       store as never,
@@ -759,7 +760,7 @@ describe('ForensicsDomainService', () => {
     expect(response.data).not.toBeNull();
     expect(response.data?.id).toBe('search-lookup');
     expect(response.data?.canRetry).toBe(false);
-    expect(store.canRetrySearch).toHaveBeenCalledWith(currentSearch);
+    expect(store.canRetrySearch).toHaveBeenCalledWith(persistedSearch);
     expect(store.getSearch).toHaveBeenCalledWith('tenant-a', 'search-lookup');
   });
 

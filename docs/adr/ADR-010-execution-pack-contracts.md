@@ -111,9 +111,12 @@ Device Identity retains credential, installation, grant and session-epoch author
 assignment has immutable sorted unique binding membership (at most 128), tenantId, registryId and
 assignmentId. One positive safe-integer workGeneration identifies the entire configured bundle.
 Changing membership requires explicit configuration reconciliation; an overlapping or partially
-matching bundle is refused. Grant uses expectedGeneration zero only for a completely unowned or
-explicitly expired bundle; renew, takeover, revoke and expire compare the complete current bundle
-and generation. No caller-selected generation or Forensics purpose grants measurement authority.
+matching bundle is refused. Grant uses expectedGeneration zero only for a never-assigned complete
+bundle. Expired/revoked assignments retain their generation; reactivation uses takeover with CAS
+on that retained generation, never a reset. Renew compares the exact holder/bundle and retains its
+generation while installing a new acknowledged expiry event. Takeover, revoke and expire advance
+the generation; expire checks the server clock. No caller-selected generation or Forensics purpose
+grants measurement authority.
 
 The trusted execution context is separate from the original strict V2 frame and immutable hash:
 assignmentId, workGeneration, publisherId, installationRef, sessionEpoch, measurementBindingIds,

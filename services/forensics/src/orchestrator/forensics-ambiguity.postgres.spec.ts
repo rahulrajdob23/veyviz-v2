@@ -29,10 +29,14 @@ integration('forensics dispatch PostgreSQL isolation', () => {
       throw new Error('Forensics fixture requires a job-owned loopback database named veyviz_e1_test_<hex>');
     }
     admin = new Pool({ connectionString: fixtureUrl, max: 1 });
-    const identity = await admin.query<{ db: string; address: string }>(
-      'SELECT current_database() AS db, inet_server_addr()::text AS address',
+    const identity = await admin.query<{ db: string; raw_address: string; address: string }>(
+      'SELECT current_database() AS db, inet_server_addr()::text AS raw_address, host(inet_server_addr()) AS address',
     );
-    if (identity.rows[0]?.db !== url.pathname.slice(1) || identity.rows[0]?.address !== '127.0.0.1') {
+    const actual = identity.rows[0];
+    console.info(JSON.stringify({ kind: 'forensics-owned-fixture-identity',
+      databaseMatches: actual?.db === url.pathname.slice(1), rawAddress: actual?.raw_address, host: actual?.address }));
+    if (actual?.db !== url.pathname.slice(1) || actual?.address !== '127.0.0.1' ||
+        !['127.0.0.1', '127.0.0.1/32'].includes(actual?.raw_address)) {
       throw new Error('Forensics fixture database or server identity mismatch');
     }
     await admin.query(`CREATE SCHEMA "${schema}"`);
