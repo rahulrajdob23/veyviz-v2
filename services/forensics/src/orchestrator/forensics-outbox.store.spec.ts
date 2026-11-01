@@ -36,7 +36,23 @@ describe('ForensicsDispatchOutboxStore', () => {
     await expect(outbox.persistSearchAndDispatches(search as never, [],
       { predecessorId: 'search-1', retryKey: 'click', actorId: 'user-a' })).rejects.toThrow('requires reconciliation');
     expect(owner.saveSearchTx).not.toHaveBeenCalled();
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('person_id=ANY($3::text[])'),
+      ['tenant-demo', 'search-1', ['person-1']]);
   });
+  it('allows a new independent search without looking up a predecessor dispatch', async () => {
+    const request = buildDispatchRecord().request;
+    const search = { id: 'new-search', tenantId: 'tenant-demo', status: 'queued',
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', source: request.source,
+      people: [request.person], tasks: [{ taskId: 'new-task', personId: 'person-1', personName: 'Person One', status: 'queued', submittedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }], results: [], errors: [] };
+    const client = { query: jest.fn(async (_sql: string) => ({ rows: [{ tenant_id: 'tenant-demo' }], rowCount: 1 })) };
+    const owner = { withTransaction: jest.fn(async run => run(client)), saveSearchTx: jest.fn(async () => undefined),
+      insertAuditEntryTx: jest.fn(async () => undefined), getSearch: jest.fn(async () => search) };
+    const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
+    await outbox.persistSearchAndDispatches(search as never, [{ ...request, searchId: 'new-search', taskId: 'new-task' }]);
+    expect(owner.saveSearchTx).toHaveBeenCalledTimes(1);
+    expect(client.query.mock.calls.every(([sql]) => !String(sql).includes('SELECT 1 FROM forensics_dispatch_attempts'))).toBe(true);
+  });
+
   it('qualifies returned columns when claiming due dispatches', async () => {
     const row = buildDispatchRow('processing');
     const query = jest.fn().mockResolvedValue({ rows: [row] });
