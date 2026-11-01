@@ -560,7 +560,12 @@ function MallOccupancyCard({
             <p className="text-muted-foreground text-xs">{t('stream.updatesDelayed')}</p>
           )}
           {incomplete && (
-            <p className="text-muted-foreground text-xs">{t('stream.incompleteHistory')}</p>
+            <p className="text-muted-foreground text-xs">
+              {chartData.length ? t('stream.incompleteHistoryBounds', {
+                from: formatDashboardDateTime(chartData[0].ts, locale),
+                to: formatDashboardDateTime(chartData[chartData.length - 1].ts, locale),
+              }) : t('stream.incompleteHistory')}
+            </p>
           )}
           <h2
             className={cn(
