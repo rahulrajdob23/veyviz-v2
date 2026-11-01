@@ -6,7 +6,7 @@ export const OPERATIONS_LEDGER_EXTRACTION_CONTRACT = {
   ownerService: 'operations-ledger-service',
   privateDb: OPERATIONS_LEDGER_PRIVATE_DB_TARGET,
   appUser: 'veyviz_operations_ledger_app',
-  commandCount: 24,
+  commandCount: 27,
   analyticsCompatibilityPreserved: false,
   productionReady: true,
 } as const;

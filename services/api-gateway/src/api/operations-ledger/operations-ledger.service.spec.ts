@@ -13,6 +13,50 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('OperationsLedgerService', () => {
+  it('refreshes camera authorization on every versioned replay and stamps the trusted actor', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of({ id: 'event-a' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValueOnce(['cam-a']).mockResolvedValueOnce([]) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    const request = { tenantId: 'tenant-a', eventId: 'event-a', body: { status: 'reviewing', commandId: 'command-a', expectedVersion: 0,
+      actorId: 'forged', actorRole: 'forged' }, user: { sub: 'trusted-supervisor', tenantId: 'tenant-a',
+      roles: ['supervisor', 'viewer'], permissions: ['operations.events.review'], raw: {} } };
+    await service.reviewEventV2(request as never); await service.reviewEventV2(request as never);
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenLastCalledWith(expect.objectContaining({
+      permissionId: 'operations.events.review', requireExplicitCameraIds: true,
+    }));
+    expect(send.mock.calls[0][1]).toMatchObject({ tenantId: 'tenant-a', allowedCameraIds: ['cam-a'],
+      body: { actorId: 'trusted-supervisor', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } });
+    expect(send.mock.calls[1][1].allowedCameraIds).toEqual([]);
+  });
+  it('uses the same scope permission and trusted actor for the task-action command', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of({ id: 'event-a' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    await service.taskAction({ tenantId: 'tenant-a', eventId: 'event-a', body: { action: 'accept', commandId: 'task-a', expectedVersion: 1 },
+      user: { sub: 'worker-a', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} } });
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.tasks.action.v1' }, expect.objectContaining({
+      allowedCameraIds: ['cam-a'], body: expect.objectContaining({ actorId: 'worker-a', action: 'accept' }),
+    }));
+  });
+  it.each([undefined, { sub: '' }, { sub: 'machine-a', principalType: 'client' }, { sub: 'device-a', principalType: 'device' }])(
+    'rejects missing or machine mutation actors before any owner command', async user => {
+      const send = jest.fn().mockReturnValue(of({}));
+      mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+      const service = new OperationsLedgerService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) } as never);
+      const request = { tenantId: 'tenant-a', eventId: 'event-a', user, body: { status: 'reviewing', commandId: 'command-a', expectedVersion: 0 } };
+      await expect(service.reviewEvent(request as never)).rejects.toThrow();
+      await expect(service.reviewEventV2(request as never)).rejects.toThrow();
+      const decision = { ...request, exceptionId: 'event-a', body: { decision: 'resolved', commandId: 'decision-a', expectedVersion: 0 } };
+      await expect(service.decideException(decision as never)).rejects.toThrow();
+      await expect(service.decideExceptionV2(decision as never)).rejects.toThrow();
+      await expect(service.taskAction({ ...request, body: { action: 'accept', commandId: 'task-a', expectedVersion: 0 } } as never)).rejects.toThrow();
+      expect(send).not.toHaveBeenCalled();
+    });
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
@@ -67,7 +111,7 @@ describe('OperationsLedgerService', () => {
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
     const service = new OperationsLedgerService(objectAuth as never);
-    await service.createReport({ tenantId: 'tenant-a', body: {
+    await service.createReport({ tenantId: 'tenant-a', user: { sub: 'user-a', tenantId: 'tenant-a', roles: ['viewer'], raw: {} }, body: {
       siteId: 'site-a', from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z',
       areaIds: [], sections: ['alerts_triage'],
     } });
@@ -276,6 +320,7 @@ describe('OperationsLedgerService', () => {
       tenantId: 'tenant-a',
       permissionId: 'operations.events.review',
       user: expect.objectContaining({ sub: 'user-1' }),
+      requireExplicitCameraIds: true,
       sourceIp: undefined,
     });
   });

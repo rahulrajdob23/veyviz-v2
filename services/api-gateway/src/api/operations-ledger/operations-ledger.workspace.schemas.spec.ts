@@ -7,11 +7,36 @@ import {
   OperationsLedgerReportBodySchema,
   OperationsLedgerReportDataQuerySchema,
   OperationsLedgerScopeQuerySchema,
+  OperationsLedgerReviewBodySchema,
+  OperationsLedgerReviewV2BodySchema,
+  OperationsLedgerDecisionV2BodySchema,
+  OperationsLedgerTaskActionBodySchema,
 } from './operations-ledger.schemas';
 
 const window = { from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z' };
 
 describe('Alerts triage Gateway boundary schemas', () => {
+  it('preserves old review bodies while requiring complete bounded identity for versioned commands', () => {
+    expect(OperationsLedgerReviewBodySchema.parse({ status: 'reviewing' })).toEqual({ status: 'reviewing' });
+    const valid = { status: 'reviewing', commandId: 'command-a', expectedVersion: 0 };
+    expect(OperationsLedgerReviewV2BodySchema.safeParse(valid).success).toBe(true);
+    expect(OperationsLedgerDecisionV2BodySchema.safeParse({ decision: 'resolved', commandId: 'command-a', expectedVersion: 0 }).success).toBe(true);
+    for (const change of [{ commandId: undefined }, { expectedVersion: undefined }, { commandId: '' },
+      { commandId: 'x'.repeat(201) }, { expectedVersion: -1 }, { expectedVersion: Number.MAX_SAFE_INTEGER + 1 }]) {
+      expect(OperationsLedgerReviewV2BodySchema.safeParse({ ...valid, ...change }).success).toBe(false);
+      if (change.commandId === undefined || change.expectedVersion === undefined)
+        expect(OperationsLedgerReviewBodySchema.safeParse({ ...valid, ...change }).success).toBe(false);
+    }
+    for (const field of ['actorId', 'actorRole', 'tenantId', 'allowedCameraIds'])
+      expect(OperationsLedgerReviewV2BodySchema.safeParse({ ...valid, [field]: 'forged' }).success).toBe(false);
+  });
+  it('bounds task action/evidence vocabulary before the domain verifies evidence ownership', () => {
+    const action = { action: 'verify', commandId: 'command-a', expectedVersion: 2, evidenceRefs: { recordingId: 'recording-a' } };
+    expect(OperationsLedgerTaskActionBodySchema.safeParse(action).success).toBe(true);
+    expect(OperationsLedgerTaskActionBodySchema.safeParse({ ...action, evidenceRefs: { url: 'foreign' } }).success).toBe(false);
+    expect(OperationsLedgerTaskActionBodySchema.safeParse({ ...action, action: 'delivered' }).success).toBe(false);
+    expect(OperationsLedgerTaskActionBodySchema.safeParse({ ...action, actorId: 'forged' }).success).toBe(false);
+  });
   it('requires an incident and bounds the read page while rejecting injected camera scope', () => {
     expect(OperationsLedgerAlertTriageQuerySchema.parse({ incidentId: 'incident-a', limit: '200' })).toEqual({ incidentId: 'incident-a', limit: 200 });
     expect(OperationsLedgerAlertTriageQuerySchema.safeParse({}).success).toBe(false);

@@ -1,6 +1,32 @@
 import { OperationsLedgerDomainService } from './operations-ledger-domain.service';
 
 describe('accountable ledger decisions', () => {
+  it('reports durable admission even when immediate downstream replay is deferred', async () => {
+    const service = Object.create(OperationsLedgerDomainService.prototype) as any;
+    Object.assign(service, { publishOperationsLedgerEnvelopes: jest.fn(async () => undefined),
+      replayPublishedOutboxEnvelopes: jest.fn(async () => ({ processed: 0, deadLettered: 0 })) });
+    const envelope = { tenantId: 'tenant' };
+    expect(await service.publishAuditEventCandidates('tenant', [{}], () => envelope, {}))
+      .toEqual({ published: 1, processed: 0, deadLettered: 0 });
+    expect(service.publishOperationsLedgerEnvelopes).toHaveBeenCalledWith([envelope]);
+    service.publishOperationsLedgerEnvelopes.mockRejectedValueOnce(new Error('admission_failed'));
+    await expect(service.publishAuditEventCandidates('tenant', [{}], () => envelope, {})).rejects.toThrow('admission_failed');
+  });
+
+  it('waits for durable command and due-query indexes before startup completes', async () => {
+    let ready!: () => void;
+    const indexBuild = new Promise<void>((resolve) => { ready = resolve; });
+    const service = Object.create(OperationsLedgerDomainService.prototype) as any;
+    const bootstrapSettingsFromEnv = jest.fn();
+    Object.assign(service, { auditModel: { createIndexes: jest.fn(() => indexBuild) },
+      eventModel: { createIndexes: jest.fn(async () => []) }, bootstrapSettingsFromEnv });
+    const startup = service.onModuleInit();
+    expect(bootstrapSettingsFromEnv).not.toHaveBeenCalled();
+    ready();
+    await startup;
+    expect(bootstrapSettingsFromEnv).toHaveBeenCalledTimes(1);
+  });
+
   function fixture() {
     let event: any = { id: 'event', tenantId: 'tenant', cameraId: 'camera', version: 1, evidenceRefs: { recordingId: 'recording' } };
     const receipts: any[] = [];

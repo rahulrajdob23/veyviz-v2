@@ -1,6 +1,10 @@
-# 2 November — Single execution coordinator active
+# 2 November - Execution packs: source checks advancing, staging held
 
-Programme ledger: [artifacts/veyviz-readiness-963d39125/ledger.json](../artifacts/veyviz-readiness-963d39125/ledger.json). C0 CONTROL_PASS; C1 CONTRACT_PASS (ADR-010, contract only). Root owns release/effects and shared state. First wave I1/U1/U5. Existing scope, original variants, worktrees, evidence and pending WAL8004 preserved. New software/staging authorization comes from current START request; expired publisher grants remain expired. No runtime acceptance awarded. Full campaign waits for required feature deployments/passes.
+Single coordinator and staging release owner: root. One resumable ledger: [ledger.json](../artifacts/veyviz-readiness-963d39125/ledger.json). C0 CONTROL_PASS; C1 CONTRACT_PASS (ADR-010, contract only). Original 17 packets / 133 families / 45 historical requirements / 65 feature lifecycles preserved in original-scope.json; no runtime acceptance awarded.
+
+U1: narrow Analytics/Web sources, focused checks and both native images passed Cloud Build. Fresh exact admission proposal awaits human response; the old release guard is expired and cannot be reused. U5: server checks passed (one conditional Mongo case unexecuted); Web 62/62 passed, including original HD timing assertions. I1, D3, I5 and E1 source integrated; root finishing shared integration and focused Cloud qualification. No staging rollout or provider/publisher effect has occurred.
+
+Open external gates: desktop/browser runtime fails before a page opens; no independent installed controller found. Original visible journeys remain blocked. Current publisher grant, authoritative D1 assignment feed, approved I5 policy/I3 delivery, provider reconciliation contract and real DVR owner/build remain missing. Old publisher remains OFF; pending WAL8004 and all prior evidence/worktrees preserved. Full acceptance campaign waits for required feature deployments and narrow passes. Do not treat source/unit evidence as original-family completion.
 
 # 1 November — Seven-chat source consolidation
 

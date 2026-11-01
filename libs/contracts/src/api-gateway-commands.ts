@@ -327,6 +327,26 @@ const operationDecisionSchema = scopedEnvelopeSchema.extend({
   body: objectBodySchema,
   sourceIp: optionalStringSchema,
 });
+const ledgerCommandIdentity = { commandId: z.string().trim().min(1).max(200),
+  expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER) };
+const ledgerActor = { actorId: z.string().trim().min(1).max(200), actorRole: z.string().trim().min(1).max(200),
+  requestId: z.string().trim().min(1).max(200).optional() };
+const ledgerMutationEnvelope = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
+  sourceIp: optionalStringSchema });
+export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    status: z.enum(['reviewing', 'authorized', 'escalated', 'resolved', 'false_positive']),
+    note: z.string().trim().max(1000).optional() }).strict() }).strict();
+export const OperationsLedgerDecisionV2PayloadSchema = ledgerMutationEnvelope.extend({ exceptionId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    decision: z.enum(['assigned_action', 'authorized', 'resolved', 'false_alert', 'incident_locked']),
+    note: z.string().trim().max(1000).optional(), assignToUserId: z.string().trim().max(160).optional() }).strict() }).strict();
+export const OperationsLedgerTaskActionPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
+    assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
+      snapshotObjectId: z.string().trim().min(1).max(512).optional(), clipObjectId: z.string().trim().min(1).max(512).optional(),
+      recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional() }).strict() }).strict();
 
 const operationEventsSchema = scopedEnvelopeSchema
   .extend({
@@ -673,6 +693,9 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     exceptionsDecision: 'operations.ledger.exceptions.decision',
     events: 'operations.ledger.events',
     eventsReview: 'operations.ledger.events.review',
+    eventsReviewV2: 'operations.ledger.events.review.v2',
+    exceptionsDecisionV2: 'operations.ledger.exceptions.decision.v2',
+    tasksAction: 'operations.ledger.tasks.action.v1',
     calibrationPublished: 'operations.ledger.calibration_published',
   },
   forensics: {
@@ -763,6 +786,9 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
@@ -892,6 +918,9 @@ const payloadSchemas = {
     .extend({
       eventId: nonEmptyStringSchema,
     }),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2]: OperationsLedgerReviewV2PayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2]: OperationsLedgerDecisionV2PayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction]: OperationsLedgerTaskActionPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:
     operationCalibrationPublishedSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,

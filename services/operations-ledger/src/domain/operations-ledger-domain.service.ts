@@ -397,6 +397,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    await Promise.all([this.auditModel.createIndexes(), this.eventModel.createIndexes()]);
     await this.bootstrapSettingsFromEnv(process.env);
   }
 
@@ -510,7 +511,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
     if (options.replayNow !== false && envelopes.length > 0) {
       const replayed = await this.replayPublishedOutboxEnvelopes(envelopes);
-      return { ...replayed, deadLettered: replayed.deadLettered + deadLettered };
+      return { ...replayed, published: envelopes.length, deadLettered: replayed.deadLettered + deadLettered };
     }
 
     return { published: envelopes.length, deadLettered };

@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import type { OperationsLedgerCommand } from './contracts/operations-ledger-command-contracts';
 import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
+import { OperationsLedgerReviewV2PayloadSchema, OperationsLedgerDecisionV2PayloadSchema,
+  OperationsLedgerTaskActionPayloadSchema } from '@veyviz/contracts';
 
 type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
@@ -27,14 +29,56 @@ const EXCEPTION_DECISIONS = [
 ] as const;
 
 @Injectable()
-export class OperationsLedgerService {
+export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(OperationsLedgerService.name);
+  private dueTimer?: ReturnType<typeof setInterval>;
+  private dueRun?: Promise<void>;
+  private dueAfterTenantId?: string;
+  private stopped = false;
   constructor(private readonly domain: OperationsLedgerDomainService) {}
 
+  onModuleInit() {
+    if (this.dueTimer || this.stopped) return;
+    this.dueTimer = setInterval(() => { void this.runDueBatch(); }, 5000);
+    this.dueTimer.unref();
+  }
+
+  async onModuleDestroy() {
+    this.stopped = true;
+    if (this.dueTimer) clearInterval(this.dueTimer);
+    await this.dueRun;
+  }
+
+  private runDueBatch(): Promise<void> {
+    if (this.dueRun) return this.dueRun;
+    if (this.stopped) return Promise.resolve();
+    // At most ten eligible tenants and ten task candidates each: 100 total due rows per tick.
+    this.dueRun = (async () => {
+      const tenants = await this.domain.listDueTaskTenants({ afterTenantId: this.dueAfterTenantId, limit: 10 });
+      if (tenants.length > 10) throw new Error('LEDGER_DUE_TENANT_BOUND_EXCEEDED');
+      for (const tenantId of tenants) {
+        if (this.stopped) return;
+        this.dueAfterTenantId = tenantId;
+        try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
+        catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
+      }
+      if (tenants.length < 10) this.dueAfterTenantId = undefined;
+    })().catch(() => { this.logger.warn('Ledger due tenant scan unavailable'); })
+      .finally(() => { this.dueRun = undefined; });
+    return this.dueRun;
+  }
+
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
-    const input = this.requireAuthorizedPayload(payload);
-    const allowedCameraIds = Array.isArray(input.allowedCameraIds)
-      ? input.allowedCameraIds.map(String)
-      : undefined;
+    let input = this.requireAuthorizedPayload(payload);
+    const schema = command === 'operations.ledger.events.review.v2' ? OperationsLedgerReviewV2PayloadSchema :
+      command === 'operations.ledger.exceptions.decision.v2' ? OperationsLedgerDecisionV2PayloadSchema :
+        command === 'operations.ledger.tasks.action.v1' ? OperationsLedgerTaskActionPayloadSchema : undefined;
+    if (schema) {
+      const parsed = schema.safeParse(input);
+      if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+      input = parsed.data;
+    }
+    const allowedCameraIds = this.cameraScope(input.allowedCameraIds);
 
     switch (command) {
       case 'operations.ledger.events':
@@ -45,8 +89,11 @@ export class OperationsLedgerService {
           to: this.optionalString(input.to),
           limit: this.optionalString(input.limit),
         });
-      case 'operations.ledger.events.review': {
+      case 'operations.ledger.events.review':
+      case 'operations.ledger.events.review.v2': {
         const body = this.requireBody(input, ['status', 'actorId', 'actorRole']);
+        const identity = this.commandIdentity(body, command.endsWith('.v2'));
+        if (command.endsWith('.v2') && !allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
         return this.domain.reviewEvent({
           tenantId: input.tenantId,
           eventId: this.requireString(input, 'eventId'),
@@ -56,6 +103,7 @@ export class OperationsLedgerService {
           note: body.note,
           requestId: body.requestId,
           allowedCameraIds,
+          ...identity,
         });
       }
       case 'operations.ledger.exceptions.get':
@@ -64,8 +112,11 @@ export class OperationsLedgerService {
           exceptionId: this.requireString(input, 'exceptionId'),
           allowedCameraIds,
         });
-      case 'operations.ledger.exceptions.decision': {
+      case 'operations.ledger.exceptions.decision':
+      case 'operations.ledger.exceptions.decision.v2': {
         const body = this.requireBody(input, ['decision', 'actorId', 'actorRole']);
+        const identity = this.commandIdentity(body, command.endsWith('.v2'));
+        if (command.endsWith('.v2') && !allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
         return this.domain.decideException({
           tenantId: input.tenantId,
           exceptionId: this.requireString(input, 'exceptionId'),
@@ -76,7 +127,24 @@ export class OperationsLedgerService {
           assignToUserId: body.assignToUserId,
           requestId: body.requestId,
           allowedCameraIds,
+          ...identity,
         });
+      }
+      case 'operations.ledger.tasks.action.v1': {
+        const body = this.requireBody(input, ['action', 'actorId', 'actorRole']);
+        const identity = this.commandIdentity(body, true);
+        if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const evidence = body.evidenceRefs;
+        if (evidence !== undefined && (!evidence || typeof evidence !== 'object' || Array.isArray(evidence) ||
+          Object.entries(evidence).some(([key, value]) => !['snapshotObjectId', 'clipObjectId', 'recordingId'].includes(key) ||
+            typeof value !== 'string' || !value.trim() || value.length > 512))) this.invalidCommand('INVALID_LEDGER_TASK_EVIDENCE');
+        if (body.assigneeId !== undefined && (typeof body.assigneeId !== 'string' || !body.assigneeId.trim() || body.assigneeId.length > 200))
+          this.invalidCommand('INVALID_LEDGER_TASK_ASSIGNEE');
+        return this.domain.taskAction({ tenantId: input.tenantId, eventId: this.requireString(input, 'eventId'),
+          commandId: identity.commandId!, expectedVersion: identity.expectedVersion!,
+          action: this.requireEnum(body, 'action', ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
+          actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds,
+          assigneeId: body.assigneeId as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
       }
       case 'operations.ledger.areas':
         return this.domain.listAreas(this.listScope(input, allowedCameraIds));
@@ -276,6 +344,25 @@ export class OperationsLedgerService {
       throw new RpcException({ statusCode: 400, error: 'FIELD_REQUIRED', field });
     }
     return value;
+  }
+
+  private invalidCommand(error: string): never {
+    throw new RpcException({ statusCode: 400, error });
+  }
+
+  private commandIdentity(body: Record<string, unknown>, required: boolean) {
+    if (!required && body.commandId === undefined && body.expectedVersion === undefined) return {};
+    if (typeof body.commandId !== 'string' || !body.commandId.trim() || body.commandId.length > 200 ||
+      !Number.isSafeInteger(body.expectedVersion) || (body.expectedVersion as number) < 0)
+      this.invalidCommand('INVALID_LEDGER_COMMAND');
+    return { commandId: body.commandId.trim(), expectedVersion: body.expectedVersion as number };
+  }
+
+  private cameraScope(value: unknown): string[] | undefined {
+    if (value === undefined) return undefined;
+    if (!Array.isArray(value) || value.length > 500 || value.some(id => typeof id !== 'string' || !id.trim() || id.length > 1000))
+      this.invalidCommand('INVALID_CAMERA_SCOPE');
+    return value.map(id => id.trim());
   }
 
   private readInternalServiceToken(): string {

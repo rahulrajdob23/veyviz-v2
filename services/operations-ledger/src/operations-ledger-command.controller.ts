@@ -41,6 +41,21 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.events.review', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.events.review.v2' })
+  reviewEventV2(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.events.review.v2', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.exceptions.decision.v2' })
+  decideExceptionV2(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.exceptions.decision.v2', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.tasks.action.v1' })
+  taskAction(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.tasks.action.v1', payload);
+  }
+
   @MessagePattern({ cmd: 'operations.ledger.exceptions.get' })
   getException(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.exceptions.get', payload);

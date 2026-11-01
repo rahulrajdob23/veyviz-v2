@@ -21,6 +21,9 @@ import type {
   OperationsLedgerCameraCapabilityBody,
   OperationsLedgerContextBody,
   OperationsLedgerDecisionBody,
+  OperationsLedgerDecisionV2Body,
+  OperationsLedgerReviewV2Body,
+  OperationsLedgerTaskActionBody,
   OperationsLedgerListEventsQuery,
   OperationsLedgerReportBody,
   OperationsLedgerReportDataQuery,
@@ -137,6 +140,7 @@ export class OperationsLedgerService {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.events.review',
+      true,
     );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
@@ -162,6 +166,7 @@ export class OperationsLedgerService {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.events.review',
+      true,
     );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
@@ -176,6 +181,30 @@ export class OperationsLedgerService {
         sourceIp: input.sourceIp,
       },
     );
+  }
+
+  async reviewEventV2(input: ScopedInput & { eventId: string; body: OperationsLedgerReviewV2Body }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2, {
+      tenantId, eventId: input.eventId, allowedCameraIds, sourceIp: input.sourceIp,
+      body: { ...input.body, ...this.actor(input.user) },
+    });
+  }
+
+  async decideExceptionV2(input: ScopedInput & { exceptionId: string; body: OperationsLedgerDecisionV2Body }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2, {
+      tenantId, exceptionId: input.exceptionId, allowedCameraIds, sourceIp: input.sourceIp,
+      body: { ...input.body, ...this.actor(input.user) },
+    });
+  }
+
+  async taskAction(input: ScopedInput & { eventId: string; body: OperationsLedgerTaskActionBody }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction, {
+      tenantId, eventId: input.eventId, allowedCameraIds,
+      body: { ...input.body, ...this.actor(input.user) },
+    });
   }
 
   async listAreas(
@@ -496,8 +525,12 @@ export class OperationsLedgerService {
 
   /** Actor provenance stamped onto every mutating owner command. */
   private actor(user?: RequestUser) {
+    const subject = user?.sub?.trim();
+    if (!subject) throw new UnauthorizedException('A human subject is required for this action.');
+    if (user?.principalType === 'client' || user?.principalType === 'device')
+      throw new ForbiddenException('A human user is required for this action.');
     return {
-      actorId: user?.sub ?? 'unknown',
+      actorId: subject,
       actorRole: user?.roles?.[0] ?? 'unknown',
       requestId: user?.jti,
     };

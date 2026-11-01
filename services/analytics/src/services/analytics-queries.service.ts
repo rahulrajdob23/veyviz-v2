@@ -13,6 +13,7 @@ import { LprPurposeEntity } from '../models/lpr-purpose.model';
 import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
+import { LEGACY_ANALYTICS_REPLAY_COLLECTION } from './legacy-analytics-replay';
 import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
 import {MeasurementV2Service,type MeasurementAnalyticsReading,type MeasurementAnalyticsHistoryReading} from './measurement-v2.service';
 import { normalizeId } from '../utils/normalize';
@@ -3077,15 +3078,17 @@ export class AnalyticsQueriesService {
   async purgeTenant(tenantId: string) {
     if (!this.measurementConfiguration) throw new Error('Measurement projection purge owner is unavailable');
     if (!this.measurementV2) throw new Error('Measurement V2 purge owner is unavailable');
-    const [perimeters, perimeterEvents, measurementConfigProjections] = await Promise.all([
+    const [perimeters, perimeterEvents, measurementConfigProjections, analyticsLegacyReplay] = await Promise.all([
       this.perimeterModel.deleteMany({ tenantId }).exec(),
       this.eventModel.deleteMany({ tenantId }).exec(),
       this.measurementConfiguration.purgeTenant(tenantId),
+      this.perimeterModel.db.collection(LEGACY_ANALYTICS_REPLAY_COLLECTION).deleteMany({ tenantId }),
     ]);
     return {
       perimeters: perimeters?.deletedCount ?? 0,
       perimeterEvents: perimeterEvents?.deletedCount ?? 0,
       measurementConfigProjections,
+      analyticsLegacyReplay: analyticsLegacyReplay.deletedCount,
       ...await this.measurementV2.purgeTenant(tenantId),
     };
   }

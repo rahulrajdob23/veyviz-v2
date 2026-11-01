@@ -5,7 +5,10 @@ import {
 
 describe('operations ledger extraction contract', () => {
   it('declares the complete owner command surface', () => {
-    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(24);
+    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(27);
+    expect(OPERATIONS_LEDGER_COMMANDS).toEqual(expect.arrayContaining([
+      'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2', 'operations.ledger.tasks.action.v1',
+    ]));
     expect(OPERATIONS_LEDGER_COMMANDS).toContain('operations.ledger.events');
     expect(OPERATIONS_LEDGER_COMMANDS).toContain('operations.ledger.reports.get');
     expect(OPERATIONS_LEDGER_COMMANDS).toContain('operations.ledger.lpr_visit_decision.record');
