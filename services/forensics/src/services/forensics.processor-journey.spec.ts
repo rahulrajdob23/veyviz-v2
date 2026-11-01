@@ -669,7 +669,7 @@ describe('Forensics processor journey', () => {
 
     await worker.drainOnce();
     expect(aiStore.enqueue).toHaveBeenCalledTimes(1);
-    expect(outbox.claimDueDispatches).toHaveBeenCalledWith(10, ['ai_inbox']);
+    expect(outbox.claimDueDispatches).toHaveBeenCalledWith(1, ['ai_inbox']);
     expect(outbox.markAccepted).toHaveBeenCalledTimes(1);
     expect(store.updateSearch).toHaveBeenCalledTimes(1); // only the start audit so far
     due.push({
