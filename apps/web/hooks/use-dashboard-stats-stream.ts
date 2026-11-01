@@ -29,6 +29,7 @@ type State = {
   historyIncomplete: boolean;
   hideFallback: boolean;
   estimateExpired: boolean;
+  changeGeneration?: number;
 };
 type HistoryRange =
   | { mode: 'rolling'; durationMs: number }
@@ -55,7 +56,7 @@ const WS_URL = resolveWebSocketUrl(process.env.NEXT_PUBLIC_ALERTS_WS, '/ws/alert
 export function useDashboardStatsStream(
   siteId: string | null,
   historyRange: HistoryRange = { mode: 'rolling', durationMs: 60 * 60 * 1000 },
-  sections: 'areas' | 'site-estimate-history' = 'areas',
+  sections: 'areas' | 'areas-current' | 'site-estimate-history' = 'areas',
   accessPolicy: string | null = '',
   expectedTenantId?: string,
 ): State & { refetch: () => void } {
@@ -67,7 +68,7 @@ export function useDashboardStatsStream(
   const retained = readOperatorSnapshot<State>(scope, accessPolicy, cacheKey);
   const scopeRef = useRef({ scope, selectionKey });
   scopeRef.current = { scope, selectionKey };
-  const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true } : EMPTY);
+  const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true, changeGeneration: 0 } : EMPTY);
   const generationRef = useRef(0);
   const refreshRef = useRef<(() => void) | null>(null);
   const refetch = useCallback(() => refreshRef.current?.(), []);
@@ -103,6 +104,7 @@ export function useDashboardStatsStream(
     let epoch: string | null = null;
     let snapshotReady = false;
     let subscriptionId = '';
+    let areaChanges = 0;
     const matchesTenant = (data: Partial<DashboardStatsData>) => !expectedTenantId ||
       ((!data.areas || data.areas.every((fact) => fact.tenantId === expectedTenantId)) &&
         (!data.siteEstimateHistory || data.siteEstimateHistory.current.tenantId === expectedTenantId));
@@ -115,6 +117,7 @@ export function useDashboardStatsStream(
       historyIncomplete: false,
       hideFallback: false,
       estimateExpired: Boolean(retained?.data),
+      changeGeneration: 0,
     });
     if (!scope || !siteId || accessPolicy === null) return;
 
@@ -162,6 +165,7 @@ export function useDashboardStatsStream(
         historyIncomplete: hideFallback ? false : current.historyIncomplete,
         hideFallback: current.hideFallback || hideFallback,
         estimateExpired: hideFallback ? false : current.estimateExpired,
+        changeGeneration: areaChanges,
       }));
       socket?.close();
       socket = null;
@@ -210,6 +214,7 @@ export function useDashboardStatsStream(
           (frame.index as number) >= snapshot.parts ||
           frame.siteId !== siteId ||
           typeof frame.section !== 'string' ||
+          (sections === 'areas-current' && frame.section !== 'areas') ||
           frame.sectionVersion == null ||
           !parseDashboardStatsPayload(frame.section, frame.payload, siteId)
         )
@@ -286,9 +291,11 @@ export function useDashboardStatsStream(
           historyIncomplete: false,
           hideFallback: false,
           estimateExpired,
+          changeGeneration: areaChanges,
         });
       } else if (frame.kind === 'section.replace') {
-        if (snapshot || !snapshotReady || frame.siteId !== siteId) return resync();
+        if (snapshot || !snapshotReady || frame.siteId !== siteId ||
+            (sections === 'areas-current' && frame.section !== 'areas')) return resync();
         const payload = parseDashboardStatsPayload(frame.section, frame.payload, siteId);
         if (!payload) return resync();
         if (!matchesTenant(payload)) return resync(true);
@@ -299,6 +306,7 @@ export function useDashboardStatsStream(
         )
           return;
         if (payload.siteEstimateHistory) latestEstimateReadAt = payload.siteEstimateHistory.readAt;
+        if (sections === 'areas-current' && frame.section === 'areas') areaChanges++;
         const estimateExpired = payload.siteEstimateHistory
           ? armEstimateExpiry(
               payload.siteEstimateHistory.current.observedAt,
@@ -308,6 +316,7 @@ export function useDashboardStatsStream(
         updateState((current) => ({
           ...current,
           estimateExpired: estimateExpired ?? current.estimateExpired,
+          changeGeneration: areaChanges,
           data: {
             ...(current.data ?? { areas: [], points: [] }),
             ...payload,
@@ -415,7 +424,7 @@ export function useDashboardStatsStream(
             subscriptionId,
             generation,
             siteId,
-            sections: sections === 'areas' ? ['areas', 'area-history'] : ['site-estimate-history'],
+            sections: sections === 'areas' ? ['areas', 'area-history'] : sections === 'areas-current' ? ['areas'] : ['site-estimate-history'],
             history: {
               from: fixedFrom ?? from.toISOString(),
               to: fixedTo ?? to.toISOString(),

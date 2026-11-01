@@ -87,6 +87,7 @@ import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
+import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import { OccupancyCorrection } from '@/components/analytics/occupancy-correction';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
@@ -624,6 +625,23 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     }),
     [access],
   );
+  const canStreamCurrentAreas = !accessLoading && canUseAnalyticsRealtime && allowedSections.globalKpis &&
+    Boolean(operatorFactsSiteId && (access?.runtimeCapabilities?.dashboardStatsSiteId === operatorFactsSiteId ||
+      access?.runtimeCapabilities?.dashboardStatsAllAuthorizedSites === true));
+  const areaStream = useDashboardStatsStream(
+    canStreamCurrentAreas ? operatorFactsSiteId : null,
+    { mode: 'rolling', durationMs: 60 * 60 * 1000 },
+    'areas-current', operatorReadingPolicy(access), access?.tenant?.realm,
+  );
+  const areaSignal = useRef<{ selectionKey: string | null; generation: number }>({ selectionKey: null, generation: 0 });
+  useEffect(() => {
+    if (areaSignal.current.selectionKey !== areaStream.selectionKey)
+      areaSignal.current = { selectionKey: areaStream.selectionKey, generation: 0 };
+    const next = areaStream.changeGeneration ?? 0;
+    if (next <= areaSignal.current.generation) return;
+    areaSignal.current.generation = next;
+    if (canStreamCurrentAreas && areaStream.siteId === operatorFactsSiteId && areaStream.data && document.visibilityState === 'visible') void refetchOperatorFacts();
+  }, [areaStream.selectionKey, areaStream.changeGeneration, areaStream.siteId, areaStream.data, canStreamCurrentAreas, operatorFactsSiteId, refetchOperatorFacts]);
   const hasAnyPrimaryAnalyticsAccess = useMemo(
     () =>
       allowedSections.globalKpis ||

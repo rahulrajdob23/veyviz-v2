@@ -147,7 +147,7 @@ async function flush() {
   await Promise.resolve();
 }
 
-async function mount(siteId: string, section: 'areas' | 'site-estimate-history' = 'areas') {
+async function mount(siteId: string, section: 'areas' | 'areas-current' | 'site-estimate-history' = 'areas', expectedTenantId?: string) {
   mockState = undefined;
   mockRefs = [];
   mockRefIndex = 0;
@@ -157,6 +157,7 @@ async function mount(siteId: string, section: 'areas' | 'site-estimate-history' 
     siteId,
     { mode: 'rolling', durationMs: 60 * 60 * 1000 },
     section,
+    '', expectedTenantId,
   );
   const cleanup = (mockEffect as unknown as () => void | (() => void))();
   mockCleanup = typeof cleanup === 'function' ? cleanup : undefined;
@@ -253,6 +254,40 @@ describe('dashboard stats adapter and stream', () => {
         'demo-lobby',
       ),
     ).toBeNull();
+  });
+
+  it('signals only validated current-area replacements for the selected subscription', async () => {
+    const { socket } = await mount('demo-lobby', 'areas-current');
+    expect(JSON.parse(socket.sent[0]).sections).toEqual(['areas']);
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'current', parts: 1 }));
+    socket.emit(streamFrame(socket, 'snapshot.part', 1, { snapshotId: 'current', parts: 1, index: 0,
+      siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] } }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'current', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    socket.emit(streamFrame(socket, 'status', 4, { siteId: 'demo-lobby', section: 'areas', freshness: 'available' }));
+    expect(mockState).toMatchObject({ changeGeneration: 0 });
+    const replacement = streamFrame(socket, 'section.replace', 5, { siteId: 'demo-lobby', section: 'areas', payload: { areas: [{ ...area, value: 1 }] } });
+    socket.emit(replacement);
+    socket.emit(replacement);
+    expect(mockState).toMatchObject({ changeGeneration: 1, data: { areas: [{ value: 1 }] } });
+    socket.emit(streamFrame(socket, 'section.replace', 6, { siteId: 'other-site', section: 'areas', payload: { areas: [area] } }));
+    expect(mockState).toMatchObject({ changeGeneration: 1, status: 'reconnecting' });
+    expect(socket.closed).toBe(true);
+  });
+
+  it.each(['wrong tenant', 'wrong section'])('does not signal an invalid current-area replacement: %s', async (invalid) => {
+    const { socket } = await mount('demo-lobby', 'areas-current', 'demo');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'current', parts: 1 }));
+    socket.emit(streamFrame(socket, 'snapshot.part', 1, { snapshotId: 'current', parts: 1, index: 0,
+      siteId: 'demo-lobby', section: 'areas', sectionVersion: 1, payload: { areas: [area] } }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'current', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    socket.emit(streamFrame(socket, 'section.replace', 4, { siteId: 'demo-lobby',
+      section: invalid === 'wrong section' ? 'area-history' : 'areas',
+      payload: invalid === 'wrong section' ? { points: [point] } : { areas: [{ ...area, tenantId: 'other' }] },
+    }));
+    expect(mockState).toMatchObject({ changeGeneration: 0, status: 'reconnecting' });
+    expect(socket.closed).toBe(true);
   });
 
   it('receives the qualified site estimate snapshot and a newer live replacement without polling', async () => {

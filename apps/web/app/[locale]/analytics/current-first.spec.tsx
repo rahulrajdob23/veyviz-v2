@@ -62,6 +62,9 @@ jest.mock('@/components/layout/menu-route-gate', () => ({
 jest.mock('@/components/providers/menu-config-provider', () => ({
   useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: false } }),
 }));
+let mockAreaStream = { selectionKey: null as string | null, siteId: null as string | null, changeGeneration: 0, data: null as unknown };
+const mockUseAreaStream = jest.fn((..._args: unknown[]) => mockAreaStream);
+jest.mock('@/hooks/use-dashboard-stats-stream', () => ({ useDashboardStatsStream: (...args: unknown[]) => mockUseAreaStream(...args) }));
 const mockRefetchOperatorFacts = jest.fn(async () => {});
 jest.mock('@/hooks/use-operator-facts', () => ({
   useOperatorFacts: () => ({ facts: null, loading: false, error: null, refetch: mockRefetchOperatorFacts }),
@@ -184,5 +187,37 @@ it('labels a zero verified queue subset as incomplete when incidents are unclass
     expect(host.textContent).not.toContain('queue.empty');
   } finally {
     await act(async () => root.unmount()); host.remove(); globalThis.fetch = previousFetch; mockAccess = previousAccess;
+  }
+});
+
+
+it('uses a scoped current-area replacement as a refresh signal without registry permission', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const previousFetch = globalThis.fetch; const previousAccess = mockAccess;
+  mockSiteId = 'site-a';
+  mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [],
+    permissions: ['analytics.global_kpis.read', 'ws.tickets.execute'], runtimeCapabilities: { dashboardStatsSiteId: 'site-a' } };
+  mockAreaStream = { selectionKey: 'site-a-current', siteId: 'site-a', changeGeneration: 0, data: { areas: [], points: [] } };
+  mockUseAreaStream.mockClear(); mockRefetchOperatorFacts.mockClear();
+  globalThis.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({}) } as Response)) as typeof fetch;
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  try {
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockUseAreaStream).toHaveBeenLastCalledWith('site-a', expect.any(Object), 'areas-current', expect.any(String), undefined);
+    mockRefetchOperatorFacts.mockClear();
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockRefetchOperatorFacts).not.toHaveBeenCalled();
+    mockAreaStream = { ...mockAreaStream, changeGeneration: 1 };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockRefetchOperatorFacts).toHaveBeenCalledTimes(1);
+    mockSiteId = 'site-b';
+    mockAreaStream = { selectionKey: null, siteId: null, changeGeneration: 0, data: null };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(mockUseAreaStream).toHaveBeenLastCalledWith(null, expect.any(Object), 'areas-current', expect.any(String), undefined);
+  } finally {
+    await act(async () => root.unmount()); host.remove(); globalThis.fetch = previousFetch;
+    mockAccess = previousAccess; mockSiteId = 'site-a'; mockAreaStream = { selectionKey: null, siteId: null, changeGeneration: 0, data: null };
   }
 });
