@@ -13,7 +13,7 @@ function fixture(count: number) {
     entranceLines: [{ id: 'door', enabled: true, isMallEntry: true, enterFrom: 'left', measurementTarget: { floorId: 'floor' }, rule: { ruleId: 'crossing', intent: 'entry_line', objectClass: 'person' } }],
     perimeterPolygons: Array.from({ length: 3 }, (_, i) => ({ id: `area-${i}`, name: `Area ${i}`, enabled: true, rule: { ruleId: `rule-${i}`, intent: 'count_zone', objectClass: 'person' } })),
   } as unknown as CameraCalibrationEntity));
-  const receipts = records.map(record => ({ ...record, status: 'ready', ruleReadiness: [
+  const receipts = records.map(record => ({ ...record, topologyCursor: '3', status: 'ready', ruleReadiness: [
     ...record.perimeterPolygons.map(polygon => ({ geometryId: polygon.id, ruleId: polygon.rule!.ruleId, status: 'ready', supportedMetricKinds: ['count'] })),
     { geometryId: 'door', ruleId: 'crossing', status: 'ready', supportedMetricKinds: ['line_crossing'] },
   ] } as unknown as CameraCalibrationReadinessEntity));

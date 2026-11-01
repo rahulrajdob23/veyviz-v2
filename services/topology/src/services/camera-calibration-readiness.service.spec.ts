@@ -23,10 +23,11 @@ describe('assignment readiness authority', () => {
   const authority = (assignmentId:string,bindingId:string): MeasurementWorkReadinessAuthority => ({fence:{tenantId:'tenant',registryId:'registry',assignmentId,
     measurementBindingIds:[bindingId],publisherId:`worker-${assignmentId}`,installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',
     expiresAt:new Date(Date.now()+60_000).toISOString(),workGeneration:1,state:'active'},authorityEventId:`ack-${assignmentId}`,projectionSeq:3,calibrationVersion:7,streamVariant:'hd_ai'});
-  const row = (a:MeasurementWorkReadinessAuthority) => ({tenantId:'tenant',registryId:'registry',siteId:'site',assignmentId:a.fence.assignmentId,
+  const row = (a:MeasurementWorkReadinessAuthority): CameraCalibrationReadinessEntity => ({tenantId:'tenant',registryId:'registry',siteId:'site',
+    agentId:'floor',cameraId:'source',topologyCursor:'3',errors:[],warnings:[],assignmentId:a.fence.assignmentId,
     workGeneration:1,publisherId:a.fence.publisherId,measurementBindingIds:a.fence.measurementBindingIds,assignmentExpiresAt:new Date(a.fence.expiresAt),
     assignmentProjectionSeq:3,writerFenceAckId:a.authorityEventId,calibrationVersion:7,streamVariant:'hd_ai',status:'ready',appliedAt:new Date(Date.now()-1000),
-    checkedAt:new Date(),receivedAt:new Date(),processorGeneration:'processor',ruleReadiness:[]} as CameraCalibrationReadinessEntity);
+    checkedAt:new Date(),receivedAt:new Date(),processorGeneration:'processor',ruleReadiness:[]});
   it('keeps queue and entrance independent and reports a missing expected worker', async () => {
     const queue=authority('queue','queue-depth'),entrance=authority('entrance','crossing'),receipt=row(queue);
     const readiness={aggregate:jest.fn(()=>query([{row:receipt}]))};
