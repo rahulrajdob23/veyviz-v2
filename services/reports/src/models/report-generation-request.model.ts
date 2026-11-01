@@ -8,8 +8,8 @@ export class ReportGenerationRequestEntity {
   @Prop({ required: true }) actorId!: string;
   @Prop({ required: true }) requestHash!: string;
   @Prop({ type: MongoSchema.Types.Mixed, required: true }) request!: Record<string, unknown>;
-  @Prop({ required: true, enum: ['waiting', 'captured', 'watermark_unavailable', 'cut_unavailable', 'expired'] })
-  state!: 'waiting' | 'captured' | 'watermark_unavailable' | 'cut_unavailable' | 'expired';
+  @Prop({ required: true, enum: ['waiting', 'captured', 'watermark_unavailable', 'cut_unavailable', 'expired', 'completed'] })
+  state!: 'waiting' | 'captured' | 'watermark_unavailable' | 'cut_unavailable' | 'expired' | 'completed';
   @Prop({ required: true }) deadlineAt!: Date;
   @Prop() failureReason?: string;
   @Prop() leaseToken?: string;

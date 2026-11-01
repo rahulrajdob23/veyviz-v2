@@ -52,6 +52,27 @@ describe('Reports incident source rollout and frozen retries',()=>{
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it('assembles and reattaches the same authorized fixed cut without reading newer incident facts',async()=>{
+    const {service}=createReportsServiceFixture();const readers=service as unknown as PrivateReaders;
+    const sourceRead=jest.spyOn(readers,'readIncidentFacts').mockRejectedValue(new Error('upstream changed'));
+    const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),
+      generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'fixed-cut-frozen'};
+    const authority={tenantId:'tenant-1',principalId:'viewer',allowedCameraIds:['cam-a-1'],tenantWideAuthority:false};
+    const fixed={requestHash:'a'.repeat(64),targetRevision:7,cut:{ scope:{tenantId:'tenant-1',siteId:'site-a',cameraIds:['cam-a-1'],
+      from:FIXED_FROM,to:FIXED_NOW,timezone:'UTC'}, ownerRevision:7,baselineRevision:4,capturedAt:new Date(FIXED_FROM).toISOString(),
+      events:[{tenantId:'tenant-1',sourceEventId:'fixed-event',incidentId:'fixed-incident',occurredAt:FIXED_FROM+1,
+        cameraId:'cam-a-1',siteId:'site-a',type:'queue',severity:'high'}] }};
+    await expect(service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,
+      {...context,reportRunId:'wrong-camera-fixed'},undefined,undefined,authority,
+      {...fixed,cut:{...fixed.cut,events:[{...fixed.cut.events[0],cameraId:'unauthorized'}]}})).rejects.toThrow('camera scope has changed');
+    const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context,undefined,undefined,authority,fixed);
+    const again=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context,undefined,undefined,authority,fixed);
+    expect(again).toEqual(first);expect(sourceRead).not.toHaveBeenCalled();
+    expect((first as any).incidentFacts).toMatchObject({total:1,detectionTotal:1,journalCursor:{throughRevision:7}});
+    await expect(service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context,undefined,undefined,authority,
+      {...fixed,requestHash:'b'.repeat(64)})).rejects.toThrow('different fixed cut');
+  });
+
   it('preserves a legacy saved run when rollout reverses and owner is unavailable',async()=>{
     process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
     const {service}=createReportsServiceFixture();

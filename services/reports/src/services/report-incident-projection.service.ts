@@ -551,6 +551,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     return this.withTransaction(async (session) => {
       const snapshot = await this.readProjection(normalized, true, true, session, expectedRevision);
       if (!snapshot.baselineComplete) throw new Error('Fixed report watermark baseline is incomplete');
+      if (!snapshot.capturedAt) throw new Error('Fixed report watermark as-of is unavailable');
       return persist(session, { scope: normalized, ownerRevision: snapshot.ownerRevision,
         baselineRevision: snapshot.baselineRevision, capturedAt: snapshot.capturedAt, events: snapshot.events });
     });

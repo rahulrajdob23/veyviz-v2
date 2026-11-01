@@ -1,4 +1,5 @@
 import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
+import { reportFixedCutSchema, type ReportFixedCutInput } from './report-generation-requests.service';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -1880,6 +1881,7 @@ export class ReportsService implements OnModuleDestroy {
     suppliedInventory?: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>>,
     browserSummary?: ReportBrowserSummaryRequest,
     generationScope?: ReportGenerationScope,
+    fixedCutInput?: ReportFixedCutInput,
   ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
@@ -1903,6 +1905,13 @@ export class ReportsService implements OnModuleDestroy {
     }
     const now = context.to ? Date.parse(context.to) : 0;
     const from = context.from ? Date.parse(context.from) : now - windowMs;
+    const fixedCut = fixedCutInput ? reportFixedCutSchema.parse(fixedCutInput.cut) : undefined;
+    if (fixedCut && (!generationScope || !context.reportRunId || !fixedCut.capturedAt || fixedCut.ownerRevision !== fixedCutInput!.targetRevision ||
+      fixedCut.scope.tenantId !== tenantId || fixedCut.scope.siteId !== site || fixedCut.scope.from !== from ||
+      fixedCut.scope.to !== now || fixedCut.scope.timezone !== context.timezone ||
+      !/^[a-f0-9]{64}$/.test(fixedCutInput!.requestHash))) throw new ForbiddenException('Fixed report cut scope is invalid');
+    const fixedReceipt = fixedCut ? { requestHash: fixedCutInput!.requestHash, targetRevision: fixedCut.ownerRevision,
+      cutHash: createHash('sha256').update(JSON.stringify(fixedCut)).digest('hex') } : undefined;
     const snapshotScope = JSON.stringify({
       site,
       windowMs,
@@ -1916,6 +1925,9 @@ export class ReportsService implements OnModuleDestroy {
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
       : null;
     if (saved) {
+      if (fixedReceipt && JSON.stringify(saved.snapshot.fixedCutReceipt) !== JSON.stringify(fixedReceipt)) {
+        throw new ForbiddenException('Saved report belongs to a different fixed cut');
+      }
       if (browserSummary || generationScope) {
         const inventory = suppliedInventory ?? await this.resolveAuthoritativeCameras(site, tenantId, generationScope);
         authorizeReportArtifact(saved, tenantId, [...inventory.keys.keys()]);
@@ -1970,7 +1982,20 @@ export class ReportsService implements OnModuleDestroy {
       authoritative ? this.readReportAlertLabels(tenantId) : Promise.resolve(new Map<string, string>()),
     ]);
     const { agents, agentIds, cameraIds } = scope;
-    const incidentFacts = await this.timeFactStage('incidents', () => this.readIncidentFacts(
+    if (fixedCut && (!authoritative || JSON.stringify([...fixedCut.scope.cameraIds].sort()) !== JSON.stringify([...authoritative.aliases.keys()].sort()) ||
+      fixedCut.events.some(event => event.tenantId !== tenantId || !authoritative!.aliases.has(event.cameraId) ||
+        event.occurredAt < from || event.occurredAt >= now ||
+        (site !== 'all' && event.siteId !== site && !fixedCut.scope.cameraIds.includes(event.cameraId))))) {
+      throw new ForbiddenException('Fixed report camera scope has changed');
+    }
+    const incidentFacts = fixedCut ? (() => {
+      const journalCursor = { fromRevision: fixedCut.baselineRevision, throughRevision: fixedCut.ownerRevision, baselineComplete: true };
+      const facts = deriveReportIncidentFacts({ events: fixedCut.events, scope: fixedCut.scope, generatedAt: context.generatedAt ?? new Date(now).toISOString(), journalCursor });
+      return materializeReportIncidentFacts(facts, fixedCut.scope, { schemaVersion: 'reports.incident-summary.v2',
+        source: 'alerts.incidents.changes.page.v2', sourceContractVersion: 'alerts.incidents.changes.page.v2',
+        capturedAt: fixedCut.capturedAt,
+        identityEvidence: reportIncidentIdentityEvidence(fixedCut.events, fixedCut.scope, 'alerts.incidents.changes.page.v2', journalCursor) });
+    })() : await this.timeFactStage('incidents', () => this.readIncidentFacts(
       tenantId,
       site,
       cameraIds,
@@ -2055,7 +2080,7 @@ export class ReportsService implements OnModuleDestroy {
       .lean()
       .exec(),
 
-      this.alertModel
+      fixedCut ? Promise.resolve([]) : this.alertModel
       .find({ ...tenantFilter, ...alertMatch, ts: { $gte: from, $lt: now } })
       .select('id zoneName zoneId floorName floorId category severity title message type ts cameraId payload extras alertTags tags testReplay isTestReplay testContext')
       .lean()
@@ -2313,7 +2338,8 @@ export class ReportsService implements OnModuleDestroy {
         label: scope.cameras.find(camera => camera.cameraId === cameraId)?.name ?? cameraId,
       })),
       operatorFacts, incidentFacts, cameraHistory, locale: i18n.locale, testReplay: reportTestReplay,
-    }, async (owner, command, payload) => owner === 'analytics' && generationScope && !generationScope.tenantWideAuthority && (command.includes('operator_facts') || command === 'analytics.dashboard.site.history')
+    }, async (owner, command, payload) => fixedCut && owner === 'alerts' && command === 'alerts.list'
+      ? Promise.reject(new Error('Live incident detail unavailable for fixed cut')) : owner === 'analytics' && generationScope && !generationScope.tenantWideAuthority && (command.includes('operator_facts') || command === 'analytics.dashboard.site.history')
       ? Promise.reject(new Error('Camera-scoped site estimate history is unavailable'))
       : owner === 'analytics'
       ? firstValueFrom(this.analyticsOwnerClient().send({ cmd: command }, {
@@ -2328,10 +2354,11 @@ export class ReportsService implements OnModuleDestroy {
       operatorFacts,
       incidentFacts,
       siteFacts,
-      forecast:await this.timeFactStage('forecast', () => this.readDetectionForecast({tenantId,siteId:site,cameraIds,timezone:context.timezone,capturedAt:template.meta.generatedAt,incidentFacts})),
+      forecast: fixedCut ? { ...adaptDailyDetectionForecast({ tenantId, siteId: site, cameraIds, timezone: context.timezone, capturedAt: template.meta.generatedAt }), reason: 'history_incident_cut_unavailable' } : await this.timeFactStage('forecast', () => this.readDetectionForecast({tenantId,siteId:site,cameraIds,timezone:context.timezone,capturedAt:template.meta.generatedAt,incidentFacts})),
       sourceAvailability: {
         scope: authoritative ? 'available' : 'unavailable',
         incidents: incidentFacts.completeness,
+        ...(fixedCut ? { incidentDetails: 'unavailable_fixed_cut' } : {}),
         analytics: operatorFacts.status,
         cameras: 'snapshot',
         ...Object.fromEntries(
@@ -2371,6 +2398,7 @@ export class ReportsService implements OnModuleDestroy {
       ...(authoritative?.keys.size ? {accessScope: {basis: site === 'all' ? 'topology_tenant_owner_v1' : 'topology_owner_v1',
         tenantId, siteId: site, ...(site === 'all' ? {siteIds: authoritative.siteIds} : {}),
         cameraIds: [...authoritative.keys.keys()].sort()}} : {}),
+      ...(fixedReceipt ? { fixedCutReceipt: fixedReceipt } : {}),
       template: stableTemplate,
       summaryInput,
       summaryValidation: 'fact-id-v1',

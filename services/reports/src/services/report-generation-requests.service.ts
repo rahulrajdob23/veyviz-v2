@@ -7,13 +7,33 @@ import { ReportGenerationRequestEntity } from '../models/report-generation-reque
 import { ReportIncidentProjectionService } from './report-incident-projection.service';
 
 const id = z.string().trim().min(1).max(200);
-const requestSchema = z.object({
+export const reportGenerationRequestSchema = z.object({
   tenantId: id, reportRunId: id, actorId: id,
   scope: z.object({ siteId: id, cameraIds: z.array(id).max(500).refine(ids => new Set(ids).size === ids.length),
+    cameraAliases: z.array(z.object({ registryId: id, aliases: z.array(id).min(1).max(50) }).strict()).max(500),
     tenantWideAuthority: z.boolean(), from: z.number().finite(), to: z.number().finite(), timezone: id }).strict(),
-  targetRevision: z.number().int().nonnegative().safe(), deadlineAt: z.string().datetime(),
-}).strict().refine(value => value.scope.from < value.scope.to, 'Report time range must increase');
-type GenerationRequest = z.infer<typeof requestSchema>;
+  targetRevision: z.number().int().nonnegative().safe(), locale: z.enum(['en', 'ar']),
+  generatedAt: z.string().datetime(), deadlineAt: z.string().datetime(),
+}).strict().refine(value => value.scope.from < value.scope.to, 'Report time range must increase')
+  .refine(value => {
+    const ids = value.scope.cameraAliases.map(camera => camera.registryId);
+    const aliases = value.scope.cameraAliases.flatMap(camera => camera.aliases);
+    return ids.length === value.scope.cameraIds.length && new Set(ids).size === ids.length &&
+      ids.every(id => value.scope.cameraIds.includes(id)) && new Set(aliases).size === aliases.length && aliases.length <= 10_000;
+  }, 'Report camera alias scope is inconsistent');
+export type GenerationRequest = z.infer<typeof reportGenerationRequestSchema>;
+const eventSchema = z.object({ tenantId: id, sourceEventId: id, incidentId: id, occurredAt: z.number().finite(), cameraId: id,
+  siteId: id.optional(), floorId: id.optional(), floorName: z.string().optional(), zoneId: id.optional(), zoneName: z.string().optional(),
+  type: id, category: z.string().optional(), severity: id, testReplay: z.boolean().optional() }).strict();
+export const reportFixedCutSchema = z.object({
+  scope: z.object({ tenantId: id, siteId: id, cameraIds: z.array(id).max(10_000), from: z.number().finite(),
+    to: z.number().finite(), timezone: id }).strict(),
+  ownerRevision: z.number().int().nonnegative().safe(), baselineRevision: z.number().int().nonnegative().safe(),
+  capturedAt: z.string().datetime().optional(), events: z.array(eventSchema).max(50_000),
+}).strict();
+export type ReportFixedCut = z.infer<typeof reportFixedCutSchema>;
+export type ReportFixedCutInput = { requestHash: string; targetRevision: number; cut: ReportFixedCut };
+
 
 @Injectable()
 export class ReportGenerationRequestsService {
@@ -25,8 +45,10 @@ export class ReportGenerationRequestsService {
   ) {}
 
   async enqueue(input: GenerationRequest) {
-    const value = requestSchema.parse(input);
-    const request = { ...value, scope: { ...value.scope, cameraIds: [...value.scope.cameraIds].sort() } };
+    const value = reportGenerationRequestSchema.parse(input);
+    const request = { ...value, scope: { ...value.scope, cameraIds: [...value.scope.cameraIds].sort(),
+      cameraAliases: value.scope.cameraAliases.map(camera => ({ ...camera, aliases: [...camera.aliases].sort() }))
+        .sort((a, b) => a.registryId.localeCompare(b.registryId)) } };
     const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
     await (this.indexesReady ??= this.requests.createIndexes().catch((error) => {
       this.indexesReady = undefined;
@@ -58,6 +80,28 @@ export class ReportGenerationRequestsService {
       { new: true, sort: { createdAt: 1 } }).lean().exec();
   }
 
+  async claimCaptured() {
+    const now = new Date();
+    return this.requests.findOneAndUpdate({ state: 'captured', deadlineAt: { $gt: now },
+      $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
+      { $set: { leaseToken: randomUUID(), leaseUntil: new Date(now.getTime() + 30_000) } },
+      { new: true, sort: { createdAt: 1 } }).lean().exec();
+  }
+
+  async releaseWaiting(claim: ReportGenerationRequestEntity): Promise<void> {
+    await this.requests.updateOne({ tenantId: claim.tenantId, reportRunId: claim.reportRunId,
+      actorId: claim.actorId, requestHash: claim.requestHash, state: 'waiting', leaseToken: claim.leaseToken },
+      { $unset: { leaseToken: '', leaseUntil: '' } }).exec();
+  }
+
+  async finishAssembly(claim: ReportGenerationRequestEntity, complete: boolean): Promise<void> {
+    const updated = await this.requests.updateOne({ tenantId: claim.tenantId, reportRunId: claim.reportRunId,
+      actorId: claim.actorId, requestHash: claim.requestHash, state: 'captured', leaseToken: claim.leaseToken,
+      leaseUntil: { $gt: new Date() } }, { ...(complete ? { $set: { state: 'completed' } } : {}),
+      $unset: { leaseToken: '', leaseUntil: '' } }).exec();
+    if (updated.modifiedCount !== 1) throw new Error('report_request_claim_lost');
+  }
+
   async expireDue(): Promise<boolean> {
     const expired = await this.requests.findOneAndUpdate({ state: 'waiting', deadlineAt: { $lte: new Date() } },
       { $set: { state: 'expired', failureReason: 'deadline_expired' },
@@ -66,7 +110,7 @@ export class ReportGenerationRequestsService {
   }
 
   async capture(claim: ReportGenerationRequestEntity) {
-    const value = requestSchema.parse(claim.request);
+    const value = reportGenerationRequestSchema.parse(claim.request);
     if (value.tenantId !== claim.tenantId || value.reportRunId !== claim.reportRunId || value.actorId !== claim.actorId || !claim.leaseToken) {
       throw new ConflictException('Report request claim binding mismatch');
     }
@@ -81,8 +125,9 @@ export class ReportGenerationRequestsService {
       if (result.modifiedCount !== 1) throw new Error('report_request_claim_lost');
     };
     try {
-      const { tenantWideAuthority: _authority, ...scope } = value.scope;
-      await this.projection.captureFixedCut({ tenantId: value.tenantId, ...scope }, value.targetRevision,
+      const { tenantWideAuthority: _authority, cameraAliases, cameraIds: _cameraIds, ...scope } = value.scope;
+      await this.projection.captureFixedCut({ tenantId: value.tenantId, ...scope,
+        cameraIds: cameraAliases.flatMap(camera => camera.aliases).sort() }, value.targetRevision,
         async (session, cut) => {
           if (mongo.BSON.serialize(cut).byteLength > 8 * 1024 * 1024) throw new Error('fixed_cut_size_exceeded');
           const updated = await this.requests.updateOne(fence(),
@@ -97,7 +142,8 @@ export class ReportGenerationRequestsService {
         return 'waiting' as const;
       }
       if ((error as { code?: unknown })?.code === 50 || reason === 'fixed_cut_size_exceeded' || reason === 'Reports incident cached read exceeds its safe limit' ||
-          reason === 'Reports incident projection is not synchronized' || reason === 'Fixed report watermark baseline is incomplete') {
+          reason === 'Reports incident projection is not synchronized' || reason === 'Fixed report watermark baseline is incomplete' ||
+          reason === 'Fixed report watermark as-of is unavailable') {
         await release({ $set: { state: 'cut_unavailable', failureReason: 'projection_or_size_unavailable' },
           $unset: { leaseToken: '', leaseUntil: '' } });
         return 'cut_unavailable' as const;

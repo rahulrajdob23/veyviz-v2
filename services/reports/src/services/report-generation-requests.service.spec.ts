@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { ReportGenerationRequestsService } from './report-generation-requests.service';
 
 const request = { tenantId: 'tenant-a', reportRunId: 'run-1', actorId: 'user-a',
-  scope: { siteId: 'site-a', cameraIds: ['camera-a'], tenantWideAuthority: false,
-    from: 0, to: 10_000, timezone: 'UTC' }, targetRevision: 7, deadlineAt: '2099-01-01T00:00:00.000Z' };
+  scope: { siteId: 'site-a', cameraIds: ['camera-a'], cameraAliases: [{ registryId: 'camera-a', aliases: ['camera-a'] }], tenantWideAuthority: false,
+    from: 0, to: 10_000, timezone: 'UTC' }, targetRevision: 7, locale: 'en' as const, generatedAt: '2026-01-01T00:00:00.000Z', deadlineAt: '2099-01-01T00:00:00.000Z' };
 const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
 const claim = { tenantId: request.tenantId, reportRunId: request.reportRunId, actorId: request.actorId,
   requestHash, request, state: 'waiting' as const, deadlineAt: new Date(request.deadlineAt), leaseToken: 'lease-1' };
@@ -45,6 +45,20 @@ describe('ReportGenerationRequestsService', () => {
         expect.objectContaining({ $set: expect.objectContaining({ state: 'captured' }) }), expect.anything());
     },
   );
+
+  it('uses owner-bound aliases for the authorized canonical camera, not the canonical ID alone', async () => {
+    const aliasRequest = { ...request, scope: { ...request.scope, cameraAliases: [{ registryId: 'camera-a', aliases: ['local-a'] }] } };
+    const aliasClaim = { ...claim, request: aliasRequest, requestHash: createHash('sha256').update(JSON.stringify(aliasRequest)).digest('hex') };
+    const h = harness(async () => undefined);
+    await h.service.capture(aliasClaim);
+    expect(h.projection.captureFixedCut).toHaveBeenCalledWith(expect.objectContaining({ cameraIds: ['local-a'] }), 7, expect.any(Function));
+  });
+
+  it('rejects alias mappings that add an unauthorized canonical camera', async () => {
+    const h = harness(async () => undefined);
+    await expect(h.service.enqueue({ ...request, scope: { ...request.scope,
+      cameraAliases: [{ registryId: 'other-camera', aliases: ['local-a'] }] } })).rejects.toThrow('alias scope is inconsistent');
+  });
 
   it('rejects a changed request body before reading any facts', async () => {
     const h = harness(async () => undefined);
