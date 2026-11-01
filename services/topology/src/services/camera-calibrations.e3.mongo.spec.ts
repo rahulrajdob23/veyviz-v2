@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection, type Model } from 'mongoose';
 import { CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
