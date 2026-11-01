@@ -46,6 +46,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   );
   private poller: AdaptivePoller | null = null;
   private draining = false;
+  private stopping = false;
 
   constructor(
     private readonly outbox: ForensicsDispatchOutboxStore,
@@ -67,6 +68,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    this.stopping = true;
     this.poller?.stop();
     this.poller = null;
   }
@@ -79,23 +81,20 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     if (!eligibleTargets.length) {
       return 0;
     }
-    if (this.draining) {
+    if (this.draining || this.stopping) {
       return 0;
     }
     this.draining = true;
     try {
-      let processed = 0;
-      while (true) {
-        const claims = await this.outbox.claimDueDispatches(this.batchSize, eligibleTargets);
-        if (!claims.length) {
-          break;
-        }
+      let processed = await this.sweepTimedOutTasks();
+      const deadline = Date.now() + this.pollMs;
+      for (let count = 0; count < this.batchSize && !this.stopping; count += 1) {
+        if (count > 0 && Date.now() >= deadline) break;
+        const claims = await this.outbox.claimDueDispatches(1, eligibleTargets);
+        if (!claims.length) break;
         processed += claims.length;
-        for (const claim of claims) {
-          await this.processClaim(claim);
-        }
+        await this.processClaim(claims[0]);
       }
-      processed += await this.sweepTimedOutTasks();
       return processed;
     } finally {
       this.draining = false;
@@ -117,7 +116,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   private async processClaim(record: ForensicsDispatchRecord): Promise<void> {
     let externalJobId: string | undefined;
     try {
-      if (!await this.outbox.isDispatchCurrent(record)) return;
+      if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
       if (record.request.target !== configuredForensicsDispatchTarget())
         throw new Error('Forensics dispatch target does not match deployment mode');
       if (record.attemptCount > record.maxAttempts) {
@@ -133,7 +132,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
           record.tenantId,
         );
         const { target: _target, ...processorRequest } = record.request;
-        if (!await this.outbox.isDispatchCurrent(record)) return;
+        if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
         const result = await this.processor.submitSearchTask({
           ...processorRequest,
           processorEndpointUrl,

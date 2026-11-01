@@ -92,11 +92,40 @@ describe('ForensicsDispatchWorker', () => {
     };
     currentSearch = undefined;
     jest.clearAllMocks();
+    outbox.claimDueDispatches.mockReset();
     outbox.isDispatchCurrent.mockResolvedValue(true);
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
+  });
+
+  it('sweeps timeouts even when claims remain continuously available', async () => {
+    process.env.FORENSICS_DISPATCH_BATCH_SIZE = '2';
+    const record = { id: 'dispatch', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1',
+      personId: 'person-1', attemptCount: 1, maxAttempts: 3, request: { target: 'processor' } };
+    outbox.claimDueDispatches.mockResolvedValue([record]);
+    processor.submitSearchTask.mockResolvedValue({ accepted: true });
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never);
+
+    await worker.drainOnce();
+
+    expect(store.findTimedOutTasks).toHaveBeenCalledTimes(1);
+    expect(outbox.claimDueDispatches).toHaveBeenCalledTimes(2);
+    expect(store.findTimedOutTasks.mock.invocationCallOrder[0]).toBeLessThan(outbox.claimDueDispatches.mock.invocationCallOrder[0]);
+  });
+
+  it('does not submit a claim received after shutdown starts', async () => {
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never);
+    outbox.claimDueDispatches.mockImplementationOnce(async () => {
+      await worker.onModuleDestroy();
+      return [{ id: 'dispatch', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1',
+        attemptCount: 1, maxAttempts: 3, request: { target: 'processor' } }];
+    });
+
+    await worker.drainOnce();
+
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
   });
 
   it('terminates an over-budget recovered claim without another processor submission', async () => {
