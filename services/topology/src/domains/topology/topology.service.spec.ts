@@ -66,6 +66,20 @@ describe('TopologyDomainService retained responsibilities', () => {
     await expect(service.camerasRegistry({ ...payload, authContext: undefined })).rejects.toThrow('authorization');
   });
 
+  it('returns all 1001 authorized cameras across the source boundary', async () => {
+    const items = Array.from({ length: 1001 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}`, site: 'site-a' }));
+    const registryPage = jest.fn().mockResolvedValueOnce({ items: items.slice(0, 1000), hasMore: true })
+      .mockResolvedValueOnce({ items: items.slice(1000), hasMore: false });
+    const resolveAllowedCameraIdsForPermission = jest.fn(async ({ cameras }: any) => new Set(cameras.map((camera: any) => camera.cameraId)));
+    const service = build({ cameras: { registryPage }, iam: { resolveAllowedCameraIdsForPermission } });
+    const payload = { ...envelope, siteId: 'site-a', authContext: { principalType: 'user' as const,
+      principalIds: ['viewer'], permissionId: 'camera.streams.read' }, page: { limit: 1000 } };
+    const first: any = await service.camerasRegistry(payload);
+    const second: any = await service.camerasRegistry({ ...payload, page: { ...payload.page, cursor: first.nextCursor } });
+    expect([...first.data, ...second.data]).toEqual(items);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
   describe('zone upsert current source and destination authority', () => {
     const authContext = { principalType: 'user' as const, principalIds: ['user-a', 'group-b'], permissionId: 'topology.zones.write', sourceIp: '203.0.113.10' };
     const body = { id: ' ZONE A ', floorId: 'floor-b', name: 'Zone A', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } };
