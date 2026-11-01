@@ -34,8 +34,9 @@ export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy 
     const claimed={_id:row._id,claimToken,status:'sending'};
     try{
       if(!isMeasurementV2EnabledForTenant(flags,row.tenantId))throw new Error('Capability disabled');
-      const earlier=await model.exists({tenantId:row.tenantId,ruleId:row.ruleId,episodeId:row.episodeId,operationSequence:{$lt:row.operationSequence},status:{$ne:'delivered'}});
-      const predecessor=row.predecessorEpisodeId&&await model.exists({tenantId:row.tenantId,ruleId:row.ruleId,episodeId:row.predecessorEpisodeId,status:{$ne:'delivered'}});
+      const scope={tenantId:row.tenantId,registryId:row.registryId,ruleId:row.ruleId};
+      const earlier=await model.exists({...scope,episodeId:row.episodeId,operationSequence:{$lt:row.operationSequence},status:{$ne:'delivered'}});
+      const predecessor=row.predecessorEpisodeId&&await model.exists({...scope,episodeId:row.predecessorEpisodeId,status:{$ne:'delivered'}});
       if(earlier||predecessor){await model.updateOne(claimed,{$set:{status:'pending',nextAttemptAt:now+1000},$unset:{claimToken:1,claimExpiresAt:1}});return false;}
       if(measurementPayloadHash(row.payload)!==row.payloadHash)throw new Error('Persisted intent digest mismatch');
       const operation=row.command.split('.').at(-1);

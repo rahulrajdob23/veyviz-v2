@@ -299,7 +299,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }
   }
   private async enqueue(operation:'open'|'observe'|'close',payload:any,registryId:string,session:ClientSession){
-    const episode=await this.model('RuleEpisode').findOneAndUpdate({tenantId:payload.tenantId,ruleId:payload.ruleId,episodeId:payload.episodeId},{$inc:{outboxSequence:1}},{session,new:true}).lean();
+    const episode=await this.model('RuleEpisode').findOneAndUpdate({tenantId:payload.tenantId,registryId,ruleId:payload.ruleId,episodeId:payload.episodeId},{$inc:{outboxSequence:1}},{session,new:true}).lean();
     if(!episode)throw new Error('Outbox intent has no durable rule episode');
     await this.model('AnalyticsBusinessOutbox').create([episodeOutboxRow(operation,payload,registryId,episode.outboxSequence,episode.predecessorEpisodeId)],{session});
   }
@@ -310,7 +310,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private async evaluateEpisode(tenantId:string,frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,rule:DrawingRuleRevisionV2,at:number,session:ClientSession,discontinuous=false){
     if(!rule.alertTypeKey)return;
     const episodes=this.model('RuleEpisode');
-    let active=await episodes.findOne({tenantId,ruleId:rule.ruleId,active:true}).session(session).lean();
+    const scope={tenantId,registryId:p.registryId,ruleId:rule.ruleId};
+    let active=await episodes.findOne({...scope,active:true}).session(session).lean();
     const scheduleEnd=active?firstScheduleEnd(rule,active.lastEvidenceAt,at):undefined;
     if(scheduleEnd!==undefined){await this.closeEpisode(active,scheduleEnd,'schedule_ended',frame.eventId,session);active=null;}
     if(!ruleScheduleActive(rule,at)){if(active)await this.closeEpisode(active,at,'schedule_ended',frame.eventId,session);return;}
@@ -320,11 +321,11 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     if(condition.status==='true'){
       if(active){
         await episodes.updateOne({_id:active._id},{$set:{phase:'open',lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{clearSince:1,evidenceLostAt:1,evidenceLossDeadline:1}},{session});
-        await this.enqueue('observe',{tenantId,ruleId:rule.ruleId,episodeId:active.episodeId,sourceEventId:frame.eventId,occurredAt:frame.occurredAt,measuredEvidence},p.registryId,session);return;
+        await this.enqueue('observe',{...scope,episodeId:active.episodeId,sourceEventId:frame.eventId,occurredAt:frame.occurredAt,measuredEvidence},p.registryId,session);return;
       }
-      const previous=await episodes.findOne({tenantId,ruleId:rule.ruleId,active:false}).sort({closedAt:-1}).session(session).lean();
+      const previous=await episodes.findOne({...scope,active:false}).sort({closedAt:-1}).session(session).lean();
       if(previous?.cooldownUntil>at)return;
-      const episodeId=`ep-${measurementPayloadHash({tenantId,ruleId:rule.ruleId,eventId:frame.eventId}).slice(0,40)}`;
+      const episodeId=`ep-camera-${measurementPayloadHash({...scope,eventId:frame.eventId}).slice(0,40)}`;
       const geometry=p.geometries.find(g=>g.geometryRevisionId===p.geometryRevisionIdByRuleId[rule.ruleId])!;
       const payload={tenantId,ruleId:rule.ruleId,episodeId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,cameraId:p.cameraId,siteId:p.siteId,calibrationVersion:p.calibrationVersion,geometryId:rule.geometryId,geometryRevisionId:geometry.geometryRevisionId,geometryHash:geometry.geometryHash,alertTypeKey:rule.alertTypeKey,...(rule.severityOverride?{severityOverride:rule.severityOverride}:{}),openedAt:frame.occurredAt,sourceEventId:frame.eventId,measurementBindingIds:rule.measurementBindingIds,measuredEvidence};
       await episodes.create([{tenantId,ruleId:rule.ruleId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,episodeId,active:true,phase:'open',openedAt:at,lastEvidenceAt:at,lastSourceEventId:frame.eventId,projectionSeq:p.projectionSeq,ruleSnapshot:rule,openIntent:payload,...(previous?{predecessorEpisodeId:previous.episodeId}:{})}],{session});

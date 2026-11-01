@@ -147,6 +147,8 @@ AlertSchema.index(
 );
 AlertSchema.index({ tenantId: 1, dedupeKey: 1 }, { unique: true });
 AlertSchema.index({ tenantId: 1, id: 1 }, { unique: true, sparse: true });
+AlertSchema.index({ tenantId: 1, 'payload.aiRule.ruleId': 1, 'payload.aiRule.episodeId': 1,
+  ruleEpisodeOperation: 1 }, { name: 'alerts_rule_episode_opening_v2' });
 AlertSchema.index({ cameraId: 1, ts: -1 });
 AlertSchema.index({ type: 1, ts: -1 });
 AlertSchema.index({ severity: 1, ts: -1 });

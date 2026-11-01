@@ -29,9 +29,9 @@ export function firstScheduleEnd(rule:DrawingRuleRevisionV2,from:number,to:numbe
   return undefined;
 }
 export function episodeCloseIntent(episode:any,closedAt:number,reason:string,sourceEventId?:string){
-  return {tenantId:episode.tenantId,ruleId:episode.ruleId,episodeId:episode.episodeId,closedAt:new Date(closedAt).toISOString(),reason,...(sourceEventId?{sourceEventId}:{})};
+  return {tenantId:episode.tenantId,registryId:episode.registryId,ruleId:episode.ruleId,episodeId:episode.episodeId,closedAt:new Date(closedAt).toISOString(),reason,...(sourceEventId?{sourceEventId}:{})};
 }
 export function episodeOutboxRow(operation:'open'|'observe'|'close',payload:any,registryId:string,operationSequence:number,predecessorEpisodeId?:string){
-  return {tenantId:payload.tenantId,idempotencyKey:`measurement-v2:${operation}:${payload.ruleId}:${payload.episodeId}${operation==='observe'?`:${payload.sourceEventId}`:''}`,
+  return {tenantId:payload.tenantId,idempotencyKey:`measurement-v2:${measurementPayloadHash([registryId,operation,payload.ruleId,payload.episodeId,operation==='observe'?payload.sourceEventId:null])}`,
     command:`alerts.rule-episode.${operation}`,payload,payloadHash:measurementPayloadHash(payload),registryId,ruleId:payload.ruleId,episodeId:payload.episodeId,operationSequence,...(predecessorEpisodeId?{predecessorEpisodeId}:{}),status:'pending',nextAttemptAt:0};
 }

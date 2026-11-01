@@ -1,0 +1,170 @@
+// Cloud Build isolated transactional Mongo only; no provider effects or staging database access.
+import { randomUUID } from 'node:crypto';
+import { createConnection, type Connection } from 'mongoose';
+import { of } from 'rxjs';
+import { AppService } from './app.service';
+import { AlertEntity, AlertSchema } from './models/alert.model';
+import { AlertTypeEntity, AlertTypeSchema } from './models/alert-type.model';
+import { CameraEntity, CameraSchema } from './models/camera.model';
+import { ZoneEntity, ZoneSchema } from './models/zone.model';
+import { AgentEntity, AgentSchema } from './models/agent.model';
+import { AlertIncidentEntity, AlertIncidentSchema } from './models/alert-incident.model';
+import { AlertsIncidentJournalEntity, AlertsIncidentJournalSchema, AlertsIncidentJournalCursorEntity, AlertsIncidentJournalCursorSchema } from './models/alerts-incident-journal.model';
+import { AlertsIncidentChangeEntity, AlertsIncidentChangeSchema, AlertsIncidentChangeCursorEntity, AlertsIncidentChangeCursorSchema } from './models/alerts-incident-change.model';
+import { AlertTriageGenerationEntity, AlertTriageGenerationSchema } from './models/alert-triage.model';
+import { ALERTS_OUTBOX_MODEL, AlertsOutboxStore, AlertsWorkflowOutboxSchema } from './workflow/alerts-outbox.store';
+import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
+import { AlertsIncidentChangesService } from './services/alerts-incident-changes.service';
+import { AlertTypesService } from './services/alert-types.service';
+import { RuleEpisodeOpenSchema, ruleEpisodeEventId, ruleEpisodeHash } from './dto/rule-episode.dto';
+
+const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+(uri ? describe : describe.skip)('I1 canonical camera episode owner isolation', () => {
+  const dbName = `i1_episode_${randomUUID().replaceAll('-', '')}`;
+  let connection: Connection, owner: AppService;
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const notify = jest.fn().mockResolvedValue(undefined);
+  const model = (name: string) => connection.model<Record<string, any>>(name);
+  const opening = (registryId = 'registry-a', tenantId = 'tenant-a') => RuleEpisodeOpenSchema.parse({
+    tenantId, registryId, ruleId: 'shared-rule', episodeId: `ep-camera-${registryId}`, cameraId: `display-${registryId}`,
+    siteId: 'site-a', ruleRevisionId: 'original-revision', ruleHash: 'original-hash', calibrationVersion: 1,
+    geometryId: 'geometry-a', geometryRevisionId: 'geometry-revision', geometryHash: 'geometry-hash',
+    alertTypeKey: 'i1-fixture', openedAt: new Date(Date.now() - 5000).toISOString(), sourceEventId: `open-${registryId}`,
+    measurementBindingIds: ['count'], measuredEvidence: { occupancy: 10 },
+  });
+  const observation = (input: ReturnType<typeof opening>, registryId: string | undefined = input.registryId) => ({
+    tenantId: input.tenantId, ruleId: input.ruleId, episodeId: input.episodeId,
+    ...(registryId === undefined ? {} : { registryId }), sourceEventId: `observe-${input.registryId}`,
+    occurredAt: new Date(Date.parse(input.openedAt) + 1000).toISOString(), measuredEvidence: { occupancy: 12 },
+  });
+  const closing = (input: ReturnType<typeof opening>) => ({ tenantId: input.tenantId,
+    registryId: input.registryId, ruleId: input.ruleId, episodeId: input.episodeId,
+    closedAt: new Date(Date.parse(input.openedAt) + 2000).toISOString(), reason: 'condition_cleared' as const,
+    sourceEventId: `close-${input.registryId}` });
+  const makeOwner = () => Object.assign(Object.create(AppService.prototype), {
+    alertModel: model(AlertEntity.name), incidentModel: model(AlertIncidentEntity.name),
+    triageGenerationModel: model(AlertTriageGenerationEntity.name), cameraModel: model(CameraEntity.name),
+    zoneModel: model(ZoneEntity.name), agentModel: model(AgentEntity.name),
+    alertTypes: new AlertTypesService(model(AlertTypeEntity.name) as never),
+    incidentJournal: new AlertsIncidentJournalService(model(AlertsIncidentJournalEntity.name) as never, model(AlertsIncidentJournalCursorEntity.name) as never),
+    incidentChanges: new AlertsIncidentChangesService(model(AlertsIncidentChangeEntity.name) as never,
+      model(AlertsIncidentChangeCursorEntity.name) as never, model(AlertEntity.name) as never),
+    alertsOutbox: new AlertsOutboxStore(model(ALERTS_OUTBOX_MODEL) as never),
+    topologyClient: { send: (pattern: { cmd: string }, payload: { tenantId: string }) => of({ tenantId: payload.tenantId,
+      items: pattern.cmd === 'cameras.registry' ? ['registry-a', 'registry-b'].map(id => ({ id,
+        tenantId: payload.tenantId, cameraId: `display-${id}`, agentId: 'floor-a', siteId: 'site-a', name: id, permitted: true })) :
+        pattern.cmd === 'sites.list' ? [{ id: 'site-a', tenantId: payload.tenantId, name: 'Site' }] :
+          pattern.cmd === 'agents.list' ? [{ id: 'floor-a', tenantId: payload.tenantId, siteId: 'site-a', name: 'Floor' }] : [] }) },
+    notifier: { notify }, storage: { isEnabled: () => false }, watchlistEvents: {}, redis: null,
+    signedUrlCache: new Map(), logger: { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() },
+  }) as AppService;
+
+  beforeAll(async () => {
+    connection = await createConnection(uri!, { dbName }).asPromise();
+    const hello = await connection.db!.admin().command({ hello: 1 });
+    if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('I1 requires transactional Mongo');
+    connection.model(AlertEntity.name, AlertSchema);
+    connection.model(AlertTypeEntity.name, AlertTypeSchema);
+    connection.model(CameraEntity.name, CameraSchema);
+    connection.model(ZoneEntity.name, ZoneSchema);
+    connection.model(AgentEntity.name, AgentSchema);
+    connection.model(AlertIncidentEntity.name, AlertIncidentSchema);
+    connection.model(AlertsIncidentJournalEntity.name, AlertsIncidentJournalSchema);
+    connection.model(AlertsIncidentJournalCursorEntity.name, AlertsIncidentJournalCursorSchema);
+    connection.model(AlertsIncidentChangeEntity.name, AlertsIncidentChangeSchema);
+    connection.model(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
+    connection.model(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
+    connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
+    await Promise.all(Object.values(connection.models).map(value => value.init()));
+    process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-i1-fixture';
+  }, 30000);
+  beforeEach(async () => {
+    notify.mockClear();
+    await Promise.all(Object.values(connection.models).map(value => value.deleteMany({})));
+    await connection.collection('alerts_daily').deleteMany({});
+    await model(AlertTypeEntity.name).create(['tenant-a', 'tenant-b'].map(tenantId => ({ tenantId,
+      key: 'i1-fixture', label: 'I1 fixture', category: 'suspicious', defaultSeverity: 'high', enabled: true })));
+    owner = makeOwner();
+  });
+  afterAll(async () => {
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+    if (connection) {
+      if (connection.name !== dbName || !/^i1_episode_[a-f0-9]{32}$/.test(dbName)) throw new Error('Foreign fixture cleanup refused');
+      await connection.dropDatabase(); await connection.close();
+    }
+  });
+
+  it('keeps A open with only A evidence after both open, restart/lost ACK, B observe and B close', async () => {
+    const a = opening(), b = opening('registry-b');
+    const aReceipt = await owner.openRuleEpisode(a), bReceipt = await owner.openRuleEpisode(b);
+    expect(aReceipt.data.incidentId).not.toBe(bReceipt.data.incidentId);
+    const restarted = makeOwner();
+    expect((await restarted.openRuleEpisode(a)).data).toMatchObject({ status: 'duplicate', incidentId: aReceipt.data.incidentId });
+    const { registryId: _registry, ...compatibleObserve } = observation(a);
+    await restarted.observeRuleEpisode(compatibleObserve);
+    expect((await restarted.observeRuleEpisode(compatibleObserve)).data.status).toBe('duplicate');
+    await restarted.observeRuleEpisode(observation(b));
+    await restarted.closeRuleEpisode(closing(b));
+    expect(await model(AlertIncidentEntity.name).findOne({ id: aReceipt.data.incidentId }).lean()).toMatchObject({
+      status: 'active', cameraId: 'registry-a', registryId: 'registry-a', detectionCount: 2, ruleVersion: 'original-revision' });
+    expect(await model(AlertIncidentEntity.name).findOne({ id: bReceipt.data.incidentId }).lean()).toMatchObject({ status: 'closed', detectionCount: 2 });
+    expect(await model(AlertEntity.name).countDocuments({ incidentId: aReceipt.data.incidentId, cameraId: { $ne: 'registry-a' } })).toBe(0);
+    await expect(owner.getIncidentDetail(aReceipt.data.incidentId, 'tenant-a', ['registry-b'])).rejects.toThrow();
+    await expect(owner.getIncidentDetail(aReceipt.data.incidentId, 'tenant-b', ['registry-a'])).rejects.toThrow();
+  });
+
+  it('denies mismatched camera, tenant and immutable content before adding evidence or closing', async () => {
+    const a = opening(); await owner.openRuleEpisode(a);
+    await expect(owner.observeRuleEpisode(observation(a, 'registry-b'))).rejects.toThrow(/provenance conflicts/);
+    await expect(owner.closeRuleEpisode({ ...closing(a), registryId: 'registry-b' })).rejects.toThrow(/provenance conflicts/);
+    await expect(owner.observeRuleEpisode({ ...observation(a), tenantId: 'tenant-b' })).rejects.toThrow(/not known/);
+    await expect(owner.openRuleEpisode({ ...a, measuredEvidence: { occupancy: 11 } })).rejects.toThrow(/conflicts/);
+    const first = observation(a); await owner.observeRuleEpisode(first);
+    expect((await owner.observeRuleEpisode(first)).data.status).toBe('duplicate');
+    await expect(owner.observeRuleEpisode({ ...first, measuredEvidence: { occupancy: 13 } })).rejects.toThrow(/conflicts/);
+    await owner.closeRuleEpisode(closing(a));
+    expect((await owner.closeRuleEpisode(closing(a))).data.status).toBe('duplicate');
+    await expect(owner.closeRuleEpisode({ ...closing(a), sourceEventId: 'changed' })).rejects.toThrow(/conflicts/);
+    expect(await model(AlertEntity.name).countDocuments({})).toBe(2);
+  });
+
+  it('replays committed legacy namespaces and hashes without backfill; quarantines unverified openings', async () => {
+    const a = { ...opening(), episodeId: 'legacy-episode' }; const receipt = await owner.openRuleEpisode(a);
+    const legacyIdentity = { tenantId: a.tenantId, ruleId: a.ruleId, episodeId: a.episodeId };
+    const oldId = ruleEpisodeEventId(legacyIdentity, 'open');
+    await model(AlertIncidentEntity.name).updateOne({ id: receipt.data.incidentId }, { $unset: { registryId: 1 }, $set: { sourceEventIds: [oldId] } });
+    expect((await owner.openRuleEpisode(a)).data.status).toBe('duplicate');
+    const { registryId: _registry, ...legacyObserve } = observation(a);
+    await owner.observeRuleEpisode(legacyObserve);
+    expect((await makeOwner().observeRuleEpisode(legacyObserve)).data.status).toBe('duplicate');
+    expect(await model(AlertEntity.name).findOne({ id: ruleEpisodeEventId(legacyIdentity, 'observe', legacyObserve.sourceEventId) }).lean()).toMatchObject({ ruleEpisodePayloadHash: ruleEpisodeHash(legacyObserve) });
+    const { registryId: _closeRegistry, ...legacyClose } = closing(a);
+    await owner.closeRuleEpisode(legacyClose);
+    expect((await owner.closeRuleEpisode(legacyClose)).data.status).toBe('duplicate');
+    await model(AlertEntity.name).updateOne({ id: oldId }, { $set: { ruleEpisodePayloadHash: 'unverified' } });
+    const calls = notify.mock.calls.length;
+    await expect(owner.observeRuleEpisode({ ...legacyObserve, sourceEventId: 'unverified' })).rejects.toThrow(/provenance conflicts/);
+    expect(notify).toHaveBeenCalledTimes(calls);
+  });
+
+  it('refuses ambiguous committed owner openings without emitting effects', async () => {
+    const a = opening(); await owner.openRuleEpisode(a);
+    const stored = await model(AlertEntity.name).findOne({ id: ruleEpisodeEventId(a, 'open') }).lean();
+    const { _id: _originalId, ...copy } = stored!;
+    await model(AlertEntity.name).create({ ...copy, id: 'ambiguous-opening', dedupeKey: 'ambiguous-opening' });
+    const calls = notify.mock.calls.length;
+    await expect(owner.observeRuleEpisode(observation(a))).rejects.toThrow(/ambiguous/);
+    await expect(owner.closeRuleEpisode(closing(a))).rejects.toThrow(/ambiguous/);
+    expect(notify).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps repeated camera/rule/episode/source IDs in separate tenants', async () => {
+    const a = opening(), b = { ...a, tenantId: 'tenant-b' };
+    const first = await owner.openRuleEpisode(a), other = await owner.openRuleEpisode(b);
+    expect(first.data.incidentId).not.toBe(other.data.incidentId);
+    await owner.closeRuleEpisode(closing(b));
+    expect(await model(AlertIncidentEntity.name).findOne({ id: first.data.incidentId }).lean()).toMatchObject({ tenantId: 'tenant-a', status: 'active' });
+    expect(await model(AlertIncidentEntity.name).findOne({ id: other.data.incidentId }).lean()).toMatchObject({ tenantId: 'tenant-b', status: 'closed' });
+  });
+});

@@ -40,10 +40,11 @@ export const RuleEpisodeOpenSchema = z.object({
 }).strict();
 
 export const RuleEpisodeObserveSchema = z.object({
-  ...identity, sourceEventId: reference, occurredAt: instant, measuredEvidence: evidence,
+  ...identity, registryId: reference.optional(), sourceEventId: reference, occurredAt: instant, measuredEvidence: evidence,
 }).strict();
 export const RuleEpisodeCloseSchema = z.object({
   ...identity,
+  registryId: reference.optional(),
   closedAt: instant,
   reason: z.enum(['condition_cleared', 'schedule_ended', 'configuration_changed']),
   sourceEventId: reference.optional(),
@@ -67,8 +68,9 @@ export function ruleEpisodeHash(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex');
 }
 
-export function ruleEpisodeEventId(input: { tenantId: string; ruleId: string; episodeId: string },
+export function ruleEpisodeEventId(input: { tenantId: string; ruleId: string; episodeId: string; registryId?: string },
   operation: 'open' | 'observe', sourceEventId?: string): string {
-  return `rule-episode:${ruleEpisodeHash([input.tenantId, input.ruleId, input.episodeId, operation,
+  // Consumer-first rollouts keep the old namespace until the camera-aware producer mints a new episode.
+  return `rule-episode:${ruleEpisodeHash([input.tenantId, ...(input.registryId && input.episodeId.startsWith('ep-camera-') ? [input.registryId] : []), input.ruleId, input.episodeId, operation,
     operation === 'observe' ? sourceEventId : null])}`;
 }

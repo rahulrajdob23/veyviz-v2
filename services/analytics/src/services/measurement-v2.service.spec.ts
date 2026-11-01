@@ -6,6 +6,7 @@ import {MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema,MEAS
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 import {AnalyticsCoreController} from '../domains/analytics-core/analytics-core.controller';
 import {MeasurementV2OutboxService} from './measurement-v2-outbox.service';
+import {measurementPayloadHash} from './measurement-v2-episode';
 
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for await(const row of rows)result.push(row);return result;}
@@ -46,6 +47,47 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
     expect((await model('RuleEpisode').find({registryId:scope}).lean()).map(e=>e.ruleId)).toEqual(['queue-rule']);
     await service.submit('tenant-a','publisher-a',frame(`measure-${scope}`,2,12,20,5000,[]));
     expect(await model('RuleEpisode').countDocuments({registryId:scope})).toBe(1);
+  });
+  it('isolates same-rule cameras through clear, two active opens, restart/replay and configuration withdrawal',async()=>{
+    const cameraA=scope,cameraB=`b-${scope}`;
+    const config=p();
+    const forCamera=(registryId:string)=>({...config,registryId,cameraId:`display-${registryId}`,
+      geometries:config.geometries.map(g=>({...g,registryId,cameraId:`display-${registryId}`})),
+      bindings:config.bindings.map(b=>({...b,registryId,cameraId:`display-${registryId}`})),
+      rules:config.rules.map(r=>({...r,registryId,cameraId:`display-${registryId}`,episodePolicy:{...r.episodePolicy,cooldownSeconds:60}}))});
+    await projection.project('tenant-a',{...forCamera(cameraA),projectionSeq:2});
+    await projection.project('tenant-a',forCamera(cameraB));
+    const make=(registryId:string,id:string,sequence:number,value:number,offset:number)=>({...frame(id,sequence,value,0,offset,['queue-rule']),registryId,projectionSeq:registryId===cameraA?2:1});
+    const first=make(cameraA,`a-open-${scope}`,1,12,0);
+    expect((await service.submit('tenant-a','publisher-a',first)).data.result).toBe('accepted');
+    await service.submit('tenant-a','publisher-b',make(cameraB,`b-clear-${scope}`,1,0,1000));
+    expect(await model('RuleEpisode').countDocuments({tenantId:'tenant-a',registryId:cameraA,active:true})).toBe(1);
+    await service.submit('tenant-a','publisher-b',make(cameraB,`b-open-${scope}`,2,12,2000));
+    const active=await model('RuleEpisode').find({tenantId:'tenant-a',ruleId:'queue-rule',active:true}).lean();
+    expect(active).toHaveLength(2);expect(new Set(active.map(e=>e.episodeId)).size).toBe(2);
+    expect((await new MeasurementV2Service(connection).submit('tenant-a','publisher-a',first)).data.result).toBe('duplicate');
+    await service.submit('tenant-a','publisher-b',make(cameraB,`b-close-${scope}`,3,0,3000));
+    expect((await model('RuleEpisode').findOne({registryId:cameraA}).lean())?.active).toBe(true);
+    expect((await model('RuleEpisode').findOne({registryId:cameraB}).lean())?.active).toBe(false);
+    await service.submit('tenant-a','publisher-a',make(cameraA,`a-observe-${scope}`,2,14,4000));
+    expect((await model('AnalyticsBusinessOutbox').findOne({registryId:cameraA,command:'alerts.rule-episode.observe'}).lean())?.payload).toMatchObject({registryId:cameraA,sourceEventId:`a-observe-${scope}`});
+    await projection.project('tenant-a',{...forCamera(cameraB),projectionSeq:2,rules:[],geometryRevisionIdByRuleId:{}});
+    expect((await model('RuleEpisode').findOne({registryId:cameraA}).lean())?.active).toBe(true);
+    const aIntents=await model('AnalyticsBusinessOutbox').find({registryId:cameraA}).lean();
+    expect(aIntents.every(row=>row.payload.registryId===cameraA)).toBe(true);
+    expect(aIntents.some(row=>row.command==='alerts.rule-episode.close')).toBe(false);
+  });
+  it('does not let one camera cooldown suppress the first incident on a sibling camera',async()=>{
+    const cameraA=scope,cameraB=`cooldown-${scope}`,config=p();
+    config.rules=config.rules.map(r=>({...r,episodePolicy:{...r.episodePolicy,cooldownSeconds:60}}));
+    await projection.project('tenant-a',{...config,projectionSeq:2});
+    await projection.project('tenant-a',{...config,registryId:cameraB,
+      geometries:config.geometries.map(g=>({...g,registryId:cameraB})),bindings:config.bindings.map(b=>({...b,registryId:cameraB})),rules:config.rules.map(r=>({...r,registryId:cameraB}))});
+    await service.submit('tenant-a','publisher-a',{...frame(`cool-open-${scope}`,1,12,0,0,['queue-rule']),projectionSeq:2});
+    await service.submit('tenant-a','publisher-a',{...frame(`cool-close-${scope}`,2,0,0,1000,['queue-rule']),projectionSeq:2});
+    await service.submit('tenant-a','publisher-b',{...frame(`cool-b-open-${scope}`,1,12,0,2000,['queue-rule']),registryId:cameraB});
+    expect(await model('RuleEpisode').countDocuments({registryId:cameraA,active:false})).toBe(1);
+    expect(await model('RuleEpisode').countDocuments({registryId:cameraB,active:true})).toBe(1);
   });
   it('updates repeated true in the same episode and clears only fresh false evidence; restart retry does not add effects',async()=>{
     const first=frame(`first-${scope}`,1,12,0,0,['queue-rule']);await service.submit('tenant-a','publisher-a',first);
@@ -156,6 +198,23 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
     const rows=await model('AnalyticsBusinessOutbox').find({registryId:scope}).sort({operationSequence:1}).lean();
     expect(rows.map(row=>row.operationSequence)).toEqual([1,2,3]);expect(rows.every(row=>row.status==='delivered')).toBe(true);
     sender.onModuleDestroy();restarted.onModuleDestroy();
+  });
+  it('delivers old persisted envelopes unchanged and does not order them behind another camera',async()=>{
+    const payload={tenantId:'tenant-a',ruleId:'same-rule',episodeId:'legacy-child',sourceEventId:'legacy-observation',occurredAt:new Date(base).toISOString(),measuredEvidence:{occupancy:1}};
+    const hash=measurementPayloadHash(payload);
+    await model('AnalyticsBusinessOutbox').create([
+      {tenantId:'tenant-a',registryId:scope,ruleId:payload.ruleId,episodeId:'legacy-predecessor',idempotencyKey:'other-camera-pending',command:'alerts.rule-episode.open',payload:{},payloadHash:measurementPayloadHash({}),operationSequence:1,status:'pending',nextAttemptAt:Date.now()+100_000},
+      {tenantId:'tenant-a',registryId:`other-${scope}`,ruleId:payload.ruleId,episodeId:payload.episodeId,predecessorEpisodeId:'legacy-predecessor',idempotencyKey:'original-immutable-key',command:'alerts.rule-episode.observe',payload,payloadHash:hash,operationSequence:2,status:'pending',nextAttemptAt:0},
+    ]);
+    const sender=new MeasurementV2OutboxService(connection);
+    const send=jest.fn(async(command:string,received:any)=>{
+      expect(received).toEqual(payload);
+      return {data:{status:'duplicate',tenantId:received.tenantId,ruleId:received.ruleId,episodeId:received.episodeId,operation:'observe',incidentId:'owner-fixture',sourceEventId:received.sourceEventId}};
+    });
+    expect(await sender.drainOnce(send,Date.now())).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await model('AnalyticsBusinessOutbox').findOne({idempotencyKey:'original-immutable-key'}).lean()).toMatchObject({payload,payloadHash:hash,status:'delivered'});
+    sender.onModuleDestroy();
   });
   it('purges six actual active collections with tenant scoping and idempotence',async()=>{
     const otherScope=`other-${scope}`;const config=p();

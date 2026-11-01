@@ -1,5 +1,5 @@
 import { AlertsDomainService } from '../domains/alerts/alerts.service';
-import { RuleEpisodeOpenSchema, RuleEpisodeObserveSchema, RuleEpisodeCloseSchema, ruleEpisodeHash } from './rule-episode.dto';
+import { RuleEpisodeOpenSchema, RuleEpisodeObserveSchema, RuleEpisodeCloseSchema, ruleEpisodeHash, ruleEpisodeEventId } from './rule-episode.dto';
 
 describe('canonical rule episode request boundary', () => {
   const identity = { tenantId: 'tenant-a', ruleId: 'rule-a', episodeId: 'episode-a' };
@@ -10,6 +10,17 @@ describe('canonical rule episode request boundary', () => {
     measuredEvidence: { occupancy: 5, nested: { count: 2, complete: true } } };
   const originalEnv = { ...process.env };
   afterEach(() => { process.env = { ...originalEnv }; });
+
+  it('accepts optional canonical camera on observe/close while preserving legacy hashes and event identities', () => {
+    const observation = { ...identity, sourceEventId: 'source-b', occurredAt: '2026-10-02T01:01:00.000Z', measuredEvidence: {} };
+    expect(RuleEpisodeObserveSchema.parse(observation)).toEqual(observation);
+    expect(RuleEpisodeObserveSchema.parse({ ...observation, registryId: 'registry-a' }).registryId).toBe('registry-a');
+    expect(RuleEpisodeCloseSchema.parse({ ...identity, closedAt: observation.occurredAt, reason: 'condition_cleared', registryId: 'registry-a' }).registryId).toBe('registry-a');
+    expect(ruleEpisodeEventId(identity, 'open')).toBe(`rule-episode:${ruleEpisodeHash(['tenant-a', 'rule-a', 'episode-a', 'open', null])}`);
+    expect(ruleEpisodeEventId({ ...identity, registryId: 'registry-a' }, 'open')).toBe(ruleEpisodeEventId(identity, 'open'));
+    expect(ruleEpisodeEventId({ ...identity, episodeId: 'ep-camera-same', registryId: 'registry-a' }, 'open')).not.toBe(ruleEpisodeEventId({ ...identity, episodeId: 'ep-camera-same', registryId: 'registry-b' }, 'open'));
+    expect(ruleEpisodeHash(RuleEpisodeObserveSchema.parse(observation))).toBe(ruleEpisodeHash(observation));
+  });
 
   it('hashes parsed canonical facts independently of object key order and ISO timezone spelling', () => {
     const first = RuleEpisodeOpenSchema.parse(input);
