@@ -85,6 +85,7 @@ function fakeModel() {
   };
   model.findOne = (filter: Row) => query(() => rows.find((row) => matches(row, filter)) ?? null);
   model.find = (filter: Row) => query(() => rows.filter((row) => matches(row, filter)));
+  model.countDocuments = (filter: Row) => query(() => rows.filter((row) => matches(row, filter)).length);
   model.updateOne = (filter: Row, update: Row, options: Row = {}) => ({
     exec: async () => {
       let row = rows.find((candidate) => matches(candidate, filter));
@@ -541,6 +542,20 @@ it('stages a pinned snapshot one page at a time before publishing its generation
   expect(h.detections.rows).toHaveLength(2);
   expect(owner.readSnapshotPage).toHaveBeenLastCalledWith(expect.objectContaining({ afterId: nextCursor,
     throughRevision: 2, capturedAt: '2026-10-01T12:00:00.000Z' }));
+});
+
+it('fails closed before staging a page when the tenant projection storage limit is reached', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', ownerRevision: 0, baselineRevision: 0,
+    baselineComplete: false, resetRequired: true, refreshLeaseToken: 'lease-1',
+    refreshLeaseUntil: new Date(Date.now() + 60_000) });
+  h.detections.countDocuments = () => { const q: FakeQuery = { session: () => q, lean: () => q,
+    sort: () => q, limit: () => q, maxTimeMS: () => q, exec: async () => 1_000_000 }; return q; };
+  const owner = { readSnapshot: jest.fn(), readPage: jest.fn(), readSnapshotPage: jest.fn()
+    .mockResolvedValue({ ...snapshot(1, [before]), linkedAlerts: 1, nextCursor: null, hasMore: false }) };
+  await expect(h.service.advanceSnapshot('tenant-a', owner, 'lease-1')).rejects.toThrow('storage limit reached');
+  expect(h.detections.rows).toHaveLength(0);
+  expect(h.cursor.rows[0].generationId).toBeUndefined();
 });
 
 it('does not publish a staged snapshot after the worker lease expires', async () => {

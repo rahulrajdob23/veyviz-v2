@@ -50,6 +50,7 @@ export type ReportIncidentOwnerReader = {
 const OWNER_PAGE_SIZE = 250;
 const MAX_SYNC_PAGES = 10_000;
 const MAX_SNAPSHOT_RECOVERY_PAGES = 2000;
+const MAX_TENANT_PROJECTION_DETECTIONS = 1_000_000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const METRIC = 'grouped_incidents';
@@ -219,6 +220,11 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           current.snapshotStage?.generationId !== stage?.generationId ||
           current.snapshotStage?.nextCursor !== stage?.nextCursor || current.ownerRevision > page.throughRevision) {
         throw new Error('Reports snapshot lease or revision changed');
+      }
+      const retained = await this.detectionModel.countDocuments({ tenantId }).limit(MAX_TENANT_PROJECTION_DETECTIONS + 1)
+        .session(session).maxTimeMS(2_000).exec();
+      if (retained + page.detections.length > MAX_TENANT_PROJECTION_DETECTIONS) {
+        throw new Error('Reports incident projection storage limit reached');
       }
       if (page.detections.length) await this.detectionModel.insertMany(
         page.detections.map((detection) => ({ tenantId, generationId, ...detection })),
