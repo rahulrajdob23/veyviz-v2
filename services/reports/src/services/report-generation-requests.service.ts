@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { Model, mongo, type UpdateQuery } from 'mongoose';
@@ -89,10 +89,14 @@ export class ReportGenerationRequestsService {
       await session.withTransaction(async () => {
         const existing = await this.requests.findOne({ tenantId: request.tenantId, reportRunId: request.reportRunId }).session(session).lean().exec();
         if (existing) { result = { row: sameInput(existing), created: false }; return; }
+        // This cursor write serializes admissions for the same tenant across concurrent transactions.
+        await this.projection.requestRefresh(request.tenantId, session);
+        const active = await this.requests.countDocuments({ tenantId: request.tenantId,
+          state: { $in: ['waiting', 'captured'] } }).limit(100).session(session).exec();
+        if (active >= 100) throw new HttpException('Report generation queue is full', 429);
         const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
         await this.requests.create([{ tenantId: request.tenantId, reportRunId: request.reportRunId, actorId: request.actorId,
-          requestHash, request, state: 'waiting', deadlineAt: new Date(request.deadlineAt) }], { session });
-        await this.projection.requestRefresh(request.tenantId, session);
+          requestHash, request, state: 'waiting', nextAttemptAt: new Date(), deadlineAt: new Date(request.deadlineAt) }], { session });
         const row = await this.requests.findOne({ tenantId: request.tenantId, reportRunId: request.reportRunId }).session(session).lean().exec();
         if (!row) throw new Error('Report request could not be read after insertion');
         result = { row: sameInput(row), created: true };
@@ -126,19 +130,23 @@ export class ReportGenerationRequestsService {
   }
 
   async claim() {
-    const now = new Date();
-    return this.requests.findOneAndUpdate({ state: 'waiting', deadlineAt: { $gt: now },
-      $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
-      { $set: { leaseToken: randomUUID(), leaseUntil: new Date(now.getTime() + 30_000) } },
-      { new: true, sort: { createdAt: 1 } }).lean().exec();
+    return this.claimDue(['waiting']);
   }
 
+  // The worker calls this first; selecting both states by oldest due time prevents class starvation.
   async claimCaptured() {
+    return this.claimDue(['waiting', 'captured']);
+  }
+
+  private async claimDue(states: Array<'waiting' | 'captured'>) {
     const now = new Date();
-    return this.requests.findOneAndUpdate({ state: 'captured', deadlineAt: { $gt: now },
-      $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
-      { $set: { leaseToken: randomUUID(), leaseUntil: new Date(now.getTime() + 30_000) } },
-      { new: true, sort: { createdAt: 1 } }).lean().exec();
+    return this.requests.findOneAndUpdate({ state: { $in: states }, deadlineAt: { $gt: now },
+      $and: [
+        { $or: [{ nextAttemptAt: { $exists: false } }, { nextAttemptAt: { $lte: now } }] },
+        { $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
+      ] }, { $set: { leaseToken: randomUUID(), leaseUntil: new Date(now.getTime() + 30_000),
+        nextAttemptAt: new Date(now.getTime() + 15_000) } },
+      { new: true, sort: { nextAttemptAt: 1, createdAt: 1 } }).lean().exec();
   }
 
   async releaseWaiting(claim: ReportGenerationRequestEntity): Promise<void> {

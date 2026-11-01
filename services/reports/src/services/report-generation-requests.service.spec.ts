@@ -28,7 +28,8 @@ describe('ReportGenerationRequestsService', () => {
     const session = { withTransaction: async (operation: () => Promise<void>) => operation(), endSession: jest.fn(async () => undefined) };
     const query: any = { session: () => query, lean: () => query, exec: async () => saved ?? null };
     const requests = { db: { startSession: async () => session }, createIndexes: jest.fn(async () => undefined),
-      findOne: jest.fn(() => query), create: jest.fn(async (rows: any[]) => { saved = rows[0]; }) };
+      findOne: jest.fn(() => query), countDocuments: jest.fn(() => ({ limit() { return this; }, session() { return this; }, exec: async () => 0 })),
+      create: jest.fn(async (rows: any[]) => { saved = rows[0]; }) };
     const projection = { requestRefresh: jest.fn(async () => undefined) };
     const service = new ReportGenerationRequestsService(requests as never, projection as never);
     const first = await service.enqueueInteractive(request);
@@ -38,6 +39,27 @@ describe('ReportGenerationRequestsService', () => {
     expect(projection.requestRefresh).toHaveBeenCalledTimes(1);
     expect(projection.requestRefresh).toHaveBeenCalledWith('tenant-a', session);
     await expect(service.enqueueInteractive({ ...request, targetRevision: 8 })).rejects.toThrow('different actor or scope');
+  });
+
+  it('rejects admission at 100 active requests before creating another row', async () => {
+    const session = { withTransaction: async (run: () => Promise<void>) => run(), endSession: jest.fn(async () => undefined) };
+    const query: any = { session: () => query, lean: () => query, exec: async () => null };
+    const count: any = { limit: () => count, session: () => count, exec: async () => 100 };
+    const model = { db: { startSession: async () => session }, createIndexes: jest.fn(async () => undefined),
+      findOne: jest.fn(() => query), countDocuments: jest.fn(() => count), create: jest.fn() };
+    const projection = { requestRefresh: jest.fn(async () => undefined) };
+    const service = new ReportGenerationRequestsService(model as never, projection as never);
+    await expect(service.enqueueInteractive(request)).rejects.toThrow('queue is full');
+    expect(model.create).not.toHaveBeenCalled();
+  });
+
+  it('defers claims before releasing them and schedules both states by oldest due time', async () => {
+    const findOneAndUpdate = jest.fn(() => ({ lean: () => ({ exec: async () => null }) }));
+    const service = new ReportGenerationRequestsService({ findOneAndUpdate } as never, {} as never);
+    await service.claimCaptured();
+    expect(findOneAndUpdate).toHaveBeenCalledWith(expect.objectContaining({ state: { $in: ['waiting', 'captured'] },
+      $and: expect.any(Array) }), expect.objectContaining({ $set: expect.objectContaining({ nextAttemptAt: expect.any(Date) }) }),
+      { new: true, sort: { nextAttemptAt: 1, createdAt: 1 } });
   });
 
   it('expires only the same actor waiting request when its deadline has elapsed', async () => {

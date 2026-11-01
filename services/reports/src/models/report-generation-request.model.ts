@@ -12,6 +12,7 @@ export class ReportGenerationRequestEntity {
   state!: 'waiting' | 'captured' | 'watermark_unavailable' | 'cut_unavailable' | 'expired' | 'completed';
   @Prop({ required: true }) deadlineAt!: Date;
   @Prop() failureReason?: string;
+  @Prop() nextAttemptAt?: Date;
   @Prop() leaseToken?: string;
   @Prop() leaseUntil?: Date;
   @Prop({ type: MongoSchema.Types.Mixed }) incidentCut?: Record<string, unknown>;
@@ -19,3 +20,6 @@ export class ReportGenerationRequestEntity {
 
 export const ReportGenerationRequestSchema = SchemaFactory.createForClass(ReportGenerationRequestEntity);
 ReportGenerationRequestSchema.index({ tenantId: 1, reportRunId: 1 }, { unique: true, name: 'report_generation_request_tenant_run' });
+
+ReportGenerationRequestSchema.index({ state: 1, nextAttemptAt: 1, deadlineAt: 1, leaseUntil: 1, createdAt: 1 }, { name: 'report_generation_request_due' });
+ReportGenerationRequestSchema.index({ tenantId: 1, state: 1 }, { name: 'report_generation_request_tenant_active' });
