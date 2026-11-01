@@ -561,13 +561,18 @@ it('reconstructs a bounded recent window after an older approved baseline and da
 
 it('preserves recorded zero onset and recovery when sampling a dense history', async () => {
   const s = segmentedHistory({ corrections: false });
+  s.coverage.contiguousThrough.mockImplementation(async (range) => range.toExclusive < s.at(30) ? range.toExclusive : s.at(30));
   const base = Date.parse(s.at(0));
   const at = (index: number) => new Date(base + index * 40).toISOString();
-  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => at(index + 1)));
-  s.ledger.list.mockResolvedValue({ items: [
+  s.coverage.times.mockImplementation(async (range) => Array.from({ length: 600 }, (_, index) => at(index + 1))
+    .filter((time) => time >= range.fromInclusive && time <= range.toExclusive));
+  const events = [
     { observedAt: at(100), entryDelta: 0, exitDelta: 10 },
     { observedAt: at(300), entryDelta: 3, exitDelta: 0 },
-  ], nextCursor: null });
+  ];
+  s.ledger.list.mockImplementation(async (_access, range) => ({
+    items: events.filter((event) => event.observedAt >= range.fromInclusive && event.observedAt < range.toExclusive), nextCursor: null,
+  }));
   const result = await s.reader.read(s.request);
   expect(result.truncated).toBe(true);
   expect(result.points).toHaveLength(500);
@@ -579,12 +584,17 @@ it('preserves recorded zero onset and recovery when sampling a dense history', a
 
 it('returns a contiguous timestamped suffix when transitions exceed the point budget', async () => {
   const s = segmentedHistory({ corrections: false });
+  s.coverage.contiguousThrough.mockImplementation(async (range) => range.toExclusive < s.at(30) ? range.toExclusive : s.at(30));
   const base = Date.parse(s.at(0));
   const at = (index: number) => new Date(base + index * 40).toISOString();
-  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => at(index + 1)));
-  s.ledger.list.mockResolvedValue({ items: Array.from({ length: 600 }, (_, index) => ({
+  s.coverage.times.mockImplementation(async (range) => Array.from({ length: 600 }, (_, index) => at(index + 1))
+    .filter((time) => time >= range.fromInclusive && time <= range.toExclusive));
+  const events = Array.from({ length: 600 }, (_, index) => ({
     observedAt: at(index + 1), entryDelta: index % 2 ? 10 : 0, exitDelta: index % 2 ? 0 : 10,
-  })), nextCursor: null });
+  }));
+  s.ledger.list.mockImplementation(async (_access, range) => ({
+    items: events.filter((event) => event.observedAt >= range.fromInclusive && event.observedAt < range.toExclusive), nextCursor: null,
+  }));
   // The fixture deliberately exceeds the usual aggregate bound to exercise display overflow.
   const result = await s.reader.read(s.request);
   expect(result.truncated).toBe(true);
@@ -600,14 +610,19 @@ it('retains a near-simultaneous one to zero to one transition at its source time
   const owner = await s.read();
   owner.approvals[0].openingBaseline.value = 1;
   s.read.mockResolvedValue(owner);
+  s.coverage.contiguousThrough.mockImplementation(async (range) => range.toExclusive < s.at(30) ? range.toExclusive : s.at(30));
   const base = Date.parse(s.at(0));
   const zero = new Date(base + 5000).toISOString();
   const recovery = new Date(base + 5001).toISOString();
-  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => new Date(base + (index + 1) * 40).toISOString()));
-  s.ledger.list.mockResolvedValue({ items: [
+  s.coverage.times.mockImplementation(async (range) => Array.from({ length: 600 }, (_, index) => new Date(base + (index + 1) * 40).toISOString())
+    .filter((time) => time >= range.fromInclusive && time <= range.toExclusive));
+  const events = [
     { observedAt: zero, entryDelta: 0, exitDelta: 1 },
     { observedAt: recovery, entryDelta: 1, exitDelta: 0 },
-  ], nextCursor: null });
+  ];
+  s.ledger.list.mockImplementation(async (_access, range) => ({
+    items: events.filter((event) => event.observedAt >= range.fromInclusive && event.observedAt < range.toExclusive), nextCursor: null,
+  }));
   const result = await s.reader.read(s.request);
   expect(result.truncated).toBe(true);
   expect(result.points).toHaveLength(500);
