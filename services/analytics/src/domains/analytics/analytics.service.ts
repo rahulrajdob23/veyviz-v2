@@ -269,6 +269,7 @@ type OperationalTelemetryMessage = InternalMessage & {
   body?: Record<string, unknown>;
   thresholdMs?: number | string;
   siteId?: string;
+  page?: { limit?: number; cursor?: string };
   authContext?: DashboardAuthContext;
 };
 

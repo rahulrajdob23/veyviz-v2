@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import type { RequestUser } from '../../auth/types';
-import { LiveController } from './live.controller';
+import { LiveController, LiveCamerasQuerySchema } from './live.controller';
 
 function baseUser(): RequestUser {
   return {
@@ -30,6 +30,7 @@ function trustedProxyRequest(): Request & { user?: RequestUser } {
 function createHarness() {
   const liveService = {
     listCameras: jest.fn().mockResolvedValue([]),
+    listCameraPage: jest.fn().mockResolvedValue({ data: [], nextCursor: 'next-page' }),
     authorizeStreamAccess: jest.fn().mockResolvedValue({}),
     issueRtspReadAccess: jest.fn().mockResolvedValue({}),
     requestPtz: jest.fn().mockResolvedValue({}),
@@ -98,6 +99,26 @@ describe('LiveController source IP forwarding', () => {
       { siteId: 'site-a' },
     );
   });
+
+  it('forwards bounded continuation and independent badge selection', async () => {
+    const { controller, liveService } = createHarness();
+    const req = trustedProxyRequest();
+    const query = LiveCamerasQuerySchema.parse({
+      siteId: 'site-a', cursor: 'source-cursor', limit: '1000', includeIncidentCounts: 'false',
+    });
+    await expect(controller.cameras(query, 'demo', req))
+      .resolves.toEqual({ data: [], nextCursor: 'next-page' });
+    expect(liveService.listCameras).not.toHaveBeenCalled();
+    expect(liveService.listCameraPage).toHaveBeenCalledWith('demo', req.user, '198.51.100.77', {
+      siteId: 'site-a', cursor: 'source-cursor', limit: 1000, includeIncidentCounts: false,
+    });
+  });
+
+  it.each([{ limit: '1001' }, { limit: '0' }, { cursor: '' }, { includeIncidentCounts: 'no' }])(
+    'rejects an invalid inventory query %o', (query) => {
+      expect(LiveCamerasQuerySchema.safeParse(query).success).toBe(false);
+    },
+  );
 
   it('forwards the explicit read protocol when issuing a stream ticket', async () => {
     const { controller, liveService } = createHarness();
