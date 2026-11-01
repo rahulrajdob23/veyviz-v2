@@ -2101,6 +2101,7 @@ export function ForensicsWorkspace({
             </Button>
           ) : null}
           {canExecuteSearch &&
+          searchStatus.canRetry === true &&
           searchStatus.status === 'error' &&
           searchStatus.source.type === 'recording' ? (
             <Button

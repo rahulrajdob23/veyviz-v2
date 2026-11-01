@@ -104,3 +104,34 @@ Proposed SLOs in controls/ACCEPTANCE.md remain unsigned until actual fixture/har
 sample count, RPO/RTO and recovery budget are recorded; stricter signed original oracles prevail.
 Fifty timed publications and ten first-attempt cold sessions cannot be replaced by retries or averages.
 Final full campaign waits for every required feature deployment and feature acceptance.
+
+## C1-I5-response-v1
+
+Ledger task lifecycle is distinct from incident severity: assigned, accepted, attended, resolved,
+independently verified, or explicitly reopened. Acceptance never closes a task. Tenant-approved
+policy supplies allowed roles/evidence kinds and attendance timing; absent policy fails closed.
+Assignment retains its policy revision and server-derived deadline. A changed or withdrawn policy
+requires explicit reconciliation. Due processing selects current-policy work in bounded batches,
+retains older tasks, and fences settings and task version in the same owner transaction before
+writing one `operations.ledger.action.overdue.v1` fact per task cycle. Its fields bind tenant, event,
+camera, task cycle/version, due time and occurrence time. Outbound facts cannot enter the inbound
+Ledger replay. I3 consumes overdue facts for response policy; Ledger does not duplicate that engine.
+
+Versioned human actions require commandId and expectedVersion. Legacy actions remain compatible
+but mutation and audit are atomic and invisible targets produce no successful audit. Replays recheck
+current actor/camera scope before returning retained receipts. Gateway stamps the verified human
+actor after the client body; a machine identity cannot become that actor. Source code and due facts
+alone do not establish actual supervision, attendance or downstream receipt.
+
+## C1-E1-provider-unknown-v1
+
+Persist the logical operation before external submission. A lost response or recovered processing
+claim cannot establish refusal: hold unknown acceptance without an automatic or manual re-POST of
+that operation until authoritative provider reconciliation/disposition. An independent new search
+has a different logical identity and remains distinct. Established idempotent AI Inbox replay stays
+separate. No unsupported provider status endpoint, receipt or DVR capability is inferred.
+
+Owner-projected `canRetry` is an additive structural capability, not authorization. It uses the same
+tenant/search/affected-person fence as the action; the transaction still rechecks current authority.
+Clients show Retry only for an affirmative capability. Missing capability fails closed. Recorded
+media remains behind authenticated Product proxy/Range routes; browser signed reads stay disabled.

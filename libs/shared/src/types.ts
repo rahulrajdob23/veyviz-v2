@@ -762,6 +762,7 @@ export type ForensicsSearchTaskStatus = {
 export type ForensicsSearchStatus = {
   id: string;
   status: 'queued' | 'running' | 'done' | 'error';
+  canRetry?: boolean;
   submittedAt: string;
   createdAt?: string;
   updatedAt?: string;

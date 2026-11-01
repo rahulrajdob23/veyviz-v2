@@ -404,11 +404,25 @@ test.describe('Forensics workspace', () => {
     await expect(page.getByTestId('forensics-job-actions')).toContainText('Search cancelled');
   });
 
+  for (const canRetry of [undefined, false]) {
+    test(`hides retry without an affirmative owner capability (${canRetry}) (UI fixture)`, async ({ page }) => {
+      await installForensicsBrowserStubs(page);
+      await mockForensicsApis(page);
+      await seedLocalSession(page.context(), 'admin');
+      const status = buildSearchStatus('error', { canRetry,
+        source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
+      await page.route('**/web-api/forensics/searches/**', (route) => route.fulfill({ json: { data: status } }));
+      await page.goto(`/en/forensics?searchId=${status.id}`);
+      await expect(page.getByTestId('forensics-job-actions')).toBeVisible();
+      await expect(page.getByTestId('forensics-retry-search')).toHaveCount(0);
+    });
+  }
+
   test('keeps an uncertain retry key through reload and links its previous attempt (UI fixture)', async ({ page }) => {
     await installForensicsBrowserStubs(page);
     await mockForensicsApis(page);
     await seedLocalSession(page.context(), 'admin');
-    const previous = buildSearchStatus('error', { source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
+    const previous = buildSearchStatus('error', { canRetry: true, source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
     const next = { ...previous, id: 'search-20260418-0002', status: 'queued' as const, predecessorSearchId: previous.id };
     const keys: string[] = [];
     await page.route('**/web-api/forensics/searches/**', async route => {

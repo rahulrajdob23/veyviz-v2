@@ -107,10 +107,11 @@ describe('ForensicsService gateway adapter', () => {
     ).toEqual(user.principalIds);
   });
 
-  it('forwards read principal context and returns the owner public projection unchanged', async () => {
+  it.each([undefined, false, true])('forwards read authority and the owner retry capability %s unchanged', async (canRetry) => {
     const { service, send } = setup();
     const status = {
       id: 'search-1',
+      canRetry,
       items: [{ id: 'visible-result' }],
       errors: [],
     };
