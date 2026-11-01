@@ -198,6 +198,7 @@ describe('ReportsDomainService', () => {
       internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000, generationScope: generationScope('tenant-1'),
     });
     expect(preview).toHaveProperty('html');
+    if (!('data' in preview)) throw new Error('Expected prepared report data');
     expect((preview as { html?: string }).html).toContain(preview.data.meta.reportId);
     expect(fixture.operatorFactsSend.mock.calls.map(([pattern]) => pattern.cmd).sort())
       .toEqual(['analytics.dashboard.site.history', 'analytics.operator_facts.current']);
@@ -221,6 +222,7 @@ describe('ReportsDomainService', () => {
       idempotencyKey: 'delayed-retry-42', email: false, timezone: 'UTC', locale: 'en',
     };
     const preview = await service.templateData(request);
+    if (!('data' in preview)) throw new Error('Expected prepared report data');
     const first = await service.run(request);
     expect(first).toEqual(preview.data);
     clock.mockReturnValue(FIXED_NOW + 30_000);
