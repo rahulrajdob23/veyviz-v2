@@ -1153,15 +1153,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     accessLoading,
     agentIdForFilter,
     operatorFactsSiteId,
-    fixedPeriod?.from,
-    fixedPeriod?.to,
     incidentRange.from,
     incidentRange.to,
     allowedSections,
     hasAnyPrimaryAnalyticsAccess,
     t,
     locale,
-    timeRange,
     dashboardScope,
   ]);
 

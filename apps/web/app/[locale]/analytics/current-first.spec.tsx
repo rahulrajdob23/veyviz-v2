@@ -3,7 +3,6 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import AnalyticsPage from './page';
 import type { EffectiveAccessSummary } from '@/lib/access-control';
-import { performLogout } from '@/lib/logout';
 
 // The shared install also contains mobile's React 19; use the web renderer's React 18.
 jest.mock('react', () =>
@@ -16,7 +15,7 @@ jest.mock('react/jsx-runtime', () =>
 );
 const mockTranslate = (key: string) => key;
 let mockSiteId = 'site-a';
-let mockSearchParams = new URLSearchParams();
+const mockSearchParams = new URLSearchParams();
 let mockAccess: EffectiveAccessSummary = {
   principalType: 'user',
   principalIds: ['reader'],
@@ -63,7 +62,7 @@ jest.mock('@/components/providers/menu-config-provider', () => ({
   useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: false } }),
 }));
 let mockAreaStream = { selectionKey: null as string | null, siteId: null as string | null, changeGeneration: 0, data: null as unknown };
-const mockUseAreaStream = jest.fn((..._args: unknown[]) => mockAreaStream);
+const mockUseAreaStream = jest.fn<typeof mockAreaStream, unknown[]>(() => mockAreaStream);
 jest.mock('@/hooks/use-dashboard-stats-stream', () => ({ useDashboardStatsStream: (...args: unknown[]) => mockUseAreaStream(...args) }));
 const mockRefetchOperatorFacts = jest.fn(async () => {});
 jest.mock('@/hooks/use-operator-facts', () => ({

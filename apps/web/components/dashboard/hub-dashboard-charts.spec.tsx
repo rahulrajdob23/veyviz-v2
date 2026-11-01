@@ -9,11 +9,11 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 const mockAreas: Array<Record<string, unknown>> = [];
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 jest.mock('recharts', () => {
-  const React = require('react');
+  const React = jest.requireActual<typeof import('react')>(require.resolve('react', { paths: [require.resolve('react-dom')] }));
   const container = ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children);
   return {
     Area: (props: Record<string, unknown>) => { mockAreas.push(props); return null; },
-    AreaChart: container, CartesianGrid: () => null, ResponsiveContainer: container,
+    AreaChart: ({ children }: { children?: React.ReactNode }) => React.createElement('svg', null, children), CartesianGrid: () => null, ResponsiveContainer: container,
     Tooltip: () => null, XAxis: () => null, YAxis: () => null,
   };
 });
