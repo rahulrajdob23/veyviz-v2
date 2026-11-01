@@ -40,6 +40,15 @@ describe('ReportGenerationRequestsService', () => {
     await expect(service.enqueueInteractive({ ...request, targetRevision: 8 })).rejects.toThrow('different actor or scope');
   });
 
+  it('expires only the same actor waiting request when its deadline has elapsed', async () => {
+    const findOneAndUpdate = jest.fn(() => ({ lean: () => ({ exec: async () => ({ state: 'expired' }) }) }));
+    const service = new ReportGenerationRequestsService({ findOneAndUpdate } as never, {} as never);
+    await expect(service.expireForActor('tenant-a', 'run-1', 'user-a')).resolves.toEqual({ state: 'expired' });
+    expect(findOneAndUpdate).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', reportRunId: 'run-1',
+      actorId: 'user-a', state: 'waiting', deadlineAt: { $lte: expect.any(Date) } }),
+      expect.objectContaining({ $set: { state: 'expired', failureReason: 'deadline_expired' } }), { new: true });
+  });
+
   it('persists the scoped cut with the same transaction and live lease fence', async () => {
     const session = { id: 'session' };
     const cut = { ownerRevision: 7, scope: { tenantId: 'tenant-a', ...request.scope }, events: [] };
