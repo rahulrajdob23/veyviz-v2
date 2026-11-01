@@ -239,10 +239,34 @@ export class SiteEstimateHistoryReader {
     const required = new Set<number>([0, qualified.length - 1]);
     qualified.forEach((point, index) => {
       if (point.value === null) { required.add(index);if (index) required.add(index - 1);if (index + 1 < qualified.length) required.add(index + 1); }
+      const previous = qualified[index - 1];
+      if (previous && previous.value !== null && point.value !== null &&
+          (previous.value === 0) !== (point.value === 0)) {
+        required.add(index - 1);required.add(index);
+      }
     });
+    // A contiguous suffix retains every transition and gap within its timestamped coverage.
     if (required.size > input.limit) return { ...empty(true), points: qualified.slice(-input.limit) };
-    for (let index = 0; index < input.limit && required.size < input.limit; index++) required.add(Math.floor(index * (qualified.length - 1) / (input.limit - 1)));
-    for (let index = 0; required.size < input.limit; index++) required.add(index);
+    const buckets = Math.floor((input.limit - required.size) / 2);
+    for (let bucket = 0; bucket < buckets; bucket++) {
+      const start = Math.floor(bucket * qualified.length / buckets);
+      const end = Math.floor((bucket + 1) * qualified.length / buckets);
+      let min: number | undefined, max: number | undefined;
+      for (let index = start; index < end; index++) {
+        const value = qualified[index].value;
+        if (value === null) continue;
+        if (min === undefined || value < qualified[min].value!) min = index;
+        if (max === undefined || value > qualified[max].value!) max = index;
+      }
+      if (min !== undefined) required.add(min);
+      if (max !== undefined) required.add(max);
+    }
+    const remaining = qualified.map((_, index) => index).filter((index) => !required.has(index));
+    const slots = input.limit - required.size;
+    for (let index = 0; index < slots; index++) {
+      required.add(remaining[slots === 1 ? Math.floor((remaining.length - 1) / 2) :
+        Math.floor(index * (remaining.length - 1) / (slots - 1))]);
+    }
     return { ...empty(true), points: [...required].sort((left, right) => left - right).map((index) => qualified[index]) };
   }
 }
