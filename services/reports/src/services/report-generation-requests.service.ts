@@ -106,6 +106,12 @@ export class ReportGenerationRequestsService {
     } finally { await session.endSession(); }
   }
 
+  async expireForActor(tenantId: string, reportRunId: string, actorId: string) {
+    return this.requests.findOneAndUpdate({ tenantId, reportRunId, actorId, state: 'waiting', deadlineAt: { $lte: new Date() } },
+      { $set: { state: 'expired', failureReason: 'deadline_expired' }, $unset: { leaseToken: '', leaseUntil: '' } },
+      { new: true }).lean().exec();
+  }
+
   async claimCapturedForActor(tenantId: string, reportRunId: string, actorId: string) {
     const now = new Date();
     return this.requests.findOneAndUpdate({ tenantId, reportRunId, actorId, state: 'captured',

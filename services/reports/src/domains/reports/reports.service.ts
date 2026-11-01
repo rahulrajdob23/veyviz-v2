@@ -332,6 +332,10 @@ export class ReportsDomainService {
         request.scope.cameraAliases.some(item => current.get(item.registryId) !== JSON.stringify([...item.aliases].sort()))) {
       throw new ForbiddenException('Report cameras are no longer authorized');
     }
+    if (row.state === 'waiting' && row.deadlineAt.getTime() <= Date.now()) {
+      row = await this.generationRequests.expireForActor(tenantId, row.reportRunId, authority.principalId) ??
+        await this.generationRequests.read(tenantId, row.reportRunId, authority.principalId);
+    }
     if (row.state === 'captured') {
       const claim = await this.generationRequests.claimCapturedForActor(tenantId, row.reportRunId, authority.principalId);
       if (claim) {
