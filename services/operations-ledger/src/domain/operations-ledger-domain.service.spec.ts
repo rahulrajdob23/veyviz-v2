@@ -88,6 +88,7 @@ describe('accountable ledger decisions', () => {
     const eventModel = {
       db,
       find: jest.fn(() => ({ sort() { return this; }, limit() { return this; }, lean() { return this; }, exec: async () => event.task.overdueAt ? [] : [event] })),
+      exists: jest.fn((_filter: any) => ({ maxTimeMS(_ms: number) { return this; }, exec: async () => null as any })),
       findOneAndUpdate: jest.fn((_filter: any, _update: any, _options: any) => ({ lean() { return this; }, exec: async () => {
         event = { ...event, version: 2, task: { ...event.task, overdueAt: new Date() } };
         return event;
@@ -129,5 +130,20 @@ describe('accountable ledger decisions', () => {
     expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 1, emitted: 0, skipReason: 'policy_changed' });
     expect(f.eventModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(f.outboxModel.create).not.toHaveBeenCalled();
+  });
+
+  it('processes current-policy work even when older due tasks exceed the batch limit', async () => {
+    const f = dueFixture();
+    const old = Array.from({ length: 3 }, (_, i) => ({ id: `old-${i}`, version: 1,
+      task: { policyRevision: 'old', state: 'assigned', cycleId: `old-${i}`, dueAt: new Date(0) } }));
+    const current = { id: 'event', tenantId: 'tenant', cameraId: 'camera', version: 1,
+      task: { policyRevision: 'approved', state: 'accepted', cycleId: 'assign-command', dueAt: new Date(1) } };
+    f.eventModel.find.mockImplementationOnce((filter?: any) => ({ sort() { return this; }, limit() { return this; }, lean() { return this; },
+      exec: async () => [...old, current].filter(row => row.task.policyRevision === filter['task.policyRevision']).slice(0, 2) }));
+    f.eventModel.exists.mockImplementationOnce(() => ({ maxTimeMS(_ms: number) { return this; }, exec: async () => ({ _id: 'old' }) }));
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 2 })).toEqual({ scanned: 1, emitted: 1, reconciliationPending: true });
+    expect(f.eventModel.findOneAndUpdate.mock.calls[0][0]).toMatchObject({ id: 'event', version: 1 });
+    expect(old.every(row => row.version === 1 && row.task.policyRevision === 'old')).toBe(true);
+    expect(f.outboxModel.create).toHaveBeenCalledTimes(1);
   });
 });

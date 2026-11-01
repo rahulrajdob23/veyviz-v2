@@ -1366,8 +1366,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (!validPolicy(settings)) return { scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' };
     if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const now = new Date();
-    const due = await this.eventModel.find({ tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
-      'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } }).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).lean().exec();
+    const dueFilter = { tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
+      'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } };
+    const revision = settings!.taskPolicy!.revision;
+    const due = await this.eventModel.find({ ...dueFilter, 'task.policyRevision': revision }).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).lean().exec();
+    const reconciliationPending = Boolean(await this.eventModel.exists({ ...dueFilter, 'task.policyRevision': { $ne: revision } }).maxTimeMS(10000).exec());
     let emitted = 0;
     let policyChanged = false;
     for (const candidate of due) {
@@ -1398,7 +1401,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         if (changed === 'policy_changed') policyChanged = true;
       } finally { await session.endSession(); }
     }
-    return { scanned: due.length, emitted, ...(policyChanged ? { skipReason: 'policy_changed' } : {}) };
+    return { scanned: due.length, emitted, ...(policyChanged ? { skipReason: 'policy_changed' } : {}),
+      ...(reconciliationPending ? { reconciliationPending: true } : {}) };
   }
 
   async recordLprVisitDecision(input: LprVisitDecisionInput) {
