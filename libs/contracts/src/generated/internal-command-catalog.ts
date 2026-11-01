@@ -319,8 +319,8 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_instances.create',
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
-  'operations.ledger.tasks.action.v1',
   'operations.ledger.rules',
+  'operations.ledger.tasks.action.v1',
   'policy-audit.list',
   'policy-audit.list-by-action',
   'policy-audit.list-by-actions',
@@ -1308,17 +1308,17 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'forensics.evidence-upload.complete',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.evidence-upload.lookup',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.evidence-upload.reserve',
     handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/forensics/forensics.service.ts'],
   },
   {
     command: 'forensics.execution-config.current.get',
@@ -1748,7 +1748,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'mobile.v1.alerts.aggregate',
     handlers: ['services/mobile-experience/src/mobile-experience.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/mobile/mobile-experience.client.ts'],
   },
   {
     command: 'mobile.v1.alerts.detail',
@@ -2010,7 +2010,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'operations.ledger.events.review.v2',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.evidence_health',
@@ -2025,7 +2025,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'operations.ledger.exceptions.decision.v2',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.exceptions.get',
@@ -2073,14 +2073,14 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
-    command: 'operations.ledger.tasks.action.v1',
+    command: 'operations.ledger.rules',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
-    command: 'operations.ledger.rules',
+    command: 'operations.ledger.tasks.action.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'policy-audit.list',
