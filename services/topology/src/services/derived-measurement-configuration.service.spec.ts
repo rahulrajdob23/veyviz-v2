@@ -152,7 +152,7 @@ const mongoUri=process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     await readiness.insertMany([...historic,...rows]);
     const query=(value:unknown)=>({limit:jest.fn().mockReturnThis(),lean:jest.fn().mockReturnThis(),option:jest.fn().mockReturnThis(),exec:async()=>value});
     const service=new DerivedMeasurementConfigurationService({find:()=>query(f.cameras)} as never,{find:()=>query(f.records)} as never,readiness as never,
-      {find:()=>query([])} as never,{find:()=>query([])} as never,{aggregate:()=>query([])} as never);
+      {find:()=>query([{id:'floor',tenantId:'tenant',siteId:'site'}])} as never,{find:()=>query([])} as never,{aggregate:()=>query([])} as never);
     const result=await service.read('tenant','site');
     expect(result.areas).toHaveLength(6);
     expect(result.boundarySets[0].assignments).toHaveLength(2);

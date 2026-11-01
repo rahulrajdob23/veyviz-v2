@@ -235,7 +235,9 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
       jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout',
         'setInterval', 'clearInterval', 'hrtime', 'performance', 'queueMicrotask'] });
       jest.setSystemTime(new Date(reviewed.expectedDraftUpdatedAt));
-      const edit = payload(); edit.drawingRuleSet.bindings[1].enabled = false;
+      const edit = payload();
+      if (!edit.drawingRuleSet) throw new Error('Fixture requires canonical Drawing bindings');
+      edit.drawingRuleSet.bindings[1].enabled = false;
       const saved = await owner.saveDraft(tenantId, registryId,
         { ...edit, expectedDraftUpdatedAt: reviewed.expectedDraftUpdatedAt }, { actorId: 'second-human' });
       jest.useRealTimers();

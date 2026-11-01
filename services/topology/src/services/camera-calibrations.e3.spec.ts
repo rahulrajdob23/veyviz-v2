@@ -137,7 +137,9 @@ describe('E3 persistent commissioning publication boundary', () => {
     const f = fixture(); f.state.draft.drawingRuleSet.bindings[1].enabled = false;
     const result = await f.service.publishDraft(tenantId, registryId, {}, undefined, reviewed);
     expect(result.data.calibrationVersion).toBe(8);
-    expect(result.data.drawingRuleSet.bindings.map((binding: any) => binding.enabled)).toEqual([true, false]);
+    const publishedRules = result.data.drawingRuleSet;
+    if (!publishedRules) throw new Error('Published Drawing bindings are required');
+    expect(publishedRules.bindings.map(binding => binding.enabled)).toEqual([true, false]);
     expect(result.data.validationErrors).toEqual([expect.objectContaining({ code: 'drawing_measurement_unsupported', severity: 'warning' })]);
   });
 
@@ -170,7 +172,9 @@ describe('E3 persistent commissioning publication boundary', () => {
     await paused;
     jest.useFakeTimers(); jest.setSystemTime(new Date(stamp));
     try {
-      const edit = payload(); edit.drawingRuleSet.bindings[1].enabled = false;
+      const edit = payload();
+      if (!edit.drawingRuleSet) throw new Error('Fixture requires canonical Drawing bindings');
+      edit.drawingRuleSet.bindings[1].enabled = false;
       await f.service.saveDraft(tenantId, registryId, { ...edit, expectedDraftUpdatedAt: stamp }, { actorId: 'second-human' });
       expect(f.state.draft.updatedAt.getTime()).toBe(Date.parse(stamp) + 1);
       expect(f.state.draft.updatedBy).toBe('second-human');
