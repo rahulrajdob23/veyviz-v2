@@ -25,7 +25,7 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
       fixture = fixture.replace(original, deterministic);
     }
     fs.writeFileSync(pkiPath, fixture);
-    const enabledFlags = { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'] };
+    const enabledFlags = { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'], countOnlyEnabled: false, redisIngestEnabled: false, redisStartId: '' };
     const checksum = value => createHash('sha256').update(JSON.stringify(Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))))).digest('hex');
     function render(profile, enabled) {
       const override = path.join(directory, 'flags.json');
