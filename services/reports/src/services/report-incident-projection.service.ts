@@ -98,6 +98,26 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     return history;
   }
 
+  async readCachedFacts(scope: IncidentScope, generatedAt: string, restrictCameraScope = false): Promise<ReportIncidentFactsWithSnapshot> {
+    if (scope.to <= scope.from) throw new Error('Incident facts require a non-empty time range');
+    scope = { ...scope, timezone: normalizeTimezone(scope.timezone) };
+    const snapshot = await this.readProjection(scope, restrictCameraScope, true);
+    if (!snapshot.capturedAt) throw new Error('Reports incident projection as-of time is unavailable');
+    const journalCursor = { fromRevision: snapshot.baselineRevision ?? 0,
+      throughRevision: snapshot.ownerRevision, baselineComplete: snapshot.baselineComplete };
+    const facts = deriveReportIncidentFacts({ events: snapshot.events, generatedAt, journalCursor, scope });
+    facts.completeness = 'partial';
+    const identityEvidence = reportIncidentIdentityEvidence(snapshot.events, scope, SOURCE_CONTRACT_VERSION, journalCursor);
+    identityEvidence.completeness = 'partial';
+    return materializeReportIncidentFacts(facts, scope, {
+      source: 'alerts.incidents.changes.page.v2', schemaVersion: 'reports.incident-summary.v2',
+      capturedAt: snapshot.capturedAt, sourceContractVersion: SOURCE_CONTRACT_VERSION,
+      freshness: { status: 'partial', checkedAt: generatedAt, ownerRevision: snapshot.ownerRevision },
+      missingData: [...(snapshot.baselineComplete ? [] : ['alerts_baseline_incomplete' as const]), 'alerts_projection_not_caught_up'],
+      identityEvidence,
+    });
+  }
+
   async readFacts(
     scope: IncidentScope,
     generatedAt: string,
@@ -515,7 +535,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     if (version !== SOURCE_CONTRACT_VERSION) throw new Error('Alerts incident owner contract is unknown or incompatible');
   }
 
-  private async readProjection(scope: IncidentScope, restrictCameraScope: boolean) {
+  private async readProjection(scope: IncidentScope, restrictCameraScope: boolean, bounded = false) {
     return this.withTransaction(async (session) => {
       const cursor = await this.cursorModel
         .findOne({ tenantId: scope.tenantId })
@@ -534,12 +554,10 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         match.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
       }
       if (restrictCameraScope) match.cameraId = { $in: scope.cameraIds };
-      const detections = await this.detectionModel
-        .find(match)
-        .sort({ occurredAt: 1, sourceEventId: 1 })
-        .session(session)
-        .lean()
-        .exec();
+      const detectionQuery = this.detectionModel.find(match).sort({ occurredAt: 1, sourceEventId: 1 }).session(session);
+      if (bounded) detectionQuery.limit(50_001).maxTimeMS(2_000);
+      const detections = await detectionQuery.lean().exec();
+      if (bounded && detections.length > 50_000) throw new Error('Reports incident cached read exceeds its safe limit');
       const bucketCursor = await this.bucketCursorModel
         .findOne({ tenantId: scope.tenantId, generationId: cursor.generationId, timezone: scope.timezone })
         .session(session).lean().exec();
@@ -559,7 +577,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         bucketMatch.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
       }
       if (restrictCameraScope) bucketMatch.cameraId = { $in: scope.cameraIds };
-      const bucketRows = await this.bucketModel.find(bucketMatch).session(session).lean().exec();
+      const bucketRows = bounded ? [] : await this.bucketModel.find(bucketMatch).session(session).lean().exec();
       return {
         ownerRevision: cursor.ownerRevision,
         baselineRevision: cursor.baselineRevision ?? 0,

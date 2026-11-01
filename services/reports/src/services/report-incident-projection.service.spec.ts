@@ -6,6 +6,7 @@ type FakeQuery = {
   lean: () => FakeQuery;
   sort: (_sort?: Row) => FakeQuery;
   limit: (_limit?: number) => FakeQuery;
+  maxTimeMS: (_limit?: number) => FakeQuery;
   exec: () => Promise<unknown>;
 };
 
@@ -77,6 +78,7 @@ function fakeModel() {
       lean: () => q,
       sort: () => q,
       limit: () => q,
+      maxTimeMS: () => q,
       exec: async () => structuredClone(getValue()),
     };
     return q;
@@ -490,6 +492,22 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   await h.service.readFacts(scope, '2026-10-01T12:02:00.000Z', owner);
   expect(h.mutations.rows).toHaveLength(2);
   expect(h.buckets.rows).toEqual(bucketRowsBeforeReplay);
+});
+
+it('reads an indexed cached cut as partial with its real as-of and authorized camera scope', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 7,
+    baselineRevision: 4, baselineComplete: true, resetRequired: false,
+    sourceContractVersion: 'alerts.incidents.changes.page.v2', snapshotCapturedAt: '2026-10-01T11:00:00.000Z' });
+  h.detections.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ...before },
+    { tenantId: 'tenant-a', generationId: 'generation-1', ...before, sourceEventId: 'hidden', cameraId: 'hidden' });
+  const facts = await h.service.readCachedFacts(recoveryScope, '2026-10-01T12:00:00.000Z', true);
+  expect(facts).toMatchObject({ total: 1, completeness: 'partial',
+    journalCursor: { fromRevision: 4, throughRevision: 7, baselineComplete: true }, reportSnapshot: {
+      capturedAt: '2026-10-01T11:00:00.000Z', completeness: 'partial',
+      freshness: { status: 'partial', ownerRevision: 7 }, missingData: ['alerts_projection_not_caught_up'],
+      identityEvidence: { completeness: 'partial', sourceEventIds: ['det-1'] },
+    } });
 });
 
 it('records a refresh only for the requested tenant and increments its request fence', async () => {
