@@ -559,11 +559,9 @@ export class ReportIncidentProjectionService implements OnModuleInit {
   private async readProjection(scope: IncidentScope, restrictCameraScope: boolean, bounded = false,
     existingSession?: ClientSession, expectedRevision?: number) {
     const read = async (session: ClientSession) => {
-      const cursor = await this.cursorModel
-        .findOne({ tenantId: scope.tenantId })
-        .session(session)
-        .lean()
-        .exec();
+      const cursorQuery = this.cursorModel.findOne({ tenantId: scope.tenantId }).session(session);
+      if (bounded) cursorQuery.maxTimeMS(2_000);
+      const cursor = await cursorQuery.lean().exec();
       if (!cursor?.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
       }
@@ -583,7 +581,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       if (bounded) detectionQuery.limit(50_001).maxTimeMS(2_000);
       const detections = await detectionQuery.lean().exec();
       if (bounded && detections.length > 50_000) throw new Error('Reports incident cached read exceeds its safe limit');
-      const bucketCursor = await this.bucketCursorModel
+      const bucketCursor = bounded ? null : await this.bucketCursorModel
         .findOne({ tenantId: scope.tenantId, generationId: cursor.generationId, timezone: scope.timezone })
         .session(session).lean().exec();
       const bucketMatch: Record<string, unknown> = {
