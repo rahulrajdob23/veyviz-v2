@@ -3257,3 +3257,23 @@ describe('owner transport and presentation regressions', () => {
     });
   });
 });
+
+
+describe('current report generation camera intersection', () => {
+  it.each(['site-a','all'])('intersects same-site and all-site registry aliases for %s', async site => {
+    const fixture = createReportsServiceFixture();
+    const owner = fixture.service as any;
+    owner.resolveAuthoritativeCameras = Object.getPrototypeOf(fixture.service).resolveAuthoritativeCameras.bind(owner);
+    owner.readSiteOwner = jest.fn(async (_owner:string, command:string) => command === 'sites.list'
+      ? {data:[{id:'site-a',tenantId:'tenant-1',status:'active'}]}
+      : {data:[{id:'registry-a',cameraId:'local-a',siteId:'site-a',tenantId:'tenant-1',agentId:'agent-a'},
+        {id:'registry-b',cameraId:'local-b',siteId:'site-a',tenantId:'tenant-1',agentId:'agent-a'}],meta:{page:1,limit:200}});
+    const authority = {tenantId:'tenant-1',principalId:'viewer',allowedCameraIds:['registry-a'],tenantWideAuthority:false};
+    const inventory = await owner.resolveAuthoritativeCameras(site,'tenant-1',authority);
+    expect([...inventory.keys.keys()]).toEqual(['registry-a']);
+    expect([...inventory.aliases.keys()].sort()).toEqual(['local-a','registry-a']);
+    expect([...inventory.cameras.keys()]).toEqual(['registry-a']);
+    await expect(owner.resolveAuthoritativeCameras(site,'tenant-1',{...authority,tenantId:'foreign'})).rejects.toThrow();
+    await expect(owner.resolveAuthoritativeCameras(site,'tenant-1',{...authority,allowedCameraIds:['unknown']})).rejects.toThrow('No current authorized report cameras');
+  });
+});

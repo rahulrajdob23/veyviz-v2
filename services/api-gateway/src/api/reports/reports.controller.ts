@@ -334,7 +334,7 @@ export class ReportsController {
         ...body.context,
         requestedBy: request.user?.sub,
       },
-    });
+    }, request.user, request.ip);
   }
 
   @Post('/summary')
@@ -342,8 +342,9 @@ export class ReportsController {
   async summary(
     @Body(new ZodValidationPipe(ReportWindowSchema)) body: ReportWindowInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & {user?: RequestUser},
   ) {
-    return this.reports.summary(tenantId, body satisfies ReportWindowPayload);
+    return this.reports.summary(tenantId, body satisfies ReportWindowPayload, request.user, request.ip);
   }
 
   @Post('/upload')
@@ -361,10 +362,10 @@ export class ReportsController {
   async templateData(
     @Body(new ZodValidationPipe(ReportTemplateDataSchema)) body: ReportTemplateDataInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & {user?: RequestUser},
   ) {
-    return body.browserSummary
-      ? this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone, body.browserSummary)
-      : this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
+    return this.reports.templateData(body.windowMs, body.site, tenantId, body.idempotencyKey,
+      body.timezone, body.browserSummary, request.user, request.ip);
   }
 
   @Get('/template-data')
@@ -372,8 +373,9 @@ export class ReportsController {
   async templateDataPreview(
     @Query(new ZodValidationPipe(ReportPreviewSchema)) query: ReportPreviewInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & {user?: RequestUser},
   ) {
-    return this.reports.templateData(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone);
+    return this.reports.templateData(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone, undefined, request.user, request.ip);
   }
 
   @Post('/template-html')
@@ -381,8 +383,9 @@ export class ReportsController {
   async templateHtml(
     @Body(new ZodValidationPipe(ReportPreviewSchema)) body: ReportPreviewInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & {user?: RequestUser},
   ) {
-    return this.reports.templateHtml(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone);
+    return this.reports.templateHtml(body.windowMs, body.site, tenantId, body.idempotencyKey, body.timezone, request.user, request.ip);
   }
 
   @Get('/template-html')
@@ -390,8 +393,9 @@ export class ReportsController {
   async templateHtmlPreview(
     @Query(new ZodValidationPipe(ReportPreviewSchema)) query: ReportPreviewInput,
     @Tenant() tenantId: string,
+    @Req() request: Request & {user?: RequestUser},
   ) {
-    return this.reports.templateHtml(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone);
+    return this.reports.templateHtml(query.windowMs, query.site, tenantId, query.idempotencyKey, query.timezone, request.user, request.ip);
   }
 
   @Get('/recipients')

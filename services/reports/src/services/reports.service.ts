@@ -1,3 +1,4 @@
+import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -1053,11 +1054,25 @@ export class ReportsService implements OnModuleDestroy {
     };
   }
 
-  private async resolveAuthoritativeCameras(site: string, tenantId: string) {
+  private async resolveAuthoritativeCameras(site: string, tenantId: string, generationScope?: ReportGenerationScope) {
+    const restrict = <T extends {keys: Map<string, string[]>; aliases: Map<string, string>; siteIds?: string[];
+      cameraSites?: Map<string,string>; cameras?: Map<string, {name?: string; agentId?: string; zoneId?: string}>}>(inventory: T): T => {
+      if (!generationScope) return inventory;
+      const authority = reportGenerationScopeSchema.parse(generationScope);
+      if (authority.tenantId !== tenantId) throw new ForbiddenException('Report camera scope mismatch');
+      const allowed = new Set(authority.allowedCameraIds);
+      const keys = new Map([...inventory.keys].filter(([id]) => allowed.has(id)));
+      if (!keys.size) throw new ForbiddenException('No current authorized report cameras');
+      const aliases = new Map([...inventory.aliases].filter(([, id]) => keys.has(id)));
+      const cameraSites = inventory.cameraSites && new Map([...inventory.cameraSites].filter(([id]) => keys.has(id)));
+      return {...inventory, keys, aliases,
+        ...(cameraSites ? {cameraSites, siteIds: [...new Set(cameraSites.values())]} : {}),
+        ...(inventory.cameras ? {cameras: new Map([...inventory.cameras].filter(([id]) => keys.has(id)))} : {})};
+    };
     if (site === 'all') {
       const inventory = await listReportTenantCameras(tenantId,
         (command, payload) => this.readSiteOwner('topology', command, payload));
-      return {...inventory, siteName: undefined, siteStatus: undefined};
+      return restrict({...inventory, siteName: undefined, siteStatus: undefined});
     }
     let siteName: string | undefined;
     let siteStatus: unknown;
@@ -1083,9 +1098,9 @@ export class ReportsService implements OnModuleDestroy {
     if (siteStatus !== undefined && siteStatus !== 'active' && siteStatus !== 'archived') {
       throw new ServiceUnavailableException('Report site activity status is unavailable');
     }
-    return {...inventory, siteName, siteStatus, siteIds: [site],
+    return restrict({...inventory, siteName, siteStatus, siteIds: [site],
       cameraSites: new Map([...inventory.keys.keys()].map(id => [id, site])),
-      cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))};
+      cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))});
   }
 
   private async readReportLocationNames(tenantId: string, authority: {
@@ -1586,6 +1601,7 @@ export class ReportsService implements OnModuleDestroy {
     executionContext?: ReportRunContext,
     natsTenantContext?: ReportsNatsTenantContext,
     recipientSelection: 'configured' | 'explicit' = 'explicit',
+    generationScope?: ReportGenerationScope,
   ) {
     let runContext: ReportRunContext | undefined;
     try {
@@ -1607,7 +1623,7 @@ export class ReportsService implements OnModuleDestroy {
         });
       // Run admission uses the current owner receipt even for an already frozen key.
       // Reuse it during fresh assembly rather than fetching the same inventory twice.
-      const runInventory = await this.resolveAuthoritativeCameras(site, tenantId);
+      const runInventory = await this.resolveAuthoritativeCameras(site, tenantId, generationScope);
       const archivedSite = runInventory?.siteStatus === 'archived';
       const templateData = await this.buildTemplateData(
         windowMs,
@@ -1615,7 +1631,7 @@ export class ReportsService implements OnModuleDestroy {
         tenantId,
         localeInput,
         runContext,
-        runInventory,
+        runInventory, undefined, generationScope,
       );
       runContext = templateData.meta.runContext ?? runContext;
       if (archivedSite && !(await this.reportSnapshots.readRun(tenantId, runContext.reportRunId!)).artifact) {
@@ -1856,6 +1872,7 @@ export class ReportsService implements OnModuleDestroy {
     executionContext?: ReportRunContext,
     suppliedInventory?: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>>,
     browserSummary?: ReportBrowserSummaryRequest,
+    generationScope?: ReportGenerationScope,
   ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
@@ -1892,8 +1909,8 @@ export class ReportsService implements OnModuleDestroy {
       ? await this.reportSnapshots.read(tenantId, context.reportRunId, snapshotScope)
       : null;
     if (saved) {
-      if (browserSummary) {
-        const inventory = suppliedInventory ?? await this.resolveAuthoritativeCameras(site, tenantId);
+      if (browserSummary || generationScope) {
+        const inventory = suppliedInventory ?? await this.resolveAuthoritativeCameras(site, tenantId, generationScope);
         authorizeReportArtifact(saved, tenantId, [...inventory.keys.keys()]);
         if (inventory.siteStatus === 'archived' && saved.summary === undefined) {
           throw new ForbiddenException('Archived sites cannot complete report generation');
@@ -1911,7 +1928,7 @@ export class ReportsService implements OnModuleDestroy {
     const scope = await this.resolveSiteScope(site, tenantId);
     let authoritative: Awaited<ReturnType<ReportsService['resolveAuthoritativeCameras']>> | undefined;
     try {
-      authoritative = suppliedInventory ?? await this.resolveAuthoritativeCameras(site,tenantId);
+      authoritative = suppliedInventory ?? await this.resolveAuthoritativeCameras(site,tenantId,generationScope);
       const originalCameras = scope.cameras;
       scope.cameraIds = [...authoritative.aliases.keys()].sort();
       scope.cameras = [...authoritative.keys].map(([id,aliases])=>{
@@ -1920,7 +1937,9 @@ export class ReportsService implements OnModuleDestroy {
         return {...original,cameraId:id,siteId:site === 'all' ? authoritative!.cameraSites.get(id)! : site,
           agentId:current?.agentId ?? original?.agentId ?? '',name:current?.name};
       });
-      if (site === 'all') {
+      if (site === 'all' || generationScope) {
+        const allowedAgentIds = new Set(scope.cameras.map(camera => camera.agentId));
+        scope.agents = scope.agents.filter(agent => allowedAgentIds.has(agent.id));
         scope.agents = scope.agents.filter(agent => authoritative!.siteIds.includes(agent.siteId ?? ''));
         scope.agentIds = this.uniqueIds(scope.agents.map(agent => agent.id));
         scope.perimeters = scope.perimeters.filter(perimeter => authoritative!.aliases.has(perimeter.cameraId));
@@ -1929,7 +1948,7 @@ export class ReportsService implements OnModuleDestroy {
         scope.perimeterCameraIds = this.uniqueIds(scope.perimeters.map(perimeter => perimeter.cameraId));
       }
     } catch {
-      if (site === 'all') throw new ServiceUnavailableException('Aggregate report camera authority is unavailable');
+      if (site === 'all' || generationScope) throw new ServiceUnavailableException('Aggregate report camera authority is unavailable');
       // Legacy copies cannot establish full current site scope; keep their facts explicitly partial.
       authoritative = undefined;
       scope.cameras = scope.cameras.map(camera => ({...camera, name: undefined}));
@@ -1951,7 +1970,7 @@ export class ReportsService implements OnModuleDestroy {
       from,
       now,
       context.timezone,
-      site === 'all',
+      site === 'all' || !!generationScope,
     ));
     if (!authoritative) {
       incidentFacts.completeness = 'partial';
@@ -1974,7 +1993,9 @@ export class ReportsService implements OnModuleDestroy {
       ? displayResourceName(authoritative?.siteName ?? (identityBoundToSite ? reportIdentity.siteName : undefined), 'site', i18n.locale)
       : displayResourceName(reportIdentity.siteName, 'site', i18n.locale);
     const operatorFacts = operatorFactsForReportWindow(
-      await this.timeFactStage('operator-facts', () => this.readOperatorFacts(tenantId, site)),
+      generationScope && !generationScope.tenantWideAuthority
+        ? {...normalizeReportOperatorFacts(undefined, {tenantId, siteId:site}), reason:'camera_scoped_site_aggregate_unavailable'}
+        : await this.timeFactStage('operator-facts', () => this.readOperatorFacts(tenantId, site)),
       {
         from: context.from ?? new Date(from).toISOString(),
         to: context.to ?? new Date(now).toISOString(),
@@ -1994,13 +2015,13 @@ export class ReportsService implements OnModuleDestroy {
     agents.forEach((a) => a.id && agentById.set(a.id, a));
 
     const occupancyMatch =
-      site === 'all'
+      site === 'all' || !!generationScope
         ? { cameraId: { $in: cameraIds } }
         : {
             $or: [{ floorId: { $in: agentIds } }, { cameraId: { $in: cameraIds } }],
           };
     const alertMatch =
-      site === 'all'
+      site === 'all' || !!generationScope
         ? { cameraId: { $in: cameraIds } }
         : {
             $or: [
@@ -2072,7 +2093,11 @@ export class ReportsService implements OnModuleDestroy {
     };
     const siteFacts = await this.timeFactStage('site-facts', () => readSiteReportFacts(
       { tenantId, siteId: site, cameraIds:authoritative ? [...authoritative.keys.keys()].sort() : cameraIds, from, to: now },
-      authoritative ? this.readSiteOwner : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
+      authoritative ? (owner, command, payload) => {
+        if (generationScope && !generationScope.tenantWideAuthority && (owner === 'lpr' || owner === 'watchlist'))
+          return Promise.reject(new Error('Tenant-wide report inventory authority is unavailable'));
+        return this.readSiteOwner(owner, command, payload);
+      } : async()=>{throw new Error('Whole-site camera scope was not established by the topology owner');},
       authoritative && liveStates !== null ? cameraHealth : undefined,
     ));
     if (site === 'all') siteFacts.scope.siteIds = authoritative!.siteIds;
@@ -2281,7 +2306,9 @@ export class ReportsService implements OnModuleDestroy {
         label: scope.cameras.find(camera => camera.cameraId === cameraId)?.name ?? cameraId,
       })),
       operatorFacts, incidentFacts, cameraHistory, locale: i18n.locale, testReplay: reportTestReplay,
-    }, async (owner, command, payload) => owner === 'analytics'
+    }, async (owner, command, payload) => owner === 'analytics' && generationScope && !generationScope.tenantWideAuthority && (command.includes('operator_facts') || command === 'analytics.dashboard.site.history')
+      ? Promise.reject(new Error('Camera-scoped site estimate history is unavailable'))
+      : owner === 'analytics'
       ? firstValueFrom(this.analyticsOwnerClient().send({ cmd: command }, {
           ...payload, internalToken: this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']),
         }).pipe(timeout(3_000)))
@@ -2347,9 +2374,9 @@ export class ReportsService implements OnModuleDestroy {
 
   async buildBrowserSummaryTemplateData(
     windowMs: number, site: string, tenantId: string, localeInput: ReportLocaleInput,
-    context: ReportRunContext, browserSummary: ReportBrowserSummaryRequest,
+    context: ReportRunContext, browserSummary: ReportBrowserSummaryRequest, generationScope?: ReportGenerationScope,
   ) {
-    const prepared = await this.buildTemplateData(windowMs, site, tenantId, localeInput, context, undefined, browserSummary);
+    const prepared = await this.buildTemplateData(windowMs, site, tenantId, localeInput, context, undefined, browserSummary, generationScope);
     const row = await this.reportSnapshots.readRun(tenantId, context.reportRunId!);
     const data = browserSummary.phase === 'compare' || row.summary === undefined ? prepared : await this.renderFrozenSnapshot(row, { phase: 'prepare' });
     const input = row.snapshot.summaryInput as GenerateSummaryInput | null;
@@ -2463,13 +2490,14 @@ export class ReportsService implements OnModuleDestroy {
     tenantId: string,
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
+    generationScope?: ReportGenerationScope,
   ) {
     const templateData = await this.buildTemplateData(
       windowMs,
       site,
       tenantId,
       localeInput,
-      executionContext,
+      executionContext, undefined, undefined, generationScope,
     );
     return this.renderTemplateHtml(templateData, localeInput ?? executionContext);
   }

@@ -1,3 +1,4 @@
+import { reportGenerationScopeSchema } from './report-generation-scope';
 import { z } from 'zod';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
@@ -100,6 +101,7 @@ const reportContextSchema = z
   .optional();
 
 const reportWindowSchema = internalRpcEnvelopeSchema.extend({
+  generationScope: reportGenerationScopeSchema.optional(),
   windowMs: z.number().int().positive().optional(),
   site: optionalStringSchema,
   locale: optionalStringSchema,
@@ -121,6 +123,7 @@ const reportTemplateDataSchema = reportPreviewSchema.extend({
 
 const reportRunSchema = internalRpcEnvelopeSchema
   .extend({
+    generationScope: reportGenerationScopeSchema.optional(),
     timezone: reportTimezoneSchema,
     windowMs: z.number().int().positive().optional(),
     site: optionalStringSchema,

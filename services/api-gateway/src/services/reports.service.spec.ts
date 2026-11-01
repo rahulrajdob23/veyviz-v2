@@ -212,3 +212,42 @@ describe('ReportsService delivery proofs', () => {
     );
   });
 });
+
+
+describe('Reports generation current camera authority', () => {
+  const previous = process.env.INTERNAL_SERVICE_TOKEN;
+  beforeEach(() => {process.env.INTERNAL_SERVICE_TOKEN = 'generation-fixture-token';});
+  afterAll(() => {if (previous === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = previous;});
+  function setup() {
+    const send = jest.fn().mockReturnValue(of({data: {}}));
+    mockedCreateInternalTcpClient.mockReturnValue({send} as never);
+    const resolver = {resolveAllowedCameraIds: jest.fn().mockResolvedValue(['registry-a']),
+      resolvePermissions: jest.fn().mockResolvedValue([])};
+    const service = new ReportsService({currentLocale: () => 'en'} as never, resolver as never);
+    return {service, send, resolver};
+  }
+  const user = {sub:'viewer-a', principalType:'user', principalIds:['group-a']} as never;
+  it('overwrites body authority and does not infer tenant authority from camera membership', async () => {
+    const {service,send,resolver} = setup();
+    await service.buildTemplateData('tenant-a', {site:'site-a', generationScope:{allowedCameraIds:['registry-b'],tenantWideAuthority:true}} as never, user, '127.0.0.1');
+    expect(send).toHaveBeenLastCalledWith({cmd:'reports.template_data'}, expect.objectContaining({generationScope:{
+      tenantId:'tenant-a',principalId:'viewer-a',allowedCameraIds:['registry-a'],tenantWideAuthority:false}}));
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a','user',['viewer-a','group-a'],'report.template_data.read','127.0.0.1');
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a','user','group-a',{sourceIp:'127.0.0.1'});
+    resolver.resolveAllowedCameraIds.mockResolvedValue([]);
+    await expect(service.buildTemplateData('tenant-a',{site:'site-a'},user)).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('uses each operation permission and repeats current resolution rather than token claims', async () => {
+    const {service,send,resolver} = setup();
+    resolver.resolvePermissions.mockResolvedValue(['report.jobs.execute']);
+    await service.run('tenant-a',{site:'site-a'},user);
+    expect(send.mock.calls.at(-1)?.[1].generationScope.tenantWideAuthority).toBe(true);
+    await service.summary('tenant-a',{site:'site-a'},user);
+    expect(send.mock.calls.at(-1)?.[1].generationScope.tenantWideAuthority).toBe(false);
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    await expect(service.run('tenant-a',{site:'site-a'})).rejects.toThrow();
+    await expect(service.run('tenant-a',{site:'site-a'},{sub:'machine',principalType:'client'} as never)).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});

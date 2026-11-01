@@ -1,3 +1,4 @@
+import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
 import { BadRequestException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ClientProxy } from '@nestjs/microservices';
@@ -62,6 +63,7 @@ export type ReportWindowPayload = {
 type ReportPreviewPayload = ReportWindowPayload & { idempotencyKey?: string; timezone?: string; browserSummary?: ReportBrowserSummaryRequest };
 
 type ReportsRunMessage = InternalMessage & {
+  generationScope?: ReportGenerationScope;
   timezone?: string;
   idempotencyKey?: string;
   tenantId: string;
@@ -74,12 +76,14 @@ type ReportsRunMessage = InternalMessage & {
 };
 
 type ReportsSummaryMessage = InternalMessage & {
+  generationScope?: ReportGenerationScope;
   tenantId: string;
   windowMs?: number;
   site?: string;
 };
 
 type ReportTemplateMessage = InternalMessage & {
+  generationScope?: ReportGenerationScope;
   browserSummary?: ReportBrowserSummaryRequest;
   timezone?: string;
   idempotencyKey?: string;
@@ -130,6 +134,22 @@ export class ReportsService {
     return [...new Set(cameras)];
   }
 
+  private async generationScope(tenantId: string, permissionId: string, user?: RequestUser, sourceIp?: string) {
+    requireTenant(tenantId);
+    if (!user?.sub || user.principalType && user.principalType !== 'user' || !this.permissionsResolver)
+      throw new UnauthorizedException('Report generation authority is unavailable');
+    const principals = getPrincipalIds(user);
+    const [cameras, permissions] = await Promise.all([
+      resolvePrincipalCameraScope(this.permissionsResolver, tenantId, permissionId, user, sourceIp),
+      Promise.all(principals.map(id => this.permissionsResolver!.resolvePermissions(tenantId, 'user', id,
+        {sourceIp: sourceIp?.trim() || undefined}))),
+    ]);
+    if (!cameras?.length) throw new UnauthorizedException('Report camera authority is unavailable');
+    return reportGenerationScopeSchema.parse({tenantId, principalId: user.sub,
+      allowedCameraIds: [...new Set(cameras)].sort(),
+      tenantWideAuthority: permissions.some(values => values.includes(permissionId))});
+  }
+
   async artifactHistory(tenantId: string, user?: RequestUser, sourceIp?: string, site?: string) {
     const allowedCameraIds = await this.artifactCameraScope(tenantId, user, sourceIp);
     const payload = reportArtifactHistoryRequestSchema.parse(withInternalToken({tenantId, allowedCameraIds,
@@ -166,11 +186,13 @@ export class ReportsService {
     );
   }
 
-  run(tenantId: string, input: ReportRunPayload) {
+  async run(tenantId: string, input: ReportRunPayload, user?: RequestUser, sourceIp?: string) {
+    const generationScope = await this.generationScope(tenantId, 'report.jobs.execute', user, sourceIp);
     const payload: ReportsRunMessage = withContractPayload(
       API_GATEWAY_INTERNAL_COMMANDS.reports.run,
       {
         tenantId: requireTenant(tenantId),
+        generationScope,
         idempotencyKey: input.idempotencyKey,
         timezone: input.timezone,
         windowMs: input.windowMs,
@@ -209,9 +231,11 @@ export class ReportsService {
     });
   }
 
-  summary(tenantId: string, input: ReportWindowPayload) {
+  async summary(tenantId: string, input: ReportWindowPayload, user?: RequestUser, sourceIp?: string) {
+    const generationScope = await this.generationScope(tenantId, 'report.summary.read', user, sourceIp);
     const payload: ReportsSummaryMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
+        generationScope,
       windowMs: input.windowMs,
       site: input.site,
       locale: this.appI18n.currentLocale(),
@@ -235,9 +259,11 @@ export class ReportsService {
     return this.summary(tenantId, { windowMs, site });
   }
 
-  buildTemplateData(tenantId: string, input: ReportPreviewPayload) {
+  async buildTemplateData(tenantId: string, input: ReportPreviewPayload, user?: RequestUser, sourceIp?: string) {
+    const generationScope = await this.generationScope(tenantId, 'report.template_data.read', user, sourceIp);
     const payload: ReportTemplateMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
+        generationScope,
       windowMs: input.windowMs,
       site: input.site,
       idempotencyKey: input.idempotencyKey,
@@ -263,13 +289,16 @@ export class ReportsService {
     idempotencyKey?: string,
     timezone?: string,
     browserSummary?: ReportBrowserSummaryRequest,
+    user?: RequestUser, sourceIp?: string,
   ) {
-    return this.buildTemplateData(tenantId, { windowMs, site, idempotencyKey, timezone, browserSummary });
+    return this.buildTemplateData(tenantId, { windowMs, site, idempotencyKey, timezone, browserSummary }, user, sourceIp);
   }
 
-  buildTemplateHtml(tenantId: string, input: ReportPreviewPayload) {
+  async buildTemplateHtml(tenantId: string, input: ReportPreviewPayload, user?: RequestUser, sourceIp?: string) {
+    const generationScope = await this.generationScope(tenantId, 'report.template_data.read', user, sourceIp);
     const payload: ReportTemplateMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
+        generationScope,
       windowMs: input.windowMs,
       site: input.site,
       idempotencyKey: input.idempotencyKey,
@@ -293,8 +322,9 @@ export class ReportsService {
     tenantId: string,
     idempotencyKey?: string,
     timezone?: string,
+    user?: RequestUser, sourceIp?: string,
   ) {
-    return this.buildTemplateHtml(tenantId, { windowMs, site, idempotencyKey, timezone });
+    return this.buildTemplateHtml(tenantId, { windowMs, site, idempotencyKey, timezone }, user, sourceIp);
   }
 
   upload(tenantId: string, body: ReportUploadPayload) {

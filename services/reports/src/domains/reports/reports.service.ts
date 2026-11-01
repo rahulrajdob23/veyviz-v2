@@ -1,3 +1,4 @@
+import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -87,6 +88,7 @@ type ReportRunContextMessage = {
 };
 
 type ReportsRunMessage = InternalMessage & {
+  generationScope?: ReportGenerationScope;
   idempotencyKey?: string;
   windowMs?: number;
   site?: string;
@@ -97,6 +99,7 @@ type ReportsRunMessage = InternalMessage & {
 } & LocaleMessage;
 
 type ReportsTemplateMessage = InternalMessage & {
+  generationScope?: ReportGenerationScope;
   browserSummary?: ReportBrowserSummaryRequest;
   idempotencyKey?: string;
   windowMs?: number;
@@ -242,6 +245,9 @@ export class ReportsDomainService {
   async summary(payload: ReportsTemplateMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
+    if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
+      throw new ForbiddenException('Report camera authority is unavailable');
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
@@ -251,7 +257,7 @@ export class ReportsDomainService {
       site,
       tenantId,
       payload,
-      context,
+      context, undefined, undefined, generationScope,
     );
     const i18n = createReportI18n(context);
     const frozenContext = templateData.meta.runContext ?? context;
@@ -271,6 +277,9 @@ export class ReportsDomainService {
   async templateData(payload: ReportsTemplateMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
+    if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
+      throw new ForbiddenException('Report camera authority is unavailable');
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
@@ -279,26 +288,32 @@ export class ReportsDomainService {
       const browserSummary = reportBrowserSummaryRequestSchema.parse(payload.browserSummary);
       if (!payload.idempotencyKey?.trim() || payload.idempotencyKey.trim().length < 8 ||
         payload.idempotencyKey.trim().length > 200) throw new BadRequestException('Browser summary requires a report retry key');
-      return this.reports.buildBrowserSummaryTemplateData(windowMs, site, tenantId, payload, context, browserSummary);
+      return this.reports.buildBrowserSummaryTemplateData(windowMs, site, tenantId, payload, context, browserSummary, generationScope);
     }
-    const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context);
+    const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context, undefined, undefined, generationScope);
     return { data, html: this.reports.renderTemplateHtml(data) };
   }
 
   async templateHtml(payload: ReportsTemplateMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
+    if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
+      throw new ForbiddenException('Report camera authority is unavailable');
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
-    const html = await this.reports.buildTemplateHtml(windowMs, site, tenantId, payload, context);
+    const html = await this.reports.buildTemplateHtml(windowMs, site, tenantId, payload, context, generationScope);
     return { html };
   }
 
   async run(payload: ReportsRunMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
+    if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
+      throw new ForbiddenException('Report camera authority is unavailable');
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
@@ -318,6 +333,7 @@ export class ReportsDomainService {
       (normalizeReportRecipientEmails(payload.delivery?.email?.recipients).length ||
         normalizeReportRecipientEmails(payload.recipients).length)
         ? 'explicit' : 'configured',
+      generationScope,
     );
   }
 
