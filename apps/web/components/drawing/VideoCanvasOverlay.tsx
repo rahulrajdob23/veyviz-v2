@@ -1130,8 +1130,8 @@ function isEditableKeyboardTarget(target: EventTarget | null) {
   );
 }
 
-type SavedDiagnosticsCopy = Pick<typeof DEFAULT_UI_TEXT, 'savedDiagnosticsTitle' | 'savedDiagnosticsPreservesPublished' |
-  'savedHandoffDisabled' | 'savedRuntimeUnavailable' | 'savedMeasurementUnsupported' | 'savedPredicateUnsupported' | 'savedDiagnosticsRefresh'>;
+type SavedDiagnosticsCopy = Record<'savedDiagnosticsTitle' | 'savedDiagnosticsPreservesPublished' |
+  'savedHandoffDisabled' | 'savedRuntimeUnavailable' | 'savedMeasurementUnsupported' | 'savedPredicateUnsupported' | 'savedDiagnosticsRefresh', string>;
 
 export function SavedPublicationDiagnostics({ errors, dirty, copy, onRefresh, refreshing, runtimeUnknown }: {
   errors: CameraCalibrationValidationError[]; dirty: boolean; copy: SavedDiagnosticsCopy; onRefresh: () => void; refreshing: boolean; runtimeUnknown: boolean;

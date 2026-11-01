@@ -18,6 +18,7 @@ import type { RequestUser } from './types';
 import { MeasurementFrameBatchSchema, MeasurementFrameBatchItemSchema } from '../api/topology/measurement-frame-batch';
 
 type HeaderValue = string | string[] | undefined;
+type IngestScopeRequest = Pick<Request, 'path' | 'body' | 'headers'> & { user?: RequestUser };
 
 const INTERNAL_TOKEN_HEADER = 'x-internal-token';
 const SERVICE_CLIENT_INGRESS_HEADER = 'x-machine-ingress-kind';
@@ -74,7 +75,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
         if (remaining <= 0) throw new ServiceUnavailableException('Batch camera authority unavailable');
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
-          this.assertPermissionForRequest({ ...req, path: req.path, body: frame }, requiredPermission, true),
+          this.assertPermissionForRequest({ path: req.path, body: frame, headers: req.headers, user: req.user }, requiredPermission, true),
           new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new ServiceUnavailableException('Batch camera authority unavailable')), remaining); }),
         ]).finally(() => { if (timer) clearTimeout(timer); });
         cameras.add(frame.registryId);
@@ -84,7 +85,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     return true;
   }
 
-  private async assertPermissionForRequest(req: Request & { user?: RequestUser }, requiredPermission: string, freshOnly = false) {
+  private async assertPermissionForRequest(req: IngestScopeRequest, requiredPermission: string, freshOnly = false) {
     if (!req.user) throw new UnauthorizedException('service client principal required');
     const permissionContext = this.resolvePermissionContext(req);
     const resolvedPermissions =
@@ -177,7 +178,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private resolvePermissionContext(
-    req: Request,
+    req: IngestScopeRequest,
   ): PermissionResolveContext | undefined {
     if (!this.shouldResolveCameraContext(req.path)) return undefined;
     const body = this.asRecord(req.body);
@@ -208,10 +209,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private async assertRequestedCameraAllowed(
-    req: Request & {
-      headers: Record<string, HeaderValue>;
-      user?: RequestUser;
-    },
+    req: IngestScopeRequest,
     requiredPermission: string,
     permissionContext: PermissionResolveContext | undefined,
   ) {
@@ -246,7 +244,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     );
   }
 
-  private resolveRequestedCameraIds(req: Request): string[] {
+  private resolveRequestedCameraIds(req: IngestScopeRequest): string[] {
     const body = this.asRecord(req.body);
     const camera = this.asRecord(body?.camera);
     const agent = this.asRecord(body?.agent);
