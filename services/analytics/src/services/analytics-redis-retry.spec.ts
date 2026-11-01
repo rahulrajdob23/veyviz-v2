@@ -187,4 +187,37 @@ describe('AnalyticsService Redis connection', () => {
     expect(xread.mock.calls[0].at(-1)).toBe('9-0');
     expect(accumulate).not.toHaveBeenCalled();
   });
+
+  it.each(['analytics:footfall', 'analytics:unified', 'custom-footfall-alias'])(
+    'installs a fenced tenant exclusion before the durable reader starts on %s', async stream => {
+      const internal = buildService() as any;
+      internal.legacyScopes = [{ tenantId: 'tenant-a', stream, kind: 'footfall', state: 'fenced' }];
+      const hydrate = jest.spyOn(internal, 'hydrateTopologyRegistryForStreamIdentity').mockResolvedValue(undefined);
+      await internal.accumulate(['meta', JSON.stringify({ kind: 'footfall_data', tenant_id: ' tenant-a ',
+        data: [{ line_entrance_id: 0, in: 37, out: 11 }] })], 'perimeter', { sourceStreamName: stream, sourceMessageId: '10-0' });
+      expect(hydrate).not.toHaveBeenCalled();
+      expect(internal.pendingUpdates.size).toBe(0);
+      expect(internal.footfallDeltaAccum.size).toBe(0);
+    });
+
+  it('excludes an exact claimed publisher tuple on unified aliases even before its adapter is ready', async () => {
+    const internal = buildService() as any;
+    internal.exactCrossingConfig = { assignments: [{ publisherId: 'worker', publisherGeneration: 'generation', sourceStream: 'publisher-stream' }] };
+    const hydrate = jest.spyOn(internal, 'hydrateTopologyRegistryForStreamIdentity').mockResolvedValue(undefined);
+    await internal.accumulate(['publisher_id', 'worker', 'publisher_generation', 'generation', 'source_stream', 'publisher-stream',
+      'meta', JSON.stringify({ kind: 'footfall_data', tenant_id: 'tenant-a', data: [{ line_entrance_id: 0, in: 37, out: 11 }] })],
+    'perimeter', { sourceStreamName: 'unified', sourceMessageId: '10-0' });
+    expect(hydrate).not.toHaveBeenCalled();
+    expect(internal.pendingUpdates.size).toBe(0);
+  });
+
+  it('retains an unresolved durable crossing instead of treating a dropped validation as committed', async () => {
+    const internal = buildService() as any;
+    internal.legacyScopes = [{ tenantId: 'tenant-a', stream: 'analytics:footfall', kind: 'footfall', state: 'active' }];
+    jest.spyOn(internal, 'hydrateTopologyRegistryForStreamIdentity').mockResolvedValue(undefined);
+    await expect(internal.accumulate(['meta', JSON.stringify({ kind: 'footfall_data', tenant_id: 'tenant-a', camera_id: 'unknown',
+      data: [{ line_entrance_id: 0, in: 1, out: 0 }] })], 'footfall',
+    { sourceStreamName: 'analytics:footfall', sourceMessageId: '10-0', durableLegacyDelivery: true })).rejects.toMatchObject({ code: 'unresolved_scope' });
+    expect(internal.pendingUpdates.size).toBe(0);
+  });
 });

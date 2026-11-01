@@ -427,9 +427,11 @@ describe('AnalyticsService gated exact crossing boot and ingress (collection dou
     });
   });
 
-  it('keeps shared footfall accumulation active while exact fixture mode is enabled', async () => {
+  it('excludes the exact publisher tuple while keeping unrelated shared footfall active', async () => {
     await withBoot(async ({ internal, rows }) => {
       await internal.accumulate(fields(), 'footfall');
+      expect(internal.pendingUpdates.size).toBe(0);
+      await internal.accumulate(fields({}, { publisher_id: 'unrelated-publisher' }), 'footfall');
       expect(internal.pendingUpdates.get('tenant-a:agent-1-cam-1_f1')?.deltaIn).toBe(3);
       expect(rows.size).toBe(0);
       expect(internal.consumeStream).toHaveBeenCalledWith(
@@ -439,11 +441,11 @@ describe('AnalyticsService gated exact crossing boot and ingress (collection dou
     });
   });
 
-  it('adds the exact fact only for the assigned boundary while preserving its legacy update', async () => {
+  it('adds the exact fact only for the assigned boundary without a legacy additive update', async () => {
     await withBoot(async ({ internal, rows }) => {
       await internal.accumulate(fields(), 'footfall');
       await internal.accumulate(fields(), 'footfall', exactSource());
-      expect(internal.pendingUpdates.get('tenant-a:agent-1-cam-1_f1')?.deltaIn).toBe(3);
+      expect(internal.pendingUpdates.size).toBe(0);
       expect([...rows.values()]).toHaveLength(1);
       expect([...rows.values()][0]).toMatchObject({
         tenantId: 'tenant-a',

@@ -47,6 +47,9 @@ import {
   type ExactCrossingAdapterConfig,
 } from '../operator-first/exact-crossing-bridge-adapter';
 import { ExactCrossingConsumer } from '../operator-first/exact-crossing-consumer';
+import { TopologyOperatorFactConfigurationOwner } from '../operator-facts/topology-operator-fact-configuration.owner';
+import { LegacyAnalyticsReplayStore, loadLegacyReplayScopes, afterLegacyBoundary,
+  type LegacyReplayScope } from './legacy-analytics-replay';
 
 /** Derive category from stream flags — source of truth from AI service.
  *  Priority: store > entry > common
@@ -71,6 +74,7 @@ type RedisStreamSource = {
   sourceMessageId: string;
   /** Set only by the independent exact consumer after it claims this run's publisher tuple. */
   exactCrossingDelivery?: true;
+  durableLegacyDelivery?: true;
 };
 
 type AnalyticsCorrelationFields = {
@@ -305,6 +309,10 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private exactConsumerState: 'starting' | 'ready' | 'unavailable' | 'stopped' = 'starting';
   private exactStarting = false;
   private exactRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly legacyScopes = loadLegacyReplayScopes(process.env);
+  private readonly legacyWorkers: Array<{ redis: Redis; consumer: ExactCrossingConsumer }> = [];
+  private legacyStore?: LegacyAnalyticsReplayStore;
+  private legacyDrain?: Promise<unknown>;
 
   /** Bounded process-local transport status; contains no tenant, message or credential details. */
   getExactCrossingStatus() {
@@ -448,14 +456,23 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       }
       // Resolve canonical ownership before any stream reader can accept a message.
       await this.refreshRegistry();
+      if (this.legacyScopes.some(scope => !this.streams.some(stream => stream.key === scope.stream && stream.type !== 'lnpr')))
+        throw new Error('Legacy cutover names an unavailable footfall/unified stream alias');
       this.running = true;
+      if (this.legacyScopes.length) this.replayStore();
 
       // The normal readers always own every shared analytics stream. Exact fixture handling uses
       // a separate Redis group and cannot replace or pause these customer-facing readers.
       this.streams.forEach((stream) => void this.consumeStream(stream));
+      for (const scope of this.legacyScopes.filter(row => row.state === 'active'))
+        void this.consumeDurableLegacy(scope);
 
       this.flushTimer = setInterval(() => {
         void this.flush();
+        if (!this.legacyDrain && this.legacyStore)
+          this.legacyDrain = this.drainLegacyEffects().catch(() => {
+            this.logger.warn('Legacy durable effect delivery is pending');
+          }).finally(() => { this.legacyDrain = undefined; });
       }, this.FLUSH_INTERVAL_MS);
 
       this.logger.log(
@@ -607,6 +624,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     this.running = false;
     this.exactConsumer?.stop();
     this.exactRedis?.disconnect();
+    for (const worker of this.legacyWorkers) { worker.consumer.stop(); worker.redis.disconnect(); }
+    await this.legacyDrain;
     if (this.exactRetryTimer) clearTimeout(this.exactRetryTimer);
     if (this.redisRetryTimer) clearTimeout(this.redisRetryTimer);
     if (this.flushTimer) clearInterval(this.flushTimer);
@@ -679,6 +698,65 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private replayStore() {
+    if (!this.analyticsConnection) throw new Error('Legacy replay transaction owner unavailable');
+    return this.legacyStore ??= new LegacyAnalyticsReplayStore(this.analyticsConnection);
+  }
+
+  private async consumeDurableLegacy(scope: LegacyReplayScope) {
+    const stream = this.streams.find(row => row.key === scope.stream);
+    if (!stream) { this.logger.error('Legacy cutover names an unavailable stream alias'); return; }
+    const redis = new Redis(this.redisUrl, { lazyConnect: true, commandTimeout: 6000, maxRetriesPerRequest: 1 });
+    const consumer = new ExactCrossingConsumer(redis, scope.stream, `legacy-${randomUUID()}`,
+      { group: scope.group, startId: scope.startId, readCount: 100, blockMs: 1000,
+        reclaimIdleMs: 30_000, reclaimCount: 100, maxReclaimPages: 2, retryBackoffMs: 2000 },
+      async (fields, id) => {
+        if (fields.length > 256 || fields.reduce((size, field) => size + Buffer.byteLength(field), 0) > 262_144)
+          throw new Error('Legacy crossing frame exceeds bounds');
+        const values = this.parseStreamFields(fields), raw = values.meta ?? values.payload ?? values.data ?? values.json;
+        if (values.source_stream?.startsWith('tenant:') && !values.source_stream.startsWith(`tenant:${scope.tenantId}:publisher:`))
+          return 'ignored';
+        const meta = JSON.parse(raw);
+        if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('Legacy payload is invalid');
+        const tenant = typeof meta.tenant_id === 'string' && meta.tenant_id.trim() ? meta.tenant_id.trim() :
+          typeof meta.tenantId === 'string' ? meta.tenantId.trim() : '';
+        const kind = meta.kind === 'footfall_data' ? 'footfall' : meta.kind === 'perimeter_data' ? 'perimeter' : stream.type;
+        if (tenant !== scope.tenantId || kind !== scope.kind) return 'ignored';
+        if (!afterLegacyBoundary(id, scope.startId)) return 'ignored';
+        await this.accumulate(fields, stream.type, { sourceStreamName: scope.stream, sourceMessageId: id, durableLegacyDelivery: true });
+        return 'accepted';
+      }, async (id, code) => {
+        if (code === 'retained_message_missing') await this.replayStore().recordGap(scope.tenantId, scope.stream, id);
+        this.logger.warn('Legacy stream acceptance/ACK incomplete; delivery retained or source coverage incomplete');
+      }, null);
+    this.legacyWorkers.push({ redis, consumer });
+    try {
+      while (this.running && !this.destroyed) {
+        try {
+          await this.replayStore().verifyReadiness();
+          if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
+          await consumer.pollOnce();
+        } catch { this.logger.warn('Legacy durable stream unavailable; cutover scope remains fenced'); }
+        if (this.running && !this.destroyed) await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    } catch { this.logger.error('Legacy durable reader unavailable; cutover scope remains fenced'); }
+    finally { consumer.stop(); redis.disconnect(); }
+  }
+
+  private async drainLegacyEffects() {
+    await this.replayStore().drain(async effect => {
+      if (effect.ledger.length) {
+        if (!this.operationsLedger) throw new Error('Operations Ledger owner unavailable');
+        const receipt = await this.operationsLedger.publishAnalyticsEvents(effect.ledger) as {
+          published?: number; processed?: number; failed?: number; deadLettered?: number };
+        if (receipt?.published !== effect.ledger.length &&
+          !(receipt?.processed === effect.ledger.length && receipt.failed === 0 && receipt.deadLettered === 0))
+          throw new Error('Operations Ledger durable receipt is unconfirmed');
+      }
+      this.realtimeWs.broadcast(effect.event, effect.tenantId);
+    });
+  }
+
   private noteDroppedStreamMessage(
     streamType: 'perimeter' | 'footfall' | 'lnpr',
     source?: RedisStreamSource,
@@ -722,15 +800,38 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     // fact, so a broken producer must not pass for a quiet day.
     // Never log the payload itself — LNPR bodies carry plate text, which is personal data.
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      if (exactDelivery) throw new ExactCrossingAdapterError('invalid_item');
+      if (exactDelivery || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('invalid_item');
       this.noteDroppedStreamMessage(streamType, source);
       return;
     }
     const meta = parsed as Record<string, unknown>;
+    const configuredTenant = typeof meta.tenant_id === 'string' && meta.tenant_id.trim() ? meta.tenant_id.trim() :
+      typeof meta.tenantId === 'string' ? meta.tenantId.trim() : '';
+    const configuredKind = meta.kind === 'footfall_data' ? 'footfall' : meta.kind === 'perimeter_data' ? 'perimeter' : streamType;
+    const legacyScope = this.legacyScopes.find(row => row.tenantId === configuredTenant &&
+      row.stream === source?.sourceStreamName && row.kind === configuredKind);
+    if (!exactDelivery && !source?.durableLegacyDelivery && legacyScope) return;
+    if (source?.durableLegacyDelivery && (!legacyScope || legacyScope.state !== 'active'))
+      throw new Error('Legacy cutover scope is fenced');
+    // Install the exact writer's exclusion on every alias before its optional reader becomes ready.
+    const stampValues = new Map<string, string[]>();
+    for (let index = 0; index + 1 < fields.length; index += 2)
+      stampValues.set(fields[index], [...(stampValues.get(fields[index]) ?? []), fields[index + 1]]);
+    const exactClaimed = this.exactCrossingConfig?.assignments.some(row =>
+      stampValues.get('publisher_id')?.includes(row.publisherId) &&
+      stampValues.get('publisher_generation')?.includes(row.publisherGeneration) &&
+      stampValues.get('source_stream')?.includes(row.sourceStream));
+    if (!exactDelivery && configuredKind === 'footfall' && exactClaimed) {
+      if (source?.durableLegacyDelivery)
+        await this.accumulate(fields, 'footfall', { sourceStreamName: source.sourceStreamName,
+          sourceMessageId: source.sourceMessageId, exactCrossingDelivery: true });
+      return;
+    }
     if (exactDelivery && meta.kind !== undefined && meta.kind !== 'footfall_data')
       throw new ExactCrossingAdapterError('invalid_item');
 
     if (streamType === 'lnpr') {
+      if (source?.durableLegacyDelivery) throw new Error('Legacy LNPR cutover is not enabled');
       await this.accumulateLnpr(meta, source);
       return;
     }
@@ -748,7 +849,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     if (exactFootfall && streamType !== 'footfall')
       throw new ExactCrossingAdapterError('unresolved_scope');
     if (!meta.data) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('invalid_item');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('invalid_item');
       return;
     }
 
@@ -788,17 +889,17 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       !this.knownCameras.has(cameraId) &&
       !(compositeCameraId && this.knownCameras.has(compositeCameraId))
     ) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     const zoneName = meta.zone_name ? String(meta.zone_name) : undefined;
     if (!explicitTenantId) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     const tenantId = this.resolveTenantIdForCamera(cameraId, compositeCameraId, explicitTenantId);
     if (!tenantId) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     // An event naming an agent or zone this tenant does not own is dropped whole, rather than
@@ -806,11 +907,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     // counted against the wrong site. Tenant scoping is the point of both checks; see
     // resolveTenantIdForCamera above.
     if (agentId && !this.isKnownAgentForTenant(agentId, tenantId)) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
     if (zoneId && !this.isKnownZoneForTenant(zoneId, tenantId)) {
-      if (exactFootfall) throw new ExactCrossingAdapterError('unresolved_scope');
+      if (exactFootfall || source?.durableLegacyDelivery) throw new ExactCrossingAdapterError('unresolved_scope');
       return;
     }
 
@@ -836,6 +937,14 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       );
       // Exact deliveries never feed mutable legacy counters, alerts, or realtime. Replays
       // are acknowledged from the immutable ledger only; reader cutover remains separate.
+      return;
+    }
+
+    if (source?.durableLegacyDelivery) {
+      if (!siteId || type !== 'footfall' || !items.length || items.length > 128 ||
+        typeof meta.ts !== 'number' || !Number.isSafeInteger(meta.ts) || meta.ts < 0)
+        throw new Error('Legacy crossing scope or timestamp is invalid');
+      await this.commitLegacyFootfall(fields, meta, items, source, { tenantId, cameraId: resolvedCameraId, agentId, siteId, ts });
       return;
     }
 
@@ -960,6 +1069,83 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
           sourceMessageId: source?.sourceMessageId,
         });
       }
+    }
+  }
+
+  private async commitLegacyFootfall(fields: string[], meta: Record<string, unknown>, items: any[],
+    source: RedisStreamSource, scope: { tenantId: string; cameraId: string; agentId: string; siteId: string; ts: number }) {
+    const metaTenant = typeof meta.tenant_id === 'string' && meta.tenant_id.trim() ? meta.tenant_id.trim() :
+      typeof meta.tenantId === 'string' ? meta.tenantId.trim() : '';
+    if (metaTenant !== scope.tenantId || (typeof meta.tenant_id === 'string' && typeof meta.tenantId === 'string' &&
+      meta.tenant_id.trim() !== meta.tenantId.trim())) throw new Error('Legacy tenant scope conflicts');
+    const stamps = new Map<string, string[]>();
+    for (let index = 0; index + 1 < fields.length; index += 2)
+      stamps.set(fields[index], [...(stamps.get(fields[index]) ?? []), fields[index + 1]]);
+    const stampKeys = ['publisher_id', 'publisher_generation', 'source_stream', 'source_message_id'];
+    const stamped = stampKeys.some(key => stamps.has(key));
+    if (stamped && !stampKeys.every(key => stamps.get(key)?.length === 1 && stamps.get(key)![0].trim() &&
+      stamps.get(key)![0].length <= 256 && !/[\u0000-\u001f\u007f]/.test(stamps.get(key)![0])))
+      throw new Error('Legacy publisher provenance is ambiguous');
+    if (stamped && !/^\d+-\d+$/.test(stamps.get('source_message_id')![0]))
+      throw new Error('Legacy source message identity is invalid');
+    if (stamped && !stamps.get('source_stream')![0].startsWith(`tenant:${scope.tenantId}:publisher:${stamps.get('publisher_id')![0]}:`))
+      throw new Error('Legacy publisher tenant scope conflicts');
+    const keys = new Set<string>();
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Invalid legacy crossing item');
+      const rawKey = item.line_entrance_id;
+      if (!(typeof rawKey === 'number' && Number.isSafeInteger(rawKey) && rawKey >= 0) &&
+        !(typeof rawKey === 'string' && rawKey === rawKey.trim() && !/[\u0000-\u001f\u007f]/.test(rawKey)))
+        throw new Error('Invalid legacy crossing identity');
+      const key = String(rawKey ?? '');
+      if (!key || key.length > 200 || keys.has(key) || !Number.isSafeInteger(item.in) || item.in < 0 ||
+        !Number.isSafeInteger(item.out) || item.out < 0 || (item.sourceEventId !== undefined &&
+          (typeof item.sourceEventId !== 'string' || !item.sourceEventId.trim() || item.sourceEventId.length > 200)))
+        throw new Error('Invalid legacy crossing item');
+      keys.add(key);
+    }
+    const published = await new TopologyOperatorFactConfigurationOwner(this.topologyClient).read(scope);
+    for (const item of items) {
+      const key = String(item.line_entrance_id), id = `${scope.cameraId}_f${key}`;
+      const correlation = this.extractAnalyticsCorrelation(item, this.extractAnalyticsCorrelation(meta));
+      if (correlation.sourceEventId && correlation.sourceEventId.length > 200)
+        throw new Error('Legacy source event identity exceeds bounds');
+      const boundaryId = correlation.lineId ?? key;
+      const roles = published.authority.boundarySets.filter(set => set.assignments.some(assignment =>
+        assignment.cameraId === scope.cameraId && assignment.boundaryId === boundaryId));
+      if (roles.length > 1) throw new Error('Legacy published boundary role is ambiguous');
+      const role = roles[0]?.scope;
+      if (role?.kind === 'site' && role.id !== scope.siteId) throw new Error('Legacy boundary site role conflicts');
+      const sourceIdentity = stamped ? { publisherId: stamps.get('publisher_id')![0],
+        generation: stamps.get('publisher_generation')![0], stream: stamps.get('source_stream')![0],
+        eventId: item.sourceEventId ?? correlation.sourceEventId ?? stamps.get('source_message_id')![0], kind: 'footfall', itemKey: key }
+        : { stream: source.sourceStreamName, messageId: source.sourceMessageId, kind: 'footfall', itemKey: key };
+      const slug = String(item.name ?? key), label = slug.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      await this.replayStore().accept(scope.tenantId, sourceIdentity, { meta, item,
+        publisher: stamped ? stampKeys.slice(0, 3).map(k => [k, stamps.get(k)![0]]) : null }, async (session, receiptId) => {
+        const previous = await this.perimeterModel.findOne({ tenantId: scope.tenantId, id }).session(session).lean();
+        const totalIn = (previous?.totalIn ?? 0) + item.in, totalOut = (previous?.totalOut ?? 0) + item.out;
+        if (!Number.isSafeInteger(totalIn) || !Number.isSafeInteger(totalOut) || !Number.isSafeInteger(item.in + item.out))
+          throw new Error('Legacy crossing total is unsafe');
+        const sourceEventId = `legacy:${receiptId}`;
+        const event = { id, slug, label, ...scope, type: 'footfall' as const, count: item.in + item.out,
+          latestIn: item.in, latestOut: item.out, totalIn, totalOut,
+          is_mall_entry: role?.kind === 'site' && role.id === scope.siteId,
+          is_floor_entry: role?.kind === 'floor', is_stall_entry: role?.kind === 'named_area',
+          is_stall: false, is_passage: !role,
+          category: role?.kind === 'site' ? 'entry' : role?.kind === 'named_area' ? 'store' : 'common',
+          ...correlation, sourceEventId, sourceStreamName: source.sourceStreamName, sourceMessageId: source.sourceMessageId,
+          ...(stamped ? { upstreamSourceStream: stamps.get('source_stream')![0], upstreamSourceMessageId: stamps.get('source_message_id')![0] } : {}) };
+        const latest = !previous || scope.ts > (previous.lastUpdated ?? 0);
+        const { totalIn: _totalIn, totalOut: _totalOut, ...latestEvent } = event;
+        await this.perimeterModel.updateOne({ tenantId: scope.tenantId, id }, { $inc: { totalIn: item.in, totalOut: item.out },
+          ...(latest ? { $set: { ...latestEvent, latestCount: event.count, lastUpdated: scope.ts } } : {}) },
+        { session, upsert: true });
+        await this.eventModel.create([{ perimeterId: id, slug, ...scope, type: 'footfall', count: event.count,
+          countIn: item.in, countOut: item.out, totalIn, totalOut, tsDate: new Date(scope.ts), ...correlation, sourceEventId }], { session });
+        return { tenantId: scope.tenantId, event: { kind: 'analytics_update', items: [event] },
+          ledger: correlation.lineId ? [{ ...event, registryId: scope.cameraId, eventId: sourceEventId }] : [] };
+      });
     }
   }
 

@@ -13,6 +13,24 @@ const config = {
 };
 const stream = 'analytics:footfall';
 
+it('reuses durable transport without attributing legacy traffic to the exact-crossing reporter', async () => {
+  const commands: string[] = [];
+  const redis = { call: jest.fn(async (cmd: string): Promise<unknown> => {
+    commands.push(cmd);
+    if (cmd === 'XGROUP') return 'OK';
+    if (cmd === 'XAUTOCLAIM') return ['0-0', []];
+    if (cmd === 'XREADGROUP') return [[stream, [['1000-1', ['meta', '{}']]]]];
+    if (cmd === 'XACK') return 1;
+    throw new Error('Unexpected command');
+  }) };
+  const accept = jest.fn(async () => { expect(commands).not.toContain('XACK'); });
+  const worker = new ExactCrossingConsumer(redis, stream, 'legacy-worker',
+    { ...config, group: 'veyviz-legacy-cutover', startId: '999-9' }, accept, jest.fn(), null);
+  expect(await worker.pollOnce()).toBe(true);
+  expect(accept).toHaveBeenCalledTimes(1);
+  expect(commands.at(-1)).toBe('XACK');
+});
+
 describe('ExactCrossingMetrics metadata bounds', () => {
   const fields = (tenant: string, ts: unknown = 9000) => [
     'meta',
