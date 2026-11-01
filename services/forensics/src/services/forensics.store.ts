@@ -351,6 +351,25 @@ export class ForensicsStore {
     return this.db.transaction(handler);
   }
 
+  async hasUncertainProcessorDispatch(tenantId: string, searchId: string, personIds: string[], client?: PoolClient): Promise<boolean> {
+    const sql = `SELECT 1 FROM forensics_dispatch_attempts
+      WHERE tenant_id=$1 AND search_id=$2 AND person_id=ANY($3::text[])
+      AND COALESCE(request_json->>'target','processor')='processor'
+      AND (status IN ('processing','retry','accepted') OR last_error='processor_acceptance_unknown')
+      LIMIT 1`;
+    const values = [tenantId, searchId, personIds];
+    const result = client ? await client.query(sql, values) : await this.db.query(sql, values);
+    return result.rows.length > 0;
+  }
+
+  async canRetrySearch(record: ForensicsSearchRecord): Promise<boolean> {
+    if (record.source.type !== 'recording') return false;
+    let people: string[];
+    try { people = retryablePersonIds(record).sort(); }
+    catch (error) { if (error instanceof ConflictException) return false; throw error; }
+    return !(await this.hasUncertainProcessorDispatch(record.tenantId, record.id, people));
+  }
+
   async findRetrySearch(tenantId: string, predecessorId: string, retryKey: string, actorId: string) {
     return this.withTransaction(client => this.findRetrySearchTx(client, tenantId, predecessorId, retryKey, actorId));
   }

@@ -10,7 +10,7 @@ describe('ForensicsDispatchOutboxStore', () => {
     const query = jest.fn(async (sql: string) => ({ rows: sql.includes('SELECT 1 FROM forensics_dispatch_attempts') ? [] : [{ tenant_id: 'tenant-demo' }], rowCount: 1 }));
     const client = { query };
     const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
-      findRetrySearchTx: jest.fn(async () => null as unknown), saveSearchTx: jest.fn(async () => undefined),
+      findRetrySearchTx: jest.fn(async () => null as unknown), hasUncertainProcessorDispatch: jest.fn(async () => false), saveSearchTx: jest.fn(async () => undefined),
       insertAuditEntryTx: jest.fn(async () => undefined), getSearch: jest.fn(async () => search) };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
     const retry = { predecessorId: 'search-1', retryKey: 'click-1', actorId: 'user-a' };
@@ -27,7 +27,7 @@ describe('ForensicsDispatchOutboxStore', () => {
     const previous = { tasks: [{ personId: 'person-1', status: 'error', internalStatus: 'cancelled' }] };
     const client = { query: jest.fn(async () => ({ rows: [{ uncertain: 1 }] })) };
     const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
-      findRetrySearchTx: jest.fn(async () => null), saveSearchTx: jest.fn() };
+      findRetrySearchTx: jest.fn(async () => null), hasUncertainProcessorDispatch: jest.fn(async () => true), saveSearchTx: jest.fn() };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
     const request = buildDispatchRecord().request;
     const search = { id: 'retry-search', tenantId: 'tenant-demo', status: 'queued',
@@ -36,8 +36,7 @@ describe('ForensicsDispatchOutboxStore', () => {
     await expect(outbox.persistSearchAndDispatches(search as never, [],
       { predecessorId: 'search-1', retryKey: 'click', actorId: 'user-a' })).rejects.toThrow('requires reconciliation');
     expect(owner.saveSearchTx).not.toHaveBeenCalled();
-    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('person_id=ANY($3::text[])'),
-      ['tenant-demo', 'search-1', ['person-1']]);
+    expect(owner.hasUncertainProcessorDispatch).toHaveBeenCalledWith('tenant-demo', 'search-1', ['person-1'], client);
   });
   it('allows a new independent search without looking up a predecessor dispatch', async () => {
     const request = buildDispatchRecord().request;

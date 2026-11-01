@@ -46,6 +46,7 @@ const TenantForensicsFeatureMapSchema = z.record(
 );
 
 export type ForensicsPublicProjection = Record<string, unknown> & {
+  canRetry?: boolean;
   items: Array<Record<string, unknown> & { id: string }>;
   tasks: Array<Record<string, unknown>>;
   errors: Array<{ taskId?: string; personId?: string; message: string }>;

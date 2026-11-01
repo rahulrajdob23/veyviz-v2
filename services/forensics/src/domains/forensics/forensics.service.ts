@@ -373,7 +373,7 @@ export class ForensicsDomainService {
       retry,
     );
 
-    if (persisted.id !== search.id) return { data: this.facade.project(persisted) };
+    if (persisted.id !== search.id) return { data: { ...this.facade.project(persisted), canRetry: await this.store.canRetrySearch(persisted) } };
 
     await this.store.updateSearch(tenantId, persisted.id, (record) => record, {
       auditEvent: {
@@ -384,7 +384,7 @@ export class ForensicsDomainService {
         detail: { sourceType: body.source.type, personCount: body.people.length },
       },
     });
-    const publicStatus = this.facade.project(persisted);
+    const publicStatus = { ...this.facade.project(persisted), canRetry: await this.store.canRetrySearch(persisted) };
     await this.facade.recordPolicyAudit({
       tenantId,
       principal: body.requestedBy!,
@@ -578,6 +578,7 @@ export class ForensicsDomainService {
       sourceIp: payload.sourceIp,
       requestId: payload.requestId,
     });
+    publicStatus.canRetry = await this.store.canRetrySearch(record);
     await this.store.updateSearch(tenantId, searchId, (current) => current, {
       auditEvent: {
         tenantId,
@@ -615,7 +616,7 @@ export class ForensicsDomainService {
     const replay = await this.store.findRetrySearch(tenantId, id.data, body.data.retryKey, principal.sub);
     if (replay) {
       await this.facade.authorizeMutation(tenantId, replay, { principal, sourceIp: payload.sourceIp, requestId: payload.requestId });
-      return { data: this.facade.project(replay) };
+      return { data: { ...this.facade.project(replay), canRetry: await this.store.canRetrySearch(replay) } };
     }
     if (previous.source.type !== 'recording') throw new ConflictException('Forensics retry requires a registered recording; legacy URL sources cannot be rehydrated');
     const personIds = retryablePersonIds(previous);
@@ -638,7 +639,7 @@ export class ForensicsDomainService {
     if (!cancelled) throw new NotFoundException('Forensics search not found');
     // This cleanup never holds a search lock while acquiring AI-job locks.
     await this.aiInboxStore?.cancelSearchJobs(tenantId, id.data).catch(() => this.logger.warn('Forensics AI cancellation cleanup deferred to transaction fences'));
-    const publicStatus = this.facade.project(cancelled);
+    const publicStatus = { ...this.facade.project(cancelled), canRetry: await this.store.canRetrySearch(cancelled) };
     await this.facade.recordPolicyAudit({ tenantId, principal, action: 'forensics.search.cancel',
       sourceIp: payload.sourceIp, requestId: payload.requestId, context: { searchId: id.data } });
     await this.facade.publishSearch(cancelled).catch(() => this.logger.debug('Forensics cancellation realtime publication deferred'));
@@ -808,7 +809,7 @@ export class ForensicsDomainService {
       throw new NotFoundException(`Forensics search ${body.searchId} not found`);
     }
 
-    const publicStatus = this.facade.project(projected);
+    const publicStatus = { ...this.facade.project(projected), canRetry: await this.store.canRetrySearch(projected) };
     if (duplicate) return { data: publicStatus };
     await this.facade.recordPolicyAudit({
       tenantId,

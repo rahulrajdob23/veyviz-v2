@@ -162,12 +162,9 @@ export class ForensicsDispatchOutboxStore {
         const replay = await this.store.findRetrySearchTx(client, validatedSearch.tenantId, retry.predecessorId, retry.retryKey, retry.actorId);
         if (replay) { committedId = replay.id; return; }
         const expected = retryablePersonIds(previous).sort();
-        const uncertain = await client.query(`SELECT 1 FROM forensics_dispatch_attempts
-          WHERE tenant_id=$1 AND search_id=$2 AND person_id=ANY($3::text[])
-          AND COALESCE(request_json->>'target','processor')='processor'
-          AND (status IN ('processing','retry','accepted') OR last_error='processor_acceptance_unknown')
-          LIMIT 1`, [validatedSearch.tenantId, retry.predecessorId, expected]);
-        if (uncertain.rows.length) throw new ConflictException('Forensics processor outcome requires reconciliation before retry');
+        if (await this.store.hasUncertainProcessorDispatch(validatedSearch.tenantId, retry.predecessorId, expected, client)) {
+          throw new ConflictException('Forensics processor outcome requires reconciliation before retry');
+        }
         if (JSON.stringify(expected) !== JSON.stringify(validatedSearch.people.map(person => person.personId).sort())) {
           throw new ConflictException('Forensics retry tasks changed before commit');
         }

@@ -48,6 +48,7 @@ describe('ForensicsDomainService', () => {
   const recordedAudits: unknown[] = [];
 
   const store = {
+      canRetrySearch: jest.fn(async () => false),
     findRetrySearch: jest.fn(async () => null as ForensicsSearchRecord | null),
     createSearchId: jest.fn(() => 'search-1'),
     getSearch: jest.fn(async () => currentSearch),
@@ -757,6 +758,8 @@ describe('ForensicsDomainService', () => {
 
     expect(response.data).not.toBeNull();
     expect(response.data?.id).toBe('search-lookup');
+    expect(response.data?.canRetry).toBe(false);
+    expect(store.canRetrySearch).toHaveBeenCalledWith(currentSearch);
     expect(store.getSearch).toHaveBeenCalledWith('tenant-a', 'search-lookup');
   });
 

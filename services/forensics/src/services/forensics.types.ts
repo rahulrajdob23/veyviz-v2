@@ -475,6 +475,7 @@ export const ForensicsSearchRecordSchema = z
     tenantId: z.string().trim().min(1).max(MAX_ID_LEN),
     status: ForensicsStatusSchema,
     aggregateOutcome: ForensicsAggregateOutcomeSchema.optional(),
+    canRetry: z.boolean().optional(),
     createdAt: z.string().trim().min(1).max(1000),
     updatedAt: z.string().trim().min(1).max(1000),
     requestId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),

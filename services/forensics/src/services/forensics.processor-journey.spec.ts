@@ -92,6 +92,7 @@ describe('Forensics processor journey', () => {
     };
 
     const store = {
+      canRetrySearch: jest.fn(async () => false),
       createSearchId: jest.fn(() => 'search-journey'),
       getSearch: jest.fn(async (tenantId: string, id: string) =>
         tenantId === TENANT_ID && id === currentSearch?.id ? structuredClone(currentSearch) : null,
@@ -413,6 +414,7 @@ describe('Forensics processor journey', () => {
     let dispatchRequest: ForensicsDispatchRequest | undefined;
     const due: Array<Record<string, unknown>> = [];
     const store = {
+      canRetrySearch: jest.fn(async () => false),
       createSearchId: jest.fn(() => 'search-ai-journey'),
       getSearch: jest.fn(async (tenantId: string, id: string) =>
         tenantId === TENANT_ID && id === currentSearch?.id ? structuredClone(currentSearch) : null,

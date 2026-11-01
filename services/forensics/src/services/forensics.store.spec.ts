@@ -13,6 +13,28 @@ describe('ForensicsStore tenant boundary guards', () => {
     expect(retryablePersonIds(record)).toEqual(['person-2', 'person-3', 'person-4']);
   });
 
+  it('reports cancelled unknown work as not retryable using its tenant, search and affected person fence', async () => {
+    const query = jest.fn(async (_sql: string, _values: unknown[]) => ({ rows: [{ found: 1 }] }));
+    const store = new ForensicsStore({ query } as never);
+    const record = buildSearchRecord();
+    record.source = { type: 'recording', recordingId: 'recording-1' };
+    record.tasks[0].status = 'error'; record.tasks[0].internalStatus = 'cancelled';
+    expect(await store.canRetrySearch(record)).toBe(false);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('person_id=ANY($3::text[])'),
+      [record.tenantId, record.id, [record.tasks[0].personId]]);
+    query.mockResolvedValueOnce({ rows: [] });
+    expect(await store.canRetrySearch(record)).toBe(true);
+  });
+
+  it('does not consult predecessor dispatches for an active independent search', async () => {
+    const query = jest.fn();
+    const store = new ForensicsStore({ query } as never);
+    const record = buildSearchRecord();
+    record.source = { type: 'recording', recordingId: 'recording-1' };
+    expect(await store.canRetrySearch(record)).toBe(false);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('tenant-scopes durable retry replay and refuses a different actor before reading the new job', async () => {
     const query = jest.fn(async () => ({ rows: [{ search_id: 'retry-search', actor_sub: 'user-a' }] }));
     const store = new ForensicsStore({} as never);
