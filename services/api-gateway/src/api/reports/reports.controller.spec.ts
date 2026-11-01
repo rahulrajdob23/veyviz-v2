@@ -18,8 +18,9 @@ describe('REPORT-WEBGPU-001 template-data request boundary', () => {
   it('forwards only the additive POST browser request under the existing permission', async () => {
     const reports = { templateData: jest.fn().mockResolvedValue({}) };
     const controller = new ReportsController(reports as never, {} as never);
-    await controller.templateData(ReportTemplateDataSchema.parse(request), 'tenant-a');
-    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', request.browserSummary);
+    const principal = { sub: 'viewer-a' }; const httpRequest = { user: principal, ip: '127.0.0.1' } as never;
+    await controller.templateData(ReportTemplateDataSchema.parse(request), 'tenant-a', httpRequest);
+    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', request.browserSummary, principal, '127.0.0.1');
     expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.templateData)).toEqual(['report.template_data.read']);
     expect(ReportPreviewSchema.safeParse(request).success).toBe(false);
   });
@@ -197,10 +198,11 @@ describe('ReportsController', () => {
     const body = Object.values(args).find((arg: any) => arg.index === 0) as any;
     expect(() => body.pipes[0].transform({ windowMs: 60_000, idempotencyKey: 'preview-123' }, { type: 'body' })).toThrow();
     const input = { windowMs: 60_000, site: 'site-a', idempotencyKey: 'preview-123' };
-    await controller.templateData(input, 'tenant-1');
-    await controller.templateHtml(input, 'tenant-1');
-    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined);
-    expect(reports.templateHtml).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined);
+    const principal = { sub: 'viewer-a' }; const request = { user: principal, ip: '127.0.0.1' } as never;
+    await controller.templateData(input, 'tenant-1', request);
+    await controller.templateHtml(input, 'tenant-1', request);
+    expect(reports.templateData).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined, undefined, principal, '127.0.0.1');
+    expect(reports.templateHtml).toHaveBeenCalledWith(60_000, 'site-a', 'tenant-1', 'preview-123', undefined, principal, '127.0.0.1');
   });
   const reports = {
     run: jest.fn(async () => ({ ok: true })),
@@ -321,7 +323,7 @@ describe('ReportsController', () => {
     expect(reports.run).toHaveBeenCalledWith('tenant-1', {
       ...body,
       context: { requestedBy: 'requester-1' },
-    });
+    }, { sub: 'requester-1' }, undefined);
   });
 
   it('forwards upload recipients to reports-service for policy enforcement', async () => {
@@ -348,6 +350,7 @@ describe('ReportsController', () => {
       controller.templateDataPreview(
         { windowMs: 3600000, site: 'north', idempotencyKey: 'preview-123' } as any,
         'tenant-1',
+        { user: { sub: 'viewer-a' }, ip: '127.0.0.1' } as never,
       ),
     ).resolves.toEqual({ data: true });
     expect(reports.templateData).toHaveBeenCalledWith(
@@ -356,6 +359,9 @@ describe('ReportsController', () => {
       'tenant-1',
       'preview-123',
       undefined,
+      undefined,
+      { sub: 'viewer-a' },
+      '127.0.0.1',
     );
   });
 
@@ -364,6 +370,7 @@ describe('ReportsController', () => {
       controller.templateHtmlPreview(
         { windowMs: 3600000, site: 'north', idempotencyKey: 'preview-123' } as any,
         'tenant-1',
+        { user: { sub: 'viewer-a' }, ip: '127.0.0.1' } as never,
       ),
     ).resolves.toEqual({ html: '<html></html>' });
     expect(reports.templateHtml).toHaveBeenCalledWith(
@@ -372,6 +379,8 @@ describe('ReportsController', () => {
       'tenant-1',
       'preview-123',
       undefined,
+      { sub: 'viewer-a' },
+      '127.0.0.1',
     );
   });
 

@@ -81,13 +81,19 @@ describe('ReportsService original artifact access', () => {
 });
 
 describe('ReportsService delivery proofs', () => {
+  const user = { sub: 'viewer-a', principalType: 'user' } as never;
+  const sourceIp = '127.0.0.1';
+  const createService = () => new ReportsService({ currentLocale: () => 'en' } as never, {
+    resolveAllowedCameraIds: jest.fn().mockResolvedValue(['registry-a']),
+    resolvePermissions: jest.fn().mockResolvedValue([]),
+  } as never);
   it('preserves browser prepare/commit and the same retry key through the existing template command', async () => {
     const send = jest.fn().mockReturnValue(of({ data: {}, html: '<html></html>' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
-    const service = new ReportsService({ currentLocale: () => 'en' } as never);
+    const service = createService();
     const selection = { phase: 'commit' as const, reportRunId: 'prepared-run', factIds: ['C-001', 'C-002'] };
     for (const browserSummary of [{ phase: 'prepare' as const }, selection]) {
-      await service.templateData(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', browserSummary);
+      await service.templateData(60_000, 'site-a', 'tenant-a', 'browser-report-001', 'UTC', browserSummary, user, sourceIp);
       expect(send).toHaveBeenLastCalledWith({ cmd: 'reports.template_data' }, expect.objectContaining({
         tenantId: 'tenant-a', idempotencyKey: 'browser-report-001', windowMs: 60_000, site: 'site-a',
         timezone: 'UTC', locale: 'en', browserSummary,
@@ -97,9 +103,9 @@ describe('ReportsService delivery proofs', () => {
   it('preserves the preview key through the internal template contract for data and HTML', async () => {
     const send = jest.fn().mockReturnValue(of({ data: {}, html: '<html></html>' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
-    const service = new ReportsService({ currentLocale: () => 'en' } as never);
-    await service.templateData(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York');
-    await service.templateHtml(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York');
+    const service = createService();
+    await service.templateData(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York', undefined, user, sourceIp);
+    await service.templateHtml(60_000, 'site-a', 'tenant-a', 'preview-report-123', 'America/New_York', user, sourceIp);
     for (const command of ['reports.template_data', 'reports.template_html']) {
       expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({
         tenantId: 'tenant-a', site: 'site-a', windowMs: 60_000, locale: 'en',
@@ -110,12 +116,12 @@ describe('ReportsService delivery proofs', () => {
   it('forwards the report retry key to the owner without generating a new key', async () => {
     const send = jest.fn().mockReturnValue(of({ reportId: 'report-1' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
-    const service = new ReportsService({ currentLocale: () => 'en' } as never);
+    const service = createService();
     await service.run('tenant-a', {
       idempotencyKey: 'retry-report-123',
       timezone: 'America/New_York',
       email: false,
-    });
+    }, user, sourceIp);
     expect(send).toHaveBeenCalledWith(
       { cmd: 'reports.run' },
       expect.objectContaining({
@@ -123,6 +129,17 @@ describe('ReportsService delivery proofs', () => {
         idempotencyKey: 'retry-report-123', timezone: 'America/New_York',
       }),
     );
+  });
+  it('forwards current authority through the legacy run and summary wrappers', async () => {
+    const send = jest.fn().mockReturnValue(of({ data: {} }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const service = createService();
+    await service.runFromGateway(60_000, 'site-a', 'tenant-a', false, undefined, undefined, undefined, user, sourceIp);
+    await service.summaryData(60_000, 'site-a', 'tenant-a', user, sourceIp);
+    for (const command of ['reports.run', 'reports.summary'])
+      expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({ generationScope: {
+        tenantId: 'tenant-a', principalId: 'viewer-a', allowedCameraIds: ['registry-a'], tenantWideAuthority: false,
+      } }));
   });
   beforeEach(() => {
     jest.clearAllMocks();

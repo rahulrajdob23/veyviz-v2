@@ -237,6 +237,8 @@ export class ReportsService {
     recipients?: string[],
     delivery?: ReportRunDeliveryPayload,
     context?: ReportRunContextPayload,
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
     return this.run(tenantId, {
       windowMs,
@@ -245,7 +247,7 @@ export class ReportsService {
       recipients,
       delivery,
       context,
-    });
+    }, user, sourceIp);
   }
 
   async summary(tenantId: string, input: ReportWindowPayload, user?: RequestUser, sourceIp?: string) {
@@ -272,8 +274,10 @@ export class ReportsService {
     windowMs: number | undefined,
     site: string | undefined,
     tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
-    return this.summary(tenantId, { windowMs, site });
+    return this.summary(tenantId, { windowMs, site }, user, sourceIp);
   }
 
   async buildTemplateData(tenantId: string, input: ReportPreviewPayload, user?: RequestUser, sourceIp?: string) {
