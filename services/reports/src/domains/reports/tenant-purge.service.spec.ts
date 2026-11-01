@@ -65,6 +65,7 @@ function buildService(seed: {
   reportSettings: FakeDoc[];
   reports: FakeDoc[];
   reportRuns: FakeDoc[];
+  report_generation_requests?: FakeDoc[];
   report_incident_projection_cursors?: FakeDoc[];
   report_incident_detections?: FakeDoc[];
   report_incident_mutations?: FakeDoc[];
@@ -81,6 +82,7 @@ function buildService(seed: {
   const connection = fakeConnection({
     reports: seed.reports,
     reportRuns: seed.reportRuns,
+    report_generation_requests: seed.report_generation_requests ?? [],
     report_incident_projection_cursors: seed.report_incident_projection_cursors ?? [],
     report_incident_detections: seed.report_incident_detections ?? [],
     report_incident_mutations: seed.report_incident_mutations ?? [],

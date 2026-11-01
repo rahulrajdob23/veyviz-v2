@@ -3303,7 +3303,7 @@ describe('cold background incident owner reader', () => {
     }
   });
   it('reuses a cold Alerts summary client across calls and the later projection reader', async () => {
-    const fixture=createReportsServiceFixture(); const service=fixture.service as any;
+    const fixture=createReportsServiceFixture({enableOwnerReads:true}); const service=fixture.service as any;
     service.alertsFactsClient=undefined;
     const client={send:jest.fn(()=>of({ok:true})),close:jest.fn()};
     const tls=jest.spyOn(service,'internalTlsOptions').mockReturnValue({rejectUnauthorized:true,minVersion:'TLSv1.2'});
