@@ -24,6 +24,9 @@ export class OperationsLedgerOutboxEventEntity {
   @Prop({ required: true, index: true })
   sourceService!: string;
 
+  @Prop({ enum: ['inbound', 'outbound'] })
+  direction?: 'inbound' | 'outbound';
+
   @Prop({ required: true, index: true })
   idempotencyKey!: string;
 

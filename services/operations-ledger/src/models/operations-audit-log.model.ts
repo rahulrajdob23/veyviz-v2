@@ -35,6 +35,9 @@ export class OperationsAuditLogEntity {
   @Prop({ type: Object })
   commandOutcome?: Record<string, unknown>;
 
+  @Prop({ type: Object })
+  evidenceRefs?: Record<string, string>;
+
   @Prop({ required: true, index: true })
   createdAt!: Date;
 }
