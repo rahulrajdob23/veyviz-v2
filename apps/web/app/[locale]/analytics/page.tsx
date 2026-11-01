@@ -146,7 +146,7 @@ class HttpStatusError extends Error {
 }
 
 function isForbiddenError(error: unknown): boolean {
-  return error instanceof HttpStatusError && error.status === 403;
+  return error instanceof HttpStatusError && (error.status === 401 || error.status === 403 || error.status === 409);
 }
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -203,6 +203,16 @@ type QueueBreachItem = {
 };
 
 type QueueBreachesData = {
+  quality?: {
+    status: 'available' | 'incomplete';
+    reason?: 'unclassified_incidents_present';
+    knownCountsOnly: boolean;
+    unclassifiedDetectionTotal: number;
+    unclassifiedIncidentTotal: number;
+    source: 'alerts.incidents.queue.v1';
+    revisionBasis: 'alerts.incidents.changes.page.v2';
+    throughRevision: number;
+  };
   total: number;
   detectionTotal: number;
   newTotal: number;
@@ -343,7 +353,7 @@ const DEFAULT_SECTION_VISIBILITY: AnalyticsSectionVisibility = {
 };
 
 /* ── Auth fetch helper ─────────────────────────────────────────────────── */
-async function fetchWithAuth<T>(path: string): Promise<T> {
+async function fetchWithAuth<T>(path: string, isCurrent: () => boolean): Promise<T> {
   const url = path.startsWith('http')
     ? path
     : path.startsWith('/api/')
@@ -355,7 +365,7 @@ async function fetchWithAuth<T>(path: string): Promise<T> {
     },
     cache: 'no-store',
   });
-  if (response.status === 401 && typeof window !== 'undefined') {
+  if (response.status === 401 && typeof window !== 'undefined' && isCurrent()) {
     void performLogout({ preserveTaxonomyDraft: true });
   }
   if (!response.ok) {
@@ -407,6 +417,7 @@ const addTrimmedQueryParam = (params: URLSearchParams, key: string, value: strin
 
 function normalizeQueueBreachesData(value: QueueBreachesData): QueueBreachesData {
   return {
+    ...(value.quality ? { quality: value.quality } : {}),
     total: Number.isFinite(value.total) ? value.total : 0,
     detectionTotal: Number.isFinite(value.detectionTotal) ? value.detectionTotal : 0,
     newTotal: Number.isFinite(value.newTotal) ? value.newTotal : 0,
@@ -712,6 +723,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   });
   const [queueBreaches, setQueueBreaches] = useState<QueueBreachesData>(EMPTY_QUEUE_BREACHES);
   const [queueBreachLoading, setQueueBreachLoading] = useState(false);
+  const [queueLoadedAt, setQueueLoadedAt] = useState<number | null>(null);
   const [queueBreachError, setQueueBreachError] = useState<string | null>(null);
   const [queueFilterDraft, setQueueFilterDraft] = useState<QueueBreachFilterState>(
     EMPTY_QUEUE_BREACH_FILTERS,
@@ -849,19 +861,34 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const lprSummaryLoading = lprStats.loading || lprVisitSummary.loading;
 
   const [sectionWarnings, setSectionWarnings] = useState<string[]>([]);
+  const sectionLoadedAt = useRef<Partial<Record<keyof AnalyticsSectionVisibility, number>>>({});
+  const dashboardScope = JSON.stringify([operatorFactsScope, operatorReadingPolicy(access), access?.tenant?.realm,
+    operatorFactsSiteId, agentIdForFilter, timeRange, fixedPeriod?.from, fixedPeriod?.to, allowedSections]);
+  const scopeRef = useRef(dashboardScope);
+  const [renderedScope, setRenderedScope] = useState<string | null>(null);
+  if (scopeRef.current !== dashboardScope) {
+    scopeRef.current = dashboardScope;
+    dashboardRefreshCursorRef.current.requestId++;
+    dashboardRefreshCursorRef.current.selectionKey = null;
+    queueRefreshCursorRef.current.requestId++;
+    conversionRefreshCursorRef.current.requestId++;
+    panelRefreshCursorRef.current.requestId++;
+  }
+
 
   // ─── Fetch dashboard data ─────────────────────────────────────────────
   const fetchDashboard = useCallback(async () => {
     if (accessLoading || !access) return;
     const refreshToken = beginAnalyticsRefresh(dashboardRefreshCursorRef.current, {
       agentId: agentIdForFilter,
-      range: `${timeRange}:${operatorFactsSiteId ?? 'all'}:${fixedPeriod?.from ?? ''}:${fixedPeriod?.to ?? ''}`,
+      range: dashboardScope,
     });
     setIsLoading(true);
     setError(null);
     setAccessDenied(false);
     setSectionWarnings([]);
     if (refreshToken.selectionChanged) {
+      sectionLoadedAt.current = {};
       // A value fetched for one floor or time range must never remain visible under another
       // selection. Empty values also make a failed refresh visibly unavailable instead of
       // presenting the previous selection as if it were the requested one.
@@ -893,15 +920,18 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       setSectionVisibility({
         ...allowedSections,
         infrastructure: false,
-        trends: false,
+        trends: allowedSections.trends,
         leaderboards: false,
         hotColdZones: false,
         directory: false,
         conversion: false,
       });
     } else {
-      setSectionVisibility(allowedSections);
+      setSectionVisibility((current) => Object.fromEntries(Object.entries(current).map(
+        ([key, value]) => [key, value && allowedSections[key as keyof AnalyticsSectionVisibility]],
+      )) as AnalyticsSectionVisibility);
     }
+    setRenderedScope(dashboardScope);
     try {
       if (!hasAnyPrimaryAnalyticsAccess) {
         setAccessDenied(true);
@@ -920,30 +950,41 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       incidentParams.set('to', String(incidentRange.to));
       const incidentQs = `?${incidentParams.toString()}`;
 
-      // Use allSettled so one failing endpoint doesn't crash the whole tab
-      const [globalRes, infraRes, leaderRes, hotColdRes, directoryRes] =
-        await Promise.allSettled([
-          allowedSections.globalKpis
-            ? fetchWithAuth<GlobalKpis>(`/api/analytics/global-kpis${qs}`)
-            : Promise.resolve(null),
-          allowedSections.infrastructure
-            ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`)
-            : Promise.resolve(null),
-          allowedSections.leaderboards
-            ? fetchWithAuth<Leaderboards>(`/api/analytics/leaderboards${qs}`)
-            : Promise.resolve(null),
-          allowedSections.hotColdZones
-            ? fetchWithAuth<HotColdData>(`/api/analytics/hot-cold-zones${qs}`)
-            : Promise.resolve(null),
-          allowedSections.directory
-            ? fetchWithAuth<DirectoryData>(`/api/analytics/directory${qs}`)
-            : Promise.resolve(null),
-        ]);
-      if (!isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) {
-        return;
-      }
-      const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
-      const sectionErrors: string[] = [];
+      const run = async <T,>(key: keyof AnalyticsSectionVisibility, promise: Promise<T | null>,
+        apply: (result: PromiseSettledResult<T | null>) => void) => {
+        const [result] = await Promise.allSettled([promise]);
+        if (!isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) return;
+        if (result.status === 'rejected' && result.reason instanceof HttpStatusError && result.reason.status === 401) {
+          dashboardRefreshCursorRef.current.requestId++;
+          setAccessDenied(true);
+          setIsLoading(false);
+          return;
+        }
+        if (result.status === 'rejected' && !isForbiddenError(result.reason) && sectionLoadedAt.current[key]) {
+          const labels = { globalKpis: t('sections.globalKpis'), infrastructure: t('sections.infrastructure'),
+            leaderboards: t('sections.leaderboards'), hotColdZones: t('sections.hotColdZones'), directory: t('sections.directory') };
+          const label = labels[key as keyof typeof labels];
+          setSectionWarnings((current) => [...current, `${label} (${t('errors.lastLoaded', {
+            time: new Date(sectionLoadedAt.current[key]!).toLocaleString(locale),
+          })})`]);
+          return;
+        }
+        if (result.status === 'fulfilled' && result.value) sectionLoadedAt.current[key] = Date.now();
+        if (result.status === 'rejected' && isForbiddenError(result.reason)) {
+          delete sectionLoadedAt.current[key];
+          if (key === 'globalKpis') setGlobalKpis({ directAreaReadings: { configured: null, available: null, unavailable: null,
+            stores: { configured: null, available: null, unavailable: null }, commonAreas: { configured: null, available: null, unavailable: null } } });
+          if (key === 'infrastructure') setInfrastructure({ floors: 0, stores: 0, storesPerFloor: 0, alertsByFloor: [], alertsByZone: [] });
+          if (key === 'leaderboards') setLeaderboards({ topStores: [], directAreaReadings: [], topPassages: [], topDwell: [] });
+          if (key === 'hotColdZones') setHotColdZones({ hot: null, cold: null });
+          if (key === 'directory') { setDirectoryData({ stores: [], passages: [], perimeters: [] }); setConversionData([]); }
+        }
+        apply(result);
+      };
+      await Promise.all([
+        run('globalKpis', allowedSections.globalKpis ? fetchWithAuth<GlobalKpis>(`/api/analytics/global-kpis${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (globalRes) => {
+          const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
+          const sectionErrors: string[] = [];
       if (!allowedSections.globalKpis) {
         nextVisibility.globalKpis = false;
       } else if (globalRes.status === 'fulfilled' && globalRes.value) {
@@ -962,6 +1003,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         });
         sectionErrors.push(t('sections.globalKpis'));
       }
+          setSectionVisibility((current) => ({ ...current, globalKpis: nextVisibility.globalKpis }));
+          if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
+        }),
+        run('infrastructure', allowedSections.infrastructure ? fetchWithAuth<Infrastructure>(`/api/analytics/infrastructure${incidentQs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (infraRes) => {
+          const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
+          const sectionErrors: string[] = [];
       if (!allowedSections.infrastructure) {
         nextVisibility.infrastructure = false;
       } else if (infraRes.status === 'fulfilled' && infraRes.value) {
@@ -986,7 +1033,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         });
         sectionErrors.push(t('sections.infrastructure'));
       }
-
+          setSectionVisibility((current) => ({ ...current, infrastructure: nextVisibility.infrastructure }));
+          if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
+        }),
+        run('leaderboards', allowedSections.leaderboards ? fetchWithAuth<Leaderboards>(`/api/analytics/leaderboards${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (leaderRes) => {
+          const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
+          const sectionErrors: string[] = [];
       if (!allowedSections.leaderboards) {
         nextVisibility.leaderboards = false;
       } else if (leaderRes.status === 'fulfilled' && leaderRes.value) {
@@ -1009,6 +1061,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         });
         sectionErrors.push(t('sections.leaderboards'));
       }
+          setSectionVisibility((current) => ({ ...current, leaderboards: nextVisibility.leaderboards }));
+          if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
+        }),
+        run('hotColdZones', allowedSections.hotColdZones ? fetchWithAuth<HotColdData>(`/api/analytics/hot-cold-zones${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (hotColdRes) => {
+          const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
+          const sectionErrors: string[] = [];
       if (!allowedSections.hotColdZones) {
         nextVisibility.hotColdZones = false;
       } else if (hotColdRes.status === 'fulfilled' && hotColdRes.value) {
@@ -1024,7 +1082,12 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         setHotColdZones({ hot: null, cold: null });
         sectionErrors.push(t('sections.hotColdZones'));
       }
-
+          setSectionVisibility((current) => ({ ...current, hotColdZones: nextVisibility.hotColdZones }));
+          if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
+        }),
+        run('directory', allowedSections.directory ? fetchWithAuth<DirectoryData>(`/api/analytics/directory${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (directoryRes) => {
+          const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
+          const sectionErrors: string[] = [];
       if (!allowedSections.directory) {
         nextVisibility.directory = false;
         nextVisibility.conversion = false;
@@ -1047,15 +1110,10 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
         setConversionData([]);
         sectionErrors.push(t('sections.directory'));
       }
-
-      // Surface partial failures in UI (non-blocking yellow banner)
-      setSectionVisibility(nextVisibility);
-      if (!Object.values(nextVisibility).some(Boolean)) {
-        setAccessDenied(true);
-        setSectionWarnings([]);
-        return;
-      }
-      setSectionWarnings(sectionErrors);
+          setSectionVisibility((current) => ({ ...current, directory: nextVisibility.directory, conversion: nextVisibility.conversion }));
+          if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
+        })
+      ]);
     } catch (err) {
       if (!isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) {
         return;
@@ -1086,35 +1144,39 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     t,
     locale,
     timeRange,
+    dashboardScope,
   ]);
 
   const fetchQueueBreaches = useCallback(async () => {
     if (accessLoading || !access || !allowedSections.infrastructure) {
       return;
     }
-    const token = beginAnalyticsRefresh(queueRefreshCursorRef.current, { range: queueBreachesQuery });
-    if (token.selectionChanged) setQueueBreaches(EMPTY_QUEUE_BREACHES);
+    const token = beginAnalyticsRefresh(queueRefreshCursorRef.current, { range: `${dashboardScope}:${queueBreachesQuery}` });
+    if (token.selectionChanged) { setQueueBreaches(EMPTY_QUEUE_BREACHES); setQueueLoadedAt(null); }
     setQueueBreachLoading(true);
     setQueueBreachError(null);
     try {
       const suffix = queueBreachesQuery ? `?${queueBreachesQuery}` : '';
       const response = await fetchWithAuth<QueueBreachesData>(
         `/api/analytics/queue-breaches${suffix}`,
+        () => isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token),
       );
       if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) {
         setQueueBreaches(normalizeQueueBreachesData(response));
+        setQueueLoadedAt(Date.now());
       }
     } catch (queueError) {
       if (!isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) return;
       if (isForbiddenError(queueError)) {
         setQueueBreaches(EMPTY_QUEUE_BREACHES);
+        setQueueLoadedAt(null);
         return;
       }
       setQueueBreachError(t('errors.queue'));
     } finally {
       if (isCurrentAnalyticsRefresh(queueRefreshCursorRef.current, token)) setQueueBreachLoading(false);
     }
-  }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery, t]);
+  }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery, t, dashboardScope]);
 
   // Reset the conversion selectors AND their data when the floor changes: a perimeter id from
   // the previous floor is still a valid-looking id, so the chart would keep querying it and
@@ -1185,7 +1247,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     let refreshing = false;
     let pendingRefresh = false;
     const refresh = async () => {
-      if (disposed) return;
+      if (disposed || document.visibilityState !== 'visible') return;
       if (refreshing) {
         pendingRefresh = true;
         return;
@@ -1200,7 +1262,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       }
     };
     const queueRefresh = () => {
-      if (disposed) return;
+      if (disposed || document.visibilityState !== 'visible') return;
       pendingRefresh = true;
       if (refreshing || refreshTimer) return;
       // Coalesce camera notices into complete snapshots instead of one REST fanout per measurement.
@@ -1222,7 +1284,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       socket.onmessage = (event) => {
         try {
           const notice = JSON.parse(String(event.data));
-          if (notice.kind === 'analytics_update' && typeof notice.cameraId === 'string' && notice.cameraId.trim()) {
+          if (notice.kind === 'analytics_update' && typeof notice.cameraId === 'string' &&
+              cameras.some((camera) => camera.id === notice.cameraId && (!agentIdForFilter || camera.agentId === agentIdForFilter))) {
             queueRefresh();
           }
         } catch { /* ignore invalid notices */ }
@@ -1246,13 +1309,13 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       socket?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, refetchTrends, refetchOperatorFacts]);
+  }, [accessLoading, canReadAnalyticsMeasurements, canUseAnalyticsRealtime, refetchTrends, refetchOperatorFacts, cameras, agentIdForFilter]);
 
   // ─── Fetch conversion data ─────────────────────────────────────────────
   useEffect(() => {
     const refreshToken = beginAnalyticsRefresh(conversionRefreshCursorRef.current, {
       agentId: `${compareSource ?? 'none'}:${compareTarget ?? 'none'}`,
-      range: timeRange,
+      range: `${dashboardScope}:${timeRange}`,
     });
     if (
       !allowedSections.conversion ||
@@ -1268,6 +1331,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       try {
         const resp = await fetchWithAuth<{ data: ConversionPoint[] }>(
           `/api/analytics/conversion?sourceId=${encodeURIComponent(compareSource)}&targetId=${encodeURIComponent(compareTarget)}&range=${timeRange.toLowerCase()}`,
+          () => isCurrentAnalyticsRefresh(conversionRefreshCursorRef.current, refreshToken),
         );
         if (!isCurrentAnalyticsRefresh(conversionRefreshCursorRef.current, refreshToken)) {
           return;
@@ -1294,13 +1358,14 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
     compareTarget,
     sectionVisibility.conversion,
     timeRange,
+    dashboardScope,
   ]);
 
   // ─── Fetch slide-over panel data ──────────────────────────────────────
   useEffect(() => {
     const refreshToken = beginAnalyticsRefresh(panelRefreshCursorRef.current, {
       agentId: selectedEntity ? JSON.stringify([selectedSiteId, selectedEntity.type, selectedEntity.id, selectedEntity.cameraId]) : 'closed',
-      range: drillDownRange,
+      range: `${dashboardScope}:${drillDownRange}`,
     });
     const invalidate = () => { panelRefreshCursorRef.current.requestId += 1; };
     setPanelTrendData([]);
@@ -1329,6 +1394,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       refreshToken,
       () => fetchWithAuth<{ trendData: PanelPoint[]; patternData: PatternPoint[] }>(
         `/api/analytics/units/${encodeURIComponent(unitId)}/history?range=${drillDownRange.toLowerCase()}&type=${selectedType}`,
+        () => isCurrentAnalyticsRefresh(panelRefreshCursorRef.current, refreshToken),
       ),
       { success: (resp) => {
         setPanelTrendData(asArray<PanelPoint>((resp as { trendData?: unknown }).trendData));
@@ -1346,7 +1412,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       }, finally: () => setIsPanelLoading(false) },
     );
     return invalidate;
-  }, [allowedSections.history, selectedEntity, drillDownRange, selectedSiteId]);
+  }, [allowedSections.history, selectedEntity, drillDownRange, selectedSiteId, dashboardScope]);
 
   // ─── Selectors for Conversion Engine ──────────────────────────────────
   const passageOptions = useMemo(
@@ -1413,6 +1479,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const floorLabel = (floor: string) => (floor === 'All Floors' ? t('filters.allFloors') : floor);
 
   // ─── Render ────────────────────────────────────────────────────────────
+  if (accessLoading || !access || renderedScope !== dashboardScope) return null;
   if (accessDenied) {
     return (
       <MenuRouteGate menuId="analytics">
@@ -1765,6 +1832,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                     <p className="text-muted-foreground mt-1 text-xs">
                       {analyticsCopy.queue.description}
                     </p>
+                    {queueBreaches.quality && (queueBreaches.quality.status !== 'available' || queueBreaches.quality.knownCountsOnly !== false) && (
+                      <p className="mt-1 text-xs text-amber-700 dark:text-amber-300" role="status">{t('queue.knownCountsOnly')}</p>
+                    )}
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[520px] xl:grid-cols-4">
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
@@ -1772,9 +1842,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         {t('queue.total')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.total.toLocaleString()}
+                        {queueBreachLoading ? '...' : queueLoadedAt === null ? analyticsCopy.common.unavailable : queueBreaches.total.toLocaleString()}
                       </div>
-                      {!queueBreachLoading && (
+                      {!queueBreachLoading && queueLoadedAt !== null && (
                         <div className="text-muted-foreground mt-1 text-[10px]">
                           {t('queue.newAndOngoing', {
                             newCount: queueBreaches.newTotal,
@@ -1788,7 +1858,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         {t('queue.detections')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.detectionTotal.toLocaleString()}
+                        {queueBreachLoading ? '...' : queueLoadedAt === null ? analyticsCopy.common.unavailable : queueBreaches.detectionTotal.toLocaleString()}
                       </div>
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
@@ -1796,7 +1866,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         {t('queue.cameras')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.byCamera.length}
+                        {queueBreachLoading ? '...' : queueLoadedAt === null ? analyticsCopy.common.unavailable : queueBreaches.byCamera.length}
                       </div>
                     </div>
                     <div className="border-border/60 bg-muted/20 rounded-lg border p-3">
@@ -1804,7 +1874,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                         {t('queue.rules')}
                       </div>
                       <div className="text-foreground mt-1 text-2xl font-semibold tabular-nums">
-                        {queueBreachLoading ? '...' : queueBreaches.byRule.length}
+                        {queueBreachLoading ? '...' : queueLoadedAt === null ? analyticsCopy.common.unavailable : queueBreaches.byRule.length}
                       </div>
                     </div>
                   </div>
@@ -1856,7 +1926,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                   </button>
                   {queueBreachError ? (
                     <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                      {queueBreachError}
+                      {queueBreachError}{queueLoadedAt !== null ? ` · ${t('errors.lastLoaded', { time: new Date(queueLoadedAt).toLocaleString(locale) })}` : ''}
                     </span>
                   ) : null}
                 </div>
@@ -1950,9 +2020,10 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                           </div>
                         </div>
                       ))}
-                      {queueBreaches.items.length === 0 && (
+                      {!queueBreachLoading && queueLoadedAt !== null && queueBreaches.items.length === 0 && (
                         <div className="text-muted-foreground px-3 py-8 text-center text-sm">
-                          {t('queue.empty')}
+                          {queueBreaches.quality && (queueBreaches.quality.status !== 'available' || queueBreaches.quality.knownCountsOnly !== false)
+                            ? t('queue.unknownAdditional') : t('queue.empty')}
                         </div>
                       )}
                     </div>

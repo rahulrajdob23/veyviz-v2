@@ -7,6 +7,7 @@ let mockRefs: { current: unknown }[] = [];
 let mockRefIndex = 0;
 let mockScope: string | null = 'demo:actor:session-a';
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
+jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
 jest.mock('react', () => ({
   useState: (initial: unknown) => {
     const index = mockStateIndex++;
@@ -35,11 +36,11 @@ const facts = {
   boundaries: [],
 };
 
-function render(siteId: string | null = 'site-a') {
+function render(siteId: string | null = 'site-a', policy = '') {
   mockStateIndex = 0;
   mockRefIndex = 0;
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return useOperatorFacts(siteId);
+  return useOperatorFacts(siteId, policy);
 }
 const response = (status = 200) => ({ ok: status === 200, status, json: async () => facts });
 
@@ -48,6 +49,7 @@ describe('useOperatorFacts retained readings', () => {
   beforeEach(() => {
     clearOperatorReadingSnapshots();
     mockStates = []; mockRefs = []; mockScope = 'demo:actor:session-a';
+    jest.mocked(require('@/lib/logout').performLogout).mockClear();
     global.fetch = jest.fn().mockResolvedValue(response()) as unknown as typeof fetch;
   });
   afterEach(() => { global.fetch = originalFetch; });
@@ -82,6 +84,25 @@ describe('useOperatorFacts retained readings', () => {
     resolve(response());
     await pending;
     expect(render().facts).toBeNull();
+  });
+
+  it('logs out for a current unauthorized response and clears the retained reading', async () => {
+    await render().refetch();
+    (global.fetch as jest.Mock).mockResolvedValueOnce(response(401));
+    await render().refetch();
+    expect(render().facts).toBeNull();
+    expect(require('@/lib/logout').performLogout).toHaveBeenCalledWith({ preserveTaxonomyDraft: true });
+  });
+
+  it.each(['session', 'site', 'policy'])('does not log out on a 401 from a stale %s scope', async (changed) => {
+    let resolve!: (value: unknown) => void;
+    (global.fetch as jest.Mock).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    const pending = render().refetch();
+    if (changed === 'session') mockScope = 'demo:actor:session-b';
+    render(changed === 'site' ? 'site-b' : 'site-a', changed === 'policy' ? 'new-policy' : '');
+    resolve(response(401));
+    await pending;
+    expect(require('@/lib/logout').performLogout).not.toHaveBeenCalled();
   });
 
   it('rejects an otherwise valid response from another site', async () => {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { performLogout } from '@/lib/logout';
 import { activateOperatorReadingScope, operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 import {
   OperatorFactsResponseError,
@@ -55,6 +56,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
           });
           if (controller.signal.aborted || !isCurrent()) return;
           if (!response.ok) {
+            if (response.status === 401) void performLogout({ preserveTaxonomyDraft: true });
             if (response.status >= 400 && response.status < 500) {
               setFacts(null); removeOperatorSnapshot(cacheKey); request.pending = false;
               request.denied = response.status === 401 || response.status === 403;

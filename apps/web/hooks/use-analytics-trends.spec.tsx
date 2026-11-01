@@ -8,6 +8,7 @@ jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [r
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 let mockScope: string | null = 'demo:actor:session-a';
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
+jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
 
 const payload = (entries: number) => ({ data: [], recordedActivity: {
   responseVersion: 'analytics.recorded-crossings.v1', status: 'available', tenantId: 'demo', siteId: 'site-a',
@@ -74,6 +75,16 @@ describe('Analytics owner history refresh', () => {
     await act(async () => root.unmount()); root = createRoot(host);
     (global.fetch as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
     await render(); expect(result.recordedActivity).toBeNull();
+  });
+
+  it('invalidates the session and clears retained readings on an unauthorized response', async () => {
+    const { performLogout } = jest.requireMock('@/lib/logout') as { performLogout: jest.Mock };
+    await render();
+    (global.fetch as jest.Mock).mockResolvedValueOnce(response(0, 401));
+    await act(async () => { await result.refetch(); });
+    expect(result.recordedActivity).toBeNull();
+    expect(result.denied).toBe(true);
+    expect(performLogout).toHaveBeenCalledWith({ preserveTaxonomyDraft: true });
   });
 
   it('rejects a late response after a session switch and hides another site or policy synchronously', async () => {

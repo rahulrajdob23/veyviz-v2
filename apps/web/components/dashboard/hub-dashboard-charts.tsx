@@ -135,13 +135,11 @@ export function OccupancyTrendChart({
         />
 
         <Area
-          type="monotone"
           dataKey="value"
           name={t('occupancy.title')}
-          stroke="hsl(var(--primary))"
-          strokeWidth={2}
-          fill="url(#areaGrad)"
-          dot={false}
+          stroke="none"
+          fill="none"
+          dot={{ r: 2, fill: 'hsl(var(--primary))' }}
           activeDot={ACTIVE_DOT}
           connectNulls={false}
           isAnimationActive={false}
@@ -223,12 +221,10 @@ export function PeopleCountTimelineChart({
           cursor={TOOLTIP_CURSOR}
         />
         <Area
-          type="monotone"
           dataKey="value"
-          stroke="hsl(var(--primary))"
-          strokeWidth={2}
-          fill={`url(#${gradientId})`}
-          dot={false}
+          stroke="none"
+          fill="none"
+          dot={{ r: 2, fill: 'hsl(var(--primary))' }}
           activeDot={ACTIVE_DOT}
           connectNulls={false}
           isAnimationActive={false}

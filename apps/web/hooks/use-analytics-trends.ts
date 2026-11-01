@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { performLogout } from '@/lib/logout';
 import { buildEntryFlowTrendData, type EntryFlowApiRow, type EntryFlowRange } from '@/lib/analytics-entry-flow';
 import { parseRecordedCrossingActivity, recordedEntryFlowPoints } from '@/lib/recorded-crossing-activity';
 import { activateOperatorReadingScope, operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
@@ -46,6 +47,7 @@ export function useAnalyticsTrends({ siteId, agentId, range, locale, tenantId, a
             });
             if (!isCurrent()) return;
             if (response.status === 401 || response.status === 403) {
+              if (response.status === 401) void performLogout({ preserveTaxonomyDraft: true });
               denied = true; pending = false; removeOperatorSnapshot(cacheKey);
               setState({ key, payload: null, loading: false, error: true, denied: true });
               return;
