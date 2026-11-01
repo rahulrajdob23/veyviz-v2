@@ -5,9 +5,14 @@ const source = readFileSync(path.join(__dirname, 'VideoCanvasOverlay.tsx'), 'utf
 describe('Drawing recovery integration source wiring', () => {
   it('loads calibration without automatically retrying a publication', () => {
     const start = source.indexOf('setPublicationPending(Boolean(readPendingCameraPublication(scope, calibrationRegistryId)))');
-    const end = source.indexOf('}, [calibrationRegistryId, sourceType, scope]);', start);
+    const end = source.indexOf('}, [calibrationRegistryId, sourceType, scope,', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
     const load = source.slice(start, end);
-    expect(load).toContain('getCameraCalibration(calibrationRegistryId)');
+    expect(load).toContain('getCameraCalibration(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal })');
+    expect(load).toContain('if (cancelled || !pwaCurrent()) return;');
+    expect(load).toContain('cancelled = true;');
+    expect(source).toContain('return () => pwaLifetime.controller.abort();');
     expect(load).not.toContain('publishCameraCalibration(');
     expect(load).not.toContain('saveCameraCalibrationDraft(');
     expect(load).not.toContain('clearPendingCameraPublication(');
