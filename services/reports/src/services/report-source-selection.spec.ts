@@ -9,7 +9,8 @@ type PrivateReaders={
   forecastHistoryReader?:ReportForecastHistoryReader;
 };
 const previousMode=process.env.REPORTS_INCIDENT_SOURCE_MODE;
-afterEach(()=>{if(previousMode===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previousMode;jest.restoreAllMocks();});
+const previousReadMode=process.env.REPORTS_INCIDENT_READ_MODE;
+afterEach(()=>{if(previousReadMode===undefined)delete process.env.REPORTS_INCIDENT_READ_MODE;else process.env.REPORTS_INCIDENT_READ_MODE=previousReadMode;if(previousMode===undefined)delete process.env.REPORTS_INCIDENT_SOURCE_MODE;else process.env.REPORTS_INCIDENT_SOURCE_MODE=previousMode;jest.restoreAllMocks();});
 describe('Reports incident source rollout and frozen retries',()=>{
   it.each(['legacy','shadow','owner'] as const)('reads exactly the sources requested by %s mode',async mode=>{
     process.env.REPORTS_INCIDENT_SOURCE_MODE=mode;
@@ -20,6 +21,18 @@ describe('Reports incident source rollout and frozen retries',()=>{
     expect(read.mock.calls.map(args=>args[6])).toEqual(mode==='shadow'?['legacy','owner']:[mode]);
     expect(result.sourceAudit).toMatchObject({mode,selected:mode==='owner'?'owner':'legacy',comparison:{status:mode==='shadow'?'equal':'not_requested'}});
   });
+  it('requests the tenant and reads the scoped cached cut only when explicitly enabled',async()=>{
+    process.env.REPORTS_INCIDENT_READ_MODE='cached';
+    const service=createReportsServiceFixture().service as unknown as PrivateReaders & {incidentProjection: unknown};
+    const {history}=reportForecastOwnerFixture();
+    const requestRefresh=jest.fn(async()=>undefined),readCachedFacts=jest.fn(async()=>history.facts),readFacts=jest.fn();
+    service.incidentProjection={requestRefresh,readCachedFacts,readFacts};
+    const result=await service.readIncidentFactsSource('tenant','site',['camera'],0,100,'UTC','owner');
+    expect(result).toBe(history.facts);expect(requestRefresh).toHaveBeenCalledWith('tenant');
+    expect(readCachedFacts).toHaveBeenCalledWith({tenantId:'tenant',siteId:'site',cameraIds:['camera'],from:0,to:100,timezone:'UTC'},expect.any(String),false);
+    expect(readFacts).not.toHaveBeenCalled();
+  });
+
   it('never reads legacy after owner failure',async()=>{
     process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';
     const readers=createReportsServiceFixture().service as unknown as PrivateReaders;
@@ -27,6 +40,18 @@ describe('Reports incident source rollout and frozen retries',()=>{
     await expect(readers.readIncidentFacts('tenant','site',[],0,1,'UTC')).rejects.toThrow('owner deadline exceeded');
     expect(read).toHaveBeenCalledTimes(1);expect(read.mock.calls[0][6]).toBe('owner');
   });
+  it('keeps a saved partial cached cut after the owner changes',async()=>{
+    process.env.REPORTS_INCIDENT_SOURCE_MODE='owner';process.env.REPORTS_INCIDENT_READ_MODE='cached';
+    const {service}=createReportsServiceFixture();const readers=service as unknown as PrivateReaders;
+    const {history}=reportForecastOwnerFixture();const partial=structuredClone(history.facts);
+    partial.completeness='partial';partial.reportSnapshot.completeness='partial';
+    const read=jest.spyOn(readers,'readIncidentFactsSource').mockResolvedValueOnce(partial).mockRejectedValue(new Error('owner changed'));
+    const context={tenantId:'tenant-1',site:'site-a',from:new Date(FIXED_FROM).toISOString(),to:new Date(FIXED_NOW).toISOString(),generatedAt:new Date(FIXED_NOW).toISOString(),timezone:'UTC',locale:'en' as const,reportRunId:'cached-cut-frozen'};
+    const first=await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context);
+    expect(await service.buildTemplateData(FIXED_NOW-FIXED_FROM,'site-a','tenant-1',undefined,context)).toEqual(first);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it('preserves a legacy saved run when rollout reverses and owner is unavailable',async()=>{
     process.env.REPORTS_INCIDENT_SOURCE_MODE='legacy';
     const {service}=createReportsServiceFixture();

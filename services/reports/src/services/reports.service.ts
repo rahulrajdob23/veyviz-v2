@@ -403,6 +403,12 @@ export class ReportsService implements OnModuleDestroy {
     });
     if (source==='owner') {
       if(!this.incidentProjection)throw new Error('Owner incident projection is unavailable; source fallback is disabled');
+      if (process.env.REPORTS_INCIDENT_READ_MODE === 'cached') {
+        await this.incidentProjection.requestRefresh(tenantId);
+        return this.incidentProjection.readCachedFacts(
+          { tenantId, siteId: site, cameraIds, from, to, timezone }, new Date().toISOString(), restrictCameraScope,
+        );
+      }
       return this.incidentProjection.readFacts(
         { tenantId, siteId: site, cameraIds, from, to, timezone },
         new Date().toISOString(),
