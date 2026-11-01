@@ -1,4 +1,5 @@
 import { AnalyticsCoreController } from './analytics-core.controller';
+import { transportFixture } from '../../measurement-stream/measurement-stream.fixture';
 
 describe('AnalyticsCoreController dashboard read-model ownership', () => {
   it('routes authenticated internal machine authority to the exact owner and rejects extra authority fields', async () => {
@@ -63,5 +64,30 @@ describe('AnalyticsCoreController dashboard read-model ownership', () => {
     expect(typeof queueBreaches).toBe('function');
     expect(queueBreaches?.call(controller, payload)).toEqual({ total: 1, openTotal: 1 });
     expect(analyticsService.analyticsQueueBreaches).toHaveBeenCalledWith(payload);
+  });
+});
+
+
+describe('durable measurement command authority', () => {
+  it('requires the exact current owner fence and internal authentication without a legacy fallback', async () => {
+    const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'durable-test-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const { frame, fence } = transportFixture('camera-a');
+    const outcome = { version: 1, disposition: 'retry', code: 'commit_unconfirmed' };
+    const owner = { submitDurable: jest.fn().mockResolvedValue(outcome), submit: jest.fn() };
+    const controller = new AnalyticsCoreController({} as never, undefined, owner as never);
+    const request = { tenantId: fence.tenantId, publisherId: fence.publisherId, body: frame,
+      assignmentAuthority: fence, internalToken: 'durable-test-token' };
+    try {
+      await expect(controller.submitDurableMeasurementFrame(request)).resolves.toEqual(outcome);
+      expect(owner.submitDurable).toHaveBeenCalledWith(fence.tenantId, fence.publisherId, frame, fence);
+      for (const invalid of [{ ...request, assignmentAuthority: undefined }, { ...request, internalToken: 'wrong' },
+        { ...request, claimedAuthority: fence }]) expect(() => controller.submitDurableMeasurementFrame(invalid)).toThrow();
+      expect(owner.submitDurable).toHaveBeenCalledTimes(1);
+      expect(owner.submit).not.toHaveBeenCalled();
+    } finally {
+      if (prior === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = prior;
+      if (priorFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = priorFile;
+    }
   });
 });

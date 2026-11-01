@@ -450,3 +450,52 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
     expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
   });
 });
+
+
+describe('batch camera authority before any owner effect', () => {
+  const item = (registryId: string) => ({
+    frame: { schemaVersion: 2, eventId: 'event-' + registryId, sourceInstanceId: 'source-a', sequence: 1,
+      occurredAt: '2026-11-02T00:00:00.000Z', emittedAt: '2026-11-02T00:00:00.000Z', registryId,
+      calibrationVersion: 1, projectionSeq: 1, deliveryMode: 'live', observations: [{ geometryId: 'geometry',
+        measurementBindingId: 'binding', bindingRevisionId: 'revision', bindingHash: 'sha256:' + 'a'.repeat(64),
+        objectClass: 'person', measurementKind: 'occupancy', occupancy: 0 }] },
+    workClaim: { version: 1, assignmentId: 'assignment', workGeneration: 1, installationRef: 'install',
+      sessionEpoch: 1, sourceInstanceId: 'source-a' },
+  });
+  const request = (items: unknown[]) => Object.defineProperty({ headers: {}, user: { sub: 'worker', tenantId: 'tenant-a',
+    principalType: 'client', authnMethod: 'service-client-mtls', permissions: ['topology.ai_rule_measurements.ingest'] },
+    body: { version: 1, items } }, 'path', { get: () => '/api/topology/measurement-frames/v2/batch' });
+  const context = (req: unknown) => ({ switchToHttp: () => ({ getRequest: () => req }) });
+  it('checks every distinct valid camera with current permissions even when request path is a non-enumerable getter', async () => {
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['topology.ai_rule_measurements.ingest']),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a', 'camera-b']) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    await expect(guard.canActivate(context(request([item('camera-a'), { invalid: true }, item('camera-a'), item('camera-b')])) as never)).resolves.toBe(true);
+    expect(resolver.resolvePermissions.mock.calls.map(call => call[3].cameraId)).toEqual(['camera-a', 'camera-b']);
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    resolver.resolveAllowedCameraIds.mockResolvedValue(['camera-a']);
+    await expect(guard.canActivate(context(request([item('camera-a'), item('camera-b')])) as never)).rejects.toThrow();
+  });
+  it('does not substitute token permissions, internal token or a forged ingress marker for current mTLS camera authority', async () => {
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue([]), resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never), req = request([item('camera-a')]);
+    await expect(guard.canActivate(context(req) as never)).rejects.toThrow();
+    req.user.authnMethod = 'bearer';
+    Object.assign(req.headers, { 'x-machine-ingress-kind': 'service-client', 'x-internal-token': 'token' });
+    resolver.resolvePermissions.mockClear();
+    await expect(guard.canActivate(context(req) as never)).rejects.toThrow();
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+  });
+  it('stops admission after its bounded deadline without starting a later camera read', async () => {
+    jest.useFakeTimers();
+    const resolver = { resolvePermissions: jest.fn(() => new Promise<string[]>(() => {})), resolveAllowedCameraIds: jest.fn() };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    try {
+      const result = guard.canActivate(context(request([item('camera-a'), item('camera-b')])) as never);
+      const assertion = expect(result).rejects.toThrow('Batch camera authority unavailable');
+      await jest.advanceTimersByTimeAsync(5000); await assertion;
+      expect(resolver.resolvePermissions).toHaveBeenCalledTimes(1);
+      expect(resolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    } finally { jest.useRealTimers(); }
+  });
+});

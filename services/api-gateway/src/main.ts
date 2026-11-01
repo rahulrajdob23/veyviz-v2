@@ -1,3 +1,4 @@
+import { createMeasurementBatchBodyParser } from './common/measurement-batch-body-parser';
 import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -118,6 +119,7 @@ async function bootstrap() {
 
   const bodyLimit = process.env.API_BODY_LIMIT ?? '20mb';
   app.use(createSdpBodyParser());
+  app.use(createMeasurementBatchBodyParser());
   app.use(bodyParser.json({ limit: bodyLimit }));
   app.use(bodyParser.urlencoded({ limit: bodyLimit, extended: true }));
   app.use(createMobileAuthRateLimitMiddleware());

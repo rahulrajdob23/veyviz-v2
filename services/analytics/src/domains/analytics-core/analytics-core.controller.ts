@@ -42,6 +42,14 @@ export class AnalyticsCoreController {
     if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
     return payload.assignmentAuthority?this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority):this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
   }
+  @MessagePattern({cmd:MEASUREMENT_V2_INGEST_COMMANDS.submitFrameDurable})
+  @UseFilters(HttpRpcExceptionFilter)
+  submitDurableMeasurementFrame(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics durable measurement frame');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement ingress owner is unavailable');
+    return this.measurementV2.submitDurable(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority);
+  }
   @MessagePattern({cmd:'analytics.measurement-work.fence.install.v1'})
   @UseFilters(HttpRpcExceptionFilter)
   installMeasurementWork(@Payload() input:unknown){

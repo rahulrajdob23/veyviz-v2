@@ -1,17 +1,21 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { performance } from 'node:perf_hooks';
 import { expandPermissionAliases } from './permission-aliases';
 import {
   PermissionsResolverService,
   type PermissionResolveContext,
 } from './permissions-resolver.service';
 import type { RequestUser } from './types';
+import { MeasurementFrameBatchSchema, MeasurementFrameBatchItemSchema } from '../api/topology/measurement-frame-batch';
 
 type HeaderValue = string | string[] | undefined;
 
@@ -54,6 +58,34 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       throw new ForbiddenException('media ingest permission mapping not found');
     }
 
+    if ((req.path ?? '').toLowerCase().replace(/\/+$/, '').endsWith('/api/topology/measurement-frames/v2/batch')) {
+      if (req.user.authnMethod !== 'service-client-mtls') throw new ForbiddenException('Measurement batches require current machine authentication');
+      const batch = MeasurementFrameBatchSchema.safeParse(req.body);
+      if (!batch.success) throw new BadRequestException('Invalid measurement batch');
+      const frames = batch.data.items.flatMap(item => {
+        const parsed = MeasurementFrameBatchItemSchema.safeParse(item);
+        return parsed.success ? [parsed.data.frame] : [];
+      });
+      const cameras = new Set<string>();
+      const deadline = performance.now() + 5000;
+      for (const frame of frames) {
+        if (cameras.has(frame.registryId)) continue;
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) throw new ServiceUnavailableException('Batch camera authority unavailable');
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          this.assertPermissionForRequest({ ...req, path: req.path, body: frame }, requiredPermission, true),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new ServiceUnavailableException('Batch camera authority unavailable')), remaining); }),
+        ]).finally(() => { if (timer) clearTimeout(timer); });
+        cameras.add(frame.registryId);
+      }
+      if (!cameras.size) await this.assertPermissionForRequest(req, requiredPermission, true);
+    } else await this.assertPermissionForRequest(req, requiredPermission);
+    return true;
+  }
+
+  private async assertPermissionForRequest(req: Request & { user?: RequestUser }, requiredPermission: string, freshOnly = false) {
+    if (!req.user) throw new UnauthorizedException('service client principal required');
     const permissionContext = this.resolvePermissionContext(req);
     const resolvedPermissions =
       await this.permissionsResolver.resolvePermissions(
@@ -63,7 +95,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
         permissionContext,
       );
     const expandedPermissions = expandPermissionAliases([
-      ...(req.user.permissions ?? []),
+      ...(freshOnly ? [] : req.user.permissions ?? []),
       ...resolvedPermissions,
     ]);
     if (!expandedPermissions.has(requiredPermission)) {
@@ -75,7 +107,6 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       permissionContext,
     );
 
-    return true;
   }
 
   private hasTrustedServiceClientIngress(
@@ -110,7 +141,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private resolvePermissionByPath(path: string | undefined): string | null {
-    const normalized = (path ?? '').toLowerCase();
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     if (normalized.endsWith('/api/media/alerts')) return 'alerts.ingest.write';
     if (normalized.endsWith('/api/media/alerts/upload-url')) {
       return 'alerts.ingest.write';
@@ -127,6 +158,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     if (
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     ) {
       return 'topology.ai_rule_measurements.ingest';
@@ -135,10 +167,11 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private isServiceClientOnlyPath(path: string | undefined): boolean {
-    const normalized = (path ?? '').toLowerCase();
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return (
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
@@ -164,11 +197,12 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private shouldResolveCameraContext(path: string | undefined): boolean {
-    const normalized = (path ?? '').toLowerCase();
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return (
       normalized.endsWith('/api/lpr/recognitions') ||
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
@@ -203,10 +237,11 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private shouldEnforceAllowedCameraScope(path: string | undefined): boolean {
-    const normalized = (path ?? '').toLowerCase();
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return (
       normalized.endsWith('/api/lpr/recognitions') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
