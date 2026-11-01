@@ -28,6 +28,9 @@ export class OperationsLedgerSettingsEntity {
     evidenceKinds: Record<string, string[]>;
   };
 
+  @Prop()
+  taskPolicyFence?: number;
+
   @Prop({ required: true })
   updatedBy!: string;
 }

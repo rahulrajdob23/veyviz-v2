@@ -73,12 +73,18 @@ describe('accountable ledger decisions', () => {
     expect(f.receipts).toHaveLength(5);
   });
 
-  it('emits one overdue fact for a due assignment cycle across catch-up runs', async () => {
+  function dueFixture() {
     let event: any = { tenantId: 'tenant', id: 'event', cameraId: 'camera', version: 1,
-      task: { state: 'accepted', cycleId: 'assign-command', dueAt: new Date(0) } };
+      task: { state: 'accepted', cycleId: 'assign-command', dueAt: new Date(0), policyRevision: 'approved' } };
     const session = { withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()), endSession: jest.fn() };
     const db = { startSession: jest.fn(async () => session) };
     const outboxModel = { db, create: jest.fn(async (_rows: any[], _options: any) => undefined) };
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    let settings: any = { enabled: true, taskPolicy: { revision: 'approved', attendanceDueMs: 60000,
+      transitionRoles: Object.fromEntries(actions.map(action => [action, ['supervisor']])),
+      evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) } };
+    const settingsModel = { db, findOne: jest.fn(() => ({ session() { return this; }, lean() { return this; }, exec: async () => settings })),
+      updateOne: jest.fn(async (_filter: any, _update: any, _options: any) => ({ matchedCount: 1 })) };
     const eventModel = {
       db,
       find: jest.fn(() => ({ sort() { return this; }, limit() { return this; }, lean() { return this; }, exec: async () => event.task.overdueAt ? [] : [event] })),
@@ -88,10 +94,40 @@ describe('accountable ledger decisions', () => {
       } })),
     };
     const service = Object.create(OperationsLedgerDomainService.prototype) as any;
-    Object.assign(service, { eventModel, outboxModel, getSettingsOrThrow: jest.fn() });
-    expect(await service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 1, emitted: 1 });
-    expect(await service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 0, emitted: 0 });
-    expect(outboxModel.create).toHaveBeenCalledTimes(1);
-    expect(outboxModel.create.mock.calls[0][0][0]).toMatchObject({ direction: 'outbound', eventType: 'operations.ledger.action.overdue.v1', envelope: { taskCycleId: 'assign-command' } });
+    Object.assign(service, { eventModel, outboxModel, settingsModel });
+    return { service, eventModel, outboxModel, settingsModel, session, setSettings: (value: any) => { settings = value; }, getSettings: () => settings };
+  }
+
+  it('fences the policy in the transaction and emits once across catch-up runs', async () => {
+    const f = dueFixture();
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 1, emitted: 1 });
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 0, emitted: 0 });
+    expect(f.settingsModel.updateOne).toHaveBeenCalledWith({ tenantId: 'tenant', enabled: true, 'taskPolicy.revision': 'approved' }, { $inc: { taskPolicyFence: 1 } }, { session: f.session });
+    expect(f.outboxModel.create).toHaveBeenCalledTimes(1);
+    expect(f.outboxModel.create.mock.calls[0][0][0]).toMatchObject({ direction: 'outbound', eventType: 'operations.ledger.action.overdue.v1', envelope: { taskCycleId: 'assign-command' } });
+  });
+
+  it('skips absent or invalid policy before selecting tasks', async () => {
+    const f = dueFixture();
+    f.setSettings({ enabled: true });
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' });
+    f.setSettings({ enabled: true, taskPolicy: { revision: ' ' } });
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' });
+    expect(f.eventModel.find).not.toHaveBeenCalled();
+    expect(f.outboxModel.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['removed', 'changed', 'fence mismatch'])('does not mutate a due task when policy is %s after selection', async scenario => {
+    const f = dueFixture();
+    f.eventModel.find.mockImplementationOnce(() => ({ sort() { return this; }, limit() { return this; }, lean() { return this; }, exec: async () => {
+      const row = { tenantId: 'tenant', id: 'event', cameraId: 'camera', version: 1, task: { state: 'accepted', cycleId: 'assign-command', dueAt: new Date(0), policyRevision: 'approved' } };
+      if (scenario === 'removed') f.setSettings({ enabled: true });
+      if (scenario === 'changed') f.setSettings({ ...f.getSettings(), taskPolicy: { ...f.getSettings().taskPolicy, revision: 'new' } });
+      if (scenario === 'fence mismatch') f.settingsModel.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+      return [row];
+    } }));
+    expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 1, emitted: 0, skipReason: 'policy_changed' });
+    expect(f.eventModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.outboxModel.create).not.toHaveBeenCalled();
   });
 });

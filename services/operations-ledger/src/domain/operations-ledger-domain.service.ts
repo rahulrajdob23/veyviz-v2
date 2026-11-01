@@ -1347,7 +1347,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         (input.afterTenantId !== undefined && (typeof input.afterTenantId !== 'string' || !input.afterTenantId.trim()))) {
       throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
     }
-    const filter: Record<string, unknown> = { enabled: true };
+    const filter: Record<string, unknown> = { enabled: true, 'taskPolicy.revision': { $type: 'string', $regex: /^(?=.{1,200}$).*\S.*$/ } };
     if (input.afterTenantId) filter.tenantId = { $gt: input.afterTenantId };
     const rows = await this.settingsModel.find(filter).select({ tenantId: 1 }).sort({ tenantId: 1 }).limit(input.limit).lean().exec();
     return rows.map(row => row.tenantId);
@@ -1355,12 +1355,21 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   async runDueTasks(input: { tenantId: string; limit: number }) {
     if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
-    await this.getSettingsOrThrow(input.tenantId);
-    if (this.eventModel.db !== this.outboxModel.db) throw new Error('ledger_models_require_same_mongo_connection');
+    const validPolicy = (settings: OperationsLedgerSettingsEntity | null) => {
+      const policy = settings?.taskPolicy;
+      return settings?.enabled === true && typeof policy?.revision === 'string' && policy.revision.trim().length > 0 && policy.revision.length <= 200 &&
+        Number.isSafeInteger(policy.attendanceDueMs) && policy.attendanceDueMs > 0 &&
+        ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].every(action =>
+          Array.isArray(policy.transitionRoles?.[action]) && Array.isArray(policy.evidenceKinds?.[action]));
+    };
+    const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
+    if (!validPolicy(settings)) return { scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' };
+    if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const now = new Date();
     const due = await this.eventModel.find({ tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
       'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } }).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).lean().exec();
     let emitted = 0;
+    let policyChanged = false;
     for (const candidate of due) {
       const cycleId = candidate.task?.cycleId;
       if (typeof cycleId !== 'string' || !cycleId) continue;
@@ -1368,6 +1377,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const session = await this.eventModel.db.startSession();
       try {
         const changed = await session.withTransaction(async () => {
+          const current = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
+          const revision = candidate.task?.policyRevision;
+          if (!validPolicy(current) || typeof revision !== 'string' || current?.taskPolicy?.revision !== revision) return 'policy_changed';
+          const fence = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': revision },
+            { $inc: { taskPolicyFence: 1 } }, { session });
+          if (fence.matchedCount !== 1) return 'policy_changed';
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version,
             'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
           { $set: { 'task.overdueAt': now }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
@@ -1379,10 +1394,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
               taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
-        if (changed) emitted += 1;
+        if (changed === true) emitted += 1;
+        if (changed === 'policy_changed') policyChanged = true;
       } finally { await session.endSession(); }
     }
-    return { scanned: due.length, emitted };
+    return { scanned: due.length, emitted, ...(policyChanged ? { skipReason: 'policy_changed' } : {}) };
   }
 
   async recordLprVisitDecision(input: LprVisitDecisionInput) {
