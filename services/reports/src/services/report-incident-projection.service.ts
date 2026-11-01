@@ -541,8 +541,24 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     if (version !== SOURCE_CONTRACT_VERSION) throw new Error('Alerts incident owner contract is unknown or incompatible');
   }
 
-  private async readProjection(scope: IncidentScope, restrictCameraScope: boolean, bounded = false) {
+  async captureFixedCut<T>(scope: IncidentScope, expectedRevision: number,
+    persist: (session: ClientSession, cut: { scope: IncidentScope; ownerRevision: number;
+      baselineRevision: number; capturedAt?: string; events: ReportIncidentMetricEvent[] }) => Promise<T>): Promise<T> {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || scope.to <= scope.from) {
+      throw new Error('Invalid fixed report watermark or scope');
+    }
+    const normalized = { ...scope, timezone: normalizeTimezone(scope.timezone) };
     return this.withTransaction(async (session) => {
+      const snapshot = await this.readProjection(normalized, true, true, session, expectedRevision);
+      if (!snapshot.baselineComplete) throw new Error('Fixed report watermark baseline is incomplete');
+      return persist(session, { scope: normalized, ownerRevision: snapshot.ownerRevision,
+        baselineRevision: snapshot.baselineRevision, capturedAt: snapshot.capturedAt, events: snapshot.events });
+    });
+  }
+
+  private async readProjection(scope: IncidentScope, restrictCameraScope: boolean, bounded = false,
+    existingSession?: ClientSession, expectedRevision?: number) {
+    const read = async (session: ClientSession) => {
       const cursor = await this.cursorModel
         .findOne({ tenantId: scope.tenantId })
         .session(session)
@@ -550,6 +566,9 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         .exec();
       if (!cursor?.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired) {
         throw new Error('Reports incident projection is not synchronized');
+      }
+      if (expectedRevision !== undefined && cursor.ownerRevision !== expectedRevision) {
+        throw new Error(cursor.ownerRevision > expectedRevision ? 'watermark_unavailable' : 'watermark_pending');
       }
       const match: Record<string, unknown> = {
         tenantId: scope.tenantId,
@@ -609,7 +628,8 @@ export class ReportIncidentProjectionService implements OnModuleInit {
         bucketRevision: bucketCursor?.sourceRevision ?? -1,
         bucketContractVersion: bucketCursor?.sourceContractVersion,
       };
-    });
+    };
+    return existingSession ? read(existingSession) : this.withTransaction(read);
   }
 
   private async applyBucketDelta(

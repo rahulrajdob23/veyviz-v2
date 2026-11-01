@@ -495,6 +495,22 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   expect(h.buckets.rows).toEqual(bucketRowsBeforeReplay);
 });
 
+it('captures only authorized facts at the exact fixed revision in the persistence transaction', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 7,
+    baselineRevision: 4, baselineComplete: true, resetRequired: false,
+    sourceContractVersion: 'alerts.incidents.changes.page.v2', snapshotCapturedAt: '2026-10-01T11:00:00.000Z' });
+  h.detections.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ...before },
+    { tenantId: 'tenant-a', generationId: 'generation-1', ...before, sourceEventId: 'hidden', cameraId: 'hidden' });
+  const persist = jest.fn(async (_session, cut) => cut);
+  const cut = await h.service.captureFixedCut(recoveryScope, 7, persist);
+  expect(cut).toMatchObject({ ownerRevision: 7, baselineRevision: 4, events: [{ sourceEventId: 'det-1' }] });
+  expect(persist).toHaveBeenCalledTimes(1);
+  await expect(h.service.captureFixedCut(recoveryScope, 6, persist)).rejects.toThrow('watermark_unavailable');
+  await expect(h.service.captureFixedCut(recoveryScope, 8, persist)).rejects.toThrow('watermark_pending');
+  expect(persist).toHaveBeenCalledTimes(1);
+});
+
 it('reads an indexed cached cut as partial with its real as-of and authorized camera scope', async () => {
   const h = harness();
   h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 7,
