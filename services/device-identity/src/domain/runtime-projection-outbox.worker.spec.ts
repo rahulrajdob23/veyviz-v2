@@ -129,7 +129,7 @@ test('failed delivery records a bounded retry and succeeds on the next drain', a
     listPendingMeasurementWork: async () => [],
     claimRuntimeProjectionEvents: async () => {
       drain += 1;
-      return drain === 1 || drain === 3 ? [failedEvent] : [];
+      return drain === 1 || drain === 2 ? [failedEvent] : [];
     },
     markRuntimeProjectionDelivered: async (value: unknown) => void delivered.push(value),
     markRuntimeProjectionFailed: async (...args: unknown[]) => void failures.push(args),
@@ -153,6 +153,7 @@ test('failed delivery records a bounded retry and succeeds on the next drain', a
   await worker.drainOnce();
   await worker.drainOnce();
 
+  assert.equal(drain, 2);
   assert.equal(failures.length, 1);
   assert.equal(failures[0][1], 4_000);
   assert.equal(failures[0][2], 'runtime owner unavailable');
