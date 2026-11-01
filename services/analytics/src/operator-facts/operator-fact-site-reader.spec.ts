@@ -131,6 +131,22 @@ function setup(owner = authority(), clock = now) {
 }
 
 describe('OperatorFactSiteReader', () => {
+  it('reuses only the supplied history-request owner snapshot and skips unrelated area reads',async()=>{
+    const s=setup();
+    const ownerSnapshot=await s.readAuthority();s.readAuthority.mockClear();
+    const result=await s.reader.current(target,undefined,{ownerSnapshot,includeAreas:false});
+    expect(result.areas).toEqual([]);expect(result.boundaries).toHaveLength(1);
+    expect(s.readDirect).not.toHaveBeenCalled();expect(s.readAuthority).not.toHaveBeenCalled();
+    await s.reader.current(target);
+    expect(s.readAuthority).toHaveBeenCalledTimes(1);expect(s.readDirect).toHaveBeenCalledTimes(1);
+  });
+  it('validates a reused history-request snapshot before any counting read',async()=>{
+    const s=setup();const ownerSnapshot=await s.readAuthority();
+    ownerSnapshot.authority={...ownerSnapshot.authority,tenantId:'foreign'};
+    await expect(s.reader.current(target,undefined,{ownerSnapshot,includeAreas:false}))
+      .rejects.toThrow('mismatched customer or site');
+    expect(s.readDirect).not.toHaveBeenCalled();expect(s.totals).not.toHaveBeenCalled();
+  });
   it('creates coverage per current request and reuses an explicit history request reader', async () => {
     const s = setup();
     const firstRead = jest.fn(s.readCoverage.getMockImplementation()!);

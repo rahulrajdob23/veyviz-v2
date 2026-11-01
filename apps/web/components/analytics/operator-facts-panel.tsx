@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
 import { factDisplayValue } from '@/lib/operator-facts';
+import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
+import type { EntryFlowRange } from '@/lib/analytics-entry-flow';
+import { operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 
 type Props = {
   siteId: string | null;
@@ -14,6 +17,11 @@ type Props = {
   loading: boolean;
   error: string | null;
   className?: string;
+  recordedActivity?: RecordedCrossingActivity | null;
+  recordedRange?: EntryFlowRange;
+  expectedTenantId?: string;
+  readingScope?: string | null;
+  accessPolicy?: string | null;
 };
 
 function unavailableSiteEstimate(facts: OperatorSiteFacts): OperatorFact {
@@ -88,17 +96,46 @@ function InlineValue({ fact, testId, delayed = false }: { fact: OperatorFact; te
   );
 }
 
-function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boolean }) {
+function RecordedCounts({ activity, range = 'Day' }: { activity: Extract<RecordedCrossingActivity, { status: 'available' }>; range?: EntryFlowRange }) {
+  const locale = useLocale();
+  const t = useTranslations('analytics.operatorFacts');
+  return <div data-testid="recorded-crossing-counts">
+    <dt className="text-muted-foreground">{t(range === 'Day' ? 'recordedToday' : 'recordedPeriod')}</dt>
+    <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
+      <span className="font-semibold tabular-nums" data-testid="recorded-crossing-entries">{new Intl.NumberFormat(locale).format(activity.entries)}</span>
+      <span>{t('entered')}</span><span aria-hidden>·</span>
+      <span className="font-semibold tabular-nums" data-testid="recorded-crossing-exits">{new Intl.NumberFormat(locale).format(activity.exits)}</span><span>{t('exited')}</span>
+    </dd>
+    <dd>
+    {activity.coverage === 'partial' ? <p className="text-muted-foreground mt-1" data-testid="recorded-crossing-partial">{t('recordedPartial')}</p> : null}
+    <p className="text-muted-foreground mt-1 text-xs">{t('recordedThrough', { value: new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: activity.timezone,
+    }).format(new Date(activity.observedAt)) })}</p>
+    </dd>
+  </div>;
+}
+
+function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy }: {
+  facts: OperatorSiteFacts; delayed: boolean; recordedActivity?: RecordedCrossingActivity | null; recordedRange?: EntryFlowRange;
+  readingScope?: string | null; accessPolicy?: string | null;
+}) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const searchId = useId();
   const areaId = useId();
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState('');
   const areas = facts.areas.filter((fact) =>
     fact.tenantId === facts.tenantId && fact.metric === 'area_people_count' &&
     fact.scope.kind === 'named_area',
   );
+  const selectionCacheKey = JSON.stringify(['operator-area-selection', facts.siteId]);
+  const selectionEpoch = operatorReadingEpoch();
+  const retainedSelection = readOperatorSnapshot<string>(readingScope ?? null, accessPolicy ?? null, selectionCacheKey);
+  const [selectedId, setSelectedId] = useState(areas.some((fact) => fact.scope.id === retainedSelection) ? retainedSelection! : '');
+  const selectArea = (id: string) => {
+    setSelectedId(id);
+    if (readingScope) writeOperatorSnapshot(readingScope, accessPolicy ?? null, selectionCacheKey, id, selectionEpoch);
+  };
   const matches = areas.filter((fact) => fact.scope.label.toLocaleLowerCase(locale)
     .includes(search.trim().toLocaleLowerCase(locale)));
   const options = matches.slice(0, 50);
@@ -110,10 +147,18 @@ function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boo
   );
   const boundary = siteBoundaries.length === 1 ? siteBoundaries[0] : null;
   const estimate = boundary?.mallOccupancyEstimate ?? unavailableSiteEstimate(facts);
+  const recorded = recordedActivity?.status === 'available' && recordedActivity.siteId === facts.siteId &&
+    recordedActivity.tenantId === facts.tenantId ? recordedActivity : null;
+  const exactDay = boundary?.businessDayTotals.entries.status === 'available' &&
+    boundary.businessDayTotals.exits.status === 'available' &&
+    boundary.businessDayTotals.entries.quality.state === 'good' && boundary.businessDayTotals.exits.quality.state === 'good';
 
   useEffect(() => {
-    if (selectedId && !selectedArea) setSelectedId('');
-  }, [selectedId, selectedArea]);
+    if (selectedId && !selectedArea) {
+      setSelectedId('');
+      removeOperatorSnapshot(selectionCacheKey);
+    }
+  }, [selectedId, selectedArea, selectionCacheKey]);
 
   return (
     <div className="mt-4 space-y-4">
@@ -145,7 +190,7 @@ function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boo
                 <span>{t('exited')}</span>
               </dd>
             </div>
-            <div>
+            {recorded && !exactDay ? <RecordedCounts activity={recorded} range={recordedRange} /> : <div>
               <dt className="text-muted-foreground">{t('reportingDayTotals')}</dt>
               <dd className="text-foreground mt-1 flex flex-wrap gap-1.5">
                 <InlineValue fact={boundary.businessDayTotals.entries}
@@ -155,9 +200,9 @@ function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boo
                   testId={`boundary-fact-${boundary.boundarySetId}-day-exits`} delayed={delayed} />
                 <span>{t('exited')}</span>
               </dd>
-            </div>
+            </div>}
           </dl>
-        ) : null}
+        ) : recorded ? <dl className="mt-4 text-xs"><RecordedCounts activity={recorded} range={recordedRange} /></dl> : null}
       </article>
 
       <div className="border-border rounded-lg border p-4" data-testid="area-counts-selector">
@@ -173,7 +218,7 @@ function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boo
             </div>
             <div>
               <label htmlFor={areaId} className="text-foreground mb-1 block text-xs font-medium">{t('selectArea')}</label>
-              <Select value={selectedId} onValueChange={setSelectedId} disabled={!options.length}
+              <Select value={selectedId} onValueChange={selectArea} disabled={!options.length}
                 dir={locale.toLowerCase().startsWith('ar') ? 'rtl' : 'ltr'}>
                 <SelectTrigger id={areaId} aria-describedby={`${areaId}-results`}>
                   <SelectValue placeholder={t('chooseArea')}>{selectedArea?.scope.label}</SelectValue>
@@ -219,7 +264,7 @@ function SiteCounts({ facts, delayed }: { facts: OperatorSiteFacts; delayed: boo
   );
 }
 
-export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '' }: Props) {
+export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', recordedActivity, recordedRange, expectedTenantId, readingScope, accessPolicy }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const isRtl = locale.toLowerCase().startsWith('ar');
@@ -290,8 +335,14 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
           <strong>{t('unavailable')}.</strong> {t('safeFallback')}
         </div>
       ) : (
-        <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId])} facts={facts} delayed={delayed} />
+        <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId])} facts={facts} delayed={delayed}
+          recordedActivity={recordedActivity} recordedRange={recordedRange} readingScope={readingScope} accessPolicy={accessPolicy} />
       )}
+      {!facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
+        <dl className="border-border mt-4 rounded-lg border p-4 text-xs">
+          <RecordedCounts activity={recordedActivity} range={recordedRange} />
+        </dl>
+      ) : null}
     </section>
   );
 }

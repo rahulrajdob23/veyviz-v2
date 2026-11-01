@@ -156,17 +156,45 @@ function setup(limits = LIMITS) {
 }
 
 describe('bounded observation receipt verification', () => {
-  it('verifies positive receipts and zero absence in batches of100 with no per-row lookup', async () => {
+  it.each([
+    [500, [500]],
+    [501, [501]],
+    [1001, [1000, 1]],
+  ])('verifies %i positive/zero observations in bounded batches of1000 with no per-row lookup', async (count, batches) => {
     const {ledger,fake}=setup();
-    const inputs=Array.from({length:251},(_,index)=>event({sourceEventId:`bulk-${index}`,entryDelta:index%3===0?0:1}));
+    const inputs=Array.from({length:count as number},(_,index)=>event({sourceEventId:`bulk-${index}`,entryDelta:index%3===0?0:1}));
     for(const input of inputs)if(input.entryDelta)await ledger.accept(ACCESS,input);
     fake.findOne.mockClear();fake.find.mockClear();
     await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).resolves.toBe(true);
-    expect(fake.findOne).not.toHaveBeenCalled();expect(fake.find).toHaveBeenCalledTimes(3);
-    expect(fake.find.mock.calls.map(([filter])=>(filter._id as {$in:string[]}).$in.length)).toEqual([100,100,51]);
+    expect(fake.findOne).not.toHaveBeenCalled();expect(fake.find).toHaveBeenCalledTimes((batches as number[]).length);
+    expect(fake.find.mock.calls.map(([filter])=>(filter._id as {$in:string[]}).$in.length)).toEqual(batches);
     for(const [filter,options]of fake.find.mock.calls){
       expect(filter.tenantId).toBe(ACCESS.tenantId);
       expect(options).toMatchObject({readConcern:{level:'majority'},readPreference:'primary',maxTimeMS:LIMITS.queryTimeoutMs});
+    }
+  });
+
+  it.each([500,1000])('preserves missing, tampered and zero-conflict proof across the%i-observation boundary and prevalidates foreign scope', async boundaryIndex => {
+    const {ledger,documents,fake}=setup();
+    const inputs=Array.from({length:boundaryIndex+2},(_,index)=>event({sourceEventId:`edge-${index}`,entryDelta:index===boundaryIndex+1?0:1}));
+    for(const input of inputs)if(input.entryDelta)await ledger.accept(ACCESS,input);
+    const boundary=[...documents.values()].find(row=>row.sourceEventId===inputs[boundaryIndex].sourceEventId)!;
+    documents.delete(boundary._id);
+    await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).resolves.toBe(false);
+    documents.set(boundary._id,boundary);
+    const digest=boundary.contentDigest;boundary.contentDigest='f'.repeat(64);
+    await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).rejects.toMatchObject({code:'content_conflict'});
+    boundary.contentDigest=digest;
+    const tenant=boundary.tenantId;boundary.tenantId='foreign-tenant';
+    await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).resolves.toBe(false);
+    boundary.tenantId=tenant;
+    await ledger.accept(ACCESS,{...inputs[boundaryIndex+1],entryDelta:1});
+    await expect(ledger.verifyObservationReceipts(ACCESS,inputs)).rejects.toMatchObject({code:'content_conflict'});
+    for(const invalid of [{tenantId:'foreign-tenant'},{producerGeneration:'foreign-generation'}]){
+      fake.find.mockClear();
+      const changed=inputs.map((input,index)=>index===boundaryIndex?{...input,...invalid}:input);
+      await expect(ledger.verifyObservationReceipts(ACCESS,changed)).rejects.toMatchObject({code:'forbidden'});
+      expect(fake.find).not.toHaveBeenCalled();
     }
   });
 

@@ -65,16 +65,23 @@ describe('MongoOperatorFactDataOwner', () => {
       measurementKind: 'occupancy', objectClass: 'person', intent: 'count_zone',
       enabled: true, currentAnalyticsEnabled: true, historyAnalyticsEnabled: true,
       value: 0, occurredAt: Date.parse('2026-09-06T01:30:55.000Z') };
-    const readCurrentAnalytics = jest.fn().mockResolvedValue([row]);
-    const owner = MongoDirectAreaFactOwner.fromConnection(s.connection, 'veyviz_prod_analytics', 2000, { readCurrentAnalytics });
-    return { ...s, owner, row, target, readCurrentAnalytics };
+    const readLastRecordedAnalytics = jest.fn().mockResolvedValue([row]);
+    const owner = MongoDirectAreaFactOwner.fromConnection(s.connection, 'veyviz_prod_analytics', 2000, { readLastRecordedAnalytics });
+    return { ...s, owner, row, target, readLastRecordedAnalytics };
   }
 
   it('reads the exact approved canonical binding and preserves zero without consulting legacy data', async () => {
     const s = v2Setup();
     await expect(s.owner.direct.read(s.target)).resolves.toMatchObject({ value: 0,
       methodVersion: 'analytics.measurement-v2.direct-area.v1', observedAt: '2026-09-06T01:30:55.000Z' });
-    expect(s.readCurrentAnalytics).toHaveBeenCalledWith('tenant-a', ['food-camera']);
+    expect(s.readLastRecordedAnalytics).toHaveBeenCalledWith('tenant-a', ['food-camera']);
+    expect(s.perimeterFindOne).not.toHaveBeenCalled();
+  });
+
+  it.each([0,300])('preserves last-recorded %s, stale quality and its exact time without using legacy data',async value=>{
+    const s=v2Setup();Object.assign(s.row,{value,quality:'stale'});
+    await expect(s.owner.direct.read(s.target)).resolves.toMatchObject({value,quality:'stale',
+      observedAt:'2026-09-06T01:30:55.000Z',methodVersion:'analytics.measurement-v2.direct-area.v1'});
     expect(s.perimeterFindOne).not.toHaveBeenCalled();
   });
 
@@ -85,7 +92,7 @@ describe('MongoOperatorFactDataOwner', () => {
     { enabled: false }, { currentAnalyticsEnabled: false }, { value: null },
     { occurredAt: Date.parse('2026-09-06T01:29:00.000Z') },
   ])('never falls back to legacy for unavailable or mismatched V2 evidence %j', async patch => {
-    const s = v2Setup(); Object.assign(s.row, patch);
+    const s = v2Setup(); Object.assign(s.row, {quality:'stale'}, patch);
     await expect(s.owner.direct.read(s.target)).resolves.toBeNull();
     expect(s.perimeterFindOne).not.toHaveBeenCalled();
   });
@@ -93,10 +100,10 @@ describe('MongoOperatorFactDataOwner', () => {
   it('rejects ambiguous V2 evidence and shares only in-flight reads, never stale cached readings', async () => {
     const s = v2Setup();
     await Promise.all([s.owner.direct.read(s.target), s.owner.direct.read(s.target)]);
-    expect(s.readCurrentAnalytics).toHaveBeenCalledTimes(1);
-    s.readCurrentAnalytics.mockResolvedValue([s.row, { ...s.row }]);
+    expect(s.readLastRecordedAnalytics).toHaveBeenCalledTimes(1);
+    s.readLastRecordedAnalytics.mockResolvedValue([s.row, { ...s.row }]);
     await expect(s.owner.direct.read(s.target)).resolves.toBeNull();
-    expect(s.readCurrentAnalytics).toHaveBeenCalledTimes(2);
+    expect(s.readLastRecordedAnalytics).toHaveBeenCalledTimes(2);
   });
 
   it('resolves a derived geometry through its applied calibration instead of a legacy row id', async () => {

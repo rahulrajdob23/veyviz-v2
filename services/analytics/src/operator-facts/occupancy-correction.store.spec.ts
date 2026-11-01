@@ -19,7 +19,7 @@ function setup() {
     }),
     find: jest.fn((query: any) => {
       let selected = [...rows.values()].filter((row) => matches(row, query));
-      const cursor = { sort: jest.fn(() => { selected.sort((a, b) => a._id.localeCompare(b._id));return cursor; }),
+      const cursor: { sort: jest.Mock; limit: jest.Mock; toArray: jest.Mock } = { sort: jest.fn(() => { selected.sort((a, b) => a._id.localeCompare(b._id));return cursor; }),
         limit: jest.fn((limit: number) => { selected = selected.slice(0, limit);return cursor; }),
         toArray: jest.fn(async () => selected) };
       return cursor;

@@ -84,6 +84,8 @@ export class CrossingCoverageOwner {
     if (cutoffs.some(cutoff => cutoff === null)) return null;
     const through = (cutoffs as string[]).reduce((minimum, cutoff) => cutoff < minimum ? cutoff : minimum);
     if (through <= request.fromInclusive || through > request.toExclusive) return null;
+    // Equal cutoffs already carry each source's proof for this exact common interval.
+    if (cutoffs.every(cutoff => cutoff === through)) return through;
     // The common interval still needs each source's actual range totals and receipts.
     return await this.read({ ...request, toExclusive: through }) ? through : null;
   }

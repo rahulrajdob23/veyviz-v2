@@ -89,8 +89,10 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
-  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
-    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
+  coverage.contiguousThrough = jest.fn(async (range) => {
+    const through = range.toExclusive < cutoff ? range.toExclusive : cutoff;
+    return await coverage.read({ ...range, toExclusive: through }) ? through : null;
+  });
   const requestCoverage = { latest: coverage.latest, read: coverage.read, times: coverage.times, contiguousThrough: coverage.contiguousThrough };
   const forRead = jest.fn().mockReturnValue(requestCoverage);
   coverage.forRead = forRead;
@@ -116,7 +118,9 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
   });
   expect(result.current).toEqual(current);
   expect(forRead).toHaveBeenCalledTimes(1);
-  expect(currentReader.current).toHaveBeenCalledWith({ tenantId: 'tenant', siteId: 'site' }, requestCoverage);
+  expect(currentReader.current).toHaveBeenCalledWith({ tenantId: 'tenant', siteId: 'site' }, requestCoverage,
+    {ownerSnapshot:expect.objectContaining({authority:expect.objectContaining({tenantId:'tenant',siteId:'site'})}),includeAreas:false});
+  expect(configurationOwner.read).toHaveBeenCalledTimes(1);
   expect(result.points).toEqual([
     { observedAt: start, value: 10 },
     { observedAt: eventAt, value: 12 },
@@ -184,6 +188,15 @@ it('folds simultaneous crossings through a zero heartbeat with correction or Top
       })
     ).points,
   ).toEqual(result.points);
+  (currentReader.current as jest.Mock).mockResolvedValue({
+    boundaries: [{boundarySetId:'exterior',mallOccupancyEstimate:{...current,
+      quality:{state:'stale',reason:'crossing_coverage_stale'}}}],
+  });
+  const retained=await reader.read({tenantId:'tenant',siteId:'site',from:start,
+    to:'2026-09-25T10:00:20.000Z',limit:10});
+  expect(retained.current).toMatchObject({status:'available',value:current.value,
+    observedAt:current.observedAt,quality:{state:'stale'}});
+  expect(retained.points).toEqual(result.points);
   (currentReader.current as jest.Mock).mockResolvedValue({
     boundaries: [
       {
@@ -415,8 +428,10 @@ it('reconstructs a bounded recent window after an older approved baseline and da
     latest: jest.fn().mockResolvedValue(cutoff),
     read: jest.fn().mockResolvedValue({ completeThrough: cutoff }),
   } as unknown as CrossingCoverageOwner;
-  coverage.contiguousThrough = jest.fn(async (range) => await coverage.read(range)
-    ? (range.toExclusive < cutoff ? range.toExclusive : cutoff) : null);
+  coverage.contiguousThrough = jest.fn(async (range) => {
+    const through = range.toExclusive < cutoff ? range.toExclusive : cutoff;
+    return await coverage.read({ ...range, toExclusive: through }) ? through : null;
+  });
   const totals = jest.fn().mockResolvedValue({
     acceptedEvents: 0,
     entryCrossings: 0,

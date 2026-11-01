@@ -56,8 +56,10 @@ export const DASHBOARD_MESSAGES = {
         reportDeliveryFailedDescription: 'The mail provider did not accept the report.',
       },
       occupancy: {
+        loading: 'Loading people count…',
+        observedAt: 'Updated {time}',
         past24Hours: 'Past 24 hours',
-        lastRecorded: 'Last recorded {time} · No recent updates',
+        lastRecorded: 'Last recorded {time}',
         title: 'Estimated people in this place',
         ofCapacity: '{percentage}% of {capacity}',
         awaitingDataTitle: 'Awaiting data',
@@ -369,8 +371,10 @@ export const DASHBOARD_MESSAGES = {
           '\u0644\u0645 \u064a\u0642\u0628\u0644 \u0645\u0632\u0648\u062f \u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u062a\u0642\u0631\u064a\u0631.',
       },
       occupancy: {
+        loading: 'جارٍ تحميل عدد الأشخاص…',
+        observedAt: 'تم التحديث {time}',
         past24Hours: 'آخر 24 ساعة',
-        lastRecorded: 'آخر قراءة {time} · لا توجد تحديثات حديثة',
+        lastRecorded: 'آخر قراءة {time}',
         title:
           '\u062a\u0642\u062f\u064a\u0631 \u0639\u062f\u062f \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u0643\u0627\u0646',
         ofCapacity: '{percentage}% \u0645\u0646 {capacity}',

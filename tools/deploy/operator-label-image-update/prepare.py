@@ -203,7 +203,7 @@ def prepare_scoped_runtime(config, output):
         assert control.reports_model_runtime(runtime), 'Exact Reports model runtime required.'
     control.validate_scoped_runtime(runtime, profile, repo)
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics or ai_intake else control.SCOPED_COMPLETE_NOT_AFTER)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.ANALYTICS_ONLY_RESERVE_SECONDS if analytics else control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.AI_INTAKE_COMPLETE_NOT_AFTER if ai_intake else control.SCOPED_COMPLETE_NOT_AFTER)
     guard = control.scoped_runtime_guard(profile)
     files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
     files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')
@@ -241,7 +241,10 @@ def prepare_scoped_runtime(config, output):
     source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + profile + '-' + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
     assert request['serviceAccount'] == control.SCOPED_STAGING_ACCOUNT
-    request.update(source=source, timeout='4800s', tags=[profile])
+    request.update(source=source, timeout='1080s' if analytics else '4800s', tags=[profile])
+    if analytics:
+        assert not request.setdefault('options', {}).get('pool'), 'Default runtime worker pool required'
+        request['options'].pop('machineType', None)
     request['steps'][0].update(id='verify-scoped-runtime-source', args=['/workspace/verify-source.py', sha(capsule), archive_sha])
     environment = [e for e in request['steps'][2].get('env', []) if not e.startswith('EXPECTED_CAPSULE_MANIFEST_SHA256=')] + ['EXPECTED_CAPSULE_MANIFEST_SHA256=' + sha(capsule)]
     request['steps'][3].update(id='guard-and-update-' + profile, args=['/workspace/guard-scoped-runtime.py'], env=environment)
@@ -503,7 +506,9 @@ def main(config, output):
             if '@' in match[0]['name']:
                 assert match[0]['name'].endswith('@' + image['toDigest'])
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=120 if workspace_mode else 90 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 180) and complete - issued >= datetime.timedelta(minutes=100 if workspace_mode and workspace['phase'] == 'owners' else 65 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 160)
+    analytics_web = web and control.analytics_web_images(runtime['images'])
+    assert not analytics_web or complete <= control.ANALYTICS_WEB_COMPLETE_NOT_AFTER
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and complete - issued <= datetime.timedelta(minutes=120 if workspace_mode else 90 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 180) and complete - issued >= datetime.timedelta(minutes=100 if workspace_mode and workspace['phase'] == 'owners' else 12 if analytics_web else 65 if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else 160)
     assert runtime['lease']['owner'] == 'Root' and runtime['lease']['exclusive'] is True and stamp(runtime['lease']['issuedAt']) == issued and stamp(runtime['lease']['expiresAt']) == stamp(runtime['expiresAt']) == complete
     assert runtime['providerEffectsAuthorized'] is False and runtime['sendAuthorized'] is False
     assert baseline['kind'] == 'actual-private-helm-baseline-read-v1' and baseline['revision'] == revision
@@ -632,7 +637,10 @@ def main(config, output):
         assert generation == 'ROOT_REQUIRED' or re.fullmatch('[0-9]+', generation)
     source = {'storageSource': {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/' + ('alerts-workspace-' + workspace['phase'] + '-' if workspace_mode else 'held-five-image-only-' if held_five else 'reports-owner-summary-image-only-' if owner_summary else 'jpeg-preview-repair-' if jpeg else 'setup-bundle-image-only-' if bundle else 'iam-image-only-' if iam else 'gateway-image-only-' if gateway else 'web-image-only-' if web else 'alerts-image-only-' if alerts else 'topology-image-only-' if topology else 'operator-label-image-only-') + archive_sha + '.tar.gz', 'generation': source_generation}}
     request = json.loads(prior_request_raw)
-    request.update(source=source, timeout=control.workspace_cloud_timeout(workspace) if workspace_mode else '4800s' if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else '9000s', tags=['alerts-workspace-' + workspace['phase'] if workspace_mode else 'held-five-image-only' if held_five else 'reports-owner-summary-image-only' if owner_summary else 'jpeg-preview-repair' if jpeg else 'setup-bundle-image-only' if bundle else 'iam-image-only' if iam else 'gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'topology-image-only' if topology else 'operator-label-image-only'])
+    request.update(source=source, timeout=control.workspace_cloud_timeout(workspace) if workspace_mode else '1080s' if analytics_web else '4800s' if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam else '9000s', tags=['alerts-workspace-' + workspace['phase'] if workspace_mode else 'held-five-image-only' if held_five else 'reports-owner-summary-image-only' if owner_summary else 'jpeg-preview-repair' if jpeg else 'setup-bundle-image-only' if bundle else 'iam-image-only' if iam else 'gateway-image-only' if gateway else 'web-image-only' if web else 'alerts-image-only' if alerts else 'topology-image-only' if topology else 'operator-label-image-only'])
+    if analytics_web:
+        assert not request.setdefault('options', {}).get('pool'), 'Default runtime worker pool required'
+        request['options'].pop('machineType', None)
     request['steps'][0]['id'] = 'verify-operator-label-image-source'
     request['steps'][0]['args'] = ['/workspace/verify-source.py', sha(capsule_raw), archive_sha]
     setup = request['steps'][2]
@@ -697,7 +705,7 @@ def main(config, output):
     if owner_summary or bundle or jpeg or gateway or web or alerts or topology or iam:
         for key in ['topologyRevision', 'ownerEffectReserveMinutes', 'consumerEffectReserveMinutes', 'ownerRevision', 'consumerRevision']:
             receipt.pop(key)
-        receipt.update(kind='held-five-image-only-preparation-v1' if held_five else 'reports-owner-summary-image-only-preparation-v1' if owner_summary else 'jpeg-preview-repair-preparation-v1' if jpeg else 'setup-bundle-image-only-preparation-v1' if bundle else 'iam-image-only-preparation-v1' if iam else 'gateway-image-only-preparation-v1' if gateway else 'alerts-image-only-preparation-v1' if alerts else 'topology-image-only-preparation-v1' if topology else 'web-image-only-preparation-v1', cloudBudgetSeconds=4800, effectReserveMinutes=65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'held-five' if held_five else 'reports-owner-summary' if owner_summary else 'jpeg' if jpeg else 'bundle' if bundle else 'iam' if iam else 'gateway' if gateway else 'alerts' if alerts else 'topology' if topology else 'web': 30})
+        receipt.update(kind='held-five-image-only-preparation-v1' if held_five else 'reports-owner-summary-image-only-preparation-v1' if owner_summary else 'jpeg-preview-repair-preparation-v1' if jpeg else 'setup-bundle-image-only-preparation-v1' if bundle else 'iam-image-only-preparation-v1' if iam else 'gateway-image-only-preparation-v1' if gateway else 'alerts-image-only-preparation-v1' if alerts else 'topology-image-only-preparation-v1' if topology else 'web-image-only-preparation-v1', cloudBudgetSeconds=1080 if analytics_web else 4800, effectReserveMinutes=12 if analytics_web else 65, targetRevision=revision + 1, phaseHelmTimeoutMinutes={'held-five' if held_five else 'reports-owner-summary' if owner_summary else 'jpeg' if jpeg else 'bundle' if bundle else 'iam' if iam else 'gateway' if gateway else 'alerts' if alerts else 'topology' if topology else 'web': 5 if analytics_web else 30})
     if workspace_mode:
         receipt.update(kind='alerts-workspace-' + workspace['phase'] + '-preparation-v1', cloudBudgetSeconds=int(control.workspace_cloud_timeout(workspace)[:-1]), effectReserveMinutes=100 if workspace['phase'] == 'owners' else 65, phaseHelmTimeoutMinutes={'indexes': 30, 'owners': 30} if workspace['phase'] == 'owners' else {'driver': 30})
     immutable(output / ('preparation' + phase), encoded(receipt))

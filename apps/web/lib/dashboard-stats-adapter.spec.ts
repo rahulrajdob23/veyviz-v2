@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 export {};
+import { clearOperatorReadingSnapshots } from './operator-reading-cache';
 let mockState: unknown;
 let mockRefs: { current: unknown }[] = [];
 let mockRefIndex = 0;
@@ -9,6 +10,7 @@ let mockEffect: (() => void | (() => void)) | undefined;
 let mockCleanup: (() => void) | undefined;
 
 jest.mock('react', () => ({
+  useCallback: (callback: unknown) => callback,
   useState: (initial: unknown) => {
     if (mockState === undefined) mockState = initial;
     return [
@@ -20,7 +22,7 @@ jest.mock('react', () => ({
     ];
   },
   useRef: (initial: unknown) => {
-    const index = mockRefIndex++ % 2;
+    const index = mockRefIndex++ % 3;
     return mockRefs[index] ??= { current: initial };
   },
   useEffect: (effect: () => void | (() => void)) => {
@@ -169,6 +171,7 @@ describe('dashboard stats adapter and stream', () => {
   const originalWebSocket = global.WebSocket;
 
   beforeEach(() => {
+    clearOperatorReadingSnapshots();
     jest.useFakeTimers();
     SocketMock.instances = [];
     mockScope = 'tenant:actor:session-a';
@@ -530,6 +533,108 @@ describe('dashboard stats adapter and stream', () => {
     expect(SocketMock.instances).toHaveLength(0);
     expect(mockState).toMatchObject({ status: 'unavailable', data: null, scope: mockScope });
     if (typeof cleanup === 'function') cleanup();
+  });
+
+  it('refreshes the selected history stream without clearing saved readings', async () => {
+    const { socket, state } = await mount('demo-lobby', 'site-estimate-history');
+    socket.emit(streamFrame(socket, 'snapshot.begin', 0, { snapshotId: 'saved', parts: 1 }));
+    socket.emit(streamFrame(socket, 'snapshot.part', 1, {
+      snapshotId: 'saved', parts: 1, index: 0, siteId: 'demo-lobby',
+      section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
+    }));
+    socket.emit(streamFrame(socket, 'snapshot.end', 2, { snapshotId: 'saved', parts: 1 }));
+    socket.emit(streamFrame(socket, 'caught_up', 3));
+    const saved = (mockState as { data: unknown }).data;
+    state.refetch();
+    expect(socket.closed).toBe(true);
+    expect(mockState).toMatchObject({ status: 'reconnecting', data: saved });
+    jest.advanceTimersByTime(3000);
+    await flush();
+    const replacement = SocketMock.instances.at(-1)!;
+    expect(replacement).not.toBe(socket);
+    replacement.open();
+    expect(JSON.parse(replacement.sent[0])).toMatchObject({
+      siteId: 'demo-lobby', sections: ['site-estimate-history'],
+    });
+    expect((mockState as { data: unknown }).data).toBe(saved);
+  });
+
+  it('restores the same authorized rolling history on route remount as last recorded, preserving zero and owner time', async () => {
+    const first = await mount('demo-lobby', 'site-estimate-history');
+    const saved = { ...estimatePayload, current: { ...currentEstimate, value: 0 },
+      points: [{ observedAt: currentEstimate.observedAt, value: 0 }] };
+    first.socket.emit(streamFrame(first.socket, 'snapshot.begin', 0, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.part', 1, {
+      snapshotId: 'saved', parts: 1, index: 0, siteId: 'demo-lobby',
+      section: 'site-estimate-history', sectionVersion: 1, payload: saved,
+    }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.end', 2, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'caught_up', 3));
+    if (typeof first.cleanup === 'function') first.cleanup();
+    for (let cycle = 0; cycle < 20; cycle++) {
+      const returned = await mount('demo-lobby', 'site-estimate-history');
+      expect(mockState).toMatchObject({ status: 'reconnecting', estimateExpired: true,
+        data: { siteEstimateHistory: { readAt: saved.readAt, current: { value: 0, observedAt: currentEstimate.observedAt }, points: saved.points } } });
+      if (typeof returned.cleanup === 'function') returned.cleanup();
+    }
+  });
+
+  it('evicts denied history so remount cannot restore an earlier authorized snapshot', async () => {
+    const first = await mount('demo-lobby', 'site-estimate-history');
+    first.socket.emit(streamFrame(first.socket, 'snapshot.begin', 0, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.part', 1, {
+      snapshotId: 'saved', parts: 1, index: 0, siteId: 'demo-lobby', section: 'site-estimate-history', sectionVersion: 1, payload: estimatePayload,
+    }));
+    first.socket.emit(streamFrame(first.socket, 'snapshot.end', 2, { snapshotId: 'saved', parts: 1 }));
+    first.socket.emit(streamFrame(first.socket, 'error', 3, { code: 'denied' }));
+    if (typeof first.cleanup === 'function') first.cleanup();
+    await mount('demo-lobby', 'site-estimate-history');
+    expect(mockState).toMatchObject({ data: null, status: 'connecting' });
+  });
+
+  it('ignores a superseded ticket and coalesces rapid manual refreshes', async () => {
+    let resolveOldTicket!: (response: unknown) => void;
+    let oldSignal: AbortSignal | null | undefined;
+    global.fetch = jest.fn()
+      .mockImplementationOnce((_input: unknown, init?: RequestInit) => {
+        oldSignal = init?.signal;
+        return new Promise((resolve) => { resolveOldTicket = resolve; });
+      })
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ ticket: 'replacement' }) });
+    mockState = undefined;
+    mockRefs = [];
+    mockRefIndex = 0;
+    const state = useDashboardStatsStream('demo-lobby');
+    mockCleanup = (mockEffect as () => () => void)();
+    await flush();
+    state.refetch();
+    await flush();
+    expect(oldSignal?.aborted).toBe(true);
+    expect(SocketMock.instances).toHaveLength(1);
+    resolveOldTicket({ ok: true, status: 200, json: async () => ({ ticket: 'superseded' }) });
+    await flush();
+    expect(SocketMock.instances).toHaveLength(1);
+    state.refetch();
+    state.refetch();
+    await flush();
+    expect(SocketMock.instances).toHaveLength(2);
+    expect(SocketMock.instances[0].closed).toBe(true);
+    const replacement = SocketMock.instances.at(-1)!;
+    replacement.open();
+    expect(JSON.parse(replacement.sent[0])).toMatchObject({ siteId: 'demo-lobby' });
+  });
+
+  it('does not revive a denied stream or an old identity through refresh', async () => {
+    const { socket, state } = await mount('demo-lobby');
+    socket.emit(streamFrame(socket, 'error', 0, { code: 'denied' }));
+    state.refetch();
+    jest.advanceTimersByTime(3000);
+    await flush();
+    expect(SocketMock.instances).toHaveLength(1);
+    expect(mockState).toMatchObject({ status: 'denied', data: null, hideFallback: true });
+    mockScope = 'tenant:actor:session-b';
+    state.refetch();
+    expect(SocketMock.instances).toHaveLength(1);
   });
 
   it('stops on a denied subscription and marks websocket loss as reconnecting', async () => {

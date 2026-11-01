@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 export {};
+import { clearOperatorReadingSnapshots } from '@/lib/operator-reading-cache';
 let mockStates: unknown[] = [];
 let mockStateIndex = 0;
 let mockRefs: { current: unknown }[] = [];
@@ -45,6 +46,7 @@ const response = (status = 200) => ({ ok: status === 200, status, json: async ()
 describe('useOperatorFacts retained readings', () => {
   const originalFetch = global.fetch;
   beforeEach(() => {
+    clearOperatorReadingSnapshots();
     mockStates = []; mockRefs = []; mockScope = 'demo:actor:session-a';
     global.fetch = jest.fn().mockResolvedValue(response()) as unknown as typeof fetch;
   });
@@ -88,5 +90,30 @@ describe('useOperatorFacts retained readings', () => {
     await render().refetch();
     expect(render().facts).toBeNull();
     expect(render().error).not.toBeNull();
+  });
+
+  it('restores a recorded zero after navigation while its original owner reading is revalidated', async () => {
+    await render().refetch();
+    mockStates = []; mockRefs = [];
+    const restored = render();
+    expect(restored.facts?.areas[0].value).toBe(0);
+    expect(restored.facts?.areas[0].observedAt).toBe('2026-10-29T10:00:00.000Z');
+    expect(restored.loading).toBe(true);
+  });
+
+  it('coalesces simultaneous reads and runs one trailing read instead of aborting every AI update', async () => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    (global.fetch as jest.Mock).mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)));
+    const first = render().refetch();
+    const trailing = render().refetch();
+    void render().refetch();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    resolvers[0](response());
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    resolvers[1](response());
+    await first; await trailing;
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(render().facts?.areas[0].value).toBe(0);
   });
 });

@@ -1990,6 +1990,39 @@ class WebImageBridgeTests(unittest.TestCase):
         self.admission['imageUpdate'].update(images={'web': image}, checksStepIds=control.WEB_CHECK_STEPS.copy(), runtimeInput=runtime_binding, sourceManifest=manifest_binding)
         self.seal()
 
+    def test_analytics_web_short_window_is_source_scoped(self):
+        images = self.admission['imageUpdate']['images']
+        with patch.object(control, 'ANALYTICS_WEB_SOURCE', images['web']['imageSourceRevision']):
+            self.proof['steps'][0]['args'] = copy.deepcopy(control.ANALYTICS_WEB_CHECK_ARGS)
+            self.seal_proof()
+            self.reseal_member('checks.original.json', Path(self.admission['qualification']['proofPath']).read_bytes())
+            self.assertTrue(control.analytics_web_images(images))
+            self.assertFalse(control.analytics_web_images({'web': None}))
+            self.assertFalse(control.analytics_web_images({**images, 'api-gateway': copy.deepcopy(images['web'])}))
+            complete = self.now + datetime.timedelta(minutes=30)
+            self.admission['completeNotAfter'] = complete.isoformat().replace('+00:00', 'Z')
+            self.runtime['expiresAt'] = self.runtime['lease']['expiresAt'] = self.admission['completeNotAfter']
+            self.admission['imageUpdate']['runtimeInput'] = self.reseal_member('operator-label-image-update.REQUIRED.json', self.runtime)
+            self.admission['imageUpdate']['sourceManifest'] = self.bind(self.repo / 'source-manifest.json', self.manifest)
+            self.seal()
+            self.inputs['execute'] = False
+            self.assertTrue(self.submit()['preview'])
+            self.inputs['execute'] = True
+            with self.assertRaisesRegex(ValueError, 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED'):
+                self.submit()
+            request = json.loads(self.request)
+            request['timeout'] = '1080s'
+            self.request = json.dumps(request, separators=(',', ':')).encode()
+            self.inputs['sha256'] = self.admission['cloudRequest']['sha256'] = control.digest(self.request)
+            self.seal()
+            self.assertTrue(self.submit()['submitted'])
+            with patch.object(control, 'ANALYTICS_WEB_SOURCE', 'f' * 40):
+                with self.assertRaisesRegex(ValueError, 'BRIDGE_FINITE_LEASE_REFUSED'):
+                    self.submit()
+            with patch.object(control, 'ANALYTICS_WEB_COMPLETE_NOT_AFTER', complete - datetime.timedelta(seconds=1)):
+                with self.assertRaisesRegex(ValueError, 'BRIDGE_FINITE_LEASE_REFUSED'):
+                    self.submit()
+
     def test_web_exact_preview_submission_and_no_retry(self):
         self.inputs['execute'] = False
         self.assertTrue(self.submit()['preview'])
@@ -2022,6 +2055,57 @@ class WebImageBridgeTests(unittest.TestCase):
             change(changed)
             with self.assertRaises(ValueError):
                 control.validate_web_checks(changed)
+
+    def test_analytics_web_requires_expanded_checks_only_for_exact_source(self):
+        expanded = copy.deepcopy(self.proof)
+        expanded['steps'][0]['args'] = copy.deepcopy(control.ANALYTICS_WEB_CHECK_ARGS)
+        with patch.object(control, 'ANALYTICS_WEB_SOURCE', expanded['source']['connectedRepository']['revision']):
+            control.validate_web_checks(expanded)
+            changed = copy.deepcopy(expanded)
+            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace('tsc --noEmit', 'tsc --noEmit --moduleDetection force')
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(self.proof)
+            for spec in control.ANALYTICS_WEB_CHECK_SPECS:
+                missing = copy.deepcopy(expanded)
+                missing['steps'][0]['args'][1] = missing['steps'][0]['args'][1].replace("'" + spec + "'", '')
+                with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                    control.validate_web_checks(missing)
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+            control.validate_web_checks(expanded)
+
+    def test_web_accepts_only_exact_strengthened_source_guard_and_unchanged_checks(self):
+        guarded = copy.deepcopy(self.proof)
+        guarded['source']['connectedRepository']['revision'] = control.ANALYTICS_WEB_SOURCE
+        guarded['steps'][0]['args'] = [control.ANALYTICS_WEB_CHECK_ARGS[0], control.ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + control.ANALYTICS_WEB_CHECK_ARGS[1]]
+        control.validate_web_checks(guarded)
+        for old, new in [('set -euo pipefail', 'set -eu'), (control.ANALYTICS_WEB_SOURCE, 'f' * 40), ('704841d71b7282f218b26ef230c8dd84d58edf8b', 'e' * 40), (') || exit 2', ') || true'), ('pnpm --filter @veyviz/contracts build', 'true')]:
+            changed = copy.deepcopy(guarded)
+            changed['steps'][0]['args'][1] = changed['steps'][0]['args'][1].replace(old, new)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+                control.validate_web_checks(changed)
+        changed = copy.deepcopy(guarded)
+        changed['source']['connectedRepository']['revision'] = 'b' * 40
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_CHECKS_OR_FINAL_GATE_CHANGED'):
+            control.validate_web_checks(changed)
+
+    def test_web_exact_task_retention_preserves_bucket_project_and_order(self):
+        native = copy.deepcopy(self.proof)
+        native['source']['connectedRepository']['revision'] = control.ANALYTICS_WEB_SOURCE
+        native['steps'][0]['args'] = [control.ANALYTICS_WEB_CHECK_ARGS[0], control.ANALYTICS_WEB_STRENGTHENED_SOURCE_GUARD + control.ANALYTICS_WEB_CHECK_ARGS[1]]
+        retention = 'gcloud storage cp --recursive /workspace/results gs://veyviz-staging-release-evidence/release-evidence/analytics-last-reading-repair-20261031/web/checks/' + native['id'] + '/ --project=veyviz-staging --quiet'
+        native['steps'][1]['args'] = ['-ceu', retention]
+        control.validate_web_checks(native)
+        for old, new in [('veyviz-staging-release-evidence', 'other-bucket'), ('web/checks/', 'web/other/'), (native['id'], 'wrong-build'), ('--project=veyviz-staging', '--project=other')]:
+            changed = copy.deepcopy(native)
+            changed['steps'][1]['args'][1] = retention.replace(old, new)
+            with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED'):
+                control.validate_web_checks(changed)
+        changed = copy.deepcopy(native)
+        changed['steps'][1]['waitFor'] = ['-']
+        with self.assertRaisesRegex(ValueError, 'WEB_FOCUSED_PROOF_RETENTION_OR_ORDER_CHANGED'):
+            control.validate_web_checks(changed)
 
     def test_web_focused_checks_require_dependency_builds(self):
         for package in ['@veyviz/internal-rpc', '@veyviz/data-authority']:
@@ -3644,17 +3728,8 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
 
 
 class ScopedRuntimeProfileTests(unittest.TestCase):
-    ANALYTICS_PROVENANCE_SCRIPT = '''test "6c6594a84135c8c8e5cf933aef1364ee4b3f78c4" != "REQUIRED_SOURCE_REVISION"
-test "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"
-case "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in
-  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;
-  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;
-esac
-set -o pipefail
-git rev-parse HEAD | grep --fixed-strings --line-regexp '6c6594a84135c8c8e5cf933aef1364ee4b3f78c4'
-git rev-parse 'HEAD^{tree}' | grep --fixed-strings --line-regexp 'd633325d06debcce8f130caaf4eab113a4664727'
-printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038' 'cloudbuild.images.yaml' | sha256sum --check --strict
-'''
+    ANALYTICS_PROVENANCE_SCRIPT = 'set -euo pipefail\ntest "$SOURCE_REVISION" = "d4453708dd9eac60724f739e3ce06522753f2219"\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'d4453708dd9eac60724f739e3ce06522753f2219\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'258215b0dbbfbf5cfd05842be2eebb3b4250ab5f\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n\n# Shallow Cloud input: exact reviewed files and unchanged remainder; no ancestor lookup.\ncat > /workspace/reviewed-files.sha256 <<\'REVIEWED_HASHES\'\n9cb0d263f439674471d28c4123f0d1e39a9fe3e0d361338777761a9dc29a2cec  services/analytics/src/operator-facts/crossing-progress.mongo.spec.ts\nce06045baacb0673991e212c76d167a012c6af6d0115dc97cb4460f6f39afd25  services/analytics/src/operator-facts/crossing-progress.store.spec.ts\n3a5e2d92018603976f45d5f3b26e89291fb06889c131bc0c2bd342df5c701bc6  services/analytics/src/operator-facts/crossing-progress.store.ts\nc6cd8d820418dbe599adf883fcaccde4373f5ce5488f32ce2a1cf15e7b6d0641  services/analytics/src/operator-facts/history-request-profile.ts\n1a38cd8982d3501aaf6a619fd57b4dfae2a91274255e77f398a65d489ecff215  services/analytics/src/operator-first/exact-crossing-ledger.spec.ts\nbb3b0b4c81d52bfd761a3aee8c9d26853e42e68303f3a2033385fd383fd45997  services/analytics/src/operator-first/exact-crossing-ledger.ts\nREVIEWED_HASHES\nsha256sum --check --strict /workspace/reviewed-files.sha256\ntest "$(git ls-tree -r HEAD | awk -F \'\\t\' \'$2 != "services/analytics/src/operator-facts/crossing-progress.mongo.spec.ts" && $2 != "services/analytics/src/operator-facts/crossing-progress.store.spec.ts" && $2 != "services/analytics/src/operator-facts/crossing-progress.store.ts" && $2 != "services/analytics/src/operator-facts/history-request-profile.ts" && $2 != "services/analytics/src/operator-first/exact-crossing-ledger.spec.ts" && $2 != "services/analytics/src/operator-first/exact-crossing-ledger.ts" {print}\' | sha256sum | cut -d \' \' -f 1)" = "da425f2517ba2fbfe4a181f57fce43ea3cd82aeca0ce8e78ac4b6332b18ce24e"\n'
+    ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT = 'test "162024d8723727e7d5c604877a4e3a7e95cd206c" != "REQUIRED_SOURCE_REVISION"\ntest "sha256:8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038" != "REQUIRED_RELEASE_CONFIG_DIGEST"\ncase "projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com" in\n  projects/veyviz-staging/serviceAccounts/*@veyviz-staging.iam.gserviceaccount.com) ;;\n  *) echo "release service account must belong to veyviz-staging" >&2; exit 2 ;;\nesac\nset -o pipefail\ngit rev-parse HEAD | grep --fixed-strings --line-regexp \'162024d8723727e7d5c604877a4e3a7e95cd206c\'\ngit rev-parse \'HEAD^{tree}\' | grep --fixed-strings --line-regexp \'0d19be2ba3bea2a94b6d1f0eaa69e35c7e3b8615\'\nprintf \'%s  %s\\n\' \'8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824c038\' \'cloudbuild.images.yaml\' | sha256sum --check --strict\n\ntest "$SOURCE_REVISION" = "162024d8723727e7d5c604877a4e3a7e95cd206c"\ntest "$SOURCE_TREE" = "0d19be2ba3bea2a94b6d1f0eaa69e35c7e3b8615"\n\n\n\n# Shallow source: exact reviewed current bytes and unchanged remainder; no ancestor lookup.\ncat > /workspace/reviewed-files.sha256 <<\'REVIEWED_HASHES\'\n61f84202e394b99c0ea7d9f0d9a658feac854764e756a6022632411b1cd495c9  services/analytics/src/operator-facts/crossing-progress.store.spec.ts\n72f252b4487a4dbcda290fcfe7bbec1abe6e3e577f72eedaa1614a2c478506b6  services/analytics/src/operator-facts/crossing-progress.store.ts\n6f1270989f93e8ec68a62b3093645519e3c09e18cefbacac6ba79afa880cd31e  services/analytics/src/operator-facts/history-request-profile.ts\nREVIEWED_HASHES\nsha256sum --check --strict /workspace/reviewed-files.sha256\ntest "$(git ls-tree -r HEAD | awk -F \'\\t\' \'$2 != "services/analytics/src/operator-facts/crossing-progress.store.spec.ts" && $2 != "services/analytics/src/operator-facts/crossing-progress.store.ts" && $2 != "services/analytics/src/operator-facts/history-request-profile.ts" {print}\' | sha256sum | cut -d \' \' -f 1)" = "aea0ce0e19ab0ce53f2173f589c8baadaf992d212940d5e1390cd965c6c75c70"\n'
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -3688,7 +3763,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         target = control.ANALYTICS_ROLLBACK_DIGEST if restore else control.ANALYTICS_ONLY_DIGEST
         proof = self.ANALYTICS_PROVENANCE_SCRIPT
         if restore:
-            proof = proof.replace(control.ANALYTICS_ONLY_SOURCE, control.ANALYTICS_ROLLBACK_SOURCE).replace('d633325d06debcce8f130caaf4eab113a4664727', '264570d11798a0ce7379a153a193d0bb190b4075')
+            proof = self.ANALYTICS_ROLLBACK_PROVENANCE_SCRIPT
         native = self.native(source, [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/analytics-service:fixture', 'digest': target}])
         native['id'] = control.ANALYTICS_ROLLBACK_BUILD_ID if restore else control.ANALYTICS_ONLY_BUILD_ID
         native.pop('substitutions')
@@ -3791,7 +3866,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         self.assertEqual(len(control.CURRENT_APPLICATION_FIVE_SLOTS), 7)
         self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
         self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
-        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (10, 45))
+        self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (15, 20))
 
     def ai_intake_runtime(self):
         runtime = self.runtime(False)
@@ -3843,6 +3918,8 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
                     control.validate_scoped_runtime(runtime, 'current-application-five', self.repo)
 
     def test_ai_intake_cap_does_not_extend_reports_or_historical_five(self):
+        self.assertEqual(control.AI_INTAKE_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 10, 45, 0, tzinfo=datetime.timezone.utc))
+        self.assertLess(control.AI_INTAKE_COMPLETE_NOT_AFTER, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER)
         runtime = self.ai_intake_runtime()
         runtime['lease']['issuedAt'] = '2026-10-30T09:15:01Z'
         runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:01Z'
@@ -3922,22 +3999,22 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
                 control.validate_scoped_runtime(runtime, profile, self.repo)
 
     def test_analytics_renewal_keeps_other_profile_caps_and_finite_lease(self):
-        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 30, 10, 45, 0, tzinfo=datetime.timezone.utc))
+        self.assertEqual(control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER, datetime.datetime(2026, 10, 31, 15, 20, 46, tzinfo=datetime.timezone.utc))
         runtime = self.analytics_runtime()
-        runtime['lease']['issuedAt'] = '2026-10-30T09:16:00Z'
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:00Z'
+        runtime['lease']['issuedAt'] = '2026-10-31T13:51:46Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-31T15:20:46Z'
         self.assertIs(control.validate_scoped_runtime(runtime, 'analytics-only', self.repo), runtime)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:01Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-31T15:20:47Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
-        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:00Z'
-        runtime['lease']['issuedAt'] = '2026-10-30T09:14:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-31T15:20:46Z'
+        runtime['lease']['issuedAt'] = '2026-10-31T13:49:46Z'
         with self.assertRaisesRegex(ValueError, 'SCOPED_FINITE_LEASE_REQUIRED'):
             control.validate_scoped_runtime(runtime, 'analytics-only', self.repo)
         for dashboard, profile in [(True, 'dashboard-runtime'), (False, 'current-application-five')]:
             other = self.runtime(dashboard)
-            other['lease']['issuedAt'] = '2026-10-30T09:16:00Z'
-            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-30T10:45:00Z'
+            other['lease']['issuedAt'] = '2026-10-31T13:51:46Z'
+            other['lease']['expiresAt'] = other['expiresAt'] = '2026-10-31T15:20:46Z'
             with self.assertRaisesRegex(ValueError, 'SCOPED_ORIGINAL_ROOT_WINDOW_EXCEEDED'):
                 control.validate_scoped_runtime(other, profile, self.repo)
 
@@ -4009,7 +4086,7 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             target.write_bytes(raw)
         prior_members = prepare.encoded({'files': [{'path': name, 'sha256': control.digest(raw), 'bytes': len(raw)} for name, raw in old.items()]})
         (previous / 'source/capsule-manifest.json').write_bytes(prior_members)
-        prior_request = prepare.encoded({'source': {'storageSource': {}}, 'serviceAccount': control.SCOPED_STAGING_ACCOUNT, 'timeout': '4800s', 'steps': [{'id': 'verify', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}, {'id': 'tooling', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': []}, {'id': 'setup', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': [], 'env': []}, {'id': 'guard', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}]})
+        prior_request = prepare.encoded({'source': {'storageSource': {}}, 'serviceAccount': control.SCOPED_STAGING_ACCOUNT, 'timeout': '4800s', 'options': {'logging': 'CLOUD_LOGGING_ONLY', 'machineType': 'E2_HIGHCPU_8'}, 'steps': [{'id': 'verify', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}, {'id': 'tooling', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': []}, {'id': 'setup', 'name': 'fixed-fixture-tooling', 'entrypoint': 'bash', 'args': [], 'env': []}, {'id': 'guard', 'name': 'fixed-fixture-tooling', 'entrypoint': 'python3', 'args': []}]})
         (previous / 'cloud-request.actual.json').write_bytes(prior_request)
         baseline = self.repo / 'baseline'
         baseline.mkdir()
@@ -4081,7 +4158,8 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
             admission = json.loads((output / 'admission.actual.json').read_bytes())
             request = json.loads((output / 'cloud-request.actual.json').read_bytes())
             self.assertEqual(request['serviceAccount'], control.SCOPED_STAGING_ACCOUNT)
-            self.assertEqual(request['timeout'], '4800s')
+            self.assertEqual(request['timeout'], '1080s' if analytics else '4800s')
+            self.assertEqual(request['options'], {'logging': 'CLOUD_LOGGING_ONLY'} if analytics else {'logging': 'CLOUD_LOGGING_ONLY', 'machineType': 'E2_HIGHCPU_8'})
             self.assertEqual(admission['imageUpdate']['profile'], profile)
             if analytics:
                 self.assertEqual(set(admission['imageUpdate']['images']), {'analytics-service'})
@@ -4107,9 +4185,10 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
                 control.validate_me_image_only_request(changed, admission)
             arguments = {'uri': admission['cloudRequest']['uri'], 'generation': '1', 'sha256': admission['cloudRequest']['sha256'], 'sourceRevision': self.source, 'caller': 'root@example.invalid', 'execute': False}
             control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(minutes=5), run=lambda _: self.source.encode())
-            control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=810), run=lambda _: self.source.encode())
+            last_dispatch = 1199 if analytics else 810
+            control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=last_dispatch), run=lambda _: self.source.encode())
             with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
-                control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=811), run=lambda _: self.source.encode())
+                control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=last_dispatch + 1), run=lambda _: self.source.encode())
 
 
 if __name__ == '__main__':

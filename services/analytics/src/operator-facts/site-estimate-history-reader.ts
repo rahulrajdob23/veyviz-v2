@@ -14,6 +14,7 @@ import {
 import type { OperatorFactConfigurationOwner } from './operator-fact-site-reader';
 import type { OperatorFactSiteReader } from './operator-fact-site-reader';
 import { CrossingCoverageOwner } from './crossing-coverage.owner';
+import { historyRequestProfile } from './history-request-profile';
 
 export type SiteEstimateHistoryRequest = OperatorFactCurrentRequest & {
   from: string;
@@ -62,13 +63,21 @@ export class SiteEstimateHistoryReader {
       to = instant(input.to);
     if (from > to || !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 500)
       throw new Error('Invalid site estimate history range');
+    return historyRequestProfile.run({ from: input.from, to: input.to, limit: input.limit },
+      () => this.readHistory(input, from, to));
+  }
+
+  private async readHistory(input: SiteEstimateHistoryRequest, from: number, to: number): Promise<SiteEstimateHistoryResponse> {
     const request = {
       tenantId: input.tenantId,
       siteId: input.siteId,
       ...(input.allowedCameraIds ? { allowedCameraIds: input.allowedCameraIds } : {}),
     };
     const coverage = this.coverage.forRead?.() ?? this.coverage;
-    const snapshot = await this.currentReader.current(request, coverage);
+    const owner = await this.configurationOwner.read(request);
+    const snapshot = await this.currentReader.current(request, coverage, {
+      ownerSnapshot: owner, includeAreas: false,
+    });
     const candidates = snapshot.boundaries.filter(
       (boundary) =>
         boundary.mallOccupancyEstimate.scope.kind === 'site' &&
@@ -96,7 +105,6 @@ export class SiteEstimateHistoryReader {
       this.config.contractVersion !== 2
     )
       return empty();
-    const owner = await this.configurationOwner.read(request);
     const set = owner.authority.boundarySets.find((row) => row.id === selected.boundarySetId);
     const approved = owner.approvals.find((row) => row.boundarySetId === selected.boundarySetId);
     if (
@@ -127,9 +135,11 @@ export class SiteEstimateHistoryReader {
     ]);
     const end = new Date(Math.min(to, instant(readAt), current.observedAt ? instant(current.observedAt) : Infinity)).toISOString();
     if (input.from >= end) return empty();
-    const history = await this.corrections.history({ ...request, boundarySetId: set.id }, {
+    historyRequestProfile.count('correction_history_queries');
+    const history = await historyRequestProfile.phase('correction_history', () => this.corrections.history({ ...request, boundarySetId: set.id }, {
       configurationVersion, fromInclusive: input.from, toInclusive: end, limit: 32,
-    });
+    }));
+    historyRequestProfile.count('correction_history_items', history.items.length);
     const anchors = [...(approved.openingBaseline ? [approved.openingBaseline] : [])];
     for (const correction of history.items) {
       if (correction.configurationVersion !== configurationVersion) return empty();

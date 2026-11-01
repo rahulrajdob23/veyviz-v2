@@ -185,6 +185,11 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       activeProducerGeneration: assignment.publisherGeneration, cameraId: body.registryId, boundaryId: body.boundaryId,
       allowedContractVersions: [2] }, { fromInclusive: body.progress.processedFrom, toExclusive: body.progress.completeThrough }, 'site-a'))
       .toMatchObject({ observationSequence: 1 });
+    const recorded = await progress.forRead().recorded({ tenantId: authority.tenantId, publisherId: authority.publisherId,
+      activeProducerGeneration: assignment.publisherGeneration, cameraId: body.registryId, boundaryId: body.boundaryId,
+      allowedContractVersions: [2] }, { fromInclusive: body.progress.processedFrom, toExclusive: body.progress.completeThrough }, 'site-a');
+    expect(recorded).toMatchObject({ complete: true, observationSequence: 1,
+      records: [{ observedAt: body.observedAt, entryDelta: 3, exitDelta: 1 }] });
     await owner.project('tenant-a', { ...projection(), projectionSeq: 2 });
     await expect(adapter.acceptMachineObservation(authority, { ...body, projectionSeq: 2 }))
       .rejects.toMatchObject({ code: 'content_conflict' });
@@ -209,6 +214,10 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const digest = createHash('sha256').update(JSON.stringify(content)).digest('hex');
     await collection.updateOne({ _id }, { $set: { issuedConfiguration: row.issuedConfiguration, digest } });
     expect(await progress.read({ tenantId: authority.tenantId, publisherId: authority.publisherId,
+      activeProducerGeneration: assignment.publisherGeneration, cameraId: body.registryId, boundaryId: body.boundaryId,
+      allowedContractVersions: [2] }, { fromInclusive: body.progress.processedFrom, toExclusive: body.progress.completeThrough }, 'site-a'))
+      .toBeNull();
+    expect(await progress.forRead().recorded({ tenantId: authority.tenantId, publisherId: authority.publisherId,
       activeProducerGeneration: assignment.publisherGeneration, cameraId: body.registryId, boundaryId: body.boundaryId,
       allowedContractVersions: [2] }, { fromInclusive: body.progress.processedFrom, toExclusive: body.progress.completeThrough }, 'site-a'))
       .toBeNull();

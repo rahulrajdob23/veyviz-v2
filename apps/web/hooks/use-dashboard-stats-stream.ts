@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
+import { activateOperatorReadingScope, operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 import {
   parseDashboardStatsFrame,
   parseDashboardStatsPayload,
@@ -20,6 +21,7 @@ type Status =
   | 'denied'
   | 'unavailable';
 type State = {
+  selectionKey: string | null;
   scope: string | null;
   siteId: string | null;
   status: Status;
@@ -39,6 +41,7 @@ type Snapshot = {
   versions: Map<string, unknown>;
 };
 const EMPTY: State = {
+  selectionKey: null,
   scope: null,
   siteId: null,
   status: 'idle',
@@ -53,12 +56,21 @@ export function useDashboardStatsStream(
   siteId: string | null,
   historyRange: HistoryRange = { mode: 'rolling', durationMs: 60 * 60 * 1000 },
   sections: 'areas' | 'site-estimate-history' = 'areas',
-): State {
+  accessPolicy: string | null = '',
+  expectedTenantId?: string,
+): State & { refetch: () => void } {
   const scope = useAuthenticatedScope();
-  const scopeRef = useRef(scope);
-  scopeRef.current = scope;
-  const [state, setState] = useState<State>(EMPTY);
+  const cacheKey = JSON.stringify(['dashboard-stream', siteId, sections, historyRange, 500, accessPolicy, expectedTenantId]);
+  activateOperatorReadingScope(scope, accessPolicy);
+  const cacheEpoch = operatorReadingEpoch();
+  const selectionKey = JSON.stringify([cacheKey, cacheEpoch]);
+  const retained = readOperatorSnapshot<State>(scope, accessPolicy, cacheKey);
+  const scopeRef = useRef({ scope, selectionKey });
+  scopeRef.current = { scope, selectionKey };
+  const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true } : EMPTY);
   const generationRef = useRef(0);
+  const refreshRef = useRef<(() => void) | null>(null);
+  const refetch = useCallback(() => refreshRef.current?.(), []);
   const historyMode = historyRange.mode;
   const fixedFrom = historyRange.mode === 'fixed' ? historyRange.from : null;
   const fixedTo = historyRange.mode === 'fixed' ? historyRange.to : null;
@@ -66,11 +78,14 @@ export function useDashboardStatsStream(
 
   useEffect(() => {
     const generation = ++generationRef.current;
-    const isCurrent = () => !disposed && scopeRef.current === scope && generationRef.current === generation;
+    const isCurrent = () => !disposed && operatorReadingEpoch() === cacheEpoch && scopeRef.current.scope === scope && scopeRef.current.selectionKey === selectionKey && generationRef.current === generation;
     const updateState = (next: State | ((current: State) => State)) => {
       setState((current) => {
         if (!isCurrent()) return current;
-        return typeof next === 'function' ? next(current) : next;
+        const updated = typeof next === 'function' ? next(current) : next;
+        if (updated.hideFallback || (updated.status === 'unavailable' && !updated.data)) removeOperatorSnapshot(cacheKey);
+        else if (scope && updated.data) writeOperatorSnapshot(scope, accessPolicy, cacheKey, updated, cacheEpoch);
+        return updated;
       });
     };
     let disposed = false;
@@ -88,16 +103,20 @@ export function useDashboardStatsStream(
     let epoch: string | null = null;
     let snapshotReady = false;
     let subscriptionId = '';
+    const matchesTenant = (data: Partial<DashboardStatsData>) => !expectedTenantId ||
+      ((!data.areas || data.areas.every((fact) => fact.tenantId === expectedTenantId)) &&
+        (!data.siteEstimateHistory || data.siteEstimateHistory.current.tenantId === expectedTenantId));
     updateState({
+      selectionKey,
       scope,
       siteId,
-      status: scope && siteId ? 'connecting' : 'idle',
-      data: null,
+      status: scope && siteId ? retained?.data ? 'reconnecting' : 'connecting' : 'idle',
+      data: retained?.data ?? null,
       historyIncomplete: false,
       hideFallback: false,
-      estimateExpired: false,
+      estimateExpired: Boolean(retained?.data),
     });
-    if (!scope || !siteId) return;
+    if (!scope || !siteId || accessPolicy === null) return;
 
     const armEstimateExpiry = (observedAt: string | null, available: boolean) => {
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
@@ -135,6 +154,7 @@ export function useDashboardStatsStream(
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
       estimateExpiryTimer = null;
       updateState((current) => ({
+        selectionKey,
         scope,
         siteId,
         status: 'reconnecting',
@@ -220,6 +240,7 @@ export function useDashboardStatsStream(
           const part = snapshot.received.get(index);
           const payload = part && parseDashboardStatsPayload(part.section, part.payload, siteId);
           if (!payload) return resync();
+          if (!matchesTenant(payload)) return resync(true);
           if (payload.areas) next.areas.push(...payload.areas);
           if (payload.points) next.points.push(...payload.points);
           if (payload.siteEstimateHistory) {
@@ -257,6 +278,7 @@ export function useDashboardStatsStream(
           next.siteEstimateHistory?.current.status === 'available',
         );
         updateState({
+          selectionKey,
           scope,
           siteId,
           status: 'syncing',
@@ -269,6 +291,7 @@ export function useDashboardStatsStream(
         if (snapshot || !snapshotReady || frame.siteId !== siteId) return resync();
         const payload = parseDashboardStatsPayload(frame.section, frame.payload, siteId);
         if (!payload) return resync();
+        if (!matchesTenant(payload)) return resync(true);
         if (
           payload.siteEstimateHistory &&
           latestEstimateReadAt &&
@@ -313,6 +336,7 @@ export function useDashboardStatsStream(
           resetSnapshot();
           if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
           updateState({
+            selectionKey,
             scope,
             siteId,
             status: frame.code === 'denied' ? 'denied' : 'unavailable',
@@ -348,6 +372,7 @@ export function useDashboardStatsStream(
         if (response.status === 400 || response.status === 403 || response.status === 401) {
           stopped = true;
           updateState({
+            selectionKey,
             scope,
             siteId,
             status: response.status === 403 ? 'denied' : 'unavailable',
@@ -419,20 +444,37 @@ export function useDashboardStatsStream(
       };
       activeSocket.onerror = () => activeSocket.close();
     };
+    refreshRef.current = () => {
+      if (!isCurrent() || stopped) return;
+      ticketAbort?.abort();
+      resync();
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      void connect();
+    };
+    const resume = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible' &&
+          (socket?.readyState !== WebSocket.OPEN || !snapshotReady)) refreshRef.current?.();
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', resume);
+    if (typeof window !== 'undefined') window.addEventListener('online', resume);
     void connect();
     return () => {
       disposed = true;
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', resume);
+      if (typeof window !== 'undefined') window.removeEventListener('online', resume);
       ticketAbort?.abort();
       if (retryTimer) clearTimeout(retryTimer);
       resetSnapshot();
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
       socket?.close();
     };
-  }, [scope, siteId, historyMode, fixedFrom, fixedTo, durationMs, sections]);
+  }, [scope, siteId, historyMode, fixedFrom, fixedTo, durationMs, sections, accessPolicy, selectionKey]);
 
-  return scope && state.scope === scope && state.siteId === siteId
+  const visibleState: State = scope && state.scope === scope && state.siteId === siteId && state.selectionKey === selectionKey
     ? state
     : {
+        selectionKey,
         scope,
         siteId,
         status: scope && siteId ? 'connecting' : 'idle',
@@ -441,4 +483,5 @@ export function useDashboardStatsStream(
         hideFallback: false,
         estimateExpired: false,
       };
+  return { ...visibleState, refetch };
 }

@@ -80,3 +80,14 @@ it('retains only the common verified prefix and refuses any missing source or ch
   expect(await owner.contiguousThrough({ ...request, tenantId: 'wrong-tenant' })).toBeNull();
   expect(await owner.contiguousThrough({ ...request, assignments: [request.assignments[0], request.assignments[0]] })).toBeNull();
 });
+
+it('reuses proofs only when every source qualified the exact same prefix', async () => {
+  const contiguousThrough = jest.fn().mockResolvedValue(request.toExclusive);
+  const read = jest.fn();
+  const owner = new CrossingCoverageOwner(config, { contiguousThrough, read } as never);
+  expect(await owner.contiguousThrough(request)).toBe(request.toExclusive);
+  expect(contiguousThrough).toHaveBeenCalledTimes(2);
+  expect(read).not.toHaveBeenCalled();
+  contiguousThrough.mockResolvedValueOnce(null as never);
+  expect(await owner.contiguousThrough(request)).toBeNull();
+});

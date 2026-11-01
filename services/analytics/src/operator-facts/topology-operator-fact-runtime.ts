@@ -1,3 +1,4 @@
+import { RecordedCrossingActivityReader } from './recorded-crossing-activity';
 import type { Connection } from 'mongoose';
 import {
   loadExactCrossingAdapterConfig,
@@ -317,4 +318,14 @@ export function buildSiteEstimateHistoryReader(
     new CrossingCoverageOwner(config, progress),
     config,
   );
+}
+
+export function buildRecordedCrossingActivityReader(configurationOwner: OperatorFactConfigurationOwner, connection: Connection,
+  env: NodeJS.ProcessEnv = process.env): RecordedCrossingActivityReader | null {
+  const config = loadExactCrossingAdapterConfig(env);
+  if (!config || config.contractVersion !== 2) return null;
+  if (config.ownerDatabaseName !== ANALYTICS_DEFAULT_DATABASE) throw new ExactCrossingError('persistence_unavailable');
+  const ledger = ExactCrossingLedger.fromConnection(connection, ANALYTICS_DEFAULT_DATABASE, config.limits);
+  return new RecordedCrossingActivityReader(configurationOwner,
+    MongoCrossingProgressStore.fromConnection(connection, ANALYTICS_DEFAULT_DATABASE, ledger, config.limits), config);
 }
