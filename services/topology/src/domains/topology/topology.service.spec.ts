@@ -827,6 +827,24 @@ describe('TopologyDomainService retained responsibilities', () => {
     for (const invalid of [{ ...scope, tenantId: 'other' }, { ...scope, assignmentId: 'unproved' }])
       await expect(service.deviceIdentityReferencesValidate({ ...envelope, body: { measurementWorkScope: invalid } })).rejects.toThrow('invalid measurement work scope');
     expect(referenceValidation.resolveMeasurementWorkCamera).not.toHaveBeenCalled();
+    drawingRevisions.readProjection.mockResolvedValue({ data: { ...projection,
+      bindings: [binding, { ...binding, measurementBindingId: 'binding-b' }] } });
+    await expect(service.deviceIdentityReferencesValidate({ ...request,
+      body: { ...request.body, measurementWorkCompleteCurrentSet: true } })).rejects.toThrow('omits current enabled bindings');
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: ['binding-a', 'binding-b'] },
+      measurementWorkCompleteCurrentSet: true,
+    } })).resolves.toMatchObject({ measurementBindingIds: ['binding-a', 'binding-b'] });
+    drawingRevisions.readProjection.mockResolvedValue({ data: { ...projection, bindings: [] } });
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: [] }, measurementWorkCompleteCurrentSet: true,
+    } })).resolves.toMatchObject({ measurementBindingIds: [] });
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: [] },
+    } })).rejects.toThrow('invalid measurement work scope');
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      ...request.body, measurementWorkCompleteCurrentSet: 'true',
+    } } as any)).rejects.toThrow('invalid measurement work completeness selector');
   });
 
   it('adds current typed camera scope proof to the existing identity reference check', async () => {

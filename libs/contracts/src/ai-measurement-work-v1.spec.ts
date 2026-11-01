@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { measurementWorkCanonical, MeasurementWorkBindingIdsSchema, CameraMeasurementWorkBindingIdsSchema,
-  MeasurementWorkTopologyScopeSchema, CameraMeasurementWorkSnapshotSchema } from './ai-measurement-work-v1';
+  MeasurementWorkTopologyScopeSchema, CameraMeasurementWorkSnapshotSchema,
+  CameraMeasurementWorkSnapshotRequestSchema } from './ai-measurement-work-v1';
 test('canonical SHA is key-order independent without mutating receipts or bundle order', () => {
   const original = { b: ['a', 'z'], a: { y: 2, x: 1 } };
   const frozen = structuredClone(original);
@@ -21,6 +22,8 @@ test('keeps the 128-binding bundle separate from complete 256-binding camera rea
   assert.equal(CameraMeasurementWorkBindingIdsSchema.safeParse([...ids, 'binding-256']).success, false);
   assert.equal(MeasurementWorkTopologyScopeSchema.safeParse({ tenantId: 'tenant', registryId: 'camera', measurementBindingIds: ids }).success, true);
   assert.equal(MeasurementWorkTopologyScopeSchema.safeParse({ tenantId: 'tenant', registryId: 'camera', assignmentId: 'unproved', measurementBindingIds: ids }).success, false);
+  assert.equal(MeasurementWorkTopologyScopeSchema.safeParse({ tenantId: 'tenant', registryId: 'camera', measurementBindingIds: [] }).success, false);
+  assert.equal(CameraMeasurementWorkSnapshotRequestSchema.safeParse({ tenantId: 'tenant', registryId: 'camera', measurementBindingIds: [] }).success, true);
 });
 
 test('accepts readiness authority only for the exact complete active snapshot', () => {
@@ -31,7 +34,7 @@ test('accepts readiness authority only for the exact complete active snapshot', 
   const active = { assignmentId: 'assignment', measurementBindingIds: ['binding'], status: 'active', pendingWriterAck: false,
     workGeneration: 2, effectiveAuthorityEventId: 'event', authority };
   const data = { tenantId: 'tenant', registryId: 'camera', measurementBindingIds: ['binding'], calibrationVersion: 3,
-    projectionSeq: 4, complete: true, assignments: [active] };
+    projectionSeq: 4, complete: true, hasRetainedMembership: true, assignments: [active] };
   assert.equal(CameraMeasurementWorkSnapshotSchema.safeParse({ data }).success, true);
   for (const assignments of [[], [active, active], [{ ...active, status: 'unavailable' }],
     [{ ...active, pendingWriterAck: true }], [{ ...active, effectiveAuthorityEventId: 'other' }],
@@ -41,4 +44,6 @@ test('accepts readiness authority only for the exact complete active snapshot', 
   assert.equal(CameraMeasurementWorkSnapshotSchema.safeParse({ data: { ...data, assignments: [
     { assignmentId: null, measurementBindingIds: ['binding'], status: 'missing', pendingWriterAck: false },
   ] } }).success, true);
+  assert.equal(CameraMeasurementWorkSnapshotSchema.safeParse({ data: { ...data,
+    measurementBindingIds: [], assignments: [] } }).success, true);
 });

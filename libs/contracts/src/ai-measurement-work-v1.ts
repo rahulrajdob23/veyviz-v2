@@ -11,6 +11,12 @@ export const CameraMeasurementWorkBindingIdsSchema = z.array(id).min(1).max(256)
     'camera bindings must be canonical sorted unique IDs');
 export const MeasurementWorkTopologyScopeSchema = z.object({ tenantId: id, registryId: id,
   measurementBindingIds: CameraMeasurementWorkBindingIdsSchema }).strict();
+export const CameraMeasurementWorkSnapshotBindingIdsSchema = z.array(id).max(256)
+  .refine(ids => new Set(ids).size === ids.length && ids.every((value, index) => index === 0 || ids[index - 1] < value),
+    'snapshot bindings must be canonical sorted unique IDs');
+export const CameraMeasurementWorkSnapshotRequestSchema = MeasurementWorkTopologyScopeSchema.extend({
+  measurementBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema,
+}).strict();
 export const MeasurementWorkScopeSchema = z.object({ tenantId: id, registryId: id, assignmentId: id,
   measurementBindingIds: MeasurementWorkBindingIdsSchema }).strict();
 export const MeasurementWorkHolderSchema = z.object({ publisherId: id, installationRef: id,
@@ -43,12 +49,12 @@ export const MeasurementWorkLifecycleAuthoritySchema = z.object({ actorId: id, p
   allowedRegistryIds: z.array(id).max(10000), measurementEntitled: z.literal(true),
 }).strict();
 export const MeasurementWorkTopologyProofSchema = z.object({ tenantId: id, registryId: id,
-  measurementBindingIds: CameraMeasurementWorkBindingIdsSchema, cameraRef: id, connectorAgentId: id, siteId: id,
+  measurementBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema, cameraRef: id, connectorAgentId: id, siteId: id,
   calibrationVersion: generation, projectionSeq: generation, enabled: z.literal(true),
 }).strict();
-export const CameraMeasurementWorkSnapshotRequestSchema = MeasurementWorkTopologyScopeSchema;
-export const CameraMeasurementWorkSnapshotSchema = z.object({ data: MeasurementWorkTopologyScopeSchema.extend({
+export const CameraMeasurementWorkSnapshotSchema = z.object({ data: CameraMeasurementWorkSnapshotRequestSchema.extend({
   calibrationVersion: generation, projectionSeq: generation, complete: z.literal(true),
+  hasRetainedMembership: z.boolean(),
   assignments: z.array(z.object({ assignmentId: id.nullable(), measurementBindingIds: MeasurementWorkBindingIdsSchema,
     status: z.enum(['active', 'pending_writer_ack', 'revoked', 'expired', 'unavailable', 'missing']),
     pendingWriterAck: z.boolean(), desiredGeneration: generation.optional(), workGeneration: generation.optional(),

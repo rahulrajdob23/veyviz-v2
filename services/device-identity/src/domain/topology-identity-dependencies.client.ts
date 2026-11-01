@@ -6,6 +6,7 @@ import {
   type AiCameraScopeCheck,
   MeasurementWorkTopologyScopeSchema,
   MeasurementWorkTopologyProofSchema,
+  CameraMeasurementWorkSnapshotRequestSchema,
 } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -58,12 +59,14 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
     return this.send(TOPOLOGY_IAM_REFERENCE_COMMAND, { tenantId });
   }
 
-  async validateMeasurementWork(input: { tenantId: string; registryId: string; measurementBindingIds: string[] }) {
-    const scope = MeasurementWorkTopologyScopeSchema.parse({ tenantId: input.tenantId,
+  async validateMeasurementWork(input: { tenantId: string; registryId: string; measurementBindingIds: string[] }, requireCompleteCurrentSet = false) {
+    const schema = requireCompleteCurrentSet ? CameraMeasurementWorkSnapshotRequestSchema : MeasurementWorkTopologyScopeSchema;
+    const scope = schema.parse({ tenantId: input.tenantId,
       registryId: input.registryId, measurementBindingIds: input.measurementBindingIds });
     const proof = MeasurementWorkTopologyProofSchema.parse(await this.send(
       DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings,
-      { tenantId: scope.tenantId, body: { measurementWorkScope: scope } },
+      { tenantId: scope.tenantId, body: { measurementWorkScope: scope,
+        ...(requireCompleteCurrentSet ? { measurementWorkCompleteCurrentSet: true } : {}) } },
     ));
     if (proof.tenantId !== scope.tenantId || proof.registryId !== scope.registryId ||
         proof.measurementBindingIds.length !== scope.measurementBindingIds.length ||

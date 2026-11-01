@@ -7,7 +7,8 @@ import {
 import { randomUUID } from 'node:crypto';
 import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
-import { AiCameraScopeCheckSchema, MeasurementWorkTopologyScopeSchema, MeasurementWorkTopologyProofSchema } from '@veyviz/contracts';
+import { AiCameraScopeCheckSchema, MeasurementWorkTopologyScopeSchema, MeasurementWorkTopologyProofSchema,
+  CameraMeasurementWorkSnapshotRequestSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -1050,7 +1051,11 @@ export class TopologyDomainService {
     const tenantId = this.requireTenant(payload);
     const body = payload?.body ?? {};
     if (body.measurementWorkScope !== undefined) {
-      const parsed = MeasurementWorkTopologyScopeSchema.safeParse(body.measurementWorkScope);
+      if (body.measurementWorkCompleteCurrentSet !== undefined && typeof body.measurementWorkCompleteCurrentSet !== 'boolean')
+        throw new BadRequestException('invalid measurement work completeness selector');
+      const complete = body.measurementWorkCompleteCurrentSet === true;
+      const schema = complete ? CameraMeasurementWorkSnapshotRequestSchema : MeasurementWorkTopologyScopeSchema;
+      const parsed = schema.safeParse(body.measurementWorkScope);
       if (!parsed.success || parsed.data.tenantId !== tenantId)
         throw new BadRequestException('invalid measurement work scope');
       const scope = parsed.data;
@@ -1062,6 +1067,11 @@ export class TopologyDomainService {
               binding.tenantId === tenantId && binding.registryId === camera.id && binding.siteId === camera.siteId &&
               binding.calibrationVersion === projection.calibrationVersion).length !== 1))
         throw new BadRequestException('Measurement work configuration is unavailable or changed');
+      if (complete) {
+        const enabledIds = projection.bindings.filter(binding => binding.enabled).map(binding => binding.measurementBindingId).sort();
+        if (enabledIds.length !== scope.measurementBindingIds.length || enabledIds.some((id, i) => id !== scope.measurementBindingIds[i]))
+          throw new BadRequestException('Measurement work snapshot omits current enabled bindings');
+      }
       return MeasurementWorkTopologyProofSchema.parse({ tenantId, registryId: camera.id,
         measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.cameraId, connectorAgentId: camera.agentId,
         siteId: camera.siteId, calibrationVersion: projection.calibrationVersion,

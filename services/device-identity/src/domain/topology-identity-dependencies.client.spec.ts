@@ -84,6 +84,14 @@ test('requests exact current measurement bindings and refuses mismatched owner p
       await assert.rejects(client.validateMeasurementWork(scope));
     }
     await assert.rejects(client.validateMeasurementWork({ ...scope, measurementBindingIds: ['z', 'a'] }));
+    reply = { ...proof, measurementBindingIds: [] };
+    await assert.rejects(client.validateMeasurementWork({ ...scope, measurementBindingIds: [] }));
+    assert.deepEqual(await client.validateMeasurementWork({ ...scope, measurementBindingIds: [] }, true), reply);
+    assert.deepEqual(calls[calls.length - 1], [{ cmd: 'device-identity.references.validate' }, {
+      tenantId: scope.tenantId, internalToken: 'internal-token', body: {
+        measurementWorkScope: { ...scope, measurementBindingIds: [] }, measurementWorkCompleteCurrentSet: true,
+      },
+    }]);
     await client.onModuleDestroy();
   } finally { (ClientProxyFactory as unknown as { create: typeof originalCreate }).create = originalCreate; }
 });
