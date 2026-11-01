@@ -154,6 +154,7 @@ export class DashboardStatsSubscriptions
   private readonly subscriptions = new Set<Subscription>();
   private readonly bySocket = new WeakMap<WebSocket, Subscription>();
   private readonly selectionVersion = new WeakMap<WebSocket, number>();
+  private readonly sharingDisabledTenants = readSharingDisabledTenants();
   private readonly inflight = new Map<
     string,
     Map<string, { section: StatsSection; promise: Promise<unknown> }>
@@ -470,9 +471,11 @@ export class DashboardStatsSubscriptions
           }
         : {}),
     };
-    // shortcut: no authority revision is exposed; share only within the identical session/subject.
+    // shortcut: same session/subject only; expand only with proven authority-revision equivalence.
     const identity = sub.identity;
     const key = createHash('sha256').update(JSON.stringify([
+      this.sharingDisabledTenants !== null &&
+      !this.sharingDisabledTenants.has(scope.tenantId) &&
       identity?.sub && (identity.sid || identity.jti)
         ? [
             identity.tenantId,
@@ -973,4 +976,23 @@ function scopeKey(scope: StatsScope) {
       ]),
     scope.expiresAt,
   ]);
+}
+
+function readSharingDisabledTenants(): Set<string> | null {
+  const raw = process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS;
+  if (raw === undefined || raw === '') return new Set();
+  if (raw.length > 32 * 129) return null;
+  const tenants = raw.split(',');
+  if (
+    tenants.length > 32 ||
+    tenants.some(
+      (tenant) =>
+        !tenant ||
+        tenant.length > 128 ||
+        tenant.trim() !== tenant ||
+        /[:\u0000-\u001f\u007f]/.test(tenant),
+    )
+  )
+    return null; // Invalid operational configuration disables all sharing, not subscriptions.
+  return new Set(tenants);
 }

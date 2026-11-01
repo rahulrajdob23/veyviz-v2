@@ -8,9 +8,11 @@ describe('dashboard stats scope', () => {
   const originalEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
   const originalTrial = process.env.DASHBOARD_STATS_TRIAL_SCOPE;
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalSharingDisabledTenants = process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS;
   beforeEach(() => {
     process.env.DASHBOARD_STATS_STREAM_ENABLED = '1';
     process.env.INTERNAL_SERVICE_TOKEN = 'test-only-internal-token';
+    delete process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS;
   });
   afterEach(() => {
     if (originalEnabled === undefined) delete process.env.DASHBOARD_STATS_STREAM_ENABLED;
@@ -19,6 +21,8 @@ describe('dashboard stats scope', () => {
     else process.env.DASHBOARD_STATS_TRIAL_SCOPE = originalTrial;
     if (originalInternalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
     else process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
+    if (originalSharingDisabledTenants === undefined) delete process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS;
+    else process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS = originalSharingDisabledTenants;
   });
   const identity = {
     tenantId: 'tenant-a',
@@ -1139,6 +1143,47 @@ describe('dashboard stats scope', () => {
         expect(f.send).toHaveBeenCalledTimes(4);
         f.replies[3].next(snapshot());
         await next;
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('disables sharing for one configured tenant while twenty equivalent readers of another tenant still share', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS = 'tenant-a,tenant-c';
+      const f = await fixture();
+      try {
+        const expiresAt = Date.now() + 60_000;
+        const disabled = Array.from({ length: 20 }, () => f.makeSub('areas', {}, { expiresAt }));
+        const enabled = Array.from({ length: 20 }, () => f.makeSub('areas', {}, { tenantId: 'tenant-b', expiresAt }));
+        const refreshes = [...disabled, ...enabled].map((sub) => f.state.refresh(sub, 'areas'));
+        await tick();
+        expect(f.send).toHaveBeenCalledTimes(21);
+        expect(f.send.mock.calls.filter((call: unknown[]) => (call[1] as { tenantId: string }).tenantId === 'tenant-a')).toHaveLength(20);
+        expect(f.send.mock.calls.filter((call: unknown[]) => (call[1] as { tenantId: string }).tenantId === 'tenant-b')).toHaveLength(1);
+        f.replies.forEach((reply, index) => reply.next(snapshot(index < 20 ? 'tenant-a' : 'tenant-b')));
+        await Promise.all(refreshes);
+        for (const sub of [...disabled, ...enabled])
+          expect(f.frames(sub).filter((frame) => frame.kind === 'section.replace')).toHaveLength(1);
+        expect(f.authorize).toHaveBeenCalledTimes(80);
+        expect(f.state.inflight.size).toBe(0);
+        expect(f.state.ownerReads).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it.each([
+      ' tenant-a', 'tenant-a,', 'tenant-a:site-a', 'tenant-a\ntenant-b',
+      'x'.repeat(129), Array.from({ length: 33 }, (_, index) => `tenant-${index}`).join(','),
+      'x'.repeat(32 * 129 + 1),
+    ])('disables all sharing for invalid configuration case %# while preserving owner reads', async (config) => {
+      process.env.DASHBOARD_STATS_SHARING_DISABLED_TENANTS = config;
+      const f = await fixture();
+      try {
+        const first = f.makeSub();
+        const second = f.makeSub('areas', {}, { expiresAt: first.identity.expiresAt });
+        const reads = [first, second].map((sub) => f.state.readSection(sub, 'areas'));
+        expect(f.send).toHaveBeenCalledTimes(2);
+        for (const reply of f.replies) reply.next(snapshot());
+        await Promise.all(reads);
+        expect(f.state.inflight.size).toBe(0);
       } finally { await f.service.onModuleDestroy(); }
     });
 
