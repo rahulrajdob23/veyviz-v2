@@ -5,6 +5,7 @@ import type { ReportOperatorFacts } from './report-metrics';
 import type { ReportCameraHistory } from './report-camera-history';
 import { buildReportReasoningContext, type ReportReasoningContext } from '@veyviz/shared/dist/domain/report-interpretation';
 import type { DailyDetectionForecast } from './report-forecast';
+import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incident-facts';
 
 export type ReportCoverageStatus = 'available' | 'partial' | 'unavailable' | 'unsupported';
 type Report = Omit<ReportTemplateData, 'operatorFacts'> & {
@@ -13,6 +14,7 @@ type Report = Omit<ReportTemplateData, 'operatorFacts'> & {
   cameraHistory?: ReportCameraHistory;
   cameraLabels?: Record<string, string>;
   forecast?: DailyDetectionForecast;
+  incidentFacts?: ReportIncidentFacts & { reportSnapshot?: ReportIncidentSnapshot };
 };
 type Metric = { key: string; en: string; ar: string; unit: string };
 export type ReportFeatureAdapter = {
@@ -76,7 +78,18 @@ function buildBusinessEvidencePackage(report: Report) {
   add('B-purpose', business.purpose, 'business_purpose', 'report_window');
   add('B-test-data', business.syntheticTestData ? 'This report uses synthetic test data.'
     : 'This report is not marked as synthetic test data.', 'data_classification', 'report_window');
-  const partial = sections.some(section => section.status !== 'available') || business.limitations.length > 0;
+  const incidentCut = report.incidentFacts?.reportSnapshot;
+  const incidentCutPartial = incidentCut?.freshness?.status === 'partial';
+  const partial = sections.some(section => section.status !== 'available') || business.limitations.length > 0 || incidentCutPartial;
+  if (incidentCutPartial && incidentCut?.capturedAt && Number.isFinite(Date.parse(incidentCut.capturedAt))) {
+    const baseline = new Intl.DateTimeFormat(report.meta.locale === 'ar' ? 'ar-EG' : 'en-US', {
+      timeZone: report.meta.runContext?.timezone ?? 'UTC', year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).format(new Date(incidentCut.capturedAt));
+    add('B-incident-cut', report.meta.locale === 'ar'
+      ? `آخر لقطة أساسية مؤكدة للحوادث: ${baseline}. قد تكون السجلات الأحدث غير مكتملة.`
+      : `Last confirmed incident baseline: ${baseline}. Newer records may be incomplete.`, 'coverage_limit', 'report_window', 'partial');
+  }
   add('B-coverage', sections.length
     ? `${sections.length} evidence sections apply to this report scope; ${sections.filter(section => section.status !== 'available').length} have incomplete coverage. Current configuration and historical incident evidence are distinct. Available observations do not fill missing periods.`
     : 'No configured business measurement is available for this scope.', 'coverage', 'report_window', partial || !sections.length ? 'partial' : 'available');
@@ -149,7 +162,7 @@ function buildBusinessEvidencePackage(report: Report) {
   const snapshotHash = createHash('sha256').update(canonical({ template: report, catalogue, sources, facts })).digest('hex');
   const coverage: ReportDataCoverage = { schemaVersion: 'report.coverage.v1', snapshotHash,
     status: sources[0].status === 'available' ? 'complete' : 'partial', expectedFactIds,
-    mandatoryFactIds: ['B-coverage', 'B-test-data', ...(business.incidents.length ? ['B-incident-0'] : [])], sources, facts };
+    mandatoryFactIds: ['B-coverage', 'B-test-data', ...(catalogue['B-incident-cut'] ? ['B-incident-cut'] : []), ...(business.incidents.length ? ['B-incident-0'] : [])], sources, facts };
   const modelContext = { schemaVersion: 'report.model-context.v1', scope: report.siteFacts?.scope,
     timezone: report.meta.runContext?.timezone, generatedAt: report.meta.generatedAt, facts,
     coverage: sources.map(({ id, status, capturedAt, dataThrough, timeBasis }) => ({ id, status, capturedAt, dataThrough, timeBasis })),
@@ -194,6 +207,11 @@ export function buildReportEvidencePackage(report: Report,
   };
   if (claims.get('C-002')?.status !== 'unavailable' && claims.has('C-002')) {
     const partial = claims.get('C-002')?.status === 'partial';
+    const cut = report.incidentFacts?.reportSnapshot;
+    if (cut?.freshness?.status === 'partial' && cut.capturedAt && Number.isFinite(Date.parse(cut.capturedAt))) {
+      add('C-002-baseline', ar ? `آخر لقطة أساسية مؤكدة للحوادث: ${time(cut.capturedAt)}. قد تكون السجلات الأحدث غير مكتملة.`
+        : `Last confirmed incident baseline: ${time(cut.capturedAt)}. Newer records may be incomplete.`, true);
+    }
     add('C-002', ar ? `سُجلت ${n(report.alerts.total)} حادثة خلال فترة التقرير.${partial ? ' السجلات المتاحة لا تمثل تغطية كاملة.' : ''}`
       : `${n(report.alerts.total)} incidents were recorded during this report period.${partial ? ' Available records do not establish complete coverage.' : ''}`, true);
     const suspicious = report.alerts.byCategory.find(row => row.category.toLowerCase() === 'suspicious')?.count;

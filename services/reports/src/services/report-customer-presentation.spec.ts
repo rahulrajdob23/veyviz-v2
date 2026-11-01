@@ -161,6 +161,17 @@ describe('shared customer report presentation', () => {
     expect(() => buildReportCustomerPresentation(fallback)).toThrow('fact catalogue is incomplete');
   });
 
+  it.each(['en', 'ar'] as const)('shows the frozen partial incident baseline in %s', locale => {
+    const data = report();
+    data.incidentFacts = { ...data.incidentFacts!, completeness: 'partial', reportSnapshot: {
+      capturedAt: '2026-10-30T00:30:00.000Z', freshness: { status: 'partial' },
+    } as never };
+    const presentation = buildReportCustomerPresentation(data, { locale });
+    const text = reportCustomerText(presentation);
+    expect(text).toContain(locale === 'ar' ? 'آخر لقطة أساسية مؤكدة للحوادث' : 'Last confirmed incident baseline');
+    expect(presentation.limitations.some(item => item.includes(locale === 'ar' ? 'السجلات الأحدث' : 'Newer records'))).toBe(true);
+  });
+
   it('distinguishes a partial retained zero from an unavailable count', () => {
     const partial = report();
     partial.incidentFacts = { ...partial.incidentFacts!, total: 0, completeness: 'partial', byType: [], byCategory: [] };

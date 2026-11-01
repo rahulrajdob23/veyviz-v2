@@ -38,6 +38,19 @@ function businessReport() {
   return input;
 }
 
+it.each(['en', 'ar'] as const)('includes the frozen partial baseline in %s model facts', locale => {
+  const input = businessReport();
+  Object.assign(input.meta, { locale });
+  Object.assign(input, { incidentFacts: { completeness: 'partial', reportSnapshot: {
+    capturedAt: '2026-10-30T03:00:00.000Z', freshness: { status: 'partial' },
+  } } });
+  const frozen = buildReportEvidencePackage(input);
+  expect(frozen.catalogue['B-incident-cut']).toContain(locale === 'ar' ? 'آخر لقطة أساسية مؤكدة للحوادث' : 'Last confirmed incident baseline');
+  expect(frozen.coverage.mandatoryFactIds).toContain('B-incident-cut');
+  expect(frozen.coverage.status).toBe('partial');
+  expect(buildReportEvidencePackage(input)).toEqual(frozen);
+});
+
 describe('REPORT-P1-002 business evidence catalogue', () => {
   it('supplies configured business findings without legacy module zeros or diagnostics', () => {
     const result = buildReportEvidencePackage(businessReport());

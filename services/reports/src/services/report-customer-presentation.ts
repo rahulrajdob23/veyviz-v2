@@ -1,7 +1,7 @@
 import { createReportI18n } from '../i18n/report-i18n';
 import { escapeHtml } from '../utils/html';
 import type { ReportPdfData, ReportLocaleInput } from './report-pdf';
-import type { ReportIncidentFacts } from './report-incident-facts';
+import type { ReportIncidentFacts, ReportIncidentSnapshot } from './report-incident-facts';
 import type { ReportOperatorFacts } from './report-metrics';
 import type { SiteReportFacts } from './report-site-facts';
 import type { ReportCameraHistory } from './report-camera-history';
@@ -15,7 +15,7 @@ export type ReportCustomerData = ReportPdfData & {
   reportFactCatalogue?: Record<string, string>;
   reportBusinessAnalysis?: ReportBusinessAnalysis;
   siteFacts?: SiteReportFacts; operatorFacts?: ReportOperatorFacts;
-  incidentFacts?: ReportIncidentFacts; cameraHistory?: ReportCameraHistory;
+  incidentFacts?: ReportIncidentFacts & { reportSnapshot?: ReportIncidentSnapshot }; cameraHistory?: ReportCameraHistory;
   cameraLabels?: Record<string, string>;
   verifiedIncidentRecordings?: Array<{ incidentId: string; tenantId: string; cameraId: string; siteId: string;
     from: number; to: number; recordingId: string; confirmedAvailable: boolean; authorized: boolean }>;
@@ -80,6 +80,11 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
     findings.push({ label: ar ? 'الحوادث المسجلة' : 'Recorded incidents', value: n(facts.total),
       ...(facts.completeness === 'partial' ? { note: ar ? 'السجلات المتاحة؛ ليست إجمالياً كاملاً.' : 'Available records; not a complete total.' } : {}) });
     if (facts.completeness === 'partial') limitations.add(ar ? 'سجلات الحوادث غير مكتملة وقد لا تشمل كل ما حدث.' : 'Incident records are incomplete and may not include everything that happened.');
+    if (facts.reportSnapshot?.freshness?.status === 'partial' && facts.reportSnapshot.capturedAt && Number.isFinite(Date.parse(facts.reportSnapshot.capturedAt))) {
+      const baseline = date(facts.reportSnapshot.capturedAt);
+      limitations.add(ar ? `آخر لقطة أساسية مؤكدة للحوادث: ${baseline}. قد تكون السجلات الأحدث غير مكتملة.`
+        : `Last confirmed incident baseline: ${baseline}. Newer records may be incomplete.`);
+    }
   } else limitations.add(ar ? 'لم يتوفر عدد موثق للحوادث.' : 'A verified incident count was not available.');
   const healthNote = [health?.capturedAt ? `${ar ? 'وقت التقاط الحالة' : 'Status captured'}: ${date(health.capturedAt)}` : '',
     health?.dataThrough ? `${ar ? 'أحدث رصد محفوظ' : 'Latest retained observation'}: ${date(health.dataThrough)}` : ar ? 'وقت أحدث رصد غير متاح.' : 'Latest observation time unavailable.',
