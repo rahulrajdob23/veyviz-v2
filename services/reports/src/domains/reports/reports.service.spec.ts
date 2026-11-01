@@ -4,6 +4,9 @@ import type { ReportsService } from '../../services/reports.service';
 import type { DeliveryOutboxService } from '../../services/delivery-outbox.service';
 import { createReportsServiceFixture, FIXED_NOW } from '../../services/__fixtures__/reports-service.fixture';
 
+const generationScope = (tenantId: string) => ({ tenantId, principalId: 'test-operator',
+  allowedCameraIds: ['cam-a-1', 'cam-b-1'], tenantWideAuthority: true });
+
 function createService(reportSettings: object, reports: object, deliveryOutbox: object = {}) {
   return new ReportsDomainService(
     reportSettings as unknown as ReportSettingsService,
@@ -94,9 +97,10 @@ describe('ReportsDomainService', () => {
   it('retains explicit versus configured recipient selection through the owner run', async () => {
     const reports = { run: jest.fn(async (..._args: Parameters<ReportsService['run']>) => ({ok: true})) };
     const service = createService({getEmails: jest.fn(async () => ['ops@example.com'])}, reports);
-    const input = {internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', email: true};
+    const input = {internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', email: true, generationScope: generationScope('tenant-1')};
     await service.run(input);
-    expect(reports.run.mock.calls[0]).toHaveLength(9);
+    expect(reports.run.mock.calls[0]).toHaveLength(10);
+    expect(reports.run.mock.calls[0][9]).toEqual(generationScope('tenant-1'));
     expect(reports.run.mock.calls[0][8]).toBe('configured');
     await service.run({...input, recipients: ['ops@example.com'], delivery: {email: {recipients: []}}});
     expect(reports.run.mock.calls[1][8]).toBe('explicit');
@@ -132,7 +136,7 @@ describe('ReportsDomainService', () => {
           run: jest.fn(async (..._args: unknown[]) => ({ ok: true })),
         };
         const service = createService({}, reports);
-        const request = { internalToken: 'test-token', tenantId: 'realmtesting',
+        const request = { internalToken: 'test-token', tenantId: 'realmtesting', generationScope: generationScope('realmtesting'),
           windowMs: 60_000, email: false, ...(site === undefined ? {} : { site }) };
         const expectedSite = site ?? 'all';
         await service.summary(request);
@@ -141,17 +145,31 @@ describe('ReportsDomainService', () => {
         await service.run(request);
         for (const call of reports.buildTemplateData.mock.calls) {
           expect(call).toEqual([60_000, expectedSite, 'realmtesting', request,
-            expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite })]);
+            expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), undefined, undefined, generationScope('realmtesting')]);
         }
         expect(reports.buildTemplateHtml).toHaveBeenCalledWith(60_000, expectedSite, 'realmtesting', request,
-          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }));
+          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), generationScope('realmtesting'));
         expect(reports.run).toHaveBeenCalledWith(60_000, expectedSite, false, 'realmtesting', undefined, request,
           expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }),
-          expect.objectContaining({ tenantId: 'realmtesting', source: 'authenticated-tenant-context' }), 'configured');
+          expect.objectContaining({ tenantId: 'realmtesting', source: 'authenticated-tenant-context' }), 'configured', generationScope('realmtesting'));
       } finally {
         if (previousSite === undefined) delete process.env.REPORT_SITE;
         else process.env.REPORT_SITE = previousSite;
       }
+    },
+  );
+
+  it.each(['summary', 'templateData', 'templateHtml', 'run'] as const)(
+    '%s refuses missing, foreign and empty camera authority before owner work', async method => {
+      const reports = { buildTemplateData: jest.fn(), buildTemplateHtml: jest.fn(), run: jest.fn() };
+      const service = createService({}, reports);
+      const base = { internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', email: false };
+      await expect(service[method](base)).rejects.toThrow();
+      await expect(service[method]({ ...base, generationScope: generationScope('foreign-tenant') })).rejects.toThrow('camera authority');
+      await expect(service[method]({ ...base, generationScope: { ...generationScope('tenant-1'), allowedCameraIds: [] } })).rejects.toThrow('camera authority');
+      expect(reports.buildTemplateData).not.toHaveBeenCalled();
+      expect(reports.buildTemplateHtml).not.toHaveBeenCalled();
+      expect(reports.run).not.toHaveBeenCalled();
     },
   );
 
@@ -177,7 +195,7 @@ describe('ReportsDomainService', () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const service = createService({}, fixture.service);
     const preview = await service.templateData({
-      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
+      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000, generationScope: generationScope('tenant-1'),
     });
     expect(preview).toHaveProperty('html');
     expect((preview as { html?: string }).html).toContain(preview.data.meta.reportId);
@@ -194,12 +212,12 @@ describe('ReportsDomainService', () => {
       buildTemplateData: fixture.service.buildTemplateData.bind(fixture.service),
       renderTemplateHtml: fixture.service.renderTemplateHtml.bind(fixture.service),
       run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
-        args[0], args[1], args[3], args[5], args[6],
+        args[0], args[1], args[3], args[5], args[6], undefined, undefined, args[9],
       ),
     };
     const service = createService({}, reports);
     const request = {
-      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000,
+      internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', windowMs: 3_600_000, generationScope: generationScope('tenant-1'),
       idempotencyKey: 'delayed-retry-42', email: false, timezone: 'UTC', locale: 'en',
     };
     const preview = await service.templateData(request);
@@ -238,6 +256,7 @@ describe('ReportsDomainService', () => {
     const result = await service.summary({
       internalToken: 'test-token',
       tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
       locale: 'ar',
       site: 'site-a',
       windowMs: 60_000,
@@ -258,6 +277,7 @@ describe('ReportsDomainService', () => {
         site: 'site-a',
         locale: 'ar',
       }),
+      undefined, undefined, generationScope('tenant-1'),
     );
   });
 
@@ -274,6 +294,7 @@ describe('ReportsDomainService', () => {
     const result = await service.templateHtml({
       internalToken: 'test-token',
       tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
       locale: 'en',
       site: 'site-a',
       windowMs: 60_000,
@@ -290,6 +311,7 @@ describe('ReportsDomainService', () => {
         site: 'site-a',
         locale: 'en',
       }),
+      generationScope('tenant-1'),
     );
   });
 
@@ -306,6 +328,7 @@ describe('ReportsDomainService', () => {
     await service.run({
       internalToken: 'test-token',
       tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
       email: true,
       site: 'site-a',
       windowMs: 60_000,
@@ -341,6 +364,7 @@ describe('ReportsDomainService', () => {
         source: 'authenticated-tenant-context',
       }),
       'configured',
+      generationScope('tenant-1'),
     );
   });
 
@@ -358,6 +382,7 @@ describe('ReportsDomainService', () => {
       service.run({
         internalToken: 'test-token',
         tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
         email: true,
         site: 'site-a',
         windowMs: 60_000,
@@ -381,6 +406,7 @@ describe('ReportsDomainService', () => {
       service.run({
         internalToken: 'test-token',
         tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
         email: true,
         site: 'site-a',
         windowMs: 60_000,
@@ -493,6 +519,7 @@ describe('ReportsDomainService', () => {
       service.run({
         internalToken: 'test-token',
         tenantId: 'tenant-1',
+      generationScope: generationScope('tenant-1'),
         email: true,
         recipients: ['external@example.com'],
         site: 'site-a',
