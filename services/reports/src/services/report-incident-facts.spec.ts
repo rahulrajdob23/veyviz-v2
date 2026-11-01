@@ -16,6 +16,19 @@ it('carries authoritative replay metadata through grouped facts without changing
   expect({...replay, byType: ordinary.byType}).toEqual(ordinary);
 });
 
+it('preserves an explicit partial projection cut without changing its baseline revision', () => {
+  const scope = { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: ['camera-a'], from: 0, to: 3_600_000, timezone: 'UTC' };
+  const facts = deriveReportIncidentFacts({ events: [], scope, generatedAt: '2026-10-01T12:00:00.000Z',
+    journalCursor: { fromRevision: 4, throughRevision: 7, baselineComplete: true } });
+  facts.completeness = 'partial';
+  const frozen = materializeReportIncidentFacts(facts, scope, { capturedAt: '2026-10-01T11:00:00.000Z',
+    freshness: { status: 'partial', checkedAt: '2026-10-01T12:00:00.000Z', ownerRevision: 7 },
+    missingData: ['alerts_projection_not_caught_up'] });
+  expect(frozen.reportSnapshot).toMatchObject({ completeness: 'partial', capturedAt: '2026-10-01T11:00:00.000Z',
+    journalCursor: { fromRevision: 4, throughRevision: 7, baselineComplete: true },
+    freshness: { status: 'partial', ownerRevision: 7 }, missingData: ['alerts_projection_not_caught_up'] });
+});
+
 it('uses the report timezone for repeated local hours and DST-shortened reporting days', () => {
   const firstRepeatedHour = getReportIncidentBucketBounds(
     Date.parse('2026-11-01T05:30:00.000Z'),

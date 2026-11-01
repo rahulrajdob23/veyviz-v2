@@ -176,13 +176,13 @@ export const ReportIncidentSnapshotSchema = z.object({
   sourceContractVersion: z.string().min(1).optional(),
   freshness: z
     .object({
-      status: z.enum(['current', 'recomputed']),
+      status: z.enum(['current', 'recomputed', 'partial']),
       checkedAt: z.string().datetime(),
       ownerRevision: z.number().int().nonnegative(),
       recoveryReason: z.literal('bucket_projection_mismatch').optional(),
     })
     .optional(),
-  missingData: z.array(z.enum(['alerts_baseline_incomplete'])).optional(),
+  missingData: z.array(z.enum(['alerts_baseline_incomplete', 'alerts_projection_not_caught_up'])).optional(),
   identityEvidence: z.object({
     revisionBasis:z.string().min(1),ownerRevision:z.number().int().nonnegative(),
     completeness:z.enum(['complete','partial']),overflow:z.boolean(),
@@ -419,12 +419,12 @@ export function materializeReportIncidentFacts(
     capturedAt?: string;
     sourceContractVersion?: string;
     freshness?: {
-      status: 'current' | 'recomputed';
+      status: 'current' | 'recomputed' | 'partial';
       checkedAt: string;
       ownerRevision: number;
       recoveryReason?: 'bucket_projection_mismatch';
     };
-    missingData?: Array<'alerts_baseline_incomplete'>;
+    missingData?: Array<'alerts_baseline_incomplete' | 'alerts_projection_not_caught_up'>;
     identityEvidence?:ReportIncidentSnapshot['identityEvidence'];
   } = {},
 ): ReportIncidentFactsWithSnapshot {
