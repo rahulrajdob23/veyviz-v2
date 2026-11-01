@@ -1,3 +1,4 @@
+import {ReportGenerationRequestEntity, ReportGenerationRequestSchema} from '../models/report-generation-request.model';
 import { ConfigModule } from '@nestjs/config';
 import { ReportRunEntity, ReportRunSchema } from '../models/report-run.model';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -41,6 +42,7 @@ import {
 } from '../models/incident-projection.model';
 
 const MODEL_DEFINITIONS = [
+  { name: ReportGenerationRequestEntity.name, schema: ReportGenerationRequestSchema },
   { name: ReportRunEntity.name, schema: ReportRunSchema },
   { name: CameraEntity.name, schema: CameraSchema },
   { name: AlertEntity.name, schema: AlertSchema },

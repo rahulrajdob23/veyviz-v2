@@ -10,6 +10,7 @@ import type { Model } from 'mongoose';
 const OWNED_COLLECTIONS = ['reportSettings', 'reports', 'reportRuns'];
 const REPORT_RUN_STORAGE = [
   'reportRuns',
+  'report_generation_requests',
   'report_incident_projection_cursors',
   'report_incident_detections',
   'report_incident_mutations',

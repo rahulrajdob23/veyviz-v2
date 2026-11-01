@@ -11,6 +11,7 @@ const OWNED_RAW_COLLECTION_GROUPS = {
   reports: ['reports'],
   reportRuns: [
     'reportRuns',
+    'report_generation_requests',
     'report_incident_projection_cursors',
     'report_incident_detections',
     'report_incident_mutations',
