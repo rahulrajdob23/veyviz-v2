@@ -1,3 +1,6 @@
+import {reportBackgroundProviders} from './reports.module';
+import {ReportIncidentProjectionWorker,REPORT_INCIDENT_PROJECTION_OWNER} from '../services/report-incident-projection.worker';
+import {ReportGenerationWorker,REPORT_GENERATION_AUTHORITY} from '../services/report-generation.worker';
 import 'reflect-metadata';
 import {
   MODULE_METADATA,
@@ -141,5 +144,22 @@ describe('ReportsModule catalog wiring', () => {
 
     process.env.TENANCY_SERVICE_HOST = 'tenancy-service';
     expect(() => catalogProvider().useFactory?.()).toThrow(/REPORT_TENANT_CATALOG_JSON/);
+  });
+});
+
+describe('Reports bounded background activation', () => {
+  it('leaves both workers absent by default and enables only requested paths', () => {
+    expect(reportBackgroundProviders({})).toEqual([]);
+    const cached=reportBackgroundProviders({REPORTS_INCIDENT_READ_MODE:'cached'});
+    expect(cached).toContain(ReportIncidentProjectionWorker); expect(cached).not.toContain(ReportGenerationWorker);
+    const queued=reportBackgroundProviders({REPORTS_FIXED_WATERMARK_REPORTS_ENABLED:'true'});
+    expect(queued).toEqual(expect.arrayContaining([ReportIncidentProjectionWorker,ReportGenerationWorker]));
+    const projection=queued.find(p=>typeof p==='object' && 'provide' in p && p.provide===REPORT_INCIDENT_PROJECTION_OWNER) as {useFactory:Function};
+    const generation=queued.find(p=>typeof p==='object' && 'provide' in p && p.provide===REPORT_GENERATION_AUTHORITY) as {useFactory:Function};
+    const reader={readPage:jest.fn()}; const scope={allowedCameraIds:['registry-a']};
+    const reports={incidentProjectionReader:jest.fn(()=>reader),authorizeGenerationRequest:jest.fn(async()=>scope)};
+    expect(projection.useFactory(reports)).toBe(reader);
+    const request={tenantId:'tenant-a'};
+    return expect(generation.useFactory(reports).authorize(request)).resolves.toBe(scope);
   });
 });

@@ -1346,6 +1346,8 @@ runtimePlaceholders:
   report-summary-llm-model: ''
   report-summary-llm-provider: ''
   reports-gateway-base-url: ''
+  reports-incident-read-mode: 'synchronous'
+  reports-fixed-watermark-reports-enabled: 'false'
   integration-sync-allowed-webhook-base-urls: ''
   topology-sync-allowed-webhook-base-urls: ''
   watchlist-sync-allowed-webhook-base-urls: ''

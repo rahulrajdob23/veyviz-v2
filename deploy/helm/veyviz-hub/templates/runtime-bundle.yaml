@@ -1798,6 +1798,8 @@ data:
   REPORTS_DELIVERY_CALLBACK_V1_KEY_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-key-id") | quote }}
   REPORTS_DELIVERY_CALLBACK_V1_MAX_SKEW_SECONDS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "provider-delivery-callback-v1-max-skew-seconds") | quote }}
   REPORTS_GATEWAY_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-gateway-base-url") | quote }}
+  REPORTS_INCIDENT_READ_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-incident-read-mode") | quote }}
+  REPORTS_FIXED_WATERMARK_REPORTS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-fixed-watermark-reports-enabled") | quote }}
   REPORTS_HOST: 0.0.0.0
   REPORTS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-mongodb-database") | quote }}
   REPORTS_PORT: '7001'

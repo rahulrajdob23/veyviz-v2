@@ -1,4 +1,7 @@
-import { Module } from '@nestjs/common';
+import { ReportGenerationRequestsService } from '../services/report-generation-requests.service';
+import { ReportGenerationWorker, REPORT_GENERATION_AUTHORITY, type ReportGenerationAuthority } from '../services/report-generation.worker';
+import { ReportIncidentProjectionWorker, REPORT_INCIDENT_PROJECTION_OWNER } from '../services/report-incident-projection.worker';
+import { Module, type Provider } from '@nestjs/common';
 import { ReportSnapshotsService } from '../services/report-snapshots.service';
 import { getModelToken } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
@@ -24,10 +27,25 @@ import { ReportsDeliveryMetricsController } from '../observability/delivery-metr
 import { ReportIncidentProjectionService } from '../services/report-incident-projection.service';
 import { REPORT_FORECAST_HISTORY_READER, type ReportForecastHistoryReader } from '../services/report-forecast-owner-adapter';
 
+export function reportBackgroundProviders(env: NodeJS.ProcessEnv): Provider[] {
+  const generation = env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED === 'true';
+  const projection = generation || env.REPORTS_INCIDENT_READ_MODE === 'cached';
+  return [
+    ...(projection ? [ReportIncidentProjectionWorker,
+      {provide: REPORT_INCIDENT_PROJECTION_OWNER, inject:[ReportsService],
+        useFactory:(reports:ReportsService) => reports.incidentProjectionReader()}] : []),
+    ...(generation ? [ReportGenerationWorker,
+      {provide: REPORT_GENERATION_AUTHORITY, inject:[ReportsService],
+        useFactory:(reports:ReportsService):ReportGenerationAuthority => ({authorize:request => reports.authorizeGenerationRequest(request)})}] : []),
+  ];
+}
+
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [ReportsDomainController, ReportsHealthController, ReportsDeliveryMetricsController],
   providers: [
+    ReportGenerationRequestsService,
+    ...reportBackgroundProviders(process.env),
     ReportSnapshotsService,
     ReportIncidentProjectionService,
     { provide: REPORT_FORECAST_HISTORY_READER, inject: [ReportIncidentProjectionService],

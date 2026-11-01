@@ -393,15 +393,7 @@ export class ReportsService implements OnModuleDestroy {
     if (to <= from) {
       throw new Error('Incident facts require a non-empty report time range');
     }
-    const host = process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service';
-    this.alertsFactsClient ??= ClientProxyFactory.create({
-      transport: Transport.TCP,
-      options: {
-        host,
-        port: reportOwnerPort(process.env.ALERTS_SERVICE_PORT),
-        tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
-      },
-    });
+    this.ensureAlertsFactsClient();
     if (source==='owner') {
       if(!this.incidentProjection)throw new Error('Owner incident projection is unavailable; source fallback is disabled');
       if (process.env.REPORTS_INCIDENT_READ_MODE === 'cached') {
@@ -536,7 +528,20 @@ export class ReportsService implements OnModuleDestroy {
     return this.incidentOwnerReader();
   }
 
+  private ensureAlertsFactsClient() {
+    const host = process.env.ALERTS_SERVICE_HOST?.trim() || 'alerts-service';
+    this.alertsFactsClient ??= ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host,
+        port: reportOwnerPort(process.env.ALERTS_SERVICE_PORT),
+        tlsOptions: this.internalTlsOptions(host, ['ALERTS_SERVICE_TLS_ENABLED']),
+      },
+    });
+  }
+
   private incidentOwnerReader(): ReportIncidentOwnerReader {
+    this.ensureAlertsFactsClient();
     const read = (cmd: string, input: Record<string, unknown>) => firstValueFrom(
       this.alertsFactsClient!.send({ cmd }, { ...input,
         internalToken: this.resolveSecretEnv(['INTERNAL_SERVICE_TOKEN'], ['INTERNAL_SERVICE_TOKEN_FILE']),

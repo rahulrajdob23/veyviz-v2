@@ -58,6 +58,8 @@ export class ReportIncidentProjectionCursorEntity {
 export const ReportIncidentProjectionCursorSchema = SchemaFactory.createForClass(
   ReportIncidentProjectionCursorEntity,
 );
+ReportIncidentProjectionCursorSchema.index({refreshRequested:1,refreshRequestedAt:1,tenantId:1,refreshLeaseUntil:1},
+  {name:'report_incident_refresh_schedule'});
 
 @Schema({ collection: 'report_incident_detections_v2', versionKey: false, timestamps: true })
 export class ReportIncidentDetectionEntity {

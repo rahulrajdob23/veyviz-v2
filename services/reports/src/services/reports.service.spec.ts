@@ -3277,3 +3277,19 @@ describe('current report generation camera intersection', () => {
     await expect(owner.resolveAuthoritativeCameras(site,'tenant-1',{...authority,allowedCameraIds:['unknown']})).rejects.toThrow('No current authorized report cameras');
   });
 });
+
+
+describe('cold background incident owner reader', () => {
+  it('initializes its own Alerts transport before the first interactive report', async () => {
+    const fixture=createReportsServiceFixture(); const owner=fixture.service as any;
+    owner.alertsFactsClient=undefined;
+    const client={send:jest.fn(()=>of({throughRevision:7})),close:jest.fn()};
+    const create=jest.spyOn(ClientProxyFactory,'create').mockReturnValue(client as never);
+    try {
+      const reader=fixture.service.incidentProjectionReader();
+      await expect(reader.readPage({tenantId:'tenant-a',afterRevision:0,limit:250})).resolves.toEqual({throughRevision:7});
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(client.send).toHaveBeenCalledWith({cmd:'alerts.incidents.changes.page.v2'},expect.objectContaining({tenantId:'tenant-a'}));
+    } finally {create.mockRestore();}
+  });
+});
