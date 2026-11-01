@@ -75,6 +75,15 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     } });
   });
 
+  it.each([false, true])('keeps an explicitly unknown legacy queue key out of verified counts, with known evidence=%s', async includeKnown => {
+    source = [fact('unknown-legacy-key', { type: 'ai_rule_queue_threshold',
+      queueProvenance: { version: 1, classification: 'unknown', reason: 'source_classification_unverified' },
+    }), ...(includeKnown ? [fact('known')] : [])];
+    expect(await read()).toMatchObject({ total: includeKnown ? 1 : 0, detectionTotal: includeKnown ? 1 : 0,
+      quality: { status: 'incomplete', knownCountsOnly: true, unclassifiedDetectionTotal: 1,
+        unclassifiedIncidentTotal: 1, throughRevision: 0 } });
+  });
+
   it('reports a complete verified zero only when caught up and no scoped unknown evidence exists', async () => {
     source = [fact('outside-window', { occurredAt: at + 1_000 }),
       fact('unknown-other-camera', { cameraId: 'camera-b', queueProvenance: { version: 1, classification: 'unknown', reason: 'not_proved' } })];

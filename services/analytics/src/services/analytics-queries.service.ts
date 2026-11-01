@@ -1,7 +1,7 @@
 import { RECORDED_CROSSING_ACTIVITY_READER, RecordedCrossingActivityReader } from '../operator-facts/recorded-crossing-activity';
 import { BadRequestException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { Model, PipelineStage } from 'mongoose';
+import type { FilterQuery, Model, PipelineStage } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
@@ -1037,7 +1037,7 @@ export class AnalyticsQueriesService {
   ) {
     const from = this.parseTimestamp(query.from, this.startOfLocalDay());
     const to = this.parseTimestamp(query.to, Date.now());
-    const match: Record<string, unknown> = {
+    const match: FilterQuery<AlertEntity> = {
       tenantId,
       $or: [
         { type: 'ai_rule_queue_threshold' },
