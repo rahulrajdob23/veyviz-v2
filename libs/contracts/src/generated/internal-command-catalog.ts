@@ -88,6 +88,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurement-capabilities.read',
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
+  'analytics.measurement-work.fence.install.v1',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
@@ -123,6 +124,10 @@ export const INTERNAL_COMMANDS = [
   'device_identity.ai-notice.authorize',
   'device_identity.ai-request.authorize',
   'device_identity.ai-request.resolve',
+  'device_identity.ai-work.acknowledge.v1',
+  'device_identity.ai-work.authorize-legacy.v1',
+  'device_identity.ai-work.camera-snapshot.v1',
+  'device_identity.ai-work.resolve.v1',
   'device_identity.ai-worker.resolve',
   'device-identity.references.validate',
   'device-identity.tenant.purge',
@@ -890,6 +895,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
+    command: 'analytics.measurement-work.fence.install.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'analytics.operator_facts.correct',
     handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
@@ -1070,6 +1080,26 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'device_identity.ai-request.resolve',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-work.acknowledge.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-work.authorize-legacy.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/measurement-work-gateway.client.ts'],
+  },
+  {
+    command: 'device_identity.ai-work.camera-snapshot.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-work.resolve.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/measurement-work-gateway.client.ts'],
   },
   {
     command: 'device_identity.ai-worker.resolve',
@@ -1733,7 +1763,10 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'measurement-config-projection.read',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
-    gatewaySenders: ['services/api-gateway/src/api/topology/drawing-revisions.service.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts',
+      'services/api-gateway/src/api/topology/drawing-revisions.service.ts',
+    ],
   },
   {
     command: 'mobile-experience.tenant.purge',
