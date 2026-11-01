@@ -3285,11 +3285,21 @@ describe('cold background incident owner reader', () => {
     owner.alertsFactsClient=undefined;
     const client={send:jest.fn(()=>of({throughRevision:7})),close:jest.fn()};
     const create=jest.spyOn(ClientProxyFactory,'create').mockReturnValue(client as never);
+    const priorCa=process.env.INTERNAL_SERVICE_CA_CERT_FILE;
+    const directory=mkdtempSync(join(tmpdir(),'reports-background-reader-'));
+    const ca=join(directory,'fixture-ca.pem'); writeFileSync(ca,'fixture CA transport metadata');
+    process.env.INTERNAL_SERVICE_CA_CERT_FILE=ca;
     try {
       const reader=fixture.service.incidentProjectionReader();
       await expect(reader.readPage({tenantId:'tenant-a',afterRevision:0,limit:250})).resolves.toEqual({throughRevision:7});
       expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({options:expect.objectContaining({
+        tlsOptions:expect.objectContaining({rejectUnauthorized:true,minVersion:'TLSv1.2',ca:[Buffer.from('fixture CA transport metadata')]})})}));
       expect(client.send).toHaveBeenCalledWith({cmd:'alerts.incidents.changes.page.v2'},expect.objectContaining({tenantId:'tenant-a'}));
-    } finally {create.mockRestore();}
+    } finally {
+      create.mockRestore();
+      if(priorCa===undefined)delete process.env.INTERNAL_SERVICE_CA_CERT_FILE;else process.env.INTERNAL_SERVICE_CA_CERT_FILE=priorCa;
+      rmSync(directory,{recursive:true,force:true});
+    }
   });
 });

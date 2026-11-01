@@ -131,6 +131,7 @@ describe('reports.tenant.purge', () => {
       reportSettings: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       reports: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       reportRuns: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
+      report_generation_requests: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       report_incident_projection_cursors: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       report_incident_detections: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
       report_incident_mutations: [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }],
@@ -148,7 +149,7 @@ describe('reports.tenant.purge', () => {
 
     expect(result).toEqual({
       ok: true,
-      deleted: { reportSettings: 1, reports: 1, reportRuns: 12 },
+      deleted: { reportSettings: 1, reports: 1, reportRuns: 13 },
     });
     expect(seed.reportSettings).toEqual([{ tenantId: 'tenant-b' }]);
     expect(seed.reports).toEqual([{ tenantId: 'tenant-b' }]);
