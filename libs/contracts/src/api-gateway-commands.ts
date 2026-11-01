@@ -1,4 +1,4 @@
-import { reportGenerationScopeSchema } from './report-generation-scope';
+import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
@@ -116,8 +116,10 @@ const reportPreviewSchema = reportWindowSchema.extend({
   idempotencyKey: z.string().trim().min(8).max(200).optional(),
 });
 const reportTemplateDataSchema = reportPreviewSchema.extend({
+  generationRequest: reportGenerationQuerySchema.optional(),
   browserSummary: reportBrowserSummaryRequestSchema.optional(),
-}).refine(input => !input.browserSummary || Boolean(input.idempotencyKey), {
+}).refine(input => !(input.browserSummary && input.generationRequest), 'Generation requests cannot include a browser summary')
+.refine(input => !input.browserSummary || Boolean(input.idempotencyKey), {
   message: 'Browser summary requires a report retry key', path: ['idempotencyKey'],
 });
 
