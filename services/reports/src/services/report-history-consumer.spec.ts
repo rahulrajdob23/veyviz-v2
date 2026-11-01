@@ -50,3 +50,15 @@ it.each(['source', 'sourceContractVersion'])('refuses explicit v1 %s authority e
     status: 'unavailable', reason: 'history_incident_cut_unavailable', forecast: [] });
   expect(read).not.toHaveBeenCalled(); expect(incidentFacts).toEqual(before);
 });
+
+
+it('does not request or present a complete forecast from a partial frozen incident cut', async () => {
+  const service: any = Object.create(ReportsService.prototype), read = jest.fn();
+  service.forecastHistoryReader = read;
+  const incidentFacts = { completeness: 'partial', journalCursor: { throughRevision: 7 },
+    reportSnapshot: { completeness: 'partial', source: 'alerts.incidents.changes.page.v2' } };
+  const result = await service.readDetectionForecast({ tenantId: 'tenant-a', siteId: 'site-a',
+    cameraIds: ['camera-a'], timezone: 'UTC', capturedAt: '2026-10-01T12:00:00.000Z', incidentFacts });
+  expect(result).toMatchObject({ status: 'unavailable', reason: 'history_incomplete', forecast: [] });
+  expect(read).not.toHaveBeenCalled();
+});

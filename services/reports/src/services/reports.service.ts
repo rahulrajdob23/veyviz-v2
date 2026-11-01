@@ -538,6 +538,7 @@ export class ReportsService implements OnModuleDestroy {
 
   private async readDetectionForecast(input:{tenantId:string;siteId:string;cameraIds:string[];timezone:string;capturedAt:string;incidentFacts:ReportIncidentFactsWithSnapshot}):Promise<DailyDetectionForecast>{
     if(input.siteId==='all')return {...adaptDailyDetectionForecast(input),reason:'aggregate_forecast_not_supported'};
+    if(input.incidentFacts.completeness==='partial'||input.incidentFacts.reportSnapshot?.completeness==='partial')return {...adaptDailyDetectionForecast(input),reason:'history_incomplete'};
     const incidentSnapshot=input.incidentFacts.reportSnapshot;
     if(incidentSnapshot?.source==='alerts.incidents.journal.page.v1'||incidentSnapshot?.sourceContractVersion==='alerts.incidents.journal.page.v1')return {...adaptDailyDetectionForecast(input),reason:'history_incident_cut_unavailable'};
     if(!this.forecastHistoryReader)return adaptDailyDetectionForecast(input);
