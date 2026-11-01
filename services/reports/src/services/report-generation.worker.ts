@@ -6,6 +6,7 @@ import { ReportGenerationRequestsService, reportFixedCutSchema, reportGeneration
   type GenerationRequest } from './report-generation-requests.service';
 import { ReportsService } from './reports.service';
 import { ReportSnapshotsService } from './report-snapshots.service';
+import type { ReportGenerationRequestEntity } from '../models/report-generation-request.model';
 
 export const REPORT_GENERATION_AUTHORITY = Symbol('REPORT_GENERATION_AUTHORITY');
 export type ReportGenerationAuthority = {
@@ -41,6 +42,10 @@ export class ReportGenerationWorker implements OnModuleInit, OnModuleDestroy {
     if (await this.requests.expireDue()) return true;
     const claim = await this.requests.claimCaptured() ?? await this.requests.claim();
     if (!claim) return false;
+    return this.processClaim(claim);
+  }
+
+  async processClaim(claim: ReportGenerationRequestEntity): Promise<boolean> {
     let completed = false;
     try {
       const request = reportGenerationRequestSchema.parse(claim.request);

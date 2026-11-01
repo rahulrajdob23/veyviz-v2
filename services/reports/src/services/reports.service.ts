@@ -1,5 +1,5 @@
 import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
-import { reportFixedCutSchema, type ReportFixedCutInput } from './report-generation-requests.service';
+import { reportFixedCutSchema, type ReportFixedCutInput, type GenerationRequest } from './report-generation-requests.service';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -532,6 +532,10 @@ export class ReportsService implements OnModuleDestroy {
     return materializeReportIncidentFacts(facts,scope,{identityEvidence:reportIncidentIdentityEvidence(events,scope,'alerts.incidents.journal.page.v1',facts.journalCursor)});
   }
 
+  incidentProjectionReader(): ReportIncidentOwnerReader {
+    return this.incidentOwnerReader();
+  }
+
   private incidentOwnerReader(): ReportIncidentOwnerReader {
     const read = (cmd: string, input: Record<string, unknown>) => firstValueFrom(
       this.alertsFactsClient!.send({ cmd }, { ...input,
@@ -1060,6 +1064,32 @@ export class ReportsService implements OnModuleDestroy {
       footfallPerimeterIds,
       perimeterCameraIds,
     };
+  }
+
+  async resolveGenerationCameras(site: string, tenantId: string, generationScope: ReportGenerationScope, allowArchived = false) {
+    const inventory = await this.resolveAuthoritativeCameras(site, tenantId, generationScope);
+    if (!allowArchived && inventory.siteStatus === 'archived') throw new ForbiddenException('Archived sites cannot create new reports');
+    return { cameraIds: [...inventory.keys.keys()].sort(), cameraAliases: [...inventory.keys.entries()]
+      .map(([registryId, aliases]) => ({ registryId, aliases: [...aliases].sort() }))
+      .sort((a, b) => a.registryId.localeCompare(b.registryId)) };
+  }
+
+  async authorizeGenerationRequest(request: GenerationRequest) {
+    const current = reportGenerationScopeSchema.parse(await this.readGatewayReport(
+      '/api/internal/reports/generation-authority', { tenantId: request.tenantId, principalId: request.actorId },
+    ));
+    if (current.tenantId !== request.tenantId || current.principalId !== request.actorId ||
+        (request.scope.tenantWideAuthority && !current.tenantWideAuthority)) {
+      throw new ForbiddenException('Report generation authority is unavailable');
+    }
+    const inventory = await this.resolveGenerationCameras(request.scope.siteId, request.tenantId, current, true);
+    if (!request.scope.cameraIds.length || request.scope.cameraIds.some(id => !inventory.cameraIds.includes(id))) {
+      throw new ForbiddenException('Report generation cameras are no longer authorized');
+    }
+    const wanted = new Set(request.scope.cameraIds);
+    return { generationScope: { ...current, allowedCameraIds: [...request.scope.cameraIds],
+      tenantWideAuthority: request.scope.tenantWideAuthority },
+      cameraAliases: inventory.cameraAliases.filter(row => wanted.has(row.registryId)) };
   }
 
   private async resolveAuthoritativeCameras(site: string, tenantId: string, generationScope?: ReportGenerationScope) {

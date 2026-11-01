@@ -1,5 +1,5 @@
-import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { reportGenerationScopeSchema, reportGenerationQuerySchema, type ReportGenerationScope, type ReportGenerationQuery } from '@veyviz/contracts/dist/report-generation-scope';
+import { BadRequestException, ForbiddenException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   ReportSettingsService,
@@ -9,6 +9,8 @@ import {
   type ReportSettingsInput,
 } from '../../services/report-settings.service';
 import { ReportsService } from '../../services/reports.service';
+import { ReportGenerationRequestsService, reportGenerationRequestSchema, reportFixedCutSchema } from '../../services/report-generation-requests.service';
+import { ReportGenerationWorker } from '../../services/report-generation.worker';
 import { DeliveryOutboxService } from '../../services/delivery-outbox.service';
 import { verifyProviderDeliveryCallbackV1 } from '../../services/provider-delivery-callback-v1';
 import {
@@ -100,6 +102,7 @@ type ReportsRunMessage = InternalMessage & {
 
 type ReportsTemplateMessage = InternalMessage & {
   generationScope?: ReportGenerationScope;
+  generationRequest?: ReportGenerationQuery;
   browserSummary?: ReportBrowserSummaryRequest;
   idempotencyKey?: string;
   windowMs?: number;
@@ -143,6 +146,8 @@ export class ReportsDomainService {
     private readonly reportSettings: ReportSettingsService,
     private readonly reports: ReportsService,
     private readonly deliveryOutbox: DeliveryOutboxService,
+    @Optional() private readonly generationRequests?: ReportGenerationRequestsService,
+    @Optional() private readonly generationWorker?: ReportGenerationWorker,
   ) {}
 
   private buildExecutionContext(
@@ -280,6 +285,10 @@ export class ReportsDomainService {
     const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
     if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
       throw new ForbiddenException('Report camera authority is unavailable');
+    if (payload.generationRequest) {
+      if (payload.browserSummary) throw new BadRequestException('Generation requests cannot include a browser summary');
+      return this.generationRequest(payload, tenantId, generationScope);
+    }
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
@@ -292,6 +301,54 @@ export class ReportsDomainService {
     }
     const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context, undefined, undefined, generationScope);
     return { data, html: this.reports.renderTemplateHtml(data) };
+  }
+
+  private async generationRequest(payload: ReportsTemplateMessage, tenantId: string, authority: ReportGenerationScope) {
+    if (process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED !== 'true' || !this.generationRequests || !this.generationWorker) {
+      throw new ServiceUnavailableException('Fixed-watermark reports are unavailable');
+    }
+    const query = reportGenerationQuerySchema.parse(payload.generationRequest);
+    if (query.operation === 'queue') {
+      const input = query.input;
+      const inventory = await this.reports.resolveGenerationCameras(input.site, tenantId, authority);
+      if (!inventory.cameraIds.length) throw new ForbiddenException('Report camera authority is unavailable');
+      const now = Date.now();
+      const request = { tenantId, actorId: authority.principalId,
+        reportRunId: this.resolveReportRunId(tenantId, input.idempotencyKey, now),
+        scope: { siteId: input.site, cameraIds: inventory.cameraIds, cameraAliases: inventory.cameraAliases,
+          tenantWideAuthority: authority.tenantWideAuthority, from: Date.parse(input.from), to: Date.parse(input.to), timezone: input.timezone },
+        targetRevision: input.targetRevision, locale: createReportI18n(payload).locale,
+        generatedAt: new Date(now).toISOString(), deadlineAt: new Date(now + 5 * 60_000).toISOString() };
+      const { row } = await this.generationRequests.enqueueInteractive(request);
+      return { reportRunId: row.reportRunId, state: row.state };
+    }
+    let row = await this.generationRequests.read(tenantId, query.reportRunId, authority.principalId);
+    const request = reportGenerationRequestSchema.parse(row.request);
+    if (request.tenantId !== tenantId || request.actorId !== authority.principalId ||
+        (request.scope.tenantWideAuthority && !authority.tenantWideAuthority)) throw new ForbiddenException('Report authority has changed');
+    const inventory = await this.reports.resolveGenerationCameras(request.scope.siteId, tenantId, authority, true);
+    const current = new Map(inventory.cameraAliases.map(item => [item.registryId, JSON.stringify([...item.aliases].sort())]));
+    if (!request.scope.cameraIds.length || request.scope.cameraIds.some(id => !inventory.cameraIds.includes(id)) ||
+        request.scope.cameraAliases.some(item => current.get(item.registryId) !== JSON.stringify([...item.aliases].sort()))) {
+      throw new ForbiddenException('Report cameras are no longer authorized');
+    }
+    if (row.state === 'captured') {
+      const claim = await this.generationRequests.claimCapturedForActor(tenantId, row.reportRunId, authority.principalId);
+      if (claim) {
+        await this.generationWorker.processClaim(claim);
+        row = await this.generationRequests.read(tenantId, row.reportRunId, authority.principalId);
+      }
+    }
+    if (row.state !== 'completed') return { reportRunId: row.reportRunId, state: row.state };
+    const cut = reportFixedCutSchema.parse(row.incidentCut);
+    const scope = { ...authority, allowedCameraIds: request.scope.cameraIds, tenantWideAuthority: request.scope.tenantWideAuthority };
+    const context = { tenantId, reportRunId: row.reportRunId, site: request.scope.siteId,
+      from: new Date(request.scope.from).toISOString(), to: new Date(request.scope.to).toISOString(),
+      timezone: request.scope.timezone, locale: request.locale, generatedAt: request.generatedAt };
+    const data = await this.reports.buildTemplateData(request.scope.to - request.scope.from, request.scope.siteId, tenantId,
+      { locale: request.locale }, context, undefined, undefined, scope,
+      { requestHash: row.requestHash, targetRevision: request.targetRevision, cut });
+    return { reportRunId: row.reportRunId, state: row.state, data, html: this.reports.renderTemplateHtml(data) };
   }
 
   async templateHtml(payload: ReportsTemplateMessage) {

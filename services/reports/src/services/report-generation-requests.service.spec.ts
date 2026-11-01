@@ -23,6 +23,23 @@ describe('ReportGenerationRequestsService', () => {
     await expect(h.service.enqueue({ ...request, actorId: 'other-user' })).rejects.toThrow('different actor or scope');
   });
 
+  it('atomically requests refresh once and preserves first timestamps across an idempotent reconnect', async () => {
+    let saved: any;
+    const session = { withTransaction: async (operation: () => Promise<void>) => operation(), endSession: jest.fn(async () => undefined) };
+    const query: any = { session: () => query, lean: () => query, exec: async () => saved ?? null };
+    const requests = { db: { startSession: async () => session }, createIndexes: jest.fn(async () => undefined),
+      findOne: jest.fn(() => query), create: jest.fn(async (rows: any[]) => { saved = rows[0]; }) };
+    const projection = { requestRefresh: jest.fn(async () => undefined) };
+    const service = new ReportGenerationRequestsService(requests as never, projection as never);
+    const first = await service.enqueueInteractive(request);
+    const reconnect = await service.enqueueInteractive({ ...request, generatedAt: '2026-01-02T00:00:00.000Z', deadlineAt: '2099-01-02T00:00:00.000Z' });
+    expect(first.created).toBe(true); expect(reconnect.created).toBe(false);
+    expect(reconnect.row.request).toEqual(request);
+    expect(projection.requestRefresh).toHaveBeenCalledTimes(1);
+    expect(projection.requestRefresh).toHaveBeenCalledWith('tenant-a', session);
+    await expect(service.enqueueInteractive({ ...request, targetRevision: 8 })).rejects.toThrow('different actor or scope');
+  });
+
   it('persists the scoped cut with the same transaction and live lease fence', async () => {
     const session = { id: 'session' };
     const cut = { ownerRevision: 7, scope: { tenantId: 'tenant-a', ...request.scope }, events: [] };

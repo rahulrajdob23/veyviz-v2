@@ -179,12 +179,12 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     });
   }
 
-  async requestRefresh(tenantId: string): Promise<void> {
+  async requestRefresh(tenantId: string, session?: ClientSession): Promise<void> {
     if (!tenantId.trim()) throw new Error('Reports incident refresh requires a tenant');
     await this.cursorModel.updateOne({ tenantId }, {
       $set: { refreshRequested: true, refreshState: 'pending', refreshRequestedAt: new Date() },
       $inc: { refreshVersion: 1 },
-    }, { upsert: true, setDefaultsOnInsert: true }).exec();
+    }, { upsert: true, setDefaultsOnInsert: true, ...(session ? { session } : {}) }).exec();
   }
 
   async advanceSnapshot(tenantId: string, owner: ReportIncidentOwnerReader, leaseToken: string): Promise<boolean> {

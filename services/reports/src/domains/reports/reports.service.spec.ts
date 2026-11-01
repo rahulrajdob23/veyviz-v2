@@ -13,6 +13,64 @@ function createService(reportSettings: object, reports: object, deliveryOutbox: 
 }
 
 describe('ReportsDomainService', () => {
+  it('queues only authenticated owner scope and returns no authority metadata', async () => {
+    const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFlag = process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token'; process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED = 'true';
+    try {
+      const reports = { resolveGenerationCameras: jest.fn(async () => ({ cameraIds: ['camera-a'],
+        cameraAliases: [{ registryId: 'camera-a', aliases: ['camera-a', 'local-a'] }] })) };
+      const requests = { enqueueInteractive: jest.fn(async (request: any) => ({ row: { reportRunId: request.reportRunId, state: 'waiting' }, created: true })) };
+      const service = new ReportsDomainService({} as never, reports as never, {} as never, requests as never, {} as never);
+      const authority = { tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a'], tenantWideAuthority: false };
+      const result = await service.templateData({ tenantId: 'tenant-a', internalToken: 'test-token', generationScope: authority,
+        generationRequest: { operation: 'queue', input: { idempotencyKey: 'same-key-1', site: 'site-a',
+          from: '2026-01-01T00:00:00.000Z', to: '2026-01-01T01:00:00.000Z', timezone: 'UTC', targetRevision: 7 } } });
+      expect(result).toEqual({ reportRunId: expect.any(String), state: 'waiting' });
+      expect(requests.enqueueInteractive).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', actorId: 'user-a',
+        targetRevision: 7, scope: expect.objectContaining({ cameraIds: ['camera-a'], tenantWideAuthority: false }) }));
+      expect(JSON.stringify(result)).not.toContain('local-a');
+    } finally {
+      if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+      if (oldFlag === undefined) delete process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED; else process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED = oldFlag;
+    }
+  });
+
+  it('does not reattach a captured request when its camera alias authority changed', async () => {
+    const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFlag = process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token'; process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED = 'true';
+    try {
+      const request = { tenantId: 'tenant-a', reportRunId: 'run-a', actorId: 'user-a',
+        scope: { siteId: 'site-a', cameraIds: ['camera-a'], cameraAliases: [{ registryId: 'camera-a', aliases: ['camera-a', 'old-local'] }],
+          tenantWideAuthority: false, from: 0, to: 1000, timezone: 'UTC' }, targetRevision: 1,
+        locale: 'en', generatedAt: '2026-01-01T00:00:00.000Z', deadlineAt: '2026-01-01T00:05:00.000Z' };
+      const requests = { read: jest.fn(async () => ({ reportRunId: 'run-a', state: 'captured', request })), claimCapturedForActor: jest.fn() };
+      const reports = { resolveGenerationCameras: jest.fn(async () => ({ cameraIds: ['camera-a'],
+        cameraAliases: [{ registryId: 'camera-a', aliases: ['camera-a', 'new-local'] }] })) };
+      const service = new ReportsDomainService({} as never, reports as never, {} as never, requests as never, {} as never);
+      await expect(service.templateData({ tenantId: 'tenant-a', internalToken: 'test-token',
+        generationScope: { tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a'], tenantWideAuthority: false },
+        generationRequest: { operation: 'read', reportRunId: 'run-a' } })).rejects.toThrow('no longer authorized');
+      expect(requests.claimCapturedForActor).not.toHaveBeenCalled();
+    } finally {
+      if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+      if (oldFlag === undefined) delete process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED; else process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED = oldFlag;
+    }
+  });
+
+  it('fails closed when the fixed-watermark feature is disabled', async () => {
+    const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFlag = process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token'; delete process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED;
+    try {
+      const service = new ReportsDomainService({} as never, {} as never, {} as never, {} as never, {} as never);
+      await expect(service.templateData({ tenantId: 'tenant-a', internalToken: 'test-token',
+        generationScope: { tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a'], tenantWideAuthority: false },
+        generationRequest: { operation: 'read', reportRunId: 'run-a' } })).rejects.toThrow('Fixed-watermark reports are unavailable');
+    } finally {
+      if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+      if (oldFlag === undefined) delete process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED; else process.env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED = oldFlag;
+    }
+  });
+
   it('validates explicit assignments with actual owner authority before saving and retains emails-only semantics', async () => {
     const reportSettings = { setSettings: jest.fn(async (_tenant: string, value: unknown) => value) };
     const reports = { validateReportRecipientSites: jest.fn(async () => undefined) };

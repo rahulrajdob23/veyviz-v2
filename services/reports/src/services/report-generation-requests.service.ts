@@ -66,6 +66,53 @@ export class ReportGenerationRequestsService {
     return row;
   }
 
+  async enqueueInteractive(input: GenerationRequest) {
+    const value = reportGenerationRequestSchema.parse(input);
+    const request = { ...value, scope: { ...value.scope, cameraIds: [...value.scope.cameraIds].sort(),
+      cameraAliases: value.scope.cameraAliases.map(camera => ({ ...camera, aliases: [...camera.aliases].sort() }))
+        .sort((a, b) => a.registryId.localeCompare(b.registryId)) } };
+    const sameInput = (row: ReportGenerationRequestEntity) => {
+      const prior = reportGenerationRequestSchema.parse(row.request);
+      const { generatedAt: _generated, deadlineAt: _deadline, ...existing } = prior;
+      const { generatedAt: _newGenerated, deadlineAt: _newDeadline, ...incoming } = request;
+      if (row.actorId !== request.actorId || JSON.stringify(existing) !== JSON.stringify(incoming)) {
+        throw new ConflictException('Report request belongs to a different actor or scope');
+      }
+      return row;
+    };
+    await (this.indexesReady ??= this.requests.createIndexes().catch(error => {
+      this.indexesReady = undefined; throw error;
+    }));
+    const session = await this.requests.db.startSession();
+    try {
+      let result!: { row: ReportGenerationRequestEntity; created: boolean };
+      await session.withTransaction(async () => {
+        const existing = await this.requests.findOne({ tenantId: request.tenantId, reportRunId: request.reportRunId }).session(session).lean().exec();
+        if (existing) { result = { row: sameInput(existing), created: false }; return; }
+        const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
+        await this.requests.create([{ tenantId: request.tenantId, reportRunId: request.reportRunId, actorId: request.actorId,
+          requestHash, request, state: 'waiting', deadlineAt: new Date(request.deadlineAt) }], { session });
+        await this.projection.requestRefresh(request.tenantId, session);
+        const row = await this.requests.findOne({ tenantId: request.tenantId, reportRunId: request.reportRunId }).session(session).lean().exec();
+        if (!row) throw new Error('Report request could not be read after insertion');
+        result = { row: sameInput(row), created: true };
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+      return result;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      const existing = await this.requests.findOne({ tenantId: request.tenantId, reportRunId: request.reportRunId }).lean().exec();
+      if (!existing) throw error;
+      return { row: sameInput(existing), created: false };
+    } finally { await session.endSession(); }
+  }
+
+  async claimCapturedForActor(tenantId: string, reportRunId: string, actorId: string) {
+    const now = new Date();
+    return this.requests.findOneAndUpdate({ tenantId, reportRunId, actorId, state: 'captured',
+      $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
+      { $set: { leaseToken: randomUUID(), leaseUntil: new Date(now.getTime() + 30_000) } }, { new: true }).lean().exec();
+  }
+
   async read(tenantId: string, reportRunId: string, actorId: string) {
     const row = await this.requests.findOne({ tenantId, reportRunId, actorId }).lean().exec();
     if (!row) throw new NotFoundException('Report request is unavailable');
