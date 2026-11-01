@@ -2069,14 +2069,14 @@ function preserveReviewedKeycloakRuntime(dumped, document) {
 }
 
 const MEASUREMENT_V2_HELM_PREAMBLE =
-  '{{- $measurementV2 := .Values.measurementV2 | default dict -}}\n{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}\n{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default "off" -}}\n{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}\n{{- if not (kindIs "bool" $measurementV2Enabled) -}}{{ fail "measurementV2.ingestEnabled must be boolean" }}{{- end -}}\n{{- if not (has $measurementV2Mode (list "off" "shadow" "active")) -}}{{ fail "measurementV2.ruleEngineMode must be off, shadow or active" }}{{- end -}}\n{{- if not (kindIs "slice" $measurementV2Tenants) -}}{{ fail "measurementV2.tenantAllowlist must be a list" }}{{- end -}}\n{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs "string" $tenant)) (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}$" $tenant)) -}}{{ fail "measurementV2 tenant IDs must be canonical realm IDs" }}{{- end -}}{{- end -}}\n{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail "measurementV2 tenant IDs must be unique" }}{{- end -}}\n{{- if and $measurementV2Enabled (or (eq $measurementV2Mode "off") (eq (len $measurementV2Tenants) 0)) -}}{{ fail "Enabled measurementV2 needs a mode and explicit tenant allowlist" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode "off") (ne (len $measurementV2Tenants) 0)) -}}{{ fail "Disabled measurementV2 must retain off mode and empty tenant allowlist" }}{{- end }}';
+  "{{- $measurementV2 := .Values.measurementV2 | default dict -}}\n{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}\n{{- $measurementV2CountOnly := $measurementV2.countOnlyEnabled | default false -}}\n{{- $measurementV2Redis := $measurementV2.redisIngestEnabled | default false -}}\n{{- $measurementV2Start := $measurementV2.redisStartId | default \"\" -}}\n{{- $measurementV2SourceStart := $measurementV2.redisSourceStartId | default \"\" -}}\n{{- range $gate := list $measurementV2CountOnly $measurementV2Redis -}}{{- if not (kindIs \"bool\" $gate) -}}{{ fail \"D2 measurement gates must be boolean\" }}{{- end -}}{{- end -}}\n{{- range $cursor := list $measurementV2Start $measurementV2SourceStart -}}\n{{- if ne $cursor \"\" -}}\n{{- if or (not (kindIs \"string\" $cursor)) (not (regexMatch \"^(0|[1-9][0-9]{0,19})-(0|[1-9][0-9]{0,19})$\" $cursor)) -}}{{ fail \"D2 cutovers must be canonical unsigned stream IDs\" }}{{- end -}}\n{{- range $part := splitList \"-\" $cursor -}}{{- if and (eq (len $part) 20) (gt $part \"18446744073709551615\") -}}{{ fail \"D2 cutover exceeds unsigned 64-bit range\" }}{{- end -}}{{- end -}}\n{{- end -}}{{- end -}}\n{{- if and $measurementV2Redis (or (eq $measurementV2Start \"\") (eq $measurementV2SourceStart \"\")) -}}{{ fail \"D2 Redis activation requires both explicit numeric cutovers\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or $measurementV2CountOnly $measurementV2Redis) -}}{{ fail \"D2 gates require measurement ingest admission\" }}{{- end -}}\n{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default \"off\" -}}\n{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}\n{{- if not (kindIs \"bool\" $measurementV2Enabled) -}}{{ fail \"measurementV2.ingestEnabled must be boolean\" }}{{- end -}}\n{{- if not (has $measurementV2Mode (list \"off\" \"shadow\" \"active\")) -}}{{ fail \"measurementV2.ruleEngineMode must be off, shadow or active\" }}{{- end -}}\n{{- if not (kindIs \"slice\" $measurementV2Tenants) -}}{{ fail \"measurementV2.tenantAllowlist must be a list\" }}{{- end -}}\n{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs \"string\" $tenant)) (not (regexMatch \"^[a-z0-9][a-z0-9-]{0,179}$\" $tenant)) -}}{{ fail \"measurementV2 tenant IDs must be canonical realm IDs\" }}{{- end -}}{{- end -}}\n{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail \"measurementV2 tenant IDs must be unique\" }}{{- end -}}\n{{- if and $measurementV2Enabled (or (and (eq $measurementV2Mode \"off\") (not $measurementV2CountOnly)) (eq (len $measurementV2Tenants) 0)) -}}{{ fail \"Enabled measurementV2 needs a mode and explicit tenant allowlist\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode \"off\") (ne (len $measurementV2Tenants) 0)) -}}{{ fail \"Disabled measurementV2 must retain off mode and empty tenant allowlist\" }}{{- end }}";
 const envEnabled =
   '  MEASUREMENT_V2_INGEST_ENABLED: {{ ternary "true" "false" $measurementV2Enabled | squote }}';
 const envMode = '  MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}';
 const envTenants =
   '  MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}';
 const checksum =
-  '{{- if $measurementV2Enabled }}\n        checksum.veyviz.com/measurement-v2: \'{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants) | sha256sum }}\'\n{{- end }}';
+  '{{- if $measurementV2Enabled }}\n        checksum.veyviz.com/measurement-v2: \'{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "countOnlyEnabled" $measurementV2CountOnly "redisIngestEnabled" $measurementV2Redis "redisStartId" $measurementV2Start) | sha256sum }}\'\n{{- end }}';
 export function materializeMeasurementV2Runtime(dumped, document) {
   const name = document?.metadata?.name;
   if (
@@ -2093,6 +2093,7 @@ export function materializeMeasurementV2Runtime(dumped, document) {
     dumped = dumped
       .replace("  MEASUREMENT_V2_INGEST_ENABLED: 'false'", envEnabled)
       .replace("  MEASUREMENT_V2_TENANT_ALLOWLIST: ''", envTenants);
+    dumped = dumped.replace(envEnabled, envEnabled + "\n" + "  MEASUREMENT_V2_COUNT_ONLY_ENABLED: {{ ternary \"true\" \"false\" $measurementV2CountOnly | squote }}\n  MEASUREMENT_V2_REDIS_INGEST_ENABLED: {{ ternary \"true\" \"false\" $measurementV2Redis | squote }}\n  MEASUREMENT_V2_REDIS_START_ID: {{ $measurementV2Start | squote }}");
     if (name === 'analytics-service-config') {
       if (!dumped.includes("  MEASUREMENT_V2_RULE_ENGINE_MODE: 'off'"))
         throw new Error('Measurement V2 source contract changed');
@@ -2142,6 +2143,14 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
           delete renderedDocument.metadata.labels?.[key];
         if (renderedDocument.metadata.annotations && Object.keys(renderedDocument.metadata.annotations).length === 0)
           delete renderedDocument.metadata.annotations;
+      }
+      if (document.kind === 'ConfigMap') {
+        const additions = document.metadata?.name === 'reports-service-config'
+          ? { REPORTS_INCIDENT_READ_MODE: '<reports-incident-read-mode>', REPORTS_FIXED_WATERMARK_REPORTS_ENABLED: '<reports-fixed-watermark-reports-enabled>' }
+          : ['api-gateway-core-config', 'api-gateway-alerts-config'].includes(document.metadata?.name)
+            ? { DASHBOARD_STATS_TRIAL_SCOPE: '<dashboard-stats-trial-scope>', DASHBOARD_STATS_SHARING_DISABLED_TENANTS: '<dashboard-stats-sharing-disabled-tenants>' }
+            : null;
+        if (additions) renderedDocument = { ...renderedDocument, data: { ...renderedDocument.data, ...additions } };
       }
       let dumped = yaml.dump(renderedDocument, {
         lineWidth: -1,

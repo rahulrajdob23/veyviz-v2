@@ -12,6 +12,8 @@
 
 export const MEASUREMENT_V2_FLAG_NAMES = {
   ingestEnabled: 'MEASUREMENT_V2_INGEST_ENABLED',
+  countOnlyEnabled: 'MEASUREMENT_V2_COUNT_ONLY_ENABLED',
+  redisIngestEnabled: 'MEASUREMENT_V2_REDIS_INGEST_ENABLED',
   ruleEngineMode: 'MEASUREMENT_V2_RULE_ENGINE_MODE',
   tenantAllowlist: 'MEASUREMENT_V2_TENANT_ALLOWLIST',
   legacyAdaptersEnabled: 'LEGACY_MEASUREMENT_ADAPTERS_ENABLED',
@@ -22,6 +24,8 @@ export type MeasurementV2RuleEngineMode = (typeof MEASUREMENT_V2_RULE_ENGINE_MOD
 
 export type MeasurementV2Flags = {
   ingestEnabled: boolean;
+  countOnlyEnabled: boolean;
+  redisIngestEnabled: boolean;
   ruleEngineMode: MeasurementV2RuleEngineMode;
   /** Empty means NO tenant, never every tenant. See `isMeasurementV2EnabledForTenant`. */
   tenantAllowlist: readonly string[];
@@ -37,6 +41,8 @@ export type MeasurementV2Flags = {
  */
 export const MEASUREMENT_V2_FLAG_DEFAULTS: MeasurementV2Flags = {
   ingestEnabled: false,
+  countOnlyEnabled: false,
+  redisIngestEnabled: false,
   ruleEngineMode: 'off',
   tenantAllowlist: [],
   legacyAdaptersEnabled: true,
@@ -66,6 +72,8 @@ export function readMeasurementV2Flags(
       env[MEASUREMENT_V2_FLAG_NAMES.ingestEnabled],
       MEASUREMENT_V2_FLAG_DEFAULTS.ingestEnabled,
     ),
+    countOnlyEnabled: readBoolean(env[MEASUREMENT_V2_FLAG_NAMES.countOnlyEnabled], false),
+    redisIngestEnabled: readBoolean(env[MEASUREMENT_V2_FLAG_NAMES.redisIngestEnabled], false),
     ruleEngineMode,
     tenantAllowlist: (env[MEASUREMENT_V2_FLAG_NAMES.tenantAllowlist] ?? '')
       .split(',')

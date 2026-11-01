@@ -19,6 +19,10 @@ aiService:
 # Canonical measurements remain off until a reviewed tenant-scoped Helm override.
 measurementV2:
   ingestEnabled: false
+  countOnlyEnabled: false
+  redisIngestEnabled: false
+  redisStartId: ""
+  redisSourceStartId: ""
   ruleEngineMode: off
   tenantAllowlist: []
 

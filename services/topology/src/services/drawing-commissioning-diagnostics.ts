@@ -34,12 +34,13 @@ export function replaceDrawingCommissioningDiagnostics(
   return [...(previous ?? []).filter((issue) => !CODES.has(issue.code)), ...current];
 }
 
-/** Evaluator admission only. This is not detector, entitlement, or readiness proof. */
+/** Acquisition capability admission only. This is not detector, entitlement, or readiness proof. */
 export function diagnoseDrawingCommissioning(
   set: DrawingRuleSetDraft,
   current: {
     tenantId: string;
     handoffEnabled: boolean;
+    acquisitionAvailable?: boolean;
     capabilities: DrawingRuntimeCapabilitiesV2 | null;
   },
 ): CameraCalibrationValidationError[] {
@@ -48,7 +49,7 @@ export function diagnoseDrawingCommissioning(
     message: 'Canonical Drawing handoff is disabled for this tenant. Keep the draft and enable a compatible runtime before publishing.',
   }];
   const capabilities = current.capabilities;
-  if (!capabilities?.available || capabilities.tenantId !== current.tenantId) return [{
+  if (!(current.acquisitionAvailable ?? capabilities?.available) || !capabilities || capabilities.tenantId !== current.tenantId) return [{
     code: 'drawing_runtime_unavailable', severity: 'error', path: ['drawingRuleSet'],
     message: 'Current evaluator capabilities are unavailable. The complete draft is saved; retry when the runtime owner is available.',
   }];

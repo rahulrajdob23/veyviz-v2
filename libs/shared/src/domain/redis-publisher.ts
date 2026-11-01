@@ -1,4 +1,8 @@
+export const MEASUREMENT_V2_REDIS_STREAM = 'analytics:measurements:v2' as const;
+export const MEASUREMENT_V2_REDIS_GROUP = 'analytics-measurements-v2-d2' as const;
+
 export const REDIS_PUBLISHER_ALLOWED_STREAMS = [
+  MEASUREMENT_V2_REDIS_STREAM,
   'img:stream',
   'analytics:perimeter',
   'analytics:footfall',
@@ -196,3 +200,10 @@ export type RedisPublisherCaCertificate = {
   pem: string;
   sha256Hex: string;
 };
+
+export const MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY = 'analytics:measurements:v2:reader-contract' as const;
+/** Redis stream IDs have two canonical unsigned 64-bit decimal components. */
+export function isMeasurementV2StreamId(value: string): boolean {
+  if (!/^(0|[1-9][0-9]*)-(0|[1-9][0-9]*)$/.test(value) || value.length > 41) return false;
+  return value.split('-').every(part => part.length < 20 || (part.length === 20 && part <= '18446744073709551615'));
+}

@@ -826,6 +826,10 @@ export const DrawingRuntimeCapabilitiesV2Schema = z
     tenantId: IdentifierSchema,
     evaluatorVersion: z.literal('scalar-v2-1'),
     available: z.boolean(),
+    // Legacy available retains evaluator readiness; acquisition can be independently enabled.
+    acquisitionAvailable: z.boolean().optional(),
+    ruleEvaluationAvailable: z.boolean().optional(),
+    warnings: z.array(z.literal('count_only_evaluation_disabled')).max(1).optional(),
     supportedPredicates: z.array(z.enum(['queue_depth', 'occupancy_count'])).max(2),
     supportedMeasurementKinds: z.array(MeasurementKindSchema).max(MEASUREMENT_KINDS.length),
   })

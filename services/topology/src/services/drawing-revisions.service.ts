@@ -197,12 +197,13 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
   ) {
     const flags = readMeasurementV2Flags(process.env);
-    const handoffEnabled = isMeasurementV2EnabledForTenant(flags, tenantId) && flags.ruleEngineMode === 'active';
+    const handoffEnabled = isMeasurementV2EnabledForTenant(flags, tenantId) && (flags.ruleEngineMode === 'active' || flags.countOnlyEnabled);
     const capabilities = handoffEnabled ? await this.readRuntimeCapabilities(tenantId) : null;
     return {
       capabilities,
       diagnostics: diagnoseDrawingCommissioning(set, {
         tenantId, capabilities,
+        acquisitionAvailable: capabilities?.acquisitionAvailable ?? (flags.ruleEngineMode === 'active' && capabilities?.available === true),
         handoffEnabled,
       }),
     };
@@ -304,7 +305,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     if (
       !session ||
       !isMeasurementV2EnabledForTenant(flags, camera.tenantId) ||
-      flags.ruleEngineMode !== 'active'
+      (flags.ruleEngineMode !== 'active' && !flags.countOnlyEnabled)
     )
       throw new ServiceUnavailableException(
         'Canonical Drawing handoff is not enabled for this tenant; the complete draft is saved for review',

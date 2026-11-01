@@ -629,6 +629,39 @@ describe('DrawingRevisionsService', () => {
     expect(f.store).toEqual(before);
   });
 
+  it.each(['off', 'shadow'])('publishes count-only acquisition with incident evaluator %s only behind its explicit gate', async mode => {
+    const f = migrationFixture(), approval = await f.read();
+    f.published.reviewedPublication = { legacyMigration: { compatibilityHash: approval.compatibilityHash, expectedCalibrationVersion: approval.expectedCalibrationVersion } };
+    process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = mode;
+    process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'false';
+    const before = clone(f.store);
+    await expect(f.publish()).rejects.toMatchObject({ status: 503 });
+    expect(f.store).toEqual(before);
+    process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'true';
+    try {
+      const result = await f.publish() as { bindings: Row[]; rules: Row[] };
+      expect(result.bindings).toEqual([expect.objectContaining({ measurementBindingId: 'count-binding', currentAnalyticsEnabled: true, historyAnalyticsEnabled: true })]);
+      expect(result.rules).toEqual([]);
+    } finally { delete process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED; }
+  });
+
+  it('distinguishes acquisition availability from incident eligibility without a legacy fallback false zero', async () => {
+    admitTenant(); process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'off'; process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'true';
+    const h = build(), set = { bindings: [{ enabled: true, measurementKind: 'occupancy' }], rules: [] };
+    const caps = { tenantId: TENANT, available: false, acquisitionAvailable: true, ruleEvaluationAvailable: false, supportedMeasurementKinds: ['occupancy'], supportedPredicates: [] };
+    jest.spyOn(h.service, 'readRuntimeCapabilities').mockResolvedValue(caps as never);
+    try {
+      expect(await h.service.assertRuntimeCapabilities(TENANT, set as never)).toEqual(caps);
+      const unsupported = { ...set, rules: [{ enabled: true, condition: { predicates: [{ predicate: 'unsupported' }] } }] };
+      await expect(h.service.assertRuntimeCapabilities(TENANT, unsupported as never)).rejects.toMatchObject({ status: 400 });
+      caps.acquisitionAvailable = false;
+      await expect(h.service.assertRuntimeCapabilities(TENANT, set as never)).rejects.toMatchObject({ status: 503 });
+      delete (caps as { acquisitionAvailable?: boolean }).acquisitionAvailable;
+      caps.available = true;
+      await expect(h.service.assertRuntimeCapabilities(TENANT, set as never)).rejects.toMatchObject({ status: 503 });
+    } finally { delete process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED; }
+  });
+
   // --- geometry is shared, and a rule edit cannot reach it -------------------
 
   it('gives two rules on one polygon the same geometry revision', async () => {

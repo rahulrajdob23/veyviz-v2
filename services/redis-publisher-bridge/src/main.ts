@@ -92,6 +92,8 @@ async function main() {
     count: config.count,
     consumerName: config.consumerName,
     acceptImgStream: config.acceptImgStream,
+    acceptMeasurementStream: config.acceptMeasurementStream,
+    measurementSourceStartId: config.measurementSourceStartId,
   });
   let registryRefresh:
     | RedisPublisherRuntimeRegistryRefresh<{

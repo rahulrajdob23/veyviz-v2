@@ -2058,7 +2058,7 @@ function measurementV2ExpectedConfigMapEntries() {
  */
 const MEASUREMENT_V2_CONFIGMAP_SCOPE = {
   'analytics-service-config': null,
-  'topology-service-config': ['MEASUREMENT_V2_INGEST_ENABLED', 'MEASUREMENT_V2_TENANT_ALLOWLIST'],
+  'topology-service-config': ['MEASUREMENT_V2_INGEST_ENABLED', 'MEASUREMENT_V2_TENANT_ALLOWLIST', 'MEASUREMENT_V2_COUNT_ONLY_ENABLED', 'MEASUREMENT_V2_REDIS_INGEST_ENABLED'],
 };
 
 for (const [profile, options] of [
@@ -9543,4 +9543,19 @@ test('CSA bridge refuses migration, sending, new wiring and ambiguous scaler aut
     ['mobileApi.pushKeySecretEnabled=true', 'mobileApi.pushKeySecretResource=projects/veyviz-staging/secrets/render-only-key/versions/7', 'mobileApi.pushKeyVersion=v1'],
     ['mobileApi.pushTrialPolicySecretEnabled=true', 'mobileApi.pushTrialPolicySecretResource=projects/veyviz-staging/secrets/render-only-policy/versions/8'],
   ]) assert.throws(() => renderHelmChart({ staging: true, set: [...valid, ...wiring] }), /Push strategy bridge/);
+});
+
+
+test('regeneration preserves disabled Reports gates and current-scope Dashboard sharing controls', () => {
+  for (const [name, keys] of Object.entries({
+    'reports-service-config': ['REPORTS_INCIDENT_READ_MODE', 'REPORTS_FIXED_WATERMARK_REPORTS_ENABLED'],
+    'api-gateway-core-config': ['DASHBOARD_STATS_TRIAL_SCOPE', 'DASHBOARD_STATS_SHARING_DISABLED_TENANTS'],
+    'api-gateway-alerts-config': ['DASHBOARD_STATS_TRIAL_SCOPE', 'DASHBOARD_STATS_SHARING_DISABLED_TENANTS'],
+  })) {
+    const document = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name }, data: { KEEP: 'unchanged' } };
+    const output = renderBundle([document]);
+    for (const key of keys) assert.match(output, new RegExp(`^  ${key}:`, 'm'));
+    assert.match(output, /^  KEEP: unchanged$/m);
+    assert.deepEqual(document.data, { KEEP: 'unchanged' });
+  }
 });

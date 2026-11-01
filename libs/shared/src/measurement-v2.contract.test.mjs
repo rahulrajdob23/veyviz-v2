@@ -404,10 +404,12 @@ test('a listed tenant needs ingest enabled too; either gate alone refuses', () =
   assert.equal(isMeasurementV2EnabledForTenant(both, 'mangoplantation'), false);
 });
 
-test('the four flag names are exactly the four the plan names', () => {
+test('original four flag names plus two default-off D2 gates are explicit', () => {
   assert.deepEqual(Object.values(MEASUREMENT_V2_FLAG_NAMES).sort(), [
     'LEGACY_MEASUREMENT_ADAPTERS_ENABLED',
+    'MEASUREMENT_V2_COUNT_ONLY_ENABLED',
     'MEASUREMENT_V2_INGEST_ENABLED',
+    'MEASUREMENT_V2_REDIS_INGEST_ENABLED',
     'MEASUREMENT_V2_RULE_ENGINE_MODE',
     'MEASUREMENT_V2_TENANT_ALLOWLIST',
   ]);
@@ -598,4 +600,12 @@ test('the geometry map is keyed on the binding and the rule, never on the geomet
     false,
     'the collapsing geometryId key must be refused on the wire, not merely unused',
   );
+});
+
+test('D2 count-only and broker gates are independently default-off and require exact true', () => {
+  for (const key of ['countOnlyEnabled', 'redisIngestEnabled']) {
+    assert.equal(MEASUREMENT_V2_FLAG_DEFAULTS[key], false);
+    for (const raw of ['1', 'yes', 'TRUE', '', undefined]) assert.equal(readMeasurementV2Flags({ [MEASUREMENT_V2_FLAG_NAMES[key]]: raw })[key], false);
+    assert.equal(readMeasurementV2Flags({ [MEASUREMENT_V2_FLAG_NAMES[key]]: 'true' })[key], true);
+  }
 });

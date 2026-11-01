@@ -42,7 +42,10 @@ import { ExactCrossingMachineIntakeService } from '../operator-first/exact-cross
 import { QueueIncidentProjectionService } from '../queue-provenance/queue-projection.service';
 import { QueueIncidentDetectionEntity, QueueIncidentDetectionSchema, QueueIncidentCursorEntity, QueueIncidentCursorSchema } from '../queue-provenance/queue-projection.model';
 
+import { MeasurementStreamRuntime } from '../measurement-stream/measurement-stream-runtime';
+
 const ANALYTICS_RUNTIME_PROVIDERS = [
+  MeasurementStreamRuntime,
   QueueIncidentProjectionService,
   RealtimeWsService,
   AnalyticsService,
