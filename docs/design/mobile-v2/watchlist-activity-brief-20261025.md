@@ -116,4 +116,3 @@ Produce:
 5. A short interaction walkthrough covering: open Watchlist, change site, apply a date filter, open a match alert, and return to the feed.
 
 Keep the design focused on trustworthy watchlist-match triage. Do not add a people registry, face gallery, forensic search, analytics dashboard, or new backend capabilities.
-
