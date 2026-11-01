@@ -309,7 +309,9 @@ export class ForensicsStore {
       }));
       await this.saveSearchTx(client, current);
       await client.query(
-        `UPDATE forensics_dispatch_attempts SET status='dead',last_error='user_cancelled',
+        `UPDATE forensics_dispatch_attempts SET status='dead',last_error=CASE
+         WHEN (status IN ('processing','retry') OR attempt_count > 0) AND COALESCE(request_json->>'target','processor')='processor'
+         THEN 'processor_acceptance_unknown' ELSE 'user_cancelled' END,
          lease_until=NULL,completed_at=NOW(),updated_at=NOW()
          WHERE tenant_id=$1 AND search_id=$2 AND task_id=ANY($3::text[])
          AND status IN ('pending','retry','processing')`,

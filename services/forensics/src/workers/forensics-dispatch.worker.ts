@@ -113,10 +113,12 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
 
   private async processClaim(record: ForensicsDispatchRecord): Promise<void> {
     let externalJobId: string | undefined;
+    let processorSubmissionStarted = record.request.target === 'processor' && record.attemptCount > 1;
     try {
       if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
       if (record.request.target !== configuredForensicsDispatchTarget())
         throw new Error('Forensics dispatch target does not match deployment mode');
+      if (processorSubmissionStarted) throw new Error('processor acceptance unknown');
       if (record.attemptCount > record.maxAttempts) {
         throw new Error('Forensics dispatch attempts exhausted after an expired claim');
       }
@@ -131,6 +133,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
         );
         const { target: _target, ...processorRequest } = record.request;
         if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
+        processorSubmissionStarted = true;
         const result = await this.processor.submitSearchTask({
           ...processorRequest,
           processorEndpointUrl,
@@ -140,6 +143,21 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'forensics task failed';
       if (!await this.outbox.isDispatchCurrent(record)) return;
+      if (processorSubmissionStarted) {
+        try {
+          await this.outbox.markDead(record, 'processor_acceptance_unknown', (current) => {
+            const task = current.tasks.find((entry) => entry.taskId === record.taskId);
+            if (!task || isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task))) return current;
+            task.error = 'Processor acceptance is unknown; reconciliation is required';
+            task.errorDetail = { message: task.error, code: 'processor_acceptance_unknown', source: 'service', retryable: false, taskId: task.taskId, searchId: record.searchId, at: new Date().toISOString() };
+            return current;
+          });
+        } catch (fenceError) {
+          if (String(fenceError).includes('dispatch claim lost')) return;
+          throw fenceError;
+        }
+        return;
+      }
       if (record.attemptCount >= record.maxAttempts) {
         try { await this.outbox.markDead(record, message); }
         catch (fenceError) { if (String(fenceError).includes('dispatch claim lost')) return; throw fenceError; }
@@ -166,7 +184,9 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      await this.outbox.markAccepted(record, externalJobId);
+      await this.outbox.markAccepted(record, externalJobId, (current) =>
+        this.markTaskSubmitted(current, record, externalJobId),
+      );
     } catch (error) {
       this.logger.error(
         `Accepted forensics dispatch ${record.searchId}:${record.taskId} but failed to persist terminal state: ${

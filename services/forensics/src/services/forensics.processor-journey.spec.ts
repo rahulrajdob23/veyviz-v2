@@ -50,7 +50,7 @@ describe('Forensics processor journey', () => {
     jest.restoreAllMocks();
   });
 
-  it('dispatches only after persistence, retries, authenticates callbacks, and reads final results', async () => {
+  it('dispatches only after persistence, authenticates callbacks, and reads final results', async () => {
     process.env = {
       ...originalEnv,
       FORENSICS_SERVICE_JWT_SECRETS: `journey=${TEST_SIGNING_KEY}`,
@@ -183,8 +183,6 @@ describe('Forensics processor journey', () => {
     });
     const processor = new ForensicsProcessorAdapterService();
     const fetchResponses = [
-      new Response('temporary processor outage', { status: 503 }),
-      new Response('temporary processor outage', { status: 503 }),
       new Response(JSON.stringify({ job_id: 'processor-job-1' }), {
         status: 202,
         headers: { 'content-type': 'application/json' },
@@ -254,16 +252,11 @@ describe('Forensics processor journey', () => {
     expect(timeline).toEqual(['persist']);
 
     await worker.drainOnce();
-    expect(outbox.markRetry).toHaveBeenCalledTimes(1);
-    expect(currentSearch?.tasks[0]?.internalStatus).toBe('dispatch_pending');
-    expect(timeline).toEqual(['persist', 'submit', 'submit', 'retry']);
-
-    retryIsDue = true;
-    await worker.drainOnce();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
     expect(outbox.markAccepted).toHaveBeenCalledTimes(1);
     expect(currentSearch?.tasks[0]?.internalStatus).toBe('submitted');
     expect(currentSearch?.tasks[0]?.processorJobId).toBe('processor-job-1');
-    expect(timeline).toEqual(['persist', 'submit', 'submit', 'retry', 'submit', 'accepted']);
+    expect(timeline).toEqual(['persist', 'submit', 'accepted']);
     expect(global.fetch).toHaveBeenLastCalledWith(
       'https://processor.example.com/api/forensics/searches',
       expect.objectContaining({

@@ -7,7 +7,7 @@ describe('ForensicsDispatchOutboxStore', () => {
       createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', source: request.source,
       people: [request.person], tasks: [{ taskId: 'retry-task', personId: 'person-1', personName: 'Person One', status: 'queued', submittedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }], results: [], errors: [] };
     const previous = { ...search, id: 'search-1', tasks: [{ ...search.tasks[0], status: 'error', internalStatus: 'failed' }] };
-    const query = jest.fn(async () => ({ rows: [{ tenant_id: 'tenant-demo' }], rowCount: 1 }));
+    const query = jest.fn(async (sql: string) => ({ rows: sql.includes('SELECT 1 FROM forensics_dispatch_attempts') ? [] : [{ tenant_id: 'tenant-demo' }], rowCount: 1 }));
     const client = { query };
     const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
       findRetrySearchTx: jest.fn(async () => null as unknown), saveSearchTx: jest.fn(async () => undefined),
@@ -22,6 +22,20 @@ describe('ForensicsDispatchOutboxStore', () => {
     owner.findRetrySearchTx.mockResolvedValue(search);
     await outbox.persistSearchAndDispatches(search as never, [], retry);
     expect(query).toHaveBeenCalledTimes(writes); expect(owner.saveSearchTx).toHaveBeenCalledTimes(1);
+  });
+  it('blocks manual retry while a processor outcome is uncertain', async () => {
+    const previous = { tasks: [{ personId: 'person-1', status: 'error', internalStatus: 'cancelled' }] };
+    const client = { query: jest.fn(async () => ({ rows: [{ uncertain: 1 }] })) };
+    const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
+      findRetrySearchTx: jest.fn(async () => null), saveSearchTx: jest.fn() };
+    const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
+    const request = buildDispatchRecord().request;
+    const search = { id: 'retry-search', tenantId: 'tenant-demo', status: 'queued',
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', source: request.source,
+      people: [request.person], tasks: [{ taskId: 'retry-task', personId: 'person-1', personName: 'Person One', status: 'queued', submittedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }], results: [], errors: [] };
+    await expect(outbox.persistSearchAndDispatches(search as never, [],
+      { predecessorId: 'search-1', retryKey: 'click', actorId: 'user-a' })).rejects.toThrow('requires reconciliation');
+    expect(owner.saveSearchTx).not.toHaveBeenCalled();
   });
   it('qualifies returned columns when claiming due dispatches', async () => {
     const row = buildDispatchRow('processing');
@@ -44,6 +58,19 @@ describe('ForensicsDispatchOutboxStore', () => {
     // Persisted pre-variant rows still resolve to processor.
     expect(claimed[0]?.request.target).toBe('processor');
     expect(query.mock.calls[0]?.[1]).toEqual([1, expect.any(Number), ['processor', 'ai_inbox']]);
+  });
+
+  it('commits processor acceptance and its search update in the same transaction', async () => {
+    const record = buildDispatchRecord();
+    const client = { query: jest.fn(async () => ({ rows: [buildDispatchRow('accepted')] })) };
+    const search = { id: record.searchId, tenantId: record.tenantId };
+    const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => search),
+      saveSearchTx: jest.fn(async () => undefined) };
+    const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
+    await outbox.markAccepted(record, 'job-1', current => ({ ...current, status: 'running' }));
+    expect(owner.getSearchForUpdateTx).toHaveBeenCalledWith(client, record.tenantId, record.searchId);
+    expect(client.query).toHaveBeenCalledTimes(1);
+    expect(owner.saveSearchTx).toHaveBeenCalledWith(client, { ...search, status: 'running' });
   });
 
   it('tenant-qualifies dispatch terminal state transitions', async () => {

@@ -280,6 +280,17 @@ describe('ForensicsProcessorAdapterService', () => {
     );
   });
 
+  it('does not repeat a processor POST after an ambiguous server response', async () => {
+    global.fetch = jest.fn(async () => new Response('unavailable', { status: 503 })) as typeof fetch;
+    const adapter = new ForensicsProcessorAdapterService();
+    await expect(adapter.submitSearchTask({
+      tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1', callbackUrl: 'https://hub.example.com/callback',
+      source: { type: 'approvedUrl', url: 'https://allowed.example.com/video.mp4' },
+      person: { personId: 'person-1', personName: 'Person 1', faceUrl: 'https://allowed.example.com/face.jpg' },
+    })).rejects.toThrow();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('still requires processor base url when allowlist enforcement is disabled', () => {
     process.env.FORENSICS_ENFORCE_ALLOWED_PROCESSOR_BASE_URLS = 'false';
     delete process.env.FORENSICS_ALLOWED_PROCESSOR_BASE_URLS;

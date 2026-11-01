@@ -29,7 +29,6 @@ type SubmitResult = {
 };
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const DEFAULT_RETRIES = 1;
 
 @Injectable()
 export class ForensicsProcessorAdapterService {
@@ -37,7 +36,6 @@ export class ForensicsProcessorAdapterService {
   private readonly processorBaseUrl: string;
   private readonly callbackBaseUrl: string;
   private readonly timeoutMs: number;
-  private readonly retries: number;
   private readonly allowedSourceHosts: string[];
   private readonly allowedProcessorBaseUrls: string[];
   private readonly enforceProcessorAllowlist: boolean;
@@ -52,7 +50,6 @@ export class ForensicsProcessorAdapterService {
       process.env.FORENSICS_PROCESSOR_TIMEOUT_MS,
       DEFAULT_TIMEOUT_MS,
     );
-    this.retries = readPositiveInt(process.env.FORENSICS_PROCESSOR_RETRIES, DEFAULT_RETRIES);
     if (!this.enabled) {
       this.allowedSourceHosts = [];
       this.allowedProcessorBaseUrls = [];
@@ -141,7 +138,7 @@ export class ForensicsProcessorAdapterService {
         person: { ...input.person },
       }),
       timeoutMs: this.timeoutMs,
-      retries: this.retries,
+      retries: 0,
       policy: this.enforceProcessorAllowlist
         ? {
             label: 'forensics processor',

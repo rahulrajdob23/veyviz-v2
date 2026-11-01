@@ -161,6 +161,12 @@ export class ForensicsDispatchOutboxStore {
         if (!previous) throw new NotFoundException('Forensics predecessor search not found');
         const replay = await this.store.findRetrySearchTx(client, validatedSearch.tenantId, retry.predecessorId, retry.retryKey, retry.actorId);
         if (replay) { committedId = replay.id; return; }
+        const uncertain = await client.query(`SELECT 1 FROM forensics_dispatch_attempts
+          WHERE tenant_id=$1 AND search_id=$2
+          AND COALESCE(request_json->>'target','processor')='processor'
+          AND (status IN ('processing','retry','accepted') OR last_error='processor_acceptance_unknown')
+          LIMIT 1`, [validatedSearch.tenantId, retry.predecessorId]);
+        if (uncertain.rows.length) throw new ConflictException('Forensics processor outcome requires reconciliation before retry');
         const expected = retryablePersonIds(previous).sort();
         if (JSON.stringify(expected) !== JSON.stringify(validatedSearch.people.map(person => person.personId).sort())) {
           throw new ConflictException('Forensics retry tasks changed before commit');
@@ -263,8 +269,26 @@ export class ForensicsDispatchOutboxStore {
   async markAccepted(
     record: ForensicsDispatchRecord,
     externalJobId?: string,
+    updateSearch?: (current: ForensicsSearchRecord) => ForensicsSearchRecord,
   ): Promise<ForensicsDispatchRecord> {
-    const { rows } = await this.db.query<DispatchRow>(
+    if (updateSearch) {
+      return this.store.withTransaction(async (client) => {
+        const search = await this.store.getSearchForUpdateTx(client, record.tenantId, record.searchId);
+        if (!search) throw new NotFoundException('Forensics search not found');
+        const accepted = await this.markAcceptedTx((sql, values) => client.query<DispatchRow>(sql, values), record, externalJobId);
+        await this.store.saveSearchTx(client, updateSearch(search));
+        return accepted;
+      });
+    }
+    return this.markAcceptedTx((sql, values) => this.db.query<DispatchRow>(sql, values), record, externalJobId);
+  }
+
+  private async markAcceptedTx(
+    query: (sql: string, values: unknown[]) => Promise<{ rows: DispatchRow[] }>,
+    record: ForensicsDispatchRecord,
+    externalJobId?: string,
+  ): Promise<ForensicsDispatchRecord> {
+    const { rows } = await query(
       `
         UPDATE forensics_dispatch_attempts
         SET
@@ -331,8 +355,26 @@ export class ForensicsDispatchOutboxStore {
   async markDead(
     record: ForensicsDispatchRecord,
     errorMessage: string,
+    updateSearch?: (current: ForensicsSearchRecord) => ForensicsSearchRecord,
   ): Promise<ForensicsDispatchRecord> {
-    const { rows } = await this.db.query<DispatchRow>(
+    if (updateSearch) {
+      return this.store.withTransaction(async (client) => {
+        const search = await this.store.getSearchForUpdateTx(client, record.tenantId, record.searchId);
+        if (!search) throw new NotFoundException('Forensics search not found');
+        const dead = await this.markDeadTx((sql, values) => client.query<DispatchRow>(sql, values), record, errorMessage);
+        await this.store.saveSearchTx(client, updateSearch(search));
+        return dead;
+      });
+    }
+    return this.markDeadTx((sql, values) => this.db.query<DispatchRow>(sql, values), record, errorMessage);
+  }
+
+  private async markDeadTx(
+    query: (sql: string, values: unknown[]) => Promise<{ rows: DispatchRow[] }>,
+    record: ForensicsDispatchRecord,
+    errorMessage: string,
+  ): Promise<ForensicsDispatchRecord> {
+    const { rows } = await query(
       `
         UPDATE forensics_dispatch_attempts
         SET

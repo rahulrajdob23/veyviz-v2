@@ -94,6 +94,9 @@ describe('ForensicsDispatchWorker', () => {
     jest.clearAllMocks();
     outbox.claimDueDispatches.mockReset();
     outbox.isDispatchCurrent.mockResolvedValue(true);
+    outbox.markDead.mockImplementation(async (record, _message, mutate) => {
+      if (mutate) await store.updateSearch(record.tenantId, record.searchId, mutate);
+    });
   });
 
   afterEach(() => {
@@ -147,9 +150,22 @@ describe('ForensicsDispatchWorker', () => {
     expect(processor.submitSearchTask).not.toHaveBeenCalled();
     expect(outbox.markRetry).not.toHaveBeenCalled();
     expect(outbox.markDead).toHaveBeenCalledWith(
-      record, 'Forensics dispatch attempts exhausted after an expired claim',
+      record, 'processor_acceptance_unknown', expect.any(Function),
     );
-    expect(requireCurrentSearch().tasks[0].internalStatus).toBe('failed');
+    expect(requireCurrentSearch().tasks[0].errorDetail?.code).toBe('processor_acceptance_unknown');
+  });
+
+  it('does not resubmit an expired processor claim after restart', async () => {
+    const record = { id: 'dispatch-recovered', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1',
+      personId: 'person-1', attemptCount: 2, maxAttempts: 3, request: { target: 'processor' } };
+    outbox.claimDueDispatches.mockResolvedValueOnce([record]).mockResolvedValueOnce([]);
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never);
+    await worker.drainOnce();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+    expect(outbox.markDead).toHaveBeenCalledWith(record, 'processor_acceptance_unknown', expect.any(Function));
+    expect(requireCurrentSearch().tasks[0].errorDetail).toEqual(expect.objectContaining({
+      code: 'processor_acceptance_unknown', retryable: false,
+    }));
   });
 
   it('suppresses a cancelled processing claim before external submission', async () => {
@@ -250,7 +266,7 @@ describe('ForensicsDispatchWorker', () => {
     expect(search.tasks[0].processorJobId).toBe('job-1');
   });
 
-  it('backs off and retries when the processor rejects a dispatch', async () => {
+  it('holds an ambiguous processor response without retrying', async () => {
     const worker = new ForensicsDispatchWorker(
       outbox as never,
       processorConfig as never,
@@ -295,9 +311,9 @@ describe('ForensicsDispatchWorker', () => {
     await worker.drainOnce();
 
     expect(processor.submitSearchTask).toHaveBeenCalledTimes(1);
-    expect(outbox.markRetry).toHaveBeenCalledTimes(1);
-    expect(outbox.markDead).not.toHaveBeenCalled();
-    expect(store.updateSearch).not.toHaveBeenCalled();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
+    expect(outbox.markDead).toHaveBeenCalledWith(expect.anything(), 'processor_acceptance_unknown', expect.any(Function));
+    expect(requireCurrentSearch().tasks[0].errorDetail?.retryable).toBe(false);
   });
 
   it('marks submitted tasks timed out when callbacks never arrive before the timeout window', async () => {
