@@ -1,4 +1,4 @@
-import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
+import { reportGenerationScopeSchema, reportGenerationQuerySchema, type ReportGenerationScope, type ReportGenerationQuery } from '@veyviz/contracts/dist/report-generation-scope';
 import { BadRequestException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ClientProxy } from '@nestjs/microservices';
@@ -148,6 +148,23 @@ export class ReportsService {
     return reportGenerationScopeSchema.parse({tenantId, principalId: user.sub,
       allowedCameraIds: [...new Set(cameras)].sort(),
       tenantWideAuthority: permissions.some(values => values.includes(permissionId))});
+  }
+
+  async generationAuthority(tenantId: string, principalId: string) {
+    return this.generationScope(tenantId, 'report.jobs.execute', {
+      sub: principalId, tenantId, principalType: 'user', roles: [], permissions: [], raw: {},
+    });
+  }
+
+  async generationRequest(tenantId: string, request: ReportGenerationQuery, user?: RequestUser, sourceIp?: string) {
+    const generationRequest = reportGenerationQuerySchema.parse(request);
+    const permission = generationRequest.operation === 'queue' ? 'report.jobs.execute' : 'report.template_data.read';
+    const generationScope = await this.generationScope(tenantId, permission, user, sourceIp);
+    return firstValueFrom(this.alertsClient.send<unknown>(
+      { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.templateData },
+      withInternalToken({ tenantId: requireTenant(tenantId), generationScope, generationRequest,
+        locale: this.appI18n.currentLocale() }),
+    ));
   }
 
   async artifactHistory(tenantId: string, user?: RequestUser, sourceIp?: string, site?: string) {

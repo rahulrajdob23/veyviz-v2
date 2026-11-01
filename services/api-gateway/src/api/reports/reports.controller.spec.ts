@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { reportGenerationQueueSchema } from '@veyviz/contracts/dist/report-generation-scope';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import {
   ReportRecipientsSchema,
@@ -407,4 +408,33 @@ it('accepts a chosen IANA timezone only for preview and generation; invalid/arra
     expect(schema.parse({ timezone: ' America/New_York ' })).toMatchObject({ timezone: 'America/New_York' });
     for (const timezone of ['Invalid/Nowhere', '', ['UTC'], 'a'.repeat(121)]) expect(() => schema.parse({ timezone })).toThrow();
   }
+});
+
+
+describe('report generation request routes', () => {
+  const input = { idempotencyKey: 'request-001', site: 'site-a', from: '2026-10-01T00:00:00.000Z',
+    to: '2026-10-02T00:00:00.000Z', timezone: 'UTC', targetRevision: 4 };
+  it('requires distinct permissions and forwards the authenticated subject with each request', async () => {
+    const reports = { generationRequest: jest.fn().mockResolvedValue({ reportRunId: 'run-a' }) };
+    const controller = new ReportsController(reports as never, {} as never);
+    const user = { sub: 'user-a' }; const request = { user, ip: '127.0.0.1' } as never;
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.generationQueue)).toEqual(['report.jobs.execute']);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, ReportsController.prototype.generationRead)).toEqual(['report.template_data.read']);
+    expect(Object.getOwnPropertyNames(ReportsController.prototype).indexOf('generationRead'))
+      .toBeLessThan(Object.getOwnPropertyNames(ReportsController.prototype).indexOf('artifactDownload'));
+    await expect(controller.generationQueue(reportGenerationQueueSchema.parse(input), 'tenant-a', request)).resolves.toEqual({ reportRunId: 'run-a' });
+    expect(reports.generationRequest).toHaveBeenLastCalledWith('tenant-a', { operation: 'queue', input }, user, '127.0.0.1');
+    await controller.generationRead('run-a', 'tenant-a', request);
+    expect(reports.generationRequest).toHaveBeenLastCalledWith('tenant-a', { operation: 'read', reportRunId: 'run-a' }, user, '127.0.0.1');
+  });
+  it.each(['tenantId', 'generationScope', 'allowedCameraIds', 'principalId'])('rejects forged body field %s', key => {
+    expect(reportGenerationQueueSchema.safeParse({ ...input, [key]: 'forged' }).success).toBe(false);
+  });
+  it('uses a bounded path-safe run identifier pipe', () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, ReportsController, 'generationRead');
+    const pipe = Object.values(args as Record<string, { pipes: Array<{ transform: (value: unknown, metadata: unknown) => unknown }> }>)
+      .flatMap(arg => arg.pipes ?? [])[0];
+    expect(pipe.transform('run-a', { type: 'param' })).toBe('run-a');
+    for (const id of ['', '../other', 'a'.repeat(201)]) expect(() => pipe.transform(id, { type: 'param' })).toThrow();
+  });
 });

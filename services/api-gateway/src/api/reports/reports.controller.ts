@@ -34,6 +34,7 @@ import type { RequestUser } from '../../auth/types';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 import { reportArtifactIdSchema, reportArtifactHistoryQuerySchema } from '@veyviz/contracts/dist/report-artifact-access';
 import { reportBrowserSummaryRequestSchema } from '@veyviz/contracts/dist/report-browser-summary';
+import { reportGenerationQueueSchema } from '@veyviz/contracts/dist/report-generation-scope';
 
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
 const MAX_TEMPLATE_METADATA_KEYS = 20;
@@ -280,6 +281,26 @@ export class ReportsController {
     private readonly reports: ReportsService,
     private readonly reportSettings: ReportSettingsService,
   ) {}
+
+  @Post('/generation-requests')
+  @RequirePermission('report.jobs.execute')
+  generationQueue(
+    @Body(new ZodValidationPipe(reportGenerationQueueSchema)) input: z.infer<typeof reportGenerationQueueSchema>,
+    @Tenant() tenantId: string,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.reports.generationRequest(tenantId, { operation: 'queue', input }, request.user, request.ip);
+  }
+
+  @Get('/generation-requests/:reportRunId')
+  @RequirePermission('report.template_data.read')
+  generationRead(
+    @Param('reportRunId', new ZodValidationPipe(reportArtifactIdSchema.max(200))) reportRunId: string,
+    @Tenant() tenantId: string,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.reports.generationRequest(tenantId, { operation: 'read', reportRunId }, request.user, request.ip);
+  }
 
   @Get('/history')
   @Header('Cache-Control', 'private, no-store')

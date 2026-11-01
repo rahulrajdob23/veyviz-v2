@@ -251,3 +251,59 @@ describe('Reports generation current camera authority', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe('report generation request authority', () => {
+  const oldToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const user = { sub: 'user-a', principalType: 'user', principalIds: ['group-a'] } as never;
+  const input = { idempotencyKey: 'request-001', site: 'site-a', from: '2026-10-01T00:00:00.000Z',
+    to: '2026-10-02T00:00:00.000Z', timezone: 'UTC', targetRevision: 4 };
+  const setup = () => {
+    const send = jest.fn().mockReturnValue(of({ reportRunId: 'run-a', status: 'queued' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const resolver = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-b', 'camera-a', 'camera-a']),
+      resolvePermissions: jest.fn().mockResolvedValue([]) };
+    return { service: new ReportsService({ currentLocale: () => 'en' } as never, resolver as never), send, resolver };
+  };
+  beforeEach(() => { process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token'; });
+  afterAll(() => { if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken; });
+
+  it('reauthorizes each queue/read under its own permission and passes only stamped owner authority', async () => {
+    const { service, send, resolver } = setup();
+    const queued = await service.generationRequest('tenant-a', { operation: 'queue', input }, user, '127.0.0.1');
+    expect(queued).toEqual({ reportRunId: 'run-a', status: 'queued' });
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user', ['user-a', 'group-a'], 'report.jobs.execute', '127.0.0.1');
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'reports.template_data' }, expect.objectContaining({
+      tenantId: 'tenant-a', locale: 'en', internalToken: 'test-internal-token', generationRequest: { operation: 'queue', input },
+      generationScope: { tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a', 'camera-b'], tenantWideAuthority: false },
+    }));
+    await service.generationRequest('tenant-a', { operation: 'read', reportRunId: 'run-a' }, user, '127.0.0.1');
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenLastCalledWith('tenant-a', 'user', ['user-a', 'group-a'], 'report.template_data.read', '127.0.0.1');
+    expect(send.mock.calls[1][1].generationRequest).toEqual({ operation: 'read', reportRunId: 'run-a' });
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses only the supplied subject and fresh IAM for internal authority, without source IP or carried groups', async () => {
+    const { service, resolver } = setup();
+    resolver.resolvePermissions.mockResolvedValue(['report.jobs.execute']);
+    await expect(service.generationAuthority('tenant-a', 'user-a')).resolves.toEqual({
+      tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a', 'camera-b'], tenantWideAuthority: true,
+    });
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user', ['user-a'], 'report.jobs.execute', undefined);
+    expect(resolver.resolvePermissions).toHaveBeenCalledTimes(1);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'user', 'user-a', { sourceIp: undefined });
+  });
+
+  it('fails closed on missing or unavailable authority and rejects forged owner requests', async () => {
+    const { service, send, resolver } = setup();
+    await expect(service.generationRequest('tenant-a', { operation: 'queue', input }, undefined)).rejects.toThrow();
+    resolver.resolveAllowedCameraIds.mockResolvedValueOnce([]);
+    await expect(service.generationAuthority('tenant-a', 'user-a')).rejects.toThrow();
+    resolver.resolveAllowedCameraIds.mockRejectedValueOnce(new Error('IAM unavailable'));
+    await expect(service.generationAuthority('tenant-a', 'user-a')).rejects.toThrow();
+    resolver.resolvePermissions.mockRejectedValueOnce(new Error('IAM unavailable'));
+    await expect(service.generationAuthority('tenant-a', 'user-a')).rejects.toThrow();
+    await expect(service.generationRequest('tenant-a', { operation: 'queue', input: { ...input, allowedCameraIds: ['other'] } } as never, user)).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+});
