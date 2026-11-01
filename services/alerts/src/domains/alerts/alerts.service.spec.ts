@@ -60,6 +60,8 @@ describe('AlertsDomainService media ingest', () => {
         category: expect.anything(),
       }),
       'tenant-a',
+      undefined,
+      'external',
     );
     expect(appService.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -71,6 +73,8 @@ describe('AlertsDomainService media ingest', () => {
         }),
       }),
       'tenant-a',
+      undefined,
+      'external',
     );
   });
 
@@ -120,6 +124,8 @@ describe('AlertsDomainService media ingest', () => {
         }),
       }),
       'tenant-a',
+      undefined,
+      'external',
     );
   });
   it('maps media alert floor id to alert agent id for camera resolution', async () => {
@@ -163,6 +169,8 @@ describe('AlertsDomainService media ingest', () => {
         zoneId: 'kgf-entry-zone',
       }),
       'kgf-studio',
+      undefined,
+      'external',
     );
   });
 

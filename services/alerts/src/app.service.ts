@@ -82,6 +82,7 @@ import { parseGcsUrl, sanitizeObjectKey } from './utils/storage';
 import { WatchlistEventsService } from './services/watchlist-events.service';
 import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
+import { queueIncidentDetectionFacts } from './queue-provenance';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
 import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
 import {
@@ -896,6 +897,7 @@ export class AppService {
         },
         { session },
       ).exec();
+      await this.commitIncidentStatus(opening, 'closed', session, incident.firstSeenAt);
       return this.ruleEpisodeAck(input, 'close', incident.id, false);
     });
   }
@@ -904,6 +906,7 @@ export class AppService {
     dto: AlertCreateInput,
     tenantId: string,
     canonical?: TrustedRuleEpisode,
+    source?: 'external',
   ) {
     if (canonical) {
       this.requireRuleEpisodePersistence();
@@ -1359,6 +1362,12 @@ export class AppService {
       ruleEpisodeOperation: canonical?.operation,
       ruleEpisodePayloadHash: canonical?.payloadHash,
       ruleEpisodeSourceEventId: canonical?.sourceEventId,
+      receivedAt: Date.now(),
+      originalEventType: dto.type,
+      incidentStatus: 'active',
+      queueProvenance: { version: 1, classification: 'unknown', reason: canonical
+        ? 'matched_predicate_unavailable' : source === 'external'
+          ? 'external_classification_unverified' : 'source_classification_unverified' },
     });
     const date = new Date(dto.ts);
     const dayUtc = new Date(
@@ -1805,6 +1814,8 @@ export class AppService {
         linkedEvent.id,
         shouldNotify,
         session,
+        linkedEvent.status,
+        linkedEvent.firstSeenAt,
       );
       return {
         id: linkedEvent.id,
@@ -1841,6 +1852,8 @@ export class AppService {
           existing.id,
           shouldNotify,
           session,
+          existing.status,
+          existing.firstSeenAt,
         );
         return {
           id: existing.id,
@@ -2020,6 +2033,8 @@ export class AppService {
           updated.id,
           notificationTriggered,
           session,
+          updated.status,
+          updated.firstSeenAt,
         );
         return {
           id: updated.id,
@@ -2049,6 +2064,8 @@ export class AppService {
           raced.id,
           retryNotification,
           session,
+          raced.status,
+          raced.firstSeenAt,
         );
         return {
           id: raced.id,
@@ -2131,6 +2148,8 @@ export class AppService {
         incident.id,
         active && !options.suppressNotifications,
         session,
+        incident.status,
+        incident.firstSeenAt,
       );
       return {
         id: incident.id,
@@ -2187,6 +2206,8 @@ export class AppService {
     incidentId: string,
     incidentNotification: boolean,
     session?: ClientSession,
+    incidentStatus?: 'active' | 'closed',
+    incidentFirstSeenAt?: number,
   ) {
     if (!session && process.env.NODE_ENV === 'production') {
       throw new Error('Incident journal writes require a Mongo transaction');
@@ -2248,6 +2269,12 @@ export class AppService {
               ? alertIncidentDetectionFacts(alert, alertId, previousIncidentId)
               : null,
             after: alertIncidentDetectionFacts(alert, alertId, incidentId),
+            queueOperation: 'detection',
+            queueBefore: previousIncidentId ? queueIncidentDetectionFacts(alert,
+              alertIncidentDetectionFacts(alert, alertId, previousIncidentId)) : null,
+            queueAfter: { ...queueIncidentDetectionFacts(alert, alertIncidentDetectionFacts(alert, alertId, incidentId)),
+              ...(incidentStatus ? { status: incidentStatus } : {}),
+              ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) },
           },
           session,
         );
@@ -2262,6 +2289,8 @@ export class AppService {
       $set: {
         incidentId,
         incidentNotification,
+        ...(incidentStatus ? { incidentStatus } : {}),
+        ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}),
         ...(incidentJournalRevision !== undefined
           ? { incidentJournalRevision }
           : {}),
@@ -2285,11 +2314,39 @@ export class AppService {
       lifecycle: { $ne: 'rule_episode' },
       lastSeenAt: { $lt: now - INCIDENT_QUIET_PERIOD_MS },
     };
+    if (session && this.incidentChanges) {
+      // Bound the work charged to one detection; later owner writes continue the quiet-period sweep.
+      const expired = await this.incidentModel.find(filter).sort({ lastSeenAt: 1, _id: 1 })
+        .limit(100).session(session).lean().exec();
+      for (const incident of expired) {
+        const alert = await this.alertModel.findOne({ tenantId, incidentId: incident.id })
+          .sort({ ts: 1, _id: 1 }).session(session).lean().exec();
+        if (!alert) throw new ServiceUnavailableException('Incident close source detection is unavailable');
+        await this.incidentModel.updateOne({ ...filter, _id: incident._id },
+          { $set: { status: 'closed', closedAt: now } }, { session }).exec();
+        await this.commitIncidentStatus(alert, 'closed', session, incident.firstSeenAt);
+      }
+      return;
+    }
     const update = { $set: { status: 'closed', closedAt: now } };
     const query = session
       ? this.incidentModel.updateMany(filter, update, { session })
       : this.incidentModel.updateMany(filter, update);
     await query.exec();
+  }
+
+  private async commitIncidentStatus(alert: AlertEntity, status: 'active' | 'closed', session: ClientSession, incidentFirstSeenAt?: number) {
+    const sourceEventId = alert.id ?? (alert as AlertEntity & { _id?: Types.ObjectId })._id?.toString();
+    if (!sourceEventId || !alert.incidentId || !this.incidentChanges)
+      throw new ServiceUnavailableException('Incident lifecycle source is unavailable');
+    const before = alertIncidentDetectionFacts(alert, sourceEventId);
+    const queueBefore = queueIncidentDetectionFacts(alert, before);
+    await this.alertModel.updateOne({ tenantId: alert.tenantId, incidentId: alert.incidentId,
+      ...(alert.id ? { id: alert.id } : { _id: (alert as AlertEntity & { _id?: Types.ObjectId })._id }) },
+      { $set: { incidentStatus: status, ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) } }, { session }).exec();
+    await this.incidentChanges.appendInSession({ tenantId: alert.tenantId, sourceEventId,
+      operation: 'correct', before, after: before, queueOperation: 'incident_status', queueBefore,
+      queueAfter: { ...queueBefore, status, ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) } }, session);
   }
 
   private async enrichAlertPresentation<T extends {
@@ -5262,7 +5319,7 @@ export class AppService {
       }
     }
 
-    const matched = items.find((candidate) => {
+    const matching = items.filter((candidate) => {
       const candidateTenantId = this.toOptionalString(candidate.tenantId);
       const candidateBelongsToTenant = candidateTenantId === tenantId;
       const candidateSiteId =
@@ -5297,6 +5354,8 @@ export class AppService {
       return Boolean(candidateCameraIdMatches && candidateAgentMatches);
     });
 
+    if (matching.length > 1) throw new ConflictException('Registered camera mapping is ambiguous');
+    const matched = matching[0];
     if (!matched) {
       return null;
     }

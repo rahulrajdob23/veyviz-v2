@@ -1,5 +1,5 @@
 import { RECORDED_CROSSING_ACTIVITY_READER, RecordedCrossingActivityReader } from '../operator-facts/recorded-crossing-activity';
-import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage } from 'mongoose';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +14,7 @@ import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
 import { LEGACY_ANALYTICS_REPLAY_COLLECTION } from './legacy-analytics-replay';
+import { QueueIncidentProjectionService } from '../queue-provenance/queue-projection.service';
 import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
 import {MeasurementV2Service,type MeasurementAnalyticsReading,type MeasurementAnalyticsHistoryReading} from './measurement-v2.service';
 import { normalizeId } from '../utils/normalize';
@@ -192,12 +193,14 @@ type QueueBreachesQuery = {
   calibrationVersion?: string;
 };
 type QueueBreachesFacet = {
+  unclassified?: Array<{ detectionTotal?: number; incidentTotal?: number }>;
   totals?: Array<{
     total?: number;
     detectionTotal?: number;
     newTotal?: number;
     ongoingTotal?: number;
     openTotal?: number;
+    unknownFirstSeenTotal?: number;
   }>;
   byFloor?: Array<{ id?: string; name?: string; count?: number }>;
   byZone?: Array<{ id?: string; name?: string; count?: number }>;
@@ -238,6 +241,7 @@ export class AnalyticsQueriesService {
     @Optional() private readonly measurementConfiguration?: MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?: MeasurementV2Service,
     @Optional() @Inject(RECORDED_CROSSING_ACTIVITY_READER) private readonly recordedCrossings?: RecordedCrossingActivityReader,
+    @Optional() private readonly queueProjection?: QueueIncidentProjectionService,
   ) {}
   async listPerimeters(
     tenantId: string,
@@ -1043,6 +1047,7 @@ export class AnalyticsQueriesService {
       ],
       ts: { $gte: from, $lte: to },
     };
+    if (this.queueProjection) match.ts = { $gte: from, $lt: to };
 
     if (query.siteId?.trim()) match.siteId = query.siteId.trim();
     if (query.floorId?.trim()) match.floorId = query.floorId.trim();
@@ -1093,7 +1098,7 @@ export class AnalyticsQueriesService {
       { $sort: { count: -1, name: 1 } },
     ];
 
-    const [facet = {}] = await this.alertModel.aggregate<QueueBreachesFacet>([
+    const pipeline: PipelineStage[] = [
       { $match: match },
       { $sort: { ts: -1, _id: -1 } },
       {
@@ -1104,6 +1109,7 @@ export class AnalyticsQueriesService {
                 _id: incidentGroupId,
                 detectionCountInRange: { $sum: 1 },
                 status: { $first: '$status' },
+                incidentFirstSeenAt: { $first: '$incidentFirstSeenAt' },
               },
             },
             {
@@ -1112,11 +1118,16 @@ export class AnalyticsQueriesService {
                 total: { $sum: 1 },
                 detectionTotal: { $sum: '$detectionCountInRange' },
                 newTotal: {
-                  $sum: { $cond: [{ $eq: ['$status', 'new'] }, 1, 0] },
+                  $sum: { $cond: [this.queueProjection ? { $and: [
+                    { $gte: ['$incidentFirstSeenAt', from] }, { $lt: ['$incidentFirstSeenAt', to] },
+                  ] } : { $eq: ['$status', 'new'] }, 1, 0] },
                 },
                 ongoingTotal: {
-                  $sum: { $cond: [{ $in: ['$status', ['open', 'active']] }, 1, 0] },
+                  $sum: { $cond: [this.queueProjection ? { $and: [
+                    { $isNumber: '$incidentFirstSeenAt' }, { $lt: ['$incidentFirstSeenAt', from] },
+                  ] } : { $in: ['$status', ['open', 'active']] }, 1, 0] },
                 },
+                unknownFirstSeenTotal: { $sum: { $cond: [{ $isNumber: '$incidentFirstSeenAt' }, 0, 1] } },
                 openTotal: {
                   $sum: {
                     $cond: [{ $in: ['$status', ['open', 'active', 'new']] }, 1, 0],
@@ -1206,9 +1217,49 @@ export class AnalyticsQueriesService {
           ],
         },
       },
-    ]);
+    ];
+
+    let facet: QueueBreachesFacet = {};
+    let ownerRevision: number | undefined;
+    if (this.queueProjection) {
+      const verifiedQueue = { $or: [
+        { 'queueProvenance.classification': 'verified_queue' },
+        { queueProvenance: { $exists: false }, $or: match.$or },
+      ] };
+      const scope = { ...match };
+      delete scope.$or;
+      const unknownRuleScope: Record<string, unknown>[] = [];
+      for (const key of ['payload.aiRule.intent', 'payload.aiRule.ruleId', 'payload.aiRule.geometryId', 'payload.aiRule.calibrationVersion']) {
+        if (!(key in scope)) continue;
+        // Missing predicate identity cannot prove an unknown observation belongs to another rule.
+        unknownRuleScope.push({ $or: [{ [key]: scope[key] }, { [key]: null }] });
+        delete scope[key];
+      }
+      const originalFacets = (pipeline[2] as PipelineStage.Facet).$facet;
+      const verifiedFacets = Object.fromEntries(Object.entries(originalFacets).map(([name, stages]) =>
+        [name, [{ $match: { ...match, ...verifiedQueue } }, ...stages]]));
+      const result = await this.queueProjection.read<QueueBreachesFacet>(tenantId,
+        state => [
+          { $match: { ...scope, deleted: { $ne: true }, generation: state.generation } },
+          pipeline[1],
+          { $facet: { ...verifiedFacets, unclassified: [
+            { $match: { $nor: [verifiedQueue], ...(unknownRuleScope.length ? { $and: unknownRuleScope } : {}) } },
+            { $group: { _id: incidentGroupId, detectionTotal: { $sum: 1 } } },
+            { $group: { _id: null, incidentTotal: { $sum: 1 }, detectionTotal: { $sum: '$detectionTotal' } } },
+          ] } },
+        ]);
+      facet = result.rows[0] ?? {};
+      ownerRevision = result.revision;
+    } else {
+      [facet = {}] = await this.alertModel.aggregate<QueueBreachesFacet>(pipeline);
+    }
 
     const totals = facet.totals?.[0] ?? {};
+    const unclassifiedDetectionTotal = Number(facet.unclassified?.[0]?.detectionTotal ?? 0);
+    const unclassifiedIncidentTotal = Number(facet.unclassified?.[0]?.incidentTotal ?? 0);
+    if (this.queueProjection && Number(totals.unknownFirstSeenTotal ?? 0) > 0)
+      throw new ServiceUnavailableException({ message: 'Queue incident opening history is unavailable',
+        quality: { status: 'unavailable', reason: 'incident_first_seen_unavailable', throughRevision: ownerRevision } });
     return {
       total: Number(totals.total ?? 0),
       detectionTotal: Number(totals.detectionTotal ?? 0),
@@ -1231,6 +1282,13 @@ export class AnalyticsQueriesService {
         count: Number(row.count ?? 0),
       })),
       items: (facet.items ?? []).map((item) => this.serializeQueueBreachAlert(item)),
+      ...(ownerRevision === undefined ? {} : { quality: {
+        status: unclassifiedDetectionTotal > 0 ? 'incomplete' : 'available',
+        ...(unclassifiedDetectionTotal > 0 ? { reason: 'unclassified_incidents_present' } : {}),
+        knownCountsOnly: unclassifiedDetectionTotal > 0, unclassifiedDetectionTotal, unclassifiedIncidentTotal,
+        source: 'alerts.incidents.queue.v1',
+        revisionBasis: 'alerts.incidents.changes.page.v2', throughRevision: ownerRevision,
+      } }),
     };
   }
 
@@ -3078,6 +3136,7 @@ export class AnalyticsQueriesService {
   async purgeTenant(tenantId: string) {
     if (!this.measurementConfiguration) throw new Error('Measurement projection purge owner is unavailable');
     if (!this.measurementV2) throw new Error('Measurement V2 purge owner is unavailable');
+    if (!this.queueProjection) throw new Error('Queue incident projection purge owner is unavailable');
     const [perimeters, perimeterEvents, measurementConfigProjections, analyticsLegacyReplay] = await Promise.all([
       this.perimeterModel.deleteMany({ tenantId }).exec(),
       this.eventModel.deleteMany({ tenantId }).exec(),
@@ -3090,6 +3149,7 @@ export class AnalyticsQueriesService {
       measurementConfigProjections,
       analyticsLegacyReplay: analyticsLegacyReplay.deletedCount,
       ...await this.measurementV2.purgeTenant(tenantId),
+      ...await this.queueProjection.purgeTenant(tenantId),
     };
   }
 }

@@ -637,6 +637,8 @@ export class AlertsDomainService {
         },
       },
       tenantId,
+      undefined,
+      'external',
     );
   }
 

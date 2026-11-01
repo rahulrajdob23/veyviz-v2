@@ -39,7 +39,11 @@ import { MeasurementV2Service } from '../services/measurement-v2.service';
 import {MeasurementV2OutboxService} from '../services/measurement-v2-outbox.service';
 import { ExactCrossingMachineIntakeService } from '../operator-first/exact-crossing-machine-intake.service';
 
+import { QueueIncidentProjectionService } from '../queue-provenance/queue-projection.service';
+import { QueueIncidentDetectionEntity, QueueIncidentDetectionSchema, QueueIncidentCursorEntity, QueueIncidentCursorSchema } from '../queue-provenance/queue-projection.model';
+
 const ANALYTICS_RUNTIME_PROVIDERS = [
+  QueueIncidentProjectionService,
   RealtimeWsService,
   AnalyticsService,
   AnalyticsQueriesService,
@@ -85,6 +89,8 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
   imports: [
     ...DOMAIN_BASE_IMPORTS,
     MongooseModule.forFeature([
+      { name: QueueIncidentDetectionEntity.name, schema: QueueIncidentDetectionSchema },
+      { name: QueueIncidentCursorEntity.name, schema: QueueIncidentCursorSchema },
       { name: MeasurementConfigProjectionEntity.name, schema: MeasurementConfigProjectionSchema },
       ...MEASUREMENT_V2_DURABLE_MODELS,
       { name: CameraOfflineEpisodeEntity.name, schema: CameraOfflineEpisodeSchema },

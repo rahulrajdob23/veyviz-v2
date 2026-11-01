@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
 import { Types } from 'mongoose';
@@ -10,11 +10,15 @@ import { alertsDailyHistoryRequestSchema, type AlertsDailyHistoryRequest, type A
 import { AlertEntity } from '../models/alert.model';
 import {
   AlertIncidentDetectionFacts,
+  QueueIncidentDetectionFacts,
   AlertsIncidentChangeCursorEntity,
   AlertsIncidentChangeEntity,
   AlertIncidentChangeOperation,
 } from '../models/alerts-incident-change.model';
 
+import { queueIncidentDetectionFacts } from '../queue-provenance';
+import { AlertIncidentEntity } from '../models/alert-incident.model';
+const QUEUE_CONTRACT_VERSION = 'alerts.incidents.queue.v1' as const;
 const ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE = 250;
 // ponytail: refuse large tenant repairs; add paginated pinned snapshots if owners exceed this bound.
 const ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS = 10_000;
@@ -66,10 +70,14 @@ export type AppendAlertsIncidentChangeInput = {
   operation: AlertIncidentChangeOperation;
   before: AlertIncidentDetectionFacts | null;
   after: AlertIncidentDetectionFacts | null;
+  queueOperation?: 'detection' | 'incident_status';
+  queueBefore?: QueueIncidentDetectionFacts | null;
+  queueAfter?: QueueIncidentDetectionFacts | null;
 };
 
 export type AlertsIncidentChangePage = {
   sourceContractVersion: typeof SOURCE_CONTRACT_VERSION;
+  queueContractVersion: typeof QUEUE_CONTRACT_VERSION;
   events: AlertsIncidentChangeEntity[];
   afterRevision: number;
   nextCursor: number;
@@ -88,6 +96,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
     private readonly cursorModel: Model<AlertsIncidentChangeCursorEntity>,
     @InjectModel(AlertEntity.name)
     private readonly alertModel: Model<AlertEntity>,
+    @Optional() @InjectModel(AlertIncidentEntity.name) private readonly incidents?: Model<AlertIncidentEntity>,
   ) {}
 
   async onModuleInit() {
@@ -124,6 +133,19 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       input.operation,
     );
 
+    if (input.queueOperation) {
+      if (input.queueBefore === undefined || input.queueAfter === undefined)
+        throw new BadRequestException('Queue facts require both before and after');
+      this.validateMutationFacts(sourceEventId, input.queueBefore, input.queueAfter, input.operation);
+      const keys = ['sourceEventId', 'incidentId', 'occurredAt', 'cameraId', 'siteId', 'floorId', 'floorName',
+        'zoneId', 'zoneName', 'type', 'category', 'severity', 'testReplay'] as const;
+      if (keys.some(key => input.before?.[key] !== input.queueBefore?.[key] || input.after?.[key] !== input.queueAfter?.[key]))
+        throw new BadRequestException('Queue facts conflict with original detection facts');
+      if (input.queueOperation === 'incident_status' && (!input.queueBefore || !input.queueAfter ||
+        input.queueBefore.incidentId !== input.queueAfter.incidentId || input.queueBefore.cameraId !== input.queueAfter.cameraId ||
+        !['active', 'closed'].includes(input.queueAfter.status ?? '') || !isDeepStrictEqual(input.before, input.after)))
+        throw new BadRequestException('Incident status requires unchanged detection facts and one incident');
+    }
     const cursor = await this.cursorModel
       .findOneAndUpdate(
         { tenantId },
@@ -147,6 +169,8 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           operation: input.operation,
           before: input.before,
           after: input.after,
+          ...(input.queueOperation ? { queueContractVersion: QUEUE_CONTRACT_VERSION, queueOperation: input.queueOperation,
+            queueBefore: input.queueBefore, queueAfter: input.queueAfter } : {}),
         },
       ],
       { session },
@@ -189,7 +213,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
     const retainedFromRevision = highWatermark > 0 ? 1 : 0;
     if (afterRevision < retainedFromRevision - 1) {
       return {
-        sourceContractVersion: SOURCE_CONTRACT_VERSION,
+        sourceContractVersion: SOURCE_CONTRACT_VERSION, queueContractVersion: QUEUE_CONTRACT_VERSION,
         events: [],
         afterRevision,
         nextCursor: afterRevision,
@@ -225,7 +249,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           { $set: { historyValid: false } }).exec();
       }
       return {
-        sourceContractVersion: SOURCE_CONTRACT_VERSION,
+        sourceContractVersion: SOURCE_CONTRACT_VERSION, queueContractVersion: QUEUE_CONTRACT_VERSION,
         events: [],
         afterRevision,
         nextCursor: afterRevision,
@@ -250,10 +274,14 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       for (const source of sources) if (isTestReplay(source)) replayIds.add(source.id ?? source._id.toString());
     }
     return {
-      sourceContractVersion: SOURCE_CONTRACT_VERSION,
+      sourceContractVersion: SOURCE_CONTRACT_VERSION, queueContractVersion: QUEUE_CONTRACT_VERSION,
       events: events.map((event) => replayIds.has(event.sourceEventId) ? { ...event,
         before: event.before ? { ...event.before, testReplay: true } : null,
         after: event.after ? { ...event.after, testReplay: true } : null,
+        ...(event.queueOperation ? {
+          queueBefore: event.queueBefore ? { ...event.queueBefore, testReplay: true } : null,
+          queueAfter: event.queueAfter ? { ...event.queueAfter, testReplay: true } : null,
+        } : {}),
       } : event),
       afterRevision,
       nextCursor: events.at(-1)?.revision ?? afterRevision,
@@ -502,7 +530,9 @@ export class AlertsIncidentChangesService implements OnModuleInit {
         const rows = await this.alertModel.find({ ...linkedFilter,
           ...(input.afterId ? { _id: { $gt: new Types.ObjectId(input.afterId) } } : {}) })
           .select({ _id: 1, id: 1, incidentId: 1, ts: 1, cameraId: 1, siteId: 1,
-            floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1, ...REPLAY_PROJECTION })
+            floorId: 1, floorName: 1, zoneId: 1, zoneName: 1, type: 1, category: 1, severity: 1, ...REPLAY_PROJECTION,
+            queueProvenance: 1, incidentStatus: 1, incidentFirstSeenAt: 1, receivedAt: 1, originalEventType: 1,
+            cameraName: 1, agentId: 1, ruleEpisodeOperation: 1, 'payload.aiRule': 1 })
           .sort({ _id: 1 }).limit(limit + 1).session(session).lean().exec();
         const page = rows.slice(0, limit);
         const detections = page.map(row => {
@@ -510,9 +540,20 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           if (!sourceEventId) throw new Error('Incident snapshot row is missing its owner identity');
           return alertIncidentDetectionFacts(row, sourceEventId);
         });
+        const incidentIds = [...new Set(page.map(row => row.incidentId))];
+        const incidentRows = this.incidents ? await this.incidents.find({ tenantId, id: { $in: incidentIds } })
+          .select({ id: 1, cameraId: 1, firstSeenAt: 1, status: 1 }).session(session).lean().exec() : [];
+        const incidents = new Map(incidentRows.map(row => [row.id, row]));
+        const queueDetections = page.map((row, index) => {
+          const incident = incidents.get(row.incidentId!);
+          if (incident && incident.cameraId !== row.cameraId) throw new Error('Incident snapshot camera provenance conflicts');
+          return { ...queueIncidentDetectionFacts(row, detections[index]),
+            ...(incident ? { incidentFirstSeenAt: incident.firstSeenAt, status: incident.status } : {}) };
+        });
         // shortcut: pinned journal revision detects owner mutations; out-of-band edits require journal repair.
         return { sourceContractVersion: SOURCE_CONTRACT_VERSION, tenantId, throughRevision,
           capturedAt: input.capturedAt ?? new Date().toISOString(), detections, totalAlerts, linkedAlerts,
+          queueContractVersion: QUEUE_CONTRACT_VERSION, queueDetections,
           baselineComplete: linkedAlerts === totalAlerts, overflow: false, resetRequired: false,
           hasMore: rows.length > limit, nextCursor: rows.length > limit ? page.at(-1)!._id.toString() : null };
       }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });

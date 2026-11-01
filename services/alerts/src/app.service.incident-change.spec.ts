@@ -41,6 +41,10 @@ it('writes the v2 creation change and incident link with the same Mongo session'
       sourceEventId: 'detection-1',
       operation: 'create',
       before: null,
+      queueOperation: 'detection',
+      queueBefore: null,
+      queueAfter: expect.objectContaining({ sourceEventId: 'detection-1', incidentId: 'incident-1',
+        queueProvenance: { version: 1, classification: 'unknown', reason: 'queue_provenance_unavailable' } }),
       after: {
         sourceEventId: 'detection-1',
         incidentId: 'incident-1',

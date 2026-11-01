@@ -151,6 +151,18 @@ describe('AppService.create re-drives notification for an already-stored alert',
     expect(f.saved[0].type).toBe('intrusion');
   });
 
+  it.each([undefined, 'external'] as const)('does not let a new %s create body classify itself as a queue incident', async source => {
+    const f = buildService({ findOneResults: [null] });
+    await f.service.create({ ...(dto() as any), type: 'ai_rule_queue_threshold', payload: {
+      aiRule: { thresholdType: 'ai_rule_queue_threshold', metrics: { queueDepth: 6 } },
+      queueProvenance: { version: 1, classification: 'verified_queue', evidenceSource: 'legacy_marker' },
+    } }, 'tenant-a', undefined, source);
+    expect(f.saved[0].queueProvenance).toMatchObject({ classification: 'unknown',
+      reason: source === 'external' ? 'external_classification_unverified' : 'source_classification_unverified' });
+    expect(f.saved[0]).toMatchObject({ originalEventType: 'ai_rule_queue_threshold', type: 'ai_rule_queue_threshold' });
+    expect(f.handleAlert).toHaveBeenCalledTimes(1);
+  });
+
   it('begins the empty owner epoch before saving the source, in the same create transaction', async () => {
     const session = {}, connection = { transaction: async (fn: (session: unknown) => Promise<unknown>) => fn(session) };
     const { service, saved } = buildService({ findOneResults: [null], connection });

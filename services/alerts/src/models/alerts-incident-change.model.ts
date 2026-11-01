@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
+import type { QueueProvenance } from '../queue-provenance';
 
 export type AlertIncidentDetectionFacts = {
   sourceEventId: string;
@@ -15,6 +16,16 @@ export type AlertIncidentDetectionFacts = {
   category?: string;
   severity: string;
   testReplay?: boolean;
+};
+
+export type QueueIncidentDetectionFacts = AlertIncidentDetectionFacts & {
+  queueProvenance: QueueProvenance;
+  status?: 'active' | 'closed';
+  incidentFirstSeenAt?: number;
+  receivedAt?: number;
+  originalEventType?: string;
+  cameraName?: string;
+  agentId?: string;
 };
 
 export type AlertIncidentChangeOperation =
@@ -51,6 +62,15 @@ export class AlertsIncidentChangeEntity {
 
   @Prop({ type: Object, default: null })
   after!: AlertIncidentDetectionFacts | null;
+
+  @Prop({ enum: ['alerts.incidents.queue.v1'] })
+  queueContractVersion?: 'alerts.incidents.queue.v1';
+  @Prop({ enum: ['detection', 'incident_status'] })
+  queueOperation?: 'detection' | 'incident_status';
+  @Prop({ type: Object })
+  queueBefore?: QueueIncidentDetectionFacts | null;
+  @Prop({ type: Object })
+  queueAfter?: QueueIncidentDetectionFacts | null;
 }
 
 export type AlertsIncidentChangeDocument =

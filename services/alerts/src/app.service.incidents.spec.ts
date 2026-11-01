@@ -93,6 +93,8 @@ describe('AppService incidentCountsByCamera', () => {
       'incident-a',
       true,
       undefined,
+      'active',
+      now - 30_000,
     );
   });
 

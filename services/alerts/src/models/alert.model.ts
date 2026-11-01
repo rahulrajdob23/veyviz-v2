@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { QueueProvenance } from '../queue-provenance';
 import { HydratedDocument } from 'mongoose';
 
 import type { AlertCategory } from '@veyviz/shared';
@@ -33,6 +34,21 @@ export class AlertEntity {
 
   @Prop()
   incidentJournalRevision?: number;
+
+  @Prop({ type: Object })
+  queueProvenance?: QueueProvenance;
+
+  @Prop({ enum: ['active', 'closed'] })
+  incidentStatus?: 'active' | 'closed';
+
+  @Prop()
+  incidentFirstSeenAt?: number;
+
+  @Prop()
+  receivedAt?: number;
+
+  @Prop()
+  originalEventType?: string;
 
   @Prop({ enum: ['open', 'observe'] })
   ruleEpisodeOperation?: 'open' | 'observe';
