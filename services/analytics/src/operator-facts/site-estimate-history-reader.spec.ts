@@ -593,3 +593,55 @@ it('returns a contiguous timestamped suffix when transitions exceed the point bu
   expect(result.points.at(-1)).toEqual({ observedAt: s.at(30), value: 10 });
   expect(result.points.filter((point) => point.value === 0)).toHaveLength(249);
 });
+
+
+it('retains a near-simultaneous one to zero to one transition at its source timestamps', async () => {
+  const s = segmentedHistory({ zero: true, corrections: false });
+  const owner = await s.read();
+  owner.approvals[0].openingBaseline.value = 1;
+  s.read.mockResolvedValue(owner);
+  const base = Date.parse(s.at(0));
+  const zero = new Date(base + 5000).toISOString();
+  const recovery = new Date(base + 5001).toISOString();
+  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => new Date(base + (index + 1) * 40).toISOString()));
+  s.ledger.list.mockResolvedValue({ items: [
+    { observedAt: zero, entryDelta: 0, exitDelta: 1 },
+    { observedAt: recovery, entryDelta: 1, exitDelta: 0 },
+  ], nextCursor: null });
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);
+  expect(result.points).toHaveLength(500);
+  expect(result.points).toContainEqual({ observedAt: zero, value: 0 });
+  expect(result.points).toContainEqual({ observedAt: recovery, value: 1 });
+  expect((await s.reader.read({ ...s.request, limit: 1 })).points).toEqual([{ observedAt: s.at(30), value: 1 }]);
+});
+
+it('keeps the gap separator within an overfull dense transition suffix', async () => {
+  const s = segmentedHistory();
+  const base = Date.parse(s.at(0));
+  const time = (milliseconds: number) => new Date(base + milliseconds).toISOString();
+  const rows = [
+    ...Array.from({ length: 500 }, (_, index) => ({ observedAt: time(10 + index * 15),
+      entryDelta: index % 2 ? 10 : 0, exitDelta: index % 2 ? 0 : 10 })),
+    ...Array.from({ length: 100 }, (_, index) => ({ observedAt: time(20010 + index * 60),
+      entryDelta: index % 2 ? 20 : 0, exitDelta: index % 2 ? 0 : 20 })),
+  ];
+  const times = [
+    ...Array.from({ length: 300 }, (_, index) => time(20 + index * 25)),
+    ...Array.from({ length: 100 }, (_, index) => time(20020 + index * 60)),
+  ];
+  s.ledger.list.mockImplementation(async (_access, range) => ({
+    items: rows.filter((row) => row.observedAt >= range.fromInclusive && row.observedAt < range.toExclusive), nextCursor: null,
+  }));
+  s.coverage.times.mockImplementation(async (range) => times.filter((at) => at >= range.fromInclusive && at <= range.toExclusive));
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);
+  expect(result.points).toHaveLength(500);
+  const gap = result.points.findIndex((point) => point.value === null);
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(result.points.length - 1);
+  expect(result.points[gap]).toEqual({ observedAt: time(10001), value: null });
+  expect(result.points[gap - 1].observedAt).toBe(s.at(10));
+  expect(result.points[gap + 1]).toEqual({ observedAt: s.at(20), value: 20 });
+  expect((await s.reader.read({ ...s.request, limit: 1 })).points).toEqual([{ observedAt: s.at(30), value: 20 }]);
+});
