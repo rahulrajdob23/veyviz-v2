@@ -361,6 +361,14 @@ const RULE_OBJECT_CLASS_VALUES = new Set<CalibrationRuleObjectClass>(
   RULE_OBJECT_CLASS_OPTIONS.map((option) => option.value),
 );
 const DEFAULT_UI_TEXT = {
+  savedDiagnosticsTitle: 'Last saved publication check',
+  savedDiagnosticsRefresh: 'Recheck availability',
+  savedDiagnosticsChanged: 'The saved draft changed elsewhere. Reselect the camera and review it before publishing.',
+  savedDiagnosticsPreservesPublished: 'The previously published configuration, if any, remains in place. Retry publishing after resolving the issue.',
+  savedHandoffDisabled: 'Drawing handoff is disabled. Ask an administrator to enable a compatible runtime, then retry publishing.',
+  savedRuntimeUnavailable: 'Evaluator capabilities are unavailable. Check the runtime connection and retry publishing.',
+  savedMeasurementUnsupported: 'A measurement is unsupported. Use a compatible worker or explicitly disable the affected binding.',
+  savedPredicateUnsupported: 'An incident condition is unsupported. Use a compatible worker or explicitly disable the affected rule.',
   calibrationLoadRecovery: 'Could not load the saved drawing. Check your connection, then reselect the camera to try again.',
   calibrationCaptureRecovery: 'Could not capture a calibration frame. Your drawing is kept here. Wait for live video, then capture the frame again.',
   calibrationSaveRecovery: 'Could not confirm that the draft was saved. Your drawing is kept here. Check your connection and try Save Draft again.',
@@ -1122,6 +1130,45 @@ function isEditableKeyboardTarget(target: EventTarget | null) {
   );
 }
 
+type SavedDiagnosticsCopy = Pick<typeof DEFAULT_UI_TEXT, 'savedDiagnosticsTitle' | 'savedDiagnosticsPreservesPublished' |
+  'savedHandoffDisabled' | 'savedRuntimeUnavailable' | 'savedMeasurementUnsupported' | 'savedPredicateUnsupported' | 'savedDiagnosticsRefresh'>;
+
+export function SavedPublicationDiagnostics({ errors, dirty, copy, onRefresh, refreshing, runtimeUnknown }: {
+  errors: CameraCalibrationValidationError[]; dirty: boolean; copy: SavedDiagnosticsCopy; onRefresh: () => void; refreshing: boolean; runtimeUnknown: boolean;
+}) {
+  const messages: Record<string, string> = {
+    drawing_handoff_disabled: copy.savedHandoffDisabled,
+    drawing_runtime_unavailable: copy.savedRuntimeUnavailable,
+    drawing_measurement_unsupported: copy.savedMeasurementUnsupported,
+    drawing_predicate_unsupported: copy.savedPredicateUnsupported,
+  };
+  const saved = dirty ? [] : errors.filter((error) => Object.hasOwn(messages, error.code));
+  if (dirty || (!saved.length && !runtimeUnknown)) return null;
+  return <section role="status" data-testid="saved-publication-diagnostics" className="rounded-lg border border-amber-700/60 bg-amber-950/20 p-4 text-xs text-amber-100">
+    {saved.length ? <>
+      <h2 className="mb-2 text-sm font-semibold">{copy.savedDiagnosticsTitle}</h2>
+      <ul className="space-y-2">{saved.map((error, index) => <li key={`${error.code}:${error.path?.join('.') ?? index}`}>
+        {messages[error.code]}
+      </li>)}</ul>
+      <p className="mt-2">{copy.savedDiagnosticsPreservesPublished}</p>
+    </> : <p>{copy.savedRuntimeUnavailable}</p>}
+    <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRefresh} disabled={refreshing}>
+      {copy.savedDiagnosticsRefresh}
+    </Button>
+  </section>;
+}
+
+export function sameSavedDrawingDraft(left: CameraCalibrationModel | null, right: CameraCalibrationModel | null) {
+  return Boolean(left && right && left.id === right.id && left.tenantId === right.tenantId &&
+    left.registryId === right.registryId && left.audit.updatedAt === right.audit.updatedAt);
+}
+
+export function canRetryDrawingPublication(ruleSet: DrawingRuleSetDraft | null, shapeCount: number,
+  advertisedRuntime: DrawingRuntimeCapabilitiesV2 | null, authorized: boolean, locallyValid: boolean) {
+  if (!authorized || !locallyValid) return false;
+  return ruleSet ? Boolean(advertisedRuntime) && ruleSet.rules.every((rule) => !rule.enabled || rule.reviewStatus === 'approved') : shapeCount > 0;
+}
+
 export default function VideoCanvasOverlay() {
   const { siteId: globalSiteId, requestSiteId, hasExplicitSite, setSiteId, registerSiteChangeGuard } = useGlobalSiteScope();
   const { cameras: cameraCatalog } = useInventoryCameras({ enabled: !hasExplicitSite, includeLiveStatus: false });
@@ -1173,6 +1220,7 @@ export default function VideoCanvasOverlay() {
   const [loadingCalibration, setLoadingCalibration] = useState(false);
   const [savingCalibrationDraft, setSavingCalibrationDraft] = useState(false);
   const [publishingCalibration, setPublishingCalibration] = useState(false);
+  const [checkingSavedDiagnostics, setCheckingSavedDiagnostics] = useState(false);
   const [calibrationDirty, setCalibrationDirtyState] = useState(false);
   const previousSiteId = useRef(globalSiteId);
   const editGenerationRef = useRef(0);
@@ -1487,13 +1535,14 @@ export default function VideoCanvasOverlay() {
     save: 0,
     criteria: 0,
     publish: 0,
+    capability: 0,
   });
   const requestCamera = JSON.stringify([scope, sourceType, calibrationRegistryId ?? '']);
   if (requestContextRef.current.camera !== requestCamera) {
     requestContextRef.current.camera = requestCamera;
     requestContextRef.current.epoch += 1;
   }
-  const beginRequest = useCallback((operation: 'capture' | 'save' | 'criteria' | 'publish') => {
+  const beginRequest = useCallback((operation: 'capture' | 'save' | 'criteria' | 'publish' | 'capability') => {
     const context = requestContextRef.current;
     const epoch = context.epoch;
     const requestId = ++context[operation];
@@ -2225,8 +2274,9 @@ export default function VideoCanvasOverlay() {
     return Boolean(alertTypeKey);
   });
   const canPublishCalibration =
-    (drawingRuleSet ? canonicalPublishAvailable : rois.length > 0) &&
-    blockingRuleValidationErrors.length === 0 &&
+    canRetryDrawingPublication(drawingRuleSet, rois.length,
+      canonicalRuntime?.tenantId === session?.tenant ? canonicalRuntime : null,
+      canAccessAdminDrawingTools(access, session?.roles), blockingRuleValidationErrors.length === 0) &&
     sourceType === 'camera' &&
     Boolean(calibrationRegistryId) &&
     (!(loadingAlertTypes || alertTypesError) || !hasMappedAlertType);
@@ -2419,6 +2469,7 @@ export default function VideoCanvasOverlay() {
     setSavingCalibrationDraft(false);
     calibrationReadReadyRef.current = '';
     setPublishingCalibration(false);
+    setCheckingSavedDiagnostics(false);
     setCapturingFrame(false);
     setSavingCriteria(false);
     setSelectedRoiId(null);
@@ -3761,6 +3812,32 @@ export default function VideoCanvasOverlay() {
     toast,
   ]);
 
+  const handleRecheckSavedDiagnostics = useCallback(async () => {
+    if (!pwaCurrent() || !calibrationRegistryId || !calibrationDraft || calibrationDirty || currentPoints.length || dragTarget ||
+        savingCalibrationDraft || publishingCalibration || checkingSavedDiagnostics) return;
+    const request = beginRequest('capability');
+    setCheckingSavedDiagnostics(true);
+    try {
+      const latest = await getCameraCalibration(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal });
+      if (!request.current() || !request.unchanged()) return;
+      const nextDraft = latest.data?.draft ?? null;
+      if (!sameSavedDrawingDraft(calibrationDraft, nextDraft)) {
+        setCanonicalRuntime(null);
+        setCalibrationError(UI_TEXT.savedDiagnosticsChanged);
+        return;
+      }
+      const runtime = DrawingRuntimeCapabilitiesV2Schema.safeParse(latest.data?.canonicalRuntimeCapabilities);
+      setCanonicalRuntime(runtime.success ? runtime.data : null);
+      setCalibrationDraft(nextDraft);
+      setCalibrationError(null);
+    } catch {
+      if (request.current() && request.unchanged()) setCanonicalRuntime(null);
+    } finally {
+      if (request.current()) setCheckingSavedDiagnostics(false);
+    }
+  }, [pwaCurrent, calibrationRegistryId, calibrationDraft, calibrationDirty, currentPoints.length, dragTarget, savingCalibrationDraft,
+    publishingCalibration, checkingSavedDiagnostics, beginRequest, scope, pwaLifetime, UI_TEXT.savedDiagnosticsChanged]);
+
   const handlePublishCalibration = useCallback(async () => {
     if (!pwaCurrent()) return;
     if (sourceType !== 'camera' || !calibrationRegistryId) {
@@ -3820,7 +3897,7 @@ export default function VideoCanvasOverlay() {
       setPublicationPending(false);
       setCalibrationPublished(payload.data);
       if (request.unchanged()) {
-        setCalibrationDraft(draft);
+        setCalibrationDraft({ ...draft, validationErrors: payload.data.validationErrors });
         const publishedRois = cameraCalibrationToRois(payload.data);
         setRois(publishedRois);
         setSelectedRoiId((previous) =>
@@ -3854,6 +3931,11 @@ export default function VideoCanvasOverlay() {
       const pending = Boolean(readPendingCameraPublication(scope, calibrationRegistryId));
       setPublicationPending(pending);
       if (!request.unchanged()) return;
+      void getCameraCalibration(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal })
+        .then((latest) => {
+          if (request.current() && request.unchanged()) setCalibrationDraft((current) =>
+            sameSavedDrawingDraft(current, latest.data?.draft ?? null) ? latest.data!.draft! : current);
+        }).catch(() => { /* Keep the existing saved snapshot when the refresh fails. */ });
       const message = drawingRequestErrorMessage('publish', UI_TEXT, pending);
       setCalibrationError(message);
       toast({
@@ -4215,6 +4297,7 @@ export default function VideoCanvasOverlay() {
             disabled={
               savingCalibrationDraft ||
               publishingCalibration ||
+              checkingSavedDiagnostics ||
               loadingCalibration ||
               (rois.length === 0 && !drawingRuleSet) ||
               sourceType !== 'camera' ||
@@ -4231,6 +4314,7 @@ export default function VideoCanvasOverlay() {
             disabled={
               savingCalibrationDraft ||
               publishingCalibration ||
+              checkingSavedDiagnostics ||
               loadingCalibration ||
               !canPublishCalibration
             }
@@ -4525,6 +4609,9 @@ export default function VideoCanvasOverlay() {
         </section>
 
         <aside className="flex min-h-0 flex-col gap-3 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
+          <SavedPublicationDiagnostics errors={calibrationDraft?.validationErrors ?? []} dirty={calibrationDirty || currentPoints.length > 0 || Boolean(dragTarget)} copy={UI_TEXT}
+            runtimeUnknown={Boolean(drawingRuleSet && calibrationDraft && (!canonicalRuntime || canonicalRuntime.tenantId !== session?.tenant))} onRefresh={() => void handleRecheckSavedDiagnostics()}
+            refreshing={checkingSavedDiagnostics || savingCalibrationDraft || publishingCalibration || loadingCalibration} />
           {drawingRuleSet ? (
             <DrawingRuleSetEditor
               value={drawingRuleSet}
