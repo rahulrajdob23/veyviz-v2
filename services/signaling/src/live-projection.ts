@@ -38,7 +38,7 @@ export class LiveProjectionService {
     if (cameras.length === 0) return cameras;
 
     const paths = cameras.flatMap((camera) => candidatePaths(tenantId, camera));
-    const readiness = await this.mediaReadiness.readiness(paths);
+    const readiness = await this.mediaReadiness.readiness(paths, 'validated-inventory');
     if (readiness.controlUnavailable) {
       return cameras.map((camera) => ({ ...camera, readinessStatus: 'unavailable' }));
     }

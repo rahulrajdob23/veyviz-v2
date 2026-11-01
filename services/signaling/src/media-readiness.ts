@@ -11,6 +11,8 @@ class MediaReadinessError extends Error {
 }
 
 type MediaMtxPathListResponse = {
+  pageCount?: unknown;
+  itemCount?: unknown;
   items?: Array<{
     name?: unknown;
     ready?: unknown;
@@ -41,17 +43,18 @@ export class MediaReadinessService {
   constructor(fetcher: Fetcher = fetch, options: { apiBase?: string; timeoutMs?: number } = {}) {
     this.fetcher = fetcher;
     this.apiBases = resolveApiBases(options.apiBase ?? process.env.MEDIA_MTX_CONTROL_API_BASE);
-    this.timeoutMs = positiveInt(
+    this.timeoutMs = Math.min(3_000, positiveInt(
       options.timeoutMs ?? process.env.MEDIA_MTX_CONTROL_TIMEOUT_MS,
       3_000,
-    );
+    ));
   }
 
-  async readiness(requestedPaths: unknown): Promise<LiveReadinessData> {
-    const requested = parseRequestedPaths(requestedPaths);
-    let payload: MediaMtxPathListResponse;
+  async readiness(requestedPaths: unknown, source: 'request' | 'validated-inventory' = 'request'): Promise<LiveReadinessData> {
+    // Inventory contains at most 1,000 authorized rows and derives three candidates per camera.
+    const requested = parseRequestedPaths(requestedPaths, source === 'validated-inventory' ? 3000 : 1000);
+    let payloads: MediaMtxPathListResponse[];
     try {
-      payload = await this.fetchPathList();
+      payloads = await this.fetchPathList(requested);
     } catch (error) {
       if (error instanceof MediaReadinessError && error.status === 503) {
         return { readyPaths: [], detailsByPath: {}, controlUnavailable: true };
@@ -61,7 +64,7 @@ export class MediaReadinessService {
     const requestedSet = requested ? new Set(requested) : null;
     const detailsByPath: LiveReadinessData['detailsByPath'] = {};
 
-    for (const item of Array.isArray(payload.items) ? payload.items : []) {
+    for (const item of payloads.flatMap((payload) => payload.items ?? [])) {
       if (item?.ready !== true) continue;
       const path = normalizePath(item.name);
       if (!path || (requestedSet && !requestedSet.has(path))) continue;
@@ -86,41 +89,61 @@ export class MediaReadinessService {
     };
   }
 
-  private async fetchPathList(): Promise<MediaMtxPathListResponse> {
-    const failures: string[] = [];
-    for (const base of this.apiBases) {
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+  private async fetchPathList(requested: string[] | null): Promise<MediaMtxPathListResponse[]> {
+    const deadline = Date.now() + this.timeoutMs;
+    const payloads: MediaMtxPathListResponse[] = [];
+    const remaining = requested ? new Set(requested) : null;
+    for (let page = 0; page < 20; page += 1) {
+      let payload: MediaMtxPathListResponse | undefined;
+      for (const base of this.apiBases) {
+        const remainingMs = deadline - Date.now();
+        if (remainingMs <= 0) break;
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+        const timeout = setTimeout(() => controller.abort(), remainingMs);
         try {
-          const response = await this.fetcher(`${base}/v3/paths/list`, {
-            cache: 'no-store',
-            redirect: 'error',
-            signal: controller.signal,
+          const response = await this.fetcher(`${base}/v3/paths/list?page=${page}&itemsPerPage=500`, {
+            cache: 'no-store', redirect: 'error', signal: controller.signal,
           });
-          if (response.ok) {
-            return (await response.json()) as MediaMtxPathListResponse;
+          if (!response.ok || !response.body) continue;
+          const reader = response.body.getReader();
+          const chunks: Uint8Array[] = [];
+          let size = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > 2_000_000) { await reader.cancel(); throw new Error('body too large'); }
+            chunks.push(value);
           }
-          failures.push(`${base} -> HTTP ${response.status}`);
-        } catch (error) {
-          failures.push(`${base} -> ${error instanceof Error ? error.message : String(error)}`);
+          const bytes = new Uint8Array(size);
+          let offset = 0;
+          for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+          const candidate = JSON.parse(new TextDecoder().decode(bytes)) as MediaMtxPathListResponse;
+          if (!Array.isArray(candidate.items) || !Number.isSafeInteger(candidate.pageCount) ||
+              (candidate.pageCount as number) < 0 || !Number.isSafeInteger(candidate.itemCount) ||
+              (candidate.itemCount as number) < 0 || candidate.items.length > 500) throw new Error('invalid page');
+          payload = candidate;
+          break;
+        } catch {
+          // A failed or malformed page is unknown, not an empty inventory.
         } finally {
           clearTimeout(timeout);
         }
       }
+      if (!payload) break;
+      if (payloads.length && (payload.pageCount !== payloads[0].pageCount ||
+          payload.itemCount !== payloads[0].itemCount)) break;
+      payloads.push(payload);
+      for (const item of payload.items!) remaining?.delete(normalizePath(item?.name));
+      if ((remaining && remaining.size === 0) || page + 1 >= (payload.pageCount as number)) return payloads;
     }
-
-    throw new MediaReadinessError(
-      503,
-      'MediaMTX control API unavailable',
-      'mediamtx_control_unavailable',
-    );
+    throw new MediaReadinessError(503, 'MediaMTX control API unavailable', 'mediamtx_control_unavailable');
   }
+
 }
 
-function parseRequestedPaths(value: unknown): string[] | null {
-  if (value === undefined) return null;
-  if (!Array.isArray(value) || value.length > 1000) {
+function parseRequestedPaths(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value) || value.length > limit) {
     throw new MediaReadinessError(400, 'paths are invalid', 'paths_invalid');
   }
   const paths = value.map(normalizePath);

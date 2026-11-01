@@ -571,6 +571,19 @@ describe('LiveService authorizeStreamAccess', () => {
     );
   });
 
+  it('returns useful inventory without waiting for incident badges when omitted', async () => {
+    const service = createService();
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'camera-a', cameraId: 'cam-a' },
+    ] as never);
+    const topologySend = jest.fn(() => { throw new Error('badge read must not start'); });
+    (service as any).topologyClient = { send: topologySend };
+    await expect(service.listCameras('demo', baseUser(), undefined, {
+      includeIncidentCounts: false,
+    })).resolves.toEqual([{ id: 'camera-a', cameraId: 'cam-a', activeIncidentCountToday: null }]);
+    expect(topologySend).not.toHaveBeenCalled();
+  });
+
   it('adds site-day active incident counts only to authorized camera rows', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const service = createService();

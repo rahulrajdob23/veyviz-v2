@@ -43,6 +43,7 @@ type LiveCamerasMessage = InternalMessage & {
 
 type LiveCameraFilters = {
   siteId?: string;
+  includeIncidentCounts?: boolean;
 };
 
 type PtzCommand = {
@@ -130,10 +131,9 @@ export class LiveService {
       return cameras;
     }
 
-    const counted = await this.addActiveIncidentCounts(
-      resolvedTenantId,
-      cameras,
-    );
+    const counted = filters?.includeIncidentCounts === false
+      ? cameras.map((camera) => ({ ...camera, activeIncidentCountToday: null }))
+      : await this.addActiveIncidentCounts(resolvedTenantId, cameras);
     if (!this.liveControl) return counted;
     const projected = await this.liveControl.project(
       this.liveControl.identity(resolvedTenantId, user),

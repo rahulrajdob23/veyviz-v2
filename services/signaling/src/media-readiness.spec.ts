@@ -8,6 +8,7 @@ describe('MediaReadinessService', () => {
       async () =>
         new Response(
           JSON.stringify({
+            pageCount: 1, itemCount: 3,
             items: [
               { name: '/tenants/a/agents/one/cam/sd', ready: true, tracks: ['H265'] },
               { name: 'tenants/a/agents/one/cam/sd_h264', ready: true, tracks: ['H264'] },
@@ -54,4 +55,40 @@ describe('MediaReadinessService', () => {
       controlUnavailable: true,
     });
   });
+  it('scans later pages and intersects paths without leaking another tenant', async () => {
+    const calls: string[] = [];
+    const wanted = 'tenants/a/agents/one/cam/sd';
+    const service = new MediaReadinessService(async (url) => {
+      calls.push(url);
+      const page = Number(new URL(url).searchParams.get('page'));
+      return new Response(JSON.stringify({ pageCount: 2, itemCount: 2, items: page === 0
+        ? [{ name: 'tenants/b/agents/one/cam/sd', ready: true }]
+        : [{ name: wanted, ready: true, tracks: ['H264'] }] }));
+    }, { apiBase: 'https://mediamtx:9997' });
+    const result = await service.readiness([wanted]);
+    assert.deepEqual(result.readyPaths, [wanted]);
+    assert.equal(calls.length, 2);
+  });
+
+  it('does not report an incomplete scan as offline', async () => {
+    const service = new MediaReadinessService(async (url) => {
+      const page = Number(new URL(url).searchParams.get('page'));
+      return page === 0
+        ? new Response(JSON.stringify({ pageCount: 2, itemCount: 501, items: [] }))
+        : new Response('unavailable', { status: 503 });
+    }, { apiBase: 'https://mediamtx:9997' });
+    assert.equal((await service.readiness(['missing'])).controlUnavailable, true);
+  });
+
+  it('marks a failed or bounded scan unknown', async () => {
+    let calls = 0;
+    const service = new MediaReadinessService(async () => {
+      calls++;
+      return new Response(JSON.stringify({ pageCount: 21, itemCount: 10001, items: [] }));
+    }, { apiBase: 'https://mediamtx:9997' });
+    assert.equal((await service.readiness(['missing'])).controlUnavailable, true);
+    assert.equal(calls, 20);
+    await assert.rejects(service.readiness(undefined), { code: 'paths_invalid' });
+  });
+
 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LiveProjectionService } from './live-projection.ts';
+import { MediaReadinessService } from './media-readiness.ts';
 
 const identity = {
   tenantId: 'tenant-a',
@@ -83,6 +84,22 @@ describe('LiveProjectionService', () => {
     assert.deepEqual(await service.project(identity, inventory), [
       { ...inventory[0], readinessStatus: 'unavailable' },
     ]);
+  });
+
+  it('can check a complete 1,000-camera inventory without raising the raw path-request limit', async () => {
+    let requests = 0;
+    const media = new MediaReadinessService(async () => {
+      requests += 1;
+      return new Response(JSON.stringify({items: [], pageCount: 1, itemCount: 0}), {status: 200});
+    });
+    const cameras = Array.from({length: 1000}, (_, index) => ({agentId: 'a', cameraId: 'c' + index}));
+    const service = new LiveProjectionService(media);
+    for (const count of [333, 334, 1000]) {
+      assert.equal((await service.project(identity, cameras.slice(0, count))).length, count);
+    }
+    await assert.rejects(media.readiness(Array.from({length: 1001}, (_, i) => 'p' + i)), {code: 'paths_invalid'});
+    await assert.rejects(service.project(identity, [...cameras, cameras[0]]), {code: 'inventory_invalid'});
+    assert.equal(requests, 3);
   });
 
   it('rejects missing identity before querying readiness', async () => {
