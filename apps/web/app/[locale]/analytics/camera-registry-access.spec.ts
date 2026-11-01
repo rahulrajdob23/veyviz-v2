@@ -422,7 +422,7 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mockSiteId = 'site-a';
   mockAccess = { tenant: { realm: 'registry-test', displayName: 'Registry Test' }, principalType: 'user', principalIds: ['reader'], roles: [],
-    permissions: ['analytics.directory.read', 'analytics.global_kpis.read', 'analytics.trends.read', 'analytics.perimeters.read', 'ws.tickets.execute'] };
+    permissions: ['analytics.directory.read', 'analytics.global_kpis.read', 'analytics.trends.read', 'analytics.perimeters.read', 'ws.tickets.execute', 'camera.registry.read'] };
   mockFetchWsTicket.mockResolvedValue('analytics-ticket');
   const sockets: Array<{ onopen?: (() => void) | null; onmessage?: ((event: { data: string }) => void) | null; close: jest.Mock }> = [];
   const originalFetch = globalThis.fetch;
@@ -442,6 +442,11 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
   const pending: Array<{ resolve: (result: Response) => void; reject: (error: Error) => void }> = [];
   const fetchMock = jest.fn((input: RequestInfo | URL): Promise<Response> => {
     const url = new URL(String(input), 'https://test.invalid');
+    if (url.pathname === '/web-api/cameras/registry') return Promise.resolve({ ok: true, status: 200,
+      json: async () => ({ items: [
+        ...Array.from({ length: 100 }, (_, index) => ({ id: `camera-${index}`, site: 'site-a', name: `Camera ${index}` })),
+        { id: 'wrong-site-camera', site: 'site-b', name: 'Other site' },
+      ] }) } as Response);
     if (url.pathname === '/web-api/analytics/directory') return Promise.resolve({ ok: true, status: 200,
       json: async () => ({ stores: [], passages: [], perimeters: [] }) } as Response);
     if (url.pathname === '/web-api/analytics/global-kpis') return Promise.resolve({ ok: true, status: 200, json: async () => ({}) } as Response);
@@ -455,7 +460,7 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
   const root = createRoot(container);
   const burst = () => {
     for (let index = 0; index < 100; index++) {
-      sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: `camera-${index}` }) });
+      sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId: mockSiteId === 'site-b' ? 'wrong-site-camera' : `camera-${index}` }) });
     }
   };
   let mounted = true;
@@ -465,6 +470,13 @@ it('coalesces notice bursts, queues one trailing refresh, and unwinds failures a
     fetchMock.mockClear();
     mockRefetchOperatorFacts.mockClear();
     deferReads = true;
+    await act(async () => {
+      for (const cameraId of ['unknown-camera', 'wrong-site-camera'])
+        sockets.at(-1)!.onmessage?.({ data: JSON.stringify({ kind: 'analytics_update', cameraId }) });
+      jest.advanceTimersByTime(250);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockRefetchOperatorFacts).not.toHaveBeenCalled();
     await act(async () => { burst(); jest.advanceTimersByTime(250); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toContain('/web-api/analytics/trends?');
