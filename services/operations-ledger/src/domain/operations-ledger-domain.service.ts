@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -1183,47 +1184,15 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     note?: string;
     requestId?: string;
     allowedCameraIds?: string[];
+    commandId?: string;
+    expectedVersion?: number;
   }) {
     await this.getSettingsOrThrow(input.tenantId);
     const reviewedAt = new Date();
-    const filter: Record<string, unknown> = {
-      tenantId: input.tenantId,
-      id: input.eventId,
-    };
-    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
-    const event = await this.eventModel
-      .findOneAndUpdate(
-        filter,
-        {
-          $set: {
-            status: input.status,
-            lastUpdatedAt: reviewedAt,
-            lastUpdatedBy: input.actorId,
-            review: {
-              reviewedBy: input.actorId,
-              reviewedAt: reviewedAt.toISOString(),
-              note: input.note,
-            },
-          },
-          $inc: { version: 1 },
-        },
-        { new: true },
-      )
-      .lean()
-      .exec();
-
-    await this.auditModel.create({
-      tenantId: input.tenantId,
-      entityType: 'operations-ledger-event',
-      entityId: input.eventId,
-      action: 'event.review',
-      actorId: input.actorId,
-      actorRole: input.actorRole,
-      note: input.note,
-      requestId: input.requestId,
-      createdAt: reviewedAt,
-    });
-    return event;
+    return this.versionedDecision(input, input.eventId, 'event.review', {
+        status: input.status, lastUpdatedAt: reviewedAt, lastUpdatedBy: input.actorId,
+        review: { reviewedBy: input.actorId, reviewedAt: reviewedAt.toISOString(), note: input.note },
+      }, { status: input.status, note: input.note });
   }
 
   async decideException(input: {
@@ -1236,50 +1205,64 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     assignToUserId?: string;
     requestId?: string;
     allowedCameraIds?: string[];
+    commandId?: string;
+    expectedVersion?: number;
   }) {
     await this.getSettingsOrThrow(input.tenantId);
     const reviewedAt = new Date();
-    const filter: Record<string, unknown> = {
-      tenantId: input.tenantId,
-      id: input.exceptionId,
-    };
-    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
-    const event = await this.eventModel
-      .findOneAndUpdate(
-        filter,
-        {
-          $set: {
-            status: input.decision,
-            incidentLocked: input.decision === 'incident_locked',
-            lastUpdatedAt: reviewedAt,
-            lastUpdatedBy: input.actorId,
-            review: {
-              decision: input.decision,
-              reviewedBy: input.actorId,
-              reviewedAt: reviewedAt.toISOString(),
-              note: input.note,
-              assignToUserId: input.assignToUserId,
-            },
-          },
-          $inc: { version: 1 },
-        },
-        { new: true },
-      )
-      .lean()
-      .exec();
+    return this.versionedDecision(input, input.exceptionId, 'exception.decision', {
+        status: input.decision, incidentLocked: input.decision === 'incident_locked',
+        lastUpdatedAt: reviewedAt, lastUpdatedBy: input.actorId,
+        review: { decision: input.decision, reviewedBy: input.actorId, reviewedAt: reviewedAt.toISOString(), note: input.note, assignToUserId: input.assignToUserId },
+      }, { decision: input.decision, note: input.note, assignToUserId: input.assignToUserId });
+  }
 
-    await this.auditModel.create({
-      tenantId: input.tenantId,
-      entityType: 'operations-ledger-exception',
-      entityId: input.exceptionId,
-      action: 'exception.decision',
-      actorId: input.actorId,
-      actorRole: input.actorRole,
-      note: input.note,
-      requestId: input.requestId,
-      createdAt: reviewedAt,
-    });
-    return event;
+  private async versionedDecision(
+    input: { tenantId: string; actorId: string; actorRole: string; note?: string; requestId?: string; allowedCameraIds?: string[]; commandId?: string; expectedVersion?: number },
+    eventId: string, action: string, update: Record<string, unknown>, payload: Record<string, unknown>,
+  ) {
+    const versioned = input.commandId !== undefined || input.expectedVersion !== undefined;
+    if (versioned && (typeof input.commandId !== 'string' || !input.commandId.trim() || input.commandId.length > 200 ||
+        !Number.isSafeInteger(input.expectedVersion) || (input.expectedVersion as number) < 0)) {
+      throw new BadRequestException('INVALID_LEDGER_COMMAND');
+    }
+    if (this.eventModel.db !== this.auditModel.db) throw new Error('ledger_models_require_same_mongo_connection');
+    const digest = createHash('sha256').update(JSON.stringify({ action, eventId, actorId: input.actorId,
+      actorRole: input.actorRole, expectedVersion: input.expectedVersion, payload })).digest('hex');
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: eventId };
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const session = await this.eventModel.db.startSession();
+      try {
+        return await session.withTransaction(async () => {
+        const visible = await this.eventModel.findOne(filter).session(session).lean().exec();
+        if (!visible) return null;
+        const receipt = versioned ? await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec() : null;
+        if (receipt) {
+          if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
+          if (receipt.commandOutcome?.cameraId !== visible.cameraId) return null;
+          return receipt.commandOutcome;
+        }
+        const event = await this.eventModel.findOneAndUpdate(
+          { ...filter, ...(versioned ? { version: input.expectedVersion } : {}) }, { $set: update, $inc: { version: 1 } },
+          { new: true, session },
+        ).lean().exec();
+        if (!event) throw new ConflictException('LEDGER_VERSION_CONFLICT');
+        await this.auditModel.create([{
+          tenantId: input.tenantId, entityType: action === 'event.review' ? 'operations-ledger-event' : 'operations-ledger-exception',
+          entityId: eventId, action, actorId: input.actorId, actorRole: input.actorRole, note: input.note,
+          requestId: input.requestId, createdAt: update.lastUpdatedAt,
+          ...(versioned ? { commandId: input.commandId, commandDigest: digest, commandOutcome: event } : {}),
+        }], { session });
+        return event;
+        }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000 || attempt === 2) throw error;
+      } finally {
+        await session.endSession();
+      }
+    }
+    throw new Error('ledger_command_retry_exhausted');
   }
 
   async recordLprVisitDecision(input: LprVisitDecisionInput) {
