@@ -361,6 +361,17 @@ describe('ForensicsDispatchWorker', () => {
     expect(search.errors[0]?.message).toBe('processor callback timed out');
   });
 
+  it('continues timeout sweeps while processor integration is disabled', async () => {
+    processor.isEnabled.mockReturnValueOnce(false);
+    store.findTimedOutTasks.mockResolvedValueOnce([]);
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never);
+
+    await worker.drainOnce();
+
+    expect(store.findTimedOutTasks).toHaveBeenCalledTimes(1);
+    expect(outbox.claimDueDispatches).not.toHaveBeenCalled();
+  });
+
   it('does not claim dispatches while processor integration is disabled', async () => {
     processor.isEnabled.mockReturnValueOnce(false);
     const worker = new ForensicsDispatchWorker(

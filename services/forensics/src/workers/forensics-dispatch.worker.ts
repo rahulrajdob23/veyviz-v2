@@ -78,15 +78,13 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     const target = configuredForensicsDispatchTarget();
     if (target === 'processor' && this.processor.isEnabled()) eligibleTargets.push('processor');
     if (target === 'ai_inbox' && this.aiInbox) eligibleTargets.push('ai_inbox');
-    if (!eligibleTargets.length) {
-      return 0;
-    }
     if (this.draining || this.stopping) {
       return 0;
     }
     this.draining = true;
     try {
       let processed = await this.sweepTimedOutTasks();
+      if (!eligibleTargets.length) return processed;
       const deadline = Date.now() + this.pollMs;
       for (let count = 0; count < this.batchSize && !this.stopping; count += 1) {
         if (count > 0 && Date.now() >= deadline) break;
