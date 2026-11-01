@@ -261,11 +261,20 @@ describe('dashboard committed change relay', () => {
     ]);
   });
 
-  it.each(['measurement_history','measurement_inbox'])('relays committed canonical %s with canonical camera/binding identity, including zero',async collection=>{
+  it.each([
+    ['measurement_history', true],
+    ['measurement_inbox', true],
+    ['measurement_inbox', false],
+  ] as const)('relays committed canonical %s with body tenant %s, including zero', async (collection, includeBodyTenant) => {
     const p=projectionFixture();p.bindings[1].intent='count_zone';p.bindings[1].currentAnalyticsEnabled=true;
     const b=p.bindings[1],at='2026-10-29T00:00:00.000Z';
     const observation={geometryId:b.geometryId,measurementKind:'occupancy',measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,objectClass:'person',occupancy:0};
-    const frame={schemaVersion:2,tenantId:p.tenantId,registryId:p.registryId,eventId:'zero-event',sourceInstanceId:'source-a',sequence:1,occurredAt:at,emittedAt:at,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,ruleTargets:[],deliveryMode:'replay',observations:[observation]};
+    const frame={schemaVersion:2,...(includeBodyTenant ? {tenantId:p.tenantId} : {}),registryId:p.registryId,eventId:'zero-event',sourceInstanceId:'source-a',sequence:1,occurredAt:at,emittedAt:at,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,ruleTargets:[],deliveryMode:'replay',observations:[observation]};
+    if (collection === 'measurement_inbox') {
+      const relay = Object.create(DashboardChangeRelay.prototype) as {canonicalArea(row: unknown, collection: string): Promise<unknown>};
+      const mismatched = { tenantId: p.tenantId, frame: { ...frame, tenantId: 'different-tenant' }, outcome: { result: 'accepted' } };
+      expect(await relay.canonicalArea(mismatched, collection)).toBeUndefined();
+    }
     const history={_id:'row-1',tenantId:p.tenantId,siteId:p.siteId,registryId:p.registryId,geometryId:b.geometryId,measurementKind:'occupancy',measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,eventId:frame.eventId,occurredAt:Date.parse(at),observation};
     const document=collection==='measurement_history'?history:{_id:'row-1',tenantId:p.tenantId,frame,outcome:{result:'accepted'}};
     const watch={tryNext:jest.fn().mockResolvedValue({operationType:'insert',ns:{coll:collection},_id:{_data:'canonical-resume'},fullDocument:document})};
@@ -273,6 +282,10 @@ describe('dashboard committed change relay', () => {
     const redis={get:jest.fn().mockResolvedValueOnce('epoch-a').mockResolvedValueOnce('{"_data":"before"}'),eval:jest.fn()};
     const relay=Object.assign(Object.create(DashboardChangeRelay.prototype),{connection:{db:{watch:()=>watch,collection:()=>({findOne})}},redis,stopped:false}) as DashboardChangeRelay;
     redis.eval.mockImplementation(async(script:string)=>{if(script.includes("redis.call('XADD'"))(relay as unknown as {stopped:boolean}).stopped=true;return 1;});
+    if (collection === 'measurement_inbox') {
+      expect(await (relay as unknown as {canonicalArea(row: unknown, collection: string): Promise<unknown>})
+        .canonicalArea({ tenantId: p.tenantId, frame: { ...frame, observations: [] }, outcome: { result: 'accepted' } }, collection)).toBeUndefined();
+    }
     await (relay as unknown as {relay(owner:string):Promise<void>}).relay('lease-a');
     expect(redis.eval.mock.calls[1].slice(5)).toEqual(['lease-a','epoch-a','row-1',p.tenantId,p.siteId,p.registryId,'measurement-v2:resource-a:crowd','zero-event',at,'{"_data":"canonical-resume"}','areas']);
     if(collection==='measurement_inbox')expect(findOne).toHaveBeenCalledWith({tenantId:p.tenantId,registryId:p.registryId,projectionSeq:p.projectionSeq,calibrationVersion:p.calibrationVersion},expect.objectContaining({maxTimeMS:3000}));
@@ -287,5 +300,7 @@ describe('dashboard committed change relay', () => {
     for(const invalid of [{...row,siteId:undefined},{...row,observation:{...observation,objectClass:'vehicle'}},{...row,bindingHash:`sha256:${'b'.repeat(64)}`}])
       expect(await relay.canonicalArea(invalid,'measurement_history')).toBeUndefined();
     expect(await relay.canonicalArea({tenantId:'tenant-a',outcome:{result:'accepted',reason:'stale_replay'}},'measurement_inbox')).toBeUndefined();
+    for (const outcome of [{ result: 'duplicate' }, { result: 'accepted', reason: 'no_reading' }, { result: 'accepted', reason: 'stale_replay' }])
+      expect(await relay.canonicalArea({ tenantId: p.tenantId, outcome }, 'measurement_inbox')).toBeUndefined();
   });
 });

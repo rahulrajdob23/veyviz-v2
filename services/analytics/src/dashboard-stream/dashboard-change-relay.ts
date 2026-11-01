@@ -338,7 +338,8 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
     if (collection === 'measurement_inbox') {
       if (row.outcome?.result !== 'accepted' || row.outcome.reason) return undefined;
       const parsed = CanonicalCameraMeasurementFrameV2Schema.safeParse(row.frame);
-      if (!parsed.success || parsed.data.tenantId !== row.tenantId) return undefined;
+      if (!parsed.success) return undefined;
+      if (parsed.data.tenantId !== undefined && parsed.data.tenantId !== row.tenantId) return undefined;
       const frame = parsed.data;
       const configuration = await this.connection.db!.collection('measurement_config_projections').findOne({
         tenantId: row.tenantId, registryId: frame.registryId, projectionSeq: frame.projectionSeq, calibrationVersion: frame.calibrationVersion,

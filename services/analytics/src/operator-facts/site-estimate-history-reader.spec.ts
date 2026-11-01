@@ -263,8 +263,8 @@ function segmentedHistory(options: { zero?: boolean; corrections?: boolean; hidd
   const reader = new SiteEstimateHistoryReader({ current: async () => ({ boundaries: [{ boundarySetId: 'exterior', mallOccupancyEstimate: current }] }) } as unknown as OperatorFactSiteReader,
     { read } as unknown as OperatorFactConfigurationOwner, corrections as unknown as MongoOccupancyCorrectionStore,
     ledger as unknown as ExactCrossingLedger, coverage as unknown as CrossingCoverageOwner,
-    { contractVersion: 2, limits: { maxPageSize: 10, maxAggregateEvents: 100, maxRangeMs: 60_000 } } as ExactCrossingAdapterConfig, () => new Date(at(50)));
-  return { reader, at, current, read, coverage, corrections, request: { tenantId: 'tenant', siteId: 'site', from: at(0), to: at(50), limit: 500 } };
+    { contractVersion: 2, limits: { maxPageSize: 10, maxAggregateEvents: 1000, maxRangeMs: 60_000 } } as ExactCrossingAdapterConfig, () => new Date(at(50)));
+  return { reader, at, current, read, coverage, corrections, ledger, request: { tenantId: 'tenant', siteId: 'site', from: at(0), to: at(50), limit: 500 } };
 }
 
 it('keeps independently anchored recorded segments after gaps and corrections on a stopped fresh read', async () => {
@@ -282,6 +282,9 @@ it('keeps independently anchored recorded segments after gaps and corrections on
   const sampled = await s.reader.read({ ...s.request, limit: 5 });
   expect(sampled.points).toHaveLength(5);expect(sampled.points.some((point) => point.value === null)).toBe(true);
   expect(sampled.truncated).toBe(true);
+  const overflow = await s.reader.read({ ...s.request, limit: 2 });
+  expect(overflow.truncated).toBe(true);
+  expect(overflow.points).toEqual(result.points.slice(-2));
   const recent = await s.reader.read({ ...s.request, from: s.at(15) });
   expect(recent.points.every((point) => point.observedAt >= s.at(20))).toBe(true);
   for (const response of [result, sampled, recent]) response.points.forEach((point, index) => {
@@ -553,4 +556,40 @@ it('reconstructs a bounded recent window after an older approved baseline and da
       })
     ).points,
   ).toEqual(result.points);
+});
+
+
+it('preserves recorded zero onset and recovery when sampling a dense history', async () => {
+  const s = segmentedHistory({ corrections: false });
+  const base = Date.parse(s.at(0));
+  const at = (index: number) => new Date(base + index * 40).toISOString();
+  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => at(index + 1)));
+  s.ledger.list.mockResolvedValue({ items: [
+    { observedAt: at(100), entryDelta: 0, exitDelta: 10 },
+    { observedAt: at(300), entryDelta: 3, exitDelta: 0 },
+  ], nextCursor: null });
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);
+  expect(result.points).toHaveLength(500);
+  expect(result.points).toContainEqual({ observedAt: at(100), value: 0 });
+  expect(result.points).toContainEqual({ observedAt: at(300), value: 3 });
+  expect(await s.reader.read(s.request)).toEqual(result);
+  expect((await s.reader.read({ ...s.request, limit: 1 })).points).toEqual([{ observedAt: s.at(30), value: 3 }]);
+});
+
+it('returns a contiguous timestamped suffix when transitions exceed the point budget', async () => {
+  const s = segmentedHistory({ corrections: false });
+  const base = Date.parse(s.at(0));
+  const at = (index: number) => new Date(base + index * 40).toISOString();
+  s.coverage.times.mockResolvedValue(Array.from({ length: 600 }, (_, index) => at(index + 1)));
+  s.ledger.list.mockResolvedValue({ items: Array.from({ length: 600 }, (_, index) => ({
+    observedAt: at(index + 1), entryDelta: index % 2 ? 10 : 0, exitDelta: index % 2 ? 0 : 10,
+  })), nextCursor: null });
+  // The fixture deliberately exceeds the usual aggregate bound to exercise display overflow.
+  const result = await s.reader.read(s.request);
+  expect(result.truncated).toBe(true);
+  expect(result.points).toHaveLength(500);
+  expect(result.points[0].observedAt).toBe(at(102));
+  expect(result.points.at(-1)).toEqual({ observedAt: s.at(30), value: 10 });
+  expect(result.points.filter((point) => point.value === 0)).toHaveLength(249);
 });
