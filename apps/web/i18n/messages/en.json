@@ -680,7 +680,15 @@
       "alwaysCount": "Always (count all crossings)",
       "timedWindow": "Timed window",
       "activationReady": "Reviewed queue and occupancy rules can be published.",
-      "activationReviewRequired": "Approve enabled rules and use supported conditions before publishing."
+      "activationReviewRequired": "Approve enabled rules and use supported conditions before publishing.",
+      "savedDiagnosticsTitle": "Last saved publication check",
+      "savedDiagnosticsPreservesPublished": "The previously published configuration, if any, remains in place. Retry publishing after resolving the issue.",
+      "savedHandoffDisabled": "Drawing handoff is disabled. Ask an administrator to enable a compatible runtime, then retry publishing.",
+      "savedRuntimeUnavailable": "Evaluator capabilities are unavailable. Check the runtime connection and retry publishing.",
+      "savedMeasurementUnsupported": "A measurement is unsupported. Use a compatible worker or explicitly disable the affected binding.",
+      "savedPredicateUnsupported": "An incident condition is unsupported. Use a compatible worker or explicitly disable the affected rule.",
+      "savedDiagnosticsRefresh": "Recheck availability",
+      "savedDiagnosticsChanged": "The saved draft changed elsewhere. Reselect the camera and review it before publishing."
     }
   },
   "operationsLedger": {
