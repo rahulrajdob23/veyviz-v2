@@ -164,4 +164,15 @@ describe('ApiDomainModule route wiring', () => {
     expect(bundle.controllers.map(controller => controller.name)).toContain('MediaController');
     expect(bundle.providers.map(provider => provider.name)).toEqual(expect.arrayContaining(['MediaService','StorageService']));
   });
+  it('registers report generation authority with Reports and its existing service', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS='reports';
+    process.env.WS_TICKET_SECRET='test-secret-with-enough-length';
+    jest.resetModules();
+    const {buildRouteBundle}=await import('./api-domain.module');
+    const bundle=buildRouteBundle(['reports']);
+    expect(bundle.controllers.map(controller=>controller.name)).toEqual(expect.arrayContaining([
+      'ReportsController','ReportGenerationAuthorityInternalController']));
+    expect(bundle.providers.map(provider=>provider.name)).toContain('ReportsService');
+  });
+
 });

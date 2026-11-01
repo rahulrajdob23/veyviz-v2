@@ -1,3 +1,4 @@
+import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './api/health/health.controller';
@@ -314,7 +315,7 @@ const FORENSICS_BUNDLE: RouteBundle = {
 };
 
 const REPORTS_BUNDLE: RouteBundle = {
-  controllers: [ReportsController],
+  controllers: [ReportsController, ReportGenerationAuthorityInternalController],
   providers: [ReportsService, ReportSettingsService],
 };
 
