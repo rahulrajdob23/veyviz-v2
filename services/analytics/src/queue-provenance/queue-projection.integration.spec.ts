@@ -173,13 +173,13 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     mutations = [{ tenantId: kind === 'wrong_tenant' ? 'tenant-b' : 'tenant-a', revision: kind === 'gap' ? 2 : 1,
       sourceEventId: 'source-3', operation: 'create', before: null, after: fact('source-3') }];
     await expect(read()).rejects.toThrow();
-    expect(await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ revision: 0 });
+    expect(await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ revision: 0 });
     expect(await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a', id: 'source-3' })).toBe(0);
   });
 
   it('stages a new generation after a reset and does not report incomplete history as a count', async () => {
     await read();
-    const old = await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const old = await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     send.mockImplementation(async (command: string, request: any) => command.includes('snapshot') ? {
       sourceContractVersion: 'alerts.incidents.changes.page.v2', tenantId: 'tenant-a', throughRevision: 0,
       queueContractVersion: 'alerts.incidents.queue.v1',
@@ -189,7 +189,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
       nextCursor: 0, highWatermark: 0, resetRequired: true, hasMore: false, events: [] });
     await expect(read()).rejects.toThrow('snapshot');
     expect(await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a', generation: old!.generation })).toBe(4);
-    expect(await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ ready: false });
+    expect(await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ ready: false });
   });
 
   it('bounds recovery to four pages and keeps the pinned snapshot cursor for the next read', async () => {
@@ -204,7 +204,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     });
     await expect(read()).rejects.toThrow('catch-up pending');
     expect(send).toHaveBeenCalledTimes(4);
-    expect(await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean())
+    expect(await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean())
       .toMatchObject({ ready: false, afterId: '000000000000000000000004', throughRevision: 0 });
     expect(send.mock.calls[1][1]).toMatchObject({ capturedAt: new Date(at).toISOString(), throughRevision: 0,
       afterId: '000000000000000000000001' });
@@ -212,7 +212,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
   it('rebuilds at a pinned owner snapshot when a valid original mutation has no queue sub-contract payload', async () => {
     await read();
-    const old = await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const old = await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     const normal = send.getMockImplementation()!;
     revision = 1;
     send.mockImplementation(async (command: string, request: any) => {
@@ -224,7 +224,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
       return normal(command, request);
     });
     expect(await read()).toMatchObject({ total: 1, detectionTotal: 2, quality: { throughRevision: 1 } });
-    const current = await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    const current = await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
     expect(current!.generation).not.toBe(old!.generation);
     expect(await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a', generation: old!.generation })).toBe(4);
   });
@@ -234,7 +234,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     send.mockResolvedValue({ sourceContractVersion: 'alerts.incidents.changes.page.v2', afterRevision: 0,
       nextCursor: 0, highWatermark: 0, hasMore: false, resetRequired: false, events: [] });
     await expect(read()).rejects.toThrow('Queue change contract is unavailable');
-    expect(await model(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ revision: 0 });
+    expect(await connection.model<QueueIncidentCursorEntity>(QueueIncidentCursorEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ revision: 0 });
   });
 });
 
