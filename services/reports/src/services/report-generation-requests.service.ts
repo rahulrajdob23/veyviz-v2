@@ -17,6 +17,8 @@ type GenerationRequest = z.infer<typeof requestSchema>;
 
 @Injectable()
 export class ReportGenerationRequestsService {
+  private indexesReady?: Promise<unknown>;
+
   constructor(
     @InjectModel(ReportGenerationRequestEntity.name) private readonly requests: Model<ReportGenerationRequestEntity>,
     private readonly projection: ReportIncidentProjectionService,
@@ -26,6 +28,10 @@ export class ReportGenerationRequestsService {
     const value = requestSchema.parse(input);
     const request = { ...value, scope: { ...value.scope, cameraIds: [...value.scope.cameraIds].sort() } };
     const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
+    await (this.indexesReady ??= this.requests.createIndexes().catch((error) => {
+      this.indexesReady = undefined;
+      throw error;
+    }));
     try {
       await this.requests.updateOne({ tenantId: value.tenantId, reportRunId: value.reportRunId },
         { $setOnInsert: { tenantId: value.tenantId, reportRunId: value.reportRunId, actorId: value.actorId,

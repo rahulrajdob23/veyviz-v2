@@ -9,7 +9,7 @@ const claim = { tenantId: request.tenantId, reportRunId: request.reportRunId, ac
   requestHash, request, state: 'waiting' as const, deadlineAt: new Date(request.deadlineAt), leaseToken: 'lease-1' };
 
 function harness(capture: (...args: any[]) => Promise<unknown>) {
-  const requests = { updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
+  const requests = { createIndexes: jest.fn(async () => undefined), updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => claim }) })) };
   const projection = { captureFixedCut: jest.fn(capture) };
   return { requests, projection, service: new ReportGenerationRequestsService(requests as never, projection as never) };
