@@ -204,3 +204,10 @@ Owner-projected `canRetry` is an additive structural capability, not authorizati
 tenant/search/affected-person fence as the action; the transaction still rechecks current authority.
 Clients show Retry only for an affirmative capability. Missing capability fails closed. Recorded
 media remains behind authenticated Product proxy/Range routes; browser signed reads stay disabled.
+
+
+### D1 and E2 additive caller contracts — 2 November
+
+D1 preserves strict measurement frame/hash/legacy receipt shapes. The bounded canonical `X-Veyviz-Measurement-Work` header is a claim; mTLS stamps tenant/publisher, and Device Identity freshly resolves exact immutable membership, generation, installation/session/source before the Analytics fence is used. Missing claims require explicit legacy authorization for bindings with no retained assignment history. Complete readiness snapshots and `view=assignments-v1` carry assignment state separately; the default DTO remains compatible. No current commercial entitlement is inferred from tenant modules, machine purpose or runtime capability. Acquisition remains unavailable until its genuine per-camera mapping/read contract is established; execution withdrawal also requires that reader.
+
+E2 Gateway stamps current canonical camera/actor authority separately from strict public input. Reports intersects both named/all-site inventory, reauthorizes saved facts and suppresses aggregates without camera-scoped contracts. Existing `reports.template_data` accepts the bounded generation-request union from `report-generation-scope.ts`; public queue/read routes cannot supply authority or aliases. Exact-watermark cuts capture only at the available revision, persist with the request transaction, and never substitute later incident facts. Reattachment and background assembly refresh authority; completion requires the persisted frozen cut receipt. Both background and queue activation remain explicit, disabled by default. Source contracts do not establish deployment, feature acceptance or an original-family pass.

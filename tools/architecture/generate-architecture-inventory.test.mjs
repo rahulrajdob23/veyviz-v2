@@ -415,6 +415,21 @@ test('records implemented versioned Ledger senders without promoting unused cons
   ]);
 });
 
+test('records only invoked claimed-work authority commands from the audited Gateway adapter', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/topology/measurement-work-gateway.client.ts'), `
+    class Work {
+      authorize() { return this.send('device_identity.ai-work.authorize-legacy.v1', scope); }
+      resolve() { return this.send('device_identity.ai-work.resolve.v1', claim); }
+      send(cmd, payload) { return this.identity.send({cmd}, payload); }
+    }
+    const unused = 'device_identity.ai-work.future';
+  `);
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('measurement-work-gateway.client.ts')).map(item => item.command),
+    ['device_identity.ai-work.authorize-legacy.v1', 'device_identity.ai-work.resolve.v1']);
+});
+
 async function makeFixtureRepo() {
   const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'veyviz-architecture-inventory-'));
 

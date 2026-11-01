@@ -559,7 +559,9 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
     ? ['sendTopology', 'rawSendTopology']
     : normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts')
       ? ['sendIdentity']
-      : [];
+      : normalized.endsWith('services/api-gateway/src/api/topology/measurement-work-gateway.client.ts')
+        ? ['send']
+        : [];
   const commands = [];
   // These three versioned mutations use the existing validated Ledger sender.
   if (normalized.endsWith('services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts')) {
