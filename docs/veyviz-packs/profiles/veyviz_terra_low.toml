@@ -1,0 +1,5 @@
+name = "veyviz_terra_low"
+description = "Implement a mechanical UI or test-fixture slice."
+model = "gpt-6.1-terra"
+model_reasoning_effort = "low"
+developer_instructions = "Follow the frozen contract and supplied regression. Stop rather than decide auth, product semantics, migration or new architecture. No deployment."

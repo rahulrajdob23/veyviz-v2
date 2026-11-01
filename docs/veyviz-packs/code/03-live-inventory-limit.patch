@@ -1,0 +1,73 @@
+diff --git a/services/signaling/src/media-readiness.ts b/services/signaling/src/media-readiness.ts
+--- a/services/signaling/src/media-readiness.ts
++++ b/services/signaling/src/media-readiness.ts
+@@ -47,8 +47,9 @@
+     );
+   }
+ 
+-  async readiness(requestedPaths: unknown): Promise<LiveReadinessData> {
+-    const requested = parseRequestedPaths(requestedPaths);
++  async readiness(requestedPaths: unknown, source: 'request' | 'validated-inventory' = 'request'): Promise<LiveReadinessData> {
++    // Inventory contains at most 1,000 authorized rows and derives three candidates per camera.
++    const requested = parseRequestedPaths(requestedPaths, source === 'validated-inventory' ? 3000 : 1000);
+     let payload: MediaMtxPathListResponse;
+     try {
+       payload = await this.fetchPathList();
+@@ -118,9 +119,9 @@
+   }
+ }
+ 
+-function parseRequestedPaths(value: unknown): string[] | null {
++function parseRequestedPaths(value: unknown, limit: number): string[] | null {
+   if (value === undefined) return null;
+-  if (!Array.isArray(value) || value.length > 1000) {
++  if (!Array.isArray(value) || value.length > limit) {
+     throw new MediaReadinessError(400, 'paths are invalid', 'paths_invalid');
+   }
+   const paths = value.map(normalizePath);
+diff --git a/services/signaling/src/live-projection.ts b/services/signaling/src/live-projection.ts
+--- a/services/signaling/src/live-projection.ts
++++ b/services/signaling/src/live-projection.ts
+@@ -38,7 +38,7 @@
+     if (cameras.length === 0) return cameras;
+ 
+     const paths = cameras.flatMap((camera) => candidatePaths(tenantId, camera));
+-    const readiness = await this.mediaReadiness.readiness(paths);
++    const readiness = await this.mediaReadiness.readiness(paths, 'validated-inventory');
+     if (readiness.controlUnavailable) {
+       return cameras.map((camera) => ({ ...camera, readinessStatus: 'unavailable' }));
+     }
+diff --git a/services/signaling/src/live-projection.spec.ts b/services/signaling/src/live-projection.spec.ts
+--- a/services/signaling/src/live-projection.spec.ts
++++ b/services/signaling/src/live-projection.spec.ts
+@@ -1,6 +1,7 @@
+ import assert from 'node:assert/strict';
+ import { describe, it } from 'node:test';
+ import { LiveProjectionService } from './live-projection.ts';
++import { MediaReadinessService } from './media-readiness.ts';
+ 
+ const identity = {
+   tenantId: 'tenant-a',
+@@ -85,6 +86,22 @@
+     ]);
+   });
+ 
++  it('can check a complete 1,000-camera inventory without raising the raw path-request limit', async () => {
++    let requests = 0;
++    const media = new MediaReadinessService(async () => {
++      requests += 1;
++      return new Response(JSON.stringify({items: []}), {status: 200});
++    });
++    const cameras = Array.from({length: 1000}, (_, index) => ({agentId: 'a', cameraId: 'c' + index}));
++    const service = new LiveProjectionService(media);
++    for (const count of [333, 334, 1000]) {
++      assert.equal((await service.project(identity, cameras.slice(0, count))).length, count);
++    }
++    await assert.rejects(media.readiness(Array.from({length: 1001}, (_, i) => 'p' + i)), {code: 'paths_invalid'});
++    await assert.rejects(service.project(identity, [...cameras, cameras[0]]), {code: 'inventory_invalid'});
++    assert.equal(requests, 3);
++  });
++
+   it('rejects missing identity before querying readiness', async () => {
+     let queried = false;
+     const service = new LiveProjectionService({

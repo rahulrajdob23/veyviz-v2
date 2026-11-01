@@ -1,0 +1,46 @@
+diff --git a/services/topology/src/services/derived-measurement-configuration.service.ts b/services/topology/src/services/derived-measurement-configuration.service.ts
+--- a/services/topology/src/services/derived-measurement-configuration.service.ts
++++ b/services/topology/src/services/derived-measurement-configuration.service.ts
+@@ -34,11 +34,14 @@
+     if (!cameras.length) return { areas: [] as Area[], boundarySets: [] as Boundary[] };
+     const ids = cameras.map(camera => camera.id);
+     // One bounded batch per owner collection; no per-camera RPC and no observation-history scan.
+-    const receipts = await this.readiness.find({ tenantId, siteId, registryId: { $in: ids }, appliedAt: { $exists: true } })
+-      .sort({ appliedAt: -1, calibrationVersion: -1 }).limit(MAX_SOURCES + 1).lean<CameraCalibrationReadinessEntity[]>().exec();
+-    if (receipts.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting receipt limit exceeded');
+-    const active = new Map<string, CameraCalibrationReadinessEntity>();
+-    for (const receipt of receipts) if (!active.has(receipt.registryId)) active.set(receipt.registryId, receipt);
++    const latest = await this.readiness.aggregate<{ row: CameraCalibrationReadinessEntity }>([
++      { $match: { tenantId, siteId, registryId: { $in: ids }, appliedAt: { $exists: true } } },
++      { $sort: { registryId: 1, appliedAt: -1, calibrationVersion: -1, _id: -1 } },
++      { $group: { _id: '$registryId', row: { $first: '$$ROOT' } } },
++      { $limit: MAX_SOURCES + 1 },
++    ]).option({ maxTimeMS: 2000 }).exec();
++    if (latest.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting receipt limit exceeded');
++    const active = new Map(latest.map(({ row }) => [row.registryId, row] as const));
+     if (!active.size) return { areas: [] as Area[], boundarySets: [] as Boundary[] };
+     const records = await this.calibrations.find({ tenantId, siteId, status: 'published', $or: [...active.values()].map(receipt => ({ registryId: receipt.registryId, calibrationVersion: receipt.calibrationVersion })) })
+       .limit(MAX_SOURCES + 1).lean<CameraCalibrationEntity[]>().exec();
+diff --git a/services/topology/src/services/derived-measurement-configuration.service.spec.ts b/services/topology/src/services/derived-measurement-configuration.service.spec.ts
+--- a/services/topology/src/services/derived-measurement-configuration.service.spec.ts
++++ b/services/topology/src/services/derived-measurement-configuration.service.spec.ts
+@@ -78,12 +78,18 @@
+   it('reads one latest issued projection per applied calibration through its own bounded tenant-scoped owner query', async () => {
+     const f = canonicalFixture();
+     const query = (value: unknown) => ({ limit: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), option: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(value) });
+-    const cameras = { find: jest.fn(() => query(f.cameras)) }, records = { find: jest.fn(() => query(f.records)) }, receipts = { find: jest.fn(() => query(f.receipts)) };
++    const cameras = { find: jest.fn(() => query(f.cameras)) }, records = { find: jest.fn(() => query(f.records)) }, receipts = { aggregate: jest.fn((_pipeline: unknown[]) => query(f.receipts.map(row => ({ row })))) };
+     const locations = { find: jest.fn(() => query([])) }, aggregate = query([{ row: f.issued }]);
+     const projections = { aggregate: jest.fn((_pipeline: unknown[]) => aggregate) };
+     const service = new DerivedMeasurementConfigurationService(cameras as never, records as never, receipts as never, locations as never, locations as never, projections as never);
+     const result = await service.read('tenant', 'site');
+     expect(result.areas[0].measurementV2?.projectionSeq).toBe(7);
++    expect(receipts.aggregate).toHaveBeenCalledWith([
++      { $match: { tenantId: 'tenant', siteId: 'site', registryId: { $in: ['camera-0'] }, appliedAt: { $exists: true } } },
++      { $sort: { registryId: 1, appliedAt: -1, calibrationVersion: -1, _id: -1 } },
++      { $group: { _id: '$registryId', row: { $first: '$$ROOT' } } },
++      { $limit: 4097 },
++    ]);
+     expect(projections.aggregate).toHaveBeenCalledTimes(1);
+     expect(projections.aggregate.mock.calls[0][0]).toEqual([
+       { $match: { tenantId: 'tenant', registryId: { $in: ['camera-0'] }, $or: [{ registryId: 'camera-0', calibrationVersion: 3 }] } },

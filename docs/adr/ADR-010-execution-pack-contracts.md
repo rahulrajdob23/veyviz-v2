@@ -1,0 +1,106 @@
+# ADR-010: Execution pack compatibility contract
+
+Status: accepted contract freeze `C1-20261102-v1`; no runtime acceptance.
+Baseline: `963d39125aa84033b247e4365d53c5e5b38c3370`.
+Authority: `docs/veyviz-packs/prompts/START.txt`, controls/RUN.md and controls/ACCEPTANCE.md.
+Extends ADR-009. Runtime capability remains the intersection of deployed implementations,
+effective flags, issued configuration and current authorization; this document enables nothing.
+
+## Existing contracts retained
+
+`libs/shared/src/domain/measurement-v2.ts` remains the frame authority, with
+`measurement-v2-flags.ts` providing unchanged defaults. Schema version 2 retains eventId,
+sourceInstanceId, sequence, occurredAt, emittedAt, registryId, calibrationVersion, deliveryMode,
+observations and optional execution correlation. The authenticated tenant is authoritative;
+an omitted body tenant is valid and a different body tenant is refused. No body identity grants access.
+Topology resolves canonical registry camera, site, geometry, binding and rule revisions.
+Display camera aliases never replace registryId in state identity.
+
+Keep frame <=256 KiB, <=128 observations, batch <=100 frames and <=5 MiB,
+future skew <=120 seconds, replay age <=24 hours, <=16 predicates and existing projection
+limits. Report grouping is bounded by an immutable tenant/site/period/configuration freeze;
+E2 owns implementation and must use existing bounded report contracts rather than inventing
+an unbounded measurement batch. Assignment/generation fencing is a D1 additive capability,
+not a field current strict frame parsers silently accept.
+
+Analytics alone commits inbox, current state, exact counters, history and episode/outbox effects.
+HTTP and scoped Redis adapt into that authority; no transport maintains a second business writer.
+Same immutable event/content is a duplicate, same immutable event/different content is a conflict.
+Do not rewrite historical hashes, receipt identities or committed source facts during upgrades.
+An ACK means the matching durable item outcome, never mere transport arrival. Accepted, duplicate,
+conflict and rejected retain their existing vocabulary and reasons. Retry unavailable/429/503 with
+bounded backoff and the unchanged item identity. Do not retry a 409 with changed facts under that ID;
+distinguish typed configuration refresh from content conflict. Mixed batches retain per-item results.
+
+Occurrence time and receipt time stay distinct. Sequence/progress belongs to the authorized logical
+producer and assignment; a source restart records discontinuity, never resets exact counts silently.
+Old/history-only or blocked handover observations cannot advance the current view. D4 adds a
+transactional list of actually advanced bindings; until both writer and relay support it, U1 keeps
+the conservative old-row filter. Unknown, stale, unconfigured and observed zero remain distinct.
+Never draw through an omitted gap. Existing history limit=1 and <=500-point contracts remain;
+overflow must declare narrower coverage using the existing coverage fields, or require negotiated
+version before adding a richer response. No client gets an undocumented new wire shape.
+
+## First-wave seams and rolling order
+
+I1 owns Analytics episode models/writer/outbox and Alerts episode consumer. New state scope is
+tenantId + registryId + stable ruleId. New deterministic episode/source identities include registryId.
+Observe/close gain optional registryId in their existing DTOs; consumers deploy before producers.
+When absent, resolve only from a unique committed owner opening with verified provenance. Refuse
+mismatch; quarantine unresolved or ambiguous records without notification. Existing receipts/hashes
+retain their old verification path. Read compatible legacy records, never infer camera from a label.
+Retain the old restrictive index until compatible writers are fenced, old envelopes drained and
+dry-run/backfill/backup/uniqueness proof exists. After two cameras have active episodes, rollback
+keeps compatible readers and new supporting indexes; disable admission or forward-repair rather
+than recreating an incompatible old index or merging evidence.
+
+U1 exclusively owns Analytics dashboard-change-relay and site-estimate-history-reader plus tests.
+It accepts omitted repeated tenant only after payload validation and persisted tenant authority.
+It preserves zero transitions, recovery, gap boundaries and deterministic whole-interval selection.
+Write-time transition retention belongs to the I1/D1/D2/D4 writer lease chain and is a separate
+handoff, not permission for U1 to edit that writer. UI history rendering belongs to U3.
+
+U5 exclusively owns Signaling media-readiness/live-projection and Gateway Live inventory plus
+directly necessary source/client paging files reserved by root. Raw untrusted path cap stays 1,000.
+Authorized validated <=1,000 camera rows may expand to <=3,000 canonical paths. MediaMTX scanning
+must be bounded and tenant-intersected; unscanned or failed control is unknown, never false offline.
+Inventory >1,000 uses authorized continuation. Badge reads cannot delay first useful inventory.
+Real selected-stream first frame and inventory cardinality remain different acceptance assertions.
+
+## Later additive capabilities and ownership
+
+Topology owns named location, applied revisions, assignment and generation; D1/E3 publish readiness
+only for actually qualified detector/job/cadence/calibration combinations. External classified alerts
+require canonical type + registry camera + immutable evidence and trusted tenant before adaptation;
+they cannot fabricate numeric/multi-binding evidence. D2 owns the canonical adapter and transport
+conformance. I2 owns type/metric meaning; I3 owns policy revision, continuity, triggering observation,
+actionable occurrence and related situations; I4 owns recipient/channel dispatch intents keyed to
+that occurrence. Source incidents retain identities when related. Group-open and matching occurrence
+dedupe for one recipient/channel; arrival, read and acknowledgment remain distinct facts.
+
+Use existing typed incident change/history contracts under libs/contracts and existing mobile fact
+boundary; root reserves shared schemas, exports, registrations, permissions and translations.
+Store-only, rule evaluation and communications remain independently gated. V1 stays readable.
+Additive optional fields deploy consumer-first; strict schemas require an explicit version or updated
+consumer, not an assumption that new fields are harmless. No dual side effects. Shared integration
+hunks require file, symbol, precondition, postcondition and affected callers/tests.
+
+Producer handover status: WAITING_FOR_EXTERNAL. Authorized API host is
+https://ingest-staging.veyviz.com; route declarations remain in
+services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts. The existing V2 frame door
+is POST /api/topology/measurement-frames/v2 under the ingest routing prefix; confirm live prefix,
+grant and complete sample receipt before giving a supplier runnable instructions. Redis uses the
+publisher-scoped key authorized by lifecycle, never a raw global stream. No credential, active
+publisher grant, stream authorization or supplier repository is inferred. Old guides remain historic
+where they describe direct/global stream writes. D1/D2 must supply actual current grant/capability,
+sample frame/ACK and 409/429/503 conformance fixtures through the existing private handover.
+
+## Frozen oracles and evidence
+
+Use the original scenario-vectors.json cases I1-registry-isolation, U1-history and U5-live without
+weakening them. Tests run in Cloud Build; visible journeys use genuine staging actors. Missing
+camera/grant/provider/phone evidence stays blocked, never replaced by mocks or old receipt awards.
+Proposed SLOs in controls/ACCEPTANCE.md remain unsigned until actual fixture/hardware/profile,
+sample count, RPO/RTO and recovery budget are recorded; stricter signed original oracles prevail.
+Fifty timed publications and ten first-attempt cold sessions cannot be replaced by retries or averages.
+Final full campaign waits for every required feature deployment and feature acceptance.

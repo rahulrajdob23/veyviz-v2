@@ -1,0 +1,12 @@
+{
+  "pack": null, "subslice": null, "original_family": null, "original_variant": null,
+  "status": "READY", "hypothesis": null, "acceptance_assertion": null, "oracle_reference": null,
+  "owner": null, "requested_model": null, "actual_model": null, "actual_reasoning": null,
+  "source_sha": null, "worktree": null, "leased_paths": [], "effect_lease": null, "extra_locks": [],
+  "contract_revisions": [], "authorized_target": null, "tenant_camera_scope_redacted": null,
+  "actor_and_role": null, "source_class": null, "external_approval_reference": null, "runtime_flags": [],
+  "changed_images": [], "qualified_digests": [], "cloud_build_id": null, "cloud_location": null,
+  "rollout_id": null, "observed_running_digests": [], "native_build": null, "versions_and_indexes": [],
+  "positive_result": null, "negative_result": null, "retry_recovery_result": null, "capture_time_window": null,
+  "actuals": {}, "proof_paths": [], "attempts": [], "rollback": null, "outside_dependency": null, "next_assertion": null
+}

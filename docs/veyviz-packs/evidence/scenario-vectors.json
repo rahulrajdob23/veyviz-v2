@@ -1,0 +1,45 @@
+{
+  "purpose": "Illustrative deterministic acceptance inputs; translate to the existing fixtures and owner schemas in C1. Times are event times against a controlled clock. No live contact or identity data.",
+  "timezone": "UTC",
+  "cases": [
+    {
+      "id": "I1-registry-isolation", "given": "T1/A and T1/B share ruleId queue-1, threshold 5. T2 also uses A/queue-1.",
+      "input": [["T1","A",6],["T1","B",2],["T1","B",7],["T1","B",1],["T2","A",8]],
+      "expect": "T1/A remains open; T1/B independently opened then cleared; T2 is separate. T1/A-only staff cannot retrieve B or T2 evidence."
+    },
+    {
+      "id": "D4-separated-readings", "given": "T1 Camera A, same drawn checkout area. Both occupancy >=10 and queueDepth >=5, max age 10s and maximum skew 3s.",
+      "input": [["10:00:00","occupancy",12],["10:00:02","queue_depth",6]],
+      "variants": ["Second input at 10:00:15 -> unknown/insufficient rather than open", "Other geometry/camera/tenant/change of revision -> no join", "Concurrent COMMIT of both facts -> one episode", "Permission/assignment withdrawn before commit -> no unauthorized effect"],
+      "expect": "Timely matching readings from independent authorized processes produce one qualifying incident. One missing count produces no fabricated assertion."
+    },
+    {
+      "id": "D2-replay", "given": "stable logical publisher P has two authorized transport adapters",
+      "input": ["event 875 commits, ACK lost","same immutable event arrives over other transport","same ID different payload arrives"],
+      "expect": "one effect, duplicate receipt, recorded conflict; no second entry, no lost evidence; unauthorized sender cannot reuse the grant"
+    },
+    {
+      "id": "I3-East-Exit", "given": "Low crowd silent, after uninterrupted five minutes raise Medium. Distinct obstruction at same named exit in three minutes -> High. Person-down at same exit in next two minutes -> Critical. Repeated crowd confirmations every second keep evidence fresh.",
+      "input": [["10:00","crowd","east"],["10:05","persistent","east"],["10:06","obstruction","east"],["10:08","person_down","east"]],
+      "expect": ["one related situation", "source incidents keep identities", "Medium, High, Critical with distinct triggering reason", "west exit and foreign-tenant evidence cannot corroborate"],
+      "variants": ["silence pauses continuity", "four closed-and-reopened events count as four recurrences", "standalone emergency policy can still act"]
+    },
+    {
+      "id": "I4-recipient-channel", "input": ["group start is crowd","later person_down occurrence"],
+      "expect": {"person_down_only":[0,1],"group_start_and_person_down":[1,1],"group_opened_by_person_down_both_matched":[1],"user_opted_out":[0,0],"retry_same_occurrence":"no added dispatch intent"},
+      "notes": "Counts are per eligible recipient per selected channel. Actual provider timeout ambiguity remains distinguishable from retry; multiple device endpoints are intentional if explicitly registered."
+    },
+    {
+      "id": "I2-taxonomy", "given": "Two rules share a customer-defined alert type. A is a queue threshold; B is a different qualifying rule.",
+      "expect": "Two Alerts incidents; Queue Breaches distinct count increases by exactly one. Changing only the display label changes no counts. V1 marker remains readable; recent gauge is independent."
+    },
+    {
+      "id": "U1-history", "given": "Original source recorded a positive-to-zero transition, followed by zero, then a gap and restart.",
+      "expect": "Current goes to observed zero; 500-point history retains first recorded zero at correct source time or explicitly reports insufficient resolution. Neither gap nor last known value is mislabeled zero."
+    },
+    {
+      "id": "U5-live", "input": [333,334,1000,1001],
+      "expect": "One validated inventory page of 333, 334 and 1000 rows returns authorized cameras; 1001 total uses authorized page/cursor. Raw path request of 1001 rejects. Actual playback/first-frame evidence required separately."
+    }
+  ]
+}

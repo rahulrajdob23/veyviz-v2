@@ -1,0 +1,488 @@
+{
+  "schema": 1,
+  "repository": "accumenbridge/veyviz-mobile-app-v2",
+  "baseline": "963d39125aa84033b247e4365d53c5e5b38c3370",
+  "max_concurrent_children": 3,
+  "source_packs": [
+    {
+      "id": "C0",
+      "title": "Establish the starting line",
+      "depends_on": [],
+      "lease_classes": [
+        "integration"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "control",
+      "file": "packs/C0.md"
+    },
+    {
+      "id": "C1",
+      "title": "Freeze shared contracts",
+      "depends_on": [
+        "C0"
+      ],
+      "lease_classes": [
+        "contracts",
+        "integration"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "contract",
+      "file": "packs/C1.md"
+    },
+    {
+      "id": "I1",
+      "title": "Keep camera incidents separate",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "analytics-write",
+        "analytics-model",
+        "alerts-core"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/I1.md"
+    },
+    {
+      "id": "U1",
+      "title": "Correct current notices and zero history",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "analytics-read",
+        "relay"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/U1.md"
+    },
+    {
+      "id": "U5",
+      "title": "Scale Live camera inventory and first-frame access",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "signaling",
+        "gateway-live"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/U5.md"
+    },
+    {
+      "id": "D3",
+      "title": "Make legacy footfall replay safe",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "analytics-legacy",
+        "legacy-stream"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/D3.md"
+    },
+    {
+      "id": "D1",
+      "title": "AI assignment, safe takeover and readiness",
+      "depends_on": [
+        "C1",
+        "I1"
+      ],
+      "lease_classes": [
+        "identity",
+        "topology-main",
+        "analytics-write",
+        "analytics-model"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/D1.md"
+    },
+    {
+      "id": "I5",
+      "title": "Accountable operator actions and Ledger review",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "ledger"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/I5.md"
+    },
+    {
+      "id": "E1",
+      "title": "Evidence jobs and DVR playback",
+      "depends_on": [
+        "C1"
+      ],
+      "lease_classes": [
+        "forensics",
+        "recordings",
+        "gateway-media"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/E1.md"
+    },
+    {
+      "id": "E3",
+      "title": "Commissioning, capabilities, source health and lifecycle",
+      "depends_on": [
+        "D1"
+      ],
+      "lease_classes": [
+        "topology-main",
+        "platform",
+        "identity",
+        "commissioning"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/E3.md"
+    },
+    {
+      "id": "D2",
+      "title": "One durable writer for Redis and HTTP",
+      "depends_on": [
+        "I1",
+        "D1"
+      ],
+      "lease_classes": [
+        "analytics-write",
+        "analytics-model",
+        "publisher",
+        "gateway-machine"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/D2.md"
+    },
+    {
+      "id": "D4",
+      "title": "Bounded per-rule work, current updates and fresh joins",
+      "depends_on": [
+        "D1",
+        "D2",
+        "I1",
+        "U1"
+      ],
+      "lease_classes": [
+        "analytics-write",
+        "analytics-model",
+        "analytics-outbox",
+        "relay"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/D4.md"
+    },
+    {
+      "id": "I2",
+      "title": "Custom taxonomy and legacy alert meaning",
+      "depends_on": [
+        "I1",
+        "C1"
+      ],
+      "lease_classes": [
+        "alerts-core",
+        "analytics-read",
+        "analytics-legacy",
+        "taxonomy"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/I2.md"
+    },
+    {
+      "id": "U2",
+      "title": "Share only authorized WebSocket reads",
+      "depends_on": [
+        "U1"
+      ],
+      "lease_classes": [
+        "gateway-ws"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/U2.md"
+    },
+    {
+      "id": "U3",
+      "title": "Current-first web Home and Analytics",
+      "depends_on": [
+        "U1",
+        "U2"
+      ],
+      "lease_classes": [
+        "web-home",
+        "web-analytics"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/U3.md"
+    },
+    {
+      "id": "I3",
+      "title": "Persistent alerts and floor-level corroboration",
+      "depends_on": [
+        "I1",
+        "I2",
+        "D4"
+      ],
+      "lease_classes": [
+        "alerts-core",
+        "alerts-policy"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/I3.md"
+    },
+    {
+      "id": "I4",
+      "title": "One authorized notification for each requested occurrence",
+      "depends_on": [
+        "I3",
+        "I2"
+      ],
+      "lease_classes": [
+        "alerts-core",
+        "alerts-delivery",
+        "mobile-server"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/I4.md"
+    },
+    {
+      "id": "U4",
+      "title": "Configure response and show exact trigger",
+      "depends_on": [
+        "I3",
+        "I4",
+        "D1",
+        "I2"
+      ],
+      "lease_classes": [
+        "web-drawing",
+        "web-settings",
+        "web-alerts"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/U4.md"
+    },
+    {
+      "id": "D5",
+      "title": "Retention, deletion and analytical-store decision",
+      "depends_on": [
+        "D2",
+        "U1"
+      ],
+      "lease_classes": [
+        "analytics-model",
+        "data-retention"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/D5.md"
+    },
+    {
+      "id": "E2",
+      "title": "Bounded report generation and frozen facts",
+      "depends_on": [
+        "I2"
+      ],
+      "lease_classes": [
+        "reports"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/E2.md"
+    },
+    {
+      "id": "J1",
+      "title": "Source-bound floor model and live twin",
+      "depends_on": [
+        "D1",
+        "U5",
+        "U3",
+        "E3"
+      ],
+      "lease_classes": [
+        "topology-main",
+        "web-drawing",
+        "web-home",
+        "web-live"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/J1.md"
+    },
+    {
+      "id": "J2",
+      "title": "Scoped photo search, selected tracking and supporting checks",
+      "depends_on": [
+        "J1",
+        "I3",
+        "E1"
+      ],
+      "lease_classes": [
+        "forensics",
+        "watchlist",
+        "topology-main",
+        "web-live"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/J2.md"
+    },
+    {
+      "id": "J3",
+      "title": "Guest, vehicle and contractor visits",
+      "depends_on": [
+        "J1",
+        "I5",
+        "E3"
+      ],
+      "lease_classes": [
+        "ledger",
+        "lpr",
+        "web-journeys"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/J3.md"
+    },
+    {
+      "id": "J4",
+      "title": "Pool safety supervision and accountable response",
+      "depends_on": [
+        "J1",
+        "I3",
+        "I4",
+        "I5",
+        "U4",
+        "E3"
+      ],
+      "lease_classes": [
+        "alerts-policy",
+        "ledger",
+        "web-pool"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/J4.md"
+    },
+    {
+      "id": "J5",
+      "title": "Business analysis and spatial forecast",
+      "depends_on": [
+        "J1",
+        "E2",
+        "D5",
+        "U3"
+      ],
+      "lease_classes": [
+        "reports",
+        "analytics-read",
+        "web-analytics"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "feature",
+      "file": "packs/J5.md"
+    },
+    {
+      "id": "K1",
+      "title": "Qualify capacity, noisy tenants and recovery",
+      "depends_on": [
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "I3",
+        "I4",
+        "U2",
+        "U3",
+        "U5",
+        "E2"
+      ],
+      "lease_classes": [
+        "scale-stage"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "qualification",
+      "file": "packs/K1.md"
+    },
+    {
+      "id": "M1",
+      "title": "Native delivery and authorized handset verification",
+      "depends_on": [
+        "J2",
+        "J3",
+        "J4",
+        "J5",
+        "K1",
+        "U4",
+        "E1",
+        "E3"
+      ],
+      "lease_classes": [
+        "native",
+        "mobile-server",
+        "stage-phone"
+      ],
+      "lead_model": "gpt-6.1-terra",
+      "reasoning": "medium",
+      "gate": "feature",
+      "file": "packs/M1.md"
+    },
+    {
+      "id": "Z1",
+      "title": "One full-product qualification on frozen deployment",
+      "depends_on": [
+        "M1"
+      ],
+      "lease_classes": [
+        "integration",
+        "release-stage"
+      ],
+      "lead_model": "gpt-6.1-sol",
+      "reasoning": "high",
+      "gate": "final",
+      "file": "packs/Z1.md"
+    }
+  ]
+}

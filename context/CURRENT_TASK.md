@@ -1,3 +1,7 @@
+# 2 November — Single execution coordinator active
+
+Programme ledger: [artifacts/veyviz-readiness-963d39125/ledger.json](../artifacts/veyviz-readiness-963d39125/ledger.json). C0 CONTROL_PASS; C1 CONTRACT_PASS (ADR-010, contract only). Root owns release/effects and shared state. First wave I1/U1/U5. Existing scope, original variants, worktrees, evidence and pending WAL8004 preserved. New software/staging authorization comes from current START request; expired publisher grants remain expired. No runtime acceptance awarded. Full campaign waits for required feature deployments/passes.
+
 # 1 November — Seven-chat source consolidation
 
 Authoritative local source: `E:/vw/veyviz-mobile-app-v2`, branch `codex/consolidated-work-20261101`. Reconciled this Dashboard/Analytics chat and all six human-listed chats. Prior acceptance/Alerts/WhatsApp/Rameez source was already included; preserve existing history instead of replaying frozen image branches. Checkpoint `d76e2e815` saves all 42 formerly dirty/untracked files, including the latest Reports interpretation work. Dashboard/Analytics `d4453708d` and release-controls `f1eff593a` histories are merged, preserving newer machine sync/intake and Reports source. Watchlist read-only design brief is now tracked. Full ownership, resolutions, evidence and gaps: [thread-consolidation-20261101.md](../docs/operations/thread-consolidation-20261101.md).
