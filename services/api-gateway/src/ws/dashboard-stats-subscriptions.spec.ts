@@ -1,7 +1,8 @@
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { EventEmitter } from 'node:events';
 import { WebSocket } from 'ws';
 import { DashboardStatsAuthorizer } from './dashboard-stats-authorizer';
+import type { StatsIdentity, StatsScope, StatsSection } from './dashboard-stats-authorizer';
 
 describe('dashboard stats scope', () => {
   const originalEnabled = process.env.DASHBOARD_STATS_STREAM_ENABLED;
@@ -96,6 +97,34 @@ describe('dashboard stats scope', () => {
     expect(
       await authorizer.authorize(identity, 'site-a', ['areas']),
     ).toBeNull();
+  });
+
+  it('canonicalizes camera/principal sets and refuses a revocation during scope resolution', async () => {
+    delete process.env.DASHBOARD_STATS_TRIAL_SCOPE;
+    let revoked = false;
+    const permissions = {
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a', 'camera-b']),
+    };
+    const authorizer = new DashboardStatsAuthorizer(
+      permissions as never,
+      { isRevoked: jest.fn(async () => revoked) } as never,
+    );
+    const registry = new Subject<unknown>();
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology = { send: jest.fn(() => registry) };
+    const actor = { ...identity, principalIds: ['z-role', 'viewer-a', 'a-role'], expiresAt: Date.now() + 60_000 };
+    const pending = authorizer.authorize(actor, 'site-a', ['areas']);
+    await new Promise((resolve) => setImmediate(resolve));
+    revoked = true;
+    registry.next({ items: [{ id: 'camera-a', site: 'site-a' }] });
+    expect(await pending).toBeNull();
+    revoked = false;
+    (authorizer as unknown as { topology: { send: jest.Mock } }).topology.send.mockReturnValue(of({
+      items: [{ id: 'camera-b', site: 'site-a' }, { id: 'camera-a', site: 'site-a' }, { id: 'camera-b', site: 'site-a' }],
+    }));
+    const scope = await authorizer.authorize(actor, 'site-a', ['areas']);
+    expect(scope?.principalIds).toEqual(['a-role', 'viewer-a', 'z-role']);
+    expect(scope?.camerasBySection.areas).toEqual(['camera-a', 'camera-b']);
   });
 
   it('keeps the staging estimate limited to the authenticated tenant and Aluva site', async () => {
@@ -810,6 +839,7 @@ describe('dashboard stats scope', () => {
         ) => Promise<unknown>;
         remove: (socket: WebSocket) => void;
         scheduleDrain: jest.Mock;
+        applySection: (sub: unknown, section: StatsSection, payload: unknown) => void;
       };
       const current = {
         responseVersion: 'operator.fact.v1',
@@ -867,9 +897,9 @@ describe('dashboard stats scope', () => {
         },
       };
       state.bySocket.set(socket, sub);
-      await state.readSection(sub, 'site-estimate-history');
+      state.applySection(sub, 'site-estimate-history', await state.readSection(sub, 'site-estimate-history'));
       observedAt = '2026-09-25T00:01:00.000Z';
-      await state.readSection(sub, 'site-estimate-history');
+      state.applySection(sub, 'site-estimate-history', await state.readSection(sub, 'site-estimate-history'));
       await jest.advanceTimersByTimeAsync(5 * 60_000 + 1);
       expect(state.scheduleDrain).not.toHaveBeenCalled();
       await jest.advanceTimersByTimeAsync(60_000);
@@ -877,7 +907,7 @@ describe('dashboard stats scope', () => {
       expect(state.scheduleDrain).toHaveBeenCalledTimes(1);
       sub.pending.clear();
       observedAt = '2026-09-25T00:06:00.000Z';
-      await state.readSection(sub, 'site-estimate-history');
+      state.applySection(sub, 'site-estimate-history', await state.readSection(sub, 'site-estimate-history'));
       state.remove(socket);
       await jest.advanceTimersByTimeAsync(5 * 60_000 + 1);
       expect(state.scheduleDrain).toHaveBeenCalledTimes(1);
@@ -1004,5 +1034,349 @@ describe('dashboard stats scope', () => {
     expect([...foreign.pending]).toEqual([]);
     expect(allowed.cursorId).toBe('123-2');
     expect(denied.cursorId).toBe('123-2');
+  });
+
+  describe('concurrent authorized owner reads', () => {
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    const snapshot = (tenantId = 'tenant-a', siteId = 'site-a') => ({
+      responseVersion: 'operator.site-facts.v1', tenantId, siteId,
+      siteLabel: 'Site A', areas: [], boundaries: [],
+      reportingTime: {
+        status: 'unavailable', ianaTimezone: null, businessDayStartsAt: null,
+        window: null, reason: 'not_configured',
+      },
+    });
+    const historyResult = { readAt: '2026-09-25T01:00:00.000Z', points: [], truncated: true };
+
+    async function fixture() {
+      const { DashboardStatsSubscriptions } = await import('./dashboard-stats-subscriptions');
+      type Sub = ReturnType<typeof makeSub>;
+      const authorize = jest.fn(async (actor: StatsIdentity, siteId: string) =>
+        [...state.subscriptions].find((sub) => sub.identity === actor && sub.scope.siteId === siteId)?.scope ?? null,
+      );
+      const service = new DashboardStatsSubscriptions({ authorize } as never);
+      const state = service as unknown as {
+        owner: { send: jest.Mock };
+        inflight: Map<string, Map<string, unknown>>;
+        ownerReads: number; historyReads: number;
+        subscriptions: Set<Sub>; bySocket: WeakMap<WebSocket, Sub>;
+        readSection: (sub: Sub, section: StatsSection) => Promise<unknown>;
+        refresh: (sub: Sub, section: StatsSection) => Promise<void>;
+        bootstrap: (sub: Sub) => Promise<void>;
+        scheduleDrain: (sub: Sub) => void;
+        remove: (socket: WebSocket) => void;
+      };
+      const replies: Subject<unknown>[] = [];
+      const send = jest.fn(() => {
+        const reply = new Subject<unknown>();
+        replies.push(reply);
+        return reply;
+      });
+      Object.assign(service, {
+        ready: true, epoch: 'epoch-a', lastId: '123-0', owner: { send },
+        redis: {
+          get: jest.fn().mockResolvedValue('epoch-a'),
+          xrevrange: jest.fn().mockResolvedValue([['123-0', []]]),
+          disconnect: jest.fn(),
+        },
+      });
+      function makeSub(section: StatsSection = 'areas', scopeChange: Partial<StatsScope> = {}, actorChange: Partial<StatsIdentity> = {}) {
+        const actor = { ...identity, expiresAt: Date.now() + 60_000, ...actorChange };
+        const scope: StatsScope = {
+          tenantId: actor.tenantId, siteId: 'site-a', principalIds: [actor.sub],
+          sections: [section], expiresAt: actor.expiresAt,
+          camerasBySection: { areas: ['camera-a'], 'area-history': ['camera-a'], 'site-estimate-history': ['camera-a'] },
+          ...scopeChange,
+        };
+        const socket = Object.assign(new EventEmitter(), {
+          readyState: WebSocket.OPEN, bufferedAmount: 0,
+          send: jest.fn(), close: jest.fn(),
+        }) as unknown as WebSocket;
+        const sub = {
+          socket, identity: actor, scope,
+          request: {
+            kind: 'dashboard.subscribe.v1', subscriptionId: '11111111-1111-4111-8111-111111111111',
+            generation: 1, siteId: scope.siteId, sections: scope.sections,
+            history: {
+              from: '2026-09-25T00:00:00.000Z', to: '2026-09-25T01:00:00.000Z',
+              mode: 'fixed', maxBuckets: 10, after: undefined as string | undefined,
+            },
+          },
+          seq: 0, active: true, bootstrapping: false, pending: new Set<StatsSection>(),
+          chain: Promise.resolve(), draining: false, cursorId: '123-0',
+          leaseUntil: Date.now() + 30_000, historyTruncated: false, siteHistoryTruncated: false,
+        };
+        state.subscriptions.add(sub);
+        state.bySocket.set(socket, sub);
+        return sub;
+      }
+      const frames = (sub: Sub) => (sub.socket.send as jest.Mock).mock.calls.map(([raw]) => JSON.parse(raw));
+      return { service, state, authorize, replies, send, makeSub, frames };
+    }
+
+    it('shares twenty identical session reads, isolates two scopes, and retains no settled result', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      try {
+        const expiry = Date.now() + 60_000;
+        const readers = Array.from({ length: 20 }, () => f.makeSub('areas', {}, { expiresAt: expiry }));
+        const otherCamera = f.makeSub('areas', { camerasBySection: { areas: ['camera-b'], 'area-history': [], 'site-estimate-history': [] } }, { expiresAt: expiry });
+        const otherSite = f.makeSub('areas', { siteId: 'site-b' }, { expiresAt: expiry });
+        const refreshes = [...readers, otherCamera, otherSite].map((sub) => f.state.refresh(sub, 'areas'));
+        await tick();
+        expect(f.send).toHaveBeenCalledTimes(3);
+        expect(f.state.ownerReads).toBe(3);
+        f.replies[0].next(snapshot());
+        f.replies[1].next(snapshot());
+        f.replies[2].next(snapshot('tenant-a', 'site-b'));
+        await Promise.all(refreshes);
+        expect(f.authorize).toHaveBeenCalledTimes(44);
+        for (const sub of [...readers, otherCamera, otherSite])
+          expect(f.frames(sub).filter((frame) => frame.kind === 'section.replace')).toHaveLength(1);
+        expect(f.state.inflight.size).toBe(0);
+        expect(f.state.ownerReads).toBe(0);
+        const next = f.state.readSection(readers[0], 'areas');
+        expect(f.send).toHaveBeenCalledTimes(4);
+        f.replies[3].next(snapshot());
+        await next;
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it.each(['sub', 'sid', 'jti', 'sourceIp', 'principalIds', 'expiresAt'] as const)('does not infer authorization equivalence when %s differs', async (field) => {
+      const f = await fixture();
+      try {
+        const first = f.makeSub();
+        const actorChange = {
+          sub: 'another-user', sid: 'another-session', jti: 'another-token',
+          sourceIp: '192.0.2.1', principalIds: ['another-role'], expiresAt: first.identity.expiresAt + 1,
+        };
+        const second = f.makeSub('areas', {}, { expiresAt: first.identity.expiresAt, [field]: actorChange[field] });
+        const reads = [first, second].map((sub) => f.state.readSection(sub, 'areas'));
+        expect(f.send).toHaveBeenCalledTimes(2);
+        for (const reply of f.replies) reply.next(snapshot());
+        await Promise.all(reads);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it.each(['cursor', 'generation', 'window', 'after', 'tenant'] as const)('separates an in-flight %s boundary', async (boundary) => {
+      const f = await fixture();
+      try {
+        const first = f.makeSub('area-history');
+        const second = f.makeSub('area-history', {}, { expiresAt: first.identity.expiresAt });
+        if (boundary === 'cursor') second.cursorId = '123-1';
+        if (boundary === 'generation') second.request.generation++;
+        if (boundary === 'window') second.request.history.from = '2026-09-25T00:15:00.000Z';
+        if (boundary === 'after') second.request.history.after = 'another-page';
+        if (boundary === 'tenant') {
+          second.identity.tenantId = 'tenant-b';
+          second.scope.tenantId = 'tenant-b';
+        }
+        const reads = [first, second].map((sub) => f.state.readSection(sub, 'area-history'));
+        expect(f.send).toHaveBeenCalledTimes(2);
+        for (const reply of f.replies) reply.next(historyResult);
+        await Promise.all(reads);
+        expect(first.historyTruncated).toBe(false);
+        expect(second.historyTruncated).toBe(false);
+        expect(f.state.inflight.size).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('refuses a revoked reader before any owner read and a revocation during an unresolved read before delivery', async () => {
+      const f = await fixture();
+      try {
+        const denied = f.makeSub('area-history');
+        f.authorize.mockResolvedValueOnce(null);
+        await f.state.refresh(denied, 'area-history');
+        expect(f.send).not.toHaveBeenCalled();
+        const revoked = f.makeSub('area-history');
+        const refresh = f.state.refresh(revoked, 'area-history');
+        await tick();
+        f.authorize.mockResolvedValueOnce(null);
+        f.replies[0].next(historyResult);
+        await refresh;
+        expect(revoked.historyTruncated).toBe(false);
+        expect(f.frames(revoked).map((frame) => frame.kind)).toEqual(['resync_required']);
+        expect(f.state.inflight.size).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('checks each shared result separately before flags or snapshot parts reach a socket', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      try {
+        const allowed = f.makeSub('area-history');
+        const revoked = f.makeSub('area-history', {}, { expiresAt: allowed.identity.expiresAt });
+        allowed.bootstrapping = revoked.bootstrapping = true;
+        const loads = [f.state.bootstrap(allowed), f.state.bootstrap(revoked)];
+        expect(f.send).toHaveBeenCalledTimes(1);
+        f.authorize.mockImplementation(async (actor) => actor === allowed.identity ? allowed.scope : null);
+        f.replies[0].next(historyResult);
+        await Promise.all(loads);
+        expect(allowed.historyTruncated).toBe(true);
+        expect(revoked.historyTruncated).toBe(false);
+        expect(f.frames(allowed).map((frame) => frame.kind)).toContain('snapshot.end');
+        expect(f.frames(revoked).map((frame) => frame.kind)).toEqual(['resync_required']);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it.each(['site', 'tenant'] as const)('cannot deliver an old owner response after a %s switch', async (boundary) => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      try {
+        const old = f.makeSub();
+        const refresh = f.state.refresh(old, 'areas');
+        await tick();
+        f.state.remove(old.socket);
+        const current = boundary === 'site'
+          ? f.makeSub('areas', { siteId: 'site-b' })
+          : f.makeSub('areas', {}, { tenantId: 'tenant-b' });
+        const currentRefresh = f.state.refresh(current, 'areas');
+        await tick();
+        f.replies[0].next(snapshot());
+        f.replies[1].next(snapshot(current.scope.tenantId, current.scope.siteId));
+        await Promise.all([refresh, currentRefresh]);
+        expect(f.frames(old)).toEqual([]);
+        expect(f.frames(current).filter((frame) => frame.kind === 'section.replace')).toHaveLength(1);
+        expect(current.socket.close).not.toHaveBeenCalled();
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('keeps a separate current snapshot usable while history is delayed or offline, and keeps legacy snapshots atomic', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      try {
+        const current = f.makeSub();
+        const history = f.makeSub('area-history');
+        const legacy = f.makeSub('areas', { sections: ['areas', 'area-history'] });
+        for (const sub of [current, history, legacy]) sub.bootstrapping = true;
+        const currentLoad = f.state.bootstrap(current);
+        const historyLoad = f.state.bootstrap(history);
+        const legacyLoad = f.state.bootstrap(legacy);
+        f.replies[0].next(snapshot());
+        f.replies[2].next(snapshot());
+        await tick();
+        expect(f.frames(current).map((frame) => frame.kind)).toContain('caught_up');
+        expect(f.frames(history)).toEqual([]);
+        expect(f.frames(legacy)).toEqual([]);
+        f.replies[1].error(new Error('history offline'));
+        f.replies[3].error(new Error('history offline'));
+        await Promise.all([currentLoad, historyLoad, legacyLoad]);
+        expect(f.frames(legacy).map((frame) => frame.kind)).toEqual(['error']);
+        expect(current.socket.close).not.toHaveBeenCalled();
+        expect(f.state.inflight.size).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('bounds noisy history work while admitting current and another tenant, and releases failures', async () => {
+      const f = await fixture();
+      try {
+        const readers = Array.from({ length: 8 }, (_, index) => {
+          const sub = f.makeSub('area-history'); sub.cursorId = `${index + 1}-0`; return sub;
+        });
+        const reads = readers.map((sub) => f.state.readSection(sub, 'area-history').catch(() => null));
+        await expect(f.state.readSection(f.makeSub('area-history'), 'area-history')).rejects.toThrow('capacity exceeded');
+        const current = f.state.readSection(f.makeSub(), 'areas');
+        const otherTenant = f.state.readSection(f.makeSub('areas', {}, { tenantId: 'tenant-b' }), 'areas');
+        expect(f.send).toHaveBeenCalledTimes(10);
+        expect(f.state.ownerReads).toBe(10);
+        for (const reply of f.replies.slice(0, 8)) reply.error(new Error('offline'));
+        f.replies[8].next(snapshot());
+        f.replies[9].next(snapshot('tenant-b'));
+        await Promise.all([...reads, current, otherTenant]);
+        expect(f.state.inflight.size).toBe(0);
+        expect(f.state.ownerReads).toBe(0);
+        expect(f.state.historyReads).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it.each(['missed', 'trimmed', 'old-epoch'] as const)('reconnects a %s cursor through a fresh authorized snapshot', async (boundary) => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const { sealStatsCursor } = await import('./dashboard-stats-frames');
+      const f = await fixture();
+      try {
+        const previous = f.makeSub();
+        f.authorize.mockResolvedValue(previous.scope);
+        f.service.attach(previous.socket, previous.identity);
+        const resumeCursor = sealStatsCursor(
+          previous.scope, boundary === 'old-epoch' ? 'epoch-old' : 'epoch-a',
+          boundary === 'trimmed' ? '1-0' : '122-0',
+        );
+        previous.socket.emit('message', Buffer.from(JSON.stringify({ ...previous.request, resumeCursor })));
+        await tick();
+        f.replies[0].next(snapshot());
+        await tick();
+        const kinds = f.frames(previous).map((frame) => frame.kind);
+        expect(kinds).toContain('snapshot.begin');
+        expect(kinds).toContain('snapshot.end');
+        expect(kinds).toContain('caught_up');
+        if (boundary === 'old-epoch') expect(kinds).toContain('resync_required');
+        expect(previous.socket.close).not.toHaveBeenCalled();
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('removes timed-out owner work and rejects oversized owner sections without retaining them', async () => {
+      jest.useFakeTimers();
+      const f = await fixture();
+      try {
+        const sub = f.makeSub();
+        const timeout = expect(f.state.readSection(sub, 'areas')).rejects.toThrow();
+        await jest.advanceTimersByTimeAsync(5_001);
+        await timeout;
+        expect(f.state.inflight.size).toBe(0);
+        expect(f.state.ownerReads).toBe(0);
+        const oversized = expect(f.state.readSection(sub, 'areas')).rejects.toThrow('owner section too large');
+        f.replies[1].next({ text: 'x'.repeat(2 * 1024 * 1024) });
+        await oversized;
+        expect(f.state.inflight.size).toBe(0);
+      } finally {
+        await f.service.onModuleDestroy();
+        jest.useRealTimers();
+      }
+    });
+
+    it('bounds global owner work and tenant keys without retaining settled entries', async () => {
+      const f = await fixture();
+      try {
+        const readers = Array.from({ length: 64 }, (_, index) => {
+          const sub = f.makeSub('areas', {}, { tenantId: `tenant-${index % 32}` });
+          sub.cursorId = `${index + 1}-0`;
+          return sub;
+        });
+        const reads = readers.map((sub) => f.state.readSection(sub, 'areas'));
+        expect(f.state.inflight.size).toBe(32);
+        expect(f.state.ownerReads).toBe(64);
+        await expect(f.state.readSection(f.makeSub('areas', {}, { tenantId: 'tenant-33' }), 'areas')).rejects.toThrow('capacity exceeded');
+        f.replies.forEach((reply, index) => reply.next(snapshot(readers[index].scope.tenantId)));
+        await Promise.all(reads);
+        expect(f.state.inflight.size).toBe(0);
+        expect(f.state.ownerReads).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
+    it('coalesces a burst to one trailing read and closes a slow socket without committing output', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      try {
+        const sub = f.makeSub();
+        sub.pending.add('areas');
+        f.state.scheduleDrain(sub);
+        await tick();
+        for (let index = 0; index < 1000; index++) {
+          sub.cursorId = `${124 + index}-0`;
+          sub.pending.add('areas');
+          f.state.scheduleDrain(sub);
+        }
+        expect(sub.pending.size).toBe(1);
+        f.replies[0].next(snapshot());
+        await tick();
+        expect(f.send).toHaveBeenCalledTimes(2);
+        Object.defineProperty(sub.socket, 'bufferedAmount', { value: 512 * 1024 + 1 });
+        f.replies[1].next(snapshot());
+        await sub.chain;
+        expect(f.frames(sub).filter((frame) => frame.kind === 'section.replace')).toHaveLength(1);
+        expect(sub.socket.close).toHaveBeenCalledWith(1013);
+        expect(f.state.inflight.size).toBe(0);
+      } finally { await f.service.onModuleDestroy(); }
+    });
   });
 });

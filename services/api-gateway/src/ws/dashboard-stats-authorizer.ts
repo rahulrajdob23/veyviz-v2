@@ -69,19 +69,11 @@ export class DashboardStatsAuthorizer {
     )
       return null;
 
-    let timer: NodeJS.Timeout | undefined;
-    const revoked = await Promise.race([
-      this.revocations.isRevoked(identity.tenantId, identity.sid, identity.jti),
-      new Promise<boolean>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('revocation check timed out')),
-          3_000,
-        );
-      }),
-    ]).finally(() => clearTimeout(timer));
-    if (revoked) return null;
+    if (await this.isRevoked(identity)) return null;
 
-    const principalIds = [...new Set([identity.sub, ...identity.principalIds])];
+    const principalIds = [
+      ...new Set([identity.sub, ...identity.principalIds]),
+    ].sort();
     if (principalIds.length > 32) return null;
     const camerasBySection = {} as Record<StatsSection, string[]>;
     for (const section of sections) {
@@ -142,8 +134,10 @@ export class DashboardStatsAuthorizer {
         .map((camera) => camera.id)
         .filter((id): id is string => Boolean(id));
       if (!scoped.length) return null;
-      camerasBySection[section] = scoped;
+      camerasBySection[section] = [...new Set(scoped)].sort();
     }
+    if (Date.now() >= identity.expiresAt || (await this.isRevoked(identity)))
+      return null;
     return {
       tenantId: identity.tenantId,
       siteId,
@@ -152,5 +146,18 @@ export class DashboardStatsAuthorizer {
       sections,
       expiresAt: identity.expiresAt,
     };
+  }
+
+  private async isRevoked(identity: StatsIdentity) {
+    let timer: NodeJS.Timeout | undefined;
+    return Promise.race([
+      this.revocations.isRevoked(identity.tenantId, identity.sid, identity.jti),
+      new Promise<boolean>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('revocation check timed out')),
+          3_000,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
   }
 }

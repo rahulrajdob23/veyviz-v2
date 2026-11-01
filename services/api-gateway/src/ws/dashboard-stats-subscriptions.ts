@@ -12,7 +12,7 @@ import {
 } from '@veyviz/contracts/dist/operator-facts';
 import { firstValueFrom, timeout } from 'rxjs';
 import Redis from 'ioredis';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { WebSocket } from 'ws';
@@ -154,6 +154,12 @@ export class DashboardStatsSubscriptions
   private readonly subscriptions = new Set<Subscription>();
   private readonly bySocket = new WeakMap<WebSocket, Subscription>();
   private readonly selectionVersion = new WeakMap<WebSocket, number>();
+  private readonly inflight = new Map<
+    string,
+    Map<string, { section: StatsSection; promise: Promise<unknown> }>
+  >();
+  private ownerReads = 0;
+  private historyReads = 0;
 
   constructor(private readonly authorizer: DashboardStatsAuthorizer) {}
 
@@ -185,8 +191,7 @@ export class DashboardStatsSubscriptions
   async onModuleDestroy() {
     this.running = false;
     this.ready = false;
-    for (const sub of this.subscriptions) sub.active = false;
-    this.subscriptions.clear();
+    for (const sub of this.subscriptions) this.remove(sub.socket);
     this.redis?.disconnect();
     this.redis = null;
   }
@@ -326,6 +331,7 @@ export class DashboardStatsSubscriptions
 
   private async bootstrap(sub: Subscription) {
     try {
+      const payloads = new Map<StatsSection, unknown>();
       const parts: Array<{
         section: StatsSection;
         sectionVersion: string;
@@ -334,6 +340,7 @@ export class DashboardStatsSubscriptions
       for (const section of sub.scope.sections) {
         const payload = await this.readSection(sub, section);
         if (!sub.active) return;
+        payloads.set(section, payload);
         const sectionVersion = randomUUID();
         const key = section === 'areas' ? 'areas' : 'points';
         const sectionPayload = payload as Record<string, unknown>;
@@ -372,13 +379,15 @@ export class DashboardStatsSubscriptions
         sub.scope.siteId,
         sub.scope.sections,
       );
-      if (
-        !confirmed ||
-        JSON.stringify(confirmed.camerasBySection) !==
-          JSON.stringify(sub.scope.camerasBySection)
-      ) {
+      if (!confirmed || scopeKey(confirmed) !== scopeKey(sub.scope)) {
         this.reset(sub, 'authorization_changed');
         return;
+      }
+      if (!this.isCurrent(sub)) return;
+      sub.leaseUntil = Date.now() + 30_000;
+      this.scheduleLease(sub);
+      for (const section of sub.scope.sections) {
+        this.applySection(sub, section, payloads.get(section));
       }
       const snapshotId = randomUUID();
       this.send(sub, 'snapshot.begin', { snapshotId, parts: parts.length });
@@ -447,10 +456,11 @@ export class DashboardStatsSubscriptions
       history?.mode === 'rolling'
         ? new Date(rollingTo).toISOString()
         : history?.to;
-    const payload = withInternalToken({
+    const scope = sub.scope;
+    const payload = {
       tenantId: sub.scope.tenantId,
       siteId: sub.scope.siteId,
-      allowedCameraIds: sub.scope.camerasBySection[section],
+      allowedCameraIds: [...new Set(scope.camerasBySection[section])].sort(),
       ...(section === 'area-history' || section === 'site-estimate-history'
         ? {
             from,
@@ -459,7 +469,72 @@ export class DashboardStatsSubscriptions
             ...(section === 'area-history' ? { after: history!.after } : {}),
           }
         : {}),
+    };
+    // shortcut: no authority revision is exposed; share only within the identical session/subject.
+    const identity = sub.identity;
+    const key = createHash('sha256').update(JSON.stringify([
+      identity?.sub && (identity.sid || identity.jti)
+        ? [
+            identity.tenantId,
+            identity.sub,
+            identity.sid,
+            identity.jti,
+            identity.sourceIp,
+            identity.expiresAt,
+            [...new Set(identity.principalIds)].sort(),
+          ]
+        : randomUUID(),
+      scopeKey(scope),
+      section,
+      payload,
+      history?.mode,
+      sub.request.generation,
+      this.epoch,
+      sub.cursorId,
+    ])).digest('hex');
+    let tenantReads = this.inflight.get(scope.tenantId);
+    const shared = tenantReads?.get(key);
+    if (shared) return shared.promise;
+    const current = section === 'areas';
+    if (
+      this.ownerReads >= 64 ||
+      (!current && this.historyReads >= 32) ||
+      (!tenantReads && this.inflight.size >= 32) ||
+      [...(tenantReads?.values() ?? [])].filter(
+        (read) => (read.section === 'areas') === current,
+      ).length >= (current ? 32 : 8)
+    )
+      throw new Error('dashboard owner read capacity exceeded');
+    if (!tenantReads) {
+      tenantReads = new Map();
+      this.inflight.set(scope.tenantId, tenantReads);
+    }
+    const reads = tenantReads;
+    this.ownerReads++;
+    if (!current) this.historyReads++;
+    const promise = this.loadSection(scope, section, payload).finally(() => {
+      reads.delete(key);
+      this.ownerReads--;
+      if (!current) this.historyReads--;
+      if (!reads.size) this.inflight.delete(scope.tenantId);
     });
+    reads.set(key, { section, promise });
+    return promise;
+  }
+
+  private async loadSection(
+    scope: StatsScope,
+    section: StatsSection,
+    payload: {
+      tenantId: string;
+      siteId: string;
+      allowedCameraIds: string[];
+      from?: string;
+      to?: string;
+      limit?: number;
+      after?: string;
+    },
+  ): Promise<unknown> {
     const command =
       section === 'areas'
         ? 'analytics.operator_facts.current'
@@ -467,86 +542,50 @@ export class DashboardStatsSubscriptions
           ? 'analytics.dashboard.areas.history'
           : 'analytics.dashboard.site.history';
     const data = await firstValueFrom(
-      this.owner.send<unknown>({ cmd: command }, payload).pipe(timeout(5_000)),
+      this.owner
+        .send<unknown>({ cmd: command }, withInternalToken(payload))
+        .pipe(timeout(5_000)),
     );
+    if (Buffer.byteLength(JSON.stringify(data)) > 2 * 1024 * 1024)
+      throw new Error('owner section too large');
     if (section === 'areas') {
       const parsed = OperatorSiteFactSnapshotSchema.parse(data);
       if (
-        parsed.tenantId !== sub.scope.tenantId ||
-        parsed.siteId !== sub.scope.siteId
+        parsed.tenantId !== scope.tenantId ||
+        parsed.siteId !== scope.siteId
       )
         throw new Error('owner scope mismatch');
-      if (!this.isCurrent(sub)) return { areas: parsed.areas };
-      clearTimeout(sub.freshnessTimer);
-      const nextExpiry = Math.min(
-        ...parsed.areas
-          .filter(
-            (fact) =>
-              fact.status === 'available' && fact.quality.state === 'good',
-          )
-          .map((fact) => Date.parse(fact.observedAt!) + 5 * 60_000 + 1),
-      );
-      if (Number.isFinite(nextExpiry))
-        sub.freshnessTimer = setTimeout(
-          () => {
-            if (!sub.active) return;
-            if (sub.bootstrapping) sub.pending.add('areas');
-            else {
-              sub.pending.add('areas');
-              this.scheduleDrain(sub);
-            }
-          },
-          Math.max(1, nextExpiry - Date.now()),
-        );
       return { areas: parsed.areas };
     }
     if (section === 'site-estimate-history') {
       const parsed = siteHistoryResponse.parse(data);
       if (
-        parsed.tenantId !== sub.scope.tenantId ||
-        parsed.siteId !== sub.scope.siteId ||
-        parsed.current.tenantId !== sub.scope.tenantId ||
+        parsed.tenantId !== scope.tenantId ||
+        parsed.siteId !== scope.siteId ||
+        parsed.current.tenantId !== scope.tenantId ||
         parsed.current.metric !== 'mall_occupancy_estimate' ||
         !['site', 'mall'].includes(parsed.current.scope.kind) ||
         (parsed.current.scope.kind === 'site' &&
-          parsed.current.scope.id !== sub.scope.siteId) ||
+          parsed.current.scope.id !== scope.siteId) ||
         (parsed.current.observedAt &&
           Date.parse(parsed.current.observedAt) > Date.parse(parsed.readAt)) ||
-        parsed.points.length > history!.maxBuckets ||
+        parsed.points.length > payload.limit! ||
         parsed.points.some(
           (point) =>
-            Date.parse(point.observedAt) < Date.parse(from!) ||
-            Date.parse(point.observedAt) > Date.parse(to!) ||
+            Date.parse(point.observedAt) < Date.parse(payload.from!) ||
+            Date.parse(point.observedAt) > Date.parse(payload.to!) ||
             Date.parse(point.observedAt) > Date.parse(parsed.readAt),
         )
       )
         throw new Error('owner site history scope mismatch');
-      sub.siteHistoryTruncated = parsed.truncated;
-      if (this.isCurrent(sub)) {
-        clearTimeout(sub.siteFreshnessTimer);
-        if (
-          parsed.current.status === 'available' &&
-          parsed.current.observedAt
-        ) {
-          const expiresAt =
-            Date.parse(parsed.current.observedAt) + 5 * 60_000 + 1;
-          if (expiresAt > Date.now())
-            sub.siteFreshnessTimer = setTimeout(() => {
-              if (!this.isCurrent(sub)) return;
-              sub.pending.add('site-estimate-history');
-              if (!sub.bootstrapping) this.scheduleDrain(sub);
-            }, expiresAt - Date.now());
-        }
-      }
       return parsed;
     }
     const parsed = historyResponse.parse(data);
-    sub.historyTruncated = parsed.truncated;
-    const allowed = new Set(sub.scope.camerasBySection[section]);
+    const allowed = new Set(scope.camerasBySection[section]);
     const points = parsed.points;
     if (
       points.some(
-        (p) => p.siteId !== sub.scope.siteId || !allowed.has(p.cameraId),
+        (p) => p.siteId !== scope.siteId || !allowed.has(p.cameraId),
       )
     )
       throw new Error('owner history scope mismatch');
@@ -556,6 +595,48 @@ export class DashboardStatsSubscriptions
       truncated: parsed.truncated,
       nextCursor: parsed.nextCursor ?? null,
     };
+  }
+
+  private applySection(
+    sub: Subscription,
+    section: StatsSection,
+    payload: unknown,
+  ) {
+    if (!this.isCurrent(sub)) return;
+    if (section === 'area-history') {
+      sub.historyTruncated = (
+        payload as z.infer<typeof historyResponse>
+      ).truncated;
+      return;
+    }
+    const history = section === 'site-estimate-history';
+    const data = payload as {
+      areas?: z.infer<typeof OperatorFactSchema>[];
+      current?: z.infer<typeof OperatorFactSchema>;
+      truncated?: boolean;
+    };
+    const timer = history ? 'siteFreshnessTimer' : 'freshnessTimer';
+    clearTimeout(sub[timer]);
+    if (history) sub.siteHistoryTruncated = data.truncated!;
+    const facts = history ? [data.current!] : data.areas!;
+    const nextExpiry = Math.min(
+      ...facts
+        .filter(
+          (fact) =>
+            fact.status === 'available' &&
+            (history || fact.quality.state === 'good'),
+        )
+        .map((fact) => Date.parse(fact.observedAt!) + 5 * 60_000 + 1),
+    );
+    if (Number.isFinite(nextExpiry) && (!history || nextExpiry > Date.now()))
+      sub[timer] = setTimeout(
+        () => {
+          if (!this.isCurrent(sub)) return;
+          sub.pending.add(section);
+          if (!sub.bootstrapping) this.scheduleDrain(sub);
+        },
+        Math.max(1, nextExpiry - Date.now()),
+      );
   }
 
   private async refresh(sub: Subscription, section: StatsSection) {
@@ -570,11 +651,7 @@ export class DashboardStatsSubscriptions
       sub.scope.sections,
     );
     if (!this.isCurrent(sub)) return;
-    if (
-      !next ||
-      JSON.stringify(next.camerasBySection) !==
-        JSON.stringify(sub.scope.camerasBySection)
-    ) {
+    if (!next || scopeKey(next) !== scopeKey(sub.scope)) {
       this.send(sub, 'resync_required', { reason: 'authorization_changed' });
       this.closeSub(sub, 4003);
       return;
@@ -584,6 +661,19 @@ export class DashboardStatsSubscriptions
     const refreshCursor = sub.cursorId;
     const payload = await this.readSection(sub, section);
     if (!this.isCurrent(sub)) return;
+    const confirmed = await this.authorizer.authorize(
+      sub.identity,
+      sub.scope.siteId,
+      sub.scope.sections,
+    );
+    if (!this.isCurrent(sub)) return;
+    if (!confirmed || scopeKey(confirmed) !== scopeKey(sub.scope)) {
+      this.reset(sub, 'authorization_changed');
+      return;
+    }
+    sub.leaseUntil = Date.now() + 30_000;
+    this.scheduleLease(sub);
+    this.applySection(sub, section, payload);
     this.send(sub, 'section.replace', {
       siteId: sub.scope.siteId,
       section,
@@ -769,11 +859,7 @@ export class DashboardStatsSubscriptions
           ),
         ]);
         if (!this.isCurrent(sub)) return;
-        if (
-          !next ||
-          JSON.stringify(next.camerasBySection) !==
-            JSON.stringify(sub.scope.camerasBySection)
-        ) {
+        if (!next || scopeKey(next) !== scopeKey(sub.scope)) {
           this.reset(sub, 'authorization_changed');
           return;
         }
@@ -841,7 +927,7 @@ export class DashboardStatsSubscriptions
       return;
     if (
       (kind === 'snapshot.part' || kind === 'section.replace') &&
-      Date.now() >= sub.leaseUntil
+      (Date.now() >= sub.leaseUntil || Date.now() >= sub.identity.expiresAt)
     ) {
       this.reset(sub, 'authorization_changed');
       return;
@@ -872,4 +958,19 @@ function compareIds(a: string, b: string) {
   const [ams, aseq] = a.split('-').map(BigInt);
   const [bms, bseq] = b.split('-').map(BigInt);
   return ams === bms ? Number(aseq - bseq) : ams > bms ? 1 : -1;
+}
+
+function scopeKey(scope: StatsScope) {
+  return JSON.stringify([
+    scope.tenantId,
+    scope.siteId,
+    [...(scope.principalIds ?? [])].sort(),
+    [...(scope.sections ?? Object.keys(scope.camerasBySection))]
+      .sort()
+      .map((section) => [
+        section,
+        [...new Set(scope.camerasBySection[section as StatsSection])].sort(),
+      ]),
+    scope.expiresAt,
+  ]);
 }
