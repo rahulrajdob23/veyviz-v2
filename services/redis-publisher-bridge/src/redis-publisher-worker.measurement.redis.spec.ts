@@ -1,6 +1,6 @@
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
-import { MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_STREAM } from '@veyviz/shared/dist/domain/redis-publisher';
+import { MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY } from '@veyviz/shared/dist/domain/redis-publisher';
 import { CONSUMER_GROUP, MEASUREMENT_APPEND_WITH_RETENTION, RedisPublisherWorker } from './redis-publisher-worker';
 
 // Cloud-only fixture: explicit disposable Redis URL, unique owned keys, no FLUSHDB or old stream mutation.
@@ -53,6 +53,41 @@ const url = process.env.D2_REDIS_TEST_URL;
     await redis.xadd(key, '1000-0', ...fields(), 'tenant_id', 'tenant-b');
     const ambiguous = await entries(); expect(await append()).toEqual([0, 'measurement_trusted_metadata_unavailable']); expect(await entries()).toEqual(ambiguous);
   });
+
+  it('one old poison PEL does not block more than 128 healthy admissions while pending and undelivered rows stay retained', async () => {
+    // Root builds Analytics before this Cloud fixture. Exercise its actual consumer, not a duplicated test ACK/trim algorithm.
+    const { MeasurementStreamConsumer } = require('../../analytics/dist/measurement-stream/measurement-stream-consumer') as {
+      MeasurementStreamConsumer: new (...args: any[]) => { pollOnce(): Promise<void>; stop(): void };
+    };
+    let owned = false; const completed: string[] = [];
+    const consumer = new MeasurementStreamConsumer({ call: (...args: string[]) => redis.call(args[0], ...args.slice(1)) }, 'fair-reader', '0-0',
+      async (fields: string[], id: string) => {
+        if (fields[fields.indexOf('tenant_id') + 1] === 'tenant-a') return { version: 1, disposition: 'retry', code: 'poison_needs_owner_authority' };
+        completed.push(id); return { version: 1, disposition: 'committed', receipt: { eventId: `owner-${id}`, result: 'accepted' } };
+      }, () => {});
+    try {
+      expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY)).toBe(0); owned = true;
+      await consumer.pollOnce();
+      const appendToActualStream = (tenant: string) => redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 1, MEASUREMENT_V2_REDIS_STREAM,
+        MEASUREMENT_V2_REDIS_GROUP, tenant, '270336', ...fields(tenant));
+      const poison = await appendToActualStream('tenant-a') as [number, string]; expect(poison[0]).toBe(1);
+      await consumer.pollOnce();
+      for (let round = 0; round < 10; round++) {
+        // One more than READ_COUNT leaves actual undelivered work across healthy terminal deletions.
+        let tail = '';
+        for (let index = 0; index < 17; index++) {
+          const admitted = await appendToActualStream('tenant-b') as [number, string]; expect(admitted[0]).toBe(1); tail = admitted[1];
+        }
+        await consumer.pollOnce();
+        expect(await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, poison[1], poison[1])).toHaveLength(1);
+        expect(await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, tail, tail)).toHaveLength(1);
+        expect(await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, tail, tail, 1)).toEqual([]);
+        expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[]).slice(0, 3)).toEqual([1, poison[1], poison[1]]);
+      }
+      expect(completed).toHaveLength(160); expect(new Set(completed).size).toBe(160);
+      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(11); // poison plus ten not-yet-delivered, no ACKed payload accumulation.
+    } finally { consumer.stop(); if (owned) await redis.del(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY); }
+  }, 30000);
 
   it('bridge append-before-marker crash preserves source PEL and original identity; malformed new entries never use Redis-only terminal ACK', async () => {
     const username = `d2_${randomUUID().replaceAll('-', '')}`, source = `tenant:tenant-a:publisher:${username}:${MEASUREMENT_V2_REDIS_STREAM}`;

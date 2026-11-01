@@ -37,12 +37,104 @@ if redis.call('GET',KEYS[2])~=ARGV[2] then return {0,'measurement_reader_marker_
 return {1,'created'}
 `;
 
+/** Sole-reader terminal cleanup; caller has already confirmed the exact Mongo disposition.
+ * Prevalidation precedes writes. A runtime error may leave partial progress and must be retried. */
+export const MEASUREMENT_TERMINAL_ACK_DELETE = `
+if #KEYS~=2 or #ARGV~=2 or KEYS[1]~='analytics:measurements:v2' or KEYS[2]~='analytics:measurements:v2:reader-contract' then
+  return {0,'measurement_terminal_contract_invalid'}
+end
+local function parts(id)
+  local ms,seq=string.match(id,'^(%d+)%-(%d+)$')
+  local function valid(part)
+    return part and #part<=20 and (#part==1 or string.sub(part,1,1)~='0') and (#part<20 or part<='18446744073709551615')
+  end
+  if valid(ms) and valid(seq) then return ms,seq end
+end
+local ms,seq=parts(ARGV[1]); local startMs,startSeq=parts(ARGV[2])
+if not ms or not startMs then return {0,'measurement_terminal_contract_invalid'} end
+local function before(am,as,bm,bs)
+  if #am~=#bm then return #am<#bm end
+  if am~=bm then return am<bm end
+  if #as~=#bs then return #as<#bs end
+  return as<bs
+end
+if not before(startMs,startSeq,ms,seq) then return {0,'measurement_terminal_entry_not_delivered'} end
+local streamType=redis.call('TYPE',KEYS[1]); local markerType=redis.call('TYPE',KEYS[2])
+if streamType.ok~='stream' or markerType.ok~='string' then return {0,'measurement_terminal_contract_unavailable'} end
+local expected='{"version":1,"stream":"analytics:measurements:v2","group":"analytics-measurements-v2-d2","startId":"'..ARGV[2]..'"}'
+if redis.call('GET',KEYS[2])~=expected then return {0,'measurement_terminal_contract_changed'} end
+local groups=redis.call('XINFO','GROUPS',KEYS[1])
+if #groups~=1 then return {0,'measurement_terminal_reader_set_changed'} end
+local name=nil; local last=nil
+for i=1,#groups[1],2 do
+  if groups[1][i]=='name' then name=groups[1][i+1] end
+  if groups[1][i]=='last-delivered-id' then last=groups[1][i+1] end
+end
+if name~='analytics-measurements-v2-d2' or not last then return {0,'measurement_terminal_reader_set_changed'} end
+local lm,ls=parts(last)
+if not lm then return {0,'measurement_terminal_reader_set_changed'} end
+if before(lm,ls,ms,seq) then return {0,'measurement_terminal_entry_not_delivered'} end
+local pending=redis.call('XPENDING',KEYS[1],name,ARGV[1],ARGV[1],1)
+local payload=redis.call('XRANGE',KEYS[1],ARGV[1],ARGV[1],'COUNT',1)
+if #pending>0 and #payload==0 then return {0,'measurement_terminal_payload_missing'} end
+if #pending==0 and #payload==0 then return {1,'already_removed'} end
+if not redis.acl_check_cmd or not redis.acl_check_cmd('XACK',KEYS[1],name,ARGV[1]) or not redis.acl_check_cmd('XDEL',KEYS[1],ARGV[1]) then
+  return {0,'measurement_terminal_acl_unavailable'}
+end
+if #pending>0 and redis.call('XACK',KEYS[1],name,ARGV[1])~=1 then return {0,'measurement_terminal_ack_unconfirmed'} end
+if redis.call('XDEL',KEYS[1],ARGV[1])~=1 then return {0,'measurement_terminal_delete_unconfirmed'} end
+return {1,'removed'}
+`;
+
+/** Startup detection only: lost in-memory terminal proofs cannot authorize retained-row deletion. */
+export const MEASUREMENT_READER_RETENTION_AUDIT = `
+if #KEYS~=2 or #ARGV~=1 or KEYS[1]~='analytics:measurements:v2' or KEYS[2]~='analytics:measurements:v2:reader-contract' then return {0,'contract_unavailable'} end
+local function less(a,b)
+  local am,as=string.match(a,'^(%d+)%-(%d+)$'); local bm,bs=string.match(b,'^(%d+)%-(%d+)$')
+  if not am or not bm or #am>20 or #as>20 or #bm>20 or #bs>20 then return nil end
+  if #am~=#bm then return #am<#bm end
+  if am~=bm then return am<bm end
+  if #as~=#bs then return #as<#bs end
+  return as<bs
+end
+if less(ARGV[1],ARGV[1])==nil then return {0,'contract_unavailable'} end
+local st=redis.call('TYPE',KEYS[1]); local mt=redis.call('TYPE',KEYS[2])
+if st.ok~='stream' or mt.ok~='string' then return {0,'contract_unavailable'} end
+local expected='{"version":1,"stream":"analytics:measurements:v2","group":"analytics-measurements-v2-d2","startId":"'..ARGV[1]..'"}'
+if redis.call('GET',KEYS[2])~=expected then return {0,'contract_unavailable'} end
+local groups=redis.call('XINFO','GROUPS',KEYS[1])
+if #groups~=1 then return {0,'contract_unavailable'} end
+local name=nil; local last=nil
+for i=1,#groups[1],2 do
+  if groups[1][i]=='name' then name=groups[1][i+1] end
+  if groups[1][i]=='last-delivered-id' then last=groups[1][i+1] end
+end
+if name~='analytics-measurements-v2-d2' or not last or less(last,last)==nil or less(last,ARGV[1]) then return {0,'contract_unavailable'} end
+if redis.call('XLEN',KEYS[1])>128 then return {0,'bounds_unavailable'} end
+local summary=redis.call('XPENDING',KEYS[1],name)
+if summary[1]>128 then return {0,'bounds_unavailable'} end
+local pending=redis.call('XPENDING',KEYS[1],name,'-','+',128)
+if #pending~=summary[1] then return {0,'bounds_unavailable'} end
+local pendingIds={}; for _,entry in ipairs(pending) do pendingIds[entry[1]]=true end
+local rows=redis.call('XRANGE',KEYS[1],'-','+','COUNT',128); local retained={}
+for _,row in ipairs(rows) do
+  retained[row[1]]=true
+  if less(row[1],row[1])==nil then return {0,'contract_unavailable'} end
+  if less(ARGV[1],row[1]) and not less(last,row[1]) and not pendingIds[row[1]] then return {0,'terminal_partial_cleanup'} end
+end
+for id,_ in pairs(pendingIds) do if not retained[id] then return {0,'retained_payload_missing',id} end end
+return {1,'consistent'}
+`;
+
 /** Separate D2 group/metrics; a failing tenant never blocks fresh deliveries for another tenant. */
 export class MeasurementStreamConsumer {
   private stopped = false;
   private reclaimCursor = '0-0';
   private retainedPayloadGap = false;
+  private startupAudited = false;
+  private operatorRecoveryHold?: string;
   private readonly retryAt = new Map<string, number>();
+  private readonly terminalCleanup = new Set<string>();
 
   constructor(private readonly redis: RedisPort, private readonly consumer: string, private readonly startId: string,
     private readonly accept: (fields: string[], id: string) => Promise<DurableMeasurementOutcome>,
@@ -52,7 +144,8 @@ export class MeasurementStreamConsumer {
   }
 
   stop() { this.stopped = true; }
-  health() { return { retainedPayloadGap: this.retainedPayloadGap, retrying: this.retryAt.size }; }
+  health() { return { retainedPayloadGap: this.retainedPayloadGap, retrying: this.retryAt.size,
+    ...(this.operatorRecoveryHold ? { operatorRecoveryHold: this.operatorRecoveryHold } : {}) }; }
 
   private async initialize() {
     const marker = JSON.stringify({ version: 1, stream: MEASUREMENT_V2_REDIS_STREAM, group: MEASUREMENT_V2_REDIS_GROUP, startId: this.startId });
@@ -62,13 +155,30 @@ export class MeasurementStreamConsumer {
   }
 
   async pollOnce() {
-    if (this.stopped || this.retainedPayloadGap) return;
+    if (this.stopped || this.retainedPayloadGap || this.operatorRecoveryHold) return;
     try {
       await this.initialize();
+      if (!this.startupAudited) {
+        const audit = await this.redis.call('EVAL', MEASUREMENT_READER_RETENTION_AUDIT, '2', MEASUREMENT_V2_REDIS_STREAM,
+          MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, this.startId);
+        if (!Array.isArray(audit) || audit[0] !== 1) {
+          if (Array.isArray(audit) && audit[1] === 'retained_payload_missing') {
+            this.retainedPayloadGap = true; await this.failed(String(audit[2] ?? ''), 'measurement_retained_payload_missing');
+          }
+          this.operatorRecoveryHold = Array.isArray(audit) && audit[1] === 'terminal_partial_cleanup'
+            ? 'measurement_terminal_partial_cleanup_operator_recovery_required' : 'measurement_retention_audit_operator_recovery_required';
+          await this.failed('', this.operatorRecoveryHold); return;
+        }
+        this.startupAudited = true;
+      }
       const groups = await this.redis.call('XINFO', 'GROUPS', MEASUREMENT_V2_REDIS_STREAM);
       if (!Array.isArray(groups) || groups.length !== 1 || !Array.isArray(groups[0]) ||
         groups[0].indexOf('name') < 0 || groups[0][groups[0].indexOf('name') + 1] !== MEASUREMENT_V2_REDIS_GROUP)
         throw new Error('measurement_required_reader_set_changed');
+      for (const id of [...this.terminalCleanup].filter(id => (this.retryAt.get(id) ?? 0) <= Date.now()).slice(0, READ_COUNT)) {
+        try { await this.finishTerminal(id); }
+        catch { await this.retry(id, 'measurement_terminal_cleanup_unconfirmed'); }
+      }
       await this.read(false);
       if (this.stopped || this.retainedPayloadGap) return;
       const reclaimed = await this.redis.call('XAUTOCLAIM', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP,
@@ -114,11 +224,18 @@ export class MeasurementStreamConsumer {
       try {
         const outcome = DurableMeasurementOutcomeSchema.parse(await this.accept(fields, id));
         if (outcome.disposition === 'retry') { await this.retry(id, outcome.code); continue; }
-        const ack = await this.redis.call('XACK', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, id);
-        if (ack !== 0 && ack !== 1) throw new Error('invalid_measurement_ack_response');
-        this.retryAt.delete(id);
+        if (this.terminalCleanup.size >= 128 && !this.terminalCleanup.has(id)) throw new Error('measurement_terminal_retry_backlog_exceeded');
+        this.terminalCleanup.add(id);
+        await this.finishTerminal(id);
       } catch { await this.retry(id, 'measurement_accept_or_ack_unconfirmed'); }
     }
+  }
+
+  private async finishTerminal(id: string) {
+    const completed = await this.redis.call('EVAL', MEASUREMENT_TERMINAL_ACK_DELETE, '2', MEASUREMENT_V2_REDIS_STREAM,
+      MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, id, this.startId);
+    if (!Array.isArray(completed) || completed[0] !== 1) throw new Error('measurement_terminal_cleanup_unconfirmed');
+    this.terminalCleanup.delete(id); this.retryAt.delete(id);
   }
 
   private async retry(id: string, code: string) {

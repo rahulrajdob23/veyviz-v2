@@ -51,7 +51,8 @@ export class MeasurementStreamRuntime implements OnApplicationBootstrap, OnModul
     this.timer = setTimeout(() => {
       this.inFlight = this.consumer!.pollOnce().then(() => {
         const health = this.consumer!.health();
-        if (!health.retainedPayloadGap && health.retrying === 0) this.unavailable = undefined;
+        if (health.operatorRecoveryHold) this.unavailable = health.operatorRecoveryHold;
+        else if (!health.retainedPayloadGap && health.retrying === 0) this.unavailable = undefined;
       })
         .catch(error => {
           if (this.consumer!.health().retainedPayloadGap) this.unavailable = 'measurement_retained_payload_or_reader_group_missing';

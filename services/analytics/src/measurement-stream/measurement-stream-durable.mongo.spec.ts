@@ -11,7 +11,7 @@ import { MeasurementStreamAuthority } from './measurement-stream-authority';
 import { transportFixture } from './measurement-stream.fixture';
 import Redis from 'ioredis';
 import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY } from '@veyviz/shared/dist/domain/redis-publisher';
-import { MeasurementStreamConsumer } from './measurement-stream-consumer';
+import { MEASUREMENT_TERMINAL_ACK_DELETE, MeasurementStreamConsumer } from './measurement-stream-consumer';
 
 const uri = process.env.ANALYTICS_V2_MONGO_URI;
 (uri ? describe : describe.skip)('REAL Mongo D2 owner receipt/readback (fixture issuer, no external authority proof)', () => {
@@ -116,7 +116,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(await counts()).toEqual([1, 1, 1, 0, 0]);
   });
 
-  (process.env.D2_REDIS_TEST_URL ? it : it.skip)('REAL Redis lost XACK after Mongo commit reclaims to one receipt/effect', async () => {
+  (process.env.D2_REDIS_TEST_URL ? it.each(['before', 'after']) : it.skip.each(['before', 'after']))('REAL Redis loss %s terminal ACK/delete after Mongo commit yields one receipt/effect', async loss => {
     const redis = new Redis(process.env.D2_REDIS_TEST_URL!, { maxRetriesPerRequest: 1, commandTimeout: 5000 });
     let owned = false;
     try {
@@ -126,19 +126,27 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
       const adapter = new MeasurementStreamAdapter(writer, new MeasurementStreamAuthority(fixture.ports));
       let dropAck = true;
       const first = new MeasurementStreamConsumer({ call: async (...args) => {
-        if (args[0] === 'XACK' && dropAck) { dropAck = false; throw new Error('crash before XACK'); }
+        if (args[0] === 'EVAL' && args[1] === MEASUREMENT_TERMINAL_ACK_DELETE && dropAck) {
+          dropAck = false;
+          if (loss === 'after') await redis.call(args[0], ...args.slice(1));
+          throw new Error('lost terminal cleanup response');
+        }
         return redis.call(args[0], ...args.slice(1));
       } }, 'dead-consumer', '0-0', (fields, messageId) => adapter.accept(fields, messageId), () => {});
       await first.pollOnce();
       const id = await redis.xadd(MEASUREMENT_V2_REDIS_STREAM, '*', ...fixture.fields());
       await first.pollOnce(); first.stop();
       expect(await counts()).toEqual([1, 1, 1, 0, 0]);
-      expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[])[0]).toBe(1);
-      await redis.call('XCLAIM', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, 'dead-consumer', '0', id!, 'IDLE', '2000', 'JUSTID');
+      expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[])[0]).toBe(loss === 'before' ? 1 : 0);
+      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(loss === 'before' ? 1 : 0);
+      if (loss === 'before') await redis.call('XCLAIM', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, 'dead-consumer', '0', id!, 'IDLE', '2000', 'JUSTID');
       const restarted = new MeasurementStreamConsumer({ call: (...args) => redis.call(args[0], ...args.slice(1)) },
         'restarted-consumer', '0-0', (fields, messageId) => adapter.accept(fields, messageId), () => {});
       await restarted.pollOnce(); restarted.stop();
       expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[])[0]).toBe(0);
+      expect(await counts()).toEqual([1, 1, 1, 0, 0]);
+      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(0);
+      expect((await writer.submitDurable('tenant-a', 'worker-a', fixture.frame, fixture.fence)).disposition).toBe('duplicate-committed');
       expect(await counts()).toEqual([1, 1, 1, 0, 0]);
     } finally { if (owned) await redis.del(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY); redis.disconnect(); }
   }, 15000);
